@@ -1,0 +1,15 @@
+# Build outputs
+/build/
+DerivedData/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+.DS_Store
+.build/
+
+# Bundled node runtime (fetched at build by Resources/bin/fetch-node.sh)
+Resources/bin/node
+
+# Artifacts
+ViaductOpenGUI.dmg
+/dist/
+sparkle-private-key.txt

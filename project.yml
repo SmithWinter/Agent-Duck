@@ -1,0 +1,130 @@
+name: ViaductOpenGUI
+options:
+  bundleIdPrefix: com.smithwinter
+  deploymentTarget:
+    macOS: "13.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    MARKETING_VERSION: "1.4.0"
+    # Sparkle compares CFBundleVersion, so it has to move every release.
+    # Keeping it equal to the marketing version means one number to bump.
+    CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
+    SWIFT_VERSION: "6.0"
+    DEVELOPMENT_TEAM: ""
+    CODE_SIGN_STYLE: Automatic
+    # Universal, spelled out rather than left to ARCHS_STANDARD: Intel Macs are a
+    # supported target and a silent Xcode default change must not drop them. The
+    # appex has to match the app, so this lives at project level.
+    ARCHS: arm64 x86_64
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.9.5"
+targets:
+  ViaductOpenGUI:
+    type: application
+    platform: macOS
+    sources:
+      - path: Sources
+      - path: AppIcon.icon
+      # Only the AccentColor lives here: the app's teal for system-drawn
+      # controls (sidebar selection, checkboxes, progress bars), which ignore
+      # SwiftUI's .tint and would otherwise come out macOS blue.
+      - path: Assets.xcassets
+      - path: icon.png
+        buildPhase: resources
+      - path: Resources/bin
+        type: folder
+        buildPhase: resources
+    dependencies:
+      - target: ViaductExtension
+        embed: true
+      - package: Sparkle
+    info:
+      path: Info.plist
+      properties:
+        CFBundleName: ViaductOpenGUI
+        CFBundleDisplayName: Viaduct OpenGUI
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        # Sparkle: appcast.xml rides along with every GitHub release, so
+        # /releases/latest/download always resolves to the current feed.
+        SUFeedURL: "https://github.com/SmithWinter/viaduct-opengui/releases/latest/download/appcast.xml"
+        SUPublicEDKey: "apcUCBF2JH7SFuH8ohkVJGa+zu9Yzu21IAYbvwI1vbM="
+        # Install in the background once the user allows checks. Sparkle still
+        # asks permission once on first launch before it phones home.
+        SUAutomaticallyUpdate: true
+        LSMinimumSystemVersion: "13.0"
+        NSHumanReadableCopyright: "Copyright © 2026 SmithWinter. Open Source."
+        LSApplicationCategoryType: public.app-category.developer-tools
+        # macOS asks before one app reads another's data. Import from Chrome and
+        # bringing settings over read the browser's profile folder, and without
+        # a reason here the prompt reads like something to deny.
+        NSAppDataUsageDescription: "Viaduct reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari."
+        CFBundleURLTypes:
+          - CFBundleURLSchemes:
+              - viaduct
+            CFBundleURLName: com.smithwinter.viaduct-opengui
+    entitlements:
+      path: ViaductOpenGUI.entitlements
+      properties:
+        # NO app-sandbox. The app shells out to node/xcodebuild/lsregister/open;
+        # the sandbox blocks exec of those binaries entirely, breaking the whole pipeline.
+        # MAS distribution was never viable for a tool that drives the dev toolchain.
+        com.apple.security.app-sandbox: false
+        com.apple.security.network.client: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.viaduct-opengui
+        ENABLE_HARDENED_RUNTIME: false
+        INFOPLIST_KEY_NSPrincipalClass: NSApplication
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+    preBuildScripts:
+      - name: Fetch Node
+        # Download a self-contained universal node into Resources/bin/node so the
+        # shipped .app carries its own runtime on either chip — the user never
+        # installs Node. Idempotent.
+        script: "\"$SRCROOT/Resources/bin/fetch-node.sh\""
+        basedOnDependencyAnalysis: false
+
+  ViaductExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Extension
+    info:
+      path: Extension/Info.plist
+      properties:
+        CFBundleName: ViaductOpenGUIExtension
+        CFBundleDisplayName: Viaduct OpenGUI Extension
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSMinimumSystemVersion: "13.0"
+        NSHumanReadableCopyright: "Copyright © 2026 SmithWinter. Open Source."
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          NSExtensionPrincipalClass: SafariWebExtensionHandler
+    entitlements:
+      path: Extension/ViaductExtension.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.viaduct-opengui.Extension
+        ENABLE_HARDENED_RUNTIME: false
+        OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_OBJC_CLASS_$_SafariWebExtensionHandler"]
+    postBuildScripts:
+      # Safari caches a web extension by the version in its manifest, so a
+      # manifest stuck at one number lets an updated app keep serving the old
+      # content script until the user toggles the extension off and on. Stamp
+      # the built copy from MARKETING_VERSION; the checked-in manifest.json
+      # keeps its placeholder, since JSON has nowhere to put $(MARKETING_VERSION).
+      - name: Stamp manifest version
+        script: |
+          manifest="$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/manifest.json"
+          /usr/bin/sed -i '' -E "s/(\"version\"[[:space:]]*:[[:space:]]*\")[^\"]*\"/\1$MARKETING_VERSION\"/" "$manifest"
+          grep -q "\"version\": \"$MARKETING_VERSION\"" "$manifest" \
+            || { echo "error: manifest version not stamped in $manifest"; exit 1; }
+        basedOnDependencyAnalysis: false
