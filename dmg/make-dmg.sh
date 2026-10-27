@@ -1,38 +1,41 @@
 #!/bin/bash
-# Build a distributable Viaduct.dmg with custom background, app and /Applications symlink.
+# Build a distributable Viaduct.dmg with pixel-perfect Retina background, app and /Applications symlink.
 # Native hdiutil + AppleScript, no third-party tooling.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # repo root (this script lives in dmg/)
 cd "$ROOT"                                  # so the bg renderer finds its assets
+
 DEFAULT_APP="$ROOT/build/Build/Products/Release/Viaduct.app"
 if [ ! -d "$DEFAULT_APP" ] && [ -d "/Applications/Viaduct.app" ]; then
   DEFAULT_APP="/Applications/Viaduct.app"
 fi
-APP="${1:-$DEFAULT_APP}" 
+APP="${1:-$DEFAULT_APP}"
+
 [ -d "$APP" ] || { echo "FAILED: app not found at $APP (run ./build.sh first)"; exit 1; }
 
 VOL="Install Viaduct"
 OUT="$ROOT/Viaduct.dmg"
-
-if [ -f "$ROOT/dmg/ai-dmg-bg.png" ]; then
-  BG="$ROOT/dmg/ai-dmg-bg.png"
-  echo "==> Using AI-generated DMG background: $BG"
-else
-  BG="$ROOT/dmg/dmg-bg.png"
-  echo "==> Rendering background via Swift..."
-  swift "$ROOT/dmg/make-dmg-bg.swift" >/dev/null
-fi
+BG="$ROOT/dmg/dmg-bg.png"
 
 STAGE="$(mktemp -d)"
 RW="$(mktemp -u).dmg"
 trap 'hdiutil detach "/Volumes/$VOL" >/dev/null 2>&1 || true; rm -rf "$STAGE" "$RW"' EXIT
+
+echo "==> Rendering pixel-perfect 144 DPI Retina background via Swift..."
+swift "$ROOT/dmg/make-dmg-bg.swift" >/dev/null
 
 echo "==> Staging app and background..."
 ditto "$APP" "$STAGE/Viaduct.app"
 ln -s /Applications "$STAGE/Applications"
 mkdir -p "$STAGE/.background"
 cp "$BG" "$STAGE/.background/bg.png"
+
+# Đảm bảo thư mục .background ẩn hoàn toàn với Finder
+chflags hidden "$STAGE/.background"
+if which SetFile >/dev/null 2>&1; then
+  SetFile -a V "$STAGE/.background"
+fi
 
 echo "==> Creating writable disk image..."
 hdiutil create -srcfolder "$STAGE" -volname "$VOL" -fs HFS+ \
