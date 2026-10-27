@@ -41,7 +41,6 @@ echo "==> Staging app and background..."
 ditto "$APP" "$STAGE/Viaduct.app"
 ln -s /Applications "$STAGE/Applications"
 mkdir -p "$STAGE/.background"
-touch "$STAGE/.metadata_never_index"
 
 # Finder requires .background/bg.png for icon view background
 cp "$ROOT/dmg/dmg-bg.png" "$STAGE/.background/bg.png"
@@ -51,10 +50,8 @@ fi
 
 # Đảm bảo thư mục .background ẩn hoàn toàn với Finder
 chflags hidden "$STAGE/.background"
-chflags hidden "$STAGE/.metadata_never_index"
 if which SetFile >/dev/null 2>&1; then
   SetFile -a V "$STAGE/.background"
-  SetFile -a V "$STAGE/.metadata_never_index"
 fi
 
 echo "==> Creating writable disk image..."
@@ -77,8 +74,23 @@ tell application "Finder"
     set arrangement of theViewOptions to not arranged
     set icon size of theViewOptions to 96
     set background picture of theViewOptions to file ".background:bg.png"
-    set position of item "Viaduct.app" of container window to {150, 240}
-    set position of item "Applications" of container window to {470, 240}
+    set position of item "Viaduct.app" of container window to {150, 230}
+    set position of item "Applications" of container window to {470, 230}
+    
+    -- Kéo các folder/file ẩn xuống mép dưới để không che thanh windows bar & text
+    try
+      set position of item ".background" of container window to {120, 365}
+    end try
+    try
+      set position of item ".fseventsd" of container window to {310, 365}
+    end try
+    try
+      set position of item ".metadata_never_index" of container window to {500, 365}
+    end try
+    try
+      set position of item ".Trashes" of container window to {500, 365}
+    end try
+    
     update without registering applications
     delay 2
     close
