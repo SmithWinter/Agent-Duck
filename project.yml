@@ -46,7 +46,7 @@ targets:
         CFBundleDisplayName: Viaduct OpenGUI
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        SUFeedURL: "https://raw.githubusercontent.com/SmithWinter/viaduct-opengui/main/appcast.xml"
+        SUFeedURL: "https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/appcast.xml"
         SUPublicEDKey: "SQv8RB3Y/icFrHvHnebAzyb4lpYibeMqXwIwz0OsjLs="
         SUAutomaticallyUpdate: true
         SUEnableAutomaticChecks: true

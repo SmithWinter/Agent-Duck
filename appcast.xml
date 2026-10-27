@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
     <channel>
         <title>Viaduct OpenGUI Changelog</title>
-        <link>https://raw.githubusercontent.com/SmithWinter/viaduct-opengui/main/appcast.xml</link>
+        <link>https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/appcast.xml</link>
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
