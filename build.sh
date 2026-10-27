@@ -25,28 +25,37 @@ echo "==> 3. Staging to $WORK for signing..."
 rm -rf "$WORK" && mkdir -p "$WORK"
 ditto "$REL/Viaduct.app" "$APP"
 
-SIGN_ID="$(security find-identity -v -p codesigning | grep 'Apple Development' | head -1 | grep -oE '[A-F0-9]{40}' || true)"
+# Tìm chứng chỉ Apple Development trong Keychain
+SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null | grep 'Apple Development' | head -1 | grep -oE '[A-F0-9]{40}' || true)"
+
 if [ -n "$SIGN_ID" ]; then
+  SIGN_IDENTITY="$SIGN_ID"
   echo "==> 4. Signing with Apple Development ID ($SIGN_ID)..."
-  xattr -cr "$APP"
-  if [ -d "$SPARKLE" ]; then
-    for item in "$SPARKLE/Versions/B/XPCServices/"*.xpc \
-                "$SPARKLE/Versions/B/Updater.app" \
-                "$SPARKLE/Versions/B/Autoupdate"; do
-      [ -e "$item" ] || continue
-      codesign --force --sign "$SIGN_ID" --timestamp=none --options runtime "$item"
-    done
-    codesign --force --sign "$SIGN_ID" --timestamp=none --options runtime "$SPARKLE"
-  fi
-  codesign --force --sign "$SIGN_ID" --timestamp=none --options runtime \
-    --entitlements "$EXT_ENT" "$APPEX"
-  codesign --force --sign "$SIGN_ID" --timestamp=none --options runtime \
-    --entitlements "$APP_ENT" "$APP"
-  codesign --verify --deep "$APP"
 else
-  echo "==> 4. Signing ad-hoc (no Apple Development identity found)..."
-  codesign --force --deep -s - "$APP"
+  SIGN_IDENTITY="-"
+  echo "==> 4. No Apple Development identity found — falling back to ad-hoc signing (-)..."
 fi
+
+xattr -cr "$APP"
+
+# Ký inside-out từ Frameworks, Extension con đến Main App Bundle với đúng Entitlements
+if [ -d "$SPARKLE" ]; then
+  for item in "$SPARKLE/Versions/B/XPCServices/"*.xpc \
+              "$SPARKLE/Versions/B/Updater.app" \
+              "$SPARKLE/Versions/B/Autoupdate"; do
+    [ -e "$item" ] || continue
+    codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$item"
+  done
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$SPARKLE"
+fi
+
+codesign --force --sign "$SIGN_IDENTITY" --timestamp=none \
+  --entitlements "$EXT_ENT" "$APPEX"
+
+codesign --force --sign "$SIGN_IDENTITY" --timestamp=none \
+  --entitlements "$APP_ENT" "$APP"
+
+codesign --verify --deep "$APP"
 
 echo "==> 5. Replacing /Applications/Viaduct.app..."
 killall Viaduct 2>/dev/null || true
@@ -60,6 +69,7 @@ rm -rf "$REL/Viaduct.app" "$WORK"
   -f "$DEST" >/dev/null 2>&1 || true
 
 echo "==> Successfully installed Viaduct 1.4.0 to $DEST!"
+echo "==> Signature: $SIGN_IDENTITY"
 echo "==> Architecture: $(lipo -archs "$DEST/Contents/MacOS/Viaduct")"
 echo "==> Version: $(defaults read "$DEST/Contents/Info.plist" CFBundleShortVersionString)"
 
