@@ -61,7 +61,7 @@ hdiutil create -srcfolder "$STAGE" -volname "$VOL" -fs HFS+ \
 ATTACH_OUT="$(hdiutil attach "$RW" -mountpoint "/Volumes/$VOL")"
 DEV="$(echo "$ATTACH_OUT" | grep '/dev/disk' | head -n 1 | awk '{print $1}')"
 
-echo "==> Laying out Finder window..."
+echo "==> Laying out Finder window (zero-scroll bounds & safe zone positions)..."
 osascript <<EOF
 tell application "Finder"
   tell disk "$VOL"
@@ -69,26 +69,27 @@ tell application "Finder"
     set current view of container window to icon view
     set toolbar visible of container window to false
     set statusbar visible of container window to false
-    set the bounds of container window to {200, 120, 820, 540}
+    -- Bounds: 620 width, 448 height (420 content area + 28 titlebar) => hoàn toàn triệt tiêu thanh cuộn
+    set the bounds of container window to {200, 120, 820, 568}
     set theViewOptions to the icon view options of container window
     set arrangement of theViewOptions to not arranged
     set icon size of theViewOptions to 96
     set background picture of theViewOptions to file ".background:bg.png"
-    set position of item "Viaduct.app" of container window to {150, 230}
-    set position of item "Applications" of container window to {470, 230}
+    set position of item "Viaduct.app" of container window to {150, 240}
+    set position of item "Applications" of container window to {470, 240}
     
-    -- Kéo các folder/file ẩn xuống mép dưới để không che thanh windows bar & text
+    -- Gom các thư mục ẩn vào Safe Zone ở góc dưới, hoàn toàn trong viewport 420px (không gây scrollbar)
     try
-      set position of item ".background" of container window to {120, 365}
+      set position of item ".background" of container window to {80, 340}
     end try
     try
-      set position of item ".fseventsd" of container window to {310, 365}
+      set position of item ".fseventsd" of container window to {310, 340}
     end try
     try
-      set position of item ".metadata_never_index" of container window to {500, 365}
+      set position of item ".metadata_never_index" of container window to {540, 340}
     end try
     try
-      set position of item ".Trashes" of container window to {500, 365}
+      set position of item ".Trashes" of container window to {540, 340}
     end try
     
     update without registering applications
