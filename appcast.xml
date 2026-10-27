@@ -7,7 +7,7 @@
         <language>en</language>
         <item>
             <title>Version 1.4.0</title>
-            <pubDate>Tue, 27 Oct 2026 12:00:00 +0700</pubDate>
+            <pubDate>Tue, 27 Oct 2026 12:45:00 +0700</pubDate>
             <sparkle:version>1.4.0</sparkle:version>
             <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
@@ -18,13 +18,14 @@
                     <li>Paywall and 7-day limits removed</li>
                     <li>Full Chromium browsers extension import</li>
                     <li>Settings transfer &amp; sync to Safari</li>
-                    <li>Native Sparkle auto-update integration</li>
+                    <li>Native Sparkle auto-update integration via GitHub Gist</li>
+                    <li>Scalable multi-resolution Retina DMG installer</li>
                 </ul>
             ]]></description>
             <enclosure
                 url="https://github.com/SmithWinter/viaduct-opengui/releases/download/v1.4.0/Viaduct.dmg"
-                sparkle:edSignature="MAanTiee7OVc49hwLwvD3lmBYu2F/+hj3MqnQBBXyJwEHE2JK81MKa0jGeIZ8cgJiOug2bgvq3aYwF7T2hznBQ=="
-                length="68969503"
+                sparkle:edSignature="6B0ty+9mQ7AFcuGln8Jv65TgriG/5/vEkTZC0UwrIdrIuyBsaOsQsvO7eHbdd6AVc3aDDm0Ay/Z9Oati1PMkBQ=="
+                length="69608159"
                 type="application/octet-stream" />
         </item>
     </channel>

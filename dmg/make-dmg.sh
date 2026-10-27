@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build a distributable Viaduct.dmg with pixel-perfect Retina background, app and /Applications symlink.
+# Build a distributable Viaduct.dmg with pixel-perfect Retina & standard scalable background, app and /Applications symlink.
 # Native hdiutil + AppleScript, no third-party tooling.
 set -euo pipefail
 
@@ -16,25 +16,41 @@ APP="${1:-$DEFAULT_APP}"
 
 VOL="Install Viaduct"
 OUT="$ROOT/Viaduct.dmg"
-BG="$ROOT/dmg/dmg-bg.png"
 
 STAGE="$(mktemp -d)"
 RW="$(mktemp -u).dmg"
-trap 'hdiutil detach "/Volumes/$VOL" >/dev/null 2>&1 || true; rm -rf "$STAGE" "$RW"' EXIT
+cleanup() {
+  umount -f "/Volumes/$VOL" >/dev/null 2>&1 || true
+  hdiutil detach "/Volumes/$VOL" -force >/dev/null 2>&1 || true
+  rm -rf "$STAGE" "$RW"
+}
+trap cleanup EXIT
 
-echo "==> Rendering pixel-perfect 144 DPI Retina background via Swift..."
+echo "==> Rendering scalable multi-resolution (1x @ 72 DPI + 2x @ 144 DPI) background via Swift..."
 swift "$ROOT/dmg/make-dmg-bg.swift" >/dev/null
 
 echo "==> Staging app and background..."
 ditto "$APP" "$STAGE/Viaduct.app"
 ln -s /Applications "$STAGE/Applications"
 mkdir -p "$STAGE/.background"
-cp "$BG" "$STAGE/.background/bg.png"
+touch "$STAGE/.metadata_never_index"
+
+# Multi-resolution TIFF for native Finder scaling across 1x standard and 2x Retina screens
+if [ -f "$ROOT/dmg/dmg-bg.tiff" ]; then
+  tiffutil -lzw "$ROOT/dmg/dmg-bg.tiff" -out "$STAGE/.background/bg.tiff"
+  BG_FILE=".background:bg.tiff"
+else
+  cp "$ROOT/dmg/dmg-bg.png" "$STAGE/.background/bg.png"
+  BG_FILE=".background:bg.png"
+fi
+cp "$ROOT/dmg/dmg-bg.png" "$STAGE/.background/bg.png"
 
 # Đảm bảo thư mục .background ẩn hoàn toàn với Finder
 chflags hidden "$STAGE/.background"
+chflags hidden "$STAGE/.metadata_never_index"
 if which SetFile >/dev/null 2>&1; then
   SetFile -a V "$STAGE/.background"
+  SetFile -a V "$STAGE/.metadata_never_index"
 fi
 
 echo "==> Creating writable disk image..."
@@ -54,7 +70,7 @@ tell application "Finder"
     set theViewOptions to the icon view options of container window
     set arrangement of theViewOptions to not arranged
     set icon size of theViewOptions to 96
-    set background picture of theViewOptions to file ".background:bg.png"
+    set background picture of theViewOptions to file "$BG_FILE"
     set position of item "Viaduct.app" of container window to {150, 240}
     set position of item "Applications" of container window to {470, 240}
     update without registering applications
@@ -66,10 +82,11 @@ EOF
 
 echo "==> Compressing DMG..."
 sync
-# Finder can briefly hold the volume after layout — retry, then force
+sleep 1
 for i in 1 2 3 4 5; do
   hdiutil detach "/Volumes/$VOL" >/dev/null 2>&1 && break
-  [ "$i" = 5 ] && hdiutil detach "/Volumes/$VOL" -force >/dev/null
+  diskutil unmount force "/Volumes/$VOL" >/dev/null 2>&1 && break
+  umount -f "/Volumes/$VOL" >/dev/null 2>&1 && break
   sleep 1
 done
 hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -ov -o "$OUT" >/dev/null
