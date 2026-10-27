@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+    <channel>
+        <title>Viaduct OpenGUI Changelog</title>
+        <link>https://raw.githubusercontent.com/SmithWinter/viaduct-opengui/main/appcast.xml</link>
+        <description>Most recent changes with links to updates.</description>
+        <language>en</language>
+        <item>
+            <title>Version 1.4.0</title>
+            <pubDate>Tue, 27 Oct 2026 12:00:00 +0700</pubDate>
+            <sparkle:version>1.4.0</sparkle:version>
+            <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+                <h2>Viaduct OpenGUI 1.4.0</h2>
+                <ul>
+                    <li>100% Free &amp; Open Source native GUI for Viaduct-CLI</li>
+                    <li>Paywall and 7-day limits removed</li>
+                    <li>Full Chromium browsers extension import</li>
+                    <li>Settings transfer &amp; sync to Safari</li>
+                    <li>Native Sparkle auto-update integration</li>
+                </ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/viaduct-opengui/releases/download/v1.4.0/Viaduct.dmg"
+                sparkle:edSignature="MAanTiee7OVc49hwLwvD3lmBYu2F/+hj3MqnQBBXyJwEHE2JK81MKa0jGeIZ8cgJiOug2bgvq3aYwF7T2hznBQ=="
+                length="68969503"
+                type="application/octet-stream" />
+        </item>
+    </channel>
+</rss>

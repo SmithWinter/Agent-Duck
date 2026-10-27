@@ -211,15 +211,16 @@ struct SettingsView: View {
 
     private var appUpdateCard: some View {
         SettingsSection(title: "App updates", symbol: "arrow.down.app") {
+            // Sparkle presents its own progress and "you're up to date" window,
+            // so this row only needs to start the check.
             VersionRow(version: Bundle.main
                 .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
-                       status: updater.statusText,
-                       check: { updater.checkForUpdates(userInitiated: true) },
-                       checkDisabled: updater.isChecking,
-                       update: updater.latestReleaseURL.map { url in { NSWorkspace.shared.open(url) } })
+                       check: { updater.checkForUpdates() },
+                       checkDisabled: !updater.canCheckForUpdates)
             Divider().overlay(Theme.Colors.hairlineSoft)
             Toggle("Install updates automatically",
-                   isOn: $updater.automaticallyChecksForUpdates)
+                   isOn: Binding(get: { updater.automaticallyChecksForUpdates },
+                                 set: { updater.automaticallyChecksForUpdates = $0 }))
                 .toggleStyle(.glass)
         }
     }

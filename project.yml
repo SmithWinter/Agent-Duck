@@ -15,6 +15,10 @@ settings:
     # supported target and a silent Xcode default change must not drop them. The
     # appex has to match the app, so this lives at project level.
     ARCHS: arm64 x86_64
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.9.5"
 targets:
   Viaduct:
     type: application
@@ -34,6 +38,7 @@ targets:
     dependencies:
       - target: ViaductExtension
         embed: true
+      - package: Sparkle
     info:
       path: Info.plist
       properties:
@@ -41,6 +46,10 @@ targets:
         CFBundleDisplayName: Viaduct OpenGUI
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        SUFeedURL: "https://raw.githubusercontent.com/SmithWinter/viaduct-opengui/main/appcast.xml"
+        SUPublicEDKey: "SQv8RB3Y/icFrHvHnebAzyb4lpYibeMqXwIwz0OsjLs="
+        SUAutomaticallyUpdate: true
+        SUEnableAutomaticChecks: true
         LSMinimumSystemVersion: "13.0"
         NSHumanReadableCopyright: "Copyright © 2026 SmithWinter. Open Source."
         LSApplicationCategoryType: public.app-category.developer-tools
