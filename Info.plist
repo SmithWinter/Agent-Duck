@@ -39,11 +39,5 @@
 	<string>Viaduct reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 SmithWinter. Open Source.</string>
-	<key>SUAutomaticallyUpdate</key>
-	<true/>
-	<key>SUFeedURL</key>
-	<string>https://github.com/SmithWinter/viaduct-opengui/releases/latest/download/appcast.xml</string>
-	<key>SUPublicEDKey</key>
-	<string>apcUCBF2JH7SFuH8ohkVJGa+zu9Yzu21IAYbvwI1vbM=</string>
 </dict>
 </plist>

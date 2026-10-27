@@ -6,7 +6,6 @@ REL="$ROOT/build/Build/Products/Release"
 WORK="/private/tmp/viaduct-dev"
 APP="$WORK/Viaduct.app"
 APPEX="$APP/Contents/PlugIns/ViaductExtension.appex"
-SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 EXT_ENT="$ROOT/Extension/ViaductExtension.entitlements"
 APP_ENT="$ROOT/Viaduct.entitlements"
 DEST="/Applications/Viaduct.app"
@@ -38,17 +37,7 @@ fi
 
 xattr -cr "$APP"
 
-# Ký inside-out từ Frameworks, Extension con đến Main App Bundle với đúng Entitlements
-if [ -d "$SPARKLE" ]; then
-  for item in "$SPARKLE/Versions/B/XPCServices/"*.xpc \
-              "$SPARKLE/Versions/B/Updater.app" \
-              "$SPARKLE/Versions/B/Autoupdate"; do
-    [ -e "$item" ] || continue
-    codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$item"
-  done
-  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$SPARKLE"
-fi
-
+# Ký inside-out từ Extension con đến Main App Bundle với đúng Entitlements
 codesign --force --sign "$SIGN_IDENTITY" --timestamp=none \
   --entitlements "$EXT_ENT" "$APPEX"
 

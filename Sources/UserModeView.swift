@@ -80,8 +80,6 @@ struct UserModeView: View {
         BrandLockup(subtitle: "Run Chrome extensions in Safari.")
     }
 
-
-
     // MARK: - Drop card (centerpiece)
 
     /// Taller while converting: the orbit stage needs more room than the
@@ -250,7 +248,7 @@ struct UserModeView: View {
     }
 
     // Failed: red mark + which step broke + summary + a "Copy log" affordance.
-    // Recovery actions (Try again / Report) live in the CTA block below.
+    // Recovery action (Try again) lives in the CTA block below.
     private var failedCard: some View {
         VStack(spacing: Theme.Space.sm) {
             Image(systemName: "exclamationmark.triangle.fill")
@@ -322,8 +320,6 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastPrimary)
-                Button("Think this is wrong? Report it") { NSWorkspace.shared.open(failureReportURL) }
-                    .buttonStyle(.raycastTertiary)
             }
 
         case .idle:
@@ -416,9 +412,6 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastPrimary)
-                Button("Report this issue") { NSWorkspace.shared.open(failureReportURL) }
-                .buttonStyle(.raycastTertiary)
-                .frame(maxWidth: .infinity)
             }
 
         default:
@@ -454,17 +447,12 @@ struct UserModeView: View {
         .frame(maxWidth: .infinity)
     }
 
-    /// Open the Xcode that macOS is actually pointed at, which is not always the
-    /// one in /Applications.
     private func openXcode(developerDir: String) {
-        let app = URL(fileURLWithPath: developerDir)      // …/Xcode.app/Contents/Developer
-            .deletingLastPathComponent()                  // …/Xcode.app/Contents
-            .deletingLastPathComponent()                  // …/Xcode.app
-        let target = app.pathExtension == "app"
-            ? app
-            : CLIRunner.installedXcodeApp()
-        guard let target else { return }
-        NSWorkspace.shared.open(target)
+        let app = URL(fileURLWithPath: developerDir)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        NSWorkspace.shared.open(app)
     }
 
     private func displayName(_ info: ExtensionInfo) -> String {
@@ -473,19 +461,6 @@ struct UserModeView: View {
                 .deletingPathExtension().lastPathComponent
         }
         return info.name
-    }
-
-    /// The CLI's failure form, filled in when that's switched on.
-    private var failureReportURL: URL {
-        let name = vm.extInfo.map(displayName)
-            ?? URL(fileURLWithPath: vm.options.inputPath).deletingPathExtension().lastPathComponent
-        // A verdict from the check alone has no log; the analyzer's findings
-        // are what someone needs to tell whether it was right.
-        let log = vm.phase == .failed ? vm.logLines : (vm.compatibility?.details ?? vm.logLines)
-        return IssueReport.conversionFailure(
-            extensionName: name, version: vm.extInfo?.version,
-            storeId: vm.pendingStoreId ?? ExtensionIdentity.chromeId(forSource: vm.options.inputPath),
-            summary: vm.compatibility?.title ?? vm.failureSummary, log: log, cliVersion: vm.installedVersion)
     }
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
@@ -644,12 +619,6 @@ struct HistoryDetailSheet: View {
                         dismiss()
                     }
                     .buttonStyle(.raycastGhost)
-                    Button("Report a Problem") {
-                        NSWorkspace.shared.open(IssueReport.convertedButBroken(
-                            extensionName: record.name, version: record.version, storeId: record.storeId))
-                    }
-                    .buttonStyle(.raycastGhost)
-                    .help("It installed but doesn't work right in Safari")
                     Spacer()
                     Button("Close") { dismiss() }
                         .buttonStyle(.raycastGhost)
@@ -760,7 +729,6 @@ struct StoreButtonPrompt: View {
         ZStack {
             Theme.Colors.canvas.ignoresSafeArea()
 
-
             VStack(spacing: Theme.Space.lg) {
                 Image(systemName: "safari")
                     .font(.system(size: 34, weight: .regular))
@@ -795,5 +763,3 @@ struct StoreButtonPrompt: View {
         .frame(width: 460)
     }
 }
-
-

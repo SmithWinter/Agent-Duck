@@ -104,7 +104,6 @@ struct SettingsView: View {
                     cliCard
                     warningsCard
                     SetupAgainSection(vm: vm)
-                    supportCard
                 case .extensions:
                     storeCard
                     MigrationSection(vm: vm, history: history)
@@ -142,31 +141,6 @@ struct SettingsView: View {
     }
 
     // MARK: - Cards
-
-    /// GitHub new-issue URL with the app version, CLI version, macOS version and
-    /// last error filled in, so a report arrives with enough to reproduce it.
-    private var bugReportURL: URL {
-        let app = Bundle.main
-            .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?"
-        var body = """
-        **What happened:**
-
-        **What I expected:**
-
-        ---
-        Viaduct \(app) · CLI \(vm.installedVersion)
-        \(ProcessInfo.processInfo.operatingSystemVersionString)
-        """
-        if let fail = vm.failureSummary {
-            body += "\n**Last error:** \(fail)"
-        }
-        var c = URLComponents(string: "https://github.com/magicelk235/viaduct-app/issues/new")!
-        c.queryItems = [
-            .init(name: "title", value: "Bug: "),
-            .init(name: "body", value: body),
-        ]
-        return c.url!
-    }
 
     private var cliCard: some View {
         SettingsSection(title: "Command-line tool", symbol: "terminal") {
@@ -237,15 +211,15 @@ struct SettingsView: View {
 
     private var appUpdateCard: some View {
         SettingsSection(title: "App updates", symbol: "arrow.down.app") {
-            // Sparkle presents its own progress and "you're up to date" window,
-            // so this row only needs to start the check.
             VersionRow(version: Bundle.main
                 .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
-                       check: updater.checkForUpdates)
+                       status: updater.statusText,
+                       check: { updater.checkForUpdates(userInitiated: true) },
+                       checkDisabled: updater.isChecking,
+                       update: updater.latestReleaseURL.map { url in { NSWorkspace.shared.open(url) } })
             Divider().overlay(Theme.Colors.hairlineSoft)
             Toggle("Install updates automatically",
-                   isOn: Binding(get: { updater.automaticallyChecksForUpdates },
-                                 set: { updater.automaticallyChecksForUpdates = $0 }))
+                   isOn: $updater.automaticallyChecksForUpdates)
                 .toggleStyle(.glass)
         }
     }
@@ -297,13 +271,6 @@ struct SettingsView: View {
                 }
                 .frame(maxHeight: 360)
             }
-        }
-    }
-
-    private var supportCard: some View {
-        SettingsSection(title: "Support", symbol: "ladybug") {
-            Button("Report a Bug") { NSWorkspace.shared.open(bugReportURL) }
-                .buttonStyle(.raycastTertiary)
         }
     }
 
@@ -372,8 +339,6 @@ struct SettingsView: View {
         .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
             .fill(Theme.Colors.surfaceElevated))
     }
-
-
 }
 
 /// A small capsule tag. White text on a solid accent fill — a same-hue text on a
@@ -389,8 +354,6 @@ struct StatusBadge: View {
             .background(Capsule().fill(color))
     }
 }
-
-
 
 // MARK: - Settings building blocks
 

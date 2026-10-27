@@ -167,7 +167,6 @@ struct ViaductApp: App {
         }
         .windowResizability(.contentMinSize)
         .commands {
-
             ChromeImportCommands()
             // Settings lives in an AppKit window (see SettingsWindowController),
             // so ⌘, has to be wired to it by hand.
@@ -175,6 +174,8 @@ struct ViaductApp: App {
                 Button("Settings…") { SettingsWindowController.show(vm: vm) }
                     .keyboardShortcut(",", modifiers: .command)
             }
+            // Remove macOS default Help menu
+            CommandGroup(replacing: .help) { }
         }
 
         // Always present: quitting a window only retreats the app here (the
@@ -188,7 +189,7 @@ struct ViaductApp: App {
     }
 
     /// Everything the app needs running whether or not a window is open.
-    /// Called once, from `applicationDidFinishLaunching`.
+    /// Called once, from `applicationDidFinishLaunching``.
     @MainActor
     static func bootstrap() {
         let vm = ConverterViewModel.shared
@@ -196,8 +197,7 @@ struct ViaductApp: App {
         // launched the app still gets routed.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         vm.onLaunch()
-        // Starts Sparkle's background checks. It also needs to know when the
-        // CLI is busy so an update never relaunches us mid-xcodebuild.
+        // Needs to know when the CLI is busy so an update never relaunches mid-conversion.
         Updater.shared.isBusy = { [weak vm] in vm?.isBusy ?? false }
         InstallProgressBridge.shared.start()
         InstallProgressBridge.shared.snapshot = { [weak vm] queryId in
@@ -399,7 +399,6 @@ struct StatusMenu: View {
         }
     }
 }
-
 
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     static let shared = NotificationRouter()
