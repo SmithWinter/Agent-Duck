@@ -19,15 +19,18 @@ OUT="$ROOT/Viaduct.dmg"
 
 STAGE="$(mktemp -d)"
 RW="$(mktemp -u).dmg"
+DEV=""
+
 cleanup() {
-  umount -f "/Volumes/$VOL" >/dev/null 2>&1 || true
-  hdiutil detach "/Volumes/$VOL" -force >/dev/null 2>&1 || true
+  if [ -n "$DEV" ]; then
+    hdiutil detach "$DEV" -force >/dev/null 2>&1 || true
+  fi
   rm -rf "$STAGE" "$RW"
 }
 trap cleanup EXIT
 
-echo "==> Rendering scalable multi-resolution (1x @ 72 DPI + 2x @ 144 DPI) background via Swift..."
-swift "$ROOT/dmg/make-dmg-bg.swift" >/dev/null
+echo "==> Preparing scalable multi-resolution (1x @ 72 DPI + 2x @ 144 DPI) background via Swift..."
+swift "$ROOT/dmg/make-dmg-bg.swift"
 
 echo "==> Staging app and background..."
 ditto "$APP" "$STAGE/Viaduct.app"
@@ -56,7 +59,9 @@ fi
 echo "==> Creating writable disk image..."
 hdiutil create -srcfolder "$STAGE" -volname "$VOL" -fs HFS+ \
   -format UDRW -ov "$RW" >/dev/null
-hdiutil attach "$RW" -mountpoint "/Volumes/$VOL" -nobrowse >/dev/null
+
+ATTACH_OUT="$(hdiutil attach "$RW" -nobrowse)"
+DEV="$(echo "$ATTACH_OUT" | grep '/dev/disk' | head -n 1 | awk '{print $1}')"
 
 echo "==> Laying out Finder window..."
 osascript <<EOF
@@ -80,15 +85,16 @@ tell application "Finder"
 end tell
 EOF
 
-echo "==> Compressing DMG..."
+echo "==> Ejecting temporary volume..."
 sync
-sleep 1
-for i in 1 2 3 4 5; do
-  hdiutil detach "/Volumes/$VOL" >/dev/null 2>&1 && break
-  diskutil unmount force "/Volumes/$VOL" >/dev/null 2>&1 && break
-  umount -f "/Volumes/$VOL" >/dev/null 2>&1 && break
+sleep 2
+for i in 1 2 3 4 5 6 7 8 9 10; do
+  hdiutil detach "$DEV" >/dev/null 2>&1 && { DEV=""; break; }
+  [ "$i" -gt 3 ] && hdiutil detach "$DEV" -force >/dev/null 2>&1 && { DEV=""; break; }
   sleep 1
 done
+
+echo "==> Compressing DMG..."
 hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -ov -o "$OUT" >/dev/null
 
 echo "==> Done: $OUT ($(du -h "$OUT" | cut -f1))"
