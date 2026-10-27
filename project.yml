@@ -1,6 +1,6 @@
-name: ViaductOpenGUI
+name: Viaduct
 options:
-  bundleIdPrefix: com.smithwinter
+  bundleIdPrefix: com.magicelk235
   deploymentTarget:
     macOS: "13.0"
   createIntermediateGroups: true
@@ -10,7 +10,7 @@ settings:
     # Sparkle compares CFBundleVersion, so it has to move every release.
     # Keeping it equal to the marketing version means one number to bump.
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
-    SWIFT_VERSION: "6.0"
+    SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
     CODE_SIGN_STYLE: Automatic
     # Universal, spelled out rather than left to ARCHS_STANDARD: Intel Macs are a
@@ -22,7 +22,7 @@ packages:
     url: https://github.com/sparkle-project/Sparkle
     from: "2.9.5"
 targets:
-  ViaductOpenGUI:
+  Viaduct:
     type: application
     platform: macOS
     sources:
@@ -44,7 +44,7 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleName: ViaductOpenGUI
+        CFBundleName: Viaduct
         CFBundleDisplayName: Viaduct OpenGUI
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
@@ -65,9 +65,9 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLSchemes:
               - viaduct
-            CFBundleURLName: com.smithwinter.viaduct-opengui
+            CFBundleURLName: com.magicelk235.viaduct
     entitlements:
-      path: ViaductOpenGUI.entitlements
+      path: Viaduct.entitlements
       properties:
         # NO app-sandbox. The app shells out to node/xcodebuild/lsregister/open;
         # the sandbox blocks exec of those binaries entirely, breaking the whole pipeline.
@@ -76,7 +76,7 @@ targets:
         com.apple.security.network.client: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.viaduct-opengui
+        PRODUCT_BUNDLE_IDENTIFIER: com.magicelk235.viaduct
         ENABLE_HARDENED_RUNTIME: false
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -97,7 +97,7 @@ targets:
     info:
       path: Extension/Info.plist
       properties:
-        CFBundleName: ViaductOpenGUIExtension
+        CFBundleName: ViaductExtension
         CFBundleDisplayName: Viaduct OpenGUI Extension
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
@@ -112,7 +112,7 @@ targets:
         com.apple.security.app-sandbox: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.viaduct-opengui.Extension
+        PRODUCT_BUNDLE_IDENTIFIER: com.magicelk235.viaduct.Extension
         ENABLE_HARDENED_RUNTIME: false
         OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_OBJC_CLASS_$_SafariWebExtensionHandler"]
     postBuildScripts:

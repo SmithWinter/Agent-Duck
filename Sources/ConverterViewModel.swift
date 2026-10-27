@@ -42,13 +42,8 @@ final class ConverterViewModel: ObservableObject {
     /// refuses the extension until the unsigned toggle is on, which the done
     /// card has to say out loud.
     @Published var lastBuildAdHoc = false
+    @Published var showPaywall = false
 
-    /// Set when an unlicensed user hits the free-quota wall; drives the paywall sheet.
-
-    /// Free-plan extensions Viaduct removed that the user hasn't been told
-    /// about in the window yet. Saved, because the removal usually happens
-    /// while the window is closed, and the message waits for the next open.
-        UserDefaults.standard.stringArray(forKey: "freePlanRemoved") ?? [] {
 
     /// Whether the bundled Safari extension (the Add-to-Safari button on
     /// Chrome Web Store pages) is enabled in Safari. nil until Safari answers,

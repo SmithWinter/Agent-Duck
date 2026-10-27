@@ -2,7 +2,7 @@
 // so one hello per start tells the Viaduct app to stop pointing the user at
 // a switch they already flipped. Failure means the app isn't running — fine.
 browser.runtime
-  .sendNativeMessage('com.smithwinter.viaduct-opengui.Extension', { type: 'hello' })
+  .sendNativeMessage('com.magicelk235.viaduct.Extension', { type: 'hello' })
   .catch(() => {});
 
 // Relay: content scripts can't call sendNativeMessage in Safari, so progress
@@ -13,7 +13,7 @@ browser.runtime
 browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   if (message && message.type === 'viaduct-progress') {
     browser.runtime
-      .sendNativeMessage('com.smithwinter.viaduct-opengui.Extension', { type: 'progress' })
+      .sendNativeMessage('com.magicelk235.viaduct.Extension', { type: 'progress' })
       .then(sendResponse,
             // Pass the real failure through — the page shows it after repeated
             // misses, which beats debugging a generic "couldn't reach".
@@ -22,7 +22,7 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
   if (message && message.type === 'viaduct-installed') {
     browser.runtime
-      .sendNativeMessage('com.smithwinter.viaduct-opengui.Extension', { type: 'installed', id: message.id })
+      .sendNativeMessage('com.magicelk235.viaduct.Extension', { type: 'installed', id: message.id })
       .then(sendResponse,
             (e) => sendResponse({ installed: false, error: String((e && e.message) || e) }));
     return true;

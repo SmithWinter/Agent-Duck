@@ -399,3 +399,55 @@ struct StatusMenu: View {
         }
     }
 }
+
+
+final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = NotificationRouter()
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                willPresent notification: UNNotification,
+                                withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        completionHandler([.banner, .sound])
+    }
+
+    func userNotificationCenter(_ center: UNUserNotificationCenter,
+                                didReceive response: UNNotificationResponse,
+                                withCompletionHandler completionHandler: @escaping () -> Void) {
+        DispatchQueue.main.async {
+            MainWindow.show()
+            completionHandler()
+        }
+    }
+}
+
+struct RootView: View {
+    @ObservedObject var vm: ConverterViewModel
+    @ObservedObject private var queue = ConversionQueue.shared
+    @ObservedObject private var chromeImport = ChromeImport.shared
+    @ObservedObject private var setup = SetupFlow.shared
+    @Environment(\.openWindow) private var openWindow
+
+    var body: some View {
+        Group {
+            if setup.isActive {
+                SetupView(vm: vm, flow: setup)
+            } else {
+                UserModeView(vm: vm)
+            }
+        }
+        .onAppear {
+            MainWindow.openAction = openWindow
+            setup.startIfFreshInstall(history: vm.history)
+            vm.checkForUpdates()
+        }
+        .sheet(isPresented: $queue.isPresented) {
+            ConversionQueueView(queue: queue, vm: vm)
+                .interactiveDismissDisabled(queue.isRunning)
+        }
+        .background(
+            Color.clear.sheet(isPresented: $chromeImport.isPresented) {
+                ChromeImportView(vm: vm) { chromeImport.isPresented = false }
+            })
+        .officialVersionPrompt()
+    }
+}

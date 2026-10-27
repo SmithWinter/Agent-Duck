@@ -14,12 +14,12 @@ import SafariServices
 /// here over the same distributed-notification bus the progress bridge uses.
 enum StoreButton {
     /// The appex's bundle id (project.yml, ViaductExtension target).
-    static let identifier = "com.smithwinter.viaduct-opengui.Extension"
+    static let identifier = "com.magicelk235.viaduct.Extension"
 
     /// Posted by the appex when the extension's background worker says hello.
     /// The name is duplicated in SafariWebExtensionHandler.swift — the appex
     /// target can't see this file.
-    static let aliveNote = Notification.Name("com.smithwinter.viaduct-opengui.storebutton.alive")
+    static let aliveNote = Notification.Name("com.magicelk235.viaduct.storebutton.alive")
 
     private static let lastSeenKey = "storeButtonLastSeen"
 

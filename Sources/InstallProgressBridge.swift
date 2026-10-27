@@ -17,8 +17,8 @@ import AppKit
 final class InstallProgressBridge {
     static let shared = InstallProgressBridge()
 
-    static let requestNote = Notification.Name("com.smithwinter.viaduct-opengui.progress.request")
-    static let stateNote = Notification.Name("com.smithwinter.viaduct-opengui.progress.state")
+    static let requestNote = Notification.Name("com.magicelk235.viaduct.progress.request")
+    static let stateNote = Notification.Name("com.magicelk235.viaduct.progress.state")
 
     /// True while the CRX is downloading from the store (before the CLI runs,
     /// while `vm.phase` is still `.idle`).
