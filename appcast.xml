@@ -7,7 +7,7 @@
         <language>en</language>
         <item>
             <title>Version 1.4.0</title>
-            <pubDate>Tue, 27 Oct 2026 12:51:00 +0700</pubDate>
+            <pubDate>Tue, 27 Oct 2026 12:57:00 +0700</pubDate>
             <sparkle:version>1.4.0</sparkle:version>
             <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
@@ -24,8 +24,8 @@
             ]]></description>
             <enclosure
                 url="https://github.com/SmithWinter/viaduct-opengui/releases/download/v1.4.0/Viaduct.dmg"
-                sparkle:edSignature="BmmTOG3l+x1qN1TT5wCwegtzvBp1rEBYVMe1umfs2Ze0iGyCFlPNnlwBnsYw/NBciZuki1TcYJUqskaP9rQSAQ=="
-                length="69595729"
+                sparkle:edSignature="/PzItRDIGdab+bG54HtqlCPcMPjxCRwhXQ7UgiM3i5JpbhsWopIfIJPe8Y78BRv6Wx5tuLHZTvEbnF86z31+BQ=="
+                length="69740100"
                 type="application/octet-stream" />
         </item>
     </channel>

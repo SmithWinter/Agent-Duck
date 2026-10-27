@@ -2,10 +2,8 @@
 // traffic lights, an address pill "chromewebstore.google.com", and extension controls.
 // Headline: "Your Chrome extensions, native in Safari."
 // Arrow spans the drag path through the viaduct arch from Viaduct.app to Applications.
-// Generates scalable multi-resolution representations:
-// - @1x (620x420 at 72 DPI) for standard displays
-// - @2x (1240x840 at 144 DPI) for Retina displays
-// - dmg/dmg-bg.tiff combining both into Apple's native resolution-independent format.
+// Baseline is dmg-bg@1x (620x420 at 72 DPI).
+// 2x and all representations are synchronized with 1x layout, rendering at crisp Retina density (1240x840 at 144 DPI).
 import AppKit
 import ImageIO
 
@@ -27,8 +25,7 @@ func renderWindowRep(scale: Double) -> NSBitmapImageRep {
     rep.size = NSSize(width: W, height: H)
     let ctx = NSGraphicsContext(bitmapImageRep: rep)!
     NSGraphicsContext.current = ctx
-    let c = ctx.cgContext
-    c.scaleBy(x: scale, y: scale)
+    // Note: AppKit automatically sets CTM scale based on rep.size vs pixelsWide. Do NOT call c.scaleBy here!
 
     func symbol(_ name: String, _ size: Double, _ weight: NSFont.Weight, _ color: NSColor) -> NSImage {
         let cfg = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
@@ -143,18 +140,18 @@ func renderWindowRep(scale: Double) -> NSBitmapImageRep {
     return rep
 }
 
-print("==> Rendering browser window DMG background (Chrome Web Store toolbar & Safari arch)...")
+print("==> Rendering browser window DMG background (baseline: 1x @ 620x420)...")
 let rep1x = renderWindowRep(scale: 1.0)
 let rep2x = renderWindowRep(scale: 2.0)
 
 let data1x = rep1x.representation(using: .png, properties: [:])!
 try! data1x.write(to: URL(fileURLWithPath: "dmg/dmg-bg@1x.png"))
-print("wrote dmg/dmg-bg@1x.png (620x420 @ 72 DPI)")
+print("wrote dmg/dmg-bg@1x.png (620x420 @ 72 DPI) - BASELINE")
 
 let data2x = rep2x.representation(using: .png, properties: [:])!
 try! data2x.write(to: URL(fileURLWithPath: "dmg/dmg-bg@2x.png"))
 try! data2x.write(to: URL(fileURLWithPath: "dmg/dmg-bg.png"))
-print("wrote dmg/dmg-bg@2x.png (1240x840 @ 144 DPI)")
+print("wrote dmg/dmg-bg@2x.png & dmg/dmg-bg.png (1240x840 @ 144 DPI) - SYNCHRONIZED")
 
 // Multi-resolution TIFF with both 1x (72 DPI) and 2x (144 DPI) representations
 let tiffURL = URL(fileURLWithPath: "dmg/dmg-bg.tiff") as CFURL

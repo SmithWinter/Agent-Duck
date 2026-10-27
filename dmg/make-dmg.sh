@@ -17,6 +17,11 @@ APP="${1:-$DEFAULT_APP}"
 VOL="Install Viaduct"
 OUT="$ROOT/Viaduct.dmg"
 
+# Ensure no stale volume is attached
+if [ -d "/Volumes/$VOL" ]; then
+  hdiutil detach "/Volumes/$VOL" -force >/dev/null 2>&1 || true
+fi
+
 STAGE="$(mktemp -d)"
 RW="$(mktemp -u).dmg"
 DEV=""
@@ -29,7 +34,7 @@ cleanup() {
 }
 trap cleanup EXIT
 
-echo "==> Preparing scalable multi-resolution (1x @ 72 DPI + 2x @ 144 DPI) background via Swift..."
+echo "==> Preparing scalable multi-resolution background (1x @ 620x420 baseline)..."
 swift "$ROOT/dmg/make-dmg-bg.swift"
 
 echo "==> Staging app and background..."
@@ -38,15 +43,11 @@ ln -s /Applications "$STAGE/Applications"
 mkdir -p "$STAGE/.background"
 touch "$STAGE/.metadata_never_index"
 
-# Multi-resolution TIFF for native Finder scaling across 1x standard and 2x Retina screens
+# Finder requires .background/bg.png for icon view background
+cp "$ROOT/dmg/dmg-bg.png" "$STAGE/.background/bg.png"
 if [ -f "$ROOT/dmg/dmg-bg.tiff" ]; then
   tiffutil -lzw "$ROOT/dmg/dmg-bg.tiff" -out "$STAGE/.background/bg.tiff"
-  BG_FILE=".background:bg.tiff"
-else
-  cp "$ROOT/dmg/dmg-bg.png" "$STAGE/.background/bg.png"
-  BG_FILE=".background:bg.png"
 fi
-cp "$ROOT/dmg/dmg-bg.png" "$STAGE/.background/bg.png"
 
 # Đảm bảo thư mục .background ẩn hoàn toàn với Finder
 chflags hidden "$STAGE/.background"
@@ -60,7 +61,7 @@ echo "==> Creating writable disk image..."
 hdiutil create -srcfolder "$STAGE" -volname "$VOL" -fs HFS+ \
   -format UDRW -ov "$RW" >/dev/null
 
-ATTACH_OUT="$(hdiutil attach "$RW" -nobrowse)"
+ATTACH_OUT="$(hdiutil attach "$RW" -mountpoint "/Volumes/$VOL")"
 DEV="$(echo "$ATTACH_OUT" | grep '/dev/disk' | head -n 1 | awk '{print $1}')"
 
 echo "==> Laying out Finder window..."
@@ -75,15 +76,22 @@ tell application "Finder"
     set theViewOptions to the icon view options of container window
     set arrangement of theViewOptions to not arranged
     set icon size of theViewOptions to 96
-    set background picture of theViewOptions to file "$BG_FILE"
+    set background picture of theViewOptions to file ".background:bg.png"
     set position of item "Viaduct.app" of container window to {150, 240}
     set position of item "Applications" of container window to {470, 240}
     update without registering applications
-    delay 1
+    delay 2
     close
   end tell
 end tell
 EOF
+
+# Verify .DS_Store captured the background
+if [ -f "/Volumes/$VOL/.DS_Store" ]; then
+  echo "==> Verified Finder .DS_Store created successfully."
+else
+  echo "==> Warning: .DS_Store not found on volume."
+fi
 
 echo "==> Ejecting temporary volume..."
 sync
