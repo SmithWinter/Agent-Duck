@@ -1,19 +1,18 @@
 {
   "fill" : {
-    "automatic-gradient" : "display-p3:0.11373,0.14510,0.16471,1.00000"
+    "solid" : "display-p3:0.11373,0.14510,0.16471,1.00000"
   },
   "groups" : [
     {
       "layers" : [
         {
           "blend-mode" : "normal",
-          "fill" : "automatic",
-          "glass" : true,
+          "glass" : false,
           "image-name" : "icon.png",
           "name" : "icon",
           "opacity" : 1,
           "position" : {
-            "scale" : 0.95,
+            "scale" : 1.17,
             "translation-in-points" : [
               0,
               0
@@ -22,12 +21,12 @@
         }
       ],
       "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
+        "kind" : "none",
+        "opacity" : 0
       },
       "translucency" : {
-        "enabled" : true,
-        "value" : 0.5
+        "enabled" : false,
+        "value" : 0
       }
     }
   ],

@@ -6,7 +6,7 @@ options:
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.5.0"
+    MARKETING_VERSION: "1.5.1"
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
@@ -34,6 +34,8 @@ targets:
         buildPhase: resources
       - path: Resources/bin
         type: folder
+        buildPhase: resources
+      - path: CHANGELOG.md
         buildPhase: resources
     dependencies:
       - target: VibeduckExtension

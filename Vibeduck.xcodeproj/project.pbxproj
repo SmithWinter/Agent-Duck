@@ -8,8 +8,10 @@
 
 /* Begin PBXBuildFile section */
 		0093294F99207E5D858E1D9D /* InstallProgressBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B166D83691DD5C484DB57B /* InstallProgressBridge.swift */; };
+		0599FE9B2D57AA91E821CFED /* CHANGELOG.md in Resources */ = {isa = PBXBuildFile; fileRef = E637AB2E3A78252CF8A83FCD /* CHANGELOG.md */; };
 		08836B04130CE72002833C1D /* Snappy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 370F13E4DCA07EE8E23E002B /* Snappy.swift */; };
 		0D3BC43418DDB048770BEE67 /* BrowserExtensionScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B81D03C1341994D9F2656281 /* BrowserExtensionScanner.swift */; };
+		0E7ECAFA00B32449AF3272FD /* ChangelogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 75955E4E41A396998584639D /* ChangelogView.swift */; };
 		0F2346A55E810EFABBEAF79F /* ConversionHistory.swift in Sources */ = {isa = PBXBuildFile; fileRef = C41BC168AAED3CD370752C03 /* ConversionHistory.swift */; };
 		13B0D80B1E29421CE5CF3B65 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6F1811F9CCA4FB7890FB682 /* SafariWebExtensionHandler.swift */; };
 		1CA20C539D9DCB836CBA3F3A /* BatchConvert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 561965E0605F1250D2FFCB5E /* BatchConvert.swift */; };
@@ -121,6 +123,7 @@
 		6FB6886084E7428C725B403E /* Vibeduck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vibeduck.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		72E6FC3DDE8D93CF59466665 /* ConvertPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertPhase.swift; sourceTree = "<group>"; };
 		73B5CEA2D25F41E373FA1361 /* icon-128.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-128.png"; sourceTree = "<group>"; };
+		75955E4E41A396998584639D /* ChangelogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangelogView.swift; sourceTree = "<group>"; };
 		7A964F93D0484525DEAAC9A6 /* icon-96.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-96.png"; sourceTree = "<group>"; };
 		8009B02E80F581C9CB335FC3 /* SetupFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupFlow.swift; sourceTree = "<group>"; };
 		893A806C2A592570B4C4B9B3 /* ExtensionUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionUpdater.swift; sourceTree = "<group>"; };
@@ -144,6 +147,7 @@
 		C5B166D83691DD5C484DB57B /* InstallProgressBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallProgressBridge.swift; sourceTree = "<group>"; };
 		D16C1CFBF09B2850E11728D5 /* ExtensionResigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionResigner.swift; sourceTree = "<group>"; };
 		D3CAAF1E3DDDBA613AF620D3 /* ConversionQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionQueue.swift; sourceTree = "<group>"; };
+		E637AB2E3A78252CF8A83FCD /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		E6C6FD706B99235A7A37B9D8 /* ConvertOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertOptions.swift; sourceTree = "<group>"; };
 		EBC35D951B35E8FEF7C0DD57 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		F052B2ECBD5C8CDC73812A2B /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
@@ -216,6 +220,7 @@
 			children = (
 				F5F9ECBD6733FF323EEB2DAB /* AppIcon.icon */,
 				EBC35D951B35E8FEF7C0DD57 /* Assets.xcassets */,
+				E637AB2E3A78252CF8A83FCD /* CHANGELOG.md */,
 				0C8BFFE75AF99DE8B5CE036C /* icon.png */,
 				603C8065F840C38AB0921391 /* Extension */,
 				A7F51D9AD7BBFEA5AFBC93CB /* Resources */,
@@ -253,6 +258,7 @@
 		77C7374DDA936C31F56EF8CF /* Features */ = {
 			isa = PBXGroup;
 			children = (
+				D0DEA87D0A030F01F4E1821E /* About */,
 				3C696CBF9B1835CFA69F5DC6 /* Advanced */,
 				03E415895DC77B714C207630 /* BatchConvert */,
 				840B50C6ADBDBAD7689BF754 /* ChromeImport */,
@@ -338,6 +344,14 @@
 				546AB7200BABB39DAB4AAA61 /* VibeduckExtension.appex */,
 			);
 			name = Products;
+			sourceTree = "<group>";
+		};
+		D0DEA87D0A030F01F4E1821E /* About */ = {
+			isa = PBXGroup;
+			children = (
+				75955E4E41A396998584639D /* ChangelogView.swift */,
+			);
+			path = About;
 			sourceTree = "<group>";
 		};
 		F09D374F1A94006E84422409 /* Shortcuts */ = {
@@ -463,6 +477,7 @@
 			files = (
 				2E4327CE300AE2BC50EE4189 /* AppIcon.icon in Resources */,
 				4256E3ABC235B993A1CEAAD5 /* Assets.xcassets in Resources */,
+				0599FE9B2D57AA91E821CFED /* CHANGELOG.md in Resources */,
 				58FFFD965AA09D2893902FB9 /* bin in Resources */,
 				BF9382807DD071D45A8419CD /* icon.png in Resources */,
 			);
@@ -564,6 +579,7 @@
 				0D3BC43418DDB048770BEE67 /* BrowserExtensionScanner.swift in Sources */,
 				801268B00D98B3D4485F28C4 /* CLIRunner.swift in Sources */,
 				5C90E48CB013CE8A35A9B75F /* CLIUpdater.swift in Sources */,
+				0E7ECAFA00B32449AF3272FD /* ChangelogView.swift in Sources */,
 				B7EBE9A99FCB2B7E7B6BABAD /* ChromeImportView.swift in Sources */,
 				ED5A42C4E10F6F7A906A4F15 /* ChromiumBrowsers.swift in Sources */,
 				6279CA2B6B7EE938548E2B3A /* CompatibilityCheck.swift in Sources */,
@@ -694,7 +710,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.5.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -794,7 +810,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 13.0;
-				MARKETING_VERSION = 1.5.0;
+				MARKETING_VERSION = 1.5.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "$(TARGET_NAME)";

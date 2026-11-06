@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.5.1 — 2026-11-06
+
+### Fixed
+- The Dock icon now matches the Vibeduck logo: the logo's own teal on a solid charcoal background, with no glass or tint effect washing it out.
+- Settings → About shows the real app version instead of a fixed "1.0.0", along with the app icon.
+
+### Added
+- A "What's New" section in Settings → About that shows this changelog.
+
 ## 1.5.0 — 2026-11-06 (first release as Vibeduck)
 
 Viaduct OpenGUI is now **Vibeduck**, with a new logo and the features of Viaduct-CLI up to 1.18.

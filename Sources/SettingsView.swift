@@ -118,6 +118,11 @@ struct SettingsView: View {
                     historyCard
                 case .about:
                     aboutCard
+                    if let releases = Changelog.bundled {
+                        SettingsSection(title: "What's New", symbol: "sparkles") {
+                            ChangelogView(releases: releases)
+                        }
+                    }
                 }
             }
             // System Settings' rhythm: one readable column, not cards stretched
@@ -192,10 +197,21 @@ struct SettingsView: View {
     }
 
     private var aboutCard: some View {
-        SettingsSection(title: "Vibeduck", symbol: "info.circle") {
-            StatusBadge(text: "OPEN SOURCE", color: Theme.Colors.accentGreen)
-        } content: {
-            Text("A 100% free and open-source native GUI for Viaduct CLI on macOS.")
+        SettingsSection {
+            HStack(spacing: Theme.Space.md) {
+                if let icon = NSImage(named: NSImage.applicationIconName) {
+                    Image(nsImage: icon)
+                        .resizable()
+                        .frame(width: 48, height: 48)
+                }
+                Text("Vibeduck")
+                    .font(Theme.Font.headingMD())
+                    .foregroundStyle(Theme.Colors.ink)
+                Spacer()
+                StatusBadge(text: "OPEN SOURCE", color: Theme.Colors.accentGreen)
+            }
+
+            Text("A 100% free and open-source native GUI for Viaduct-CLI on macOS.")
                 .font(Theme.Font.body())
                 .foregroundStyle(Theme.Colors.body)
 
@@ -210,11 +226,15 @@ struct SettingsView: View {
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.accentBlue)
                 Spacer()
-                Text("Version 1.0.0")
+                Text("Version \(appVersion)")
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
             }
         }
+    }
+
+    private var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 
     private var appUpdateCard: some View {
