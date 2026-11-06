@@ -69,7 +69,7 @@ enum LegacyMigration {
                 .persistentDomain(forName: legacyBundleID) else { return }
         var copied = 0
         for (key, value) in legacy {
-            guard !key.hasPrefix("Apple"), !key.hasPrefix("NS"), key != "SULastCheckTime" else { continue }
+            guard !key.hasPrefix("Apple"), !key.hasPrefix("NS"), key != "SULastCheckTime", key != "SUFeedURL" else { continue }
             let newKey = key.replacingOccurrences(of: "viaduct", with: "vibeduck", options: .caseInsensitive)
             guard std.object(forKey: newKey) == nil else { continue }
             if let text = value as? String {

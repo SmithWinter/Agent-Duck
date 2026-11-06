@@ -60,6 +60,7 @@
 		D60E745A860396E289D7F85B /* ExtensionIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABD98F576576EB3970AA8C7 /* ExtensionIdentity.swift */; };
 		D6E0DCD4C37D308D6830E706 /* UserModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D581957435D5465AE780503 /* UserModeView.swift */; };
 		DDFC67A06124945DD39948C4 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 3DB2C7CF34CD1EAF6D1BE925 /* manifest.json */; };
+		DE28EA53A0224E2CCDC85122 /* SafariExtensionReinstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = C49D213BD0D0386B3D715547 /* SafariExtensionReinstaller.swift */; };
 		E0539E6A95564A30291C7A9B /* LegacyMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC70C7666C5D80889985C48 /* LegacyMigration.swift */; };
 		E28912A2C1825A5452F14450 /* CompatibilityNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A6C252BFC38BEF5D39C5792 /* CompatibilityNotice.swift */; };
 		E3D7BD56E56C5E2517D357CD /* icon-96.png in Resources */ = {isa = PBXBuildFile; fileRef = 7A964F93D0484525DEAAC9A6 /* icon-96.png */; };
@@ -143,6 +144,7 @@
 		B7AD87F8083FB964C58F6CC9 /* ConvertAnimations.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertAnimations.swift; sourceTree = "<group>"; };
 		B81D03C1341994D9F2656281 /* BrowserExtensionScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserExtensionScanner.swift; sourceTree = "<group>"; };
 		C41BC168AAED3CD370752C03 /* ConversionHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionHistory.swift; sourceTree = "<group>"; };
+		C49D213BD0D0386B3D715547 /* SafariExtensionReinstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariExtensionReinstaller.swift; sourceTree = "<group>"; };
 		C55710E8B6BD02306438A281 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
 		C5B166D83691DD5C484DB57B /* InstallProgressBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallProgressBridge.swift; sourceTree = "<group>"; };
 		D16C1CFBF09B2850E11728D5 /* ExtensionResigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionResigner.swift; sourceTree = "<group>"; };
@@ -229,6 +231,14 @@
 			);
 			sourceTree = "<group>";
 		};
+		574E5E991E4F3F047B4C0E62 /* StoreButton */ = {
+			isa = PBXGroup;
+			children = (
+				C49D213BD0D0386B3D715547 /* SafariExtensionReinstaller.swift */,
+			);
+			path = StoreButton;
+			sourceTree = "<group>";
+		};
 		603C8065F840C38AB0921391 /* Extension */ = {
 			isa = PBXGroup;
 			children = (
@@ -270,6 +280,7 @@
 				A574ABF38504115CB0D8A3BD /* Setup */,
 				FC1A50B564CBB2923476017E /* Shared */,
 				F09D374F1A94006E84422409 /* Shortcuts */,
+				574E5E991E4F3F047B4C0E62 /* StoreButton */,
 			);
 			path = Features;
 			sourceTree = "<group>";
@@ -603,6 +614,7 @@
 				5538A1A7D4DD60312B32F4A9 /* MigrationArchive.swift in Sources */,
 				6D78C8F8B4B83A02942CFB4D /* OfficialVersionNotice.swift in Sources */,
 				83229273245927FAE56468FA /* SafariAlternatives.swift in Sources */,
+				DE28EA53A0224E2CCDC85122 /* SafariExtensionReinstaller.swift in Sources */,
 				CAD0EE233968E3AC3E7D8206 /* SettingsCarryOver.swift in Sources */,
 				568350079C56ACA11254E793 /* SettingsView.swift in Sources */,
 				FE16A539C22D8DDD8A5AE556 /* SettingsWindowController.swift in Sources */,

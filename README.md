@@ -60,8 +60,8 @@
 brew install xcodegen
 
 # 2. Clone repository
-git clone https://github.com/SmithWinter/viaduct-opengui.git
-cd viaduct-opengui
+git clone https://github.com/SmithWinter/Vibeduck.git
+cd Vibeduck
 
 # 3. Sinh Xcode Project, biên dịch và cài đặt vào /Applications
 ./build.sh
@@ -120,7 +120,7 @@ Vibeduck đi kèm công cụ tạo đĩa cài đặt DMG native macOS không ph�
 ## 📁 Cấu trúc Thư mục (Project Structure)
 
 ```
-viaduct-opengui/
+Vibeduck/
 ├── Sources/                  # Mã nguồn chính của ứng dụng macOS (SwiftUI)
 │   ├── App.swift             # App entry point, menu commands, Sparkle update trigger
 │   ├── SettingsView.swift    # Giao diện cài đặt và cấu hình cập nhật

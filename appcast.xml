@@ -6,28 +6,28 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
-            <title>Version 1.5.0</title>
-            <pubDate>Fri, 06 Nov 2026 15:45:00 +0700</pubDate>
-            <sparkle:version>1.5.0</sparkle:version>
-            <sparkle:shortVersionString>1.5.0</sparkle:shortVersionString>
+            <title>Version 1.5.1</title>
+            <pubDate>Fri, 06 Nov 2026 16:00:00 +0700</pubDate>
+            <sparkle:version>1.5.1</sparkle:version>
+            <sparkle:shortVersionString>1.5.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
             <description><![CDATA[
                 <h2>Viaduct OpenGUI is now Vibeduck</h2>
                 <ul>
-                    <li>New name and a new duck logo across the app, menu bar, Safari extension and installer</li>
+                    <li>New name and a new duck logo across the app, Dock, menu bar, Safari extension and installer</li>
                     <li>Your settings, conversion history and engine come over automatically</li>
                     <li>Re-sign extensions from Settings with your Apple Development certificate</li>
                     <li>Advanced conversion: debug builds and logs, side-panel query, page scripts</li>
                     <li>Removing an extension also removes leftover login items</li>
-                    <li>re-sign.sh keeps the sandbox entitlement Safari needs</li>
+                    <li>About shows the real version and a What's New changelog</li>
                 </ul>
                 <p>macOS asks for your password once to install. Then turn on the Vibeduck extension in Safari &rarr; Settings &rarr; Extensions.</p>
             ]]></description>
             <enclosure
-                url="https://github.com/SmithWinter/viaduct-opengui/releases/download/v1.5.0/Vibeduck-1.5.0.pkg"
+                url="https://github.com/SmithWinter/Vibeduck/releases/download/v1.5.1/Vibeduck-1.5.1.pkg"
                 sparkle:installationType="package"
-                sparkle:edSignature="pExqcFIfZ/6kdrXC2CndH0nlt97B3m/DBQodoSTFnhPyFB9iGHICQsgjR3EFr51/sgBwrkgzAWBZs5o1o6VbAg=="
-                length="67282267"
+                sparkle:edSignature="lQZYC8TxLnYAXl8xLq6eaJc0A0w4X69krrGYNgPmUYCIFzh4F7D8fTm2LvHuH23gh4ar8kZ1Qilx+ipbquQXBA=="
+                length="67041632"
                 type="application/octet-stream" />
         </item>
         <item>

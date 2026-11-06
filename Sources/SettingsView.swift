@@ -53,6 +53,9 @@ struct SettingsView: View {
     @State private var resigningIDs: Set<ConversionRecord.ID> = []
     /// "Re-signing 2 of 6…" while Re-sign all runs.
     @State private var bulkStatus: String?
+    /// True while the Safari extension is being registered again; the button
+    /// becomes a spinner so a second click can't start a second run.
+    @State private var reinstallingSafariExtension = false
 
     init(vm: ConverterViewModel) {
         self.vm = vm
@@ -222,7 +225,7 @@ struct SettingsView: View {
             Divider().overlay(Theme.Colors.hairlineSoft)
 
             HStack {
-                Link("GitHub Repository", destination: URL(string: "https://github.com/SmithWinter/viaduct-opengui")!)
+                Link("GitHub Repository", destination: URL(string: "https://github.com/SmithWinter/Vibeduck")!)
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.accentBlue)
                 Spacer()
@@ -270,11 +273,49 @@ struct SettingsView: View {
                 Button("Turn On in Safari") { StoreButton.openSafariSettings() }
                     .buttonStyle(.raycastPrimary)
             }
+            reinstallSafariExtensionRow
             Divider().overlay(Theme.Colors.hairlineSoft)
 
             Toggle("Update Chrome Web Store extensions weekly", isOn: $vm.autoUpdate)
                 .toggleStyle(.glass)
                 .onChange(of: vm.autoUpdate) { _ in vm.startAutoUpdate() }
+        }
+    }
+
+    /// Repair for when Safari has lost the embedded extension or shows a stale
+    /// one. The caption names the situations, since the button alone doesn't say why.
+    private var reinstallSafariExtensionRow: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            if reinstallingSafariExtension {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                Button { reinstallSafariExtension() } label: {
+                    Label("Reinstall Safari Extension", systemImage: "arrow.clockwise.circle")
+                }
+                .buttonStyle(.raycastTertiary)
+                .help("Register Vibeduck's Safari extension again and open Safari's Extensions settings")
+            }
+            Text("Use this if the Add to Safari button stops appearing on the Chrome Web Store, or after updating from Viaduct OpenGUI.")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+        }
+    }
+
+    /// Registers the app's extension again, then opens Safari's Extensions page
+    /// and refreshes the store-button state. Safari's page opens even after a
+    /// failure so the user can see where the extension stands.
+    private func reinstallSafariExtension() {
+        guard !reinstallingSafariExtension else { return }
+        reinstallingSafariExtension = true
+        Task {
+            let failures = await SafariExtensionReinstaller.reinstall(appPath: Bundle.main.bundlePath)
+            reinstallingSafariExtension = false
+            StoreButton.openSafariSettings()
+            vm.refreshStoreButton()
+            if !failures.isEmpty {
+                SafariExtensionReinstaller.showFailures(failures)
+            }
         }
     }
 

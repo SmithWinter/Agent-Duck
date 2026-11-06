@@ -2,7 +2,7 @@ import Sparkle
 import SwiftUI
 
 /// App self-updating, via Sparkle 2. Feed, public key, and automatic
-/// checks are configured in Info.plist pointing to SmithWinter/viaduct-opengui.
+/// checks are configured in Info.plist pointing to SmithWinter/Vibeduck.
 ///
 /// Sparkle asks permission once on first launch before checking, then checks
 /// periodically in the background and presents native update UI.
@@ -19,6 +19,13 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     private override init() {
         super.init()
         _ = controller   // starts the updater and its background checks
+    }
+
+    /// Always the production feed from Info.plist. Sparkle otherwise prefers a
+    /// SUFeedURL left in user defaults (a test override, or one carried over from
+    /// the previous bundle id), which would leave the app checking a dead feed.
+    func feedURLString(for updater: SPUUpdater) -> String? {
+        Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String
     }
 
     /// Sparkle persists this in user defaults; we mirror it for the SwiftUI toggle.
