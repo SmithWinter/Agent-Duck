@@ -11,7 +11,7 @@
             <sparkle:version>1.6.2</sparkle:version>
             <sparkle:shortVersionString>1.6.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <link>https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.2.dmg</link>
+            <link>https://gist.githubusercontent.com/SmithWinter/ec2f6f14908ebcf8cc355b18e1c301cd/raw/Vibeduck-1.6.2.dmg</link>
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
@@ -42,7 +42,7 @@
 </ul>
             ]]></description>
             <enclosure
-                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.2.dmg"
+                url="https://gist.githubusercontent.com/SmithWinter/ec2f6f14908ebcf8cc355b18e1c301cd/raw/Vibeduck-1.6.2.dmg"
                 sparkle:edSignature="4QR0wI/ySd/O4C731VSm6D8LQuOdDMoiETPUIbJq5J0KlAx8PD8KsmkmUAUfUWbSdPlbW+R0c4g3nJ6c78uhAg=="
                 length="69329573"
                 type="application/octet-stream" />
