@@ -24,7 +24,7 @@
                 <p>macOS asks for your password once to install. Then turn on the Vibeduck extension in Safari &rarr; Settings &rarr; Extensions.</p>
             ]]></description>
             <enclosure
-                url="https://github.com/SmithWinter/Vibeduck/releases/download/v1.5.1/Vibeduck-1.5.1.pkg"
+                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.5.1.pkg"
                 sparkle:installationType="package"
                 sparkle:edSignature="lQZYC8TxLnYAXl8xLq6eaJc0A0w4X69krrGYNgPmUYCIFzh4F7D8fTm2LvHuH23gh4ar8kZ1Qilx+ipbquQXBA=="
                 length="67041632"
