@@ -6,6 +6,48 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>Version 1.6.2</title>
+            <pubDate>Fri, 06 Nov 2026 18:44:51 +0700</pubDate>
+            <sparkle:version>1.6.2</sparkle:version>
+            <sparkle:shortVersionString>1.6.2</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <link>https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.2.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description><![CDATA[
+<p><strong>Loose ends.</strong> A few things I should have caught before leaving the safe house.</p>
+<h3>Fixed</h3>
+<ul>
+<li><strong>Updating doesn't need your help anymore.</strong> When you click Install Update, the old me quits properly and the new me starts, instead of hiding in the menu bar until you quit by hand. Any conversion still running in the background is stopped too.</li>
+<li><strong>The Mission Briefing actually opens.</strong> Its window was coming up too small to see.</li>
+<li><strong>Setup speaks Vietnamese.</strong> The first-run checklist was still in English under a Vietnamese title. It's translated now, and it sounds like me.</li>
+</ul>
+<h3>What's new</h3>
+<ul>
+<li><strong>A proper menu bar menu.</strong> Click my icon in the menu bar for your deliveries, Smuggle into Safari, Raid Chromium City, Settings, the Mission Briefing, Check for Updates, and Quit (⌘Q).</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<p><strong>Gỡ nốt mấy nút thắt.</strong> Vài thứ đáng lẽ mình phải phát hiện trước khi rời nhà an toàn.</p>
+<h3>Sửa lỗi</h3>
+<ul>
+<li><strong>Cập nhật không cần bạn ra tay nữa.</strong> Bấm Cài đặt cập nhật là bản cũ của mình thoát hẳn và bản mới tự chạy, thay vì trốn trên thanh menu cho tới khi bạn tự tắt. Chuyến chuyển đổi nào còn chạy ngầm cũng được dừng luôn.</li>
+<li><strong>Hồ sơ nhiệm vụ mở được rồi.</strong> Cửa sổ của nó trước đây hiện ra bé tới mức không nhìn thấy.</li>
+<li><strong>Phần thiết lập đã nói tiếng Việt.</strong> Danh sách các bước lần đầu vẫn là tiếng Anh dưới một tiêu đề tiếng Việt. Giờ đã được dịch, và nghe giống giọng mình.</li>
+</ul>
+<h3>Có gì mới</h3>
+<ul>
+<li><strong>Menu thanh menu cho đàng hoàng.</strong> Bấm vào icon của mình trên thanh menu để xem hàng đã giao, Tuồn vào Safari, Đột kích Thành phố Chromium, Cài đặt, Hồ sơ nhiệm vụ, Kiểm tra cập nhật và Thoát (⌘Q).</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.2.dmg"
+                sparkle:edSignature="4QR0wI/ySd/O4C731VSm6D8LQuOdDMoiETPUIbJq5J0KlAx8PD8KsmkmUAUfUWbSdPlbW+R0c4g3nJ6c78uhAg=="
+                length="69329573"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 1.6.1</title>
             <pubDate>Fri, 06 Nov 2026 18:18:22 +0700</pubDate>
             <sparkle:version>1.6.1</sparkle:version>
