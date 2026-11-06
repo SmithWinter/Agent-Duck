@@ -38,7 +38,7 @@ struct SettingsView: View {
     @ObservedObject private var navigation = SettingsNavigation.shared
     @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
     @ObservedObject private var certificate = CertificateExpiryMonitor.shared
-    /// "Up to date" confirmation after a manual CLI check, cleared on a timer so
+    /// "You're on the latest" confirmation after a manual CLI check, cleared on a timer so
     /// it doesn't linger as permanent chrome.
     @State private var cliUpToDate = false
     /// True only between a click on the version number and that check finishing,
@@ -172,7 +172,7 @@ struct SettingsView: View {
     // MARK: - Cards
 
     private var cliCard: some View {
-        SettingsSection(title: "Command-line tool", symbol: "terminal") {
+        SettingsSection(title: "Engine room", symbol: "terminal") {
             VersionRow(version: vm.installedVersion,
                        status: cliStatus,
                        check: checkCLI,
@@ -188,8 +188,8 @@ struct SettingsView: View {
     private var cliStatus: String? {
         if vm.cliInstalling { return String(localized: "Installing…") }
         if vm.updateChecking { return String(localized: "Checking…") }
-        if vm.updateAvailable { return String(localized: "Update available") }
-        return cliUpToDate ? String(localized: "Up to date") : nil
+        if vm.updateAvailable { return String(localized: "New orders in") }
+        return cliUpToDate ? String(localized: "You're on the latest") : nil
     }
 
     /// Manual CLI check. `vm.checkForUpdates()` installs a newer version on its
@@ -271,14 +271,14 @@ struct SettingsView: View {
                 }
                 Spacer()
                 if languageChanged {
-                    Button("Relaunch Vibeduck") { AppRelaunch.relaunch() }
+                    Button("Restart now") { AppRelaunch.relaunch() }
                         .buttonStyle(.raycastPrimary)
                         .fixedSize()
                         .disabled(vm.isRunning)
                 }
             }
             if languageChanged {
-                Text("The new language appears when Vibeduck reopens.")
+                Text("I'll switch languages after a quick restart.")
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
             }
@@ -290,7 +290,7 @@ struct SettingsView: View {
     }
 
     private var appUpdateCard: some View {
-        SettingsSection(title: "App updates", symbol: "arrow.down.app") {
+        SettingsSection(title: "Updates from HQ", symbol: "arrow.down.app") {
             // Sparkle presents its own progress and "you're up to date" window,
             // so this row only needs to start the check.
             VersionRow(version: Bundle.main
@@ -298,7 +298,7 @@ struct SettingsView: View {
                        check: { updater.checkForUpdates() },
                        checkDisabled: !updater.canCheckForUpdates)
             Divider().overlay(Theme.Colors.hairlineSoft)
-            Toggle("Install updates automatically",
+            Toggle("Install updates on my own",
                    isOn: Binding(get: { updater.automaticallyChecksForUpdates },
                                  set: { updater.automaticallyChecksForUpdates = $0 }))
                 .toggleStyle(.glass)
@@ -316,7 +316,7 @@ struct SettingsView: View {
             }
         } content: {
             if enabled {
-                Button("Open the Chrome Web Store") { StoreButton.openWebStore() }
+                Button("Head to the Chrome Web Store") { StoreButton.openWebStore() }
                     .buttonStyle(.raycastTertiary)
             } else {
                 Button("Turn On in Safari") { StoreButton.openSafariSettings() }
@@ -325,7 +325,7 @@ struct SettingsView: View {
             reinstallSafariExtensionRow
             Divider().overlay(Theme.Colors.hairlineSoft)
 
-            Toggle("Update Chrome Web Store extensions weekly", isOn: $vm.autoUpdate)
+            Toggle("Check the Chrome Web Store for new versions every week", isOn: $vm.autoUpdate)
                 .toggleStyle(.glass)
                 .onChange(of: vm.autoUpdate) { _ in vm.startAutoUpdate() }
         }
@@ -340,12 +340,12 @@ struct SettingsView: View {
                     .controlSize(.small)
             } else {
                 Button { reinstallSafariExtension() } label: {
-                    Label("Reinstall Safari Extension", systemImage: "arrow.clockwise.circle")
+                    Label("Reinstall my Safari extension", systemImage: "arrow.clockwise.circle")
                 }
                 .buttonStyle(.raycastTertiary)
-                .help("Register Vibeduck's Safari extension again and open Safari's Extensions settings")
+                .help("I re-register my Safari extension and open Safari's Extensions settings for you")
             }
-            Text("Use this if the Add to Safari button stops appearing on the Chrome Web Store, or after updating from Viaduct OpenGUI.")
+            Text("Add to Safari button gone missing on the Chrome Web Store, or you just came over from Viaduct OpenGUI? Hit this.")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
         }
@@ -374,8 +374,8 @@ struct SettingsView: View {
     /// sees that the warning is off and turns it back on. Without it, one click
     /// leaves every later conversion signing ad-hoc with nothing said.
     private var warningsCard: some View {
-        SettingsSection(title: "Warnings", symbol: "exclamationmark.triangle") {
-            Toggle("Ignore the signing warning", isOn: $vm.adhocAcknowledged)
+        SettingsSection(title: "Alarms", symbol: "exclamationmark.triangle") {
+            Toggle("Don't warn me about runs without a signature", isOn: $vm.adhocAcknowledged)
                 .toggleStyle(.glass)
         }
     }
@@ -423,7 +423,7 @@ struct SettingsView: View {
             statusWarning(state.problem)
                 .help(state.help)
         } else if rec.lastUpdateFailed == true {
-            statusWarning(String(localized: "Couldn't update to the new store version. This one still works."))
+            statusWarning(String(localized: "The new store version wouldn't come across. The one you have still works."))
         }
     }
 
@@ -697,7 +697,7 @@ struct SettingsSection<Accessory: View, Content: View>: View {
 
 /// Version line with an explicit update control: the number is plain text and
 /// the action is a real button, so nothing is hidden behind clicking the
-/// version. `status` carries the inline result ("Checking…", "Up to date").
+/// version. `status` carries the inline result ("Checking…", "You're on the latest").
 /// When a newer version is already known, the check button gives way to
 /// "Update Now" — the two never compete for the same row.
 private struct VersionRow: View {
@@ -716,7 +716,7 @@ private struct VersionRow: View {
                 .frame(width: 18)
             // No "Version" label: the card title already says what this is, and
             // the word costs the width the button needs to stay on one line
-            // once a status ("Up to date") shares the row.
+            // once a status ("You're on the latest") shares the row.
             Text(version)
                 .font(Theme.Font.mono())
                 .foregroundStyle(Theme.Colors.body)

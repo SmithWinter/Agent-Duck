@@ -10,6 +10,8 @@ Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
 - **Ngụy trang cho ra dáng.** Logo giờ là mình đội mũ điệp viên. Bạn sẽ thấy nó trên Dock, thanh menu, extension Safari và bộ cài.
 - **Mọi thứ biết chuyển động.** Trong lúc mình làm việc, bạn sẽ thấy thùng hàng chạy từ Thành phố Chromium về Vùng Safari. Tới nơi thì được đóng dấu, còn chuyến nào không qua được thì màn hình khẽ lắc một cái. Nếu bạn bật Giảm chuyển động, mình sẽ đứng yên.
 - **Bộ cài là một hồ sơ mật.** Mở DMG ra là thấy tấm bản đồ có dấu TOP SECRET và một lộ trình nét đứt từ điểm nhận hàng tới nhà an toàn. Kéo mình qua vạch để vào Applications.
+- **Một file cho tất cả.** Bản cập nhật giờ chính là file DMG bạn tải về cài tay, không còn gói cài đặt và không phải nhập mật khẩu admin. Nếu bạn vẫn đang dùng Viaduct OpenGUI 1.4.0, Sparkle sẽ báo có bản mới kèm link để bạn tự tải về.
+- **Ghi chú cập nhật theo ngôn ngữ của bạn.** Khi app chạy tiếng Việt, cửa sổ cập nhật hiện sổ tay này bằng tiếng Việt.
 - **Mình nói chuyện như người rồi.** Chữ trong app, hồ sơ nhiệm vụ, thông báo và cả sổ tay này đều được viết lại, đọc giống mình đang kể chuyện hơn là đọc hướng dẫn sử dụng. Gọi tắt mình là Agent D cũng được.
 
 ## 1.6.0 — 2026-11-06

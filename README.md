@@ -58,7 +58,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 Để convert, máy cần **Xcode đầy đủ**: Apple chỉ phát hành `safari-web-extension-packager` và `xcodebuild` kèm theo Xcode. Vibeduck sẽ dẫn bạn qua phần thiết lập Xcode nếu còn thiếu. Nên đăng nhập Apple ID trong **Xcode → Settings → Accounts**, để extension được ký đàng hoàng thay vì ad-hoc.
 
-Đang dùng Viaduct OpenGUI 1.4.0? Chỉ cần **Check for Updates**. Bản cập nhật cài dạng gói (.pkg), hỏi mật khẩu một lần, rồi tự mang settings và lịch sử convert sang. Sau đó bật extension Vibeduck trong **Safari → Settings → Extensions**.
+Đang dùng Vibeduck 1.5 trở lên? **Check for Updates** là xong, bản cập nhật chính là file DMG ở trên. Còn đang dùng Viaduct OpenGUI 1.4.0 thì Sparkle sẽ báo có bản mới kèm link tải DMG: cài tay một lần, Vibeduck tự mang settings và lịch sử convert sang, rồi bật extension Vibeduck trong **Safari → Settings → Extensions**.
 
 ---
 
@@ -81,7 +81,7 @@ Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render 
 
 ## Phát hành bản mới 🚀
 
-Một lệnh lo hết: build, ký, DMG, gói cập nhật, appcast, Gist và GitHub Release.
+Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, appcast, Gist và GitHub Release.
 
 1. Thêm mục `## <version> — <ngày>` vào `CHANGELOG.md` (và `CHANGELOG.vi.md`), đổi `MARKETING_VERSION` trong `project.yml`, rồi commit trên `main`.
 2. Chạy thử, chưa đăng gì:
@@ -93,7 +93,7 @@ Một lệnh lo hết: build, ký, DMG, gói cập nhật, appcast, Gist và Git
    scripts/release.sh <version>
    ```
 
-Repo này private, nên Sparkle tải gói cập nhật từ **Gist public** chứa `appcast.xml`, không tải từ GitHub Releases. Script tự upload lên Gist, rồi tải lại **không đăng nhập** để chắc chắn người dùng nhận được. Cần có `sparkle-private-key.txt` (không bao giờ commit), `gh auth login` và quyền ghi vào Gist. Thêm `--skip-github` nếu chỉ muốn cập nhật Gist.
+Repo này private, nên Sparkle tải file DMG từ **Gist public** chứa `appcast.xml`, không tải từ GitHub Releases. Script tự upload lên Gist, rồi tải lại **không đăng nhập** để chắc chắn người dùng nhận được. Cần có `sparkle-private-key.txt` (không bao giờ commit), `gh auth login` và quyền ghi vào Gist. Thêm `--skip-github` nếu chỉ muốn cập nhật Gist.
 
 ---
 
@@ -109,7 +109,7 @@ Vibeduck/
 ├── Extension/                    # Extension Safari đi kèm ("Add to Safari")
 ├── Resources/                    # Node đi kèm, icon thanh menu, bản dịch
 ├── dmg/                          # Hình nền và script đóng gói DMG
-├── scripts/                      # release.sh, re-sign.sh, gói cập nhật .pkg
+├── scripts/                      # release.sh, re-sign.sh
 ├── project.yml                   # Cấu hình XcodeGen
 ├── CHANGELOG.md · CHANGELOG.vi.md
 └── appcast.xml                   # Feed cập nhật Sparkle (bản gốc của Gist)

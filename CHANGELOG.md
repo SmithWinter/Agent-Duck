@@ -10,6 +10,8 @@ What Agent D has been up to, latest job first.
 - **A proper disguise.** The logo now has me in a spy hat. You'll see it in the Dock, the menu bar, the Safari extension and the installer.
 - **Things move now.** You can watch the crate travel from Chromium City to the Safari Zone while I work. It gets a stamp when it arrives, and the screen gives a little shake when a run doesn't make it. If Reduce Motion is on, I keep still.
 - **The installer is a mission file.** Open the DMG and you get a map with a TOP SECRET stamp and a dashed route from the pick-up to the safe house. Drag me across the line into Applications.
+- **One file for everything.** Updates arrive as the same DMG you'd download by hand, so no more installer package and no admin password. If you're still on Viaduct OpenGUI 1.4.0, Sparkle shows you the update with a link to download it yourself.
+- **Release notes in your language.** The update window shows these notes in Vietnamese when the app runs in Vietnamese.
 - **I talk like a person now.** The app, the briefing, the notifications and these notes were rewritten so they sound less like a manual and more like me. I go by Agent D for short.
 
 ## 1.6.0 — 2026-11-06

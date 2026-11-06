@@ -52,11 +52,11 @@ struct AdvancedConversionCard: View {
     }
 
     var body: some View {
-        SettingsSection(title: "Advanced conversion", symbol: "wrench.and.screwdriver") {
+        SettingsSection(title: "Gadget lab", symbol: "wrench.and.screwdriver") {
             Toggle("Debug build", isOn: $debugBuild)
                 .toggleStyle(.glass)
                 .disabled(!supported(CLIRunner.Feature.debugBuild))
-            caption("Adds tracing to converted extensions so you can read their logs. For troubleshooting only; convert again without it before daily use.")
+            caption("Plants a wiretap in converted extensions so you can read their logs. For hunting bugs only. Convert again without it for everyday use.")
             needsNote(CLIRunner.Feature.debugBuild)
 
             Divider().overlay(Theme.Colors.hairlineSoft)
@@ -67,7 +67,7 @@ struct AdvancedConversionCard: View {
             TextField("Query string", text: $panelQuery)
                 .textFieldStyle(GlassTextFieldStyle())
                 .disabled(!overridePanelQuery || !supported(CLIRunner.Feature.panelQuery))
-            caption("The query the side panel opens with when Safari shows it as a popover. Leave empty to open the side panel bare.")
+            caption("What the side panel gets as its query when Safari shows it as a popover. Leave it empty and it opens bare.")
             needsNote(CLIRunner.Feature.panelQuery)
 
             Divider().overlay(Theme.Colors.hairlineSoft)
@@ -95,13 +95,13 @@ struct AdvancedConversionCard: View {
             needsNote(CLIRunner.Feature.pageScript)
 
             HStack {
-                Button("Open page-scripts folder", action: openPageScriptsFolder)
+                Button("Open the page-scripts stash", action: openPageScriptsFolder)
                     .buttonStyle(.raycastTertiary)
                     .fixedSize()
                     .disabled(!supported(CLIRunner.Feature.pageScript))
                 Spacer()
             }
-            caption("A script named <chrome-id>.js here is loaded into that extension's pages on every conversion.")
+            caption("Drop a script named <chrome-id>.js in there and I'll slip it into that extension's pages every time I convert it.")
         }
     }
 
@@ -137,7 +137,7 @@ struct AdvancedConversionCard: View {
         panel.allowedContentTypes = UTType(filenameExtension: "js").map { [$0] } ?? []
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = String(localized: "Choose a script to load into every page the extension ships.")
+        panel.message = String(localized: "Pick a script to slip into every page the extension ships.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         pageScriptPath = url.path
     }

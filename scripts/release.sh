@@ -54,9 +54,9 @@ done
 
 REL="$RELEASE_ROOT/$VERSION"
 APP="$REL/stage/Vibeduck.app"
-PKG="$REL/Vibeduck-$VERSION.pkg"
 DMG="$REL/Vibeduck.dmg"
-PKG_URL="$GIST_RAW/Vibeduck-$VERSION.pkg"
+# Sparkle downloads the same DMG people install by hand, from the public Gist.
+DMG_URL="$GIST_RAW/Vibeduck-$VERSION.dmg"
 ITEM="$REL/appcast-item.xml"
 SIG=""
 LEN=""
@@ -76,16 +76,17 @@ cleanup() {
 }
 trap cleanup EXIT
 
+# The section for $VERSION from a changelog file (default: the English one).
 changelog_section() {
   awk -v v="$VERSION" '
     /^## / { inside = ($2 == v); next }
     inside { print }
-  ' "$ROOT/CHANGELOG.md"
+  ' "${1:-$ROOT/CHANGELOG.md}"
 }
 
 # Sparkle shows the description as HTML: headings, bullet lists and paragraphs.
 changelog_html() {
-  changelog_section \
+  changelog_section "${1:-$ROOT/CHANGELOG.md}" \
   | sed -E \
       -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' \
       -e 's/\*\*([^*]+)\*\*/<strong>\1<\/strong>/g' \
@@ -107,7 +108,7 @@ changelog_html() {
 preflight() {
   step "1. Preflight"
   local tool
-  for tool in git xcodegen xcodebuild pkgbuild xmllint codesign ditto lipo swift curl; do
+  for tool in git xcodegen xcodebuild xmllint codesign ditto lipo swift curl; do
     command -v "$tool" >/dev/null 2>&1 || die "missing tool: $tool"
   done
   if [ "$SKIP_GITHUB" = 0 ]; then
@@ -214,34 +215,14 @@ build_app() {
   echo "dmg: $DMG ($(stat -f%z "$DMG") bytes)"
 }
 
-build_pkg() {
-  step "4. Build Sparkle update package"
-  local root="$REL/pkg-root" scripts="$REL/pkg-scripts" components="$REL/components.plist"
-  rm -rf "$root" "$scripts" "$components"
-  mkdir -p "$root"
-  ditto "$APP" "$root/Vibeduck.app"
-  cp -R "$ROOT/scripts/pkg" "$scripts"
-  chmod 755 "$scripts/postinstall"
-
-  pkgbuild --analyze --root "$root" "$components" >/dev/null
-  # Install exactly at /Applications/Vibeduck.app, never relocate onto another copy.
-  /usr/libexec/PlistBuddy -c "Add :0:BundleIsRelocatable bool false" "$components"
-  pkgbuild --root "$root" --component-plist "$components" \
-    --identifier com.smithwinter.vibeduck.pkg --version "$VERSION" \
-    --install-location /Applications --scripts "$scripts" "$PKG" >/dev/null
-  rm -rf "$root" "$components"
-
-  pkgutil --payload-files "$PKG" >"$REL/payload.txt"
-  [[ "$(cat "$REL/payload.txt")" == *"Vibeduck.app/Contents/MacOS/Vibeduck"* ]] \
-    || die "package payload does not contain the app binary"
-
+sign_dmg() {
+  step "4. Sign the DMG for Sparkle"
   local sign_tool
   sign_tool="$(find "$DD/SourcePackages/artifacts" -name sign_update -type f -path '*Sparkle*' 2>/dev/null | head -1 || true)"
   [ -n "$sign_tool" ] && [ -x "$sign_tool" ] || die "Sparkle sign_update not found under $DD/SourcePackages"
   # The key goes in on stdin and is never printed. The signature is public.
-  SIG="$("$sign_tool" -f - -p "$PKG" < "$KEY_FILE")" || die "sign_update failed"
-  LEN="$(stat -f%z "$PKG")"
-  echo "pkg: $PKG"
+  SIG="$("$sign_tool" -f - -p "$DMG" < "$KEY_FILE")" || die "sign_update failed"
+  LEN="$(stat -f%z "$DMG")"
   echo "length: $LEN"
   echo "signature: $SIG"
 }
@@ -252,6 +233,15 @@ write_appcast() {
   pubdate="$(date -R)"
   desc="$(changelog_html)"
   [ -n "$desc" ] || die "no release notes for $VERSION"
+  # Sparkle picks the description whose xml:lang matches the app's language and
+  # falls back to the untagged (English) one, so a Vietnamese app shows these.
+  local desc_vi="" vi_block=""
+  [ -f "$ROOT/CHANGELOG.vi.md" ] && desc_vi="$(changelog_html "$ROOT/CHANGELOG.vi.md")"
+  if [ -n "$desc_vi" ]; then
+    vi_block="            <description xml:lang=\"vi\"><![CDATA[
+$desc_vi
+            ]]></description>"
+  fi
 
   cat >"$ITEM" <<EOF
         <item>
@@ -260,12 +250,16 @@ write_appcast() {
             <sparkle:version>$VERSION</sparkle:version>
             <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <link>$DMG_URL</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
             <description><![CDATA[
 $desc
             ]]></description>
+$vi_block
             <enclosure
-                url="$PKG_URL"
-                sparkle:installationType="package"
+                url="$DMG_URL"
                 sparkle:edSignature="$SIG"
                 length="$LEN"
                 type="application/octet-stream" />
@@ -295,7 +289,7 @@ EOF
   ' "$APPCAST" >"$updated"
 
   xmllint --noout "$updated" || die "generated appcast.xml is not well-formed"
-  grep -qF "$PKG_URL" "$updated" || die "appcast does not contain the package URL"
+  grep -qF "$DMG_URL" "$updated" || die "appcast does not contain the DMG URL"
 
   cp "$APPCAST" "$APPCAST_BACKUP"
   APPCAST_PENDING=1
@@ -323,10 +317,10 @@ verify_retry() {
   return 1
 }
 
-verify_pkg_download() {
-  local got="$TMP/downloaded.pkg" code
-  code="$(curl -sL --max-time 900 -o "$got" -w '%{http_code}' "$PKG_URL?t=$(date +%s)")" || return 1
-  [ "$code" = 200 ] && cmp -s "$got" "$PKG"
+verify_dmg_download() {
+  local got="$TMP/downloaded.dmg" code
+  code="$(curl -sL --max-time 900 -o "$got" -w '%{http_code}' "$DMG_URL?t=$(date +%s)")" || return 1
+  [ "$code" = 200 ] && cmp -s "$got" "$DMG"
 }
 
 verify_appcast() {
@@ -339,11 +333,10 @@ dry_run_summary() {
   step "Dry run: nothing published"
   echo "would tag:       v$VERSION (not created in a dry run)"
   echo "would push:      main and tag v$VERSION"
-  echo "would upload:    $PKG_URL"
-  echo "would release:   v$VERSION on $REPO with $DMG and $PKG"
+  echo "would upload:    $DMG_URL"
+  echo "would release:   v$VERSION on $REPO with $DMG"
   echo "artifacts:       $DMG"
-  echo "                 $PKG"
-  echo "appcast item:    $ITEM"
+    echo "appcast item:    $ITEM"
   echo "appcast.xml is restored to its original content on exit."
 }
 
@@ -361,7 +354,7 @@ publish() {
   local gist="$RELEASE_ROOT/gist"
   rm -rf "$gist"
   git clone -q "$GIST_GIT" "$gist"
-  cp "$PKG" "$gist/Vibeduck-$VERSION.pkg"
+  cp "$DMG" "$gist/Vibeduck-$VERSION.dmg"
   cp "$APPCAST" "$gist/appcast.xml"
   git -C "$gist" add -A
   if git -C "$gist" diff --cached --quiet; then
@@ -373,9 +366,9 @@ publish() {
   fi
 
   step "8. Verify the public download (no credentials)"
-  verify_retry verify_pkg_download \
-    || die "RELEASE VERIFICATION FAILED: $PKG_URL does not serve $PKG. main and tag v$VERSION are already pushed."
-  echo "package: 200 and identical to $PKG"
+  verify_retry verify_dmg_download \
+    || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve $DMG. main and tag v$VERSION are already pushed."
+  echo "dmg: 200 and identical to $DMG"
   verify_retry verify_appcast \
     || die "RELEASE VERIFICATION FAILED: the live appcast does not list version $VERSION with this signature. main and tag v$VERSION are already pushed."
   echo "appcast: lists version $VERSION with this signature"
@@ -387,13 +380,16 @@ publish() {
   step "9. Create GitHub release v$VERSION"
   local notes="$TMP/release-notes.md"
   changelog_section >"$notes"
-  gh release create "v$VERSION" -R "$REPO" "$DMG" "$PKG" \
+  if [ -f "$ROOT/CHANGELOG.vi.md" ] && [ -n "$(changelog_section "$ROOT/CHANGELOG.vi.md" | tr -d '[:space:]')" ]; then
+    { printf '\n---\n\n### Tiếng Việt\n\n'; changelog_section "$ROOT/CHANGELOG.vi.md"; } >>"$notes"
+  fi
+  gh release create "v$VERSION" -R "$REPO" "$DMG" \
     --title "Vibeduck $VERSION" --notes-file "$notes" --latest
 }
 
 preflight
 build_app
-build_pkg
+sign_dmg
 write_appcast
 
 if [ "$DRY_RUN" = 1 ]; then

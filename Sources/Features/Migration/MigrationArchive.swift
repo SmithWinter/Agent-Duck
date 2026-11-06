@@ -181,7 +181,7 @@ struct MigrationSection: View {
     @State private var status: String?
 
     var body: some View {
-        SettingsSection(title: "Move to another Mac", symbol: "shippingbox.and.arrow.backward") {
+        SettingsSection(title: "Relocate to another Mac", symbol: "shippingbox.and.arrow.backward") {
             HStack {
                 Button("Export") { exportAll() }
                     .buttonStyle(.raycastTertiary)
