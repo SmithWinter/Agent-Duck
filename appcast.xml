@@ -6,6 +6,36 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>Version 1.6.3</title>
+            <pubDate>Fri, 06 Nov 2026 20:44:08 +0700</pubDate>
+            <sparkle:version>1.6.3</sparkle:version>
+            <sparkle:shortVersionString>1.6.3</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v1.6.3/Vibeduck.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description><![CDATA[
+<p><strong>New safe house.</strong> I moved my downloads out of a cramped Gist and into a proper public warehouse.</p>
+<h3>What changed</h3>
+<ul>
+<li>Downloads and updates now come from <a href="https://github.com/SmithWinter/Vibeduck-releases">Vibeduck-releases</a>, a public repo with every version I've shipped. You don't need to do anything: this update quietly points me at the new address, and the old one keeps working for anyone who hasn't caught up yet.</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<p><strong>Nhà an toàn mới.</strong> Mình dọn chỗ để hàng ra khỏi cái Gist chật chội, chuyển về một kho public rộng rãi.</p>
+<h3>Thay đổi</h3>
+<ul>
+<li>Bản tải về và bản cập nhật giờ lấy từ <a href="https://github.com/SmithWinter/Vibeduck-releases">Vibeduck-releases</a>, repo public chứa mọi phiên bản mình từng phát hành. Bạn không cần làm gì cả: bản cập nhật này tự chỉ mình sang địa chỉ mới, còn địa chỉ cũ vẫn chạy cho những ai chưa kịp cập nhật.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v1.6.3/Vibeduck.dmg"
+                sparkle:edSignature="tj+LP1LvOeVBNpZE8xJYaqp9sRerWi2aYshRjMYXT6M7KJIw2KaAVK7Egt2Pf1w072C2bZfoqLeXynLnna9UAg=="
+                length="69329970"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 1.6.2</title>
             <pubDate>Fri, 06 Nov 2026 18:44:51 +0700</pubDate>
             <sparkle:version>1.6.2</sparkle:version>
