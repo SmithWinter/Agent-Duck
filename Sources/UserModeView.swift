@@ -344,16 +344,16 @@ struct UserModeView: View {
         if let verdict = vm.compatibility { return verdict.title }
         if vm.needsXcode {
             switch vm.xcodeStatus {
-            case .notSelected:       return "macOS isn't pointed at Xcode yet"
-            case .setupIncomplete:   return "Xcode setup isn't finished"
-            case .installIncomplete: return "This Xcode install is incomplete"
-            default:                 return "Xcode is required to sign extensions"
+            case .notSelected:       return String(localized: "macOS isn't pointed at Xcode yet")
+            case .setupIncomplete:   return String(localized: "Xcode setup isn't finished")
+            case .installIncomplete: return String(localized: "This Xcode install is incomplete")
+            default:                 return String(localized: "Xcode is required to sign extensions")
             }
         }
         if let last = vm.lastReachedTrackPhase {
-            return "Failed while \(last.title.lowercased())"
+            return String(localized: "Failed while \(last.title.lowercased())")
         }
-        return "Conversion failed"
+        return String(localized: "Conversion failed")
     }
 
     // MARK: - CTA block (single morphing action)
@@ -492,7 +492,7 @@ struct UserModeView: View {
     /// can run for minutes, so the button has to keep saying something while it
     /// works instead of looking dead.
     @ViewBuilder
-    private func fixLabel(_ title: String, busy: String) -> some View {
+    private func fixLabel(_ title: LocalizedStringKey, busy: LocalizedStringKey) -> some View {
         HStack(spacing: 6) {
             if vm.xcodeFixing {
                 ProgressView().controlSize(.small)

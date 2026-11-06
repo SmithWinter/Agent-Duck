@@ -44,6 +44,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return .terminateCancel
     }
 
+    /// Last hook before the process exits (real quit, or an update relaunch):
+    /// stop the CLI so no node child outlives the app, and close what's left.
+    func applicationWillTerminate(_ notification: Notification) {
+        CLIRunner.shared.cancel()
+        for w in NSApp.windows { w.close() }
+    }
+
     /// Reopen (Dock-less app launched again from Finder/Spotlight): come back
     /// as a regular app; AppKit/SwiftUI restores the window on the default path.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
@@ -392,7 +399,7 @@ struct StatusMenu: View {
         if history.records.isEmpty {
             Text("No deliveries yet")
         } else {
-            Section("Extensions") {
+            Menu("Delivered extensions") {
                 ForEach(history.records.prefix(8)) { rec in
                     if rec.lastUpdateFailed == true {
                         Text("⚠︎ \(rec.name): update failed")
@@ -405,18 +412,41 @@ struct StatusMenu: View {
                 }
             }
         }
-
         Divider()
-        Button("Open Vibeduck") {
-            NSApp.setActivationPolicy(.regular)
-            openWindow(id: "main")
-            NSApp.activate(ignoringOtherApps: true)
+
+        Button("Smuggle into Safari…") {
+            openMainWindow()
+            // Off the menu's own run-loop pass, so the window is up before the
+            // modal open panel appears over it.
+            DispatchQueue.main.async { vm.pickInput(allowBatch: true) }
+        }
+        Button("Raid Chromium City…") {
+            ChromeImport.present(openWindow: openWindow)
         }
         Divider()
+
+        Button("Open Vibeduck") { openMainWindow() }
+        Button("Settings…") { SettingsWindowController.show(vm: vm) }
+            .keyboardShortcut(",")
+        Button("Mission Briefing…") { IntroWindow.show() }
+        Button("Check for Updates…") {
+            NSApp.activate(ignoringOtherApps: true)
+            Updater.shared.checkForUpdates()
+        }
+        .disabled(!Updater.shared.canCheckForUpdates)
+        Divider()
+
         Button("Quit Vibeduck") {
             AppDelegate.allowRealQuit = true
             NSApp.terminate(nil)
         }
+        .keyboardShortcut("q")
+    }
+
+    private func openMainWindow() {
+        NSApp.setActivationPolicy(.regular)
+        openWindow(id: "main")
+        NSApp.activate(ignoringOtherApps: true)
     }
 }
 

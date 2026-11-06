@@ -54,7 +54,7 @@ struct SetupView: View {
 
     private var checklist: some View {
         VStack(spacing: Theme.Space.lg) {
-            Text("Set up Vibeduck")
+            Text("Before we roll")
                 .heading()
                 .font(Theme.Font.headingMD())
                 .foregroundStyle(Theme.Colors.ink)
@@ -153,7 +153,7 @@ struct SetupView: View {
             .buttonStyle(.raycastPrimary)
             .disabled(true)
         } else if flow.isDone(flow.step) {
-            wide("Continue") { flow.next() }
+            wide("Next") { flow.next() }
                 .keyboardShortcut(.defaultAction)
         } else {
             switch flow.step {
@@ -164,7 +164,7 @@ struct SetupView: View {
                     .disabled(flow.xcode != .ready)
             case .diskAccess:
                 if flow.blockedBrowsers == nil {
-                    wide("Allow Access") { flow.checkDiskAccess() }
+                    wide("Let me in") { flow.checkDiskAccess() }
                 } else {
                     wide("Open Full Disk Access") {
                         NSWorkspace.shared.open(BrowserProfiles.privacySettingsURL)
@@ -217,8 +217,8 @@ struct SetupView: View {
     }
 
     /// Says where things stand, not what the step is called: "Xcode is ready"
-    /// once it is, never "Install Xcode" beside a done mark.
-    private func title(_ step: SetupFlow.Step) -> String {
+    /// once it is, never "Get me Xcode" beside a done mark.
+    private func title(_ step: SetupFlow.Step) -> LocalizedStringKey {
         switch step {
         case .xcode:
             switch flow.xcode {
@@ -226,41 +226,41 @@ struct SetupView: View {
             case .notSelected?:       return "Point macOS at Xcode"
             case .setupIncomplete?:   return "Finish setting up Xcode"
             case .installIncomplete?: return "Xcode needs reinstalling"
-            default:                  return "Install Xcode"
+            default:                  return "Get me Xcode"
             }
         case .appleAccount:
             switch flow.account {
-            case .signedIn?:         return "Signed in to Xcode"
-            case .needsCertificate?: return "Make a signing certificate"
+            case .signedIn?:         return "Papers in order"
+            case .needsCertificate?: return "Make your papers"
             default:                 return "Sign in to Xcode"
             }
         case .diskAccess:
-            return flow.isDone(.diskAccess) ? "Vibeduck can read your browsers" : "Let Vibeduck read your browsers"
+            return flow.isDone(.diskAccess) ? "I can see into Chromium City" : "Let me into Chromium City"
         case .storeButton:
-            return storeButtonOn ? "Add to Safari is on" : "Add to Safari button"
+            return storeButtonOn ? "Add to Safari is on" : "Plant the Add to Safari button"
 
         }
     }
 
     /// Nil when the title says enough.
-    private func explanation(_ step: SetupFlow.Step) -> String? {
+    private func explanation(_ step: SetupFlow.Step) -> LocalizedStringKey? {
         switch step {
         case .xcode:
             switch flow.xcode {
             case .ready?:
-                return "Vibeduck uses it to build and sign each extension."
+                return "I use it to build and sign every crate."
             case .notSelected?:
-                return "Xcode is installed, but macOS is still using the Command Line Tools. Vibeduck can switch it over with your password."
+                return "Xcode is here, but macOS is still using the Command Line Tools. Give me your password and I'll switch it over."
             case .setupIncomplete?:
-                return "Vibeduck can accept the license and install what's missing. It takes a few minutes and asks for your password."
+                return "I can accept the license and install what's missing. Takes a few minutes, and I'll need your password."
             case .installIncomplete?:
-                return "This copy is missing the parts that build Safari extensions."
+                return "This copy is missing the parts I need to build Safari extensions."
             default:
-                return "Safari only runs extensions that Xcode has built and signed. It's free, and a big download, so you can carry on and come back to this."
+                return "Safari only runs extensions Xcode has built and signed. It's free but huge, so carry on and come back to this later."
             }
         case .appleAccount:
             if flow.xcode != .ready, flow.account != .signedIn {
-                return "Once Xcode is installed, sign in with your Apple ID so Safari keeps extensions on after it quits."
+                return "Once Xcode is in, sign in with your Apple ID so Safari keeps your extensions on after it quits."
             }
             switch flow.account {
             case .signedIn?:
@@ -268,12 +268,12 @@ struct SetupView: View {
             case .needsCertificate?:
                 return "In Xcode, open Settings, then Accounts. Pick your Apple ID, click Manage Certificates, then + and Apple Development."
             default:
-                return "In Xcode, open Settings, then Accounts, and add your Apple ID. A free one works."
+                return "In Xcode, open Settings, then Accounts, and add your Apple ID. A free one is fine."
             }
         case .diskAccess:
             switch flow.blockedBrowsers {
             case nil:
-                return "To list the extensions in Chrome and your other browsers, and bring their settings along. macOS will ask you once."
+                return "So I can see the extensions in Chrome and your other browsers, and bring their settings along. macOS asks you once."
             case let blocked? where blocked.isEmpty:
                 return "Your extensions and their settings can come over to Safari."
             case let blocked?:
@@ -281,8 +281,8 @@ struct SetupView: View {
             }
         case .storeButton:
             return storeButtonOn
-                ? "Chrome Web Store pages show the button."
-                : "Puts a button on Chrome Web Store pages, so extensions install straight from the store."
+                ? "The button is waiting on every Chrome Web Store page."
+                : "Puts a button on Chrome Web Store pages, so you can grab extensions straight from the store."
 
         }
     }
@@ -311,7 +311,7 @@ struct SetupView: View {
 
 /// The full-width primary every User-mode CTA uses. The style sizes to its
 /// label, so the label is what has to stretch.
-private func wide(_ title: String, action: @escaping () -> Void) -> some View {
+private func wide(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
     Button(action: action) {
         Text(title).frame(maxWidth: .infinity)
     }
@@ -363,26 +363,26 @@ private struct SetupWelcome: View {
     /// import once there's a browser to read.
     private var ways: [Way] {
         var ways = [Way(symbol: "tray.and.arrow.down.fill",
-                        title: "Drop one on the window",
-                        detail: "A .zip, .crx or an unpacked folder.")]
+                        title: String(localized: "Drop a crate on the window"),
+                        detail: String(localized: "A .zip, .crx or an unpacked folder."))]
         if storeButtonOn {
             ways.append(Way(symbol: "safari.fill",
-                            title: "Add to Safari on the Chrome Web Store",
-                            detail: "The button sits on every extension's page."))
+                            title: String(localized: "Add to Safari on the Chrome Web Store"),
+                            detail: String(localized: "The button sits on every extension's page.")))
         }
         if flow.canImport {
             ways.append(Way(symbol: "square.and.arrow.down.on.square.fill",
-                            title: "Import the ones already in Chrome",
-                            detail: "Pick the ones you use."))
+                            title: String(localized: "Raid the ones already in Chrome"),
+                            detail: String(localized: "Pick the ones you actually use.")))
         }
         return ways
     }
 
     private var lead: String {
         switch ways.count {
-        case 1:  return "Drop an extension on the window to start."
-        case 2:  return "Extensions come in two ways."
-        default: return "Extensions come in three ways."
+        case 1:  return String(localized: "Drop a crate on the window to start.")
+        case 2:  return String(localized: "Two ways to get the goods in.")
+        default: return String(localized: "Three ways to get the goods in.")
         }
     }
 
@@ -400,7 +400,7 @@ private struct SetupWelcome: View {
                     .padding(.bottom, Theme.Space.xs)
             }
             VStack(spacing: Theme.Space.sm) {
-                Text("Welcome to Vibeduck")
+                Text("Agent D, at your service")
                     .font(Theme.Font.displayLG())
                     .foregroundStyle(Theme.Colors.ink)
                 Text(lead)
@@ -436,14 +436,14 @@ private struct SetupWelcome: View {
             }
             VStack(spacing: Theme.Space.sm) {
                 if flow.canImport {
-                    wide("Import from Chrome") { flow.finish(openImport: true) }
+                    wide("Raid Chromium City") { flow.finish(openImport: true) }
                         .keyboardShortcut(.defaultAction)
                     Button { flow.finish(openImport: false) } label: {
                         Text("Later").frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.raycastTertiary)
                 } else {
-                    wide("Start using Vibeduck") { flow.finish(openImport: false) }
+                    wide("Let's get to work") { flow.finish(openImport: false) }
                         .keyboardShortcut(.defaultAction)
                 }
             }

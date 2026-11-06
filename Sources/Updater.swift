@@ -61,4 +61,45 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         }
         return true
     }
+
+    /// The user clicked "Install Update" in Sparkle's dialog. Sparkle is about to
+    /// terminate the app, so termination must be allowed or the app retreats to
+    /// the menu bar and the install waits for a manual quit.
+    @objc func updater(_ updater: SPUUpdater, willInstallUpdate item: SUAppcastItem) {
+        AppDelegate.allowRealQuit = true
+    }
+
+    @objc func updaterWillRelaunchApplication(_ updater: SPUUpdater) {
+        AppDelegate.allowRealQuit = true
+    }
+
+    /// A relaunch in the middle of a conversion would kill xcodebuild halfway and
+    /// lose the run, so a user-started install waits for the conversion to finish.
+    @objc func updater(_ updater: SPUUpdater,
+                       shouldPostponeRelaunchForUpdate item: SUAppcastItem,
+                       untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
+        guard isBusy() else { return false }
+        func waitUntilIdle() {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+                guard let self else { return }
+                if self.isBusy() { waitUntilIdle() } else { installHandler() }
+            }
+        }
+        waitUntilIdle()
+        return true
+    }
+
+    /// An install that fails before relaunch leaves the app running; put back the
+    /// normal quit policy so it keeps living in the menu bar.
+    @objc func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+        AppDelegate.allowRealQuit = false
+    }
+
+    /// Ends every cycle. Only a failed one resets the flag, so a successful
+    /// install-and-relaunch is not undone before its termination arrives.
+    @objc func updater(_ updater: SPUUpdater,
+                       didFinishUpdateCycleFor updateCheck: SPUUpdateCheck,
+                       error: Error?) {
+        if error != nil { AppDelegate.allowRealQuit = false }
+    }
 }

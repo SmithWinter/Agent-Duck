@@ -2,6 +2,18 @@
 
 Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
 
+## 1.6.2 — 2026-11-06
+
+**Gỡ nốt mấy nút thắt.** Vài thứ đáng lẽ mình phải phát hiện trước khi rời nhà an toàn.
+
+### Sửa lỗi
+- **Cập nhật không cần bạn ra tay nữa.** Bấm Cài đặt cập nhật là bản cũ của mình thoát hẳn và bản mới tự chạy, thay vì trốn trên thanh menu cho tới khi bạn tự tắt. Chuyến chuyển đổi nào còn chạy ngầm cũng được dừng luôn.
+- **Hồ sơ nhiệm vụ mở được rồi.** Cửa sổ của nó trước đây hiện ra bé tới mức không nhìn thấy.
+- **Phần thiết lập đã nói tiếng Việt.** Danh sách các bước lần đầu vẫn là tiếng Anh dưới một tiêu đề tiếng Việt. Giờ đã được dịch, và nghe giống giọng mình.
+
+### Có gì mới
+- **Menu thanh menu cho đàng hoàng.** Bấm vào icon của mình trên thanh menu để xem hàng đã giao, Tuồn vào Safari, Đột kích Thành phố Chromium, Cài đặt, Hồ sơ nhiệm vụ, Kiểm tra cập nhật và Thoát (⌘Q).
+
 ## 1.6.1 — 2026-11-06
 
 **Mũ mới, vẫn con vịt đó.** Nhìn mình giống vịt cao su thả bồn tắm mãi cũng chán, nên mình sắm một cái mũ phớt.

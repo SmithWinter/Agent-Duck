@@ -11,6 +11,16 @@ final class ChromeImport: ObservableObject {
     /// Whether any Chromium browser is installed. Doesn't read inside its
     /// folder, so it never sets off the privacy prompt just by drawing a button.
     static let hasBrowsers = !BrowserProfiles.installed().isEmpty
+
+    /// Brings up the main window with the import sheet on top. Shared by the
+    /// File menu command and the menu-bar item.
+    @MainActor
+    static func present(openWindow: OpenWindowAction) {
+        NSApp.setActivationPolicy(.regular)
+        openWindow(id: "main")
+        NSApp.activate(ignoringOtherApps: true)
+        shared.isPresented = true
+    }
 }
 
 /// File → Import from Chrome…
@@ -20,10 +30,7 @@ struct ChromeImportCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .newItem) {
             Button("Raid Chromium City…") {
-                NSApp.setActivationPolicy(.regular)
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
-                ChromeImport.shared.isPresented = true
+                ChromeImport.present(openWindow: openWindow)
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
         }

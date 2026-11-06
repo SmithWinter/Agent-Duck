@@ -2,6 +2,18 @@
 
 What Agent D has been up to, latest job first.
 
+## 1.6.2 — 2026-11-06
+
+**Loose ends.** A few things I should have caught before leaving the safe house.
+
+### Fixed
+- **Updating doesn't need your help anymore.** When you click Install Update, the old me quits properly and the new me starts, instead of hiding in the menu bar until you quit by hand. Any conversion still running in the background is stopped too.
+- **The Mission Briefing actually opens.** Its window was coming up too small to see.
+- **Setup speaks Vietnamese.** The first-run checklist was still in English under a Vietnamese title. It's translated now, and it sounds like me.
+
+### What's new
+- **A proper menu bar menu.** Click my icon in the menu bar for your deliveries, Smuggle into Safari, Raid Chromium City, Settings, the Mission Briefing, Check for Updates, and Quit (⌘Q).
+
 ## 1.6.1 — 2026-11-06
 
 **New hat, same duck.** I got tired of looking like a bath toy, so I bought a fedora.

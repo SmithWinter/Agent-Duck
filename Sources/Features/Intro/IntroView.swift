@@ -48,7 +48,7 @@ struct IntroView: View {
             }
             .padding(Theme.Space.xl)
         }
-        .frame(width: 560)
+        .frame(minWidth: 520, idealWidth: 560, minHeight: 560, idealHeight: 640)
         .background(Theme.Colors.canvas)
         .onAppear { shown = true }
     }
@@ -186,13 +186,21 @@ final class IntroWindow: NSWindowController, NSWindowDelegate {
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false)
+        // The controller owns the window; AppKit must not also release it on close,
+        // or reopening after `shared = nil` would touch a freed window.
+        window.isReleasedWhenClosed = false
         super.init(window: window)
         window.title = String(localized: "Mission Briefing")
-        window.center()
         window.delegate = self
-        window.contentViewController = NSHostingController(
+        // A ScrollView has no intrinsic height, so letting the hosting controller
+        // size the window shrinks it to nothing. Keep the size it is given.
+        let hosting = NSHostingController(
             rootView: IntroView(dismiss: { [weak window] in window?.close() })
                 .tint(Theme.Colors.primary))
+        hosting.sizingOptions = []
+        window.contentViewController = hosting
+        window.setContentSize(NSSize(width: 560, height: 640))
+        window.center()
     }
 
     @available(*, unavailable)

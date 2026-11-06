@@ -614,7 +614,7 @@ final class ConverterViewModel: ObservableObject {
                 guard isRunning, runGeneration == generation else { return }
                 isRunning = false
                 guard ok else {
-                    failureSummary = cliInstallError ?? "The converter engine could not be installed."
+                    failureSummary = cliInstallError ?? String(localized: "The converter engine could not be installed.")
                     phase = .failed
                     userRunEnded?(false)
                     return

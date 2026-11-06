@@ -308,7 +308,7 @@ final class CLIRunner {
         let result = NSAppleScript(source: script)?.executeAndReturnError(&err)
         if let err {
             let code = err[NSAppleScript.errorNumber] as? Int ?? 0
-            let text = err[NSAppleScript.errorMessage] as? String ?? "Unknown error \(code)."
+            let text = err[NSAppleScript.errorMessage] as? String ?? String(localized: "Unknown error \(code).")
             // -128 is the user dismissing the auth prompt.
             return AdminResult(cancelled: code == -128, message: text)
         }
