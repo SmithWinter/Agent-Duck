@@ -6,6 +6,40 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>Version 1.6.0</title>
+            <pubDate>Fri, 06 Nov 2026 17:33:13 +0700</pubDate>
+            <sparkle:version>1.6.0</sparkle:version>
+            <sparkle:shortVersionString>1.6.0</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <description><![CDATA[
+<p><strong>Operation Safari Zone.</strong> Agent Duck learns Vietnamese, patrols the extensions it has delivered, and warns you before your papers run out.</p>
+<h3>New gear</h3>
+<ul>
+<li><strong>Vietnamese interface.</strong> Every screen, menu, alert and notification is translated. Pick System, English or Tiếng Việt in Settings → General. The Safari extension's Add to Safari button follows Safari's language.</li>
+<li><strong>Field patrol.</strong> Vibeduck checks your converted extensions at launch, after each delivery or re-sign, and every 6 hours. It spots a lost sandbox entitlement, an ad-hoc or broken signature, and extensions Safari no longer knows about.</li>
+<li>Trouble shows up as a notification and a red dot on the menu bar icon.</li>
+<li><strong>Fix all</strong> in Settings → Extensions re-signs or re-registers every casualty in one go.</li>
+<li><strong>Papers expiry alert.</strong> You get a warning 30 days before your Apple Development certificate expires, and again once it has, with the steps to renew it in Xcode. When a new certificate turns up, Vibeduck offers to re-sign all your extensions.</li>
+<li><strong>Mission Briefing.</strong> Agent Duck, your undercover operative inside Safari, walks you through what Vibeduck can do. It opens once after this update, and any time from Help → Mission Briefing or Settings → About.</li>
+<li><strong>What's New in Vietnamese</strong> when the app runs in Vietnamese.</li>
+</ul>
+<h3>Change of tactics</h3>
+<ul>
+<li>The main screen now runs like a smuggling job, from Chromium City to the Safari Zone: drop the goods, Smuggle into Safari, follow the crate across the border, and find it under Recent deliveries. Importing from your browsers is now <strong>Raid Chromium City</strong>.</li>
+<li>Crates replace puzzle pieces as the drop-zone icon.</li>
+<li>About shows the author, Agent Duck, and no longer links to the repository.</li>
+<li>Leftovers from the old paid plan, such as Pro and free-quota screens nobody could reach, are gone.</li>
+<li>Each release ships with one command, <code>scripts/release.sh</code>. It checks that the update downloads without a login before anything goes live.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.0.pkg"
+                sparkle:installationType="package"
+                sparkle:edSignature="I4aSSvwNCw3pwR/kcwUyaPPUmsPfg8GcwZNa2oumri/SoiwaNEpQcehABsExhaU8/ClDnDf49LeqzhDK6F1zCw=="
+                length="67273128"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 1.5.1</title>
             <pubDate>Fri, 06 Nov 2026 16:00:00 +0700</pubDate>
             <sparkle:version>1.5.1</sparkle:version>
