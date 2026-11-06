@@ -52,7 +52,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 ## Cài đặt 🪺
 
-1. Tải `Vibeduck.dmg` ở mục **Releases**. Chạy được trên cả Mac Intel lẫn Mac chip M.
+1. Tải `Vibeduck.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M.
 2. Mở DMG, kéo **Vibeduck** vào **Applications**.
 3. Mở Vibeduck và thả extension đầu tiên vào.
 
@@ -81,7 +81,7 @@ Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render 
 
 ## Phát hành bản mới 🚀
 
-Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, appcast, Gist và GitHub Release.
+Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, release public, appcast và release trong repo nguồn.
 
 1. Thêm mục `## <version> — <ngày>` vào `CHANGELOG.md` (và `CHANGELOG.vi.md`), đổi `MARKETING_VERSION` trong `project.yml`, rồi commit trên `main`.
 2. Chạy thử, chưa đăng gì:
@@ -93,7 +93,7 @@ Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, appcast, Gist và Git
    scripts/release.sh <version>
    ```
 
-Repo này private, nên Sparkle tải file DMG từ **Gist public** chứa `appcast.xml`, không tải từ GitHub Releases. Script tự upload lên Gist, rồi tải lại **không đăng nhập** để chắc chắn người dùng nhận được. Cần có `sparkle-private-key.txt` (không bao giờ commit), `gh auth login` và quyền ghi vào Gist. Thêm `--skip-github` nếu chỉ muốn cập nhật Gist.
+Repo này private, nên bản build và feed cập nhật nằm ở repo public [SmithWinter/Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases): DMG là asset của từng release, còn `appcast.xml` nằm trên nhánh `main` (đó là `SUFeedURL` từ 1.6.3). Script cũng đồng bộ appcast sang Gist cũ qua API, vì các bản 1.4.0 đến 1.6.2 vẫn đọc feed ở đó. Sau khi đăng, script tải lại DMG và cả hai feed **không đăng nhập** để chắc chắn người dùng nhận được. Cần có `sparkle-private-key.txt` (không bao giờ commit) và `gh auth login` có quyền ghi vào hai repo và Gist. Thêm `--skip-github` nếu không cần tạo release trong repo nguồn.
 
 ---
 
@@ -112,7 +112,7 @@ Vibeduck/
 ├── scripts/                      # release.sh, re-sign.sh
 ├── project.yml                   # Cấu hình XcodeGen
 ├── CHANGELOG.md · CHANGELOG.vi.md
-└── appcast.xml                   # Feed cập nhật Sparkle (bản gốc của Gist)
+└── appcast.xml                   # Feed cập nhật Sparkle (bản gốc của appcast trong Vibeduck-releases)
 ```
 
 ---

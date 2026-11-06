@@ -1,12 +1,15 @@
 #!/bin/bash
-# Release Vibeduck <version>: build and sign the app and DMG, build the Sparkle
-# update package, publish the package and appcast to the public Gist, check the
-# public download without credentials, then create the GitHub release.
+# Release Vibeduck <version>: build and sign the app and DMG, sign the DMG for
+# Sparkle, publish it as a release of the public SmithWinter/Vibeduck-releases
+# repo together with appcast.xml, mirror the appcast to the legacy Gist feed
+# that builds up to 1.6.2 still read, check the public download and both feeds
+# without credentials, then tag and release the private source repo.
 #
 # Usage: scripts/release.sh <version> [--dry-run] [--skip-github]
 #   --dry-run      build, sign and package everything and print what would be
 #                  published. No commit, tag, push, Gist or GitHub changes.
-#   --skip-github  publish the Gist and tag, but skip the GitHub release.
+#   --skip-github  publish the public release and feeds, but skip the release
+#                  entry in the private source repo.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -14,9 +17,15 @@ cd "$ROOT"
 export TZ=Asia/Saigon
 
 REPO="SmithWinter/Vibeduck"
-GIST_ID="a1feb9c09b5c4ef563fed202b451f00f"
-GIST_GIT="https://gist.github.com/$GIST_ID.git"
-GIST_RAW="https://gist.githubusercontent.com/SmithWinter/$GIST_ID/raw"
+# Public repo: release assets (the DMGs) and appcast.xml on main, which is the
+# SUFeedURL from 1.6.3 on.
+PUBLIC_REPO="SmithWinter/Vibeduck-releases"
+PUBLIC_GIT="https://github.com/$PUBLIC_REPO.git"
+FEED_URL="https://raw.githubusercontent.com/$PUBLIC_REPO/main/appcast.xml"
+# The feed baked into 1.4.0–1.6.2. Kept in sync through the API (its git history
+# is over GitHub's size quota) so those builds still find the next update.
+LEGACY_GIST_ID="a1feb9c09b5c4ef563fed202b451f00f"
+LEGACY_FEED_URL="https://gist.githubusercontent.com/SmithWinter/$LEGACY_GIST_ID/raw/appcast.xml"
 KEY_FILE="$ROOT/sparkle-private-key.txt"
 APPCAST="$ROOT/appcast.xml"
 RELEASE_ROOT="$ROOT/.release"
@@ -55,8 +64,8 @@ done
 REL="$RELEASE_ROOT/$VERSION"
 APP="$REL/stage/Vibeduck.app"
 DMG="$REL/Vibeduck.dmg"
-# Sparkle downloads the same DMG people install by hand, from the public Gist.
-DMG_URL="$GIST_RAW/Vibeduck-$VERSION.dmg"
+# Sparkle downloads the same DMG people install by hand, from the public repo.
+DMG_URL="https://github.com/$PUBLIC_REPO/releases/download/v$VERSION/Vibeduck.dmg"
 ITEM="$REL/appcast-item.xml"
 SIG=""
 LEN=""
@@ -91,6 +100,7 @@ changelog_html() {
       -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g' \
       -e 's/\*\*([^*]+)\*\*/<strong>\1<\/strong>/g' \
       -e 's/`([^`]+)`/<code>\1<\/code>/g' \
+      -e 's/\[([^]]+)\]\(([^)]+)\)/<a href="\2">\1<\/a>/g' \
   | awk '
     function close_list() { if (inlist) { print "</ul>"; inlist = 0 } }
     /^###[[:space:]]/ { close_list(); sub(/^###[[:space:]]+/, ""); print "<h3>" $0 "</h3>"; next }
@@ -325,7 +335,7 @@ verify_dmg_download() {
 
 verify_appcast() {
   local live="$TMP/live-appcast.xml"
-  curl -sL --max-time 60 -o "$live" "$GIST_RAW/appcast.xml?t=$(date +%s)" || return 1
+  curl -sL --max-time 60 -o "$live" "$1?t=$(date +%s)" || return 1
   grep -qF "<title>Version $VERSION</title>" "$live" && grep -qF "$SIG" "$live"
 }
 
@@ -333,7 +343,8 @@ dry_run_summary() {
   step "Dry run: nothing published"
   echo "would tag:       v$VERSION (not created in a dry run)"
   echo "would push:      main and tag v$VERSION"
-  echo "would upload:    $DMG_URL"
+  echo "would publish:   $DMG_URL"
+  echo "feeds:           $FEED_URL and $LEGACY_FEED_URL"
   echo "would release:   v$VERSION on $REPO with $DMG"
   echo "artifacts:       $DMG"
     echo "appcast item:    $ITEM"
@@ -341,7 +352,7 @@ dry_run_summary() {
 }
 
 publish() {
-  step "6. Commit appcast, tag, push"
+  step "6. Commit appcast, tag, push the source repo"
   [ "$(git status --porcelain)" = " M appcast.xml" ] \
     || die "unexpected changes in the working tree after the build; refusing to publish"
   tag_release
@@ -350,39 +361,54 @@ publish() {
   git push origin main
   git push origin "refs/tags/v$VERSION"
 
-  step "7. Publish package and appcast to the Gist"
-  local gist="$RELEASE_ROOT/gist"
-  rm -rf "$gist"
-  git clone -q "$GIST_GIT" "$gist"
-  cp "$DMG" "$gist/Vibeduck-$VERSION.dmg"
-  cp "$APPCAST" "$gist/appcast.xml"
-  git -C "$gist" add -A
-  if git -C "$gist" diff --cached --quiet; then
-    echo "Gist already has this content"
-  else
-    git -C "$gist" commit -q -m "Vibeduck $VERSION"
-    git -C "$gist" push -q
-    echo "Gist updated"
-  fi
-
-  step "8. Verify the public download (no credentials)"
-  verify_retry verify_dmg_download \
-    || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve $DMG. main and tag v$VERSION are already pushed."
-  echo "dmg: 200 and identical to $DMG"
-  verify_retry verify_appcast \
-    || die "RELEASE VERIFICATION FAILED: the live appcast does not list version $VERSION with this signature. main and tag v$VERSION are already pushed."
-  echo "appcast: lists version $VERSION with this signature"
-
-  if [ "$SKIP_GITHUB" = 1 ]; then
-    echo "GitHub release skipped (--skip-github)"
-    return
-  fi
-  step "9. Create GitHub release v$VERSION"
   local notes="$TMP/release-notes.md"
   changelog_section >"$notes"
   if [ -f "$ROOT/CHANGELOG.vi.md" ] && [ -n "$(changelog_section "$ROOT/CHANGELOG.vi.md" | tr -d '[:space:]')" ]; then
     { printf '\n---\n\n### Tiếng Việt\n\n'; changelog_section "$ROOT/CHANGELOG.vi.md"; } >>"$notes"
   fi
+
+  # The DMG has to be downloadable before any feed points at it.
+  step "7. Publish the DMG as a release of $PUBLIC_REPO"
+  gh release create "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --target main \
+    --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+  verify_retry verify_dmg_download \
+    || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve $DMG. No feed points at it yet."
+  echo "dmg: 200 and identical to $DMG"
+
+  step "8. Publish appcast.xml to $PUBLIC_REPO and the legacy Gist feed"
+  local pub="$RELEASE_ROOT/public-repo"
+  rm -rf "$pub"
+  git clone -q "$PUBLIC_GIT" "$pub"
+  cp "$APPCAST" "$pub/appcast.xml"
+  git -C "$pub" add appcast.xml
+  if git -C "$pub" diff --cached --quiet; then
+    echo "public appcast already up to date"
+  else
+    git -C "$pub" commit -q -m "Vibeduck $VERSION"
+    git -C "$pub" push -q
+    echo "public appcast pushed"
+  fi
+  python3 -I -c 'import json,sys; json.dump({"files":{"appcast.xml":{"content":open(sys.argv[1]).read()}}}, open(sys.argv[2],"w"))' \
+    "$APPCAST" "$TMP/legacy-patch.json"
+  gh api -X PATCH "gists/$LEGACY_GIST_ID" --input "$TMP/legacy-patch.json" >/dev/null
+  echo "legacy Gist appcast updated"
+
+  step "9. Verify both feeds (no credentials)"
+  # raw.githubusercontent.com caches for up to five minutes.
+  local i
+  for i in $(seq 1 40); do verify_appcast "$FEED_URL" && break; sleep 15; done
+  verify_appcast "$FEED_URL" \
+    || die "RELEASE VERIFICATION FAILED: $FEED_URL does not list $VERSION with this signature yet."
+  echo "feed: $FEED_URL lists $VERSION"
+  verify_retry verify_appcast "$LEGACY_FEED_URL" \
+    || die "RELEASE VERIFICATION FAILED: $LEGACY_FEED_URL does not list $VERSION with this signature."
+  echo "legacy feed: lists $VERSION"
+
+  if [ "$SKIP_GITHUB" = 1 ]; then
+    echo "source repo release skipped (--skip-github)"
+    return
+  fi
+  step "10. Create the source repo release v$VERSION"
   gh release create "v$VERSION" -R "$REPO" "$DMG" \
     --title "Vibeduck $VERSION" --notes-file "$notes" --latest
 }

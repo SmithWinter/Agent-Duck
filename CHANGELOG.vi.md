@@ -2,6 +2,13 @@
 
 Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
 
+## 1.6.3 — 2026-11-06
+
+**Nhà an toàn mới.** Mình dọn chỗ để hàng ra khỏi cái Gist chật chội, chuyển về một kho public rộng rãi.
+
+### Thay đổi
+- Bản tải về và bản cập nhật giờ lấy từ [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), repo public chứa mọi phiên bản mình từng phát hành. Bạn không cần làm gì cả: bản cập nhật này tự chỉ mình sang địa chỉ mới, còn địa chỉ cũ vẫn chạy cho những ai chưa kịp cập nhật.
+
 ## 1.6.2 — 2026-11-06
 
 **Gỡ nốt mấy nút thắt.** Vài thứ đáng lẽ mình phải phát hiện trước khi rời nhà an toàn.

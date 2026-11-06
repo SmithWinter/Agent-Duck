@@ -10,7 +10,7 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "1.6.2"
+    MARKETING_VERSION: "1.6.3"
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
@@ -57,7 +57,7 @@ targets:
         CFBundleDisplayName: Vibeduck
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        SUFeedURL: "https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/appcast.xml"
+        SUFeedURL: "https://raw.githubusercontent.com/SmithWinter/Vibeduck-releases/main/appcast.xml"
         SUPublicEDKey: "SQv8RB3Y/icFrHvHnebAzyb4lpYibeMqXwIwz0OsjLs="
         SUAutomaticallyUpdate: true
         SUEnableAutomaticChecks: true

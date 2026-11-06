@@ -2,6 +2,13 @@
 
 What Agent D has been up to, latest job first.
 
+## 1.6.3 — 2026-11-06
+
+**New safe house.** I moved my downloads out of a cramped Gist and into a proper public warehouse.
+
+### What changed
+- Downloads and updates now come from [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), a public repo with every version I've shipped. You don't need to do anything: this update quietly points me at the new address, and the old one keeps working for anyone who hasn't caught up yet.
+
 ## 1.6.2 — 2026-11-06
 
 **Loose ends.** A few things I should have caught before leaving the safe house.

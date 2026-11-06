@@ -44,7 +44,7 @@
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>
-	<string>https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/appcast.xml</string>
+	<string>https://raw.githubusercontent.com/SmithWinter/Vibeduck-releases/main/appcast.xml</string>
 	<key>SUPublicEDKey</key>
 	<string>SQv8RB3Y/icFrHvHnebAzyb4lpYibeMqXwIwz0OsjLs=</string>
 </dict>
