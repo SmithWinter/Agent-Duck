@@ -6,6 +6,8 @@ struct NoticeBanner<Detail: View, Actions: View>: View {
     let symbol: String
     let tint: Color
     let title: String
+    /// Drives the symbol's pulse (see `Pulse`). Changing it plays one pulse per unit.
+    var symbolPhase: Double = 0
     @ViewBuilder var detail: () -> Detail
     @ViewBuilder var actions: () -> Actions
 
@@ -15,6 +17,7 @@ struct NoticeBanner<Detail: View, Actions: View>: View {
                 .font(.system(size: 15, weight: .semibold))
                 .foregroundStyle(tint)
                 .frame(width: 18)
+                .modifier(Pulse(phase: symbolPhase, amount: 0.14))
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(title)
                     .font(Theme.Font.headingSM())
@@ -49,10 +52,17 @@ struct HealthBanner: View {
     let busy: Bool
     let fixAll: () -> Void
 
+    /// Set once the banner is on screen; drives the slide-down.
+    @State private var shown = false
+    /// Replay counter for the warning icon's pulse. Each new batch of issues
+    /// plays three pulses and then rests, so the icon never pulses forever.
+    @State private var pulse: Double = 0
+
     var body: some View {
         NoticeBanner(symbol: "exclamationmark.triangle.fill",
                      tint: Theme.Colors.accentYellow,
-                     title: ExtensionHealthMonitor.headline(count: items.count)) {
+                     title: ExtensionHealthMonitor.headline(count: items.count),
+                     symbolPhase: pulse) {
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 ForEach(items) { item in
                     Text("\(item.name): \(item.health.problem)")
@@ -72,6 +82,19 @@ struct HealthBanner: View {
                 .fixedSize()
                 .disabled(busy)
         }
+        .modifier(RevealIn(shown: shown, dy: -12))
+        .onAppear {
+            shown = true
+            if !items.isEmpty { playPulse() }
+        }
+        .onChange(of: items.count) { count in
+            if count > 0 { playPulse() }
+        }
+    }
+
+    /// Three pulses over 1.5 s, then the icon rests.
+    private func playPulse() {
+        withAnimation(.linear(duration: 1.5)) { pulse += 3 }
     }
 }
 

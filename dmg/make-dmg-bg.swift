@@ -1,16 +1,21 @@
-// DMG background: the canvas IS a dark browser window. Toolbar with
-// traffic lights, an address pill "chromewebstore.google.com", and extension controls.
-// Headline: "Your Chrome extensions, native in Safari."
-// Arrow spans the drag path through the bridge arch from Vibeduck.app to Applications.
-// Baseline is dmg-bg@1x (620x420 at 72 DPI).
-// 2x and all representations are synchronized with 1x layout, rendering at crisp Retina density (1240x840 at 144 DPI).
+// DMG background: a mission map. Agent D's file on a dark charcoal table, a faint
+// map grid, a TOP SECRET stamp, and a dashed smuggling route from the pick-up
+// (Vibeduck.app) to the safe house (Applications), with a crate halfway across.
+// Icon centres come from make-dmg.sh: x 150 and 470, y 240 from the top, which is
+// y 180 here (AppKit draws bottom-up). Labels sit above the icons because Finder
+// draws the file names below them.
+// Baseline is dmg-bg@1x (620x420 at 72 DPI); the 2x rep is the same layout at
+// 144 DPI (1240x840).
 import AppKit
 import ImageIO
 
-func renderWindowRep(scale: Double) -> NSBitmapImageRep {
+func renderMissionRep(scale: Double) -> NSBitmapImageRep {
     let W = 620.0, H = 420.0
+    let TEAL = NSColor(calibratedRed: 0.17, green: 0.84, blue: 0.77, alpha: 1)   // #2CD5C4
     let MINT = NSColor(calibratedRed: 0.42, green: 0.78, blue: 0.76, alpha: 1)
     let INK  = NSColor(calibratedRed: 0.62, green: 0.67, blue: 0.72, alpha: 1)
+    let STAMP = NSColor(calibratedRed: 0.90, green: 0.38, blue: 0.35, alpha: 1)
+    let iconY = 180.0, leftX = 150.0, rightX = 470.0
 
     let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
                                pixelsWide: Int(W * scale),
@@ -25,124 +30,134 @@ func renderWindowRep(scale: Double) -> NSBitmapImageRep {
     rep.size = NSSize(width: W, height: H)
     let ctx = NSGraphicsContext(bitmapImageRep: rep)!
     NSGraphicsContext.current = ctx
-    // Note: AppKit automatically sets CTM scale based on rep.size vs pixelsWide. Do NOT call c.scaleBy here!
+    // AppKit scales the CTM from rep.size to pixelsWide; don't scale again here.
 
     func symbol(_ name: String, _ size: Double, _ weight: NSFont.Weight, _ color: NSColor) -> NSImage {
         let cfg = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
         let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)!
             .withSymbolConfiguration(cfg)!
         return NSImage(size: img.size, flipped: false) { r in
-            img.draw(in: r); color.withAlphaComponent(1).set(); r.fill(using: .sourceAtop); return true
+            img.draw(in: r); color.set(); r.fill(using: .sourceAtop); return true
         }
     }
 
-    // Window body: dark teal-slate vertical gradient
-    let bodyTop = NSColor(calibratedRed: 0.10, green: 0.15, blue: 0.17, alpha: 1)
-    let bodyBot = NSColor(calibratedRed: 0.06, green: 0.10, blue: 0.12, alpha: 1)
-    NSGradient(starting: bodyBot, ending: bodyTop)!.draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: 90)
-
-    // Soft radial mint glow behind the drag path (center of content area)
-    let glow = NSGradient(colors: [MINT.withAlphaComponent(0.10), .clear])!
-    glow.draw(fromCenter: NSPoint(x: W/2, y: 195), radius: 0,
-              toCenter: NSPoint(x: W/2, y: 195), radius: 230, options: [])
-
-    // Ghost arch watermark: the bridge the app "crosses"
-    if let arch = NSImage(contentsOfFile: "icon.png") {
-        let s = 250.0
-        arch.draw(in: NSRect(x: W/2 - s/2, y: 185 - s/2, width: s, height: s),
-                  from: .zero, operation: .sourceOver, fraction: 0.06)
+    func text(_ s: String, _ font: NSFont, _ color: NSColor, kern: Double = 0) -> NSAttributedString {
+        NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: color, .kern: kern])
     }
 
-    // Toolbar strip (browser window chrome)
-    let TB = 52.0
-    NSColor(white: 1, alpha: 0.045).setFill()
-    NSBezierPath(rect: NSRect(x: 0, y: H - TB, width: W, height: TB)).fill()
-    NSColor(white: 1, alpha: 0.08).setFill()
-    NSBezierPath(rect: NSRect(x: 0, y: H - TB - 1, width: W, height: 1)).fill()
+    // Table: dark charcoal, slightly lighter at the top, like a desk lamp overhead.
+    let top = NSColor(calibratedRed: 0.12, green: 0.15, blue: 0.17, alpha: 1)
+    let bottom = NSColor(calibratedRed: 0.07, green: 0.09, blue: 0.11, alpha: 1)
+    NSGradient(starting: bottom, ending: top)!.draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: 90)
 
-    // Traffic lights (red, yellow, green)
-    let lights: [NSColor] = [
-        NSColor(calibratedRed: 1.00, green: 0.37, blue: 0.34, alpha: 1),
-        NSColor(calibratedRed: 1.00, green: 0.74, blue: 0.18, alpha: 1),
-        NSColor(calibratedRed: 0.16, green: 0.78, blue: 0.25, alpha: 1)]
-    for (i, col) in lights.enumerated() {
-        col.withAlphaComponent(0.9).setFill()
-        NSBezierPath(ovalIn: NSRect(x: 20 + Double(i)*20, y: H - TB/2 - 6, width: 12, height: 12)).fill()
+    // Map grid: fine lines every 20 pt, a stronger line every 100 pt.
+    for i in stride(from: 0.0, through: W, by: 20) {
+        NSColor(white: 1, alpha: i.truncatingRemainder(dividingBy: 100) == 0 ? 0.045 : 0.018).setFill()
+        NSBezierPath(rect: NSRect(x: i, y: 0, width: 1, height: H)).fill()
+    }
+    for j in stride(from: 0.0, through: H, by: 20) {
+        NSColor(white: 1, alpha: j.truncatingRemainder(dividingBy: 100) == 0 ? 0.045 : 0.018).setFill()
+        NSBezierPath(rect: NSRect(x: 0, y: j, width: W, height: 1)).fill()
     }
 
-    // Navigation chevrons (back / forward) in a pill
-    let navGroup = NSRect(x: 92, y: H - TB + 12, width: 62, height: 28)
-    NSColor(white: 1, alpha: 0.06).setFill()
-    NSBezierPath(roundedRect: navGroup, xRadius: 14, yRadius: 14).fill()
-    for (i, name) in ["chevron.left", "chevron.right"].enumerated() {
-        let img = symbol(name, 12, .semibold, INK)
-        let cx = navGroup.midX + (i == 0 ? -13.0 : 13.0)
-        img.draw(at: NSPoint(x: cx - img.size.width/2, y: navGroup.midY - img.size.height/2),
-                 from: .zero, operation: .sourceOver, fraction: i == 0 ? 0.8 : 0.35)
+    // Soft light pooled on the route.
+    let glow = NSGradient(colors: [TEAL.withAlphaComponent(0.11), .clear])!
+    glow.draw(fromCenter: NSPoint(x: W/2, y: iconY), radius: 0,
+              toCenter: NSPoint(x: W/2, y: iconY), radius: 260, options: [])
+
+    // Agent D watermark, bottom right, barely there.
+    if let mark = NSImage(contentsOfFile: "icon.png") {
+        let s = 230.0
+        mark.draw(in: NSRect(x: W - s + 30, y: -34, width: s, height: s),
+                  from: .zero, operation: .sourceOver, fraction: 0.05)
     }
 
-    // Address pill: chromewebstore.google.com
-    let pill = NSRect(x: 180, y: H - TB + 12, width: 280, height: 28)
-    NSColor(white: 1, alpha: 0.07).setFill()
-    NSBezierPath(roundedRect: pill, xRadius: 14, yRadius: 14).fill()
-    let page = symbol("macwindow", 11, .medium, INK)
-    page.draw(at: NSPoint(x: pill.minX + 10, y: pill.midY - page.size.height/2), from: .zero, operation: .sourceOver, fraction: 0.6)
-    let reload = symbol("arrow.clockwise", 11, .medium, INK)
-    reload.draw(at: NSPoint(x: pill.maxX - 10 - reload.size.width, y: pill.midY - reload.size.height/2), from: .zero, operation: .sourceOver, fraction: 0.6)
-    let urlFont = NSFont.systemFont(ofSize: 12, weight: .regular)
-    let url = NSAttributedString(string: "chromewebstore.google.com",
-        attributes: [.font: urlFont, .foregroundColor: INK.withAlphaComponent(0.85)])
-    url.draw(at: NSPoint(x: pill.midX - url.size().width/2, y: pill.midY - url.size().height/2))
-
-    // Right cluster: new tab + tab overview
-    let tabGroup = NSRect(x: W - 20 - 62, y: H - TB + 12, width: 62, height: 28)
-    NSColor(white: 1, alpha: 0.06).setFill()
-    NSBezierPath(roundedRect: tabGroup, xRadius: 14, yRadius: 14).fill()
-    for (i, name) in ["plus", "square.on.square"].enumerated() {
-        let img = symbol(name, 13, .medium, INK)
-        let cx = tabGroup.midX + (i == 0 ? -13.0 : 13.0)
-        img.draw(at: NSPoint(x: cx - img.size.width/2, y: tabGroup.midY - img.size.height/2),
-                 from: .zero, operation: .sourceOver, fraction: 0.55)
+    // TOP SECRET stamp, top left, tilted like it was slammed on in a hurry.
+    if let c = NSGraphicsContext.current?.cgContext {
+        c.saveGState()
+        c.translateBy(x: 92, y: H - 46)
+        c.rotate(by: 8 * .pi / 180)
+        let label = text("TOP SECRET", .systemFont(ofSize: 13, weight: .heavy), STAMP.withAlphaComponent(0.75), kern: 2.2)
+        let box = NSRect(x: -label.size().width/2 - 10, y: -12, width: label.size().width + 20, height: 24)
+        let border = NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4)
+        border.lineWidth = 2
+        STAMP.withAlphaComponent(0.6).setStroke()
+        border.stroke()
+        label.draw(at: NSPoint(x: -label.size().width/2, y: -label.size().height/2))
+        c.restoreGState()
     }
 
-    // Headline: "Your Chrome extensions, native in Safari."
+    // Eyebrow + headline + one line of instructions.
+    let eyebrow = text("MISSION FILE  ·  VIBEDUCK", .systemFont(ofSize: 11, weight: .semibold), INK.withAlphaComponent(0.8), kern: 2.0)
+    eyebrow.draw(at: NSPoint(x: (W - eyebrow.size().width)/2, y: H - 84))
+
     let hl = NSFont.systemFont(ofSize: 25, weight: .bold)
-    let h1 = NSAttributedString(string: "Your Chrome extensions, ",
-        attributes: [.font: hl, .foregroundColor: NSColor(white: 0.92, alpha: 0.92)])
-    let h2 = NSAttributedString(string: "native in Safari.",
-        attributes: [.font: hl, .foregroundColor: MINT])
+    let h1 = text("Smuggle Vibeduck ", hl, NSColor(white: 0.93, alpha: 0.95))
+    let h2 = text("into Applications.", hl, TEAL)
     let hw = h1.size().width + h2.size().width
-    let hx = (W - hw)/2, hy = H - TB - 62
+    let hx = (W - hw)/2, hy = H - 122
     h1.draw(at: NSPoint(x: hx, y: hy))
     h2.draw(at: NSPoint(x: hx + h1.size().width, y: hy))
 
-    // Drag path: arrow through the arch
-    let ay = 180.0
-    let arrow = NSBezierPath()
-    arrow.move(to: NSPoint(x: 252, y: ay))
-    arrow.line(to: NSPoint(x: 350, y: ay))
-    arrow.lineWidth = 9
-    arrow.lineCapStyle = .round
-    MINT.setStroke()
-    arrow.stroke()
+    let sub = text("Drag the duck across the line. Agent D takes it from there.",
+                   .systemFont(ofSize: 13, weight: .regular), INK)
+    sub.draw(at: NSPoint(x: (W - sub.size().width)/2, y: hy - 24))
+
+    // Zone tags above each icon.
+    func tag(_ s: String, centerX: Double, symbolName: String) {
+        let t = text(s, .systemFont(ofSize: 10, weight: .bold), MINT, kern: 1.6)
+        let icon = symbol(symbolName, 10, .bold, MINT)
+        let w = icon.size.width + 6 + t.size().width + 20
+        let r = NSRect(x: centerX - w/2, y: iconY + 56, width: w, height: 20)
+        NSColor(white: 1, alpha: 0.06).setFill()
+        NSBezierPath(roundedRect: r, xRadius: 10, yRadius: 10).fill()
+        MINT.withAlphaComponent(0.35).setStroke()
+        let outline = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 10, yRadius: 10)
+        outline.lineWidth = 1
+        outline.stroke()
+        icon.draw(at: NSPoint(x: r.minX + 10, y: r.midY - icon.size.height/2), from: .zero, operation: .sourceOver, fraction: 1)
+        t.draw(at: NSPoint(x: r.minX + 10 + icon.size.width + 6, y: r.midY - t.size().height/2))
+    }
+    tag("PICK-UP", centerX: leftX, symbolName: "mappin.and.ellipse")
+    tag("SAFE HOUSE", centerX: rightX, symbolName: "house.fill")
+
+    // The route: dashed, from the pick-up to the safe house, ending in an arrow.
+    let startX = leftX + 66, endX = rightX - 72
+    let route = NSBezierPath()
+    route.move(to: NSPoint(x: startX, y: iconY))
+    route.line(to: NSPoint(x: endX, y: iconY))
+    route.lineWidth = 4
+    route.lineCapStyle = .round
+    route.setLineDash([2, 11], count: 2, phase: 0)
+    MINT.withAlphaComponent(0.85).setStroke()
+    route.stroke()
+
     let head = NSBezierPath()
-    head.move(to: NSPoint(x: 370, y: ay))
-    head.line(to: NSPoint(x: 348, y: ay + 13))
-    head.line(to: NSPoint(x: 348, y: ay - 13))
+    head.move(to: NSPoint(x: endX + 16, y: iconY))
+    head.line(to: NSPoint(x: endX - 2, y: iconY + 11))
+    head.line(to: NSPoint(x: endX - 2, y: iconY - 11))
     head.close()
-    head.lineWidth = 7
+    head.lineWidth = 5
     head.lineJoinStyle = .round
     MINT.setFill()
     MINT.setStroke()
     head.fill()
     head.stroke()
 
+    // The crate, mid-route, on a small dark plate so the dashes don't run through it.
+    let crate = symbol("shippingbox.fill", 22, .regular, TEAL)
+    let cx = (startX + endX)/2
+    let plate = NSRect(x: cx - 22, y: iconY - 20, width: 44, height: 40)
+    top.setFill()
+    NSBezierPath(roundedRect: plate, xRadius: 12, yRadius: 12).fill()
+    crate.draw(at: NSPoint(x: cx - crate.size.width/2, y: iconY - crate.size.height/2), from: .zero, operation: .sourceOver, fraction: 1)
+
     return rep
 }
 
-print("==> Rendering browser window DMG background (baseline: 1x @ 620x420)...")
-let rep1x = renderWindowRep(scale: 1.0)
-let rep2x = renderWindowRep(scale: 2.0)
+print("==> Rendering mission-map DMG background (baseline: 1x @ 620x420)...")
+let rep1x = renderMissionRep(scale: 1.0)
+let rep2x = renderMissionRep(scale: 2.0)
 
 let data1x = rep1x.representation(using: .png, properties: [:])!
 try! data1x.write(to: URL(fileURLWithPath: "dmg/dmg-bg@1x.png"))

@@ -7,10 +7,16 @@ struct IntroView: View {
     /// Closes the window that hosts the briefing.
     let dismiss: () -> Void
 
+    /// Flips once when the window's content appears. Each block keys its
+    /// stagger delay off its position, so the reveal runs top to bottom.
+    @State private var shown = false
+    private let stagger: Double = 0.06
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
                 header
+                    .modifier(RevealIn(shown: shown, dy: 0))
                 ForEach(IntroGroup.all.indices, id: \.self) { index in
                     let group = IntroGroup.all[index]
                     SettingsSection(title: group.title, symbol: group.symbol) {
@@ -20,6 +26,7 @@ struct IntroView: View {
                             }
                         }
                     }
+                    .modifier(RevealIn(shown: shown, delay: Double(index + 1) * stagger))
                 }
                 // Signing is the one thing the briefing cannot do for the user,
                 // so it is stated plainly here as well as in the setup flow.
@@ -27,20 +34,23 @@ struct IntroView: View {
                     Image(systemName: "exclamationmark.shield")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(Theme.Colors.accentYellow)
-                    Text("Field requirement: the full Xcode. Sign in at Xcode → Settings → Accounts so every extension carries proper papers.")
+                    Text("One thing I can't bring along: Xcode. Install the full Xcode, then sign in under Xcode → Settings → Accounts so your extensions get proper papers.")
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Button("Accept the mission") { dismiss() }
+                .modifier(RevealIn(shown: shown, delay: Double(IntroGroup.all.count + 1) * stagger))
+                Button("Let's go") { dismiss() }
                     .buttonStyle(.raycastPrimary)
                     .keyboardShortcut(.defaultAction)
                     .frame(maxWidth: .infinity)
+                    .modifier(RevealIn(shown: shown, delay: Double(IntroGroup.all.count + 2) * stagger))
             }
             .padding(Theme.Space.xl)
         }
         .frame(width: 560)
         .background(Theme.Colors.canvas)
+        .onAppear { shown = true }
     }
 
     private var header: some View {
@@ -48,14 +58,15 @@ struct IntroView: View {
             Image(nsImage: NSImage(named: NSImage.applicationIconName) ?? NSImage())
                 .resizable()
                 .frame(width: 96, height: 96)
-            Text("Your undercover operative inside Safari. Mission: get your Chrome extensions across the border, safely and quietly.")
+            Text("I live inside Safari and move things nobody needs to know about. Mostly your Chrome extensions.")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
                 .multilineTextAlignment(.center)
-            Text("Agent Duck reporting for duty.")
+            Text("Agent D, reporting in.")
                 .font(Theme.Font.displayLG())
                 .foregroundStyle(Theme.Colors.ink)
                 .multilineTextAlignment(.center)
+            // A single subtle stamp, landing just after the title.
             Text("CLASSIFIED")
                 .font(Theme.Font.caption())
                 .tracking(1.2)
@@ -63,6 +74,7 @@ struct IntroView: View {
                 .padding(.horizontal, Theme.Space.sm)
                 .padding(.vertical, 2)
                 .overlay(Capsule().stroke(Theme.Colors.primary, lineWidth: 1))
+                .modifier(StampIn(shown: shown, from: 1.15, delay: 0.3))
         }
         .frame(maxWidth: .infinity)
         .padding(.bottom, Theme.Space.sm)
@@ -99,43 +111,43 @@ private struct IntroGroup {
     let items: [IntroItem]
 
     static let all: [IntroGroup] = [
-        IntroGroup(title: "Mission 1: Extraction", symbol: "shippingbox.fill", items: [
+        IntroGroup(title: "The job", symbol: "shippingbox.fill", items: [
             IntroItem(symbol: "tray.and.arrow.down.fill",
-                      detail: "Drop a .crx, .zip or .xpi, a folder, or a Chrome Web Store link. The agent handles the rest."),
+                      detail: "Toss me a .crx, .zip or .xpi, a folder, or a Chrome Web Store link. I'll take it from there."),
             IntroItem(symbol: "square.and.arrow.down.on.square.fill",
-                      detail: "Raids Chrome, Brave, Arc, Edge, Vivaldi and Opera to bring a whole squad over at once."),
+                      detail: "Got a whole collection in Chrome, Brave, Arc, Edge, Vivaldi or Opera? I'll bring the lot over in one trip."),
             IntroItem(symbol: "gearshape.2",
-                      detail: "Brings each extension's settings along. Nothing gets left behind."),
+                      detail: "Their settings come too, so you won't be setting anything up twice."),
             IntroItem(symbol: "safari.fill",
-                      detail: "Plants an Add to Safari button right on the Chrome Web Store."),
+                      detail: "There's an Add to Safari button waiting for you on the Chrome Web Store."),
             IntroItem(symbol: "checkmark.seal",
-                      detail: "Scouts every extension for compatibility before the operation."),
+                      detail: "Before we leave, I check whether Safari will play along."),
         ]),
-        IntroGroup(title: "Mission 2: Field Security", symbol: "shield.lefthalf.filled", items: [
+        IntroGroup(title: "After the drop", symbol: "shield.lefthalf.filled", items: [
             IntroItem(symbol: "stethoscope",
-                      detail: "Patrols your extensions at launch and every 6 hours, and reports anything Safari can't load."),
+                      detail: "When you open the app, and every 6 hours after, I check on everything I've delivered and tell you if Safari stops loading something."),
             IntroItem(symbol: "wrench.and.screwdriver.fill",
-                      detail: "Fix all re-signs or re-registers every casualty in one go."),
+                      detail: "One click on Fix all patches up whatever broke."),
             IntroItem(symbol: "signature",
-                      detail: "Forges nothing: re-signs with your own Apple Development certificate."),
+                      detail: "No forged papers. Everything gets signed with your own Apple Development certificate."),
             IntroItem(symbol: "bell.badge",
-                      detail: "Warns you 30 days before your credentials expire."),
+                      detail: "A month before your certificate runs out, you'll hear from me."),
             IntroItem(symbol: "trash",
-                      detail: "Covers its tracks when you remove an extension."),
+                      detail: "Remove an extension and it's gone without a trace."),
         ]),
-        IntroGroup(title: "Mission 3: Gadget Lab", symbol: "wrench.and.screwdriver.fill", items: [
+        IntroGroup(title: "Gadgets", symbol: "wrench.and.screwdriver.fill", items: [
             IntroItem(symbol: "ladybug",
-                      detail: "Debug builds with a log you can actually read."),
+                      detail: "Debug builds, with logs a human can actually read."),
             IntroItem(symbol: "sidebar.right",
-                      detail: "Side-panel query overrides and page scripts for the tricky targets."),
+                      detail: "Side-panel query overrides and page scripts for the stubborn ones."),
         ]),
-        IntroGroup(title: "Mission 4: Cover Story", symbol: "theatermasks.fill", items: [
+        IntroGroup(title: "Cover story", symbol: "theatermasks.fill", items: [
             IntroItem(symbol: "character.bubble",
-                      detail: "Fluent in English and Tiếng Việt."),
+                      detail: "Speaks English and Tiếng Việt."),
             IntroItem(symbol: "shippingbox",
-                      detail: "Carries its own Node. The engine updates itself."),
+                      detail: "Brings its own Node, so there's nothing for you to install. The engine keeps itself up to date."),
             IntroItem(symbol: "arrow.down.app",
-                      detail: "New orders arrive by secure drop, through Sparkle."),
+                      detail: "New versions turn up quietly, through Sparkle."),
         ]),
     ]
 }

@@ -1,72 +1,79 @@
-# Nhật ký nhiệm vụ
+# Sổ tay hiện trường
 
-Báo cáo hiện trường của Đặc vụ Duck, chiến dịch mới nhất ở trên cùng.
+Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
+
+## 1.6.1 — 2026-11-06
+
+**Mũ mới, vẫn con vịt đó.** Nhìn mình giống vịt cao su thả bồn tắm mãi cũng chán, nên mình sắm một cái mũ phớt.
+
+### Có gì mới
+- **Ngụy trang cho ra dáng.** Logo giờ là mình đội mũ điệp viên. Bạn sẽ thấy nó trên Dock, thanh menu, extension Safari và bộ cài.
+- **Mọi thứ biết chuyển động.** Trong lúc mình làm việc, bạn sẽ thấy thùng hàng chạy từ Thành phố Chromium về Vùng Safari. Tới nơi thì được đóng dấu, còn chuyến nào không qua được thì màn hình khẽ lắc một cái. Nếu bạn bật Giảm chuyển động, mình sẽ đứng yên.
+- **Bộ cài là một hồ sơ mật.** Mở DMG ra là thấy tấm bản đồ có dấu TOP SECRET và một lộ trình nét đứt từ điểm nhận hàng tới nhà an toàn. Kéo mình qua vạch để vào Applications.
+- **Mình nói chuyện như người rồi.** Chữ trong app, hồ sơ nhiệm vụ, thông báo và cả sổ tay này đều được viết lại, đọc giống mình đang kể chuyện hơn là đọc hướng dẫn sử dụng. Gọi tắt mình là Agent D cũng được.
 
 ## 1.6.0 — 2026-11-06
 
-**Chiến dịch Vùng Safari.** Đặc vụ Duck học tiếng Việt, đi tuần các extension đã giao, và báo trước khi giấy tờ của bạn hết hạn.
+**Mình chuyển về Vùng Safari.** Mình học tiếng Việt, để mắt tới hàng đã giao, và nhắc bạn trước khi giấy tờ hết hạn.
 
-### Trang bị mới
-- **Giao diện tiếng Việt.** Mọi màn hình, menu, hộp thoại và thông báo đều đã được dịch. Chọn Theo hệ thống, English hoặc Tiếng Việt trong Cài đặt → Chung. Nút Add to Safari của extension Safari theo ngôn ngữ của Safari.
-- **Tuần tra hiện trường.** Vibeduck kiểm tra các extension đã chuyển đổi khi mở app, sau mỗi chuyến giao hàng hoặc lần ký lại, và mỗi 6 giờ. Nó phát hiện extension mất quyền sandbox, bị ký ad-hoc hoặc hỏng chữ ký, và extension mà Safari không còn nhận ra.
-  - Có chuyện là có thông báo, kèm chấm đỏ trên icon thanh menu.
-  - Nút **Sửa tất cả** trong Cài đặt → Extensions ký lại hoặc đăng ký lại mọi extension bị thương chỉ với một lần bấm.
-- **Báo động giấy tờ hết hạn.** Vibeduck báo trước 30 ngày khi chứng chỉ Apple Development sắp hết hạn, và báo lần nữa khi đã hết hạn, kèm các bước gia hạn trong Xcode. Khi có chứng chỉ mới, Vibeduck đề nghị ký lại toàn bộ extension.
-- **Bản tin nhiệm vụ.** Đặc vụ Duck, điệp viên nằm vùng trong Safari, giới thiệu những gì Vibeduck làm được. Tự mở một lần sau bản cập nhật này, và mở lại bất cứ lúc nào từ Trợ giúp → Bản tin nhiệm vụ hoặc Cài đặt → Giới thiệu.
-- **Có gì mới bằng tiếng Việt** khi app chạy tiếng Việt.
+### Có gì mới
+- **Tiếng Việt.** Mọi màn hình, menu và thông báo đều có tiếng Việt. Đổi giữa Theo hệ thống, English và Tiếng Việt trong Cài đặt → Chung. Nút Add to Safari theo ngôn ngữ của Safari.
+- **Mình đi kiểm tra hàng đã giao.** Mình xem lại các extension đã chuyển đổi khi app mở, sau mỗi phi vụ hoặc lần ký lại, và cứ 6 tiếng một lần. Extension nào mất quyền sandbox, bị ký ad-hoc, hỏng chữ ký hay bị Safari quên mất, bạn sẽ nhận được thông báo và thấy chấm đỏ trên icon thanh menu. Bấm **Sửa tất cả** trong Cài đặt → Extensions là xong hết.
+- **Báo trước khi giấy tờ hết hạn.** Mình nhắc bạn trước 30 ngày khi chứng chỉ Apple Development sắp hết hạn, và nhắc lần nữa nếu nó hết hạn thật, kèm các bước gia hạn trong Xcode. Khi có chứng chỉ mới, mình đề nghị ký lại toàn bộ.
+- **Hồ sơ nhiệm vụ.** Một vòng giới thiệu ngắn những gì mình làm được. Tự mở một lần sau khi cập nhật, và mở lại lúc nào cũng được từ Trợ giúp → Hồ sơ nhiệm vụ hoặc Cài đặt → Giới thiệu.
 
-### Thay đổi chiến thuật
-- Màn hình chính giờ vận hành như một chuyến tuồn hàng từ Thành phố Chromium về Vùng hoạt động Safari: thả hàng vào, bấm Tuồn vào Safari, theo dõi thùng hàng vượt biên, rồi xem lại ở Chuyến hàng gần đây. Nhập extension từ trình duyệt giờ là **Đột kích Thành phố Chromium**.
-- Ô thả file dùng icon thùng hàng thay cho mảnh ghép.
-- Mục Giới thiệu hiển thị tác giả Agent Duck và không còn liên kết tới repository.
-- Đã dọn tàn dư của gói trả phí cũ, như màn hình Pro và hạn mức miễn phí mà không ai mở được.
-- Mỗi lần phát hành chỉ cần một lệnh `scripts/release.sh`. Script kiểm tra bản cập nhật tải được mà không cần đăng nhập rồi mới công bố.
+### Thay đổi
+- Màn hình chính giờ như một chuyến tuồn hàng: thả hàng vào, bấm Tuồn vào Safari, rồi xem lại ở Chuyến hàng gần đây. Nhập extension từ trình duyệt giờ gọi là **Đột kích Thành phố Chromium**.
+- Ô thả file có thùng hàng thay cho mảnh ghép.
+- Mục Giới thiệu cho biết mình là ai, Agent Duck, và không còn liên kết tới repository.
+- Mình dọn bỏ mấy màn hình còn sót của gói trả phí cũ. Đằng nào cũng chẳng ai mở được.
+- Phát hành chỉ cần một lệnh `scripts/release.sh`. Script kiểm tra bản cập nhật tải được mà không cần đăng nhập rồi mới công bố.
 
 ## 1.5.1 — 2026-11-06
 
-**Chiến dịch Vỏ bọc hoàn hảo.** Lớp ngụy trang đã hoàn tất.
+**Chỉnh lại lớp ngụy trang.**
 
-### Vá lỗ hổng
-- Icon trên Dock khớp với logo Vibeduck: màu xanh ngọc nguyên bản trên nền than, không còn hiệu ứng kính hay ám màu làm nhạt logo.
-- Cài đặt → Giới thiệu hiển thị đúng phiên bản của app thay vì "1.0.0" cố định, kèm icon app.
-- Kiểm tra cập nhật luôn dùng feed chính thức, kể cả khi settings của app còn sót một địa chỉ feed cũ.
+### Sửa lỗi
+- Icon trên Dock giờ giống logo: màu xanh ngọc của mình trên nền than, không còn lớp kính làm nhạt màu.
+- Cài đặt → Giới thiệu hiện đúng phiên bản thay vì cứ đứng ở "1.0.0".
+- Kiểm tra cập nhật luôn đi đúng feed chính thức, kể cả khi settings còn sót một địa chỉ cũ.
 
-### Trang bị mới
-- Mục Có gì mới trong Cài đặt → Giới thiệu, hiển thị nhật ký này.
-- Nút **Cài lại extension Safari** trong Cài đặt → Extensions: đăng ký lại extension Safari của Vibeduck và mở phần Extensions của Safari để bạn bật nó lên.
+### Có gì mới
+- Mục Có gì mới trong Cài đặt → Giới thiệu, để bạn đọc sổ tay này ngay trong app.
+- **Cài lại extension Safari** trong Cài đặt → Extensions. Dùng khi nút Add to Safari biến mất: nó đăng ký lại extension Safari của mình và mở cài đặt Safari để bạn bật lên.
 
-## 1.5.0 — 2026-11-06 (chiến dịch đầu tiên dưới tên Vibeduck)
+## 1.5.0 — 2026-11-06 (phi vụ đầu tiên dưới tên Vibeduck)
 
-**Chiến dịch Danh tính mới.** Viaduct OpenGUI nằm vùng dưới cái tên **Vibeduck**, với gương mặt mới và các tính năng của Viaduct-CLI đến bản 1.18.
+**Tên mới, mặt mới.** Viaduct OpenGUI nằm vùng dưới cái tên **Vibeduck**, và học hết những gì Viaduct-CLI biết tới bản 1.18.
 
-### Thay đổi chiến thuật
-- Tên mới: Vibeduck. App, extension Safari, menu, cửa sổ và bộ cài đều dùng tên mới.
-- Logo mới: chú vịt có ô cửa hình vòm. Có mặt trên icon app, thanh menu, extension Safari và bộ cài.
+### Thay đổi
+- Tên mới ở khắp nơi: app, extension Safari, menu, cửa sổ và bộ cài.
+- Mặt mới: chú vịt có ô cửa hình vòm, trên icon app, thanh menu, extension Safari và bộ cài.
 - Bundle id mới `com.smithwinter.vibeduck` và URL scheme `vibeduck://`.
-- Lần mở đầu tiên, Vibeduck tự chuyển settings, lịch sử chuyển đổi và engine từ Viaduct OpenGUI sang, rồi đưa app cũ vào Thùng rác.
-- Gỡ extension giờ chạy qua `--uninstall` của engine, nên dọn luôn login item mà engine cũ để lại cho các host app dùng native messaging.
+- Lần đầu bạn mở, mình chuyển settings, lịch sử chuyển đổi và engine từ Viaduct OpenGUI sang, rồi cho app cũ vào Thùng rác.
+- Gỡ extension giờ đi qua `--uninstall` của engine, nên dọn luôn login item mà engine cũ để lại cho các host app dùng native messaging.
 
-### Trang bị mới
-- **Ký lại (Re-sign)** trong Cài đặt → Extensions, từng extension hoặc tất cả cùng lúc. Vibeduck ký bằng chứng chỉ Apple Development của bạn, chỉ ký ad-hoc khi máy không có chứng chỉ. Extension giữ nguyên quyền sandbox nên Safari vẫn tải được.
-- Cảnh báo với extension mà Safari không tải được vì chữ ký đã mất quyền sandbox.
+### Có gì mới
+- **Ký lại (Re-sign)** trong Cài đặt → Extensions, cho từng extension hoặc tất cả. Mình ký bằng chứng chỉ Apple Development của bạn, chỉ ký ad-hoc khi máy không có chứng chỉ. Quyền sandbox được giữ nguyên nên Safari vẫn tải được.
+- Cảnh báo với extension mà Safari không chịu tải vì chữ ký mất quyền sandbox.
 - Mục **Chuyển đổi nâng cao**:
-  - Bản debug (`--debug`), kèm nút Xem log debug cho các extension đó.
+  - Bản debug (`--debug`), kèm nút Xem log debug.
   - Đổi query của side panel (`--panel-query`).
   - Page script chạy trên mọi trang của extension (`--page-script`).
   - Lối tắt mở thư mục `~/.viaduct/page-scripts`.
 - Extension Safari có đủ icon từ 16 đến 128 px.
 
-### Vá lỗ hổng
-- `scripts/re-sign.sh` giữ nguyên entitlements của từng extension, và khôi phục bộ quyền Safari khi bị thiếu. Trước đây script làm mất chúng, nên Safari ngừng tải các extension đã ký lại.
+### Sửa lỗi
+- `scripts/re-sign.sh` giữ nguyên entitlements của từng extension, và trả lại bộ quyền Safari khi bị thiếu. Trước đây script làm mất chúng, nên Safari không tải những gì nó đã ký lại.
 
-### Chuyển căn cứ từ 1.4.0
+### Nếu bạn lên từ 1.4.0
 - Sparkle cài 1.5.0 dưới dạng gói cài đặt vì bundle id đã đổi. macOS hỏi mật khẩu một lần.
-- Safari coi extension Vibeduck là extension mới. Bật nó một lần trong Safari → Cài đặt → Extensions.
+- Safari coi extension của mình là extension mới. Bật nó một lần trong Safari → Cài đặt → Extensions.
 
-## 1.4.0 — 2026-10-27 (hồ sơ lưu trữ: Viaduct OpenGUI)
+## 1.4.0 — 2026-10-27 (hồi mình còn tên Viaduct OpenGUI)
 
 - Giao diện native miễn phí cho Viaduct-CLI.
-- Bỏ paywall và giới hạn 7 ngày.
+- Không paywall, không giới hạn 7 ngày.
 - Nhập extension từ các trình duyệt Chromium.
 - Chuyển settings của extension sang Safari.
 - Tự động cập nhật qua Sparkle, feed appcast trên GitHub Gist.

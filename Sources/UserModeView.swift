@@ -11,6 +11,11 @@ struct UserModeView: View {
 
     @State private var isTargeted = false
     @State private var copiedLog = false
+    /// Replay counters for the one-shot motions: each increment plays the motion
+    /// once (see Sources/Features/Animation/Motion.swift).
+    @State private var failShake: Double = 0
+    @State private var deliveryBump: Double = 0
+    @State private var dropCount = 0
 
     /// The store-button popup: shown once, the first time Safari reports the
     /// bundled extension off. `seen` persists so it never nags twice.
@@ -57,6 +62,12 @@ struct UserModeView: View {
         .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.options.inputPath)
         .onChange(of: vm.phase) { phase in
             copiedLog = false
+            if phase == .failed {
+                withAnimation(.linear(duration: 0.45)) { failShake += 1 }
+            }
+            if phase == .done {
+                withAnimation(.linear(duration: 0.6).delay(0.35)) { deliveryBump += 1 }
+            }
             // A conversion started (drop, store install): the popup would sit
             // over the converting card, so it steps aside. Not marked seen —
             // it may offer again next launch.
@@ -78,7 +89,7 @@ struct UserModeView: View {
     // MARK: - Header
 
     private var header: some View {
-        BrandLockup(subtitle: "From Chromium City to the Safari Zone.")
+        BrandLockup(subtitle: "From Chromium City to the Safari Zone, no questions asked.")
     }
 
     /// The smuggling route at a glance: the goods leave Chromium City for the
@@ -94,6 +105,8 @@ struct UserModeView: View {
                 .foregroundStyle(Theme.Colors.mute)
             Image(systemName: "safari.fill")
                 .foregroundStyle(Theme.Colors.primary)
+                // The Safari Zone end bounces when the crate lands.
+                .modifier(Pulse(phase: deliveryBump, amount: 0.22))
             Text("Safari Zone")
                 .foregroundStyle(Theme.Colors.primary)
         }
@@ -101,7 +114,26 @@ struct UserModeView: View {
         .padding(.horizontal, Theme.Space.sm)
         .padding(.vertical, Theme.Space.xxs + 2)
         .background(Capsule().strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+        // The track sits just under the chip so the crate never covers its text.
+        .overlay(alignment: .bottom) {
+            RouteRun(progress: routeProgress, visible: routeCrateVisible)
+                .offset(y: 16)
+        }
         .accessibilityHidden(true)
+    }
+
+    /// Where the crate is on the route: the phase's share of the run. A failed
+    /// run leaves the crate where it stopped.
+    private var routeProgress: Double {
+        if vm.phase == .failed { return vm.lastReachedTrackPhase?.fraction ?? 0 }
+        return vm.phase.fraction
+    }
+
+    private var routeCrateVisible: Bool {
+        switch vm.phase {
+        case .failed: return vm.lastReachedTrackPhase != nil
+        default:      return ConvertPhase.track.contains(vm.phase) || vm.phase.isFinishing
+        }
     }
 
     // MARK: - Drop card (centerpiece)
@@ -137,6 +169,8 @@ struct UserModeView: View {
                 .blur(radius: 8))
         .scaleEffect(isTargeted ? 1.02 : 1)
         .animation(.spring(response: 0.25, dampingFraction: 0.75), value: isTargeted)
+        // A failed run shakes the card once, so the failure is felt as well as read.
+        .modifier(Shake(phase: failShake))
         .contentShape(shape)
         .onTapGesture {
             if vm.phase == .idle || vm.phase == .done || vm.phase == .failed {
@@ -170,10 +204,10 @@ struct UserModeView: View {
         VStack(spacing: Theme.Space.md) {
             ProgressView().controlSize(.small)
             VStack(spacing: Theme.Space.xxs) {
-                Text("Getting Vibeduck ready")
+                Text("Agent D is gearing up")
                     .font(Theme.Font.headingSM())
                     .foregroundStyle(Theme.Colors.ink)
-                Text("Downloading the converter engine. This happens once.")
+                Text("Fetching the converter engine. Only the first time.")
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
                     .multilineTextAlignment(.center)
@@ -185,10 +219,10 @@ struct UserModeView: View {
     // down on a slow loop so the first-run screen feels inviting, not inert.
     private var emptyCard: some View {
         VStack(spacing: Theme.Space.md) {
-            ArchDropGlyph(active: isTargeted)
+            ArchDropGlyph(active: isTargeted, dropCount: dropCount)
 
             VStack(spacing: Theme.Space.xxs) {
-                Text(isTargeted ? "Let go, Agent Duck has it" : "Drop the goods here")
+                Text(isTargeted ? "Let go. I've got it." : "Drop the goods here")
                     .font(Theme.Font.headingSM())
                     .foregroundStyle(Theme.Colors.ink)
             }
@@ -328,7 +362,7 @@ struct UserModeView: View {
     private var ctaBlock: some View {
         switch vm.phase {
         case .idle where vm.options.inputPath.isEmpty:
-            Button("Choose a crate") { vm.pickInput(allowBatch: true) }
+            Button("Pick a crate") { vm.pickInput(allowBatch: true) }
                 .buttonStyle(.raycastPrimary)
                 .frame(maxWidth: .infinity)
 
@@ -340,7 +374,7 @@ struct UserModeView: View {
                     vm.resetUserFlow()
                     vm.pickInput(allowBatch: true)
                 } label: {
-                    Text("Choose another crate")
+                    Text("Pick another crate")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastPrimary)
@@ -364,7 +398,7 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastPrimary)
-                Button("Take another job") { vm.resetUserFlow() }
+                Button("Next job") { vm.resetUserFlow() }
                     .buttonStyle(.raycastGhost)
             }
 
@@ -490,6 +524,7 @@ struct UserModeView: View {
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         guard vm.phase == .idle || vm.phase == .done || vm.phase == .failed else { return false }
         guard !providers.isEmpty else { return false }
+        dropCount += 1
         if providers.count > 1 {
             BatchConvert.loadURLs(from: providers) { urls in
                 if vm.phase != .idle { vm.resetUserFlow() }
@@ -770,12 +805,32 @@ struct ExtensionIcon: View {
 /// The success label for a finished conversion. Solid green pill + white text so
 /// it stays legible on the neutral glass card in both light and dark themes.
 struct DoneBadge: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Drives the stamp: the badge lands from 1.4× and settles.
+    @State private var stamped = false
+    /// Drives one ripple ring that expands from the badge and fades out.
+    @State private var rippled = false
+
     var body: some View {
-        Label("Delivered to the Safari Zone", systemImage: "checkmark.circle.fill")
+        Label("Delivered. Safari has it.", systemImage: "checkmark.circle.fill")
             .font(Theme.Font.caption())
             .foregroundStyle(.white)
             .padding(.horizontal, Theme.Space.sm).padding(.vertical, 3)
             .background(Capsule().fill(Theme.Colors.accentGreen))
+            .overlay {
+                // Skipped under Reduce Motion: a ring is movement with no meaning in it.
+                if !reduceMotion {
+                    Capsule()
+                        .stroke(Theme.Colors.accentGreen, lineWidth: 2)
+                        .scaleEffect(rippled ? 1.6 : 1)
+                        .opacity(rippled ? 0 : 0.7)
+                }
+            }
+            .modifier(StampIn(shown: stamped, from: 1.4, tilt: -6))
+            .onAppear {
+                stamped = true
+                withAnimation(.easeOut(duration: 0.7).delay(0.2)) { rippled = true }
+            }
     }
 }
 

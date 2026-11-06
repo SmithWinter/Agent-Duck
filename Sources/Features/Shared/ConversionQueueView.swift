@@ -6,6 +6,7 @@ import AppKit
 struct ConversionQueueView: View {
     @ObservedObject var queue: ConversionQueue
     @ObservedObject var vm: ConverterViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
@@ -22,6 +23,7 @@ struct ConversionQueueView: View {
             if queue.isRunning {
                 ProgressView(value: Double(queue.finishedCount), total: Double(max(queue.items.count, 1)))
                     .tint(Theme.Colors.primary)
+                    .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: queue.finishedCount)
             }
 
             ScrollView {
@@ -46,7 +48,7 @@ struct ConversionQueueView: View {
         switch queue.stopReason {
         case .needsXcode: return String(localized: "Xcode is needed")
         case .cancelled:  return String(localized: "Stopped")
-        case nil:         return String(localized: "All delivered")
+        case nil:         return String(localized: "Everything's delivered")
         }
     }
 
@@ -57,7 +59,7 @@ struct ConversionQueueView: View {
             return vm.phase == .idle ? String(localized: "Loading the next crate") : vm.phase.title
         }
         var parts = [String(localized: "\(done) delivered")]
-        if failed > 0 { parts.append(String(localized: "\(failed) lost on the way")) }
+        if failed > 0 { parts.append(String(localized: "\(failed) didn't make it")) }
         switch queue.stopReason {
         case .needsXcode:
             parts.append(String(localized: "install Xcode, then run the rest again"))
@@ -108,13 +110,38 @@ struct ConversionQueueView: View {
                         .foregroundStyle(detailColor(item))
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+                        .contentTransition(.opacity)
+                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: detail)
                 }
             }
             Spacer(minLength: Theme.Space.sm)
-            statusIcon(item.status)
+            ZStack {
+                statusIcon(item.status)
+                    .id(statusKey(item.status))
+                    .transition(reduceMotion
+                                ? .opacity
+                                : .opacity.combined(with: .offset(y: 4)))
+            }
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: statusKey(item.status))
         }
         .padding(.horizontal, Theme.Space.sm)
         .padding(.vertical, 6)
+    }
+
+    /// Statuses that look alike share a slot, so a spinner that moves from
+    /// preparing to converting keeps spinning instead of crossfading into a new one.
+    private enum StatusSlot: Hashable {
+        case pending, busy, done, failed, skipped
+    }
+
+    private func statusKey(_ status: QueueItem.Status) -> StatusSlot {
+        switch status {
+        case .pending:                         return .pending
+        case .preparing, .converting, .waiting: return .busy
+        case .done:                            return .done
+        case .failed:                          return .failed
+        case .skipped:                         return .skipped
+        }
     }
 
     private func detail(_ item: QueueItem) -> String? {

@@ -113,7 +113,7 @@ final class CertificateExpiryMonitor: ObservableObject {
             defaults.set(true, forKey: Key.renewalPending)
             HealthNotifications.post(
                 id: HealthNotifications.certificateRenewedID,
-                title: String(localized: "New Apple Development certificate found"),
+                title: String(localized: "New papers just came in"),
                 body: String(localized: "Re-sign your extensions so they keep loading after the old certificate expires."))
         }
     }
@@ -129,8 +129,8 @@ final class CertificateExpiryMonitor: ObservableObject {
         case .expiringSoon(let days, _):
             guard notificationDue(now: now) else { return }
             let title = days == 1
-                ? String(localized: "Apple Development certificate expires in 1 day")
-                : String(localized: "Apple Development certificate expires in \(days) days")
+                ? String(localized: "Your papers expire tomorrow")
+                : String(localized: "Your papers expire in \(days) days")
             HealthNotifications.post(
                 id: HealthNotifications.certificateExpiryID,
                 title: title,
@@ -139,7 +139,7 @@ final class CertificateExpiryMonitor: ObservableObject {
             guard notificationDue(now: now) else { return }
             HealthNotifications.post(
                 id: HealthNotifications.certificateExpiryID,
-                title: String(localized: "Apple Development certificate expired"),
+                title: String(localized: "Your papers have expired"),
                 body: String(localized: "Extensions you re-sign now are signed ad-hoc, so Safari turns them off when it quits. Renew the certificate in Xcode."))
         case .noCertificate, .ok:
             return

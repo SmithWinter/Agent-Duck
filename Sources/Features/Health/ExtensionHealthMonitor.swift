@@ -137,11 +137,11 @@ final class ExtensionHealthMonitor: ObservableObject {
                                  body: body)
     }
 
-    /// "1 extension needs attention" or "N extensions need attention".
+    /// "Agent D found a problem with 1 extension" or "N extensions need attention".
     static func headline(count: Int) -> String {
         count == 1
-            ? String(localized: "1 extension needs attention")
-            : String(localized: "\(count) extensions need attention")
+            ? String(localized: "Agent D found a problem with 1 extension")
+            : String(localized: "Agent D found problems with \(count) extensions")
     }
 }
 

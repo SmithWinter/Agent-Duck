@@ -283,7 +283,7 @@ struct VibeduckApp: App {
         case .failed:
             return ["state": "failed",
                     "message": vm.failureSummary
-                        ?? String(localized: "The run failed. Open Vibeduck for the report.")]
+                        ?? String(localized: "That run didn't make it. Open Vibeduck to see why.")]
         case .finishing, .done:
             if vm.phase == .finishing, NSApp.isHidden {
                 // Headless (store-page install, app hidden): the in-app orbit
@@ -299,7 +299,7 @@ struct VibeduckApp: App {
             // back to idle and the install looks like it never started.
             if vm.cliInstalling {
                 return ["state": "active", "fraction": 0.03,
-                        "title": String(localized: "Getting Vibeduck ready"),
+                        "title": String(localized: "Agent D is gearing up"),
                         "subtitle": String(localized: "Installing the converter engine")]
             }
             if InstallProgressBridge.shared.downloading {

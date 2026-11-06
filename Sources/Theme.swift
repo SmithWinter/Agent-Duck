@@ -198,23 +198,49 @@ struct BrandLockup: View {
 // when a file is dragged over.
 struct ArchDropGlyph: View {
     var active: Bool = false
+    /// Changes once per accepted drop; each change plays the squash.
+    var dropCount: Int = 0
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Flips once on appear and back off on disappear. The repeating bob is a
+    /// Core Animation loop that Core Animation runs, so the view does no per-frame
+    /// work, and it stops with the card instead of running off-screen.
+    @State private var bobbing = false
+    @State private var squash: Double = 0
+
+    /// Lift and tilt belong to the drag-hover state. Reduce Motion keeps the
+    /// highlighted border only.
+    private var lifted: Bool { active && !reduceMotion }
+
     var body: some View {
         ZStack {
             Color.clear.liquidGlass(radius: Theme.Radius.lg)
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                     .strokeBorder(active ? Theme.Colors.primary : Theme.Colors.hairline,
                                   lineWidth: active ? 1.5 : 1))
-            // The symbol = a square body + a knob on its RIGHT. SwiftUI centers
-            // the whole glyph, so the body lands left-of-center. Push right so the
-            // BODY is centered and the knob overhangs into the right margin.
             Image(systemName: "shippingbox.fill")
                 .font(.system(size: 26, weight: .regular))
                 .foregroundStyle(Theme.Colors.primary)
                 .symbolRenderingMode(.hierarchical)
                 .opacity(active ? 1 : 0.92)
-                .offset(x: 3)
+                .offset(y: (bobbing && !reduceMotion ? -2.5 : 0) + (lifted ? -7 : 0))
+                .rotationEffect(.degrees(lifted ? -10 : 0))
+                .animation(.spring(response: 0.3, dampingFraction: 0.6), value: lifted)
+                .modifier(Squash(phase: squash, amount: 0.12))
         }
         .frame(width: 64, height: 64)
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 2.4).repeatForever(autoreverses: true)) {
+                bobbing = true
+            }
+        }
+        .onDisappear {
+            withAnimation(nil) { bobbing = false }
+        }
+        .onChange(of: dropCount) { _ in
+            withAnimation(.linear(duration: 0.3)) { squash += 1 }
+        }
     }
 }
 

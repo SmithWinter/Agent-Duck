@@ -92,7 +92,7 @@ struct ChromeImportView: View {
         if let extensions {
             if extensions.isEmpty {
                 Text(blocked.isEmpty
-                     ? "Chromium City is empty: no extensions in Chrome, Brave, Edge, Arc, Vivaldi or Opera."
+                     ? "Nothing to grab in Chromium City. Chrome, Brave, Edge, Arc, Vivaldi and Opera have no extensions."
                      : "Nothing to show until Vibeduck can read your browsers.")
                     .font(Theme.Font.body())
                     .foregroundStyle(Theme.Colors.mute)

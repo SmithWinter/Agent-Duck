@@ -24,7 +24,7 @@ enum ConvertPhase: Int, CaseIterable, Identifiable {
         case .installing: return String(localized: "Crossing into Safari")
         case .finishing:  return String(localized: "Covering our tracks")
         case .done:       return String(localized: "Delivered")
-        case .failed:     return String(localized: "The run failed")
+        case .failed:     return String(localized: "That run didn't make it")
         }
     }
 
@@ -35,11 +35,11 @@ enum ConvertPhase: Int, CaseIterable, Identifiable {
         case .reading:    return String(localized: "Checking what Safari customs let through")
         case .staging:    return String(localized: "Swapping Chromium parts for Safari ones")
         case .packaging:  return String(localized: "Building the Xcode project")
-        case .building:   return String(localized: "The slow stretch of road. A minute or two is normal")
+        case .building:   return String(localized: "This is the slow part. A minute or two is normal.")
         case .installing: return String(localized: "Checking in with Safari")
         case .finishing:  return String(localized: "Almost across the border")
         case .done:       return String(localized: "Turn it on in Safari → Settings → Extensions")
-        case .failed:     return String(localized: "Copy the mission log to see what went wrong")
+        case .failed:     return String(localized: "Copy the log to see where it went wrong.")
         }
     }
 

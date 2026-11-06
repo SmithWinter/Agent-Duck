@@ -226,7 +226,7 @@ struct SettingsView: View {
                 Spacer()
             }
 
-            Text("Agent Duck smuggles your Chrome extensions out of Chromium City and into the Safari Zone.")
+            Text("Agent D gets your Chrome extensions out of Chromium City and into the Safari Zone. Quietly.")
                 .font(Theme.Font.body())
                 .foregroundStyle(Theme.Colors.body)
 
@@ -234,7 +234,7 @@ struct SettingsView: View {
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
 
-            Button("Open Mission Briefing") { IntroWindow.show() }
+            Button("Read the briefing") { IntroWindow.show() }
                 .buttonStyle(.raycastTertiary)
                 .fixedSize()
 
