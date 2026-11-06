@@ -2,7 +2,7 @@
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
     <channel>
         <title>Vibeduck Changelog</title>
-        <link>https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/appcast.xml</link>
+        <link>https://github.com/SmithWinter/Vibeduck-releases/releases</link>
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
@@ -11,7 +11,7 @@
             <sparkle:version>1.6.2</sparkle:version>
             <sparkle:shortVersionString>1.6.2</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <link>https://gist.githubusercontent.com/SmithWinter/ec2f6f14908ebcf8cc355b18e1c301cd/raw/Vibeduck-1.6.2.dmg</link>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v1.6.2/Vibeduck.dmg</link>
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
@@ -42,7 +42,7 @@
 </ul>
             ]]></description>
             <enclosure
-                url="https://gist.githubusercontent.com/SmithWinter/ec2f6f14908ebcf8cc355b18e1c301cd/raw/Vibeduck-1.6.2.dmg"
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v1.6.2/Vibeduck.dmg"
                 sparkle:edSignature="4QR0wI/ySd/O4C731VSm6D8LQuOdDMoiETPUIbJq5J0KlAx8PD8KsmkmUAUfUWbSdPlbW+R0c4g3nJ6c78uhAg=="
                 length="69329573"
                 type="application/octet-stream" />
@@ -53,7 +53,7 @@
             <sparkle:version>1.6.1</sparkle:version>
             <sparkle:shortVersionString>1.6.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <link>https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.1.dmg</link>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v1.6.1/Vibeduck.dmg</link>
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
@@ -82,91 +82,9 @@
 </ul>
             ]]></description>
             <enclosure
-                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.1.dmg"
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v1.6.1/Vibeduck.dmg"
                 sparkle:edSignature="3vPwsRYc7ez9mUpIii0SFQa0uAvWffZRN4ckz1vBeto4+K2p7FCtqVnOAcrHbKK9gRJ0RAYJN0S5egpbRcqzCA=="
                 length="69325899"
-                type="application/octet-stream" />
-        </item>
-        <item>
-            <title>Version 1.6.0</title>
-            <pubDate>Fri, 06 Nov 2026 17:33:13 +0700</pubDate>
-            <sparkle:version>1.6.0</sparkle:version>
-            <sparkle:shortVersionString>1.6.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-<p><strong>Operation Safari Zone.</strong> Agent Duck learns Vietnamese, patrols the extensions it has delivered, and warns you before your papers run out.</p>
-<h3>New gear</h3>
-<ul>
-<li><strong>Vietnamese interface.</strong> Every screen, menu, alert and notification is translated. Pick System, English or Tiếng Việt in Settings → General. The Safari extension's Add to Safari button follows Safari's language.</li>
-<li><strong>Field patrol.</strong> Vibeduck checks your converted extensions at launch, after each delivery or re-sign, and every 6 hours. It spots a lost sandbox entitlement, an ad-hoc or broken signature, and extensions Safari no longer knows about.</li>
-<li>Trouble shows up as a notification and a red dot on the menu bar icon.</li>
-<li><strong>Fix all</strong> in Settings → Extensions re-signs or re-registers every casualty in one go.</li>
-<li><strong>Papers expiry alert.</strong> You get a warning 30 days before your Apple Development certificate expires, and again once it has, with the steps to renew it in Xcode. When a new certificate turns up, Vibeduck offers to re-sign all your extensions.</li>
-<li><strong>Mission Briefing.</strong> Agent Duck, your undercover operative inside Safari, walks you through what Vibeduck can do. It opens once after this update, and any time from Help → Mission Briefing or Settings → About.</li>
-<li><strong>What's New in Vietnamese</strong> when the app runs in Vietnamese.</li>
-</ul>
-<h3>Change of tactics</h3>
-<ul>
-<li>The main screen now runs like a smuggling job, from Chromium City to the Safari Zone: drop the goods, Smuggle into Safari, follow the crate across the border, and find it under Recent deliveries. Importing from your browsers is now <strong>Raid Chromium City</strong>.</li>
-<li>Crates replace puzzle pieces as the drop-zone icon.</li>
-<li>About shows the author, Agent Duck, and no longer links to the repository.</li>
-<li>Leftovers from the old paid plan, such as Pro and free-quota screens nobody could reach, are gone.</li>
-<li>Each release ships with one command, <code>scripts/release.sh</code>. It checks that the update downloads without a login before anything goes live.</li>
-</ul>
-            ]]></description>
-            <enclosure
-                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.0.pkg"
-                sparkle:installationType="package"
-                sparkle:edSignature="I4aSSvwNCw3pwR/kcwUyaPPUmsPfg8GcwZNa2oumri/SoiwaNEpQcehABsExhaU8/ClDnDf49LeqzhDK6F1zCw=="
-                length="67273128"
-                type="application/octet-stream" />
-        </item>
-        <item>
-            <title>Version 1.5.1</title>
-            <pubDate>Fri, 06 Nov 2026 16:00:00 +0700</pubDate>
-            <sparkle:version>1.5.1</sparkle:version>
-            <sparkle:shortVersionString>1.5.1</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>Viaduct OpenGUI is now Vibeduck</h2>
-                <ul>
-                    <li>New name and a new duck logo across the app, Dock, menu bar, Safari extension and installer</li>
-                    <li>Your settings, conversion history and engine come over automatically</li>
-                    <li>Re-sign extensions from Settings with your Apple Development certificate</li>
-                    <li>Advanced conversion: debug builds and logs, side-panel query, page scripts</li>
-                    <li>Removing an extension also removes leftover login items</li>
-                    <li>About shows the real version and a What's New changelog</li>
-                </ul>
-                <p>macOS asks for your password once to install. Then turn on the Vibeduck extension in Safari &rarr; Settings &rarr; Extensions.</p>
-            ]]></description>
-            <enclosure
-                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.5.1.pkg"
-                sparkle:installationType="package"
-                sparkle:edSignature="lQZYC8TxLnYAXl8xLq6eaJc0A0w4X69krrGYNgPmUYCIFzh4F7D8fTm2LvHuH23gh4ar8kZ1Qilx+ipbquQXBA=="
-                length="67041632"
-                type="application/octet-stream" />
-        </item>
-        <item>
-            <title>Version 1.4.0</title>
-            <pubDate>Tue, 27 Oct 2026 13:04:00 +0700</pubDate>
-            <sparkle:version>1.4.0</sparkle:version>
-            <sparkle:shortVersionString>1.4.0</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
-            <description><![CDATA[
-                <h2>Viaduct OpenGUI 1.4.0</h2>
-                <ul>
-                    <li>100% Free &amp; Open Source native GUI for Viaduct-CLI</li>
-                    <li>Paywall and 7-day limits removed</li>
-                    <li>Full Chromium browsers extension import</li>
-                    <li>Settings transfer &amp; sync to Safari</li>
-                    <li>Native Sparkle auto-update integration via GitHub Gist</li>
-                    <li>Zero-scroll scalable multi-resolution Retina DMG installer</li>
-                </ul>
-            ]]></description>
-            <enclosure
-                url="https://github.com/SmithWinter/viaduct-opengui/releases/download/v1.4.0/Viaduct.dmg"
-                sparkle:edSignature="9zlotK/VJQozEVTv0k6YDiHLOnk+VPZ8Wj1BIWeCfBLCt1eKY9EtLwnDr2O3N3+0sr3NZZCZivkYNbhgQP7uCg=="
-                length="69727791"
                 type="application/octet-stream" />
         </item>
     </channel>
