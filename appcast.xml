@@ -7,10 +7,14 @@
         <language>en</language>
         <item>
             <title>Version 1.6.1</title>
-            <pubDate>Fri, 06 Nov 2026 18:08:45 +0700</pubDate>
+            <pubDate>Fri, 06 Nov 2026 18:18:22 +0700</pubDate>
             <sparkle:version>1.6.1</sparkle:version>
             <sparkle:shortVersionString>1.6.1</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <link>https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.1.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
             <description><![CDATA[
 <p><strong>New hat, same duck.</strong> I got tired of looking like a bath toy, so I bought a fedora.</p>
 <h3>What's new</h3>
@@ -18,14 +22,27 @@
 <li><strong>A proper disguise.</strong> The logo now has me in a spy hat. You'll see it in the Dock, the menu bar, the Safari extension and the installer.</li>
 <li><strong>Things move now.</strong> You can watch the crate travel from Chromium City to the Safari Zone while I work. It gets a stamp when it arrives, and the screen gives a little shake when a run doesn't make it. If Reduce Motion is on, I keep still.</li>
 <li><strong>The installer is a mission file.</strong> Open the DMG and you get a map with a TOP SECRET stamp and a dashed route from the pick-up to the safe house. Drag me across the line into Applications.</li>
+<li><strong>One file for everything.</strong> Updates arrive as the same DMG you'd download by hand, so no more installer package and no admin password. If you're still on Viaduct OpenGUI 1.4.0, Sparkle shows you the update with a link to download it yourself.</li>
+<li><strong>Release notes in your language.</strong> The update window shows these notes in Vietnamese when the app runs in Vietnamese.</li>
 <li><strong>I talk like a person now.</strong> The app, the briefing, the notifications and these notes were rewritten so they sound less like a manual and more like me. I go by Agent D for short.</li>
 </ul>
             ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<p><strong>Mũ mới, vẫn con vịt đó.</strong> Nhìn mình giống vịt cao su thả bồn tắm mãi cũng chán, nên mình sắm một cái mũ phớt.</p>
+<h3>Có gì mới</h3>
+<ul>
+<li><strong>Ngụy trang cho ra dáng.</strong> Logo giờ là mình đội mũ điệp viên. Bạn sẽ thấy nó trên Dock, thanh menu, extension Safari và bộ cài.</li>
+<li><strong>Mọi thứ biết chuyển động.</strong> Trong lúc mình làm việc, bạn sẽ thấy thùng hàng chạy từ Thành phố Chromium về Vùng Safari. Tới nơi thì được đóng dấu, còn chuyến nào không qua được thì màn hình khẽ lắc một cái. Nếu bạn bật Giảm chuyển động, mình sẽ đứng yên.</li>
+<li><strong>Bộ cài là một hồ sơ mật.</strong> Mở DMG ra là thấy tấm bản đồ có dấu TOP SECRET và một lộ trình nét đứt từ điểm nhận hàng tới nhà an toàn. Kéo mình qua vạch để vào Applications.</li>
+<li><strong>Một file cho tất cả.</strong> Bản cập nhật giờ chính là file DMG bạn tải về cài tay, không còn gói cài đặt và không phải nhập mật khẩu admin. Nếu bạn vẫn đang dùng Viaduct OpenGUI 1.4.0, Sparkle sẽ báo có bản mới kèm link để bạn tự tải về.</li>
+<li><strong>Ghi chú cập nhật theo ngôn ngữ của bạn.</strong> Khi app chạy tiếng Việt, cửa sổ cập nhật hiện sổ tay này bằng tiếng Việt.</li>
+<li><strong>Mình nói chuyện như người rồi.</strong> Chữ trong app, hồ sơ nhiệm vụ, thông báo và cả sổ tay này đều được viết lại, đọc giống mình đang kể chuyện hơn là đọc hướng dẫn sử dụng. Gọi tắt mình là Agent D cũng được.</li>
+</ul>
+            ]]></description>
             <enclosure
-                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.1.pkg"
-                sparkle:installationType="package"
-                sparkle:edSignature="NRxyMKeAt6SINu52MLLHQcYO7cxiMlZlKlM2rc834CGyZas+bPev7/xvMHVkp6GjYqTAe8hAvIQiktDB1WG9Bw=="
-                length="67379208"
+                url="https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/Vibeduck-1.6.1.dmg"
+                sparkle:edSignature="3vPwsRYc7ez9mUpIii0SFQa0uAvWffZRN4ckz1vBeto4+K2p7FCtqVnOAcrHbKK9gRJ0RAYJN0S5egpbRcqzCA=="
+                length="69325899"
                 type="application/octet-stream" />
         </item>
         <item>
