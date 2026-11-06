@@ -1,0 +1,65 @@
+{
+  "extensionName": {
+    "message": "Vibeduck"
+  },
+  "extensionDescription": {
+    "message": "Tuồn extension Chrome vào Safari cùng Vibeduck"
+  },
+  "addToSafari": {
+    "message": "Thêm vào Safari"
+  },
+  "removeFromSafari": {
+    "message": "Gỡ khỏi Safari"
+  },
+  "removing": {
+    "message": "Đang gỡ…"
+  },
+  "deletingSafariApp": {
+    "message": "Đang xóa app Safari"
+  },
+  "removed": {
+    "message": "Đã gỡ ✓"
+  },
+  "goneFromSafari": {
+    "message": "Đã gỡ khỏi Safari"
+  },
+  "removeFailed": {
+    "message": "Gỡ thất bại"
+  },
+  "openToRemove": {
+    "message": "Mở Vibeduck để gỡ nó."
+  },
+  "contactingVibeduck": {
+    "message": "Đang liên lạc với Vibeduck…"
+  },
+  "launchingConverter": {
+    "message": "Đang gọi Đặc vụ Duck"
+  },
+  "converting": {
+    "message": "Đang tuồn vào Safari…"
+  },
+  "installed": {
+    "message": "Đã giao ✓"
+  },
+  "enableInSafari": {
+    "message": "Bật trong Safari → Cài đặt → Extensions"
+  },
+  "installFailed": {
+    "message": "Cài thất bại"
+  },
+  "openForDetails": {
+    "message": "Mở Vibeduck để xem chi tiết."
+  },
+  "cannotReachWithError": {
+    "message": "Không liên lạc được với Vibeduck: $1"
+  },
+  "cannotReach": {
+    "message": "Không liên lạc được với Vibeduck. Mở app để xem chuyện gì đã xảy ra."
+  },
+  "stillWorking": {
+    "message": "Vẫn đang làm…"
+  },
+  "takingLonger": {
+    "message": "Việc này lâu hơn bình thường. Mở Vibeduck để kiểm tra nhé."
+  }
+}

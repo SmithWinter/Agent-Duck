@@ -13,7 +13,7 @@ import AppKit
 /// bus — any local process can post `requestNote` and read the `stateNote`
 /// reply. There is no way to authenticate the appex over it, so the snapshot
 /// (see `VibeduckApp.progressSnapshot`) MUST carry only non-sensitive progress
-/// state: no filesystem paths, no license/trial specifics, no secrets.
+/// state: no filesystem paths, no account specifics, no secrets.
 final class InstallProgressBridge {
     static let shared = InstallProgressBridge()
 

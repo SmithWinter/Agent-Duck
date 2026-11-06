@@ -8,7 +8,7 @@ import AppKit
 /// order, the same entitlement rules, and the same checks before it reports
 /// success.
 enum ExtensionResigner {
-    enum Health: Equatable {
+    enum Health: String, Equatable {
         /// Team-signed, and every extension is sandboxed.
         case ok
         /// Ad-hoc signed: Safari turns the extension off every time it quits.
@@ -17,6 +17,9 @@ enum ExtensionResigner {
         case missingSandbox
         /// No readable signature at all.
         case unsigned
+        /// The extension's signature is fine, but PlugInKit has no registration
+        /// for it, so Safari doesn't list it at all.
+        case notRegistered
     }
 
     enum ResignError: LocalizedError {
@@ -27,11 +30,11 @@ enum ExtensionResigner {
         var errorDescription: String? {
             switch self {
             case .notConverted(let name):
-                return "\(name) is not a converted extension host app (no Contents/PlugIns)."
+                return String(localized: "\(name) is not a converted extension host app (no Contents/PlugIns).")
             case .commandFailed(let tool, let detail):
-                return "\(tool) failed: \(detail)"
+                return String(localized: "\(tool) failed: \(detail)")
             case .missingSandbox(let name):
-                return "\(name) is missing com.apple.security.app-sandbox after signing."
+                return String(localized: "\(name) is missing com.apple.security.app-sandbox after signing.")
             }
         }
     }
@@ -182,16 +185,51 @@ enum ExtensionResigner {
 
     /// The state of an installed app as Safari will see it. Reads the signatures
     /// in-process rather than spawning codesign, so it is cheap enough to call per row.
+    /// Reads signatures in-process; the registration check spawns `pluginkit`, so
+    /// call this off the main thread.
     static func health(appPath: String) -> Health {
         guard let appInfo = signingInfo(appPath) else { return .unsigned }
         var adHoc = isAdHoc(appInfo)
+        var registered = true
         for appex in appexPaths(in: appPath) {
             guard let info = signingInfo(appex) else { return .unsigned }
             // Checked before ad-hoc: a missing sandbox is the failure Safari hides for.
             guard hasSandbox(info) else { return .missingSandbox }
             adHoc = adHoc || isAdHoc(info)
+            registered = registered && isRegistered(appex)
         }
+        // Unregistered is checked before ad-hoc: Safari can't list the extension at
+        // all, which is the more basic problem, and registering doesn't depend on the signature.
+        if !registered { return .notRegistered }
         return adHoc ? .adHoc : .ok
+    }
+
+    /// True when PlugInKit has a registration for the extension. `pluginkit -m -i`
+    /// prints a line per registered copy and nothing for an unknown identifier. An
+    /// extension that can't be identified or queried is reported as registered, so
+    /// a tool failure never shows up as a problem.
+    private static func isRegistered(_ appex: String) -> Bool {
+        guard let identifier = Bundle(path: appex)?.bundleIdentifier,
+              let listing = try? run("/usr/bin/pluginkit", ["-m", "-i", identifier]) else { return true }
+        return !String(decoding: listing.stdout, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
+    /// Registers the app's extensions with PlugInKit and re-reads the app in Launch
+    /// Services, which is what "Fix" does for an extension Safari doesn't know about.
+    /// Runs off the main thread.
+    static func register(appPath: String) async throws {
+        try await Task.detached(priority: .userInitiated) {
+            try ExtensionResigner.registerBlocking(appPath: appPath)
+        }.value
+    }
+
+    private static func registerBlocking(appPath: String) throws {
+        for appex in appexPaths(in: appPath) {
+            try checked("/usr/bin/pluginkit", ["-a", appex])
+        }
+        // Launch Services is best-effort, the same as after a re-sign.
+        _ = try? run(lsregister, ["-f", appPath])
     }
 
     /// The signing dictionary for a bundle, or nil when it is unreadable or has no
@@ -261,23 +299,35 @@ enum ExtensionResigner {
 /// Outcome alerts for re-signing, shown after the work has finished.
 @MainActor
 enum ResignReport {
-    static let adHocNote = "Signed ad-hoc: no Apple Development certificate found. Safari only loads it while Allow Unsigned Extensions is on."
+    static let adHocNote = String(localized: "Signed ad-hoc: no Apple Development certificate found. Safari only loads it while Allow Unsigned Extensions is on.")
 
     static func failure(name: String, error: Error) {
-        show(style: .warning, title: "Couldn't re-sign \(name)",
+        show(style: .warning, title: String(localized: "Couldn't re-sign \(name)"),
              text: error.localizedDescription)
     }
 
     static func adHocNotice(name: String) {
-        show(style: .warning, title: "Re-signed \(name)", text: adHocNote)
+        show(style: .warning, title: String(localized: "Re-signed \(name)"), text: adHocNote)
+    }
+
+    /// Only shown when a fix failed; a clean fix pass is confirmed by the banner going away.
+    static func fixFailures(_ failures: [(name: String, error: Error)]) {
+        guard !failures.isEmpty else { return }
+        let lines = failures.map { "\($0.name): \($0.error.localizedDescription)" }
+        let title = failures.count == 1
+            ? String(localized: "Couldn't fix 1 extension")
+            : String(localized: "Couldn't fix \(failures.count) extensions")
+        show(style: .warning,
+             title: title,
+             text: lines.joined(separator: "\n\n"))
     }
 
     static func summary(signed: Int, adHoc: Int, failures: [(name: String, error: Error)]) {
-        var lines = ["\(signed) signed with Apple Development, \(adHoc) signed ad-hoc, \(failures.count) failed"]
+        var lines = [String(localized: "\(signed) signed with Apple Development, \(adHoc) signed ad-hoc, \(failures.count) failed")]
         if adHoc > 0 { lines.append(adHocNote) }
         lines += failures.map { "\($0.name): \($0.error.localizedDescription)" }
         show(style: failures.isEmpty ? .informational : .warning,
-             title: "Re-signing finished",
+             title: String(localized: "Re-signing finished"),
              text: lines.joined(separator: "\n\n"))
     }
 

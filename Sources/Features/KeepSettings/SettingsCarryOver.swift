@@ -12,16 +12,20 @@ enum SettingsCarryOver {
             // Nothing found reads the same as "macOS said no", so say which.
             let blocked = BrowserProfiles.blocked()
             guard !blocked.isEmpty else { return (source, nil) }
-            return (source, "Settings stay behind: macOS isn't letting Vibeduck read \(blocked[0].name). Allow it under Privacy & Security → Full Disk Access.")
+            return (source, String(localized: "Settings stay behind: macOS isn't letting Vibeduck read \(blocked[0].name). Allow it under Privacy & Security → Full Disk Access."))
         }
         do {
             let snapshot = try ExtensionSettingsTransfer.snapshot(chromeId: chromeId, profile: from)
             guard !snapshot.isEmpty else { return (source, nil) }
             let seeded = try ExtensionSettingsTransfer.stageWithSeed(source: source, snapshot: snapshot, name: name)
             let count = snapshot.local.count + snapshot.sync.count
-            return (seeded, "Bringing \(count) saved setting\(count == 1 ? "" : "s") over from \(from.browser.name)")
+            // Separate keys for one and many: Vietnamese has no plural to switch on.
+            let note = count == 1
+                ? String(localized: "Bringing 1 saved setting over from \(from.browser.name)")
+                : String(localized: "Bringing \(count) saved settings over from \(from.browser.name)")
+            return (seeded, note)
         } catch {
-            return (source, "Settings stay behind: \(error.localizedDescription)")
+            return (source, String(localized: "Settings stay behind: \(error.localizedDescription)"))
         }
     }
 }

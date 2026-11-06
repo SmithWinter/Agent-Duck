@@ -31,7 +31,7 @@ enum SafariExtensionReinstaller {
             .sorted()
             .map { plugIns.appendingPathComponent($0).path }
         if appexes.isEmpty {
-            failures.append("Vibeduck.app doesn't contain a Safari extension.")
+            failures.append(String(localized: "Vibeduck.app doesn't contain a Safari extension."))
         }
 
         for appex in appexes {
@@ -40,7 +40,7 @@ enum SafariExtensionReinstaller {
             _ = run(pluginkit, ["-r", appex])
             let added = run(pluginkit, ["-a", appex])
             if added.status != 0 {
-                failures.append("PlugInKit couldn't register \(URL(fileURLWithPath: appex).lastPathComponent): \(added.problem)")
+                failures.append(String(localized: "PlugInKit couldn't register \(URL(fileURLWithPath: appex).lastPathComponent): \(added.problem)"))
             }
         }
 
@@ -50,7 +50,7 @@ enum SafariExtensionReinstaller {
 
         let launchServices = run(lsregister, ["-f", "-R", "-trusted", appPath])
         if launchServices.status != 0 {
-            failures.append("Launch Services couldn't re-read Vibeduck.app: \(launchServices.problem)")
+            failures.append(String(localized: "Launch Services couldn't re-read Vibeduck.app: \(launchServices.problem)"))
         }
 
         // Best-effort cleanup: a stale entry that refuses to unregister is no
@@ -79,7 +79,7 @@ enum SafariExtensionReinstaller {
         let error: String
 
         var problem: String {
-            error.isEmpty ? "exit status \(status)" : error
+            error.isEmpty ? String(localized: "exit status \(status)") : error
         }
     }
 
@@ -113,7 +113,7 @@ enum SafariExtensionReinstaller {
     static func showFailures(_ failures: [String]) {
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Couldn't reinstall the Safari extension"
+        alert.messageText = String(localized: "Couldn't reinstall the Safari extension")
         alert.informativeText = failures.joined(separator: "\n\n")
         alert.runModal()
     }

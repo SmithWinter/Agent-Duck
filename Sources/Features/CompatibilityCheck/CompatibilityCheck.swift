@@ -15,16 +15,15 @@ struct BlockingError: Equatable {
 /// The one thing the CLI's analyzer can say for certain: this extension won't
 /// work in Safari. Warnings are left out on purpose. They're pattern matches
 /// that can't tell a broken feature from a harmless one, and a list of them
-/// reads as "this won't work" to someone deciding whether to spend a free
-/// conversion.
+/// reads as "this won't work" to someone deciding whether to convert it.
 struct CompatibilityVerdict: Equatable {
     /// The analyzer's own wording. Too technical for the card; it goes into the
     /// issue report so a wrong verdict can be checked.
     let details: [String]
 
-    var title: String { "This extension won't work in Safari" }
+    var title: String { String(localized: "This extension won't work in Safari") }
     var message: String {
-        "It has mistakes Safari won't accept, like a missing file. They're in the extension itself, so converting can't fix them."
+        String(localized: "It has mistakes Safari won't accept, like a missing file. They're in the extension itself, so converting can't fix them.")
     }
 
     /// Nil unless something other than the content-blocker case is in there.

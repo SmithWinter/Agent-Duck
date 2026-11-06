@@ -153,7 +153,7 @@ struct ConversionOrbit: View {
                     .scaledToFit()
                     .padding(8)
             } else {
-                Image(systemName: "puzzlepiece.extension.fill")
+                Image(systemName: "shippingbox.fill")
                     .font(.system(size: 26))
                     .foregroundStyle(Theme.Colors.primary)
                     .symbolRenderingMode(.hierarchical)

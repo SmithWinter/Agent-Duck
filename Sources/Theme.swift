@@ -46,10 +46,6 @@ enum Theme {
         static let accentRed    = Color(light: 0xE5484D, dark: 0xFF6369)   // failure / destructive
         static let accentGreen  = Color(light: 0x1A9D5A, dark: 0x30D158)   // success & progress (true green, distinct from teal accent)
         static let accentYellow = Color(light: 0xD4A017, dark: 0xFFC53D)   // warning
-
-        // Brand wash — teal crown → deep teal-slate, behind the icon glow.
-        static let heroStripeStart = Color(light: 0x5FCEC0, dark: 0x5FCEC0)
-        static let heroStripeEnd   = Color(light: 0x16746F, dark: 0x136C68)
     }
 
     // MARK: - Radius
@@ -86,12 +82,9 @@ enum Theme {
     // before for a sharper top-of-scale). Tracking lives in the `.tracked()` /
     // `.heading()` text modifiers below so it's one call, not scattered numbers.
     enum Font {
-        static func displayXL() -> SwiftUI.Font { .system(size: 40, weight: .bold,     design: .default) }
         static func displayLG() -> SwiftUI.Font { .system(size: 30, weight: .semibold, design: .default) }
-        static func headingXL() -> SwiftUI.Font { .system(size: 22, weight: .semibold, design: .default) }
         static func headingMD() -> SwiftUI.Font { .system(size: 18, weight: .semibold, design: .default) }
         static func headingSM() -> SwiftUI.Font { .system(size: 16, weight: .medium,   design: .default) }
-        static func bodyLG()    -> SwiftUI.Font { .system(size: 16, weight: .regular,  design: .default) }
         static func body()      -> SwiftUI.Font { .system(size: 14, weight: .regular,  design: .default) }
         static func bodyStrong()-> SwiftUI.Font { .system(size: 14, weight: .medium,   design: .default) }
         static func caption()   -> SwiftUI.Font { .system(size: 12, weight: .regular,  design: .default) }
@@ -176,46 +169,11 @@ extension View {
     }
 }
 
-/// Container that fuses nearby glass shapes so they blend/merge correctly on the
-/// native API. A passthrough on older systems.
-struct LiquidGlassGroup<Content: View>: View {
-    var spacing: CGFloat = Theme.Space.sm
-    @ViewBuilder var content: () -> Content
-    var body: some View {
-        if #available(macOS 26.0, *) {
-            GlassEffectContainer(spacing: spacing) { content() }
-        } else {
-            content()
-        }
-    }
-}
-
-// MARK: - Hero gradient band
-//
-// DESIGN.md's signature decorative moment: the aqua-to-deep-teal wash from the
-// Vibeduck icon's arch, used exactly ONCE per surface across the very top of the
-// canvas as a launch-banner. A thin top wash, not a full band — the
-// window is small, so the gradient fades into the canvas rather than padding 96px.
-struct HeroStripe: View {
-    var height: CGFloat = 120
-    var body: some View {
-        LinearGradient(
-            colors: [Theme.Colors.heroStripeStart.opacity(0.55),
-                     Theme.Colors.heroStripeEnd.opacity(0.18),
-                     Theme.Colors.canvas.opacity(0)],
-            startPoint: .top, endPoint: .bottom)
-            .frame(height: height)
-            .frame(maxWidth: .infinity, alignment: .top)
-            .allowsHitTesting(false)
-    }
-}
-
 // MARK: - Brand lockup
 //
-// The top-of-window identity anchor: a clean text wordmark + subtitle. No icon
-// mark (removed by request) — the title carries it.
+// The top-of-window identity anchor: a text wordmark with an optional subtitle.
 struct BrandLockup: View {
-    var subtitle: String? = nil
+    var subtitle: LocalizedStringKey? = nil
     var body: some View {
         VStack(spacing: Theme.Space.xxs) {
             Text("Vibeduck")
@@ -235,8 +193,8 @@ struct BrandLockup: View {
 
 // MARK: - Drop glyph
 //
-// The empty drop-card's focal point: a glass tile with a puzzle-piece (the
-// universal browser-extension symbol) in the brand teal. Brightens and lifts
+// The empty drop-card's focal point: a glass tile with a shipping crate (the
+// goods being smuggled) in the brand teal. Brightens and lifts
 // when a file is dragged over.
 struct ArchDropGlyph: View {
     var active: Bool = false
@@ -249,7 +207,7 @@ struct ArchDropGlyph: View {
             // The symbol = a square body + a knob on its RIGHT. SwiftUI centers
             // the whole glyph, so the body lands left-of-center. Push right so the
             // BODY is centered and the knob overhangs into the right margin.
-            Image(systemName: "puzzlepiece.extension.fill")
+            Image(systemName: "shippingbox.fill")
                 .font(.system(size: 26, weight: .regular))
                 .foregroundStyle(Theme.Colors.primary)
                 .symbolRenderingMode(.hierarchical)
@@ -311,19 +269,6 @@ struct RaycastCard<Content: View>: View {
                 }
             }
             .overlay(shape.strokeBorder(border, lineWidth: 1))
-    }
-}
-
-/// Small physical-feeling keyboard glyph (⌘ K, ⏎, Esc) rendered in Liquid Glass.
-struct Keycap: View {
-    let text: String
-    var body: some View {
-        Text(text)
-            .font(Theme.Font.caption())
-            .foregroundStyle(Theme.Colors.body)
-            .padding(.horizontal, 6).padding(.vertical, 1)
-            .frame(minHeight: 20)
-            .liquidGlass(radius: Theme.Radius.xs)
     }
 }
 

@@ -1,0 +1,65 @@
+{
+  "extensionName": {
+    "message": "Vibeduck"
+  },
+  "extensionDescription": {
+    "message": "Smuggle Chrome extensions into Safari with Vibeduck"
+  },
+  "addToSafari": {
+    "message": "Add to Safari"
+  },
+  "removeFromSafari": {
+    "message": "Remove from Safari"
+  },
+  "removing": {
+    "message": "Removing…"
+  },
+  "deletingSafariApp": {
+    "message": "Deleting the Safari app"
+  },
+  "removed": {
+    "message": "Removed ✓"
+  },
+  "goneFromSafari": {
+    "message": "Gone from Safari"
+  },
+  "removeFailed": {
+    "message": "Remove failed"
+  },
+  "openToRemove": {
+    "message": "Open Vibeduck to remove it."
+  },
+  "contactingVibeduck": {
+    "message": "Contacting Vibeduck…"
+  },
+  "launchingConverter": {
+    "message": "Calling Agent Duck"
+  },
+  "converting": {
+    "message": "Smuggling into Safari…"
+  },
+  "installed": {
+    "message": "Delivered ✓"
+  },
+  "enableInSafari": {
+    "message": "Enable it in Safari → Settings → Extensions"
+  },
+  "installFailed": {
+    "message": "Install failed"
+  },
+  "openForDetails": {
+    "message": "Open Vibeduck for details."
+  },
+  "cannotReachWithError": {
+    "message": "Couldn't reach Vibeduck: $1"
+  },
+  "cannotReach": {
+    "message": "Couldn't reach Vibeduck. Open the app to see what happened."
+  },
+  "stillWorking": {
+    "message": "Still working…"
+  },
+  "takingLonger": {
+    "message": "This is taking longer than usual. Open Vibeduck to check on it."
+  }
+}

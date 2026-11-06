@@ -1,5 +1,6 @@
 import Foundation
 import Security
+import CryptoKit
 
 /// Which kind of Apple account this Mac signs with: a free Apple ID or a paid
 /// Developer Program membership. On a Mac holding both, conversions sign with
@@ -224,14 +225,62 @@ enum SigningAccount: String, Codable {
         return fields.first { $0["label"] as? String == ou }?["value"] as? String
     }
 
-    /// True when the certificate's validity has run out. `SecCertificateCopyValues`
-    /// hands the date back as seconds since the reference date.
+    /// True when the certificate's validity has run out.
     private static func isExpired(_ cert: SecCertificate) -> Bool {
+        guard let expires = notAfter(cert) else { return false }
+        return expires < Date()
+    }
+
+    /// When the certificate's validity ends. `SecCertificateCopyValues` hands the
+    /// date back as seconds since the reference date.
+    private static func notAfter(_ cert: SecCertificate) -> Date? {
         guard let values = SecCertificateCopyValues(cert, [kSecOIDX509V1ValidityNotAfter] as CFArray, nil)
                 as? [String: Any],
               let field = values[kSecOIDX509V1ValidityNotAfter as String] as? [String: Any],
-              let notAfter = field["value"] as? Double else { return false }
-        return Date(timeIntervalSinceReferenceDate: notAfter) < Date()
+              let seconds = field["value"] as? Double else { return nil }
+        return Date(timeIntervalSinceReferenceDate: seconds)
+    }
+
+    /// An Apple Development certificate, with its team, expiry and SHA-1 (the name
+    /// `security find-identity` uses for it).
+    typealias DevelopmentCertificate = (teamID: String?, expires: Date, sha1: String)
+
+    /// The Apple Development certificate the app signs with, and when it runs out.
+    /// Picks the way `ExtensionResigner` does — a certificate for the team the app
+    /// signs with, else the first valid one — but keeps expired certificates too,
+    /// so an expiry can be reported. When every certificate has expired, the one
+    /// that expired last is returned. Reads the keychain and runs `defaults`, so
+    /// call it off the main thread.
+    static func developmentCertificateExpiry() -> DevelopmentCertificate? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassIdentity,
+            kSecMatchLimit as String: kSecMatchLimitAll,
+            kSecReturnRef as String: true,
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess,
+              let identities = result as? [SecIdentity] else { return nil }
+
+        var candidates: [DevelopmentCertificate] = []
+        for identity in identities {
+            var certRef: SecCertificate?
+            guard SecIdentityCopyCertificate(identity, &certRef) == errSecSuccess,
+                  let cert = certRef,
+                  let name = SecCertificateCopySubjectSummary(cert) as String?,
+                  name.hasPrefix("Apple Development"),
+                  let expires = notAfter(cert) else { continue }
+            let der = SecCertificateCopyData(cert) as Data
+            let sha1 = Insecure.SHA1.hash(data: der).map { String(format: "%02X", $0) }.joined()
+            candidates.append((subjectOrganizationalUnit(cert), expires, sha1))
+        }
+
+        let now = Date()
+        let valid = candidates.filter { $0.expires > now }
+        if !valid.isEmpty {
+            let team = signingTeam()?.id
+            return valid.first { team != nil && $0.teamID == team } ?? valid[0]
+        }
+        return candidates.max { $0.expires < $1.expires }
     }
 
     /// Where Xcode downloads provisioning profiles: Xcode 16+ first, then the

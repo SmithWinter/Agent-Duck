@@ -14,7 +14,7 @@ DEST="/Applications/Vibeduck.app"
 echo "==> 1. Generating Xcode project via XcodeGen..."
 xcodegen generate
 
-echo "==> 2. Building Vibeduck v1.5.1 (Universal arm64 + x86_64)..."
+echo "==> 2. Building Vibeduck v1.6.0 (Universal arm64 + x86_64)..."
 rm -rf "$REL"
 xcodebuild -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
   -configuration Release -derivedDataPath "$ROOT/build" \
@@ -68,7 +68,7 @@ rm -rf "$REL/Vibeduck.app" "$WORK"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
   -f "$DEST" >/dev/null 2>&1 || true
 
-echo "==> Successfully installed Vibeduck 1.5.1 to $DEST!"
+echo "==> Successfully installed Vibeduck 1.6.0 to $DEST!"
 echo "==> Signature: $SIGN_IDENTITY"
 echo "==> Architecture: $(lipo -archs "$DEST/Contents/MacOS/Vibeduck")"
 echo "==> Version: $(defaults read "$DEST/Contents/Info.plist" CFBundleShortVersionString)"

@@ -40,9 +40,12 @@ final class SetupFlow: ObservableObject {
 
     private let doneKey = "setupDone"
 
+    /// True once setup has been finished, or marked done for an existing install.
+    var isComplete: Bool { UserDefaults.standard.bool(forKey: doneKey) }
+
     // MARK: - Showing it
 
-    /// Fresh installs only: nothing converted and no free conversion spent.
+    /// Fresh installs only: nothing converted yet.
     /// Anyone else is marked done the first time this runs, so an update never
     /// drops an existing user into setup.
     func startIfFreshInstall(history: ConversionHistory) {
@@ -71,6 +74,10 @@ final class SetupFlow: ObservableObject {
     func finish(openImport: Bool) {
         UserDefaults.standard.set(true, forKey: doneKey)
         isActive = false
+        // The intro comes after setup, once the main surface is back in place.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            IntroWindow.showIfDue()
+        }
         guard openImport else { return }
         // Let the main surface replace setup before a sheet goes over it.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {

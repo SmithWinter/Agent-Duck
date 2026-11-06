@@ -7,7 +7,7 @@ enum ChromeStore {
     struct DownloadError: LocalizedError {
         let status: Int
         var errorDescription: String? {
-            "Couldn't download that extension from the Chrome Web Store (status \(status)). It may be delisted, region-blocked, or restricted to managed installs."
+            String(localized: "Couldn't download that extension from the Chrome Web Store (status \(status)). It may be delisted, region-blocked, or restricted to managed installs.")
         }
     }
 
@@ -173,8 +173,8 @@ final class ExtensionUpdater {
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
             let content = UNMutableNotificationContent()
-            content.title = "Couldn't update \(rec.resolvedAppName)"
-            content.body = "The Chrome Web Store has a new version, but Vibeduck couldn't convert it. The version you have still works."
+            content.title = String(localized: "Couldn't update \(rec.resolvedAppName)")
+            content.body = String(localized: "The Chrome Web Store has a new version, but Vibeduck couldn't convert it. The version you have still works.")
             content.sound = .default
             // Nil trigger = deliver now. No identifier reuse needed; one per failure.
             center.add(UNNotificationRequest(identifier: rec.id.uuidString,

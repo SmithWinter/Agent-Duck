@@ -41,13 +41,12 @@ struct ConversionQueueView: View {
     private var title: String {
         if queue.isRunning {
             let n = min(queue.finishedCount + 1, queue.items.count)
-            return "Converting \(n) of \(queue.items.count)"
+            return String(localized: "Moving crate \(n) of \(queue.items.count)")
         }
         switch queue.stopReason {
-        case .needsPro:   return "Free conversions used up"
-        case .needsXcode: return "Xcode is needed"
-        case .cancelled:  return "Stopped"
-        case nil:         return "Finished"
+        case .needsXcode: return String(localized: "Xcode is needed")
+        case .cancelled:  return String(localized: "Stopped")
+        case nil:         return String(localized: "All delivered")
         }
     }
 
@@ -55,20 +54,18 @@ struct ConversionQueueView: View {
         let done = queue.doneCount
         let failed = queue.items.filter { if case .failed = $0.status { return true }; return false }.count
         if queue.isRunning {
-            return vm.phase == .idle ? "Getting the next one ready" : vm.phase.title
+            return vm.phase == .idle ? String(localized: "Loading the next crate") : vm.phase.title
         }
-        var parts = ["\(done) installed"]
-        if failed > 0 { parts.append("\(failed) failed") }
+        var parts = [String(localized: "\(done) delivered")]
+        if failed > 0 { parts.append(String(localized: "\(failed) lost on the way")) }
         switch queue.stopReason {
-        case .needsPro:
-            parts.append("the rest need Vibeduck Pro")
         case .needsXcode:
-            parts.append("install Xcode, then run the rest again")
+            parts.append(String(localized: "install Xcode, then run the rest again"))
         default:
             break
         }
         var text = parts.joined(separator: ", ") + "."
-        if done > 0 { text += " Turn them on in Safari's Extensions settings." }
+        if done > 0 { text += " " + String(localized: "Turn them on in Safari's Extensions settings.") }
         return text
     }
 
@@ -84,14 +81,7 @@ struct ConversionQueueView: View {
                     .buttonStyle(.raycastGhost)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                if queue.stopReason == .needsPro {
-                    Button("Unlock Pro") {
-                        queue.dismiss()
-                        // One sheet at a time per window: let this one leave first.
-                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { vm.showPaywall = true }
-                    }
-                    .buttonStyle(.raycastPrimary)
-                } else if queue.doneCount > 0 {
+                if queue.doneCount > 0 {
                     Button("Open Safari Settings") {
                         queue.openSafariExtensionSettings()
                         queue.dismiss()
@@ -130,9 +120,9 @@ struct ConversionQueueView: View {
     private func detail(_ item: QueueItem) -> String? {
         switch item.status {
         case .pending:              return item.note
-        case .preparing:            return "Getting it ready"
-        case .converting:           return vm.phase == .idle ? "Starting" : vm.phase.title
-        case .waiting:              return "Answer the signing question in the Vibeduck window"
+        case .preparing:            return String(localized: "Loading the crate")
+        case .converting:           return vm.phase == .idle ? String(localized: "Setting off") : vm.phase.title
+        case .waiting:              return String(localized: "Answer the signing question in the Vibeduck window")
         case .done:                 return item.note
         case let .failed(why):      return why
         case let .skipped(why):     return why.isEmpty ? nil : why

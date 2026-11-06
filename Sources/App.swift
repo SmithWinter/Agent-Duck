@@ -85,6 +85,8 @@ struct VibeduckApp: App {
         // Before anything reads defaults or Application Support: the data of
         // the pre-rename build (com.magicelk235.viaduct) is carried over here.
         LegacyMigration.run()
+        // Read the language before the Settings picker can change the saved one.
+        _ = AppLanguage.launchedWith
     }
 
     /// Menu-bar glyph: the template silhouette of the duck mark
@@ -131,12 +133,12 @@ struct VibeduckApp: App {
                     }
                     vm.needsAppleAccount = true
                     vm.failureSummary = vm.adhocDespiteAccount
-                        ? "In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates, click +, and choose Apple Development. Then install again."
-                        : "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again."
+                        ? String(localized: "In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates, click +, and choose Apple Development. Then install again.")
+                        : String(localized: "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again.")
                     vm.phase = .failed
                 }
                 Button("Cancel", role: .cancel) {
-                    vm.failureSummary = "Install cancelled."
+                    vm.failureSummary = String(localized: "Install cancelled.")
                     vm.phase = .failed
                 }
             } message: {
@@ -177,8 +179,11 @@ struct VibeduckApp: App {
                 Button("Settings…") { SettingsWindowController.show(vm: vm) }
                     .keyboardShortcut(",", modifiers: .command)
             }
-            // Remove macOS default Help menu
-            CommandGroup(replacing: .help) { }
+                // The default Help menu is replaced by the one entry the app has:
+            // the intro, which is also how someone finds it again later.
+            CommandGroup(replacing: .help) {
+                Button("Mission Briefing…") { IntroWindow.show() }
+            }
         }
 
         // Always present: quitting a window only retreats the app here (the
@@ -200,6 +205,8 @@ struct VibeduckApp: App {
         // launched the app still gets routed.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         vm.onLaunch()
+        ExtensionHealthMonitor.shared.start(history: vm.history)
+        CertificateExpiryMonitor.shared.start()
         // Needs to know when the CLI is busy so an update never relaunches mid-conversion.
         Updater.shared.isBusy = { [weak vm] in vm?.isBusy ?? false }
         InstallProgressBridge.shared.start()
@@ -269,13 +276,14 @@ struct VibeduckApp: App {
 
         if vm.showAdhocWarning || OfficialVersionPrompt.shared.question != nil {
             return ["state": "active", "fraction": 0.04,
-                    "title": "Needs your answer",
-                    "subtitle": "Open Vibeduck to continue"]
+                    "title": String(localized: "Needs your answer"),
+                    "subtitle": String(localized: "Open Vibeduck to continue")]
         }
         switch vm.phase {
         case .failed:
             return ["state": "failed",
-                    "message": vm.failureSummary ?? "Conversion failed. Open Vibeduck for details."]
+                    "message": vm.failureSummary
+                        ?? String(localized: "The run failed. Open Vibeduck for the report.")]
         case .finishing, .done:
             if vm.phase == .finishing, NSApp.isHidden {
                 // Headless (store-page install, app hidden): the in-app orbit
@@ -291,13 +299,13 @@ struct VibeduckApp: App {
             // back to idle and the install looks like it never started.
             if vm.cliInstalling {
                 return ["state": "active", "fraction": 0.03,
-                        "title": "Getting Vibeduck ready",
-                        "subtitle": "Installing the converter engine"]
+                        "title": String(localized: "Getting Vibeduck ready"),
+                        "subtitle": String(localized: "Installing the converter engine")]
             }
             if InstallProgressBridge.shared.downloading {
                 return ["state": "active", "fraction": 0.06,
-                        "title": "Downloading from Chrome Web Store",
-                        "subtitle": "This usually takes a few seconds"]
+                        "title": String(localized: "Picking up from the Chrome Web Store"),
+                        "subtitle": String(localized: "This usually takes a few seconds")]
             }
             return ["state": "idle"]
         default:
@@ -338,7 +346,7 @@ struct VibeduckApp: App {
                 await MainActor.run {
                     InstallProgressBridge.shared.downloading = false
                     vm.failureSummary = (error as? ChromeStore.DownloadError)?.errorDescription
-                        ?? "Failed to download extension: \(error.localizedDescription)"
+                        ?? String(localized: "Failed to download extension: \(error.localizedDescription)")
                     vm.phase = .failed
                 }
             }
@@ -351,9 +359,10 @@ struct VibeduckApp: App {
 /// from launch, the window may never have been.
 private struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
+    @ObservedObject private var health = ExtensionHealthMonitor.shared
 
     var body: some View {
-        Image(nsImage: VibeduckApp.menubarIcon)
+        Image(nsImage: health.issues.isEmpty ? VibeduckApp.menubarIcon : MenuBarBadge.icon)
             .onAppear { MainWindow.openAction = openWindow }
     }
 }
@@ -364,6 +373,7 @@ private struct MenuBarLabel: View {
 struct StatusMenu: View {
     @ObservedObject var vm: ConverterViewModel
     @ObservedObject private var history: ConversionHistory
+    @ObservedObject private var health = ExtensionHealthMonitor.shared
     @Environment(\.openWindow) private var openWindow
 
     init(vm: ConverterViewModel) {
@@ -372,8 +382,15 @@ struct StatusMenu: View {
     }
 
     var body: some View {
+        if !health.issues.isEmpty {
+            Button("\(ExtensionHealthMonitor.headline(count: health.issues.count))…") {
+                HealthNotifications.openSettings(.extensions)
+            }
+            Divider()
+        }
+
         if history.records.isEmpty {
-            Text("No extensions installed")
+            Text("No deliveries yet")
         } else {
             Section("Extensions") {
                 ForEach(history.records.prefix(8)) { rec in
@@ -415,8 +432,13 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
     func userNotificationCenter(_ center: UNUserNotificationCenter,
                                 didReceive response: UNNotificationResponse,
                                 withCompletionHandler completionHandler: @escaping () -> Void) {
+        let identifier = response.notification.request.identifier
         DispatchQueue.main.async {
-            MainWindow.show()
+            if let tab = HealthNotifications.page(for: identifier) {
+                HealthNotifications.openSettings(tab)
+            } else {
+                MainWindow.show()
+            }
             completionHandler()
         }
     }
@@ -440,6 +462,9 @@ struct RootView: View {
         .onAppear {
             MainWindow.openAction = openWindow
             setup.startIfFreshInstall(history: vm.history)
+            // After setup has been settled: an update lands here already marked
+            // done, so it sees the intro now, while a fresh install waits for setup.
+            IntroWindow.showIfDue()
             vm.checkForUpdates()
         }
         .sheet(isPresented: $queue.isPresented) {

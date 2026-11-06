@@ -19,7 +19,7 @@ struct ChromeImportCommands: Commands {
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("Import from Chrome…") {
+            Button("Raid Chromium City…") {
                 NSApp.setActivationPolicy(.regular)
                 openWindow(id: "main")
                 NSApp.activate(ignoringOtherApps: true)
@@ -45,7 +45,7 @@ struct ChromeImportView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
             // Same name as the button and menu item that open it.
-            Text("Import from Chrome")
+            Text("Raid Chromium City")
                 .font(Theme.Font.headingMD())
                 .foregroundStyle(Theme.Colors.ink)
 
@@ -92,7 +92,7 @@ struct ChromeImportView: View {
         if let extensions {
             if extensions.isEmpty {
                 Text(blocked.isEmpty
-                     ? "No extensions found in Chrome, Brave, Edge, Arc, Vivaldi or Opera."
+                     ? "Chromium City is empty: no extensions in Chrome, Brave, Edge, Arc, Vivaldi or Opera."
                      : "Nothing to show until Vibeduck can read your browsers.")
                     .font(Theme.Font.body())
                     .foregroundStyle(Theme.Colors.mute)
@@ -119,7 +119,7 @@ struct ChromeImportView: View {
         } else {
             VStack(spacing: Theme.Space.sm) {
                 ProgressView().controlSize(.small)
-                Text("Looking through your browsers…")
+                Text("Scouting Chromium City…")
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
             }
@@ -179,9 +179,9 @@ struct ChromeImportView: View {
 
     /// The one reason a row starts unticked, if there is one.
     private func status(_ ext: InstalledBrowserExtension) -> String? {
-        if alreadyInSafari(ext) { return "Already in Safari" }
-        if !ext.enabled { return "Off in \(ext.profile.browser.name)" }
-        if ext.unpacked { return "Loaded unpacked" }
+        if alreadyInSafari(ext) { return String(localized: "Already in the Safari Zone") }
+        if !ext.enabled { return String(localized: "Off in \(ext.profile.browser.name)") }
+        if ext.unpacked { return String(localized: "Loaded unpacked") }
         return nil
     }
 
@@ -194,7 +194,7 @@ struct ChromeImportView: View {
                 .buttonStyle(.raycastGhost)
                 .keyboardShortcut(.cancelAction)
             Spacer()
-            Button(count == 0 ? "Convert" : "Convert \(count)") { start() }
+            Button(count == 0 ? "Smuggle" : "Smuggle \(count)") { start() }
                 .buttonStyle(.raycastPrimary)
                 .disabled(count == 0)
                 .keyboardShortcut(.defaultAction)

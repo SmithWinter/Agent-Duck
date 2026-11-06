@@ -32,8 +32,8 @@ enum MigrationArchive {
         case nothingToExport, notAnArchive, zip(String)
         var errorDescription: String? {
             switch self {
-            case .nothingToExport: return "There are no converted extensions to export."
-            case .notAnArchive:    return "That file isn't a Vibeduck extensions export."
+            case .nothingToExport: return String(localized: "There are no converted extensions to export.")
+            case .notAnArchive:    return String(localized: "That file isn't a Vibeduck extensions export.")
             case let .zip(why):    return why
             }
         }
@@ -130,7 +130,7 @@ enum MigrationArchive {
                 guard let id = entry.storeId else { throw Failure.notAnArchive }
                 return try await ChromeStore.downloadCRX(id: id)
             }
-            if local == nil { item.note = "Downloads from the Chrome Web Store" }
+            if local == nil { item.note = String(localized: "Downloads from the Chrome Web Store") }
             return item
         }
     }
@@ -159,7 +159,7 @@ enum MigrationArchive {
         p.waitUntilExit()
         guard p.terminationStatus == 0 else {
             let msg = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw Failure.zip(msg.isEmpty ? "ditto exited with \(p.terminationStatus)." : msg)
+            throw Failure.zip(msg.isEmpty ? String(localized: "ditto exited with \(p.terminationStatus).") : msg)
         }
     }
 }
@@ -208,7 +208,7 @@ struct MigrationSection: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let records = history.records
         work.isBusy = true
-        status = "Exporting…"
+        status = String(localized: "Exporting…")
         Task { @MainActor in
             // Copying every source and zipping them takes a while on a long history.
             let result = await Task.detached(priority: .userInitiated) {
@@ -217,7 +217,9 @@ struct MigrationSection: View {
             work.isBusy = false
             switch result {
             case let .success(n):
-                status = "Exported \(n) extension\(n == 1 ? "" : "s")."
+                status = n == 1
+                    ? String(localized: "Exported 1 extension.")
+                    : String(localized: "Exported \(n) extensions.")
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             case let .failure(error):
                 status = error.localizedDescription
@@ -230,11 +232,11 @@ struct MigrationSection: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.zip]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a Vibeduck extensions export."
+        panel.message = String(localized: "Choose a Vibeduck extensions export.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let kept = history.records.map(\.sourcePath)
         work.isBusy = true
-        status = "Unpacking…"
+        status = String(localized: "Unpacking…")
         Task { @MainActor in
             let result = await Task.detached(priority: .userInitiated) {
                 Result { () throws -> MigrationArchive.Unpacked in
@@ -256,8 +258,8 @@ struct MigrationSection: View {
 
             // Something else may have started a batch while this was unpacking.
             guard !unpacked.items.isEmpty, !queue.isRunning else {
-                status = unpacked.items.isEmpty ? "That export has no extensions in it."
-                                                : "Another batch is already converting. Try again when it's done."
+                status = unpacked.items.isEmpty ? String(localized: "That export has no extensions in it.")
+                                                : String(localized: "Another batch is already converting. Try again when it's done.")
                 MigrationArchive.removeExtracted(unpacked.folder, keeping: [])
                 return
             }

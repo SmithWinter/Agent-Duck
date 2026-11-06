@@ -13,9 +13,6 @@ struct SetupView: View {
     /// turns done while it's open moves setup on; picking a row that's
     /// already done doesn't.
     @State private var seen = Seen(step: .xcode, done: false)
-    /// Errors only show for a key typed here, not one left over from launch.
-    @State private var triedKey = false
-    @FocusState private var keyFocused: Bool
 
     private var storeButtonOn: Bool { vm.storeButtonEnabled == true }
     private var current: Seen { Seen(step: flow.step, done: flow.isDone(flow.step)) }
@@ -245,7 +242,7 @@ struct SetupView: View {
         }
     }
 
-    /// Nil when the title says enough, like Activate Pro over its key field.
+    /// Nil when the title says enough.
     private func explanation(_ step: SetupFlow.Step) -> String? {
         switch step {
         case .xcode:

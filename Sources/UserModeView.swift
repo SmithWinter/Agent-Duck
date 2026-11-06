@@ -29,6 +29,7 @@ struct UserModeView: View {
             VStack(spacing: Theme.Space.lg) {
                 Spacer(minLength: Theme.Space.xl)
                 header
+                routeChip
                 dropCard
                 ctaBlock
                 if showsHistory {
@@ -77,7 +78,30 @@ struct UserModeView: View {
     // MARK: - Header
 
     private var header: some View {
-        BrandLockup(subtitle: "Run Chrome extensions in Safari.")
+        BrandLockup(subtitle: "From Chromium City to the Safari Zone.")
+    }
+
+    /// The smuggling route at a glance: the goods leave Chromium City for the
+    /// Safari Zone. Purely decorative, so it is hidden from VoiceOver.
+    private var routeChip: some View {
+        HStack(spacing: Theme.Space.xs) {
+            Image(systemName: "building.2.fill")
+                .foregroundStyle(Theme.Colors.mute)
+            Text("Chromium City")
+                .foregroundStyle(Theme.Colors.mute)
+            Image(systemName: "arrow.right")
+                .font(.system(size: 10, weight: .semibold))
+                .foregroundStyle(Theme.Colors.mute)
+            Image(systemName: "safari.fill")
+                .foregroundStyle(Theme.Colors.primary)
+            Text("Safari Zone")
+                .foregroundStyle(Theme.Colors.primary)
+        }
+        .font(Theme.Font.caption())
+        .padding(.horizontal, Theme.Space.sm)
+        .padding(.vertical, Theme.Space.xxs + 2)
+        .background(Capsule().strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+        .accessibilityHidden(true)
     }
 
     // MARK: - Drop card (centerpiece)
@@ -164,7 +188,7 @@ struct UserModeView: View {
             ArchDropGlyph(active: isTargeted)
 
             VStack(spacing: Theme.Space.xxs) {
-                Text(isTargeted ? "Release to add" : "Drop extension here")
+                Text(isTargeted ? "Let go, Agent Duck has it" : "Drop the goods here")
                     .font(Theme.Font.headingSM())
                     .foregroundStyle(Theme.Colors.ink)
             }
@@ -177,7 +201,7 @@ struct UserModeView: View {
         if vm.inspecting {
             VStack(spacing: Theme.Space.md) {
                 ProgressView().controlSize(.small)
-                Text("Reading extension…")
+                Text("Inspecting the goods…")
                     .font(Theme.Font.body()).foregroundStyle(Theme.Colors.mute)
             }
         } else if let info = vm.extInfo {
@@ -247,7 +271,7 @@ struct UserModeView: View {
         }
     }
 
-    // Failed: red mark + which step broke + summary + a "Copy log" affordance.
+    // Failed: red mark + which step broke + summary + a "Copy mission log" affordance.
     // Recovery action (Try again) lives in the CTA block below.
     private var failedCard: some View {
         VStack(spacing: Theme.Space.sm) {
@@ -264,14 +288,14 @@ struct UserModeView: View {
                 .multilineTextAlignment(.center)
                 // Room for the gate's explanation plus whatever Xcode itself
                 // printed when a one-click fix didn't take; the untruncated text
-                // is still in the log behind "Copy log".
+                // is still in the log behind "Copy mission log".
                 .lineLimit(6)
             if !vm.logLines.isEmpty {
                 Button {
                     vm.copyLog()
                     copiedLog = true
                 } label: {
-                    Label(copiedLog ? "Copied" : "Copy log",
+                    Label(copiedLog ? "Copied" : "Copy mission log",
                           systemImage: copiedLog ? "checkmark" : "doc.on.doc")
                         .font(Theme.Font.caption())
                 }
@@ -304,7 +328,7 @@ struct UserModeView: View {
     private var ctaBlock: some View {
         switch vm.phase {
         case .idle where vm.options.inputPath.isEmpty:
-            Button("Choose extension") { vm.pickInput(allowBatch: true) }
+            Button("Choose a crate") { vm.pickInput(allowBatch: true) }
                 .buttonStyle(.raycastPrimary)
                 .frame(maxWidth: .infinity)
 
@@ -316,7 +340,7 @@ struct UserModeView: View {
                     vm.resetUserFlow()
                     vm.pickInput(allowBatch: true)
                 } label: {
-                    Text("Choose another extension")
+                    Text("Choose another crate")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastPrimary)
@@ -324,7 +348,7 @@ struct UserModeView: View {
 
         case .idle:
             Button { vm.userConvert() } label: {
-                Text(vm.cliInstalling ? "Getting ready…" : "Convert & Install")
+                Text(vm.cliInstalling ? "Getting ready…" : "Smuggle into Safari")
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.raycastPrimary)
@@ -340,7 +364,7 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastPrimary)
-                Button("Convert another") { vm.resetUserFlow() }
+                Button("Take another job") { vm.resetUserFlow() }
                     .buttonStyle(.raycastGhost)
             }
 
@@ -497,7 +521,7 @@ struct RecentConversions: View {
         if !history.records.isEmpty {
             VStack(alignment: .leading, spacing: Theme.Space.sm) {
                 HStack {
-                    Text("Recently converted")
+                    Text("Recent deliveries")
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
                 }
@@ -587,7 +611,7 @@ struct HistoryDetailSheet: View {
                     .font(Theme.Font.headingMD())
                     .foregroundStyle(Theme.Colors.ink)
                     .lineLimit(1).truncationMode(.middle)
-                Text("Converted \(record.date.formatted(date: .abbreviated, time: .shortened))")
+                Text("Delivered \(record.date.formatted(date: .abbreviated, time: .shortened))")
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
             }
@@ -635,7 +659,7 @@ struct HistoryDetailSheet: View {
                     vm.reconvert(record)
                     dismiss()
                 } label: {
-                    Label("Convert again", systemImage: "arrow.clockwise")
+                    Label("Smuggle it again", systemImage: "arrow.clockwise")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastTertiary)
@@ -716,7 +740,7 @@ struct ExtensionIcon: View {
                     .scaledToFit()
                     .padding(8)
             } else {
-                Image(systemName: placeholder ? "plus" : "puzzlepiece.extension.fill")
+                Image(systemName: placeholder ? "plus" : "shippingbox.fill")
                     .font(.system(size: placeholder ? 24 : 26,
                                   weight: placeholder ? .semibold : .regular))
                     .foregroundStyle(placeholder ? AnyShapeStyle(Theme.Colors.mute)
@@ -747,7 +771,7 @@ struct ExtensionIcon: View {
 /// it stays legible on the neutral glass card in both light and dark themes.
 struct DoneBadge: View {
     var body: some View {
-        Label("Installed in Safari", systemImage: "checkmark.circle.fill")
+        Label("Delivered to the Safari Zone", systemImage: "checkmark.circle.fill")
             .font(Theme.Font.caption())
             .foregroundStyle(.white)
             .padding(.horizontal, Theme.Space.sm).padding(.vertical, 3)

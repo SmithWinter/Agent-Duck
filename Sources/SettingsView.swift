@@ -9,9 +9,9 @@ enum SettingsTab: String, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .general:    return "General"
-        case .extensions: return "Extensions"
-        case .about:      return "About"
+        case .general:    return String(localized: "General")
+        case .extensions: return String(localized: "Extensions")
+        case .about:      return String(localized: "About")
         }
     }
 
@@ -36,6 +36,8 @@ struct SettingsView: View {
     @ObservedObject private var history: ConversionHistory
     @ObservedObject private var updater = Updater.shared
     @ObservedObject private var navigation = SettingsNavigation.shared
+    @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
+    @ObservedObject private var certificate = CertificateExpiryMonitor.shared
     /// "Up to date" confirmation after a manual CLI check, cleared on a timer so
     /// it doesn't linger as permanent chrome.
     @State private var cliUpToDate = false
@@ -56,6 +58,9 @@ struct SettingsView: View {
     /// True while the Safari extension is being registered again; the button
     /// becomes a spinner so a second click can't start a second run.
     @State private var reinstallingSafariExtension = false
+    /// The language picked in General; differs from the running one until relaunch.
+    @State private var language = AppLanguage.current
+    @State private var languageChanged = false
 
     init(vm: ConverterViewModel) {
         self.vm = vm
@@ -110,12 +115,20 @@ struct SettingsView: View {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
                 switch tab {
                 case .general:
+                    if let notice = certificateNotice {
+                        CertificateBanner(notice: notice, busy: resignBusy, resignAll: resignAll)
+                    }
                     appUpdateCard
+                    languageCard
                     cliCard
                     AdvancedConversionCard()
                     warningsCard
                     SetupAgainSection(vm: vm)
                 case .extensions:
+                    if !healthItems.isEmpty {
+                        HealthBanner(items: healthItems, progress: bulkStatus,
+                                     busy: resignBusy, fixAll: fixAll)
+                    }
                     storeCard
                     MigrationSection(vm: vm, history: history)
                     historyCard
@@ -173,10 +186,10 @@ struct SettingsView: View {
     }
 
     private var cliStatus: String? {
-        if vm.cliInstalling { return "Installing…" }
-        if vm.updateChecking { return "Checking…" }
-        if vm.updateAvailable { return "Update available" }
-        return cliUpToDate ? "Up to date" : nil
+        if vm.cliInstalling { return String(localized: "Installing…") }
+        if vm.updateChecking { return String(localized: "Checking…") }
+        if vm.updateAvailable { return String(localized: "Update available") }
+        return cliUpToDate ? String(localized: "Up to date") : nil
     }
 
     /// Manual CLI check. `vm.checkForUpdates()` installs a newer version on its
@@ -211,25 +224,61 @@ struct SettingsView: View {
                     .font(Theme.Font.headingMD())
                     .foregroundStyle(Theme.Colors.ink)
                 Spacer()
-                StatusBadge(text: "OPEN SOURCE", color: Theme.Colors.accentGreen)
             }
 
-            Text("A 100% free and open-source native GUI for Viaduct-CLI on macOS.")
+            Text("Agent Duck smuggles your Chrome extensions out of Chromium City and into the Safari Zone.")
                 .font(Theme.Font.body())
                 .foregroundStyle(Theme.Colors.body)
 
-            Text("Easily convert Chrome extensions to Safari Web Extensions with no limits, no expiration, and no paywalls.")
+            Text("A native Mac app for converting Chrome extensions into Safari Web Extensions, powered by Viaduct-CLI.")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
+
+            Button("Open Mission Briefing") { IntroWindow.show() }
+                .buttonStyle(.raycastTertiary)
+                .fixedSize()
 
             Divider().overlay(Theme.Colors.hairlineSoft)
 
             HStack {
-                Link("GitHub Repository", destination: URL(string: "https://github.com/SmithWinter/Vibeduck")!)
+                Text("by Agent Duck")
                     .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.accentBlue)
+                    .foregroundStyle(Theme.Colors.mute)
                 Spacer()
                 Text("Version \(appVersion)")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+            }
+        }
+    }
+
+    /// Language for Vibeduck's own interface. The choice is read at launch, so
+    /// after a change the card offers a relaunch instead of pretending it applied.
+    private var languageCard: some View {
+        SettingsSection(title: "Language", symbol: "globe") {
+            HStack(spacing: Theme.Space.sm) {
+                Picker("Language", selection: $language) {
+                    ForEach(AppLanguage.allCases) { option in
+                        Text(option.label).tag(option)
+                    }
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+                .onChange(of: language) { choice in
+                    choice.apply()
+                    languageChanged = choice != AppLanguage.launchedWith
+                }
+                Spacer()
+                if languageChanged {
+                    Button("Relaunch Vibeduck") { AppRelaunch.relaunch() }
+                        .buttonStyle(.raycastPrimary)
+                        .fixedSize()
+                        .disabled(vm.isRunning)
+                }
+            }
+            if languageChanged {
+                Text("The new language appears when Vibeduck reopens.")
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
             }
@@ -313,6 +362,7 @@ struct SettingsView: View {
             reinstallingSafariExtension = false
             StoreButton.openSafariSettings()
             vm.refreshStoreButton()
+            ExtensionHealthMonitor.shared.scan()
             if !failures.isEmpty {
                 SafariExtensionReinstaller.showFailures(failures)
             }
@@ -331,7 +381,7 @@ struct SettingsView: View {
     }
 
     private var historyCard: some View {
-        SettingsSection(title: "Converted extensions", symbol: "clock.arrow.circlepath") {
+        SettingsSection(title: "Delivered extensions", symbol: "clock.arrow.circlepath") {
             if history.records.contains(where: { $0.installedPath != nil }) {
                 HStack(spacing: Theme.Space.sm) {
                     if let bulkStatus {
@@ -363,22 +413,35 @@ struct SettingsView: View {
         bulkStatus != nil || !resigningIDs.isEmpty
     }
 
-    /// Per-row state. A broken signature comes first, because Safari won't load
-    /// or keeps disabling the extension; then a store update that didn't go through.
+    /// Per-row state. A problem with the extension comes first, because Safari won't
+    /// load it or keeps disabling it; then a store update that didn't go through.
+    /// The monitor's answer wins when it has one, since it is the newest scan.
     @ViewBuilder
     private func rowStatus(_ rec: ConversionRecord) -> some View {
-        switch health[rec.id] ?? .ok {
-        case .adHoc:
-            statusWarning("No Apple signature: Safari turns it off every time it quits")
-                .help("This build has no Apple signature, so Safari only loads it while Allow Unsigned Extensions is on in the Develop menu. Use Re-sign to sign it with your Apple Development certificate.")
-        case .missingSandbox:
-            statusWarning("Safari can't load it: signature lost its sandbox entitlement")
-        case .unsigned:
-            statusWarning("Safari can't load it: the app isn't signed")
-        case .ok:
-            if rec.lastUpdateFailed == true {
-                statusWarning("Couldn't update to the new store version. This one still works.")
-            }
+        let state = healthMonitor.issues[rec.id] ?? health[rec.id] ?? .ok
+        if state != .ok {
+            statusWarning(state.problem)
+                .help(state.help)
+        } else if rec.lastUpdateFailed == true {
+            statusWarning(String(localized: "Couldn't update to the new store version. This one still works."))
+        }
+    }
+
+    /// The banner's rows: every installed extension the monitor flagged, in history order.
+    private var healthItems: [ExtensionIssueItem] {
+        history.records.compactMap { rec in
+            healthMonitor.issues[rec.id].map { ExtensionIssueItem(id: rec.id, name: rec.name, health: $0) }
+        }
+    }
+
+    /// The General page notice for the certificate, if one applies. A renewal comes
+    /// first: re-signing with the new certificate settles the old one's expiry too.
+    private var certificateNotice: CertificateBanner.Notice? {
+        if certificate.renewalPending { return .renewed }
+        switch certificate.status {
+        case .expiringSoon(let days, let expires): return .expiring(days: days, expires: expires)
+        case .expired(let expires): return .expired(expires: expires)
+        case .noCertificate, .ok: return nil
         }
     }
 
@@ -427,7 +490,9 @@ struct SettingsView: View {
     private func resignOne(_ rec: ConversionRecord) {
         guard !resignBusy else { return }
         Task {
-            switch await resignRecord(rec) {
+            let outcome = await resignRecord(rec)
+            ExtensionHealthMonitor.shared.scan()
+            switch outcome {
             case .signed:
                 break
             case .adHoc:
@@ -450,7 +515,7 @@ struct SettingsView: View {
             var adHoc = 0
             var failures: [(name: String, error: Error)] = []
             for (index, rec) in targets.enumerated() {
-                bulkStatus = "Re-signing \(index + 1) of \(targets.count)…"
+                bulkStatus = String(localized: "Re-signing \(index + 1) of \(targets.count)…")
                 switch await resignRecord(rec) {
                 case .signed: signed += 1
                 case .adHoc: adHoc += 1
@@ -458,8 +523,49 @@ struct SettingsView: View {
                 }
             }
             bulkStatus = nil
+            // Only a run that put the new certificate on every extension retires the renewal notice.
+            if failures.isEmpty, adHoc == 0 {
+                CertificateExpiryMonitor.shared.renewalResigned()
+            }
+            ExtensionHealthMonitor.shared.scan()
             ResignReport.summary(signed: signed, adHoc: adHoc, failures: failures)
         }
+    }
+
+    /// Repairs every extension the monitor flagged, one at a time. A signature
+    /// problem is re-signed, and a registration problem is registered again. Only
+    /// failures are reported, and then the monitor rescans so the banner shows what is left.
+    private func fixAll() {
+        let issues = healthMonitor.issues
+        let targets = history.records.filter { issues[$0.id] != nil }
+        guard !resignBusy, !targets.isEmpty else { return }
+        Task {
+            var failures: [(name: String, error: Error)] = []
+            for (index, rec) in targets.enumerated() {
+                bulkStatus = String(localized: "Fixing \(index + 1) of \(targets.count)…")
+                if issues[rec.id] == .notRegistered {
+                    do {
+                        try await registerRecord(rec)
+                    } catch {
+                        failures.append((rec.name, error))
+                    }
+                } else if case .failed(let error) = await resignRecord(rec) {
+                    failures.append((rec.name, error))
+                }
+            }
+            bulkStatus = nil
+            ResignReport.fixFailures(failures)
+            ExtensionHealthMonitor.shared.scan()
+        }
+    }
+
+    /// Registers one record's extensions with Safari again. The row shows a spinner meanwhile.
+    private func registerRecord(_ rec: ConversionRecord) async throws {
+        guard let path = rec.installedPath else { return }
+        resigningIDs.insert(rec.id)
+        defer { resigningIDs.remove(rec.id) }
+        try await ExtensionResigner.register(appPath: path)
+        await refreshHealth(rec)
     }
 
     private func historyRow(_ rec: ConversionRecord) -> some View {
@@ -533,7 +639,7 @@ struct SettingsView: View {
 /// A small capsule tag. White text on a solid accent fill — a same-hue text on a
 /// low-alpha same-hue capsule washed out to near-invisible in light mode.
 struct StatusBadge: View {
-    let text: String
+    let text: LocalizedStringKey
     var color: Color
     var body: some View {
         Text(text)
@@ -550,12 +656,12 @@ struct StatusBadge: View {
 /// A card that is the only thing on its page passes no title: the page title
 /// already says it, and a card saying it again is the same label twice.
 struct SettingsSection<Accessory: View, Content: View>: View {
-    let title: String?
+    let title: LocalizedStringKey?
     let symbol: String?
     @ViewBuilder var accessory: () -> Accessory
     @ViewBuilder var content: () -> Content
 
-    init(title: String? = nil, symbol: String? = nil,
+    init(title: LocalizedStringKey? = nil, symbol: String? = nil,
          @ViewBuilder accessory: @escaping () -> Accessory = { EmptyView() },
          @ViewBuilder content: @escaping () -> Content) {
         self.title = title

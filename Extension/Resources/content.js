@@ -25,8 +25,14 @@ function isInstalledNow() {
   return !!(id && installedById.get(id) === true);
 }
 
+// Visible text comes from this extension's _locales, so it follows Safari's
+// language. A missing key falls back to the key name rather than an empty label.
+function msg(name, substitutions) {
+  return browser.i18n.getMessage(name, substitutions) || name;
+}
+
 function desiredLabel() {
-  return isInstalledNow() ? 'Remove from Safari' : 'Add to Safari';
+  return isInstalledNow() ? msg('removeFromSafari') : msg('addToSafari');
 }
 
 // Teal = add (dark text), red = remove (white text).
@@ -48,9 +54,12 @@ const BANNER_BTN_SEL = 'button[jsname="oGfC5c"]'; // the "install Chrome" promo 
 const CTA_JSNAME_SEL = 'button[jsname="wQO0od"]';
 
 // Buttons we've already relabelled or injected, so a state flip repaints them.
+// The store re-renders its button, and the button's text is the only thing that
+// tells a relabelled one apart, so match against the labels in the current language.
 function isOurLabel(text) {
   const t = (text || '').toLowerCase().trim();
-  return t.includes('add to safari') || t.includes('remove from safari');
+  return t.includes(msg('addToSafari').toLowerCase())
+      || t.includes(msg('removeFromSafari').toLowerCase());
 }
 
 function isStoreCta(btn) {
@@ -109,7 +118,7 @@ function removeVibeduck(id, btn) {
   window.location.href = `vibeduck://remove?id=${id}`;
   const gen = ++pollGen;
   installState = { path: window.location.pathname, id };
-  setState('Removing…', 'Deleting the Safari app', 0.5, '#B23B32');
+  setState(msg('removing'), msg('deletingSafariApp'), 0.5, '#B23B32');
   if (btn) renderProgress(btn);
   const startedAt = Date.now();
   const tick = async () => {
@@ -126,13 +135,13 @@ function removeVibeduck(id, btn) {
     if (gen !== pollGen) return;
     if (installed === false) {
       installedById.set(id, false);
-      setState('Removed ✓', 'Gone from Safari', 1, '#B23B32');
+      setState(msg('removed'), msg('goneFromSafari'), 1, '#B23B32');
       // Return the card to an "Add to Safari" button shortly.
       setTimeout(() => { if (gen === pollGen) dismissProgress(); }, 1200);
       return;
     }
     if (Date.now() - startedAt > 15000) {
-      setState('Remove failed', 'Open Vibeduck to remove it.', 1, '#F87171');
+      setState(msg('removeFailed'), msg('openToRemove'), 1, '#F87171');
       return;
     }
     setTimeout(tick, 700);
@@ -415,7 +424,7 @@ document.addEventListener('click', (e) => {
   if (!match) return;
   e.preventDefault();
   e.stopPropagation();
-  if (text.includes('remove from safari')) {
+  if (text.includes(msg('removeFromSafari').toLowerCase())) {
     removeVibeduck(match[2], btn);
     return;
   }
@@ -510,7 +519,7 @@ function dismissProgress() {
       origMarkup.delete(btn);
     } else {
       // SPA replaced the node mid-install; no saved markup for this one.
-      btn.textContent = 'Add to Safari';
+      btn.textContent = desiredLabel();
     }
     if (btn.classList.contains('vd-install')) {
       // Our injected button has no store CSS classes — inline styles are all
@@ -542,7 +551,7 @@ function stopProgressPolling() {
 function startProgressPolling(btn, id) {
   const gen = ++pollGen;
   installState = { path: window.location.pathname, id };
-  setState('Contacting Vibeduck…', 'Launching the converter', 0.04, '#4A9DAD');
+  setState(msg('contactingVibeduck'), msg('launchingConverter'), 0.04, '#4A9DAD');
   if (btn) renderProgress(btn);
   const startedAt = Date.now();
   // Terminal states can be stale leftovers from a previous run (the app keeps
@@ -575,26 +584,24 @@ function startProgressPolling(btn, id) {
 
     if (s === 'active') {
       sawActivity = true;
-      setState(state.title || 'Converting…', state.subtitle || '',
+      setState(state.title || msg('converting'), state.subtitle || '',
                Math.max(0.04, state.fraction || 0), '#4A9DAD');
     } else if (s === 'done' && sawActivity) {
       if (id) installedById.set(id, true);
-      setState('Installed ✓', 'Enable it in Safari → Settings → Extensions', 1, '#4A9DAD');
+      setState(msg('installed'), msg('enableInSafari'), 1, '#4A9DAD');
       // Let the success message land, then close the card on its own.
       setTimeout(() => { if (gen === pollGen) dismissProgress(); }, 2500);
       return;
     } else if (s === 'failed' && (sawActivity || elapsed > 10000)) {
-      setState('Install failed', state.message || 'Open Vibeduck for details.', 1, '#F87171');
+      setState(msg('installFailed'), state.message || msg('openForDetails'), 1, '#F87171');
       return;
     } else if (!sawActivity && elapsed > 30000) {
-      setState('Install failed',
-               lastError ? `Couldn't reach Vibeduck: ${lastError}`
-                         : "Couldn't reach Vibeduck. Open the app to see what happened.",
+      setState(msg('installFailed'),
+               lastError ? msg('cannotReachWithError', [lastError]) : msg('cannotReach'),
                1, '#F87171');
       return;
     } else if (elapsed > 20 * 60 * 1000) {
-      setState('Still working…',
-               'This is taking longer than usual. Open Vibeduck to check on it.', 1, '#FBBF24');
+      setState(msg('stillWorking'), msg('takingLonger'), 1, '#FBBF24');
       return;
     }
     setTimeout(tick, 800);

@@ -81,15 +81,6 @@ final class CLIRunner {
         return nil
     }
 
-    static func resolveNpm() -> URL? {
-        let candidates = ["/opt/homebrew/bin/npm", "/usr/local/bin/npm", "/usr/bin/npm"]
-        for c in candidates where FileManager.default.isExecutableFile(atPath: c) {
-            return URL(fileURLWithPath: c)
-        }
-        if let path = whichViaShell("npm") { return URL(fileURLWithPath: path) }
-        return nil
-    }
-
     // MARK: - Xcode availability
 
     /// Whether the build/sign pipeline can run. Two things have to hold, and they
@@ -380,11 +371,11 @@ final class CLIRunner {
         var errorDescription: String? {
             switch self {
             case .nodeNotFound:
-                return "Node.js not found. Install Node 18+ (e.g. `brew install node`)."
+                return String(localized: "Node.js not found. Install Node 18+ (e.g. `brew install node`).")
             case .cliNotFound:
-                return "The converter engine isn't installed yet. Check your internet connection and try again."
+                return String(localized: "The converter engine isn't installed yet. Check your internet connection and try again.")
             case .alreadyRunning:
-                return "A task is already running."
+                return String(localized: "A task is already running.")
             }
         }
     }

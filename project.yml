@@ -4,9 +4,13 @@ options:
   deploymentTarget:
     macOS: "13.0"
   createIntermediateGroups: true
+  # English is the source language and the lookup key; Vietnamese lives in
+  # Resources/Localization/vi.lproj. XcodeGen derives knownRegions from the
+  # .lproj folders it finds, so both regions are declared there.
+  developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "1.5.1"
+    MARKETING_VERSION: "1.6.0"
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
@@ -37,6 +41,11 @@ targets:
         buildPhase: resources
       - path: CHANGELOG.md
         buildPhase: resources
+      - path: CHANGELOG.vi.md
+        buildPhase: resources
+      # en.lproj and vi.lproj become variant groups, so macOS picks the
+      # language's strings and InfoPlist.strings at launch.
+      - path: Resources/Localization
     dependencies:
       - target: VibeduckExtension
         embed: true
@@ -53,7 +62,7 @@ targets:
         SUAutomaticallyUpdate: true
         SUEnableAutomaticChecks: true
         LSMinimumSystemVersion: "13.0"
-        NSHumanReadableCopyright: "Copyright © 2026 SmithWinter. Open Source."
+        NSHumanReadableCopyright: "Copyright © 2026 Agent Duck."
         LSApplicationCategoryType: public.app-category.developer-tools
         # macOS asks before one app reads another's data. Import from Chrome and
         # bringing settings over read the browser's profile folder, and without
@@ -100,6 +109,13 @@ targets:
     platform: macOS
     sources:
       - path: Extension
+        excludes:
+          - Resources/_locales/**
+      # Copied as a folder so _locales/<lang>/messages.json keeps its layout;
+      # as loose files the two messages.json files would collide.
+      - path: Extension/Resources/_locales
+        type: folder
+        buildPhase: resources
     info:
       path: Extension/Info.plist
       properties:
@@ -108,7 +124,7 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSMinimumSystemVersion: "13.0"
-        NSHumanReadableCopyright: "Copyright © 2026 SmithWinter. Open Source."
+        NSHumanReadableCopyright: "Copyright © 2026 Agent Duck."
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
           NSExtensionPrincipalClass: SafariWebExtensionHandler

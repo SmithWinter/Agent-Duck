@@ -110,12 +110,13 @@ struct AdvancedConversionCard: View {
     }
 
     private var pageScriptLabel: String {
-        if pageScriptPath.isEmpty { return "None" }
+        if pageScriptPath.isEmpty { return String(localized: "None") }
         let name = URL(fileURLWithPath: pageScriptPath).lastPathComponent
-        return pageScriptMissing ? "\(name) (file not found)" : name
+        return pageScriptMissing ? String(localized: "\(name) (file not found)") : name
     }
 
-    private func caption(_ text: String) -> some View {
+    // LocalizedStringKey, so the literal captions below are looked up in the string catalog.
+    private func caption(_ text: LocalizedStringKey) -> some View {
         Text(text)
             .font(Theme.Font.caption())
             .foregroundStyle(Theme.Colors.mute)
@@ -136,7 +137,7 @@ struct AdvancedConversionCard: View {
         panel.allowedContentTypes = UTType(filenameExtension: "js").map { [$0] } ?? []
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a script to load into every page the extension ships."
+        panel.message = String(localized: "Choose a script to load into every page the extension ships.")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         pageScriptPath = url.path
     }
@@ -194,7 +195,7 @@ enum DebugLog {
         let trimmed = (output ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
         let alert = NSAlert()
         alert.alertStyle = .warning
-        alert.messageText = "Couldn't read the debug log"
+        alert.messageText = String(localized: "Couldn't read the debug log")
         if !trimmed.isEmpty {
             // The end of the output is where the engine says what went wrong.
             alert.informativeText = String(trimmed.suffix(2000))

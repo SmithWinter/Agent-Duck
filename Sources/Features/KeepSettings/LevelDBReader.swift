@@ -18,11 +18,11 @@ enum LevelDBReader {
         var errorDescription: String? {
             switch self {
             case .unreadable(let path):
-                return "The browser's storage at \(path) couldn't be read."
+                return String(localized: "The browser's storage at \(path) couldn't be read.")
             case .corrupt(let file, let reason):
-                return "The browser's storage file \(file) is damaged (\(reason))."
+                return String(localized: "The browser's storage file \(file) is damaged (\(reason)).")
             case .unsupportedCompression(let file, let type):
-                return "The browser's storage file \(file) uses a compression Vibeduck can't read (type \(type))."
+                return String(localized: "The browser's storage file \(file) uses a compression Vibeduck can't read (type \(type)).")
             }
         }
     }
@@ -73,7 +73,7 @@ enum LevelDBReader {
             do {
                 try readTable(bytes, file: name, into: &merged)
             } catch is ShortRead {
-                throw ReadError.corrupt(file: name, reason: "truncated data")
+                throw ReadError.corrupt(file: name, reason: String(localized: "truncated data"))
             }
         }
         for log in liveLogs.sorted(by: { $0.number < $1.number }) {
@@ -284,11 +284,11 @@ enum LevelDBReader {
     private static func readTable(_ bytes: [UInt8], file: String, into merged: inout Merge) throws {
         let footerSize = 48
         guard bytes.count >= footerSize else {
-            throw ReadError.corrupt(file: file, reason: "too short to be a table")
+            throw ReadError.corrupt(file: file, reason: String(localized: "too short to be a table"))
         }
         var magic = ByteReader(bytes[(bytes.count - 8)...])
         guard try magic.fixed64() == 0xdb47_7524_8b80_fb57 else {
-            throw ReadError.corrupt(file: file, reason: "not a LevelDB table")
+            throw ReadError.corrupt(file: file, reason: String(localized: "not a LevelDB table"))
         }
         var footer = ByteReader(bytes[(bytes.count - footerSize)..<(bytes.count - 8)])
         _ = try blockHandle(&footer)  // metaindex: only the bloom filter, which a full scan doesn't need
@@ -300,7 +300,7 @@ enum LevelDBReader {
             let data = try block(in: bytes, at: try blockHandle(&handleReader), file: file)
             try forEachEntry(in: data, file: file) { internalKey, value in
                 guard internalKey.count >= 8 else {
-                    throw ReadError.corrupt(file: file, reason: "short key")
+                    throw ReadError.corrupt(file: file, reason: String(localized: "short key"))
                 }
                 let split = internalKey.endIndex - 8
                 var trailerReader = ByteReader(internalKey[split...])
@@ -309,7 +309,7 @@ enum LevelDBReader {
                 switch trailer & 0xff {
                 case 1: merged.record(key, sequence: trailer >> 8, value: Data(value))
                 case 0: merged.record(key, sequence: trailer >> 8, value: nil)
-                default: throw ReadError.corrupt(file: file, reason: "unknown entry type")
+                default: throw ReadError.corrupt(file: file, reason: String(localized: "unknown entry type"))
                 }
             }
         }
@@ -327,12 +327,12 @@ enum LevelDBReader {
         guard handle.offset <= bytes.count,
               handle.size <= bytes.count - handle.offset,
               bytes.count - handle.offset - handle.size >= 5 else {
-            throw ReadError.corrupt(file: file, reason: "block out of range")
+            throw ReadError.corrupt(file: file, reason: String(localized: "block out of range"))
         }
         let end = handle.offset + handle.size
         var crcReader = ByteReader(bytes[(end + 1)..<(end + 5)])
         guard CRC32C.masked(bytes[handle.offset...end]) == (try crcReader.fixed32()) else {
-            throw ReadError.corrupt(file: file, reason: "block checksum mismatch")
+            throw ReadError.corrupt(file: file, reason: String(localized: "block checksum mismatch"))
         }
         let contents = bytes[handle.offset..<end]
         switch bytes[end] {
@@ -342,7 +342,7 @@ enum LevelDBReader {
             do {
                 return try Snappy.decompress(contents)
             } catch {
-                throw ReadError.corrupt(file: file, reason: "bad Snappy data")
+                throw ReadError.corrupt(file: file, reason: String(localized: "bad Snappy data"))
             }
         case let type:
             throw ReadError.unsupportedCompression(file: file, type: type)
@@ -355,11 +355,11 @@ enum LevelDBReader {
     /// scan only needs in order to know where the entries stop.
     private static func forEachEntry(in block: [UInt8], file: String,
                                      _ body: (ArraySlice<UInt8>, ArraySlice<UInt8>) throws -> Void) throws {
-        guard block.count >= 4 else { throw ReadError.corrupt(file: file, reason: "block too short") }
+        guard block.count >= 4 else { throw ReadError.corrupt(file: file, reason: String(localized: "block too short")) }
         var tail = ByteReader(block[(block.count - 4)...])
         let restarts = Int(try tail.fixed32())
         guard restarts <= (block.count - 4) / 4 else {
-            throw ReadError.corrupt(file: file, reason: "bad restart count")
+            throw ReadError.corrupt(file: file, reason: String(localized: "bad restart count"))
         }
         var reader = ByteReader(block[0..<(block.count - 4 - restarts * 4)])
         var key: [UInt8] = []
@@ -367,7 +367,7 @@ enum LevelDBReader {
             let shared = Int(try reader.varint32())
             let unshared = Int(try reader.varint32())
             let valueLength = Int(try reader.varint32())
-            guard shared <= key.count else { throw ReadError.corrupt(file: file, reason: "bad key prefix") }
+            guard shared <= key.count else { throw ReadError.corrupt(file: file, reason: String(localized: "bad key prefix")) }
             key.removeSubrange(shared...)
             key.append(contentsOf: try reader.take(unshared))
             let value = try reader.take(valueLength)

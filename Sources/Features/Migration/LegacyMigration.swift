@@ -1,4 +1,3 @@
-import AppKit
 import Foundation
 
 /// One-time carry-over from the build that shipped as Viaduct (bundle id
@@ -15,47 +14,12 @@ enum LegacyMigration {
 
     /// Called first thing at launch, before defaults or Application Support are read.
     static func run() {
-        relocateBundle()
         migrateDefaults()
         migrateApplicationSupport()
         removeOldAppCopies()
     }
 
-    // MARK: 1. Bundle location
-
-    /// Sparkle installs an update over the old path, so the running app can still
-    /// be Viaduct.app. Move it to Vibeduck.app and relaunch from there. The data
-    /// steps still run in this process; they are idempotent.
-    private static func relocateBundle() {
-        let fm = FileManager.default
-        let current = Bundle.main.bundleURL
-        guard current.lastPathComponent == "Viaduct.app" else { return }
-        let target = current.deletingLastPathComponent().appendingPathComponent("Vibeduck.app")
-        guard !fm.fileExists(atPath: target.path) else {
-            NSLog("LegacyMigration: %@ already exists, keeping %@", target.path, current.path)
-            return
-        }
-        do {
-            try fm.moveItem(at: current, to: target)
-        } catch {
-            NSLog("LegacyMigration: could not move bundle to %@: %@", target.path, error.localizedDescription)
-            return
-        }
-        let config = NSWorkspace.OpenConfiguration()
-        config.createsNewApplicationInstance = true
-        NSWorkspace.shared.openApplication(at: target, configuration: config) { _, error in
-            DispatchQueue.main.async {
-                if let error {
-                    NSLog("LegacyMigration: relaunch from %@ failed, continuing: %@", target.path, error.localizedDescription)
-                    return
-                }
-                AppDelegate.allowRealQuit = true
-                NSApp.terminate(nil)
-            }
-        }
-    }
-
-    // MARK: 2. Preferences
+    // MARK: 1. Preferences
 
     /// Copies the old preference domain into the standard defaults. Keys already
     /// set are kept as they are. Apple and NS* keys are system state and skipped,
@@ -82,7 +46,7 @@ enum LegacyMigration {
         NSLog("LegacyMigration: copied %d preference keys from %@", copied, legacyBundleID)
     }
 
-    // MARK: 3. Application Support
+    // MARK: 2. Application Support
 
     /// Moves ~/Library/Application Support/Viaduct to Vibeduck (the installed
     /// engine and the archived sources live there), then points the stored
@@ -130,7 +94,7 @@ enum LegacyMigration {
         }
     }
 
-    // MARK: 4. Old app copies
+    // MARK: 3. Old app copies
 
     /// Removes an installed Viaduct.app (not the running copy) to the Trash and
     /// unregisters its Safari extension, so Safari lists only the new one.

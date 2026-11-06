@@ -58,14 +58,13 @@ struct QueueItem: Identifiable {
 }
 
 /// Runs a list of conversions one after another through the same one-tap flow
-/// a single drop uses, so signing, the free quota and history all behave the
-/// same. The CLI only runs one process at a time, so this is strictly serial.
+/// a single drop uses, so signing and history all behave the same. The CLI only
+/// runs one process at a time, so this is strictly serial.
 @MainActor
 final class ConversionQueue: ObservableObject {
     static let shared = ConversionQueue()
 
     enum StopReason: Equatable {
-        case needsPro
         case needsXcode
         case cancelled
     }
@@ -183,17 +182,11 @@ final class ConversionQueue: ObservableObject {
             return
         }
         expectingEnd = false
-        if vm.showPaywall {
-            // The paywall is a sheet on the main window and can't open over the
-            // queue's own sheet; the queue offers the upgrade instead.
-            vm.showPaywall = false
-            items[index].status = .pending
-            finish(reason: .needsPro)
-        } else if vm.needsXcode {
-            items[index].status = .failed(vm.failureSummary ?? "Xcode is required.")
+        if vm.needsXcode {
+            items[index].status = .failed(vm.failureSummary ?? String(localized: "Xcode is required."))
             finish(reason: .needsXcode)
         } else {
-            items[index].status = .failed(vm.failureSummary ?? "The conversion didn't start.")
+            items[index].status = .failed(vm.failureSummary ?? String(localized: "The conversion didn't start."))
             runNext()
         }
     }
@@ -212,18 +205,10 @@ final class ConversionQueue: ObservableObject {
                 if vm.isRunning {
                     self.items[index].status = .converting
                     self.phaseWatch = nil
-                } else if vm.showPaywall {
-                    // "Convert Anyway" ran into the free-quota wall. Same
-                    // handling as hitting it without the signing question.
-                    self.phaseWatch = nil
-                    self.expectingEnd = false
-                    vm.showPaywall = false
-                    self.items[index].status = .pending
-                    self.finish(reason: .needsPro)
                 } else if phase == .failed {
                     self.phaseWatch = nil
                     self.expectingEnd = false
-                    self.items[index].status = .failed(vm.failureSummary ?? "Cancelled.")
+                    self.items[index].status = .failed(vm.failureSummary ?? String(localized: "Cancelled."))
                     self.finish(reason: .cancelled)
                 }
             }
@@ -237,7 +222,7 @@ final class ConversionQueue: ObservableObject {
             items[index].status = .done
             items[index].installedPath = vm.installedAppPath
         } else {
-            items[index].status = .failed(vm.failureSummary ?? "Conversion failed.")
+            items[index].status = .failed(vm.failureSummary ?? String(localized: "Conversion failed."))
         }
         // Let the run's own bookkeeping (history, the CLI update it may have
         // queued) finish on this turn before the next one resets the flow.
@@ -250,9 +235,8 @@ final class ConversionQueue: ObservableObject {
         stopReason = reason
         let leftover: String
         switch reason {
-        case .needsPro:   leftover = "Needs Vibeduck Pro"
-        case .needsXcode: leftover = "Needs Xcode"
-        case .cancelled:  leftover = "Cancelled"
+        case .needsXcode: leftover = String(localized: "Needs Xcode")
+        case .cancelled:  leftover = String(localized: "Cancelled")
         case nil:         leftover = ""
         }
         for i in items.indices where !items[i].status.isFinished {

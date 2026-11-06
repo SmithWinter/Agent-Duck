@@ -11,7 +11,7 @@ final class ConverterViewModel: ObservableObject {
 
     @Published var updateChecking = false
     @Published var updateAvailable = false
-    @Published var installedVersion: String = "not installed"
+    @Published var installedVersion: String = String(localized: "not installed")
 
     /// True while the CLI is being fetched from npm because none is installed.
     /// The engine isn't shipped in the .app, so on a first launch (or after
@@ -42,8 +42,6 @@ final class ConverterViewModel: ObservableObject {
     /// refuses the extension until the unsigned toggle is on, which the done
     /// card has to say out loud.
     @Published var lastBuildAdHoc = false
-    @Published var showPaywall = false
-
 
     /// Whether the bundled Safari extension (the Add-to-Safari button on
     /// Chrome Web Store pages) is enabled in Safari. nil until Safari answers,
@@ -112,8 +110,8 @@ final class ConverterViewModel: ObservableObject {
     var batchActive = false
 
     /// The one view model the app runs on. Shared rather than owned by the
-    /// window, because launch work (license check, store auto-update, the store-page
-    /// URL handler) has to run even when the app starts with no window open.
+    /// window, because launch work (store auto-update, the store-page URL
+    /// handler) has to run even when the app starts with no window open.
     static let shared = ConverterViewModel()
 
     let history = ConversionHistory()
@@ -130,11 +128,10 @@ final class ConverterViewModel: ObservableObject {
     }
 
     /// Auto-update installed store extensions when the Chrome Web Store ships a
-    /// newer version. Off by default — it polls the CWS, so it's opt-in. Pro-only.
+    /// newer version. Off by default — it polls the CWS, so it's opt-in.
     @AppStorage("autoUpdate") var autoUpdate = false
 
-    /// The stored toggle AND a valid license: a free user can't enable CWS
-    /// polling by flipping the persisted flag some other way.
+    /// The stored toggle, read through one name by the update paths.
     var autoUpdateEnabled: Bool { autoUpdate }
 
     private let runner = CLIRunner.shared
@@ -161,15 +158,17 @@ final class ConverterViewModel: ObservableObject {
     private var runUsedDebug = false
 
     private init() {
-        installedVersion = updater.installedVersion ?? "not installed"
+        installedVersion = updater.installedVersion ?? String(localized: "not installed")
         // The store-button heartbeat: the appex relays the extension's hello
         // over the distributed bus whenever Safari starts its worker. Stamp it
         // and flip the flag, so an open "turn it on" popup stands down live.
         DistributedNotificationCenter.default().addObserver(
             forName: StoreButton.aliveNote, object: nil, queue: .main
         ) { [weak self] _ in
-            StoreButton.markAlive()
-            self?.storeButtonEnabled = true
+            Task { @MainActor in
+                StoreButton.markAlive()
+                self?.storeButtonEnabled = true
+            }
         }
     }
 
@@ -227,14 +226,14 @@ final class ConverterViewModel: ObservableObject {
             cliInstallError = nil
             appendLog("→ Installing the viaduct engine from npm…")
             do {
-                try await updater.update(rawLog: { [weak self] line in self?.appendLog(line) })
+                try await updater.update(rawLog: { [self] line in appendLog(line) })
             } catch {
                 cliInstallError = error.localizedDescription
                 appendLog("✗ \(error.localizedDescription)")
             }
             cliInstalling = false
             cliInstallTask = nil
-            installedVersion = updater.installedVersion ?? "not installed"
+            installedVersion = updater.installedVersion ?? String(localized: "not installed")
             let ok = updater.isInstalled
             if ok {
                 updateAvailable = false
@@ -244,7 +243,7 @@ final class ConverterViewModel: ObservableObject {
                 // take the single CLI slot out from under it.
                 if !isRunning { startAutoUpdate() }
             } else {
-                let msg = cliInstallError ?? "The converter engine could not be installed."
+                let msg = cliInstallError ?? String(localized: "The converter engine could not be installed.")
                 cliInstallError = msg
             }
             return ok
@@ -277,8 +276,7 @@ final class ConverterViewModel: ObservableObject {
     func syncLoginItem() {
         do {
             // Background features need the app relaunched at login so their
-            // timers survive reboots: the weekly store update, and the free-plan
-            // removal that would otherwise never happen if the user just quit.
+            // timers survive reboots: the weekly store update.
             if autoUpdateEnabled {
                 if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
             } else {
@@ -307,13 +305,10 @@ final class ConverterViewModel: ObservableObject {
         guard !isRunning else { return }
         guard !options.inputPath.isEmpty,
               FileManager.default.fileExists(atPath: options.inputPath) else {
-            failureSummary = "Pick an extension first."
+            failureSummary = String(localized: "Pick an extension first.")
             phase = .failed
             return
         }
-        // The freemium gate is enforced in runCLI, the choke point every
-        // conversion path (single, batch, store page, Shortcuts) goes through.
-
         if options.appName.isEmpty {
             options.appName = URL(fileURLWithPath: options.inputPath)
                 .deletingPathExtension().lastPathComponent
@@ -412,10 +407,10 @@ final class ConverterViewModel: ObservableObject {
                     chromeId: pendingChromeId ?? pendingStoreId
                         ?? ExtensionIdentity.chromeId(forSource: options.inputPath),
                     version: extInfo?.version,
-                    freeRemovesAt: nil,
                     debug: runUsedDebug)
         pendingStoreId = nil
         pendingChromeId = nil
+        ExtensionHealthMonitor.shared.scanSoon()
     }
 
     /// Honest, per-state guidance for the Xcode gate. Each case names exactly
@@ -426,15 +421,15 @@ final class ConverterViewModel: ObservableObject {
         case .ready:
             return ""
         case .notInstalled:
-            return "Building a Safari extension needs Apple's Xcode, so Vibeduck can't bundle it. It's free on the App Store."
+            return String(localized: "Building a Safari extension needs Apple's Xcode, so Vibeduck can't bundle it. It's free on the App Store.")
         case let .notSelected(dev):
             // Name the copy: with an Xcode beta beside a release, "point macOS at
             // Xcode" is otherwise a blind switch between two different Xcodes.
-            return "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Vibeduck can point macOS at it for you; you'll be asked for your password."
+            return String(localized: "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Vibeduck can point macOS at it for you; you'll be asked for your password.")
         case .setupIncomplete:
-            return "Xcode hasn't finished its first-launch setup, so nothing can build yet. Vibeduck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes."
+            return String(localized: "Xcode hasn't finished its first-launch setup, so nothing can build yet. Vibeduck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes.")
         case .installIncomplete:
-            return "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out."
+            return String(localized: "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out.")
         }
     }
 
@@ -509,7 +504,7 @@ final class ConverterViewModel: ObservableObject {
             let short = trimmed.count > 300
                 ? String(trimmed.prefix(300)) + "\u{2026}"
                 : trimmed
-            failureSummary = (failureSummary.map { $0 + "\n\n" } ?? "") + "Xcode said: " + short
+            failureSummary = (failureSummary.map { $0 + "\n\n" } ?? "") + String(localized: "Xcode said: ") + short
         }
     }
 
@@ -564,7 +559,7 @@ final class ConverterViewModel: ObservableObject {
     /// Skips silently if the source file is gone (e.g. moved/deleted since).
     func reconvert(_ record: ConversionRecord) {
         guard FileManager.default.fileExists(atPath: record.sourcePath) else {
-            failureSummary = "The original file has moved or been deleted, so it can't be converted again. It was at \(record.sourcePath)."
+            failureSummary = String(localized: "The original file has moved or been deleted, so it can't be converted again. It was at \(record.sourcePath).")
             phase = .failed
             return
         }
@@ -604,7 +599,6 @@ final class ConverterViewModel: ObservableObject {
             phase = .failed
             return
         }
-// Unlimited conversions in Vibeduck
         // No engine yet (first launch, or the launch fetch hasn't landed): get it,
         // then start the run. `isRunning` covers the download too, so a second
         // click can't queue a second conversion behind the same fetch, and
@@ -724,7 +718,7 @@ final class ConverterViewModel: ObservableObject {
                 failureSummary = verdict.message
             } else {
                 failureSummary = lastCLIError
-                    ?? "The conversion stopped partway through. Copy the log to see what failed, or report it."
+                    ?? String(localized: "The conversion stopped partway through. Copy the log to see what failed, or report it.")
             }
             phase = .failed
             Feedback.failure()
@@ -814,7 +808,7 @@ final class ConverterViewModel: ObservableObject {
         appendLog("→ Auto-updating CLI…")
         do {
             try await updater.update(rawLog: { [weak self] line in self?.appendLog(line) })
-            installedVersion = updater.installedVersion ?? "not installed"
+            installedVersion = updater.installedVersion ?? String(localized: "not installed")
             updateAvailable = false
         } catch {
             // Kept in the log: Settings re-checks, and the next launch retries.
@@ -845,8 +839,8 @@ final class ConverterViewModel: ObservableObject {
                 self.options.appName = n
             }
         }
-        // Say up front when it can't work, before Xcode, signing or a free
-        // conversion come into it. A batch starts converting straight away and
+        // Say up front when it can't work, before Xcode or signing come into it.
+        // A batch starts converting straight away and
         // gets the same answer from the run's log instead.
         compatibilityCheck?.cancel()
         compatibility = nil
@@ -867,8 +861,8 @@ final class ConverterViewModel: ObservableObject {
         panel.canChooseDirectories = true
         panel.allowsMultipleSelection = allowBatch
         panel.message = panel.allowsMultipleSelection
-            ? "Choose one or more .zip, .crx, or unpacked extension folders."
-            : "Choose a .zip, .crx, or unpacked extension folder."
+            ? String(localized: "Choose one or more .zip, .crx, or unpacked extension folders.")
+            : String(localized: "Choose a .zip, .crx, or unpacked extension folder.")
         guard panel.runModal() == .OK else { return }
         if panel.urls.count > 1 {
             BatchConvert.start(panel.urls, vm: self)

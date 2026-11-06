@@ -6,7 +6,7 @@ struct ShortcutsError: Error, CustomLocalizedStringResourceConvertible {
     let message: String
     var localizedStringResource: LocalizedStringResource { LocalizedStringResource(stringLiteral: message) }
 
-    static let notReady = ShortcutsError(message: "Vibeduck isn't ready yet. Open it once, then run the shortcut again.")
+    static let notReady = ShortcutsError(message: String(localized: "Vibeduck isn't ready yet. Open it once, then run the shortcut again."))
 }
 
 struct ConvertExtensionIntent: AppIntent {
@@ -22,7 +22,7 @@ struct ConvertExtensionIntent: AppIntent {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
         guard !queue.isRunning, !vm.isRunning else {
-            throw ShortcutsError(message: "Vibeduck is busy converting something else.")
+            throw ShortcutsError(message: String(localized: "Vibeduck is busy converting something else."))
         }
         let url = try localCopy(of: file)
         // The queue sheet and the signing question live on the main window,
@@ -39,9 +39,9 @@ struct ConvertExtensionIntent: AppIntent {
         case .done:
             return .result(value: item.installedPath ?? item.name)
         case let .failed(why), let .skipped(why):
-            throw ShortcutsError(message: why.isEmpty ? "The conversion didn't finish." : why)
+            throw ShortcutsError(message: why.isEmpty ? String(localized: "The conversion didn't finish.") : why)
         default:
-            throw ShortcutsError(message: "The conversion didn't finish.")
+            throw ShortcutsError(message: String(localized: "The conversion didn't finish."))
         }
     }
 

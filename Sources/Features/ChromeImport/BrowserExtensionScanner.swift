@@ -32,7 +32,7 @@ enum BrowserExtensionScanner {
         var errorDescription: String? {
             switch self {
             case .missingSource(let url):
-                return "The extension folder at \(url.path) no longer exists."
+                return String(localized: "The extension folder at \(url.path) no longer exists.")
             }
         }
     }

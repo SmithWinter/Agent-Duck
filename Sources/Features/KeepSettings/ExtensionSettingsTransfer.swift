@@ -28,15 +28,15 @@ enum ExtensionSettingsTransfer {
         var errorDescription: String? {
             switch self {
             case .invalidExtensionId(let id):
-                return "“\(id)” isn't a Chrome extension ID."
+                return String(localized: "“\(id)” isn't a Chrome extension ID.")
             case .unpackFailed(let file):
-                return "Vibeduck couldn't unpack \(file)."
+                return String(localized: "Vibeduck couldn't unpack \(file).")
             case .unreadableManifest:
-                return "The extension's manifest.json is missing or can't be read."
+                return String(localized: "The extension's manifest.json is missing or can't be read.")
             case .noBackground:
-                return "This extension has no background script, so there's nothing to load its Chrome settings into."
+                return String(localized: "This extension has no background script, so there's nothing to load its Chrome settings into.")
             case .missingBackgroundFile(let path):
-                return "The extension's background script (\(path)) is missing, so its Chrome settings can't be brought over."
+                return String(localized: "The extension's background script (\(path)) is missing, so its Chrome settings can't be brought over.")
             }
         }
     }

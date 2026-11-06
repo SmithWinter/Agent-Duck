@@ -15,31 +15,31 @@ enum ConvertPhase: Int, CaseIterable, Identifiable {
 
     var title: String {
         switch self {
-        case .idle:       return "Ready"
-        case .extracting: return "Unpacking extension"
-        case .reading:    return "Reading manifest"
-        case .staging:    return "Preparing assets"
-        case .packaging:  return "Generating Safari project"
-        case .building:   return "Building & signing"
-        case .installing: return "Installing to Safari"
-        case .finishing:  return "Finishing up"
-        case .done:       return "Installed"
-        case .failed:     return "Conversion failed"
+        case .idle:       return String(localized: "Ready to roll")
+        case .extracting: return String(localized: "Unpacking the goods")
+        case .reading:    return String(localized: "Reading the manifest")
+        case .staging:    return String(localized: "Repacking for the border")
+        case .packaging:  return String(localized: "Preparing Safari papers")
+        case .building:   return String(localized: "Building and stamping the papers")
+        case .installing: return String(localized: "Crossing into Safari")
+        case .finishing:  return String(localized: "Covering our tracks")
+        case .done:       return String(localized: "Delivered")
+        case .failed:     return String(localized: "The run failed")
         }
     }
 
     var subtitle: String {
         switch self {
         case .idle:       return ""
-        case .extracting: return "Opening the package"
-        case .reading:    return "Checking what Safari supports"
-        case .staging:    return "Patching Chrome APIs for Safari"
-        case .packaging:  return "Building the Xcode project"
-        case .building:   return "The slow step. A minute or two is normal"
-        case .installing: return "Registering with Safari"
-        case .finishing:  return "Almost there"
-        case .done:       return "Turn it on in Safari → Settings → Extensions"
-        case .failed:     return "Copy the log to see what went wrong"
+        case .extracting: return String(localized: "Cracking open the crate")
+        case .reading:    return String(localized: "Checking what Safari customs let through")
+        case .staging:    return String(localized: "Swapping Chromium parts for Safari ones")
+        case .packaging:  return String(localized: "Building the Xcode project")
+        case .building:   return String(localized: "The slow stretch of road. A minute or two is normal")
+        case .installing: return String(localized: "Checking in with Safari")
+        case .finishing:  return String(localized: "Almost across the border")
+        case .done:       return String(localized: "Turn it on in Safari → Settings → Extensions")
+        case .failed:     return String(localized: "Copy the mission log to see what went wrong")
         }
     }
 

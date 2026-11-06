@@ -16,9 +16,9 @@ final class CLIUpdater {
         case extract(String)
         var errorDescription: String? {
             switch self {
-            case .registry(let m): return "Registry error: \(m)"
-            case .download(let m): return "Download failed: \(m)"
-            case .extract(let m): return "Extract failed: \(m)"
+            case .registry(let m): return String(localized: "Registry error: \(m)")
+            case .download(let m): return String(localized: "Download failed: \(m)")
+            case .extract(let m): return String(localized: "Extract failed: \(m)")
             }
         }
     }

@@ -1,0 +1,22 @@
+#!/bin/bash
+# Runs as root after Vibeduck.app lands in /Applications. The previous build was
+# a different bundle at a different path, so Sparkle can't replace it in place:
+# remove that copy (only when it really is the previous build) and open Vibeduck
+# for the logged-in user. Vibeduck migrates the old settings and data itself on
+# first launch.
+LEGACY_ID="com.magicelk235.viaduct"
+for app in /Applications/*.app; do
+  [ -f "$app/Contents/Info.plist" ] || continue
+  id="$(/usr/bin/defaults read "$app/Contents/Info.plist" CFBundleIdentifier 2>/dev/null || true)"
+  [ "$id" = "$LEGACY_ID" ] || continue
+  for appex in "$app/Contents/PlugIns/"*.appex; do
+    [ -e "$appex" ] && /usr/bin/pluginkit -r "$appex" >/dev/null 2>&1 || true
+  done
+  /bin/rm -rf "$app"
+done
+
+user_id="$(/usr/bin/stat -f %u /dev/console)"
+if [ -n "$user_id" ] && [ "$user_id" != "0" ]; then
+  /bin/launchctl asuser "$user_id" /usr/bin/open /Applications/Vibeduck.app || true
+fi
+exit 0

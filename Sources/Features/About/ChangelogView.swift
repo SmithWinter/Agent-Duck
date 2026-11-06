@@ -7,6 +7,9 @@ struct ChangelogRelease: Identifiable {
     let version: String
     /// The date and note after the separator, shown as a caption.
     let detail: String
+    /// The operation line written under the version heading, as inline Markdown.
+    /// Empty when the release has none.
+    let summary: String
     let sections: [ChangelogSection]
 }
 
@@ -27,21 +30,26 @@ struct ChangelogBullet: Identifiable {
 }
 
 enum Changelog {
-    /// The CHANGELOG.md copied into the app bundle, parsed once. Nil when the
-    /// resource is missing or holds no releases, so the caller can hide the section.
+    /// The changelog in the app's running language, parsed once: CHANGELOG.vi.md
+    /// when Vietnamese is the active localization, otherwise CHANGELOG.md. Nil when
+    /// the resource is missing or holds no releases, so the caller can hide the section.
     static let bundled: [ChangelogRelease]? = {
-        guard let url = Bundle.main.url(forResource: "CHANGELOG", withExtension: "md"),
-              let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+        let vietnamese = Bundle.main.preferredLocalizations.first == "vi"
+        let url = (vietnamese ? Bundle.main.url(forResource: "CHANGELOG.vi", withExtension: "md") : nil)
+            ?? Bundle.main.url(forResource: "CHANGELOG", withExtension: "md")
+        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
         let releases = parse(text)
         return releases.isEmpty ? nil : releases
     }()
 
     /// Line-based parser for the subset of Markdown the changelog uses: `## `
-    /// releases, `### ` sections, and `- ` bullets. Everything else is ignored.
+    /// releases, a plain paragraph right under the heading as the summary, `### `
+    /// sections, and `- ` bullets. Everything else is ignored.
     static func parse(_ markdown: String) -> [ChangelogRelease] {
         var releases: [ChangelogRelease] = []
         var version: String?
         var detail = ""
+        var summary = ""
         var sections: [ChangelogSection] = []
         var sectionTitle: String?
         var bullets: [ChangelogBullet] = []
@@ -57,10 +65,12 @@ enum Changelog {
         func closeRelease() {
             closeSection()
             if let version {
-                releases.append(ChangelogRelease(version: version, detail: detail, sections: sections))
+                releases.append(ChangelogRelease(version: version, detail: detail,
+                                                 summary: summary, sections: sections))
             }
             version = nil
             detail = ""
+            summary = ""
             sections = []
         }
 
@@ -77,6 +87,11 @@ enum Changelog {
                 sectionTitle = String(line.dropFirst(4))
             } else if line.hasPrefix("- ") {
                 bullets.append(ChangelogBullet(text: String(line.dropFirst(2)), nested: indent > 0))
+            } else if !line.isEmpty, version != nil, sections.isEmpty, sectionTitle == nil,
+                      bullets.isEmpty {
+                // Only the paragraph between the version heading and its first
+                // section counts; the file's own intro has no release yet.
+                summary = summary.isEmpty ? line : summary + " " + line
             }
         }
         closeRelease()
@@ -113,6 +128,12 @@ private struct ReleaseDisclosure: View {
     var body: some View {
         DisclosureGroup(isExpanded: $expanded) {
             VStack(alignment: .leading, spacing: Theme.Space.md) {
+                if !release.summary.isEmpty {
+                    Text(ChangelogSectionView.inline(release.summary))
+                        .font(Theme.Font.body())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 ForEach(release.sections) { section in
                     ChangelogSectionView(section: section)
                 }
@@ -165,7 +186,7 @@ private struct ChangelogSectionView: View {
     }
 
     /// Bold and `code` spans in a bullet. Text that fails to parse shows as plain text.
-    private static func inline(_ markdown: String) -> AttributedString {
+    static func inline(_ markdown: String) -> AttributedString {
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
         return (try? AttributedString(markdown: markdown, options: options)) ?? AttributedString(markdown)
     }

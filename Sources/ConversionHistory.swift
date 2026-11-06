@@ -46,11 +46,6 @@ struct ConversionRecord: Codable, Identifiable {
     /// read. Nil for ordinary builds and for records written before the flag.
     var debug: Bool?
 
-    /// When Vibeduck removes this extension, for one converted on the free plan.
-    /// Nil for Pro conversions, and for anything converted before the free plan
-    /// had this limit, so those stay. Activating Pro clears it on every record.
-    var freeRemovesAt: Date?
-
     /// Effective app name for rebuilds.
     var resolvedAppName: String { appName ?? name }
 }
@@ -69,7 +64,7 @@ final class ConversionHistory: ObservableObject {
     func add(name: String, sourcePath: String, appName: String,
              installedPath: String?, build: SigningAccount.Build,
              iconData: Data?, storeId: String? = nil, chromeId: String? = nil,
-             version: String? = nil, freeRemovesAt: Date? = nil, debug: Bool = false) {
+             version: String? = nil, debug: Bool = false) {
         let now = Date()
         var record = ConversionRecord(name: name, sourcePath: sourcePath,
                                       appName: appName, installedPath: installedPath,
@@ -77,32 +72,12 @@ final class ConversionHistory: ObservableObject {
                                       iconData: iconData,
                                       storeId: storeId, chromeId: chromeId ?? storeId,
                                       version: version)
-        record.freeRemovesAt = freeRemovesAt
         record.debug = debug ? true : nil
         // Re-converting the same app replaces its record instead of stacking duplicates.
         records.removeAll { $0.resolvedAppName == appName }
         records.insert(record, at: 0)
         if records.count > 200 { records.removeLast(records.count - 200) }
         save()
-    }
-
-    /// Free-plan extensions still waiting to be removed.
-    var pendingFreeRemovals: [ConversionRecord] {
-        records.filter { $0.freeRemovesAt != nil }
-    }
-
-    /// Pro keeps everything: forget every free-plan removal date.
-    func keepAllFreeExtensions() {
-        guard records.contains(where: { $0.freeRemovesAt != nil }) else { return }
-        for i in records.indices { records[i].freeRemovesAt = nil }
-        save()
-    }
-
-    /// Remove the free-plan extensions whose time is up. Returns what went.
-    func removeExpiredFreeExtensions(now: Date = Date()) -> [ConversionRecord] {
-        let due = records.filter { ($0.freeRemovesAt ?? .distantFuture) <= now }
-        due.forEach { remove($0) }
-        return due
     }
 
     /// Stamp a record after a successful auto-update: new upstream version built.
@@ -116,6 +91,7 @@ final class ConversionHistory: ObservableObject {
         records[i].lastUpdateFailed = false
         if let p = installedPath { records[i].installedPath = p }
         save()
+        ExtensionHealthMonitor.shared.scanSoon()
     }
 
     /// Record that we polled the CWS for this extension (whether or not the
@@ -183,6 +159,7 @@ final class ConversionHistory: ObservableObject {
         try? FileManager.default.removeItem(atPath: record.sourcePath)
         records.removeAll { $0.id == record.id }
         save()
+        ExtensionHealthMonitor.shared.scan()
 
         guard let appPath = record.installedPath else { return }
         guard CLIRunner.cliAtLeast(CLIRunner.Feature.uninstall, version: CLIRunner.cliVersion) else {

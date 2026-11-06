@@ -53,9 +53,9 @@ struct ConvertOptions {
 
     /// Validation message, or nil if OK to run a conversion.
     func validationError() -> String? {
-        if inputPath.isEmpty { return "Choose an input (.zip, .crx, or extension folder)." }
+        if inputPath.isEmpty { return String(localized: "Choose an input (.zip, .crx, or extension folder).") }
         if !FileManager.default.fileExists(atPath: inputPath) {
-            return "Input path does not exist: \(inputPath)"
+            return String(localized: "Input path does not exist: \(inputPath)")
         }
         return nil
     }

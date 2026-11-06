@@ -23,7 +23,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false)
         super.init(window: window)
-        window.title = "Settings"
+        window.title = String(localized: "Settings")
         window.toolbarStyle = .automatic
         window.setFrameAutosaveName("SettingsWindow")
         window.minSize = NSSize(width: 680, height: 520)
