@@ -146,7 +146,7 @@ struct UserModeView: View {
         VStack(spacing: Theme.Space.md) {
             ProgressView().controlSize(.small)
             VStack(spacing: Theme.Space.xxs) {
-                Text("Getting Viaduct ready")
+                Text("Getting Vibeduck ready")
                     .font(Theme.Font.headingSM())
                     .foregroundStyle(Theme.Colors.ink)
                 Text("Downloading the converter engine. This happens once.")
@@ -558,9 +558,24 @@ struct HistoryDetailSheet: View {
     let vm: ConverterViewModel
     @ObservedObject var history: ConversionHistory
     let dismiss: () -> Void
+    @State private var resigning = false
 
     private var sourceExists: Bool {
         FileManager.default.fileExists(atPath: record.sourcePath)
+    }
+
+    private func resignRecord() {
+        resigning = true
+        Task {
+            do {
+                if try await history.resign(record) {
+                    ResignReport.adHocNotice(name: record.name)
+                }
+            } catch {
+                ResignReport.failure(name: record.name, error: error)
+            }
+            resigning = false
+        }
     }
 
     var body: some View {
@@ -601,6 +616,20 @@ struct HistoryDetailSheet: View {
                             .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(.raycastPrimary)
+
+                    Button(action: resignRecord) {
+                        if resigning {
+                            ProgressView()
+                                .controlSize(.small)
+                                .frame(maxWidth: .infinity)
+                        } else {
+                            Label("Re-sign", systemImage: "signature")
+                                .frame(maxWidth: .infinity)
+                        }
+                    }
+                    .buttonStyle(.raycastTertiary)
+                    .disabled(resigning)
+                    .help("Re-sign with your Apple Development certificate")
                 }
                 Button {
                     vm.reconvert(record)
@@ -612,6 +641,14 @@ struct HistoryDetailSheet: View {
                 .buttonStyle(.raycastTertiary)
                 .disabled(!sourceExists)
                 .help(sourceExists ? "" : "The original file has moved or been deleted")
+
+                if record.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
+                    DebugLogAction(record: record) {
+                        Label("View debug log", systemImage: "ladybug")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.raycastTertiary)
+                }
 
                 HStack {
                     Button("Remove") {
@@ -740,7 +777,7 @@ struct StoreButtonPrompt: View {
                     .foregroundStyle(Theme.Colors.ink)
                     .multilineTextAlignment(.center)
 
-                Text("Viaduct adds an Add to Safari button to Chrome Web Store pages. Turn it on once in Safari, and extensions install with one click.")
+                Text("Vibeduck adds an Add to Safari button to Chrome Web Store pages. Turn it on once in Safari, and extensions install with one click.")
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
                     .multilineTextAlignment(.center)

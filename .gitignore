@@ -11,6 +11,7 @@ Resources/bin/node
 
 # Artifacts
 *.dmg
-Viaduct.dmg
+Vibeduck.dmg
+Vibeduck.dmg
 /dist/
 sparkle-private-key.txt

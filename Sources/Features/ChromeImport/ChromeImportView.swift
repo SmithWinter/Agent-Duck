@@ -38,7 +38,7 @@ struct ChromeImportView: View {
 
     @State private var extensions: [InstalledBrowserExtension]?
     @State private var selected: Set<String> = []
-    /// Browsers macOS wouldn't let Viaduct read on the last scan.
+    /// Browsers macOS wouldn't let Vibeduck read on the last scan.
     @State private var blocked: [ChromiumBrowser] = []
     @State private var hovered: String?
 
@@ -69,11 +69,11 @@ struct ChromeImportView: View {
 
     private var blockedNotice: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Label("macOS is keeping Viaduct out of \(ListFormatter.localizedString(byJoining: blocked.map(\.name)))",
+            Label("macOS is keeping Vibeduck out of \(ListFormatter.localizedString(byJoining: blocked.map(\.name)))",
                   systemImage: "lock.fill")
                 .font(Theme.Font.bodyStrong())
                 .foregroundStyle(Theme.Colors.ink)
-            Text("Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Viaduct on under Full Disk Access, then come back here.")
+            Text("Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Vibeduck on under Full Disk Access, then come back here.")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.body)
                 .fixedSize(horizontal: false, vertical: true)
@@ -93,7 +93,7 @@ struct ChromeImportView: View {
             if extensions.isEmpty {
                 Text(blocked.isEmpty
                      ? "No extensions found in Chrome, Brave, Edge, Arc, Vivaldi or Opera."
-                     : "Nothing to show until Viaduct can read your browsers.")
+                     : "Nothing to show until Vibeduck can read your browsers.")
                     .font(Theme.Font.body())
                     .foregroundStyle(Theme.Colors.mute)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)

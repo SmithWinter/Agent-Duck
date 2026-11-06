@@ -16,7 +16,7 @@
 set -euo pipefail
 
 # Pin an LTS. Bump deliberately; the CLI needs >=18 (package.json engines).
-NODE_VER="${VIADUCT_NODE_VERSION:-v20.18.1}"
+NODE_VER="${VIBEDUCK_NODE_VERSION:-v20.18.1}"
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 DEST="$DIR/node"

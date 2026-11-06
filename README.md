@@ -1,8 +1,10 @@
 <p align="center">
-  <img src="assets/icon.png" width="128" height="128" alt="Viaduct OpenGUI Icon">
+  <img src="assets/icon.png" width="128" height="128" alt="Vibeduck Icon">
 </p>
 
-<h1 align="center">Viaduct OpenGUI</h1>
+<h1 align="center">Vibeduck</h1>
+
+<p align="center"><sub>Formerly Viaduct OpenGUI.</sub></p>
 
 <p align="center">
   <strong>100% Free & Open-Source native macOS GUI for <a href="https://github.com/magicelk235/Viaduct-CLI">Viaduct-CLI</a></strong><br>
@@ -44,10 +46,10 @@
 ## 📦 Cài đặt (Installation)
 
 ### Cách 1: Tải file `.dmg` đóng gói sẵn (Khuyến nghị)
-1. Tải file `Viaduct.dmg` từ mục Releases.
-2. Mở file `.dmg` và kéo `Viaduct.app` vào thư mục `Applications`.
+1. Tải file `Vibeduck.dmg` từ mục Releases.
+2. Mở file `.dmg` và kéo `Vibeduck.app` vào thư mục `Applications`.
    *(Giao diện installer được thiết kế với hình nền đồ họa vector / TIFF đa độ phân giải, tự động scale mượt mà và sắc nét trên cả màn hình thường 1x lẫn màn hình Retina 2x)*.
-3. Mở **Viaduct** và bắt đầu convert extension yêu thích sang Safari!
+3. Mở **Vibeduck** và bắt đầu convert extension yêu thích sang Safari!
 
 ---
 
@@ -69,22 +71,22 @@ File script `./build.sh` sẽ tự động:
 - Kiểm tra môi trường Xcode và XcodeGen.
 - Tải binary `node` độc lập cho macOS (Universal binary).
 - Cấu hình Sparkle 2 framework và mã ký inside-out.
-- Build Release và copy ứng dụng vào `/Applications/Viaduct.app`.
+- Build Release và copy ứng dụng vào `/Applications/Vibeduck.app`.
 
 ---
 
 ## 💿 Hướng dẫn Đóng gói DMG (Scalable HiDPI Background)
 
-Viaduct OpenGUI đi kèm công cụ tạo đĩa cài đặt DMG native macOS không phụ thuộc công cụ bên thứ ba:
+Vibeduck đi kèm công cụ tạo đĩa cài đặt DMG native macOS không phụ thuộc công cụ bên thứ ba:
 
 ```bash
-# Đóng gói file Viaduct.dmg
+# Đóng gói file Vibeduck.dmg
 ./dmg/make-dmg.sh
 ```
 
 **Đặc điểm của DMG installer:**
 - **Background tự scale (Scalable HiDPI Background)**: File `dmg/make-dmg-bg.swift` render cả hai tỉ lệ `@1x` (620x420 @ 72 DPI) và `@2x` (1240x840 @ 144 DPI), sau đó kết hợp thành tệp đa độ phân giải `bg.tiff` (chuẩn Apple resolution-independent bitmap). Finder sẽ tự động chọn độ phân giải tối ưu nhất theo màn hình của người dùng.
-- Vị trí biểu tượng `Viaduct.app` và thư mục `/Applications` được định vị chính xác theo tọa độ thiết kế.
+- Vị trí biểu tượng `Vibeduck.app` và thư mục `/Applications` được định vị chính xác theo tọa độ thiết kế.
 - Tự động nén định dạng `UDZO` tối ưu dung lượng tải về.
 
 ---
@@ -101,7 +103,7 @@ Viaduct OpenGUI đi kèm công cụ tạo đĩa cài đặt DMG native macOS kh�
 
 2. **Ký file DMG bằng Ed25519**:
    ```bash
-   ./scripts/sign-release.sh Viaduct.dmg
+   ./scripts/sign-release.sh Vibeduck.dmg
    ```
    Script sẽ tự động dùng công cụ `sign_update` của Sparkle cùng khóa bí mật trong `sparkle-private-key.txt` để tạo chuỗi chữ ký Ed25519 và in ra cấu hình XML tương ứng.
 
@@ -125,7 +127,7 @@ viaduct-opengui/
 │   ├── UserModeView.swift    # Giao diện chính kéo thả và quản lý extensions
 │   ├── BrowserImporter.swift # Quét và trích xuất extensions từ Chrome/Arc/Brave/...
 │   └── ...
-├── ViaductExtension/         # Safari Web Extension companion ("Add to Safari")
+├── VibeduckExtension/        # Safari Web Extension companion ("Add to Safari")
 ├── dmg/                      # Kịch bản tạo hình nền và đóng gói .dmg
 │   ├── make-dmg-bg.swift     # Render background 1x & 2x Retina ra multi-rep TIFF
 │   └── make-dmg.sh           # Tạo và layout đĩa DMG với Finder AppleScript
@@ -141,4 +143,4 @@ viaduct-opengui/
 ## 🤝 Ghi nhận & Lời cảm ơn (Attribution)
 
 - Engine chuyển đổi cốt lõi bởi [magicelk235/Viaduct-CLI](https://github.com/magicelk235/Viaduct-CLI).
-- Giao diện được phát triển và duy trì bởi cộng đồng **Viaduct OpenGUI**.
+- Giao diện được phát triển và duy trì bởi cộng đồng **Vibeduck**.

@@ -63,7 +63,7 @@ final class ExtensionUpdater {
     /// the Caches-dir store download.
     static var archiveDir: URL {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Viaduct/sources", isDirectory: true)
+            .appendingPathComponent("Vibeduck/sources", isDirectory: true)
     }
 
     /// Copy `path` into the archive, keyed by app name. Returns the archived path
@@ -157,7 +157,7 @@ final class ExtensionUpdater {
         }
         return await withCheckedContinuation { cont in
             do {
-                try runner.run(args: opts.conversionArgs(), onLine: { _ in }) { c in
+                try runner.run(args: opts.conversionArgs(cliVersion: CLIRunner.cliVersion), onLine: { _ in }) { c in
                     cont.resume(returning: c)
                 }
             } catch {
@@ -174,7 +174,7 @@ final class ExtensionUpdater {
             guard granted else { return }
             let content = UNMutableNotificationContent()
             content.title = "Couldn't update \(rec.resolvedAppName)"
-            content.body = "The Chrome Web Store has a new version, but Viaduct couldn't convert it. The version you have still works."
+            content.body = "The Chrome Web Store has a new version, but Vibeduck couldn't convert it. The version you have still works."
             content.sound = .default
             // Nil trigger = deliver now. No identifier reuse needed; one per failure.
             center.add(UNNotificationRequest(identifier: rec.id.uuidString,

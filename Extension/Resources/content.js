@@ -1,8 +1,8 @@
-function installViaduct(extId, name, btn) {
-  let url = `viaduct://install?id=${extId}`;
+function installVibeduck(extId, name, btn) {
+  let url = `vibeduck://install?id=${extId}`;
   if (name) url += `&name=${encodeURIComponent(name)}`;
   window.location.href = url;
-  // The app converts headless (no Viaduct window); the button becomes the UI.
+  // The app converts headless (no Vibeduck window); the button becomes the UI.
   startProgressPolling(btn, extId);
 }
 
@@ -88,7 +88,7 @@ function refreshInstalled(id) {
   if (now - (installedTried.get(id) || 0) < 1500) return; // backoff if app asleep
   installedTried.set(id, now);
   installedInFlight.add(id);
-  browser.runtime.sendMessage({ type: 'viaduct-installed', id }).then(
+  browser.runtime.sendMessage({ type: 'vibeduck-installed', id }).then(
     (res) => {
       installedInFlight.delete(id);
       if (res && typeof res.installed === 'boolean') {
@@ -105,8 +105,8 @@ function refreshInstalled(id) {
 // "Remove from Safari" click: ask the app to delete the installed .app, then
 // confirm by polling installed-state. The app reports no removal phases, so we
 // verify the result instead of streaming progress.
-function removeViaduct(id, btn) {
-  window.location.href = `viaduct://remove?id=${id}`;
+function removeVibeduck(id, btn) {
+  window.location.href = `vibeduck://remove?id=${id}`;
   const gen = ++pollGen;
   installState = { path: window.location.pathname, id };
   setState('Removing…', 'Deleting the Safari app', 0.5, '#B23B32');
@@ -116,7 +116,7 @@ function removeViaduct(id, btn) {
     if (gen !== pollGen) return;
     let installed = null;
     try {
-      const req = browser.runtime.sendMessage({ type: 'viaduct-installed', id });
+      const req = browser.runtime.sendMessage({ type: 'vibeduck-installed', id });
       req.catch(() => {});
       const res = await Promise.race([
         req, new Promise(resolve => setTimeout(() => resolve(null), 2000)),
@@ -132,7 +132,7 @@ function removeViaduct(id, btn) {
       return;
     }
     if (Date.now() - startedAt > 15000) {
-      setState('Remove failed', 'Open Viaduct to remove it.', 1, '#F87171');
+      setState('Remove failed', 'Open Vibeduck to remove it.', 1, '#F87171');
       return;
     }
     setTimeout(tick, 700);
@@ -416,7 +416,7 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   e.stopPropagation();
   if (text.includes('remove from safari')) {
-    removeViaduct(match[2], btn);
+    removeVibeduck(match[2], btn);
     return;
   }
   // The store title is "<Extension Name> - <Chrome Web Store>", the suffix
@@ -428,11 +428,11 @@ document.addEventListener('click', (e) => {
   const fromSlug = decodeURIComponent(match[1])
     .replace(/-/g, ' ')
     .replace(/\b\w/g, c => c.toUpperCase());
-  installViaduct(match[2], fromTitle || fromSlug, btn);
+  installVibeduck(match[2], fromTitle || fromSlug, btn);
 }, true);
 
 // ---- In-place install progress card ---------------------------------------
-// The Viaduct app runs the conversion hidden; we poll it (content -> background
+// The Vibeduck app runs the conversion hidden; we poll it (content -> background
 // -> native handler -> app) and render a progress card IN PLACE of the install
 // button. The store SPA can re-render the button node mid-install, so all state
 // lives in `installState` and enableInstallButton() re-adopts any reset button.
@@ -542,7 +542,7 @@ function stopProgressPolling() {
 function startProgressPolling(btn, id) {
   const gen = ++pollGen;
   installState = { path: window.location.pathname, id };
-  setState('Contacting Viaduct…', 'Launching the converter', 0.04, '#4A9DAD');
+  setState('Contacting Vibeduck…', 'Launching the converter', 0.04, '#4A9DAD');
   if (btn) renderProgress(btn);
   const startedAt = Date.now();
   // Terminal states can be stale leftovers from a previous run (the app keeps
@@ -561,7 +561,7 @@ function startProgressPolling(btn, id) {
       // Race a timeout: if anything along content -> background -> native ->
       // app stalls, sendMessage's promise may never settle, and an await with
       // no timeout would wedge the loop at "Contacting…" forever.
-      const req = browser.runtime.sendMessage({ type: 'viaduct-progress' });
+      const req = browser.runtime.sendMessage({ type: 'vibeduck-progress' });
       req.catch(() => {});
       state = await Promise.race([
         req,
@@ -584,17 +584,17 @@ function startProgressPolling(btn, id) {
       setTimeout(() => { if (gen === pollGen) dismissProgress(); }, 2500);
       return;
     } else if (s === 'failed' && (sawActivity || elapsed > 10000)) {
-      setState('Install failed', state.message || 'Open Viaduct for details.', 1, '#F87171');
+      setState('Install failed', state.message || 'Open Vibeduck for details.', 1, '#F87171');
       return;
     } else if (!sawActivity && elapsed > 30000) {
       setState('Install failed',
-               lastError ? `Couldn't reach Viaduct: ${lastError}`
-                         : "Couldn't reach Viaduct. Open the app to see what happened.",
+               lastError ? `Couldn't reach Vibeduck: ${lastError}`
+                         : "Couldn't reach Vibeduck. Open the app to see what happened.",
                1, '#F87171');
       return;
     } else if (elapsed > 20 * 60 * 1000) {
       setState('Still working…',
-               'This is taking longer than usual. Open Viaduct to check on it.', 1, '#FBBF24');
+               'This is taking longer than usual. Open Vibeduck to check on it.', 1, '#FBBF24');
       return;
     }
     setTimeout(tick, 800);

@@ -9,7 +9,7 @@ import UserNotifications
 /// Also owns the quit policy: quitting a window retreats to the menu bar.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Set by the menu-bar "Quit Viaduct" so terminate actually terminates.
+    /// Set by the menu-bar "Quit Vibeduck" so terminate actually terminates.
     /// Static: SwiftUI wraps the adaptor delegate in its own NSApp.delegate,
     /// so instance access via `NSApp.delegate as? AppDelegate` can fail.
     static var allowRealQuit = false
@@ -22,7 +22,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// window at all (at login, or relaunched after quitting to the menu bar),
     /// and the background timers and store-page handler are needed either way.
     func applicationDidFinishLaunching(_ notification: Notification) {
-        ViaductApp.bootstrap()
+        VibeduckApp.bootstrap()
     }
 
     /// Cmd+Q / Quit from a window doesn't kill the process — it closes the
@@ -51,7 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return true
     }
 
-    /// viaduct:// URLs land here, NOT on SwiftUI's .onOpenURL: that modifier
+    /// vibeduck:// URLs land here, NOT on SwiftUI's .onOpenURL: that modifier
     /// lives on the window's view, so after quit-to-menubar (window closed,
     /// process alive) it never fires and store installs would hang.
     /// URLs arriving before the app wires up `openURLHandler` are buffered.
@@ -77,31 +77,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 }
 
 @main
-struct ViaductApp: App {
+struct VibeduckApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
     @StateObject private var vm = ConverterViewModel.shared
 
-    /// Menu-bar glyph: the bundled brand mark (icon.png), rendered as a template
-    /// so macOS tints it to the menu-bar's adaptive light/dark color. Falls back
-    /// to a system symbol if missing.
+    init() {
+        // Before anything reads defaults or Application Support: the data of
+        // the pre-rename build (com.magicelk235.viaduct) is carried over here.
+        LegacyMigration.run()
+    }
+
+    /// Menu-bar glyph: the template silhouette of the duck mark
+    /// (Resources/MenuBar, @2x picked automatically). isTemplate lets macOS tint
+    /// it to the menu bar's light or dark color. Falls back to a system symbol.
     static let menubarIcon: NSImage = {
-        // icon.png is what's bundled (project.yml). The old code asked for
-        // icon.svg — never bundled, and NSImage can't reliably render SVG — so
-        // it always fell through to the arrows symbol. isTemplate below renders
-        // it as an adaptive monochrome menu-bar mark.
-        let img = Bundle.main.url(forResource: "icon", withExtension: "png")
-            .flatMap { NSImage(contentsOf: $0) }
+        let img = Bundle.main.image(forResource: "menubar-icon")
             ?? NSImage(systemSymbolName: "arrow.triangle.2.circlepath",
-                       accessibilityDescription: "Viaduct")!
-        img.size = NSSize(width: 18 * (img.size.width / max(img.size.height, 1)),
-                          height: 18)   // fit menu-bar height, keep aspect
+                       accessibilityDescription: "Vibeduck")!
+        let height: CGFloat = 18
+        img.size = NSSize(width: height * (img.size.width / max(img.size.height, 1)),
+                          height: height)
         img.isTemplate = true
+        img.accessibilityDescription = "Vibeduck"
         return img
     }()
 
     var body: some Scene {
         // Single window (not WindowGroup) — one app window, no Cmd+N duplicates.
-        Window("Viaduct OpenGUI", id: "main") {
+        Window("Vibeduck", id: "main") {
             RootView(vm: vm)
             // If the Xcode gate is up, a finished download / component install /
             // toolchain switch usually happens while the user is away in the App
@@ -150,7 +153,7 @@ struct ViaductApp: App {
                 Certificates at the bottom right, click + at the bottom left, \
                 and choose Apple Development. Then convert again.
                 """ : """
-                Viaduct couldn't find an Apple account in Xcode. Without one, \
+                Vibeduck couldn't find an Apple account in Xcode. Without one, \
                 Safari turns this extension off every time it quits and you have \
                 to re-enable it from the Develop menu.
 
@@ -201,13 +204,13 @@ struct ViaductApp: App {
         Updater.shared.isBusy = { [weak vm] in vm?.isBusy ?? false }
         InstallProgressBridge.shared.start()
         InstallProgressBridge.shared.snapshot = { [weak vm] queryId in
-            ViaductApp.progressSnapshot(vm, queryId: queryId)
+            VibeduckApp.progressSnapshot(vm, queryId: queryId)
         }
         AppDelegate.openURLHandler = { handleOpenURL($0, vm: vm) }
     }
 
     private static func handleOpenURL(_ url: URL, vm: ConverterViewModel) {
-        guard url.scheme == "viaduct" else { return }
+        guard url.scheme == "vibeduck" else { return }
         let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
         let id = items?.first(where: { $0.name == "id" })?.value
         switch url.host {
@@ -267,12 +270,12 @@ struct ViaductApp: App {
         if vm.showAdhocWarning || OfficialVersionPrompt.shared.question != nil {
             return ["state": "active", "fraction": 0.04,
                     "title": "Needs your answer",
-                    "subtitle": "Open Viaduct to continue"]
+                    "subtitle": "Open Vibeduck to continue"]
         }
         switch vm.phase {
         case .failed:
             return ["state": "failed",
-                    "message": vm.failureSummary ?? "Conversion failed. Open Viaduct for details."]
+                    "message": vm.failureSummary ?? "Conversion failed. Open Vibeduck for details."]
         case .finishing, .done:
             if vm.phase == .finishing, NSApp.isHidden {
                 // Headless (store-page install, app hidden): the in-app orbit
@@ -288,7 +291,7 @@ struct ViaductApp: App {
             // back to idle and the install looks like it never started.
             if vm.cliInstalling {
                 return ["state": "active", "fraction": 0.03,
-                        "title": "Getting Viaduct ready",
+                        "title": "Getting Vibeduck ready",
                         "subtitle": "Installing the converter engine"]
             }
             if InstallProgressBridge.shared.downloading {
@@ -350,7 +353,7 @@ private struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Image(nsImage: ViaductApp.menubarIcon)
+        Image(nsImage: VibeduckApp.menubarIcon)
             .onAppear { MainWindow.openAction = openWindow }
     }
 }
@@ -387,13 +390,13 @@ struct StatusMenu: View {
         }
 
         Divider()
-        Button("Open Viaduct OpenGUI") {
+        Button("Open Vibeduck") {
             NSApp.setActivationPolicy(.regular)
             openWindow(id: "main")
             NSApp.activate(ignoringOtherApps: true)
         }
         Divider()
-        Button("Quit Viaduct OpenGUI") {
+        Button("Quit Vibeduck") {
             AppDelegate.allowRealQuit = true
             NSApp.terminate(nil)
         }

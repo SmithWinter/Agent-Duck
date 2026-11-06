@@ -5,7 +5,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
-	<string>Viaduct OpenGUI</string>
+	<string>Vibeduck</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>
@@ -13,7 +13,7 @@
 	<key>CFBundleInfoDictionaryVersion</key>
 	<string>6.0</string>
 	<key>CFBundleName</key>
-	<string>Viaduct</string>
+	<string>Vibeduck</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -22,10 +22,10 @@
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.magicelk235.viaduct</string>
+			<string>com.smithwinter.vibeduck</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
-				<string>viaduct</string>
+				<string>vibeduck</string>
 			</array>
 		</dict>
 	</array>
@@ -36,7 +36,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>NSAppDataUsageDescription</key>
-	<string>Viaduct reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari.</string>
+	<string>Vibeduck reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 SmithWinter. Open Source.</string>
 	<key>SUAutomaticallyUpdate</key>

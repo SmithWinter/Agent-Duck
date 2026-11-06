@@ -97,7 +97,7 @@ ah.move(to: NSPoint(x: axx, y: py)); ah.line(to: NSPoint(x: axx-11, y: py+7)); a
 MINT.withAlphaComponent(0.85).setFill(); ah.fill()
 
 // ---- drop targets label under the icons (Finder draws real icons on top)
-draw("Viaduct.app", NSFont.systemFont(ofSize: 13, weight: .semibold), NSColor(white: 0.85, alpha: 1), x: 150, y: 40, center: true)
+draw("Vibeduck.app", NSFont.systemFont(ofSize: 13, weight: .semibold), NSColor(white: 0.85, alpha: 1), x: 150, y: 40, center: true)
 draw("Applications", NSFont.systemFont(ofSize: 13, weight: .semibold), NSColor(white: 0.85, alpha: 1), x: 470, y: 40, center: true)
 
 try! rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath: "dmg/dmg-split.png"))

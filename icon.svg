@@ -1,26 +1,49 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768">
-  <!-- Viaduct arch mark — clean vector rebuild of icon.png (single monumental
-       arch), geometry traced from the PNG alpha channel. The menu bar renders
-       this as a template image, so the silhouette (alpha) is what matters
-       there; the teal gradient serves full-color use. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768" width="768" height="768">
+  <!-- Vibeduck App Mark
+       A modern, geometric duck mark honoring the Viaduct bridge heritage.
+       Single compound path with evenodd fill rule for transparent cutouts (eye & viaduct arch).
+  -->
   <defs>
-    <linearGradient id="teal" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0" stop-color="#21AF9F"/>
-      <stop offset="1" stop-color="#16746F"/>
+    <linearGradient id="vibeduckTeal" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#2CD5C4" />
+      <stop offset="50%" stop-color="#16A094" />
+      <stop offset="100%" stop-color="#0C625B" />
     </linearGradient>
   </defs>
-  <!-- top deck band, wider than the body, with a light lip highlight -->
-  <rect x="9" y="8" width="751" height="92" rx="16" fill="url(#teal)"/>
-  <rect x="9" y="8" width="751" height="30" rx="15" fill="#5FCEC0"/>
-  <!-- body: outward-flaring legs, tall elliptical arch opening -->
-  <path fill="url(#teal)" d="
-    M33 100
-    H736
-    L766 764
-    H556
-    V400
-    A172 214 0 0 0 212 400
-    V764
-    H3
-    Z"/>
+
+  <path fill="url(#vibeduckTeal)" fill-rule="evenodd" d="
+    M 480 80
+    C 565 80 630 140 630 220
+    C 630 234 626 246 620 258
+    L 700 258
+    C 736 258 758 284 754 318
+    C 748 352 718 375 670 375
+    L 592 375
+    C 618 425 635 485 635 550
+    C 635 630 580 680 480 680
+    L 170 680
+    C 110 680 68 630 65 570
+    C 60 500 55 435 55 415
+    C 55 392 75 380 95 395
+    C 130 420 195 460 255 465
+    C 315 470 360 435 390 380
+    C 420 330 440 275 440 220
+    C 440 145 455 80 480 80
+    Z
+
+    M 530 185
+    A 34 34 0 1 0 530 253
+    A 34 34 0 1 0 530 185
+    Z
+
+    M 356 620
+    L 484 620
+    Q 500 620 500 604
+    L 500 520
+    C 500 475 465 440 420 440
+    C 375 440 340 475 340 520
+    L 340 604
+    Q 340 620 356 620
+    Z
+  "/>
 </svg>

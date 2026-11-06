@@ -33,7 +33,7 @@ final class SetupFlow: ObservableObject {
     /// What the last check found for each step. Nil until the first check lands.
     @Published private(set) var xcode: CLIRunner.XcodeStatus?
     @Published private(set) var account: AccountState?
-    /// Browsers macOS won't let Viaduct read. Nil until the user has been
+    /// Browsers macOS won't let Vibeduck read. Nil until the user has been
     /// asked, because the check itself is what raises the macOS prompt.
     @Published private(set) var blockedBrowsers: [ChromiumBrowser]?
     @Published private(set) var checkingDiskAccess = false

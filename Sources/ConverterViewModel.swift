@@ -157,6 +157,8 @@ final class ConverterViewModel: ObservableObject {
     private var lastCLIError: String?
     /// The first-install download in flight, so concurrent callers share it.
     private var cliInstallTask: Task<Bool, Never>?
+    /// Whether the run in flight passed `--debug`, so its history record can say so.
+    private var runUsedDebug = false
 
     private init() {
         installedVersion = updater.installedVersion ?? "not installed"
@@ -340,7 +342,7 @@ final class ConverterViewModel: ObservableObject {
         // up front instead of letting the extension quietly vanish later.
         if !adhocAcknowledged, !adhocBypassOnce, !signingWarningAnsweredForBatch, signingTeams.isEmpty {
             adhocDespiteAccount = SigningAccount.xcodeAccountPresent()
-            // Surface the alert even for headless viaduct:// installs. It lives
+            // Surface the alert even for headless vibeduck:// installs. It lives
             // on the main window, which may be closed (quit to the menu bar).
             MainWindow.show()
             showAdhocWarning = true
@@ -361,7 +363,9 @@ final class ConverterViewModel: ObservableObject {
         // The run analyzes it anyway, and a refusal is read off its log.
         compatibilityCheck?.cancel()
         phase = .extracting
-        var args = options.conversionArgs()
+        options.advanced = AdvancedConversionSettings.current
+        var args = options.conversionArgs(cliVersion: updater.installedVersion)
+        runUsedDebug = args.contains("--debug")
         // Ask the CLI to launch the host app hidden (it still registers with
         // Safari) so its window doesn't pop over the converting animation —
         // `completeFinishing()` opens it once the animation is done. Older CLIs
@@ -408,7 +412,8 @@ final class ConverterViewModel: ObservableObject {
                     chromeId: pendingChromeId ?? pendingStoreId
                         ?? ExtensionIdentity.chromeId(forSource: options.inputPath),
                     version: extInfo?.version,
-                    freeRemovesAt: nil)
+                    freeRemovesAt: nil,
+                    debug: runUsedDebug)
         pendingStoreId = nil
         pendingChromeId = nil
     }
@@ -421,13 +426,13 @@ final class ConverterViewModel: ObservableObject {
         case .ready:
             return ""
         case .notInstalled:
-            return "Building a Safari extension needs Apple's Xcode, so Viaduct can't bundle it. It's free on the App Store."
+            return "Building a Safari extension needs Apple's Xcode, so Vibeduck can't bundle it. It's free on the App Store."
         case let .notSelected(dev):
             // Name the copy: with an Xcode beta beside a release, "point macOS at
             // Xcode" is otherwise a blind switch between two different Xcodes.
-            return "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Viaduct can point macOS at it for you; you'll be asked for your password."
+            return "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Vibeduck can point macOS at it for you; you'll be asked for your password."
         case .setupIncomplete:
-            return "Xcode hasn't finished its first-launch setup, so nothing can build yet. Viaduct can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes."
+            return "Xcode hasn't finished its first-launch setup, so nothing can build yet. Vibeduck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes."
         case .installIncomplete:
             return "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out."
         }
@@ -599,7 +604,7 @@ final class ConverterViewModel: ObservableObject {
             phase = .failed
             return
         }
-// Unlimited conversions in Viaduct OpenGUI
+// Unlimited conversions in Vibeduck
         // No engine yet (first launch, or the launch fetch hasn't landed): get it,
         // then start the run. `isRunning` covers the download too, so a second
         // click can't queue a second conversion behind the same fetch, and

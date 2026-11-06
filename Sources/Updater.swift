@@ -41,7 +41,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     }
 
     /// Sparkle's default is to install a downloaded update when the app quits.
-    /// Viaduct retreats to the menu-bar when windows close, so we install
+    /// Vibeduck retreats to the menu-bar when windows close, so we install
     /// immediately unless a conversion is running.
     @objc func updater(_ updater: SPUUpdater,
                        willInstallUpdateOnQuit item: SUAppcastItem,

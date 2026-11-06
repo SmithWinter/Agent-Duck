@@ -1,7 +1,7 @@
 import Foundation
 
 /// Decoder for Snappy's raw block format, which LevelDB uses to compress table
-/// blocks. Decompression only: Viaduct reads Chrome's stores and never writes one.
+/// blocks. Decompression only: Vibeduck reads Chrome's stores and never writes one.
 ///
 /// The input comes from files another program wrote, so every length and offset
 /// is checked before it is used, and anything malformed throws.

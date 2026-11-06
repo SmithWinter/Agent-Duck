@@ -46,7 +46,7 @@ final class CLIUpdater {
         let url = URL(string: "https://registry.npmjs.org/\(encoded)")!
         var req = URLRequest(url: url)
         req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("ViaductApp", forHTTPHeaderField: "User-Agent")
+        req.setValue("VibeduckApp", forHTTPHeaderField: "User-Agent")
         let (data, resp) = try await URLSession.shared.data(for: req)
         guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
             throw UpdateError.registry("HTTP \((resp as? HTTPURLResponse)?.statusCode ?? -1)")

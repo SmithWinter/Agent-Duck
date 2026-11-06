@@ -6,7 +6,7 @@ struct ShortcutsError: Error, CustomLocalizedStringResourceConvertible {
     let message: String
     var localizedStringResource: LocalizedStringResource { LocalizedStringResource(stringLiteral: message) }
 
-    static let notReady = ShortcutsError(message: "Viaduct isn't ready yet. Open it once, then run the shortcut again.")
+    static let notReady = ShortcutsError(message: "Vibeduck isn't ready yet. Open it once, then run the shortcut again.")
 }
 
 struct ConvertExtensionIntent: AppIntent {
@@ -22,7 +22,7 @@ struct ConvertExtensionIntent: AppIntent {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
         guard !queue.isRunning, !vm.isRunning else {
-            throw ShortcutsError(message: "Viaduct is busy converting something else.")
+            throw ShortcutsError(message: "Vibeduck is busy converting something else.")
         }
         let url = try localCopy(of: file)
         // The queue sheet and the signing question live on the main window,
@@ -50,7 +50,7 @@ struct ConvertExtensionIntent: AppIntent {
     private func localCopy(of file: IntentFile) throws -> URL {
         if let url = file.fileURL, FileManager.default.fileExists(atPath: url.path) { return url }
         let dir = FileManager.default.temporaryDirectory
-            .appendingPathComponent("viaduct-shortcut-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("vibeduck-shortcut-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
         let dest = dir.appendingPathComponent(file.filename.isEmpty ? "extension.zip" : file.filename)
         try file.data.write(to: dest)
@@ -60,7 +60,7 @@ struct ConvertExtensionIntent: AppIntent {
 
 struct ListConvertedExtensionsIntent: AppIntent {
     static var title: LocalizedStringResource = "List Converted Extensions"
-    static var description = IntentDescription("Returns the names of the extensions Viaduct has installed in Safari.")
+    static var description = IntentDescription("Returns the names of the extensions Vibeduck has installed in Safari.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[String]> {
@@ -72,7 +72,7 @@ struct ListConvertedExtensionsIntent: AppIntent {
     }
 }
 
-struct ViaductShortcuts: AppShortcutsProvider {
+struct VibeduckShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ListConvertedExtensionsIntent(),
                     phrases: ["List my \(.applicationName) extensions"])

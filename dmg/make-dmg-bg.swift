@@ -1,7 +1,7 @@
 // DMG background: the canvas IS a dark browser window. Toolbar with
 // traffic lights, an address pill "chromewebstore.google.com", and extension controls.
 // Headline: "Your Chrome extensions, native in Safari."
-// Arrow spans the drag path through the viaduct arch from Viaduct.app to Applications.
+// Arrow spans the drag path through the bridge arch from Vibeduck.app to Applications.
 // Baseline is dmg-bg@1x (620x420 at 72 DPI).
 // 2x and all representations are synchronized with 1x layout, rendering at crisp Retina density (1240x840 at 144 DPI).
 import AppKit
@@ -46,7 +46,7 @@ func renderWindowRep(scale: Double) -> NSBitmapImageRep {
     glow.draw(fromCenter: NSPoint(x: W/2, y: 195), radius: 0,
               toCenter: NSPoint(x: W/2, y: 195), radius: 230, options: [])
 
-    // Ghost arch watermark: the viaduct the app "crosses"
+    // Ghost arch watermark: the bridge the app "crosses"
     if let arch = NSImage(contentsOfFile: "icon.png") {
         let s = 250.0
         arch.draw(in: NSRect(x: W/2 - s/2, y: 185 - s/2, width: s, height: s),

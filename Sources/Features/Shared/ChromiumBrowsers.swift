@@ -1,6 +1,6 @@
 import Foundation
 
-/// Chromium-based browsers whose profiles Viaduct can read extensions and
+/// Chromium-based browsers whose profiles Vibeduck can read extensions and
 /// extension storage from. All of them use Chrome's on-disk layout.
 enum ChromiumBrowser: String, CaseIterable, Identifiable {
     case chrome, chromeBeta, chromeCanary, chromium, brave, edge, arc, vivaldi, opera
@@ -75,13 +75,13 @@ enum BrowserProfiles {
         ChromiumBrowser.allCases.flatMap(profiles(of:))
     }
 
-    /// Browsers with a data folder on this Mac, whether or not Viaduct may
+    /// Browsers with a data folder on this Mac, whether or not Vibeduck may
     /// read it. A bare existence check, which never triggers the privacy prompt.
     static func installed() -> [ChromiumBrowser] {
         ChromiumBrowser.allCases.filter { FileManager.default.fileExists(atPath: $0.userDataDir.path) }
     }
 
-    /// Browsers whose folder exists but macOS won't let Viaduct list. Recent
+    /// Browsers whose folder exists but macOS won't let Vibeduck list. Recent
     /// macOS guards every app's data behind an "access data from other apps"
     /// consent; until the user allows it, every read fails with EPERM, which
     /// otherwise looks exactly like a browser with no extensions.

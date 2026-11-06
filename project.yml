@@ -1,12 +1,12 @@
-name: Viaduct
+name: Vibeduck
 options:
-  bundleIdPrefix: com.magicelk235
+  bundleIdPrefix: com.smithwinter
   deploymentTarget:
     macOS: "13.0"
   createIntermediateGroups: true
 settings:
   base:
-    MARKETING_VERSION: "1.4.0"
+    MARKETING_VERSION: "1.5.0"
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
@@ -20,7 +20,7 @@ packages:
     url: https://github.com/sparkle-project/Sparkle
     from: "2.9.5"
 targets:
-  Viaduct:
+  Vibeduck:
     type: application
     platform: macOS
     sources:
@@ -36,14 +36,14 @@ targets:
         type: folder
         buildPhase: resources
     dependencies:
-      - target: ViaductExtension
+      - target: VibeduckExtension
         embed: true
       - package: Sparkle
     info:
       path: Info.plist
       properties:
-        CFBundleName: Viaduct
-        CFBundleDisplayName: Viaduct OpenGUI
+        CFBundleName: Vibeduck
+        CFBundleDisplayName: Vibeduck
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         SUFeedURL: "https://gist.githubusercontent.com/SmithWinter/a1feb9c09b5c4ef563fed202b451f00f/raw/appcast.xml"
@@ -56,13 +56,13 @@ targets:
         # macOS asks before one app reads another's data. Import from Chrome and
         # bringing settings over read the browser's profile folder, and without
         # a reason here the prompt reads like something to deny.
-        NSAppDataUsageDescription: "Viaduct reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari."
+        NSAppDataUsageDescription: "Vibeduck reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari."
         CFBundleURLTypes:
           - CFBundleURLSchemes:
-              - viaduct
-            CFBundleURLName: com.magicelk235.viaduct
+              - vibeduck
+            CFBundleURLName: com.smithwinter.vibeduck
     entitlements:
-      path: Viaduct.entitlements
+      path: Vibeduck.entitlements
       properties:
         # NO app-sandbox. The app shells out to node/xcodebuild/lsregister/open;
         # the sandbox blocks exec of those binaries entirely, breaking the whole pipeline.
@@ -71,7 +71,7 @@ targets:
         com.apple.security.network.client: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.magicelk235.viaduct
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck
         ENABLE_HARDENED_RUNTIME: false
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -83,8 +83,17 @@ targets:
         # installs Node. Idempotent.
         script: "\"$SRCROOT/Resources/bin/fetch-node.sh\""
         basedOnDependencyAnalysis: false
+    postBuildScripts:
+      # Menu-bar template PNGs (1x and @2x) go in as plain files. Listed as
+      # resources, Xcode's TiffUtil merges the pair into one menubar-icon.tiff.
+      - name: Copy menu-bar icons
+        script: |
+          /bin/cp "$SRCROOT/Resources/MenuBar/menubar-icon.png" \
+            "$SRCROOT/Resources/MenuBar/menubar-icon@2x.png" \
+            "$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/"
+        basedOnDependencyAnalysis: false
 
-  ViaductExtension:
+  VibeduckExtension:
     type: app-extension
     platform: macOS
     sources:
@@ -92,8 +101,8 @@ targets:
     info:
       path: Extension/Info.plist
       properties:
-        CFBundleName: ViaductExtension
-        CFBundleDisplayName: Viaduct OpenGUI Extension
+        CFBundleName: VibeduckExtension
+        CFBundleDisplayName: Vibeduck
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSMinimumSystemVersion: "13.0"
@@ -102,12 +111,12 @@ targets:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
           NSExtensionPrincipalClass: SafariWebExtensionHandler
     entitlements:
-      path: Extension/ViaductExtension.entitlements
+      path: Extension/VibeduckExtension.entitlements
       properties:
         com.apple.security.app-sandbox: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.magicelk235.viaduct.Extension
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.Extension
         ENABLE_HARDENED_RUNTIME: false
         OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_OBJC_CLASS_$_SafariWebExtensionHandler"]
     postBuildScripts:

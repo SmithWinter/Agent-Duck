@@ -13,13 +13,13 @@ import SafariServices
 /// while (and only while) the extension is enabled — and the appex relays it
 /// here over the same distributed-notification bus the progress bridge uses.
 enum StoreButton {
-    /// The appex's bundle id (project.yml, ViaductExtension target).
-    static let identifier = "com.magicelk235.viaduct.Extension"
+    /// The appex's bundle id (project.yml, VibeduckExtension target).
+    static let identifier = "com.smithwinter.vibeduck.Extension"
 
     /// Posted by the appex when the extension's background worker says hello.
     /// The name is duplicated in SafariWebExtensionHandler.swift — the appex
     /// target can't see this file.
-    static let aliveNote = Notification.Name("com.magicelk235.viaduct.storebutton.alive")
+    static let aliveNote = Notification.Name("com.smithwinter.vibeduck.storebutton.alive")
 
     private static let lastSeenKey = "storeButtonLastSeen"
 
@@ -40,7 +40,7 @@ enum StoreButton {
         return last > 0 && Date().timeIntervalSince1970 - last < freshness
     }
 
-    /// Open Safari's extension settings with Viaduct's row selected, so the
+    /// Open Safari's extension settings with Vibeduck's row selected, so the
     /// user lands on the checkbox instead of instructions for finding it.
     /// The lookup can fail the same way the state API does (see above), and it
     /// fails silently — so on error, at least bring Safari up; the UI next to

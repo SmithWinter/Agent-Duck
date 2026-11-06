@@ -250,7 +250,7 @@ final class ConversionQueue: ObservableObject {
         stopReason = reason
         let leftover: String
         switch reason {
-        case .needsPro:   leftover = "Needs Viaduct Pro"
+        case .needsPro:   leftover = "Needs Vibeduck Pro"
         case .needsXcode: leftover = "Needs Xcode"
         case .cancelled:  leftover = "Cancelled"
         case nil:         leftover = ""

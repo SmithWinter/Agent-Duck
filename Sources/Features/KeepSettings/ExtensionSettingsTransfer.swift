@@ -30,7 +30,7 @@ enum ExtensionSettingsTransfer {
             case .invalidExtensionId(let id):
                 return "“\(id)” isn't a Chrome extension ID."
             case .unpackFailed(let file):
-                return "Viaduct couldn't unpack \(file)."
+                return "Vibeduck couldn't unpack \(file)."
             case .unreadableManifest:
                 return "The extension's manifest.json is missing or can't be read."
             case .noBackground:
@@ -42,7 +42,7 @@ enum ExtensionSettingsTransfer {
     }
 
     /// The script that carries the data, at the root of the staged extension.
-    static let seedFileName = "viaduct-storage-seed.js"
+    static let seedFileName = "vibeduck-storage-seed.js"
 
     // MARK: - Reading the browser's storage
 
@@ -76,7 +76,7 @@ enum ExtensionSettingsTransfer {
         guard isExtensionId(chromeId) else { throw TransferError.invalidExtensionId(chromeId) }
         let fm = FileManager.default
         let scratch = fm.temporaryDirectory
-            .appendingPathComponent("viaduct-settings-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("vibeduck-settings-\(UUID().uuidString)", isDirectory: true)
         defer { try? fm.removeItem(at: scratch) }
 
         let local = try readStore(profile.localSettingsDir.appendingPathComponent(chromeId, isDirectory: true),
@@ -160,13 +160,13 @@ enum ExtensionSettingsTransfer {
     // MARK: - Staging the extension
 
     /// Copies or unpacks `source` (an unpacked folder, .crx or .zip) into
-    /// Caches/Viaduct/seeded/<name>/, replacing an earlier copy, and hooks a
+    /// Caches/Vibeduck/seeded/<name>/, replacing an earlier copy, and hooks a
     /// script carrying `snapshot` into its background. Returns that folder, which
     /// is what to convert. An empty snapshot is staged without a script.
     static func stageWithSeed(source: URL, snapshot: ExtensionStorageSnapshot, name: String) throws -> URL {
         let fm = FileManager.default
         let seededDir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Viaduct", isDirectory: true)
+            .appendingPathComponent("Vibeduck", isDirectory: true)
             .appendingPathComponent("seeded", isDirectory: true)
         try fm.createDirectory(at: seededDir, withIntermediateDirectories: true)
         let dest = seededDir.appendingPathComponent(folderName(name), isDirectory: true)
@@ -490,7 +490,7 @@ enum ExtensionSettingsTransfer {
     /// classic script, a module, or at the top of a service worker.
     private static func seedScript(local: String, sync: String) -> String {
         #"""
-        // Added by Viaduct: this extension's saved settings, carried over from Chrome.
+        // Added by Vibeduck: this extension's saved settings, carried over from Chrome.
         // It runs before the extension's own background code and fills each storage
         // area only while that area is still empty, so nothing already saved in
         // Safari is replaced. Until it's done, the extension's storage calls wait.

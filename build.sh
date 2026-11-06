@@ -3,27 +3,27 @@ set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REL="$ROOT/build/Build/Products/Release"
-WORK="/private/tmp/viaduct-dev"
-APP="$WORK/Viaduct.app"
-APPEX="$APP/Contents/PlugIns/ViaductExtension.appex"
+WORK="/private/tmp/vibeduck-dev"
+APP="$WORK/Vibeduck.app"
+APPEX="$APP/Contents/PlugIns/VibeduckExtension.appex"
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
-EXT_ENT="$ROOT/Extension/ViaductExtension.entitlements"
-APP_ENT="$ROOT/Viaduct.entitlements"
-DEST="/Applications/Viaduct.app"
+EXT_ENT="$ROOT/Extension/VibeduckExtension.entitlements"
+APP_ENT="$ROOT/Vibeduck.entitlements"
+DEST="/Applications/Vibeduck.app"
 
 echo "==> 1. Generating Xcode project via XcodeGen..."
 xcodegen generate
 
-echo "==> 2. Building Viaduct v1.4.0 (Universal arm64 + x86_64)..."
+echo "==> 2. Building Vibeduck v1.5.0 (Universal arm64 + x86_64)..."
 rm -rf "$REL"
-xcodebuild -project "$ROOT/Viaduct.xcodeproj" -scheme Viaduct \
+xcodebuild -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
   -configuration Release -derivedDataPath "$ROOT/build" \
   -destination 'generic/platform=macOS' \
   CODE_SIGNING_ALLOWED=NO
 
 echo "==> 3. Staging to $WORK for signing..."
 rm -rf "$WORK" && mkdir -p "$WORK"
-ditto "$REL/Viaduct.app" "$APP"
+ditto "$REL/Vibeduck.app" "$APP"
 
 # Tìm chứng chỉ Apple Development trong Keychain
 SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null | grep 'Apple Development' | head -1 | grep -oE '[A-F0-9]{40}' || true)"
@@ -57,21 +57,21 @@ codesign --force --sign "$SIGN_IDENTITY" --timestamp=none \
 
 codesign --verify --deep "$APP"
 
-echo "==> 5. Replacing /Applications/Viaduct.app..."
-killall Viaduct 2>/dev/null || true
+echo "==> 5. Replacing /Applications/Vibeduck.app..."
+killall Vibeduck 2>/dev/null || true
 sleep 1
 rm -rf "$DEST"
 ditto "$APP" "$DEST"
 codesign --verify --deep "$DEST"
 
-rm -rf "$REL/Viaduct.app" "$WORK"
+rm -rf "$REL/Vibeduck.app" "$WORK"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
   -f "$DEST" >/dev/null 2>&1 || true
 
-echo "==> Successfully installed Viaduct 1.4.0 to $DEST!"
+echo "==> Successfully installed Vibeduck 1.5.0 to $DEST!"
 echo "==> Signature: $SIGN_IDENTITY"
-echo "==> Architecture: $(lipo -archs "$DEST/Contents/MacOS/Viaduct")"
+echo "==> Architecture: $(lipo -archs "$DEST/Contents/MacOS/Vibeduck")"
 echo "==> Version: $(defaults read "$DEST/Contents/Info.plist" CFBundleShortVersionString)"
 
-echo "==> Launching Viaduct..."
+echo "==> Launching Vibeduck..."
 open "$DEST"

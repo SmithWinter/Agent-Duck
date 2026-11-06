@@ -12,7 +12,7 @@ enum SettingsCarryOver {
             // Nothing found reads the same as "macOS said no", so say which.
             let blocked = BrowserProfiles.blocked()
             guard !blocked.isEmpty else { return (source, nil) }
-            return (source, "Settings stay behind: macOS isn't letting Viaduct read \(blocked[0].name). Allow it under Privacy & Security → Full Disk Access.")
+            return (source, "Settings stay behind: macOS isn't letting Vibeduck read \(blocked[0].name). Allow it under Privacy & Security → Full Disk Access.")
         }
         do {
             let snapshot = try ExtensionSettingsTransfer.snapshot(chromeId: chromeId, profile: from)

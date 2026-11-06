@@ -1,6 +1,6 @@
 //
 //  SafariWebExtensionHandler.swift
-//  Viaduct Install Extension
+//  Vibeduck Install Extension
 //
 //  Created by Yehonatan Cohen on 23/6/26.
 //
@@ -13,8 +13,8 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     // Mirrors InstallProgressBridge in the main app. The appex is sandboxed and
     // request-scoped, so a distributed-notification round-trip is the channel:
     // post a request, wait briefly for the app's JSON state reply.
-    private static let requestNote = Notification.Name("com.magicelk235.viaduct.progress.request")
-    private static let stateNote = Notification.Name("com.magicelk235.viaduct.progress.state")
+    private static let requestNote = Notification.Name("com.smithwinter.vibeduck.progress.request")
+    private static let stateNote = Notification.Name("com.smithwinter.vibeduck.progress.state")
 
     public func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
@@ -27,7 +27,7 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         // StoreButton.swift) so it stops offering a switch already flipped.
         if type == "hello" {
             DistributedNotificationCenter.default().postNotificationName(
-                Notification.Name("com.magicelk235.viaduct.storebutton.alive"),
+                Notification.Name("com.smithwinter.vibeduck.storebutton.alive"),
                 object: nil, userInfo: nil, deliverImmediately: true)
             respond(context, ["ok": true])
             return

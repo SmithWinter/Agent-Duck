@@ -20,7 +20,7 @@ final class CLIRunner {
     static var cliDir: URL {
         FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Viaduct", isDirectory: true)
+            .appendingPathComponent("Vibeduck", isDirectory: true)
             .appendingPathComponent("cli", isDirectory: true)
     }
 
@@ -30,6 +30,23 @@ final class CLIRunner {
                                   encoding: .utf8) else { return nil }
         let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
         return t.isEmpty ? nil : t
+    }
+
+    /// The first engine release that accepts each flag. Older engines reject
+    /// unknown flags outright, so a flag is only passed once the installed
+    /// version is at least this.
+    enum Feature {
+        static let debugBuild = "1.12.0"
+        static let panelQuery = "1.15.0"
+        static let uninstall = "1.16.0"
+        static let pageScript = "1.18.0"
+    }
+
+    /// Whether the installed engine is at least `minimum`. An unknown version
+    /// (engine not installed) counts as too old.
+    static func cliAtLeast(_ minimum: String, version: String?) -> Bool {
+        guard let version else { return false }
+        return !CLIUpdater.semverLess(version, minimum)
     }
 
     /// cli.js, or nil while the engine hasn't been installed yet.
@@ -381,17 +398,7 @@ final class CLIRunner {
         guard let node = Self.resolveNode() else { throw RunError.nodeNotFound }
         guard let cli = Self.resolveCLIScript() else { throw RunError.cliNotFound }
 
-        let p = Process()
-        p.executableURL = node
-        p.arguments = [cli.path] + args
-        // Run from the CLI dir so relative template paths resolve.
-        p.currentDirectoryURL = cli.deletingLastPathComponent().deletingLastPathComponent()
-
-        // Ensure node/xcrun tooling is on PATH for child Xcode invocations.
-        var env = ProcessInfo.processInfo.environment
-        let extra = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        env["PATH"] = extra + ":" + (env["PATH"] ?? "")
-        p.environment = env
+        let p = Self.configuredProcess(node: node, cli: cli, args: args)
 
         let pipe = Pipe()
         p.standardOutput = pipe
@@ -428,6 +435,43 @@ final class CLIRunner {
 
         self.process = p
         try p.run()
+    }
+
+    /// Run the CLI to completion, off the main thread, without touching the
+    /// shared `process`, so one-off queries (uninstall, log dump) never trip
+    /// `alreadyRunning` and can overlap a conversion. Returns the exit status and
+    /// combined output, or nil when node or the engine isn't available.
+    static func runOnce(args: [String]) async -> (Int32, String)? {
+        await Task.detached(priority: .userInitiated) { () -> (Int32, String)? in
+            guard let node = CLIRunner.resolveNode(),
+                  let cli = CLIRunner.resolveCLIScript() else { return nil }
+            let p = CLIRunner.configuredProcess(node: node, cli: cli, args: args)
+            let pipe = Pipe()
+            p.standardOutput = pipe
+            p.standardError = pipe
+            do { try p.run() } catch { return (-1, error.localizedDescription) }
+            // Drain before waiting: a full pipe would otherwise block the child.
+            let data = pipe.fileHandleForReading.readDataToEndOfFile()
+            p.waitUntilExit()
+            return (p.terminationStatus, String(decoding: data, as: UTF8.self))
+        }.value
+    }
+
+    /// The node process that runs cli.js: argv, working dir and PATH shared by
+    /// `run` and `runOnce`.
+    private static func configuredProcess(node: URL, cli: URL, args: [String]) -> Process {
+        let p = Process()
+        p.executableURL = node
+        p.arguments = [cli.path] + args
+        // Run from the CLI dir so relative template paths resolve.
+        p.currentDirectoryURL = cli.deletingLastPathComponent().deletingLastPathComponent()
+
+        // Ensure node/xcrun tooling is on PATH for child Xcode invocations.
+        var env = ProcessInfo.processInfo.environment
+        let extra = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
+        env["PATH"] = extra + ":" + (env["PATH"] ?? "")
+        p.environment = env
+        return p
     }
 
     func cancel() {

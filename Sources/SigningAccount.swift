@@ -215,7 +215,7 @@ enum SigningAccount: String, Codable {
     }
 
     /// The team id Apple writes into a signing certificate's subject OU.
-    private static func subjectOrganizationalUnit(_ cert: SecCertificate) -> String? {
+    static func subjectOrganizationalUnit(_ cert: SecCertificate) -> String? {
         guard let values = SecCertificateCopyValues(cert, [kSecOIDX509V1SubjectName] as CFArray, nil)
                 as? [String: Any],
               let subject = values[kSecOIDX509V1SubjectName as String] as? [String: Any],

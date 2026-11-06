@@ -12,13 +12,13 @@ import AppKit
 /// SECURITY: DistributedNotificationCenter is a system-wide, unauthenticated
 /// bus — any local process can post `requestNote` and read the `stateNote`
 /// reply. There is no way to authenticate the appex over it, so the snapshot
-/// (see `ViaductApp.progressSnapshot`) MUST carry only non-sensitive progress
+/// (see `VibeduckApp.progressSnapshot`) MUST carry only non-sensitive progress
 /// state: no filesystem paths, no license/trial specifics, no secrets.
 final class InstallProgressBridge {
     static let shared = InstallProgressBridge()
 
-    static let requestNote = Notification.Name("com.magicelk235.viaduct.progress.request")
-    static let stateNote = Notification.Name("com.magicelk235.viaduct.progress.state")
+    static let requestNote = Notification.Name("com.smithwinter.vibeduck.progress.request")
+    static let stateNote = Notification.Name("com.smithwinter.vibeduck.progress.state")
 
     /// True while the CRX is downloading from the store (before the CLI runs,
     /// while `vm.phase` is still `.idle`).

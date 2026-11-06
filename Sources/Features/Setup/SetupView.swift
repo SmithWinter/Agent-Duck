@@ -57,7 +57,7 @@ struct SetupView: View {
 
     private var checklist: some View {
         VStack(spacing: Theme.Space.lg) {
-            Text("Set up Viaduct")
+            Text("Set up Vibeduck")
                 .heading()
                 .font(Theme.Font.headingMD())
                 .foregroundStyle(Theme.Colors.ink)
@@ -238,7 +238,7 @@ struct SetupView: View {
             default:                 return "Sign in to Xcode"
             }
         case .diskAccess:
-            return flow.isDone(.diskAccess) ? "Viaduct can read your browsers" : "Let Viaduct read your browsers"
+            return flow.isDone(.diskAccess) ? "Vibeduck can read your browsers" : "Let Vibeduck read your browsers"
         case .storeButton:
             return storeButtonOn ? "Add to Safari is on" : "Add to Safari button"
 
@@ -251,11 +251,11 @@ struct SetupView: View {
         case .xcode:
             switch flow.xcode {
             case .ready?:
-                return "Viaduct uses it to build and sign each extension."
+                return "Vibeduck uses it to build and sign each extension."
             case .notSelected?:
-                return "Xcode is installed, but macOS is still using the Command Line Tools. Viaduct can switch it over with your password."
+                return "Xcode is installed, but macOS is still using the Command Line Tools. Vibeduck can switch it over with your password."
             case .setupIncomplete?:
-                return "Viaduct can accept the license and install what's missing. It takes a few minutes and asks for your password."
+                return "Vibeduck can accept the license and install what's missing. It takes a few minutes and asks for your password."
             case .installIncomplete?:
                 return "This copy is missing the parts that build Safari extensions."
             default:
@@ -280,7 +280,7 @@ struct SetupView: View {
             case let blocked? where blocked.isEmpty:
                 return "Your extensions and their settings can come over to Safari."
             case let blocked?:
-                return "macOS is still keeping Viaduct out of \(ListFormatter.localizedString(byJoining: blocked.map(\.name))). Turn Viaduct on under Full Disk Access, then come back."
+                return "macOS is still keeping Vibeduck out of \(ListFormatter.localizedString(byJoining: blocked.map(\.name))). Turn Vibeduck on under Full Disk Access, then come back."
             }
         case .storeButton:
             return storeButtonOn
@@ -403,7 +403,7 @@ private struct SetupWelcome: View {
                     .padding(.bottom, Theme.Space.xs)
             }
             VStack(spacing: Theme.Space.sm) {
-                Text("Welcome to Viaduct")
+                Text("Welcome to Vibeduck")
                     .font(Theme.Font.displayLG())
                     .foregroundStyle(Theme.Colors.ink)
                 Text(lead)
@@ -446,7 +446,7 @@ private struct SetupWelcome: View {
                     }
                     .buttonStyle(.raycastTertiary)
                 } else {
-                    wide("Start using Viaduct") { flow.finish(openImport: false) }
+                    wide("Start using Vibeduck") { flow.finish(openImport: false) }
                         .keyboardShortcut(.defaultAction)
                 }
             }

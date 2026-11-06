@@ -7,7 +7,9 @@ import UniformTypeIdentifiers
 /// each extension plus enough to rebuild it under the same name; the new Mac
 /// converts them again through the batch queue.
 enum MigrationArchive {
-    private static let manifestName = "viaduct-extensions.json"
+    private static let manifestName = "vibeduck-extensions.json"
+    /// Manifest name used by exports made before the rename; imports still read it.
+    private static let legacyManifestName = "viaduct-extensions.json"
 
     struct Entry: Codable {
         var name: String
@@ -31,7 +33,7 @@ enum MigrationArchive {
         var errorDescription: String? {
             switch self {
             case .nothingToExport: return "There are no converted extensions to export."
-            case .notAnArchive:    return "That file isn't a Viaduct extensions export."
+            case .notAnArchive:    return "That file isn't a Vibeduck extensions export."
             case let .zip(why):    return why
             }
         }
@@ -42,8 +44,8 @@ enum MigrationArchive {
     @discardableResult
     static func export(_ records: [ConversionRecord], to destination: URL) throws -> Int {
         let fm = FileManager.default
-        let work = fm.temporaryDirectory.appendingPathComponent("viaduct-export-\(UUID().uuidString)")
-        let root = work.appendingPathComponent("Viaduct extensions", isDirectory: true)
+        let work = fm.temporaryDirectory.appendingPathComponent("vibeduck-export-\(UUID().uuidString)")
+        let root = work.appendingPathComponent("Vibeduck extensions", isDirectory: true)
         let sources = root.appendingPathComponent("sources", isDirectory: true)
         try fm.createDirectory(at: sources, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: work) }
@@ -87,7 +89,7 @@ enum MigrationArchive {
     /// copy of the source, so nothing here is needed once the batch is over.
     private static var extractionRoot: URL {
         FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Viaduct/migration", isDirectory: true)
+            .appendingPathComponent("Vibeduck/migration", isDirectory: true)
     }
 
     /// Unpack an export and turn it into queue items. Slow on a big export, so
@@ -110,7 +112,7 @@ enum MigrationArchive {
 
         guard let manifestURL = fm.enumerator(at: dest, includingPropertiesForKeys: nil)?
                 .compactMap({ $0 as? URL })
-                .first(where: { $0.lastPathComponent == manifestName }) else {
+                .first(where: { [manifestName, legacyManifestName].contains($0.lastPathComponent) }) else {
             throw Failure.notAnArchive
         }
         let root = manifestURL.deletingLastPathComponent()
@@ -201,7 +203,7 @@ struct MigrationSection: View {
     private func exportAll() {
         guard !work.isBusy else { return }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Viaduct extensions.zip"
+        panel.nameFieldStringValue = "Vibeduck extensions.zip"
         panel.allowedContentTypes = [.zip]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let records = history.records
@@ -228,7 +230,7 @@ struct MigrationSection: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.zip]
         panel.allowsMultipleSelection = false
-        panel.message = "Choose a Viaduct extensions export."
+        panel.message = "Choose a Vibeduck extensions export."
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let kept = history.records.map(\.sourcePath)
         work.isBusy = true

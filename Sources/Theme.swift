@@ -80,7 +80,7 @@ enum Theme {
     //
     // Inter is substituted with SF Pro (the documented macOS fallback). The
     // ss03 alternate-g signature can't be reproduced with SF, so we hold the
-    // positive letter-spacing that gives Viaduct's chrome its airy feel.
+    // positive letter-spacing that gives Vibeduck's chrome its airy feel.
 
     // Weights carry the hierarchy (display/heading bumped one step heavier than
     // before for a sharper top-of-scale). Tracking lives in the `.tracked()` /
@@ -193,7 +193,7 @@ struct LiquidGlassGroup<Content: View>: View {
 // MARK: - Hero gradient band
 //
 // DESIGN.md's signature decorative moment: the aqua-to-deep-teal wash from the
-// Viaduct icon's arch, used exactly ONCE per surface across the very top of the
+// Vibeduck icon's arch, used exactly ONCE per surface across the very top of the
 // canvas as a launch-banner. A thin top wash, not a full band — the
 // window is small, so the gradient fades into the canvas rather than padding 96px.
 struct HeroStripe: View {
@@ -218,7 +218,7 @@ struct BrandLockup: View {
     var subtitle: String? = nil
     var body: some View {
         VStack(spacing: Theme.Space.xxs) {
-            Text("Viaduct")
+            Text("Vibeduck")
                 .heading()
                 .font(Theme.Font.headingMD())
                 .foregroundStyle(Theme.Colors.ink)

@@ -1,21 +1,17 @@
 #!/bin/bash
-# Build a distributable Viaduct.dmg with pixel-perfect Retina & standard scalable background, app and /Applications symlink.
+# Build a distributable Vibeduck.dmg with pixel-perfect Retina & standard scalable background, app and /Applications symlink.
 # Native hdiutil + AppleScript, no third-party tooling.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # repo root (this script lives in dmg/)
 cd "$ROOT"                                  # so the bg renderer finds its assets
 
-DEFAULT_APP="$ROOT/build/Build/Products/Release/Viaduct.app"
-if [ ! -d "$DEFAULT_APP" ] && [ -d "/Applications/Viaduct.app" ]; then
-  DEFAULT_APP="/Applications/Viaduct.app"
-fi
-APP="${1:-$DEFAULT_APP}"
+APP="${1:-$ROOT/build/Build/Products/Release/Vibeduck.app}"
 
 [ -d "$APP" ] || { echo "FAILED: app not found at $APP (run ./build.sh first)"; exit 1; }
 
-VOL="Install Viaduct"
-OUT="$ROOT/Viaduct.dmg"
+VOL="Install Vibeduck"
+OUT="$ROOT/Vibeduck.dmg"
 
 # Ensure no stale volume is attached
 if [ -d "/Volumes/$VOL" ]; then
@@ -38,7 +34,7 @@ echo "==> Preparing scalable multi-resolution background (1x @ 620x420 baseline)
 swift "$ROOT/dmg/make-dmg-bg.swift"
 
 echo "==> Staging app and background..."
-ditto "$APP" "$STAGE/Viaduct.app"
+ditto "$APP" "$STAGE/Vibeduck.app"
 ln -s /Applications "$STAGE/Applications"
 mkdir -p "$STAGE/.background"
 
@@ -75,7 +71,7 @@ tell application "Finder"
     set arrangement of theViewOptions to not arranged
     set icon size of theViewOptions to 96
     set background picture of theViewOptions to file ".background:bg.png"
-    set position of item "Viaduct.app" of container window to {150, 240}
+    set position of item "Vibeduck.app" of container window to {150, 240}
     set position of item "Applications" of container window to {470, 240}
     
     -- Gom các thư mục ẩn vào Safe Zone ở góc dưới, hoàn toàn trong viewport 420px (không gây scrollbar)

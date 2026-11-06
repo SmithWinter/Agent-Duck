@@ -42,7 +42,11 @@ struct ConversionRecord: Codable, Identifiable {
     /// records decode (nil → check on next pass).
     var lastUpdateCheck: Date?
 
-    /// When Viaduct removes this extension, for one converted on the free plan.
+    /// True when the build was made with `--debug`, so its persisted log can be
+    /// read. Nil for ordinary builds and for records written before the flag.
+    var debug: Bool?
+
+    /// When Vibeduck removes this extension, for one converted on the free plan.
     /// Nil for Pro conversions, and for anything converted before the free plan
     /// had this limit, so those stay. Activating Pro clears it on every record.
     var freeRemovesAt: Date?
@@ -65,7 +69,7 @@ final class ConversionHistory: ObservableObject {
     func add(name: String, sourcePath: String, appName: String,
              installedPath: String?, build: SigningAccount.Build,
              iconData: Data?, storeId: String? = nil, chromeId: String? = nil,
-             version: String? = nil, freeRemovesAt: Date? = nil) {
+             version: String? = nil, freeRemovesAt: Date? = nil, debug: Bool = false) {
         let now = Date()
         var record = ConversionRecord(name: name, sourcePath: sourcePath,
                                       appName: appName, installedPath: installedPath,
@@ -74,6 +78,7 @@ final class ConversionHistory: ObservableObject {
                                       storeId: storeId, chromeId: chromeId ?? storeId,
                                       version: version)
         record.freeRemovesAt = freeRemovesAt
+        record.debug = debug ? true : nil
         // Re-converting the same app replaces its record instead of stacking duplicates.
         records.removeAll { $0.resolvedAppName == appName }
         records.insert(record, at: 0)
@@ -128,6 +133,21 @@ final class ConversionHistory: ObservableObject {
         save()
     }
 
+    /// Re-signs a record's installed app, then records the signature it ended up
+    /// with, so the ad-hoc flag clears only when the bundle really is team-signed.
+    /// Returns true when the app had to be signed ad-hoc for lack of a certificate.
+    @discardableResult
+    func resign(_ record: ConversionRecord) async throws -> Bool {
+        guard let path = record.installedPath else { return false }
+        let signature = try await ExtensionResigner.resign(appPath: path)
+        let build = SigningAccount.Build(adHoc: signature?.adHoc == true)
+        if let i = records.firstIndex(where: { $0.id == record.id }) {
+            records[i].adHoc = build.adHoc
+            save()
+        }
+        return build.adHoc
+    }
+
     /// Point a record at a fresh source copy (an update re-downloaded it).
     func updateSource(id: ConversionRecord.ID, path: String) {
         guard let i = records.firstIndex(where: { $0.id == id }) else { return }
@@ -155,12 +175,29 @@ final class ConversionHistory: ObservableObject {
     /// Drop a record AND delete its archived source + installed .app, so
     /// auto-update can never rebuild it. Best-effort
     /// on the file deletes — a stale .app left on disk is harmless.
+    /// The record and source go at once so the list updates immediately. The
+    /// .app goes through the engine's `--uninstall`, which also removes the login
+    /// item older engines registered for native-messaging hosts; the .app is
+    /// deleted directly when the engine is too old, missing, or fails.
     func remove(_ record: ConversionRecord) {
-        let fm = FileManager.default
-        try? fm.removeItem(atPath: record.sourcePath)
-        if let p = record.installedPath { try? fm.removeItem(atPath: p) }
+        try? FileManager.default.removeItem(atPath: record.sourcePath)
         records.removeAll { $0.id == record.id }
         save()
+
+        guard let appPath = record.installedPath else { return }
+        guard CLIRunner.cliAtLeast(CLIRunner.Feature.uninstall, version: CLIRunner.cliVersion) else {
+            try? FileManager.default.removeItem(atPath: appPath)
+            return
+        }
+        let appName = record.resolvedAppName
+        Task {
+            // Only fall back when the engine failed: after a clean uninstall a
+            // .app at this path can be a re-conversion that started meanwhile.
+            let result = await CLIRunner.runOnce(args: ["--uninstall", appName])
+            if result?.0 != 0, FileManager.default.fileExists(atPath: appPath) {
+                try? FileManager.default.removeItem(atPath: appPath)
+            }
+        }
     }
 
     /// True if a store extension (by CWS id) is installed — a record exists and

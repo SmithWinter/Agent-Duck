@@ -46,6 +46,13 @@ struct SettingsView: View {
     @State private var visited: [SettingsTab] = [.general]
     @State private var visitedIndex = 0
     @State private var steppingThroughHistory = false
+    /// Signature state per converted extension, computed off the main thread and
+    /// refreshed when the row appears or after it is re-signed.
+    @State private var health: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
+    /// Rows with a re-sign in flight; their button becomes a spinner.
+    @State private var resigningIDs: Set<ConversionRecord.ID> = []
+    /// "Re-signing 2 of 6…" while Re-sign all runs.
+    @State private var bulkStatus: String?
 
     init(vm: ConverterViewModel) {
         self.vm = vm
@@ -102,6 +109,7 @@ struct SettingsView: View {
                 case .general:
                     appUpdateCard
                     cliCard
+                    AdvancedConversionCard()
                     warningsCard
                     SetupAgainSection(vm: vm)
                 case .extensions:
@@ -184,7 +192,7 @@ struct SettingsView: View {
     }
 
     private var aboutCard: some View {
-        SettingsSection(title: "Viaduct OpenGUI", symbol: "info.circle") {
+        SettingsSection(title: "Vibeduck", symbol: "info.circle") {
             StatusBadge(text: "OPEN SOURCE", color: Theme.Colors.accentGreen)
         } content: {
             Text("A 100% free and open-source native GUI for Viaduct CLI on macOS.")
@@ -263,6 +271,19 @@ struct SettingsView: View {
 
     private var historyCard: some View {
         SettingsSection(title: "Converted extensions", symbol: "clock.arrow.circlepath") {
+            if history.records.contains(where: { $0.installedPath != nil }) {
+                HStack(spacing: Theme.Space.sm) {
+                    if let bulkStatus {
+                        Text(bulkStatus)
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                    }
+                    Button("Re-sign all", action: resignAll)
+                        .buttonStyle(.raycastTertiary)
+                        .fixedSize()
+                        .disabled(resignBusy)
+                }
+            }
         } content: {
             if !history.records.isEmpty{
                 ScrollView {
@@ -275,28 +296,108 @@ struct SettingsView: View {
         }
     }
 
-    /// Per-row state. Ad-hoc shows for everyone, because Safari turns those
-    /// extensions off every time it quits; then a store update that didn't go
-    /// through.
+    /// Any re-sign in progress, single or bulk. Only one runs at a time, since
+    /// two codesign passes over the same bundle would race.
+    private var resignBusy: Bool {
+        bulkStatus != nil || !resigningIDs.isEmpty
+    }
+
+    /// Per-row state. A broken signature comes first, because Safari won't load
+    /// or keeps disabling the extension; then a store update that didn't go through.
     @ViewBuilder
     private func rowStatus(_ rec: ConversionRecord) -> some View {
-        if rec.adHoc == true {
-            Label("No Apple signature: Safari turns it off every time it quits",
-                  systemImage: "exclamationmark.triangle.fill")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.accentYellow)
-                // Two lines: the row is narrow enough that one truncates this to
-                // "Ad-hoc signed: Safari turn…", which says nothing.
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
-                .help("This build has no Apple signature, so Safari only loads it while Allow Unsigned Extensions is on in the Develop menu. Sign in to Xcode under Settings → Accounts, then convert it again to get a signed build.")
-        } else if rec.lastUpdateFailed == true {
-            Label("Couldn't update to the new store version. This one still works.",
-                  systemImage: "exclamationmark.triangle.fill")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.accentYellow)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+        switch health[rec.id] ?? .ok {
+        case .adHoc:
+            statusWarning("No Apple signature: Safari turns it off every time it quits")
+                .help("This build has no Apple signature, so Safari only loads it while Allow Unsigned Extensions is on in the Develop menu. Use Re-sign to sign it with your Apple Development certificate.")
+        case .missingSandbox:
+            statusWarning("Safari can't load it: signature lost its sandbox entitlement")
+        case .unsigned:
+            statusWarning("Safari can't load it: the app isn't signed")
+        case .ok:
+            if rec.lastUpdateFailed == true {
+                statusWarning("Couldn't update to the new store version. This one still works.")
+            }
+        }
+    }
+
+    private func statusWarning(_ text: String) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle.fill")
+            .font(Theme.Font.caption())
+            .foregroundStyle(Theme.Colors.accentYellow)
+            // Two lines: the row is narrow enough that one truncates these to
+            // "Ad-hoc signed: Safari turn…", which says nothing.
+            .lineLimit(2)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// Computes a record's signature state off the main thread. A record whose app
+    /// is gone clears its state rather than reporting it as unsigned.
+    private func refreshHealth(_ rec: ConversionRecord) async {
+        guard let path = rec.installedPath, FileManager.default.fileExists(atPath: path) else {
+            health[rec.id] = nil
+            return
+        }
+        health[rec.id] = await Task.detached { ExtensionResigner.health(appPath: path) }.value
+    }
+
+    /// How one re-sign ended. `adHoc` means it succeeded without an Apple
+    /// Development certificate, which Safari only accepts with unsigned extensions allowed.
+    private enum ResignOutcome {
+        case signed
+        case adHoc
+        case failed(Error)
+    }
+
+    /// Re-signs one record and refreshes its health. The caller decides how to report it.
+    private func resignRecord(_ rec: ConversionRecord) async -> ResignOutcome {
+        resigningIDs.insert(rec.id)
+        let outcome: ResignOutcome
+        do {
+            outcome = try await history.resign(rec) ? .adHoc : .signed
+        } catch {
+            outcome = .failed(error)
+        }
+        resigningIDs.remove(rec.id)
+        await refreshHealth(rec)
+        return outcome
+    }
+
+    private func resignOne(_ rec: ConversionRecord) {
+        guard !resignBusy else { return }
+        Task {
+            switch await resignRecord(rec) {
+            case .signed:
+                break
+            case .adHoc:
+                ResignReport.adHocNotice(name: rec.name)
+            case .failed(let error):
+                ResignReport.failure(name: rec.name, error: error)
+            }
+        }
+    }
+
+    /// Re-signs every record whose installed app is still on disk, one at a time,
+    /// and reports how many worked and which did not.
+    private func resignAll() {
+        let targets = history.records.filter { rec in
+            rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
+        }
+        guard !resignBusy, !targets.isEmpty else { return }
+        Task {
+            var signed = 0
+            var adHoc = 0
+            var failures: [(name: String, error: Error)] = []
+            for (index, rec) in targets.enumerated() {
+                bulkStatus = "Re-signing \(index + 1) of \(targets.count)…"
+                switch await resignRecord(rec) {
+                case .signed: signed += 1
+                case .adHoc: adHoc += 1
+                case .failed(let error): failures.append((rec.name, error))
+                }
+            }
+            bulkStatus = nil
+            ResignReport.summary(signed: signed, adHoc: adHoc, failures: failures)
         }
     }
 
@@ -316,6 +417,23 @@ struct SettingsView: View {
                 rowStatus(rec)
             }
             Spacer()
+            if rec.installedPath != nil {
+                if resigningIDs.contains(rec.id) {
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(width: 20)
+                } else {
+                    Button {
+                        resignOne(rec)
+                    } label: {
+                        Image(systemName: "signature")
+                            .foregroundStyle(Theme.Colors.primary)
+                    }
+                    .buttonStyle(.raycastGhost)
+                    .disabled(resignBusy)
+                    .help("Re-sign with your Apple Development certificate")
+                }
+            }
             if let path = rec.installedPath {
                 Button {
                     NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
@@ -325,6 +443,14 @@ struct SettingsView: View {
                 }
                 .buttonStyle(.raycastGhost)
                 .help("Reveal in Finder")
+            }
+            if rec.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
+                DebugLogAction(record: rec) {
+                    Image(systemName: "ladybug")
+                        .foregroundStyle(Theme.Colors.primary)
+                }
+                .buttonStyle(.raycastGhost)
+                .help("View debug log")
             }
             Button {
                 history.remove(rec)
@@ -339,6 +465,7 @@ struct SettingsView: View {
         .padding(.horizontal, Theme.Space.sm)
         .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
             .fill(Theme.Colors.surfaceElevated))
+        .task(id: rec.installedPath) { await refreshHealth(rec) }
     }
 }
 
