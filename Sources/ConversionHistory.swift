@@ -142,7 +142,7 @@ final class ConversionHistory: ObservableObject {
             return !fm.fileExists(atPath: p)
         }
         guard !gone.isEmpty else { return }
-        for rec in gone { try? fm.removeItem(atPath: rec.sourcePath) }
+        for rec in gone { ExtensionUpdater.discardArchivedSource(rec.sourcePath) }
         let goneIDs = Set(gone.map(\.id))
         records.removeAll { goneIDs.contains($0.id) }
         save()
@@ -156,7 +156,7 @@ final class ConversionHistory: ObservableObject {
     /// item older engines registered for native-messaging hosts; the .app is
     /// deleted directly when the engine is too old, missing, or fails.
     func remove(_ record: ConversionRecord) {
-        try? FileManager.default.removeItem(atPath: record.sourcePath)
+        ExtensionUpdater.discardArchivedSource(record.sourcePath)
         records.removeAll { $0.id == record.id }
         save()
         ExtensionHealthMonitor.shared.scan()

@@ -4,6 +4,15 @@ import ServiceManagement
 import Combine
 import UserNotifications
 
+/// Whether this process is the host of the unit tests. The host still launches
+/// with its real scenes, so startup work that touches the disk, the network or
+/// the user's login items must be skipped while it runs.
+enum TestHost {
+    static var isRunning: Bool {
+        ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] != nil
+    }
+}
+
 /// Turns on macOS native window tabbing so Cmd+T / the tab bar work. SwiftUI
 /// leaves `allowsAutomaticWindowTabbing` off by default, which disables Cmd+T.
 /// Also owns the quit policy: quitting a window retreats to the menu bar.
@@ -22,6 +31,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// window at all (at login, or relaunched after quitting to the menu bar),
     /// and the background timers and store-page handler are needed either way.
     func applicationDidFinishLaunching(_ notification: Notification) {
+        guard !TestHost.isRunning else { return }
         VibeduckApp.bootstrap()
     }
 
@@ -91,7 +101,7 @@ struct VibeduckApp: App {
     init() {
         // Before anything reads defaults or Application Support: the data of
         // the pre-rename build (com.magicelk235.viaduct) is carried over here.
-        LegacyMigration.run()
+        if !TestHost.isRunning { LegacyMigration.run() }
         // Read the language before the Settings picker can change the saved one.
         _ = AppLanguage.launchedWith
     }
@@ -171,11 +181,16 @@ struct VibeduckApp: App {
 
         // Always present: quitting a window only retreats the app here (the
         // process stays alive so its background timers keep firing).
-        // Real quit lives in this menu.
+        // Real quit lives in this menu. The test host gets a plain placeholder
+        // label: the real one observes `Updater`, which would start Sparkle.
         MenuBarExtra {
             StatusMenu(vm: vm).withAppMode()
         } label: {
-            MenuBarLabel().withAppMode()
+            if TestHost.isRunning {
+                Image(systemName: "circle")
+            } else {
+                MenuBarLabel().withAppMode()
+            }
         }
     }
 
@@ -270,13 +285,7 @@ struct VibeduckApp: App {
                     "message": vm.failureSummary
                         ?? T("progress.store.failed.message")]
         case .finishing, .done:
-            if vm.phase == .finishing, NSApp.isHidden {
-                // Headless (store-page install, app hidden): the in-app orbit
-                // animation that normally fires this after its last absorption
-                // may be paused, so nudge it. Never fires while the window is
-                // visible — the animation gets to finish on screen.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { vm.completeFinishing() }
-            }
+            // `.finishing` reaches `.done` on its own timer, shown or hidden.
             return ["state": "done"]
         case .idle:
             // The engine downloads on first launch, and a store-page install can
@@ -515,6 +524,7 @@ struct RootView: View {
         }
         .onAppear {
             MainWindow.openAction = openWindow
+            guard !TestHost.isRunning else { return }
             setup.startIfFreshInstall(history: vm.history)
             // After setup has been settled: an update lands here already marked
             // done, so it sees the intro now, while a fresh install waits for setup.

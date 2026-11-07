@@ -274,7 +274,7 @@ struct UserModeView: View {
 
         case .failed:
             HStack(spacing: Theme.Space.md) {
-                Button { vm.resetUserFlow() } label: {
+                Button { vm.retry() } label: {
                     CopyText("main.failed.retry")
                         .frame(maxWidth: .infinity)
                 }
@@ -295,7 +295,7 @@ struct UserModeView: View {
         default:
             // Converting: cancel is the only action, and it is held while the
             // last stretch of the run is still landing.
-            Button { vm.cancel(); vm.resetUserFlow() } label: {
+            Button { vm.cancelKeepingSelection() } label: {
                 CopyText("main.converting.cancel")
                     .frame(maxWidth: .infinity)
             }

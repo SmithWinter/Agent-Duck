@@ -362,8 +362,8 @@ final class ConverterViewModel: ObservableObject {
         var args = options.conversionArgs(cliVersion: updater.installedVersion)
         runUsedDebug = args.contains("--debug")
         // Ask the CLI to launch the host app hidden (it still registers with
-        // Safari) so its window doesn't pop over the converting animation —
-        // `completeFinishing()` opens it once the animation is done. Older CLIs
+        // Safari) so its window doesn't pop over the converting card, which
+        // `completeFinishing()` opens once the run is done. Older CLIs
         // reject unknown flags outright, so only ask when the flag exists.
         if let v = updater.installedVersion, !CLIUpdater.semverLess(v, "1.11.8") {
             args.append("--background-launch")
@@ -556,8 +556,10 @@ final class ConverterViewModel: ObservableObject {
     }
 
     /// Re-run a past conversion: reload its source and kick off the one-tap flow.
-    /// Skips silently if the source file is gone (e.g. moved/deleted since).
+    /// Does nothing while a conversion, a batch or a finishing card is in flight,
+    /// because resetting the flow would rewrite the run that owns it.
     func reconvert(_ record: ConversionRecord) {
+        guard !isBusy, !ConversionQueue.shared.isRunning, !phase.isFinishing else { return }
         guard FileManager.default.fileExists(atPath: record.sourcePath) else {
             failureSummary = String(localized: "The original file has moved or been deleted, so it can't be converted again. It was at \(record.sourcePath).")
             phase = .failed
@@ -565,7 +567,45 @@ final class ConverterViewModel: ObservableObject {
         }
         resetUserFlow()
         selectInput(path: record.sourcePath)
+        // Same app name as the record, so the rebuild lands on the same .app
+        // and history replaces this record instead of adding a second one.
+        options.appName = record.resolvedAppName
+        // The store and Chrome ids are what let auto-update and the store page
+        // recognise this extension, so the new run carries them over.
+        pendingStoreId = record.storeId
+        pendingChromeId = record.chromeId
         userConvert()
+    }
+
+    /// Try Again after a failed run. Keeps the picked input, its name and its
+    /// store identity, and starts a fresh run. `resetUserFlow()` would clear the
+    /// file, which is what made the user pick it again.
+    func retry() {
+        guard !isBusy else { return }
+        clearRunOutcome()
+        logLines = []
+        needsXcode = false
+        needsAppleAccount = false
+        xcodeStatus = .ready
+        userConvert()
+    }
+
+    /// Stops the run in flight and returns to the idle card with the same
+    /// extension still picked, so Convert can be pressed again without picking it.
+    func cancelKeepingSelection() {
+        cancel()
+        clearRunOutcome()
+    }
+
+    /// Clears what the last run left on screen: the phase, the install result,
+    /// and the failure. The picked input and its name are left alone.
+    private func clearRunOutcome() {
+        phase = .idle
+        installedAppPath = nil
+        failureSummary = nil
+        lastReachedTrackPhase = nil
+        lastBuildAdHoc = false
+        lastCLIError = nil
     }
 
     /// Put the whole log on the pasteboard (used by the failure card).
@@ -668,7 +708,7 @@ final class ConverterViewModel: ObservableObject {
                     return
                 }
                 if code == 0 { self.recordConversion() }
-                self.finishUserPhase(code: code)
+                self.finishUserPhase(code: code, generation: generation)
                 self.userRunEnded?(code == 0)
                 // Pick up an update the check had to skip while this run held
                 // the CLI. Swapping now is safe: nothing is executing it.
@@ -706,12 +746,26 @@ final class ConverterViewModel: ObservableObject {
         return text.isEmpty ? nil : text
     }
 
-    private func finishUserPhase(code: Int32) {
+    /// How long `.finishing` stays on screen before `.done`: the response of the
+    /// spring the stepper settles its last step with (`Theme.Motion.snappy`).
+    /// Reduce Motion skips the wait, because that step has no movement to finish.
+    private static let finishingSettleSeconds: Double = 0.22
+
+    private func finishUserPhase(code: Int32, generation: Int) {
         if code == 0 {
-            // CLI is done, but let the orbit absorb its last satellites first.
-            // `completeFinishing()` (fired after the final absorption lands)
-            // flips to .done, which surfaces the "Open extension" button.
+            // The CLI is done, but the stepper must show its last step complete
+            // on screen before the Delivered card replaces it. Completion is
+            // scheduled once for both window states, so a hidden window and a
+            // visible one take the same path. A newer run, or a cancel, bumps
+            // `runGeneration` and leaves this completion alone.
             phase = .finishing
+            let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            let settle = reduceMotion ? 0 : Self.finishingSettleSeconds
+            Task { [weak self] in
+                try? await Task.sleep(nanoseconds: UInt64(settle * 1_000_000_000))
+                guard let self, self.runGeneration == generation else { return }
+                self.completeFinishing()
+            }
         } else {
             if let verdict = CompatibilityCheck.verdict(fromLog: logLines) {
                 compatibility = verdict
@@ -725,10 +779,10 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Called by the conversion orbit once everything is absorbed during
-    /// `.finishing`. Marks the flow done and opens the converted extension app
-    /// so its enable-in-Safari window appears — after the animation, never over
-    /// it (the CLI's own install launch is hidden via --background-launch).
+    /// Moves `.finishing` to `.done` once the last step has settled. Marks the
+    /// flow done and opens the converted extension app so its enable-in-Safari
+    /// window appears after the card, never over it (the CLI's own install
+    /// launch is hidden via --background-launch).
     func completeFinishing() {
         guard phase == .finishing else { return }
         phase = .done
@@ -824,6 +878,11 @@ final class ConverterViewModel: ObservableObject {
 
     /// Set the input path, derive a default app name, and inspect for name + icon.
     func selectInput(path: String) {
+        // A new input starts with no store identity. Callers that know the
+        // identity (store installs, batches, reconvert) set it after this call,
+        // so an id left by an abandoned run can't stamp the next extension.
+        pendingStoreId = nil
+        pendingChromeId = nil
         options.inputPath = path
         if options.appName.isEmpty {
             options.appName = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent

@@ -20,3 +20,6 @@ sparkle-private-key.txt
 
 # Working plans and agent reports
 plans/
+
+# Agent worktrees
+.claude/worktrees/
