@@ -203,7 +203,7 @@ struct AdvancedSettingsPage: View {
         panel.allowedContentTypes = UTType(filenameExtension: "js").map { [$0] } ?? []
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
-        panel.message = T("settings.advanced.page_script.pick_message")
+        panel.message = t("settings.advanced.page_script.pick_message")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         pageScriptPath = url.path
     }

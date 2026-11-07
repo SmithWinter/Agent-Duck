@@ -9,18 +9,22 @@ struct ConvertingCard: View {
     @State private var startedAt = Date()
 
     /// The six steps in the CLI's own order: extracting, reading, staging, packaging,
-    /// building (which signs), installing. Each key is the copy for that step. The
-    /// signing step names the Apple team only when a team will sign the build.
+    /// building (which signs), installing. Each key is the copy for that step.
     private var steps: [String] {
-        let signed = vm.signingTeam != nil && !vm.adhocDespiteAccount
-        return [
+        [
             "main.phases.unpacking",
             "main.phases.inspecting",
             "main.phases.swapping",
             "main.phases.packaging",
-            signed ? "main.phases.signing.team" : "main.phases.signing.adhoc",
+            Self.signingStepKey(hasTeam: vm.signingTeam != nil, adhocDespiteAccount: vm.adhocDespiteAccount),
             "main.phases.installing",
         ]
+    }
+
+    /// The building step names the Apple team only when that team will sign the build.
+    /// Without a team, or when the run was forced ad-hoc, the step says so instead.
+    static func signingStepKey(hasTeam: Bool, adhocDespiteAccount: Bool) -> String {
+        hasTeam && !adhocDespiteAccount ? "main.phases.signing.team" : "main.phases.signing.adhoc"
     }
 
     /// Index of the step in progress. Every step before it is done, and when the
