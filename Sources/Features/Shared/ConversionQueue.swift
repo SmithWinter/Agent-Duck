@@ -88,6 +88,8 @@ final class ConversionQueue: ObservableObject {
     @Published var isPresented = false
 
     private weak var vm: ConverterViewModel?
+    /// The signing answer a batch is waiting for before it can start or park.
+    private var pendingStart: Task<Void, Never>?
     private var currentIndex: Int?
     /// Set right before a conversion starts, cleared by whichever of the
     /// run-ended callback or the synchronous check after `userConvert()` sees
@@ -109,26 +111,40 @@ final class ConversionQueue: ObservableObject {
 
     /// Starts a batch. When this Mac has no Apple team to sign with, the signing
     /// question is asked once here, before the sheet locks the window, and its
-    /// answer applies to every item.
+    /// answer applies to every item. The team check is read off the main actor, so
+    /// a batch that asks the question starts once that answer lands.
     func start(_ newItems: [QueueItem], vm: ConverterViewModel) {
-        guard !isRunning, !newItems.isEmpty else { return }
+        guard !isRunning, !newItems.isEmpty, pendingStart == nil else { return }
         // An alert that went away without one of its buttons leaves no answer
         // coming, so the batch it was holding is dropped rather than blocking the next.
         if parkedBatch != nil, !vm.showAdhocWarning { parkedBatch = nil }
         guard parkedBatch == nil else { return }
-        let needsQuestion = !vm.adhocAcknowledged
-            && !vm.signingWarningAnsweredForBatch
-            && SigningAccount.availableTeams().isEmpty
-        guard needsQuestion else {
+        // Without the question in play there is nothing to read, so the batch starts now.
+        guard asksSigningQuestion(vm) else {
             launch(newItems, vm: vm, signingAnswered: false)
             return
         }
-        parkedBatch = ParkedBatch(items: newItems, vm: vm)
-        // The same alert a single conversion raises. Its buttons call back into
-        // `confirmParkedBatch()` or `discardParkedBatch()`.
-        vm.adhocDespiteAccount = SigningAccount.xcodeAccountPresent()
-        MainWindow.show()
-        vm.showAdhocWarning = true
+        pendingStart = Task { @MainActor [weak self] in
+            let answer = await SigningService.answer()
+            guard let self else { return }
+            self.pendingStart = nil
+            guard self.asksSigningQuestion(vm), answer.teams.isEmpty else {
+                self.launch(newItems, vm: vm, signingAnswered: false)
+                return
+            }
+            self.parkedBatch = ParkedBatch(items: newItems, vm: vm)
+            // The same alert a single conversion raises. Its buttons call back into
+            // `confirmParkedBatch()` or `discardParkedBatch()`.
+            vm.adhocDespiteAccount = answer.xcodeAccountPresent
+            MainWindow.show()
+            vm.showAdhocWarning = true
+        }
+    }
+
+    /// Whether the signing question can still apply to a batch started on `vm`.
+    /// Either answer already given for this Mac or this batch settles it.
+    private func asksSigningQuestion(_ vm: ConverterViewModel) -> Bool {
+        !vm.adhocAcknowledged && !vm.signingWarningAnsweredForBatch
     }
 
     /// "Convert Anyway" on the batch's signing question: the batch starts, and no
