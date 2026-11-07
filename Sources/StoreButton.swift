@@ -13,13 +13,19 @@ import SafariServices
 /// while (and only while) the extension is enabled — and the appex relays it
 /// here over the same distributed-notification bus the progress bridge uses.
 enum StoreButton {
-    /// The appex's bundle id (project.yml, VibeduckExtension target).
-    static let identifier = "com.smithwinter.vibeduck.Extension"
+    /// The appex's bundle id. It follows the app's own id, so the Dev build
+    /// (which has a ".dev" suffix) registers and checks its own extension.
+    static var identifier: String {
+        (Bundle.main.bundleIdentifier ?? "com.smithwinter.vibeduck") + ".Extension"
+    }
 
     /// Posted by the appex when the extension's background worker says hello.
-    /// The name is duplicated in SafariWebExtensionHandler.swift — the appex
-    /// target can't see this file.
-    static let aliveNote = Notification.Name("com.smithwinter.vibeduck.storebutton.alive")
+    /// Scoped to this app's bundle id, like the progress bridge. The appex
+    /// derives the same name in SafariWebExtensionHandler.swift, which can't
+    /// see this file.
+    static var aliveNote: Notification.Name {
+        Notification.Name((Bundle.main.bundleIdentifier ?? "com.smithwinter.vibeduck") + ".storebutton.alive")
+    }
 
     private static let lastSeenKey = "storeButtonLastSeen"
 

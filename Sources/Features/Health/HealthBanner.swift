@@ -11,22 +11,27 @@ struct NoticeBanner<Detail: View, Actions: View>: View {
     @ViewBuilder var detail: () -> Detail
     @ViewBuilder var actions: () -> Actions
 
+    /// The text keeps at least this much width beside the actions. Narrower than
+    /// that, the actions move under the text instead of squeezing it.
+    private static var textMinWidth: CGFloat { 280 }
+
     var body: some View {
-        HStack(alignment: .top, spacing: Theme.Space.md) {
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 18)
-                .modifier(Pulse(phase: symbolPhase, amount: 0.14))
-            VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                Text(title)
-                    .font(Theme.Font.headingSM())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .fixedSize(horizontal: false, vertical: true)
-                detail()
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top, spacing: Theme.Space.md) {
+                content
+                    .frame(minWidth: Self.textMinWidth, idealWidth: Self.textMinWidth,
+                           maxWidth: .infinity, alignment: .leading)
+                actions()
+                    .fixedSize()
             }
-            Spacer(minLength: Theme.Space.sm)
-            actions()
+            VStack(alignment: .leading, spacing: Theme.Space.md) {
+                content
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: Theme.Space.sm) {
+                    actions()
+                    Spacer(minLength: 0)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(Theme.Space.md)
@@ -34,6 +39,24 @@ struct NoticeBanner<Detail: View, Actions: View>: View {
             .fill(tint.opacity(0.12)))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
             .strokeBorder(tint.opacity(0.35)))
+    }
+
+    /// The symbol beside the title and detail.
+    private var content: some View {
+        HStack(alignment: .top, spacing: Theme.Space.md) {
+            Image(systemName: symbol)
+                .font(.system(size: 15, weight: .semibold))
+                .foregroundStyle(tint)
+                .frame(width: 18)
+                .modifier(Pulse(phase: symbolPhase, amount: 0.14))
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                Text(verbatim: title)
+                    .font(Theme.Font.headingSM())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                detail()
+            }
+        }
     }
 }
 
@@ -44,6 +67,78 @@ struct ExtensionIssueItem: Identifiable {
     let health: ExtensionResigner.Health
 }
 
+// MARK: - Health copy
+
+/// The copy keys and tints that describe an extension's health in Settings. The
+/// same state reads the same way in the row pill, the banner and the dossier.
+enum ExtensionHealthCopy {
+    static func pillKey(_ health: ExtensionResigner.Health) -> String {
+        switch health {
+        case .ok:              return "settings.extensions.status.healthy"
+        case .adHoc:           return "settings.extensions.status.adhoc"
+        case .missingSandbox,
+             .unsigned:        return "settings.extensions.status.needs_resign"
+        case .notRegistered:   return "settings.extensions.status.unregistered"
+        }
+    }
+
+    static func symbol(_ health: ExtensionResigner.Health) -> String {
+        switch health {
+        case .ok:              return "checkmark.circle.fill"
+        case .adHoc:           return "shield.lefthalf.filled"
+        case .missingSandbox,
+             .unsigned:        return "wrench.and.screwdriver.fill"
+        case .notRegistered:   return "exclamationmark.circle.fill"
+        }
+    }
+
+    static func tint(_ health: ExtensionResigner.Health) -> Color {
+        switch health {
+        case .ok:              return Theme.Colors.accentGreen
+        case .adHoc:           return Theme.Colors.mute
+        case .missingSandbox,
+             .unsigned:        return Theme.Colors.accentYellow
+        case .notRegistered:   return Theme.Colors.accentRed
+        }
+    }
+
+    /// What is wrong, as a short line for a banner. Empty for a healthy extension.
+    @MainActor
+    static func issueText(_ health: ExtensionResigner.Health, mode: AppMode) -> String {
+        switch health {
+        case .ok:              return ""
+        case .missingSandbox:  return copy("settings.extensions.health.lost_sandbox", mode: mode)
+        case .unsigned:        return copy("settings.extensions.health.unsigned", mode: mode)
+        case .adHoc, .notRegistered:
+            return copy(pillKey(health), mode: mode)
+        }
+    }
+}
+
+/// The state pill on an extension row or in its dossier.
+struct ExtensionHealthPill: View {
+    let health: ExtensionResigner.Health
+    @Environment(\.appMode) private var mode
+
+    var body: some View {
+        let tint = ExtensionHealthCopy.tint(health)
+        Label {
+            Text(verbatim: copy(ExtensionHealthCopy.pillKey(health), mode: mode))
+        } icon: {
+            Image(systemName: ExtensionHealthCopy.symbol(health))
+        }
+        .font(Theme.Font.caption())
+        .foregroundStyle(tint)
+        .labelStyle(.titleAndIcon)
+        .padding(.horizontal, Theme.Space.sm)
+        .frame(height: 20)
+        .background(Capsule().fill(tint.opacity(0.15)))
+        .fixedSize()
+    }
+}
+
+// MARK: - Extension health banner
+
 /// The Settings → Extensions banner. "Fix all" repairs every listed extension in turn.
 struct HealthBanner: View {
     let items: [ExtensionIssueItem]
@@ -52,8 +147,7 @@ struct HealthBanner: View {
     let busy: Bool
     let fixAll: () -> Void
 
-    /// Set once the banner is on screen; drives the slide-down.
-    @State private var shown = false
+    @Environment(\.appMode) private var mode
     /// Replay counter for the warning icon's pulse. Each new batch of issues
     /// plays three pulses and then rests, so the icon never pulses forever.
     @State private var pulse: Double = 0
@@ -61,30 +155,28 @@ struct HealthBanner: View {
     var body: some View {
         NoticeBanner(symbol: "exclamationmark.triangle.fill",
                      tint: Theme.Colors.accentYellow,
-                     title: ExtensionHealthMonitor.headline(count: items.count),
+                     title: copy("settings.extensions.health.banner.count", mode: mode, args: [items.count]),
                      symbolPhase: pulse) {
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 ForEach(items) { item in
-                    Text("\(item.name): \(item.health.problem)")
+                    Text(verbatim: "\(item.name): \(ExtensionHealthCopy.issueText(item.health, mode: mode))")
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.body)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 if let progress {
-                    Text(progress)
+                    Text(verbatim: progress)
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
                 }
             }
         } actions: {
-            Button("Fix all", action: fixAll)
+            Button(copy("settings.extensions.health.fix_all", mode: mode), action: fixAll)
                 .buttonStyle(.raycastPrimary)
                 .fixedSize()
                 .disabled(busy)
         }
-        .modifier(RevealIn(shown: shown, dy: -12))
         .onAppear {
-            shown = true
             if !items.isEmpty { playPulse() }
         }
         .onChange(of: items.count) { count in
@@ -97,6 +189,8 @@ struct HealthBanner: View {
         withAnimation(.linear(duration: 1.5)) { pulse += 3 }
     }
 }
+
+// MARK: - Certificate notice
 
 /// The General page notice about the Apple Development certificate.
 struct CertificateBanner: View {
@@ -111,27 +205,29 @@ struct CertificateBanner: View {
     let busy: Bool
     let resignAll: () -> Void
 
+    @Environment(\.appMode) private var mode
+
     var body: some View {
         switch notice {
         case .renewed:
             NoticeBanner(symbol: "key.fill", tint: Theme.Colors.primary,
-                         title: String(localized: "New certificate found")) {
-                Text("Re-sign your extensions so they keep loading after the old one expires.")
+                         title: copy("cert.renewed.headline", mode: mode)) {
+                Text(verbatim: copy("cert.renewed.description", mode: mode))
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.body)
                     .fixedSize(horizontal: false, vertical: true)
             } actions: {
-                Button("Re-sign all", action: resignAll)
+                Button(copy("settings.extensions.list.resign_all", mode: mode), action: resignAll)
                     .buttonStyle(.raycastPrimary)
                     .fixedSize()
                     .disabled(busy)
             }
-        case .expiring(let days, let expires):
+        case .expiring(let days, _):
             NoticeBanner(symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellow,
                          title: days == 1
-                            ? String(localized: "Your Apple Development certificate expires in 1 day (\(Self.dateText(expires)))")
-                            : String(localized: "Your Apple Development certificate expires in \(days) days (\(Self.dateText(expires)))")) {
-                Text("Renew it in Xcode → Settings → Accounts → Manage Certificates. Then re-sign your extensions in Vibeduck.")
+                            ? copy("cert.expiry.headline_one", mode: mode)
+                            : copy("cert.expiry.headline_days", mode: mode, args: [days])) {
+                Text(verbatim: copy("cert.expiry.description", mode: mode))
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.body)
                     .fixedSize(horizontal: false, vertical: true)
@@ -140,8 +236,9 @@ struct CertificateBanner: View {
             }
         case .expired(let expires):
             NoticeBanner(symbol: "xmark.octagon.fill", tint: Theme.Colors.accentRed,
-                         title: String(localized: "Your Apple Development certificate expired on \(Self.dateText(expires))")) {
-                Text("Extensions you re-sign now are signed ad-hoc, so Safari turns them off every time it quits. Renew the certificate in Xcode → Settings → Accounts → Manage Certificates.")
+                         title: copy("cert.expiry.headline_expired", mode: mode,
+                                     args: [CertificateExpiryDialog.dateText(expires)])) {
+                Text(verbatim: copy("cert.expiry.description_expired", mode: mode))
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.body)
                     .fixedSize(horizontal: false, vertical: true)
@@ -152,40 +249,10 @@ struct CertificateBanner: View {
     }
 
     private var openXcodeButton: some View {
-        Button("Open Xcode") {
-            if let app = CLIRunner.installedXcodeApp() {
-                NSWorkspace.shared.open(app)
-            }
+        Button(copy("cert.expired.action.renew", mode: mode)) {
+            CertificateExpiryDialog.openXcode()
         }
         .buttonStyle(.raycastTertiary)
         .fixedSize()
     }
-
-    private static func dateText(_ date: Date) -> String {
-        date.formatted(date: .long, time: .omitted)
-    }
-}
-
-/// The menu-bar icon with a red dot, shown while an extension needs attention.
-/// It can't stay a template, since a template is drawn in one color and the dot
-/// must be red. The duck is drawn in the label color instead, which resolves
-/// for the menu bar's current appearance when the image is drawn.
-@MainActor
-enum MenuBarBadge {
-    static let icon: NSImage = {
-        let base = VibeduckApp.menubarIcon
-        return NSImage(size: base.size, flipped: false) { rect in
-            // Mask a label-colored fill by the duck's alpha, so only the silhouette shows.
-            NSColor.labelColor.setFill()
-            rect.fill()
-            base.draw(in: rect, from: .zero, operation: .destinationIn, fraction: 1)
-
-            let diameter: CGFloat = 6
-            let dot = NSRect(x: rect.maxX - diameter, y: rect.maxY - diameter,
-                             width: diameter, height: diameter)
-            NSColor.systemRed.setFill()
-            NSBezierPath(ovalIn: dot).fill()
-            return true
-        }
-    }()
 }

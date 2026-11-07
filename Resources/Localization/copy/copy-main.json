@@ -1,0 +1,502 @@
+{
+  "main.inspecting.title": {
+    "standard": {
+      "en": "Reading the extension…",
+      "vi": "Đang đọc extension…"
+    },
+    "agent": {
+      "en": "Inspecting the goods…",
+      "vi": "Đang kiểm tra hàng…"
+    }
+  },
+  "main.version.caption": {
+    "standard": {
+      "en": "Version %@",
+      "vi": "Phiên bản %@"
+    },
+    "agent": {
+      "en": "Version %@",
+      "vi": "Phiên bản %@"
+    }
+  },
+  "main.delivered.adhoc": {
+    "standard": {
+      "en": "This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and it forgets that setting every time it quits.",
+      "vi": "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi Allow Unsigned Extensions được bật trong menu Develop, và Safari quên cài đặt này mỗi lần thoát."
+    },
+    "agent": {
+      "en": "No Apple signature on this crate. Safari only lets it in while Allow Unsigned Extensions is on in the Develop menu, and it forgets that every time it quits.",
+      "vi": "Thùng hàng này không có chữ ký Apple. Safari chỉ cho qua khi Allow Unsigned Extensions được bật trong menu Develop, và nó quên cài đặt đó mỗi lần thoát."
+    }
+  },
+  "main.delivered.open_app": {
+    "standard": {
+      "en": "Open extension",
+      "vi": "Mở extension"
+    },
+    "agent": {
+      "en": "Open the crate",
+      "vi": "Mở thùng hàng"
+    }
+  },
+  "main.pick_another.button": {
+    "standard": {
+      "en": "Pick another extension",
+      "vi": "Chọn extension khác"
+    },
+    "agent": {
+      "en": "Pick another crate",
+      "vi": "Chọn thùng hàng khác"
+    }
+  },
+  "main.getting_ready.button": {
+    "standard": {
+      "en": "Getting ready…",
+      "vi": "Đang chuẩn bị…"
+    },
+    "agent": {
+      "en": "Gearing up…",
+      "vi": "Đang chuẩn bị đồ nghề…"
+    }
+  },
+  "main.failed.copied": {
+    "standard": {
+      "en": "Copied",
+      "vi": "Đã sao chép"
+    },
+    "agent": {
+      "en": "Log copied",
+      "vi": "Đã chép nhật ký"
+    }
+  },
+  "main.xcode.not_selected.title": {
+    "standard": {
+      "en": "macOS isn't pointed at Xcode yet",
+      "vi": "macOS chưa được trỏ tới Xcode"
+    },
+    "agent": {
+      "en": "Agent D can't find the Xcode warehouse yet",
+      "vi": "Agent D chưa tìm thấy kho Xcode"
+    }
+  },
+  "main.xcode.setup_incomplete.title": {
+    "standard": {
+      "en": "Xcode setup isn't finished",
+      "vi": "Thiết lập Xcode chưa hoàn tất"
+    },
+    "agent": {
+      "en": "The Xcode warehouse isn't open for business yet",
+      "vi": "Kho Xcode chưa mở cửa"
+    }
+  },
+  "main.xcode.install_incomplete.title": {
+    "standard": {
+      "en": "This Xcode install is incomplete",
+      "vi": "Bản cài Xcode này chưa đầy đủ"
+    },
+    "agent": {
+      "en": "This Xcode crate is missing parts",
+      "vi": "Thùng Xcode này thiếu linh kiện"
+    }
+  },
+  "main.xcode.required.title": {
+    "standard": {
+      "en": "Xcode is required to sign extensions",
+      "vi": "Cần Xcode để ký extension"
+    },
+    "agent": {
+      "en": "No Xcode, no official stamp",
+      "vi": "Không có Xcode thì không đóng dấu được"
+    }
+  },
+  "main.xcode.point.button": {
+    "standard": {
+      "en": "Point macOS at Xcode",
+      "vi": "Trỏ macOS tới Xcode"
+    },
+    "agent": {
+      "en": "Point macOS at Xcode",
+      "vi": "Trỏ macOS tới Xcode"
+    }
+  },
+  "main.xcode.point.busy": {
+    "standard": {
+      "en": "Pointing macOS at Xcode",
+      "vi": "Đang trỏ macOS tới Xcode"
+    },
+    "agent": {
+      "en": "Pointing macOS at Xcode",
+      "vi": "Đang trỏ macOS tới Xcode"
+    }
+  },
+  "main.xcode.finish.button": {
+    "standard": {
+      "en": "Finish Xcode setup",
+      "vi": "Hoàn tất thiết lập Xcode"
+    },
+    "agent": {
+      "en": "Finish Xcode setup",
+      "vi": "Hoàn tất thiết lập Xcode"
+    }
+  },
+  "main.xcode.finish.busy": {
+    "standard": {
+      "en": "Finishing setup, this takes a few minutes",
+      "vi": "Đang hoàn tất thiết lập, mất vài phút"
+    },
+    "agent": {
+      "en": "Finishing setup, this takes a few minutes",
+      "vi": "Đang hoàn tất thiết lập, mất vài phút"
+    }
+  },
+  "main.xcode.open.button": {
+    "standard": {
+      "en": "Open Xcode",
+      "vi": "Mở Xcode"
+    },
+    "agent": {
+      "en": "Open Xcode",
+      "vi": "Mở Xcode"
+    }
+  },
+  "main.xcode.reinstall.button": {
+    "standard": {
+      "en": "Reinstall Xcode",
+      "vi": "Cài lại Xcode"
+    },
+    "agent": {
+      "en": "Reinstall Xcode",
+      "vi": "Cài lại Xcode"
+    }
+  },
+  "main.xcode.install.button": {
+    "standard": {
+      "en": "Install Xcode (free)",
+      "vi": "Cài Xcode (miễn phí)"
+    },
+    "agent": {
+      "en": "Install Xcode (free)",
+      "vi": "Cài Xcode (miễn phí)"
+    }
+  },
+  "main.xcode.install_other.button": {
+    "standard": {
+      "en": "Install a different Xcode",
+      "vi": "Cài một bản Xcode khác"
+    },
+    "agent": {
+      "en": "Install a different Xcode",
+      "vi": "Cài một bản Xcode khác"
+    }
+  },
+  "main.xcode.developer_downloads.button": {
+    "standard": {
+      "en": "Get Xcode from Apple instead",
+      "vi": "Tải Xcode từ Apple"
+    },
+    "agent": {
+      "en": "Get Xcode from Apple instead",
+      "vi": "Tải Xcode từ Apple"
+    }
+  },
+  "main.xcode.recheck.button": {
+    "standard": {
+      "en": "Check again",
+      "vi": "Kiểm tra lại"
+    },
+    "agent": {
+      "en": "Check again",
+      "vi": "Kiểm tra lại"
+    }
+  },
+  "main.xcode.installed.button": {
+    "standard": {
+      "en": "I installed it, try again",
+      "vi": "Tôi đã cài rồi, thử lại"
+    },
+    "agent": {
+      "en": "I installed it, try again",
+      "vi": "Tôi đã cài rồi, thử lại"
+    }
+  },
+  "main.import.button": {
+    "standard": {
+      "en": "Import from Chrome…",
+      "vi": "Nhập từ Chrome…"
+    },
+    "agent": {
+      "en": "Raid Chromium City…",
+      "vi": "Đột kích thành phố Chromium…"
+    }
+  },
+  "main.settings.help": {
+    "standard": {
+      "en": "Settings",
+      "vi": "Cài đặt"
+    },
+    "agent": {
+      "en": "Back office",
+      "vi": "Văn phòng hậu cần"
+    }
+  },
+  "main.recent.chip.healthy": {
+    "standard": {
+      "en": "%d healthy",
+      "vi": "%d ổn định"
+    },
+    "agent": {
+      "en": "%d in order",
+      "vi": "%d giấy tờ đủ"
+    }
+  },
+  "main.recent.chip.attention": {
+    "standard": {
+      "en": "%d need attention",
+      "vi": "%d cần chú ý"
+    },
+    "agent": {
+      "en": "%d need new papers",
+      "vi": "%d cần làm lại giấy tờ"
+    }
+  },
+  "main.status.engine": {
+    "standard": {
+      "en": "Engine %@",
+      "vi": "Engine %@"
+    },
+    "agent": {
+      "en": "Gear %@",
+      "vi": "Đồ nghề %@"
+    }
+  },
+  "main.status.engine_missing": {
+    "standard": {
+      "en": "Engine not installed yet",
+      "vi": "Chưa cài engine"
+    },
+    "agent": {
+      "en": "Gear not fitted yet",
+      "vi": "Chưa lắp đồ nghề"
+    }
+  },
+  "main.status.xcode_ready": {
+    "standard": {
+      "en": "Xcode ready",
+      "vi": "Xcode sẵn sàng"
+    },
+    "agent": {
+      "en": "Warehouse open",
+      "vi": "Kho đã mở"
+    }
+  },
+  "main.status.xcode_attention": {
+    "standard": {
+      "en": "Xcode needs attention",
+      "vi": "Xcode cần chú ý"
+    },
+    "agent": {
+      "en": "Warehouse locked",
+      "vi": "Kho đang khóa"
+    }
+  },
+  "main.status.team": {
+    "standard": {
+      "en": "Team %@",
+      "vi": "Team %@"
+    },
+    "agent": {
+      "en": "Badge %@",
+      "vi": "Thẻ %@"
+    }
+  },
+  "main.status.adhoc": {
+    "standard": {
+      "en": "Ad-hoc signing",
+      "vi": "Ký ad-hoc"
+    },
+    "agent": {
+      "en": "No badge, ad-hoc",
+      "vi": "Không thẻ, ký ad-hoc"
+    }
+  },
+  "progress.phase.idle.title": {
+    "standard": {
+      "en": "Ready",
+      "vi": "Sẵn sàng"
+    },
+    "agent": {
+      "en": "Ready to roll",
+      "vi": "Sẵn sàng lên đường"
+    }
+  },
+  "progress.phase.extracting.title": {
+    "standard": {
+      "en": "Extracting the extension",
+      "vi": "Đang giải nén extension"
+    },
+    "agent": {
+      "en": "Unpacking the goods",
+      "vi": "Đang mở kiện hàng"
+    }
+  },
+  "progress.phase.extracting.subtitle": {
+    "standard": {
+      "en": "Reading the archive",
+      "vi": "Đang đọc tệp lưu trữ"
+    },
+    "agent": {
+      "en": "Cracking open the crate",
+      "vi": "Đang cạy thùng hàng"
+    }
+  },
+  "progress.phase.reading.title": {
+    "standard": {
+      "en": "Reading the manifest",
+      "vi": "Đang đọc manifest"
+    },
+    "agent": {
+      "en": "Reading the shipping manifest",
+      "vi": "Đang đọc bảng kê hàng"
+    }
+  },
+  "progress.phase.reading.subtitle": {
+    "standard": {
+      "en": "Checking which APIs Safari supports",
+      "vi": "Đang kiểm tra các API mà Safari hỗ trợ"
+    },
+    "agent": {
+      "en": "Checking what Safari customs let through",
+      "vi": "Đang xem hải quan Safari cho qua những gì"
+    }
+  },
+  "progress.phase.staging.title": {
+    "standard": {
+      "en": "Adapting for Safari",
+      "vi": "Đang điều chỉnh cho Safari"
+    },
+    "agent": {
+      "en": "Repacking for the border",
+      "vi": "Đang đóng gói lại để vượt biên"
+    }
+  },
+  "progress.phase.staging.subtitle": {
+    "standard": {
+      "en": "Swapping Chromium APIs for Safari ones",
+      "vi": "Đang thay các API Chromium bằng API của Safari"
+    },
+    "agent": {
+      "en": "Swapping Chromium parts for Safari ones",
+      "vi": "Đang thay linh kiện Chromium bằng đồ Safari"
+    }
+  },
+  "progress.phase.packaging.title": {
+    "standard": {
+      "en": "Creating the Safari project",
+      "vi": "Đang tạo dự án Safari"
+    },
+    "agent": {
+      "en": "Preparing Safari papers",
+      "vi": "Đang chuẩn bị giấy tờ Safari"
+    }
+  },
+  "progress.phase.packaging.subtitle": {
+    "standard": {
+      "en": "Building the Xcode project",
+      "vi": "Đang tạo dự án Xcode"
+    },
+    "agent": {
+      "en": "Building the Xcode project",
+      "vi": "Đang build project Xcode"
+    }
+  },
+  "progress.phase.building.title": {
+    "standard": {
+      "en": "Building and signing",
+      "vi": "Đang build và ký"
+    },
+    "agent": {
+      "en": "Building and stamping the papers",
+      "vi": "Đang làm và đóng dấu giấy tờ"
+    }
+  },
+  "progress.phase.building.subtitle": {
+    "standard": {
+      "en": "This is the slow part. A minute or two is normal.",
+      "vi": "Đây là bước chậm nhất. Mất một hai phút là bình thường."
+    },
+    "agent": {
+      "en": "The slow part. Give the papers a minute or two.",
+      "vi": "Đoạn chậm nhất. Đợi giấy tờ thêm một hai phút nhé."
+    }
+  },
+  "progress.phase.installing.title": {
+    "standard": {
+      "en": "Installing into Safari",
+      "vi": "Đang cài vào Safari"
+    },
+    "agent": {
+      "en": "Crossing into Safari",
+      "vi": "Đang vượt biên vào Safari"
+    }
+  },
+  "progress.phase.installing.subtitle": {
+    "standard": {
+      "en": "Registering with Safari",
+      "vi": "Đang đăng ký với Safari"
+    },
+    "agent": {
+      "en": "Checking in with Safari",
+      "vi": "Đang trình diện Safari"
+    }
+  },
+  "progress.phase.finishing.title": {
+    "standard": {
+      "en": "Finishing up",
+      "vi": "Đang hoàn tất"
+    },
+    "agent": {
+      "en": "Covering our tracks",
+      "vi": "Đang xóa dấu vết"
+    }
+  },
+  "progress.phase.finishing.subtitle": {
+    "standard": {
+      "en": "Almost done",
+      "vi": "Sắp xong rồi"
+    },
+    "agent": {
+      "en": "Almost across the border",
+      "vi": "Sắp qua biên giới rồi"
+    }
+  },
+  "progress.store.preparing.title": {
+    "standard": {
+      "en": "Preparing the converter engine",
+      "vi": "Đang chuẩn bị engine chuyển đổi"
+    },
+    "agent": {
+      "en": "Agent D is gearing up",
+      "vi": "Agent D đang chuẩn bị đồ nghề"
+    }
+  },
+  "progress.store.failed.message": {
+    "standard": {
+      "en": "Conversion failed. Open Vibeduck to see why.",
+      "vi": "Chuyển đổi thất bại. Mở Vibeduck để xem nguyên nhân."
+    },
+    "agent": {
+      "en": "That run didn't make it. Open Vibeduck to see why.",
+      "vi": "Chuyến này không qua được. Mở Vibeduck để xem vì sao."
+    }
+  },
+  "main.recent.reconvert": {
+    "standard": {
+      "en": "Convert Again",
+      "vi": "Chuyển đổi lại"
+    },
+    "agent": {
+      "en": "Smuggle It Again",
+      "vi": "Tuồn lại chuyến này"
+    }
+  }
+}

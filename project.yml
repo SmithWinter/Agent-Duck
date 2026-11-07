@@ -10,7 +10,7 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "1.6.3"
+    MARKETING_VERSION: "2.0.0"
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
     SWIFT_VERSION: "5.0"
     DEVELOPMENT_TEAM: ""
@@ -19,6 +19,13 @@ settings:
     # supported target and a silent Xcode default change must not drop them. The
     # appex has to match the app, so this lives at project level.
     ARCHS: arm64 x86_64
+# Dev is a Debug-type configuration for internal test builds. It gets its own
+# bundle ids and display name (see the per-target `configs:` below), so it never
+# shares defaults, the Safari registration or the installed app.
+configs:
+  Debug: debug
+  Release: release
+  Dev: debug
 packages:
   Sparkle:
     url: https://github.com/sparkle-project/Sparkle
@@ -39,6 +46,16 @@ targets:
       - path: Resources/bin
         type: folder
         buildPhase: resources
+      # Folder reference so the bundle keeps the Sounds/ subdirectory that
+      # SoundCue looks the files up in.
+      - path: Resources/Sounds
+        type: folder
+        buildPhase: resources
+      # Plain and hat duck marks: Dock images and menu-bar templates that
+      # AgentModeCoordinator swaps with the mode.
+      - path: Resources/Marks
+        type: folder
+        buildPhase: resources
       - path: CHANGELOG.md
         buildPhase: resources
       - path: CHANGELOG.vi.md
@@ -46,6 +63,10 @@ targets:
       # en.lproj and vi.lproj become variant groups, so macOS picks the
       # language's strings and InfoPlist.strings at launch.
       - path: Resources/Localization
+        # The copy/*.json sources feed scripts/gen-copy.py; only the generated
+        # .strings tables ship in the app.
+        excludes:
+          - "copy/**"
     dependencies:
       - target: VibeduckExtension
         embed: true
@@ -53,8 +74,8 @@ targets:
     info:
       path: Info.plist
       properties:
-        CFBundleName: Vibeduck
-        CFBundleDisplayName: Vibeduck
+        CFBundleName: "$(APP_DISPLAY_NAME)"
+        CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         SUFeedURL: "https://raw.githubusercontent.com/SmithWinter/Vibeduck-releases/main/appcast.xml"
@@ -87,6 +108,11 @@ targets:
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        APP_DISPLAY_NAME: Vibeduck
+      configs:
+        Dev:
+          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev
+          APP_DISPLAY_NAME: "Vibeduck Dev"
     preBuildScripts:
       - name: Fetch Node
         # Download a self-contained universal node into Resources/bin/node so the
@@ -120,7 +146,7 @@ targets:
       path: Extension/Info.plist
       properties:
         CFBundleName: VibeduckExtension
-        CFBundleDisplayName: Vibeduck
+        CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSMinimumSystemVersion: "13.0"
@@ -137,6 +163,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.Extension
         ENABLE_HARDENED_RUNTIME: false
         OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_OBJC_CLASS_$_SafariWebExtensionHandler"]
+        APP_DISPLAY_NAME: Vibeduck
+      configs:
+        Dev:
+          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev.Extension
+          APP_DISPLAY_NAME: "Vibeduck Dev"
     postBuildScripts:
       # Safari caches a web extension by the version in its manifest, so a
       # manifest stuck at one number lets an updated app keep serving the old
@@ -149,4 +180,14 @@ targets:
           /usr/bin/sed -i '' -E "s/(\"version\"[[:space:]]*:[[:space:]]*\")[^\"]*\"/\1$MARKETING_VERSION\"/" "$manifest"
           grep -q "\"version\": \"$MARKETING_VERSION\"" "$manifest" \
             || { echo "error: manifest version not stamped in $manifest"; exit 1; }
+        basedOnDependencyAnalysis: false
+      # The background script messages its own native host by bundle id. The
+      # checked-in file names the release id; the Dev build stamps its own so
+      # the two apps never answer each other's extension.
+      - name: Stamp native host id
+        script: |
+          bg="$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/background.js"
+          /usr/bin/sed -i '' "s/com\.smithwinter\.vibeduck\.Extension/$PRODUCT_BUNDLE_IDENTIFIER/g" "$bg"
+          grep -q "'$PRODUCT_BUNDLE_IDENTIFIER'" "$bg" \
+            || { echo "error: native host id not stamped in $bg"; exit 1; }
         basedOnDependencyAnalysis: false

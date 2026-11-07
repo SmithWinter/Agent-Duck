@@ -96,20 +96,12 @@ struct VibeduckApp: App {
         _ = AppLanguage.launchedWith
     }
 
-    /// Menu-bar glyph: the template silhouette of the duck mark
-    /// (Resources/MenuBar, @2x picked automatically). isTemplate lets macOS tint
-    /// it to the menu bar's light or dark color. Falls back to a system symbol.
-    static let menubarIcon: NSImage = {
-        let img = Bundle.main.image(forResource: "menubar-icon")
-            ?? NSImage(systemSymbolName: "arrow.triangle.2.circlepath",
-                       accessibilityDescription: "Vibeduck")!
-        let height: CGFloat = 18
-        img.size = NSSize(width: height * (img.size.width / max(img.size.height, 1)),
-                          height: height)
-        img.isTemplate = true
-        img.accessibilityDescription = "Vibeduck"
-        return img
-    }()
+    /// The plain menu-bar silhouette. The status item itself is built by
+    /// `MenuBarMark.image(mode:needsAttention:)`; this stays for callers that
+    /// want the base mark without health state.
+    static var menubarIcon: NSImage {
+        MenuBarMark.image(mode: .standard, needsAttention: false)
+    }
 
     var body: some Scene {
         // Single window (not WindowGroup) — one app window, no Cmd+N duplicates.
@@ -128,11 +120,10 @@ struct VibeduckApp: App {
             // for good is a deliberate trip to Settings → Warnings. Every button
             // leaves the flow in a terminal state — a store-page progress card
             // polling us must never be left spinning on an abandoned conversion.
-            .alert(vm.adhocDespiteAccount ? "Xcode hasn't issued a signing certificate"
-                                          : "No Apple account in Xcode",
+            .alert(T(vm.adhocDespiteAccount ? "signing.alert.cert.title" : "signing.alert.account.title"),
                    isPresented: $vm.showAdhocWarning) {
-                Button("Convert Anyway") { vm.convertIgnoringSigning() }
-                Button("Open Xcode") {
+                Button(T("signing.alert.convert_anyway")) { vm.convertIgnoringSigning() }
+                Button(T("signing.alert.open_xcode")) {
                     // Whichever Xcode this Mac actually has — an Xcode beta on a
                     // macOS beta is often the only one installed.
                     if let app = CLIRunner.installedXcodeApp() {
@@ -140,56 +131,41 @@ struct VibeduckApp: App {
                     }
                     vm.needsAppleAccount = true
                     vm.failureSummary = vm.adhocDespiteAccount
-                        ? String(localized: "In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates, click +, and choose Apple Development. Then install again.")
-                        : String(localized: "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again.")
+                        ? T("signing.instructions.cert")
+                        : T("signing.instructions.account")
                     vm.phase = .failed
                 }
-                Button("Cancel", role: .cancel) {
-                    vm.failureSummary = String(localized: "Install cancelled.")
+                Button(T("import.action.cancel"), role: .cancel) {
+                    vm.failureSummary = T("signing.cancelled")
                     vm.phase = .failed
                 }
             } message: {
                 // Two different failures wear the same symptom. Telling someone who
                 // already signed in to go sign in is the fastest way to lose them.
-                Text(vm.adhocDespiteAccount ? """
-                Your Apple ID is in Xcode, but Xcode hasn't issued a signing \
-                certificate yet. Without one, Safari turns this extension off \
-                every time it quits and you have to re-enable it from the \
-                Develop menu.
-
-                Xcode only issues the certificate when you ask for it. In Xcode: \
-                Settings → Accounts, select your Apple ID, click Manage \
-                Certificates at the bottom right, click + at the bottom left, \
-                and choose Apple Development. Then convert again.
-                """ : """
-                Vibeduck couldn't find an Apple account in Xcode. Without one, \
-                Safari turns this extension off every time it quits and you have \
-                to re-enable it from the Develop menu.
-
-                Sign into Xcode with any free Apple ID (Xcode → Settings → \
-                Accounts), then convert again. Signing in under System Settings \
-                → Apple Account is a different thing and won't work.
-                """)
+                Text(verbatim: T(vm.adhocDespiteAccount ? "signing.alert.cert.message"
+                                                        : "signing.alert.account.message"))
             }
 
             // Brand teal as the app-wide accent for in-app SwiftUI controls.
             .tint(Theme.Colors.primary)
+            .withAppMode()
             // Follow the system appearance (light OR dark). Chrome is neutral and
             // adaptive; the brand teal accent reads on both — the Apple model.
         }
         .windowResizability(.contentMinSize)
+        .defaultSize(width: 880, height: 600)
         .commands {
             ChromeImportCommands()
             // Settings lives in an AppKit window (see SettingsWindowController),
             // so ⌘, has to be wired to it by hand.
             CommandGroup(replacing: .appSettings) {
-                Button("Settings…") { SettingsWindowController.show(vm: vm) }
+                Button(T("menubar.menu.settings")) { SettingsWindowController.show(vm: vm) }
                     .keyboardShortcut(",", modifiers: .command)
             }
                 // The default Help menu is replaced by the one entry the app has:
             // the intro, which is also how someone finds it again later.
             CommandGroup(replacing: .help) {
-                Button("Mission Briefing…") { IntroWindow.show() }
+                Button(T("menubar.menu.briefing")) { IntroWindow.show() }
             }
         }
 
@@ -197,9 +173,9 @@ struct VibeduckApp: App {
         // process stays alive so its background timers keep firing).
         // Real quit lives in this menu.
         MenuBarExtra {
-            StatusMenu(vm: vm)
+            StatusMenu(vm: vm).withAppMode()
         } label: {
-            MenuBarLabel()
+            MenuBarLabel().withAppMode()
         }
     }
 
@@ -214,6 +190,8 @@ struct VibeduckApp: App {
         vm.onLaunch()
         ExtensionHealthMonitor.shared.start(history: vm.history)
         CertificateExpiryMonitor.shared.start()
+        // Dock icon for the saved mode, and the suit-up/suit-down on later changes.
+        AgentModeCoordinator.shared.start()
         // Needs to know when the CLI is busy so an update never relaunches mid-conversion.
         Updater.shared.isBusy = { [weak vm] in vm?.isBusy ?? false }
         InstallProgressBridge.shared.start()
@@ -290,7 +268,7 @@ struct VibeduckApp: App {
         case .failed:
             return ["state": "failed",
                     "message": vm.failureSummary
-                        ?? String(localized: "That run didn't make it. Open Vibeduck to see why.")]
+                        ?? T("progress.store.failed.message")]
         case .finishing, .done:
             if vm.phase == .finishing, NSApp.isHidden {
                 // Headless (store-page install, app hidden): the in-app orbit
@@ -306,7 +284,7 @@ struct VibeduckApp: App {
             // back to idle and the install looks like it never started.
             if vm.cliInstalling {
                 return ["state": "active", "fraction": 0.03,
-                        "title": String(localized: "Agent D is gearing up"),
+                        "title": T("progress.store.preparing.title"),
                         "subtitle": String(localized: "Installing the converter engine")]
             }
             if InstallProgressBridge.shared.downloading {
@@ -353,7 +331,7 @@ struct VibeduckApp: App {
                 await MainActor.run {
                     InstallProgressBridge.shared.downloading = false
                     vm.failureSummary = (error as? ChromeStore.DownloadError)?.errorDescription
-                        ?? String(localized: "Failed to download extension: \(error.localizedDescription)")
+                        ?? T("download.failed", error.localizedDescription)
                     vm.phase = .failed
                 }
             }
@@ -366,11 +344,42 @@ struct VibeduckApp: App {
 /// from launch, the window may never have been.
 private struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var health = ExtensionHealthMonitor.shared
+    @ObservedObject private var updater = Updater.shared
+    @ObservedObject private var vm = ConverterViewModel.shared
+
+    private var needsAttention: Bool { !health.issues.isEmpty }
 
     var body: some View {
-        Image(nsImage: health.issues.isEmpty ? VibeduckApp.menubarIcon : MenuBarBadge.icon)
+        icon
             .onAppear { MainWindow.openAction = openWindow }
+    }
+
+    /// Working, needs attention and update available each get their own state:
+    /// - working: the duck breathes between two opacities, once every 0.6 s. The
+    ///   timeline runs only while a conversion is going, so the bar is still at
+    ///   idle, and Reduce Motion holds it steady.
+    /// - needs attention: the red dot is part of the mark itself.
+    /// - update available: a small teal dot, unless the red dot is already up.
+    @ViewBuilder
+    private var icon: some View {
+        let image = Image(nsImage: MenuBarMark.image(mode: mode, needsAttention: needsAttention))
+        if vm.isRunning && !reduceMotion {
+            TimelineView(.periodic(from: .now, by: 0.6)) { context in
+                let phase = Int(context.date.timeIntervalSinceReferenceDate / 0.6) % 2
+                image.opacity(phase == 0 ? 1 : 0.35)
+            }
+        } else if updater.updateAvailable && !needsAttention {
+            image.overlay(alignment: .topTrailing) {
+                Circle()
+                    .fill(Theme.Colors.primary)
+                    .frame(width: 6, height: 6)
+            }
+        } else {
+            image
+        }
     }
 }
 
@@ -381,7 +390,10 @@ struct StatusMenu: View {
     @ObservedObject var vm: ConverterViewModel
     @ObservedObject private var history: ConversionHistory
     @ObservedObject private var health = ExtensionHealthMonitor.shared
+    @ObservedObject private var updater = Updater.shared
     @Environment(\.openWindow) private var openWindow
+    @Environment(\.appMode) private var mode
+    private var t: ModeCopy { ModeCopy(mode: mode) }
 
     init(vm: ConverterViewModel) {
         self.vm = vm
@@ -389,58 +401,70 @@ struct StatusMenu: View {
     }
 
     var body: some View {
+        // Status header, then the health item when something needs attention.
+        Text(verbatim: statusLine)
+
         if !health.issues.isEmpty {
             Button("\(ExtensionHealthMonitor.headline(count: health.issues.count))…") {
                 HealthNotifications.openSettings(.extensions)
             }
-            Divider()
-        }
-
-        if history.records.isEmpty {
-            Text("No deliveries yet")
-        } else {
-            Menu("Delivered extensions") {
-                ForEach(history.records.prefix(8)) { rec in
-                    if rec.lastUpdateFailed == true {
-                        Text("⚠︎ \(rec.name): update failed")
-                    } else {
-                        Text(rec.name)
-                    }
-                }
-                if history.records.count > 8 {
-                    Text("…and \(history.records.count - 8) more")
-                }
-            }
         }
         Divider()
 
-        Button("Smuggle into Safari…") {
+        Button(t("menubar.menu.open_app")) { openMainWindow() }
+        Button(t("menubar.menu.convert_action")) {
             openMainWindow()
             // Off the menu's own run-loop pass, so the window is up before the
             // modal open panel appears over it.
             DispatchQueue.main.async { vm.pickInput(allowBatch: true) }
         }
-        Button("Raid Chromium City…") {
+        .keyboardShortcut("o")
+        Button(t("menubar.menu.import_action")) {
             ChromeImport.present(openWindow: openWindow)
+        }
+        .keyboardShortcut("i", modifiers: [.command, .shift])
+        Divider()
+
+        Menu(t("menubar.menu.deliveries")) {
+            if history.records.isEmpty {
+                Text(verbatim: t("menubar.deliveries.empty"))
+            } else {
+                ForEach(history.records.prefix(8)) { rec in
+                    if rec.lastUpdateFailed == true {
+                        Text(verbatim: t("menubar.deliveries.update_failed", rec.name))
+                    } else {
+                        Text(verbatim: rec.name)
+                    }
+                }
+                if history.records.count > 8 {
+                    Text(verbatim: t("menubar.deliveries.more", history.records.count - 8))
+                }
+            }
         }
         Divider()
 
-        Button("Open Vibeduck") { openMainWindow() }
-        Button("Settings…") { SettingsWindowController.show(vm: vm) }
+        Button(t("menubar.menu.settings")) { SettingsWindowController.show(vm: vm) }
             .keyboardShortcut(",")
-        Button("Mission Briefing…") { IntroWindow.show() }
-        Button("Check for Updates…") {
+        Button(t("menubar.menu.briefing")) { IntroWindow.show() }
+        Button(t("menubar.menu.check_updates")) {
             NSApp.activate(ignoringOtherApps: true)
             Updater.shared.checkForUpdates()
         }
-        .disabled(!Updater.shared.canCheckForUpdates)
+        .disabled(!updater.canOfferUpdateCheck)
         Divider()
 
-        Button("Quit Vibeduck") {
+        Button(t("menubar.menu.quit")) {
             AppDelegate.allowRealQuit = true
             NSApp.terminate(nil)
         }
         .keyboardShortcut("q")
+    }
+
+    /// The header line: the state Agent D or the plain utility is in, in capitals.
+    private var statusLine: String {
+        if !health.issues.isEmpty { return t("menubar.status.needs_attention").uppercased() }
+        if vm.isRunning { return t("menubar.status.converting").uppercased() }
+        return t("menubar.status.idle").uppercased()
     }
 
     private func openMainWindow() {

@@ -183,10 +183,10 @@ final class ConversionQueue: ObservableObject {
         }
         expectingEnd = false
         if vm.needsXcode {
-            items[index].status = .failed(vm.failureSummary ?? String(localized: "Xcode is required."))
+            items[index].status = .failed(vm.failureSummary ?? T("queue.reason.xcode_required"))
             finish(reason: .needsXcode)
         } else {
-            items[index].status = .failed(vm.failureSummary ?? String(localized: "The conversion didn't start."))
+            items[index].status = .failed(vm.failureSummary ?? T("queue.reason.not_started"))
             runNext()
         }
     }
@@ -208,7 +208,7 @@ final class ConversionQueue: ObservableObject {
                 } else if phase == .failed {
                     self.phaseWatch = nil
                     self.expectingEnd = false
-                    self.items[index].status = .failed(vm.failureSummary ?? String(localized: "Cancelled."))
+                    self.items[index].status = .failed(vm.failureSummary ?? T("queue.reason.cancelled"))
                     self.finish(reason: .cancelled)
                 }
             }
@@ -222,7 +222,7 @@ final class ConversionQueue: ObservableObject {
             items[index].status = .done
             items[index].installedPath = vm.installedAppPath
         } else {
-            items[index].status = .failed(vm.failureSummary ?? String(localized: "Conversion failed."))
+            items[index].status = .failed(vm.failureSummary ?? T("queue.reason.failed"))
         }
         // Let the run's own bookkeeping (history, the CLI update it may have
         // queued) finish on this turn before the next one resets the flow.
@@ -235,8 +235,8 @@ final class ConversionQueue: ObservableObject {
         stopReason = reason
         let leftover: String
         switch reason {
-        case .needsXcode: leftover = String(localized: "Needs Xcode")
-        case .cancelled:  leftover = String(localized: "Cancelled")
+        case .needsXcode: leftover = T("queue.reason.needs_xcode")
+        case .cancelled:  leftover = T("queue.reason.cancelled")
         case nil:         leftover = ""
         }
         for i in items.indices where !items[i].status.isFinished {

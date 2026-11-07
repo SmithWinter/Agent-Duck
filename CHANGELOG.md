@@ -2,6 +2,22 @@
 
 What Agent D has been up to, latest job first.
 
+## 2.0.0 — 2026-11-06
+
+**Two faces, one duck.** Vibeduck got a full makeover, and I learned to keep a low profile.
+
+### What's new
+- **A new look, top to bottom.** The main window, Settings, setup, menus and every sheet were redesigned around one clean layout that works in light and dark. The drop zone, the six-step progress, the delivered and failed states all move now, and the icons come alive where macOS allows it.
+- **Standard mode, by default.** Plain, clear words and a plain duck. It's Vibeduck as a polished Mac utility.
+- **Agent mode, when you want me.** Flip the switch in Settings → General: I run in, check nobody's watching, put on my fedora, and the whole app turns into the smuggling run from Chromium City to the Safari Zone. Flip it back and I take the hat off and run. The Dock and menu bar icons follow along.
+- **Sounds.** A short fanfare when I suit up, a stamp when a crate is delivered, a chime in Standard mode. They only play if "Play user interface sound effects" is on in macOS.
+- **Settings in four tabs.** General, Extensions, Advanced and About replace the long stack of cards. Each extension has its own detail sheet with its signature, sandbox and Safari status.
+- **English or Tiếng Việt.** Two clear choices; the first launch picks the one your Mac uses.
+
+### What changed
+- The bundled app icon is the plain duck. You'll see the fedora when Agent mode is on.
+- Leftover code from earlier versions is gone, and Vibeduck Dev builds now live apart from the real app for testing.
+
 ## 1.6.3 — 2026-11-06
 
 **New safe house.** I moved my downloads out of a cramped Gist and into a proper public warehouse.

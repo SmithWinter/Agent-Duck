@@ -1,5 +1,3 @@
 /* Localized app bundle metadata shown by macOS (Finder, Get Info, permission prompts). */
-"CFBundleDisplayName" = "Vibeduck";
-"CFBundleName" = "Vibeduck";
 "NSAppDataUsageDescription" = "Vibeduck reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari.";
 "NSHumanReadableCopyright" = "Copyright © 2026 Agent Duck.";

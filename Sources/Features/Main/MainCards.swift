@@ -1,0 +1,229 @@
+import SwiftUI
+
+// The content of the main window's drop card, one view per state. The card
+// itself (glass, border, shake and size) is drawn by UserModeView.
+
+/// The name shown for a picked extension. Chrome's localized placeholders
+/// (`__MSG_…__`) aren't readable, so the file name stands in for them.
+func extensionDisplayName(_ info: ExtensionInfo?, inputPath: String) -> String {
+    let fileName = URL(fileURLWithPath: inputPath).deletingPathExtension().lastPathComponent
+    guard let info = info, !info.name.hasPrefix("__MSG_") else { return fileName }
+    return info.name
+}
+
+/// Empty: invite a drop or a browse. The glyph lifts and tilts while a file is
+/// dragged over the card.
+struct EmptyDropCard: View {
+    var isTargeted: Bool
+    /// Replay counter from the parent: each accepted drop squashes the glyph.
+    var drop: Double
+
+    var body: some View {
+        VStack(spacing: Theme.Space.md) {
+            DropGlyph(active: isTargeted, drop: drop)
+            VStack(spacing: Theme.Space.xs) {
+                CopyText(isTargeted ? "main.drop.hover.title" : "main.drop.idle.title")
+                    .font(Theme.Font.headingSM())
+                    .foregroundStyle(isTargeted ? Theme.Colors.primary : Theme.Colors.ink)
+                if !isTargeted {
+                    CopyText("main.drop.idle.subtitle")
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .multilineTextAlignment(.center)
+                }
+            }
+        }
+    }
+}
+
+/// First launch: the converter engine is fetched from npm. One short wait, said
+/// out loud instead of hidden behind a button that looks like it did nothing.
+struct PreparingCard: View {
+    var body: some View {
+        VStack(spacing: Theme.Space.md) {
+            ProgressView().controlSize(.small)
+            VStack(spacing: Theme.Space.xxs) {
+                CopyText("main.drop.preparing.title")
+                    .font(Theme.Font.headingSM())
+                    .foregroundStyle(Theme.Colors.ink)
+                CopyText("main.drop.preparing.subtitle")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+}
+
+/// A picked extension, while it is being inspected and once it is known.
+struct ReadyCard: View {
+    @ObservedObject var vm: ConverterViewModel
+
+    var body: some View {
+        if vm.inspecting {
+            VStack(spacing: Theme.Space.md) {
+                ProgressView().controlSize(.small)
+                CopyText("main.inspecting.title")
+                    .font(Theme.Font.body())
+                    .foregroundStyle(Theme.Colors.mute)
+            }
+        } else if let info = vm.extInfo {
+            VStack(spacing: Theme.Space.md) {
+                ExtensionIcon(image: info.icon)
+                Text(verbatim: extensionDisplayName(info, inputPath: vm.options.inputPath))
+                    .font(Theme.Font.headingMD())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                if let verdict = vm.compatibility {
+                    CompatibilityNotice(verdict: verdict)
+                } else {
+                    if let version = info.version, !version.isEmpty {
+                        CopyText("main.version.caption", NSString(string: version))
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                    }
+                    OfficialVersionBanner(path: vm.options.inputPath, storeId: vm.pendingStoreId)
+                }
+            }
+            .transition(.scale(scale: 0.92).combined(with: .opacity))
+        }
+    }
+}
+
+/// Delivered. Standard shows a calm check and plays a chime. Agent shows the
+/// same check in a seal, with the CLASSIFIED stamp landing over the card.
+struct DeliveredCard: View {
+    @ObservedObject var vm: ConverterViewModel
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var landed = false
+    @State private var halo = false
+
+    var body: some View {
+        let seal = RoundedRectangle(cornerRadius: mode == .agent ? 14 : 28, style: .continuous)
+        VStack(spacing: Theme.Space.sm) {
+            ZStack {
+                if !reduceMotion {
+                    // One ring that expands and fades: the success halo.
+                    Circle()
+                        .stroke(Theme.Colors.accentGreen, lineWidth: 2)
+                        .frame(width: 56, height: 56)
+                        .scaleEffect(halo ? 1.8 : 1)
+                        .opacity(halo ? 0 : 0.6)
+                }
+                seal
+                    .fill(Theme.Colors.accentGreen.opacity(0.15))
+                    .overlay(seal.strokeBorder(Theme.Colors.accentGreen, lineWidth: 2))
+                    .frame(width: 56, height: 56)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Theme.Colors.accentGreen)
+                    .bounceSymbol(landed)
+            }
+            .scaleEffect(landed || reduceMotion ? 1 : 0.8)
+            .animation(Theme.Motion.pick(Theme.Motion.durationStandard, reduceMotion: reduceMotion), value: landed)
+
+            VStack(spacing: Theme.Space.xxs) {
+                Text(verbatim: extensionDisplayName(vm.extInfo, inputPath: vm.options.inputPath))
+                    .font(Theme.Font.headingMD())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                CopyText("main.delivered.title")
+                    .font(Theme.Font.bodyStrong())
+                    .foregroundStyle(Theme.Colors.body)
+                CopyText("main.delivered.subtitle")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .multilineTextAlignment(.center)
+            }
+
+            // A run can succeed and still come out ad-hoc: Safari then refuses
+            // the extension until the unsigned toggle is on, so it is said here.
+            if vm.lastBuildAdHoc {
+                CopyText("main.delivered.adhoc")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.accentYellow)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .agentDecoration(alignment: .bottomTrailing) {
+            AgentStamp()
+                .offset(x: -Theme.Space.sm, y: -Theme.Space.xs)
+        }
+        .onAppear {
+            landed = true
+            if !reduceMotion {
+                withAnimation(.easeOut(duration: 0.7).delay(0.2)) { halo = true }
+            }
+            if mode == .standard {
+                SoundPlayer.play(.chime)
+            }
+        }
+    }
+}
+
+/// Failed: the step-specific headline and the summary. The copy-log and retry
+/// actions sit in the action row below the card.
+struct FailedCard: View {
+    @ObservedObject var vm: ConverterViewModel
+    @State private var pulsed = false
+
+    var body: some View {
+        VStack(spacing: Theme.Space.sm) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 28))
+                .foregroundStyle(Theme.Colors.accentRed)
+                .pulseSymbol(pulsed)
+            headline
+                .font(Theme.Font.headingSM())
+                .foregroundStyle(Theme.Colors.ink)
+                .multilineTextAlignment(.center)
+            summary
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .multilineTextAlignment(.center)
+                // The gate's explanation plus whatever Xcode printed. The full text
+                // stays in the log behind "Copy error log".
+                .lineLimit(4)
+        }
+        .onAppear {
+            pulsed = true
+            SoundPlayer.play(.error)
+        }
+    }
+
+    @ViewBuilder
+    private var headline: some View {
+        if let verdict = vm.compatibility {
+            Text(verbatim: verdict.title)
+        } else if vm.needsXcode {
+            CopyText(xcodeHeadlineKey)
+        } else {
+            CopyText("main.failed.title")
+        }
+    }
+
+    @ViewBuilder
+    private var summary: some View {
+        if let text = vm.failureSummary {
+            Text(verbatim: text)
+        } else {
+            CopyText("main.failed.subtitle")
+        }
+    }
+
+    /// The Xcode gate's headline, matched to the precise reason it is up.
+    private var xcodeHeadlineKey: String {
+        switch vm.xcodeStatus {
+        case .notSelected:       return "main.xcode.not_selected.title"
+        case .setupIncomplete:   return "main.xcode.setup_incomplete.title"
+        case .installIncomplete: return "main.xcode.install_incomplete.title"
+        default:                 return "main.xcode.required.title"
+        }
+    }
+}

@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// Owns the Settings window. Built in AppKit rather than as a SwiftUI
@@ -8,6 +9,9 @@ import SwiftUI
 @MainActor
 final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     private static var shared: SettingsWindowController?
+
+    /// Keeps the title in step with the Standard and Agent copy.
+    private var modeTitle: AnyCancellable?
 
     static func show(vm: ConverterViewModel) {
         if shared == nil { shared = SettingsWindowController(vm: vm) }
@@ -23,14 +27,18 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             backing: .buffered,
             defer: false)
         super.init(window: window)
-        window.title = String(localized: "Settings")
+        // The published value is read from the sink, not from the store: the store
+        // publishes before it stores, so reading it there would give the old mode.
+        modeTitle = ModeStore.shared.$mode.sink { mode in
+            window.title = settingsWindowTitle(for: mode)
+        }
         window.toolbarStyle = .automatic
         window.setFrameAutosaveName("SettingsWindow")
         window.minSize = NSSize(width: 680, height: 520)
         window.center()
         window.delegate = self
         window.contentViewController = NSHostingController(
-            rootView: SettingsView(vm: vm).tint(Theme.Colors.primary))
+            rootView: SettingsView(vm: vm).tint(Theme.Colors.primary).withAppMode())
     }
 
     @available(*, unavailable)
@@ -45,6 +53,13 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         Self.shared = nil
     }
+}
+
+/// The Settings window title in the given mode. A free function, because inside the
+/// window controller `copy` would resolve to `NSObject.copy()`.
+@MainActor
+private func settingsWindowTitle(for mode: AppMode) -> String {
+    copy("settings.window.title", mode: mode)
 }
 
 /// Brings up the main window from places that aren't inside a SwiftUI scene

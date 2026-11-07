@@ -7,6 +7,8 @@ import Foundation
 @MainActor
 enum LegacyMigration {
     static let legacyBundleID = "com.magicelk235.viaduct"
+    /// The shipped app. Other builds (the Dev configuration) use their own ids.
+    static let releaseBundleID = "com.smithwinter.vibeduck"
     private static let flagKey = "migratedFromViaduct"
     private static let historyKey = "conversionHistory"
     private static let legacyFolderMarker = "/Application Support/Viaduct/"
@@ -16,7 +18,11 @@ enum LegacyMigration {
     static func run() {
         migrateDefaults()
         migrateApplicationSupport()
-        removeOldAppCopies()
+        // Only the release app removes the old Viaduct copies. The Dev build
+        // runs beside the installed app and must not trash or unregister it.
+        if Bundle.main.bundleIdentifier == releaseBundleID {
+            removeOldAppCopies()
+        }
     }
 
     // MARK: 1. Preferences

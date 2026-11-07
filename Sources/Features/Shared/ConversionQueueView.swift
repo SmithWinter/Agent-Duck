@@ -1,179 +1,244 @@
 import SwiftUI
 import AppKit
 
-/// The batch sheet: one row per extension with its live state, then what to do
-/// once it's over.
+/// The batch sheet: a progress bar, then one row per extension with its live
+/// state, then what to do once it's over.
 struct ConversionQueueView: View {
     @ObservedObject var queue: ConversionQueue
     @ObservedObject var vm: ConverterViewModel
+
+    @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var t: ModeCopy { ModeCopy(mode: mode) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(title)
+                Text(verbatim: title)
                     .font(Theme.Font.headingMD())
                     .foregroundStyle(Theme.Colors.ink)
-                Text(subtitle)
-                    .font(Theme.Font.caption())
+                Text(verbatim: subtitle)
+                    .font(Theme.Font.body())
                     .foregroundStyle(Theme.Colors.mute)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
             if queue.isRunning {
                 ProgressView(value: Double(queue.finishedCount), total: Double(max(queue.items.count, 1)))
+                    .progressViewStyle(.linear)
                     .tint(Theme.Colors.primary)
                     .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: queue.finishedCount)
             }
 
-            ScrollView {
-                VStack(spacing: 2) {
-                    ForEach(queue.items) { row($0) }
-                }
-            }
-            .frame(minHeight: 160, maxHeight: 340)
+            rowsCard
 
             footer
         }
         .padding(Theme.Space.xl)
-        .frame(width: 460)
+        .frame(width: 480)
         .background(AmbientBackground())
     }
+
+    // MARK: - Header
 
     private var title: String {
         if queue.isRunning {
             let n = min(queue.finishedCount + 1, queue.items.count)
-            return String(localized: "Moving crate \(n) of \(queue.items.count)")
+            return t("queue.header.title") + " " + t("queue.progress.count", n, queue.items.count)
         }
         switch queue.stopReason {
-        case .needsXcode: return String(localized: "Xcode is needed")
-        case .cancelled:  return String(localized: "Stopped")
-        case nil:         return String(localized: "Everything's delivered")
+        case .needsXcode: return t("queue.finish.xcode")
+        case .cancelled:  return t("queue.finish.stopped")
+        case nil:         return t("queue.finish.delivered")
         }
     }
 
     private var subtitle: String {
+        if queue.isRunning {
+            guard let current = queue.items.first(where: { $0.status.isBusy }) else {
+                return t("queue.status.starting")
+            }
+            return t("queue.subtitle.converting", current.name)
+        }
         let done = queue.doneCount
         let failed = queue.items.filter { if case .failed = $0.status { return true }; return false }.count
-        if queue.isRunning {
-            return vm.phase == .idle ? String(localized: "Loading the next crate") : vm.phase.title
-        }
-        var parts = [String(localized: "\(done) delivered")]
-        if failed > 0 { parts.append(String(localized: "\(failed) didn't make it")) }
-        switch queue.stopReason {
-        case .needsXcode:
-            parts.append(String(localized: "install Xcode, then run the rest again"))
-        default:
-            break
-        }
+        var parts = [t("queue.summary.delivered", done)]
+        if failed > 0 { parts.append(t("queue.summary.failed", failed)) }
+        if queue.stopReason == .needsXcode { parts.append(t("queue.summary.xcode")) }
         var text = parts.joined(separator: ", ") + "."
-        if done > 0 { text += " " + String(localized: "Turn them on in Safari's Extensions settings.") }
+        if done > 0 { text += " " + t("queue.summary.turn_on") }
         return text
     }
+
+    // MARK: - Rows
+
+    private var rowsCard: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+        return ScrollView {
+            VStack(spacing: Theme.Space.xs) {
+                ForEach(queue.items) { row($0) }
+            }
+            .padding(Theme.Space.sm)
+        }
+        .frame(minHeight: 160, maxHeight: 340)
+        .background(shape.fill(Theme.Colors.surface))
+        .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+        .clipShape(shape)
+    }
+
+    private func row(_ item: QueueItem) -> some View {
+        let active = item.status.isBusy
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+        return HStack(spacing: Theme.Space.sm) {
+            ExtensionGlyph(iconData: item.iconPNG, monogram: ExtensionGlyph.monogram(for: item.name))
+            Text(verbatim: item.name)
+                .font(Theme.Font.body())
+                .foregroundStyle(item.status == .pending ? Theme.Colors.ash : Theme.Colors.ink)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            Spacer(minLength: Theme.Space.sm)
+            statusLabel(item)
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, Theme.Space.sm)
+        .background(shape.fill(active ? Theme.Colors.primary.opacity(0.16) : Theme.Colors.surfaceElevated))
+        .overlay(shape.strokeBorder(active ? Theme.Colors.primary.opacity(0.7) : Color.clear, lineWidth: 1))
+        .animation(reduceMotion ? nil : Theme.Motion.snappy, value: active)
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)))
+    }
+
+    /// The right-hand status of a row: queued, the live phase, done, or why it
+    /// stopped. Each state is a separate view so its symbol effects start fresh.
+    @ViewBuilder
+    private func statusLabel(_ item: QueueItem) -> some View {
+        switch item.status {
+        case .pending:
+            Text(verbatim: t("queue.status.queued"))
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.ash)
+        case .preparing:
+            HStack(spacing: Theme.Space.xs) {
+                BusyMark()
+                Text(verbatim: t("queue.status.preparing"))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.primary)
+            }
+        case .converting:
+            HStack(spacing: Theme.Space.xs) {
+                BusyMark()
+                Text(verbatim: vm.phase == .idle ? t("queue.status.starting") : vm.phase.title)
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.primary)
+                    .lineLimit(1)
+            }
+        case .waiting:
+            Text(verbatim: t("queue.status.waiting"))
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.accentYellow)
+                .multilineTextAlignment(.trailing)
+                .fixedSize(horizontal: false, vertical: true)
+        case .done:
+            HStack(spacing: Theme.Space.xs) {
+                DoneMark()
+                Text(verbatim: t("queue.status.done"))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.accentGreen)
+            }
+        case let .failed(why):
+            Text(verbatim: why)
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.accentRed)
+                .multilineTextAlignment(.trailing)
+                .lineLimit(2)
+                .fixedSize(horizontal: false, vertical: true)
+        case let .skipped(why):
+            Text(verbatim: why)
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+        }
+    }
+
+    // MARK: - Footer
 
     @ViewBuilder
     private var footer: some View {
         HStack {
             if queue.isRunning {
                 Spacer()
-                Button("Stop") { queue.cancel() }
-                    .buttonStyle(.raycastTertiary)
+                Button(t("queue.action.cancel")) { queue.cancel() }
+                    .buttonStyle(.secondary)
             } else {
-                Button("Close") { queue.dismiss() }
-                    .buttonStyle(.raycastGhost)
+                Button(t("queue.action.close")) { queue.dismiss() }
+                    .buttonStyle(.secondary)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
                 if queue.doneCount > 0 {
-                    Button("Open Safari Settings") {
+                    Button(t("store.prompt.action.open_safari")) {
                         queue.openSafariExtensionSettings()
                         queue.dismiss()
                     }
-                    .buttonStyle(.raycastPrimary)
+                    .buttonStyle(.primary)
+                    .keyboardShortcut(.defaultAction)
                 }
             }
         }
     }
+}
 
-    private func row(_ item: QueueItem) -> some View {
-        HStack(spacing: Theme.Space.sm) {
-            HistoryIcon(iconData: item.iconPNG,
-                        monogram: item.name.first.map(String.init)?.uppercased() ?? "?")
-                .frame(width: 26, height: 26)
-            VStack(alignment: .leading, spacing: 0) {
-                Text(item.name)
-                    .font(Theme.Font.body())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1).truncationMode(.middle)
-                if let detail = detail(item) {
-                    Text(detail)
-                        .font(Theme.Font.caption())
-                        .foregroundStyle(detailColor(item))
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .contentTransition(.opacity)
-                        .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: detail)
-                }
-            }
-            Spacer(minLength: Theme.Space.sm)
-            ZStack {
-                statusIcon(item.status)
-                    .id(statusKey(item.status))
-                    .transition(reduceMotion
-                                ? .opacity
-                                : .opacity.combined(with: .offset(y: 4)))
-            }
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: statusKey(item.status))
-        }
-        .padding(.horizontal, Theme.Space.sm)
-        .padding(.vertical, 6)
-    }
+// MARK: - Status marks
 
-    /// Statuses that look alike share a slot, so a spinner that moves from
-    /// preparing to converting keeps spinning instead of crossfading into a new one.
-    private enum StatusSlot: Hashable {
-        case pending, busy, done, failed, skipped
-    }
-
-    private func statusKey(_ status: QueueItem.Status) -> StatusSlot {
-        switch status {
-        case .pending:                         return .pending
-        case .preparing, .converting, .waiting: return .busy
-        case .done:                            return .done
-        case .failed:                          return .failed
-        case .skipped:                         return .skipped
-        }
-    }
-
-    private func detail(_ item: QueueItem) -> String? {
-        switch item.status {
-        case .pending:              return item.note
-        case .preparing:            return String(localized: "Loading the crate")
-        case .converting:           return vm.phase == .idle ? String(localized: "Setting off") : vm.phase.title
-        case .waiting:              return String(localized: "Answer the signing question in the Vibeduck window")
-        case .done:                 return item.note
-        case let .failed(why):      return why
-        case let .skipped(why):     return why.isEmpty ? nil : why
-        }
-    }
-
-    private func detailColor(_ item: QueueItem) -> Color {
-        if case .failed = item.status { return Theme.Colors.accentRed }
-        return Theme.Colors.mute
-    }
+/// The spinner for a row that is working: a turning gear on macOS 14+, the
+/// system spinner on macOS 13.
+private struct BusyMark: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewBuilder
-    private func statusIcon(_ status: QueueItem.Status) -> some View {
-        switch status {
-        case .pending:
-            Image(systemName: "circle").foregroundStyle(Theme.Colors.stone)
-        case .preparing, .converting, .waiting:
+    var body: some View {
+        if #available(macOS 14.0, *) {
+            Image(systemName: "gearshape.2.fill")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.Colors.primary)
+                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
+        } else {
             ProgressView().controlSize(.small)
-        case .done:
-            Image(systemName: "checkmark.circle.fill").foregroundStyle(Theme.Colors.accentGreen)
-        case .failed:
-            Image(systemName: "xmark.circle.fill").foregroundStyle(Theme.Colors.accentRed)
-        case .skipped:
-            Image(systemName: "minus.circle").foregroundStyle(Theme.Colors.ash)
+        }
+    }
+}
+
+/// The checkmark for a finished row. It bounces once as it appears: a symbol
+/// bounce on macOS 14+, a spring pop on macOS 13. Reduce Motion skips both.
+private struct DoneMark: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var landed = false
+    @State private var pop: CGFloat = 1
+
+    var body: some View {
+        if #available(macOS 14.0, *) {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.Colors.accentGreen)
+                .symbolEffect(.bounce, value: landed)
+                .onAppear { landed = true }
+        } else {
+            Image(systemName: "checkmark.circle.fill")
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(Theme.Colors.accentGreen)
+                .scaleEffect(pop)
+                .onAppear {
+                    guard !reduceMotion else { return }
+                    pop = 1.15
+                    withAnimation(Theme.Motion.snappy) { pop = 1 }
+                }
+        }
+    }
+}
+
+private extension QueueItem.Status {
+    /// The item is being worked on right now (including parked on the signing question).
+    var isBusy: Bool {
+        switch self {
+        case .preparing, .converting, .waiting: return true
+        default: return false
         }
     }
 }

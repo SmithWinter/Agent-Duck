@@ -183,19 +183,3 @@ final class SetupFlow: ObservableObject {
         }
     }
 }
-
-/// Settings → General card for running setup again.
-struct SetupAgainSection: View {
-    let vm: ConverterViewModel
-
-    var body: some View {
-        SettingsSection(title: "Setup", symbol: "checklist") {
-            Button("Run Setup Again") {
-                SetupFlow.shared.start()
-                MainWindow.show()
-            }
-            .buttonStyle(.raycastTertiary)
-            .disabled(vm.isRunning || ConversionQueue.shared.isRunning)
-        }
-    }
-}

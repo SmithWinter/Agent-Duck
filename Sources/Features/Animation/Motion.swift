@@ -72,24 +72,6 @@ struct Shake: ViewModifier, Animatable {
     }
 }
 
-/// Reveals content with a fade and a short upward or downward slide. `dy` is
-/// the starting offset; a negative value makes the content drop in from above.
-/// The delay staggers siblings that share a `shown` flag.
-struct RevealIn: ViewModifier {
-    let shown: Bool
-    var dy: CGFloat = 10
-    var delay: Double = 0
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func body(content: Content) -> some View {
-        content
-            .opacity(shown ? 1 : 0)
-            .offset(y: shown || reduceMotion ? 0 : dy)
-            .animation(.easeOut(duration: 0.4).delay(delay), value: shown)
-    }
-}
-
 /// A stamp: the content lands from a larger scale with a slight tilt that
 /// settles to rest. Reduce Motion keeps only the fade.
 struct StampIn: ViewModifier {

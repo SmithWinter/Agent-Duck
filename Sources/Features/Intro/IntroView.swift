@@ -1,159 +1,145 @@
 import SwiftUI
 import AppKit
 
-/// The mission briefing: what Agent Duck does, in four short groups. Shown once
-/// after setup or an update, and on demand from Help and About.
+/// The Welcome (standard) / Mission Briefing (agent) window, drawn from
+/// design/mockups/briefing-*: the mark, a title, three short points on one card,
+/// and the primary action. Shown once after setup or an update, and on demand
+/// from the menu. Agent mode adds the CLASSIFIED stamp under the subtitle.
 struct IntroView: View {
     /// Closes the window that hosts the briefing.
     let dismiss: () -> Void
 
-    /// Flips once when the window's content appears. Each block keys its
-    /// stagger delay off its position, so the reveal runs top to bottom.
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Flips once when the window's content appears. Each block keys its delay off
+    /// its position, so the reveal runs top to bottom.
     @State private var shown = false
-    private let stagger: Double = 0.06
+
+    private static let items: [IntroItem] = [
+        IntroItem(symbol: "shippingbox.fill",
+                  titleKey: "briefing.item1.title", detailKey: "briefing.item1.desc"),
+        IntroItem(symbol: "building.2.fill",
+                  titleKey: "briefing.item2.title", detailKey: "briefing.item2.desc"),
+        IntroItem(symbol: "shield.lefthalf.filled",
+                  titleKey: "briefing.item3.title", detailKey: "briefing.item3.desc"),
+    ]
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                header
-                    .modifier(RevealIn(shown: shown, dy: 0))
-                ForEach(IntroGroup.all.indices, id: \.self) { index in
-                    let group = IntroGroup.all[index]
-                    SettingsSection(title: group.title, symbol: group.symbol) {
-                        VStack(alignment: .leading, spacing: Theme.Space.md) {
-                            ForEach(group.items.indices, id: \.self) { itemIndex in
-                                IntroItemRow(item: group.items[itemIndex])
-                            }
-                        }
-                    }
-                    .modifier(RevealIn(shown: shown, delay: Double(index + 1) * stagger))
-                }
-                // Signing is the one thing the briefing cannot do for the user,
-                // so it is stated plainly here as well as in the setup flow.
-                HStack(alignment: .top, spacing: Theme.Space.sm) {
-                    Image(systemName: "exclamationmark.shield")
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(Theme.Colors.accentYellow)
-                    Text("One thing I can't bring along: Xcode. Install the full Xcode, then sign in under Xcode → Settings → Accounts so your extensions get proper papers.")
-                        .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.mute)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
-                .modifier(RevealIn(shown: shown, delay: Double(IntroGroup.all.count + 1) * stagger))
-                Button("Let's go") { dismiss() }
-                    .buttonStyle(.raycastPrimary)
-                    .keyboardShortcut(.defaultAction)
-                    .frame(maxWidth: .infinity)
-                    .modifier(RevealIn(shown: shown, delay: Double(IntroGroup.all.count + 2) * stagger))
+        VStack(spacing: Theme.Space.lg) {
+            header
+            card
+            Button { dismiss() } label: {
+                CopyText("briefing.action.cta").frame(maxWidth: .infinity)
             }
-            .padding(Theme.Space.xl)
+            .buttonStyle(.primary)
+            .keyboardShortcut(.defaultAction)
+            .modifier(Staggered(index: Self.items.count + 2, shown: shown, reduceMotion: reduceMotion))
         }
-        .frame(minWidth: 520, idealWidth: 560, minHeight: 560, idealHeight: 640)
+        .padding(Theme.Space.xl)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.canvas)
         .onAppear { shown = true }
     }
 
     private var header: some View {
         VStack(spacing: Theme.Space.sm) {
-            Image(nsImage: NSImage(named: NSImage.applicationIconName) ?? NSImage())
-                .resizable()
-                .frame(width: 96, height: 96)
-            Text("I live inside Safari and move things nobody needs to know about. Mostly your Chrome extensions.")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-                .multilineTextAlignment(.center)
-            Text("Agent D, reporting in.")
+            DuckMark(look: .followMode, size: 88)
+                .padding(.bottom, Theme.Space.xs)
+                .modifier(Staggered(index: 0, shown: shown, reduceMotion: reduceMotion))
+            CopyText("briefing.header.title")
                 .font(Theme.Font.displayLG())
                 .foregroundStyle(Theme.Colors.ink)
                 .multilineTextAlignment(.center)
-            // A single subtle stamp, landing just after the title.
-            Text("CLASSIFIED")
-                .font(Theme.Font.caption())
-                .tracking(1.2)
-                .foregroundStyle(Theme.Colors.primary)
-                .padding(.horizontal, Theme.Space.sm)
-                .padding(.vertical, 2)
-                .overlay(Capsule().stroke(Theme.Colors.primary, lineWidth: 1))
-                .modifier(StampIn(shown: shown, from: 1.15, delay: 0.3))
-        }
-        .frame(maxWidth: .infinity)
-        .padding(.bottom, Theme.Space.sm)
-    }
-}
-
-private struct IntroItemRow: View {
-    let item: IntroItem
-
-    var body: some View {
-        HStack(alignment: .top, spacing: Theme.Space.md) {
-            Image(systemName: item.symbol)
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Theme.Colors.primary)
-                .frame(width: 20)
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(item.detail)
-                    .font(Theme.Font.body())
-                    .foregroundStyle(Theme.Colors.body)
-                    .fixedSize(horizontal: false, vertical: true)
+                .modifier(Staggered(index: 1, shown: shown, reduceMotion: reduceMotion))
+            CopyText("briefing.header.subtitle")
+                .font(Theme.Font.body())
+                .foregroundStyle(Theme.Colors.mute)
+                .multilineTextAlignment(.center)
+                .modifier(Staggered(index: 2, shown: shown, reduceMotion: reduceMotion))
+            if mode == .agent {
+                stamp
+                    .modifier(Staggered(index: 3, shown: shown, reduceMotion: reduceMotion))
             }
         }
+        .frame(maxWidth: .infinity)
+    }
+
+    /// The CLASSIFIED stamp, tilted as if struck on the page.
+    private var stamp: some View {
+        CopyText("reveal.stamp.text")
+            .font(.system(size: 12, weight: .bold))
+            .foregroundStyle(Theme.Colors.primary)
+            .padding(.horizontal, Theme.Space.md)
+            .padding(.vertical, Theme.Space.xxs)
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous)
+                .strokeBorder(Theme.Colors.primary, lineWidth: 2))
+            .rotationEffect(.degrees(-4))
+            .padding(.top, Theme.Space.xs)
+    }
+
+    private var card: some View {
+        VStack(spacing: 0) {
+            ForEach(Self.items.indices, id: \.self) { index in
+                if index > 0 {
+                    Rectangle().fill(Theme.Colors.hairline).frame(height: 1)
+                }
+                itemRow(Self.items[index])
+                    .modifier(Staggered(index: index + 1, shown: shown, reduceMotion: reduceMotion))
+            }
+        }
+        .background(Theme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+            .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+    }
+
+    private func itemRow(_ item: IntroItem) -> some View {
+        HStack(alignment: .top, spacing: Theme.Space.md) {
+            Image(systemName: item.symbol)
+                .font(.system(size: 18, weight: .regular))
+                .foregroundStyle(Theme.Colors.primary)
+                .symbolRenderingMode(.hierarchical)
+                .frame(width: 26)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                CopyText(item.titleKey)
+                    .font(Theme.Font.bodyStrong())
+                    .foregroundStyle(Theme.Colors.ink)
+                CopyText(item.detailKey)
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, Theme.Space.md)
     }
 }
 
 private struct IntroItem {
     let symbol: String
-    let detail: LocalizedStringKey
+    let titleKey: String
+    let detailKey: String
 }
 
-private struct IntroGroup {
-    let title: LocalizedStringKey
-    let symbol: String
-    let items: [IntroItem]
+/// Fades a block in and lifts it 8 pt, one step after the block above it. Reduce
+/// Motion keeps the fade and drops the lift.
+private struct Staggered: ViewModifier {
+    let index: Int
+    let shown: Bool
+    let reduceMotion: Bool
 
-    static let all: [IntroGroup] = [
-        IntroGroup(title: "The job", symbol: "shippingbox.fill", items: [
-            IntroItem(symbol: "tray.and.arrow.down.fill",
-                      detail: "Toss me a .crx, .zip or .xpi, a folder, or a Chrome Web Store link. I'll take it from there."),
-            IntroItem(symbol: "square.and.arrow.down.on.square.fill",
-                      detail: "Got a whole collection in Chrome, Brave, Arc, Edge, Vivaldi or Opera? I'll bring the lot over in one trip."),
-            IntroItem(symbol: "gearshape.2",
-                      detail: "Their settings come too, so you won't be setting anything up twice."),
-            IntroItem(symbol: "safari.fill",
-                      detail: "There's an Add to Safari button waiting for you on the Chrome Web Store."),
-            IntroItem(symbol: "checkmark.seal",
-                      detail: "Before we leave, I check whether Safari will play along."),
-        ]),
-        IntroGroup(title: "After the drop", symbol: "shield.lefthalf.filled", items: [
-            IntroItem(symbol: "stethoscope",
-                      detail: "When you open the app, and every 6 hours after, I check on everything I've delivered and tell you if Safari stops loading something."),
-            IntroItem(symbol: "wrench.and.screwdriver.fill",
-                      detail: "One click on Fix all patches up whatever broke."),
-            IntroItem(symbol: "signature",
-                      detail: "No forged papers. Everything gets signed with your own Apple Development certificate."),
-            IntroItem(symbol: "bell.badge",
-                      detail: "A month before your certificate runs out, you'll hear from me."),
-            IntroItem(symbol: "trash",
-                      detail: "Remove an extension and it's gone without a trace."),
-        ]),
-        IntroGroup(title: "Gadgets", symbol: "wrench.and.screwdriver.fill", items: [
-            IntroItem(symbol: "ladybug",
-                      detail: "Debug builds, with logs a human can actually read."),
-            IntroItem(symbol: "sidebar.right",
-                      detail: "Side-panel query overrides and page scripts for the stubborn ones."),
-        ]),
-        IntroGroup(title: "Cover story", symbol: "theatermasks.fill", items: [
-            IntroItem(symbol: "character.bubble",
-                      detail: "Speaks English and Tiếng Việt."),
-            IntroItem(symbol: "shippingbox",
-                      detail: "Brings its own Node, so there's nothing for you to install. The engine keeps itself up to date."),
-            IntroItem(symbol: "arrow.down.app",
-                      detail: "New versions turn up quietly, through Sparkle."),
-        ]),
-    ]
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown ? 1 : 0)
+            .offset(y: (shown || reduceMotion) ? 0 : 8)
+            .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.gentle.delay(0.06 * Double(index)),
+                       value: shown)
+    }
 }
 
 /// Owns the briefing window, built the same way as the Settings window. It opens
-/// once, automatically, after setup or an update, and on demand from Help and About.
+/// once, automatically, after setup or an update, and on demand from the menu.
 @MainActor
 final class IntroWindow: NSWindowController, NSWindowDelegate {
     /// The release that introduced the briefing. The automatic showing stops once a
@@ -161,6 +147,9 @@ final class IntroWindow: NSWindowController, NSWindowDelegate {
     static let introducedIn = "1.6.0"
     private static let seenVersionKey = "intro.seenVersion"
     private static var shared: IntroWindow?
+    /// Content size is fixed: the scroll-less layout has no intrinsic height, so the
+    /// hosting controller must not resize the window.
+    private static let contentSize = NSSize(width: 560, height: 620)
 
     /// Shows the briefing automatically when it is due. It waits until setup is
     /// complete and no setup flow is on screen, so it never stacks on top of setup.
@@ -177,12 +166,13 @@ final class IntroWindow: NSWindowController, NSWindowDelegate {
         if shared == nil { shared = IntroWindow() }
         // Quitting to the menu bar drops the Dock icon; a window needs it back.
         NSApp.setActivationPolicy(.regular)
+        shared?.window?.title = T("briefing.window.title")
         shared?.showWindow(nil)
     }
 
     private init() {
         let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: CGSize(width: 560, height: 640)),
+            contentRect: NSRect(origin: .zero, size: Self.contentSize),
             styleMask: [.titled, .closable, .fullSizeContentView],
             backing: .buffered,
             defer: false)
@@ -190,16 +180,15 @@ final class IntroWindow: NSWindowController, NSWindowDelegate {
         // or reopening after `shared = nil` would touch a freed window.
         window.isReleasedWhenClosed = false
         super.init(window: window)
-        window.title = String(localized: "Mission Briefing")
         window.delegate = self
-        // A ScrollView has no intrinsic height, so letting the hosting controller
-        // size the window shrinks it to nothing. Keep the size it is given.
+        // Keep the size it is given: the hosting controller must not shrink the window.
         let hosting = NSHostingController(
             rootView: IntroView(dismiss: { [weak window] in window?.close() })
-                .tint(Theme.Colors.primary))
+                .tint(Theme.Colors.primary)
+                .withAppMode())
         hosting.sizingOptions = []
         window.contentViewController = hosting
-        window.setContentSize(NSSize(width: 560, height: 640))
+        window.setContentSize(Self.contentSize)
         window.center()
     }
 

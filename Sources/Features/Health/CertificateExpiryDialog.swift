@@ -1,0 +1,115 @@
+import SwiftUI
+import AppKit
+
+/// The sheet that warns the user when the Apple Development certificate is within
+/// 30 days of expiry or has expired (IA 7.2). "Remind Me Later" hides it for a day.
+struct CertificateExpiryDialog: View {
+    /// Until when the sheet stays hidden after "Remind Me Later".
+    static let snoozeKey = "certificateExpiry.dialogSnoozedUntil"
+
+    let status: CertificateExpiryMonitor.Status
+    let later: () -> Void
+    let openXcode: () -> Void
+
+    @Environment(\.appMode) private var mode
+
+    static func remindLater(now: Date = Date()) {
+        UserDefaults.standard.set(now.addingTimeInterval(86_400), forKey: snoozeKey)
+    }
+
+    /// A date for the user's interface language, such as "7 November 2026" in Vietnamese.
+    static func dateText(_ date: Date) -> String {
+        date.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(AppLanguage.locale))
+    }
+
+    /// Opens the installed Xcode, where the certificate is renewed.
+    static func openXcode() {
+        if let app = CLIRunner.installedXcodeApp() {
+            NSWorkspace.shared.open(app)
+        }
+    }
+
+    var body: some View {
+        let shown = presentation
+        VStack(spacing: Theme.Space.lg) {
+            RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+                .fill(shown.tint.opacity(0.15))
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+                        .strokeBorder(shown.tint, lineWidth: 1.5))
+                .overlay(
+                    Image(systemName: shown.symbol)
+                        .font(.system(size: 24, weight: .semibold))
+                        .foregroundStyle(shown.tint))
+                .frame(width: 52, height: 52)
+
+            VStack(spacing: Theme.Space.sm) {
+                Text(verbatim: shown.headline)
+                    .font(.system(size: 17, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                Text(verbatim: shown.detail)
+                    .font(Theme.Font.body())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Text(verbatim: copy("cert.expiry.path", mode: mode))
+                .font(Theme.Font.mono())
+                .foregroundStyle(Theme.Colors.body)
+                .textSelection(.enabled)
+                .padding(Theme.Space.md)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                    .fill(Theme.Colors.surface))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                    .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+
+            HStack(spacing: Theme.Space.md) {
+                Button(copy("cert.expired.action.dismiss", mode: mode), action: later)
+                    .buttonStyle(.raycastGhost)
+                    .keyboardShortcut(.cancelAction)
+                    .frame(maxWidth: .infinity)
+                Button(copy("cert.expired.action.renew", mode: mode), action: openXcode)
+                    .buttonStyle(.raycastPrimary)
+                    .keyboardShortcut(.defaultAction)
+                    .frame(maxWidth: .infinity)
+            }
+        }
+        .padding(28)
+        .frame(width: 460)
+    }
+
+    private struct Presentation {
+        let symbol: String
+        let tint: Color
+        let headline: String
+        let detail: String
+    }
+
+    private var presentation: Presentation {
+        switch status {
+        case .expiringSoon(let days, _):
+            return Presentation(
+                symbol: "exclamationmark.triangle.fill",
+                tint: Theme.Colors.accentYellow,
+                headline: days == 1
+                    ? copy("cert.expiry.headline_one", mode: mode)
+                    : copy("cert.expiry.headline_days", mode: mode, args: [days]),
+                detail: copy("cert.expiry.description", mode: mode))
+        case .expired(let expires):
+            return Presentation(
+                symbol: "xmark.octagon.fill",
+                tint: Theme.Colors.accentRed,
+                headline: copy("cert.expiry.headline_expired", mode: mode,
+                               args: [Self.dateText(expires)]),
+                detail: copy("cert.expiry.description_expired", mode: mode))
+        case .noCertificate, .ok:
+            // Never presented for these states; the empty values keep the view total.
+            return Presentation(symbol: "checkmark.circle.fill", tint: Theme.Colors.accentGreen,
+                                headline: "", detail: "")
+        }
+    }
+}

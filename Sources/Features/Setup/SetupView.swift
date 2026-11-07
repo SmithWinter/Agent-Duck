@@ -1,21 +1,24 @@
 import SwiftUI
 import AppKit
 
-/// The first-launch setup screen: every step as a row in one glass card, the
-/// current one open with its explanation, and the step's fix as the one
-/// full-width primary underneath. Past the last step it becomes the welcome
-/// screen.
+/// The first-launch checklist, drawn from design/mockups/setup-*: one card of
+/// steps, the open step's explanation and fix, and the one primary below it.
+/// Past the last step it becomes the welcome screen. The checks, their order and
+/// "Later" on every step are the same as before; only the look and copy changed.
 struct SetupView: View {
     @ObservedObject var vm: ConverterViewModel
     @ObservedObject var flow: SetupFlow
+    @Environment(\.appMode) private var mode
 
-    /// The step on screen and whether it's done, as last seen. A step that
-    /// turns done while it's open moves setup on; picking a row that's
-    /// already done doesn't.
+    /// The step on screen and whether it's done, as last seen. A step that turns
+    /// done while it's open moves setup on; picking a row that's already done doesn't.
     @State private var seen = Seen(step: .xcode, done: false)
 
     private var storeButtonOn: Bool { vm.storeButtonEnabled == true }
     private var current: Seen { Seen(step: flow.step, done: flow.isDone(flow.step)) }
+
+    /// The narrowest a step's text may get before its pill wraps under it.
+    private static let rowTextMinWidth: CGFloat = 280
 
     var body: some View {
         ZStack {
@@ -29,24 +32,28 @@ struct SetupView: View {
                         .transition(.opacity)
                 }
             }
-            .frame(maxWidth: 440)
+            .frame(maxWidth: 480)
             .padding(Theme.Space.xl)
         }
         .frame(minWidth: 540, minHeight: 600)
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: flow.step)
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: current.done)
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: flow.showingWelcome)
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: flow.preparing)
+        .animation(Theme.Motion.gentle, value: flow.step)
+        .animation(Theme.Motion.gentle, value: current.done)
+        .animation(Theme.Motion.gentle, value: flow.showingWelcome)
+        .animation(Theme.Motion.gentle, value: flow.preparing)
         // Every fix happens in another app (App Store, Xcode, System Settings,
         // Safari), so coming back is when to look again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             flow.refresh()
         }
-        .onChange(of: vm.xcodeFixing) { fixing in if !fixing { flow.refresh() } }
+        .task(id: vm.xcodeFixing) {
+            if !vm.xcodeFixing { flow.refresh() }
+        }
         .onAppear { seen = current }
-        .onChange(of: current) { now in
-            if now.done, !seen.done, now.step == seen.step, !flow.preparing { flow.stepCompleted() }
-            seen = now
+        .task(id: current) {
+            if current.done, !seen.done, current.step == seen.step, !flow.preparing {
+                flow.stepCompleted()
+            }
+            seen = current
         }
     }
 
@@ -54,157 +61,222 @@ struct SetupView: View {
 
     private var checklist: some View {
         VStack(spacing: Theme.Space.lg) {
-            Text("Before we roll")
-                .heading()
-                .font(Theme.Font.headingMD())
-                .foregroundStyle(Theme.Colors.ink)
-            VStack(spacing: 0) {
-                ForEach(flow.steps) { step in
-                    if step != flow.steps.first {
-                        Rectangle().fill(Theme.Colors.hairline).frame(height: 1)
-                    }
-                    row(step)
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous))
-            .background(Color.clear.liquidGlass(radius: Theme.Radius.xl))
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
-                .strokeBorder(Theme.Colors.hairlineStrong, lineWidth: 1))
-            VStack(spacing: Theme.Space.sm) {
-                primary
-                // Skipping is a real button under the primary, the same pair
-                // the welcome screen ends on.
-                if !flow.preparing, !flow.isDone(flow.step) {
-                    Button { flow.next() } label: {
-                        Text("Later").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.raycastTertiary)
-                }
-            }
+            header
+            card
+            actions
         }
     }
 
-    private func row(_ step: SetupFlow.Step) -> some View {
+    private var header: some View {
+        VStack(spacing: Theme.Space.sm) {
+            CopyText("setup.header.title")
+                .font(Theme.Font.displayLG())
+                .foregroundStyle(Theme.Colors.ink)
+                .multilineTextAlignment(.center)
+            if mode == .agent {
+                CopyText("setup.badge.agent")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.primary)
+                    .padding(.horizontal, Theme.Space.sm)
+                    .padding(.vertical, 1)
+                    .overlay(Capsule().strokeBorder(Theme.Colors.primary, lineWidth: 1))
+            }
+            CopyText("setup.header.subtitle")
+                .font(Theme.Font.body())
+                .foregroundStyle(Theme.Colors.mute)
+                .multilineTextAlignment(.center)
+        }
+    }
+
+    private var card: some View {
+        VStack(spacing: 0) {
+            ForEach(flow.steps.indices, id: \.self) { index in
+                if index > 0 {
+                    Rectangle().fill(Theme.Colors.hairline).frame(height: 1)
+                }
+                row(flow.steps[index], number: index + 1)
+            }
+        }
+        .background(Theme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+            .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+    }
+
+    private func row(_ step: SetupFlow.Step, number: Int) -> some View {
         let open = step == flow.step && !flow.preparing
         let done = flow.isDone(step)
-        return VStack(alignment: .leading, spacing: Theme.Space.sm) {
+        return ViewThatFits(in: .horizontal) {
             HStack(alignment: .top, spacing: Theme.Space.md) {
-                // The header is a real button so rows are reachable by
-                // keyboard and VoiceOver.
-                Button { flow.select(step) } label: {
-                    HStack(alignment: .top, spacing: Theme.Space.md) {
-                        StepGlyph(symbol: Self.symbol(step), open: open,
-                                  waiting: !open && !done)
-                        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-                            Text(title(step))
-                                .font(open ? Theme.Font.bodyStrong() : Theme.Font.body())
-                                .foregroundStyle(open || done ? Theme.Colors.ink : Theme.Colors.mute)
-                            if open, let explanation = explanation(step) {
-                                Text(explanation)
-                                    .font(Theme.Font.body())
-                                    .foregroundStyle(Theme.Colors.body)
-                                    .lineSpacing(2)
-                                    .multilineTextAlignment(.leading)
-                                    .fixedSize(horizontal: false, vertical: true)
-                                    .transition(.opacity)
-                            }
-                        }
-                        .padding(.top, 7)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    }
-                    .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .accessibilityAddTraits(open ? .isSelected : [])
-                if done {
-                    Image(systemName: "checkmark.circle.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .foregroundStyle(.white, Theme.Colors.accentGreen)
-                        .padding(.top, 7)
-                        .transition(.scale(scale: 0.6).combined(with: .opacity))
-                        .accessibilityLabel("Done")
+                stepHeader(step, number: number, open: open, done: done)
+                    .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
+                           maxWidth: .infinity, alignment: .leading)
+                trailing(step, open: open, done: done)
+                    .fixedSize()
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                stepHeader(step, number: number, open: open, done: done)
+                HStack(spacing: Theme.Space.sm) {
+                    trailing(step, open: open, done: done)
+                    Spacer(minLength: 0)
                 }
             }
-            // Ready to type in as soon as setup reaches this step. It sits
-            // outside the header button so it can take focus, and lines up
-            // under the title.
         }
         .padding(.horizontal, Theme.Space.lg)
         .padding(.vertical, Theme.Space.md)
-        .background(open ? Theme.Colors.primary.opacity(0.06) : .clear)
+        .background(open ? Theme.Colors.primary.opacity(0.06) : Color.clear)
     }
 
+    /// The step's number, title and explanation. The header is a real button, so
+    /// rows are reachable by keyboard and VoiceOver. The fix sits beside it, not
+    /// inside, so the two never nest.
+    private func stepHeader(_ step: SetupFlow.Step, number: Int, open: Bool, done: Bool) -> some View {
+        Button { flow.select(step) } label: {
+            HStack(alignment: .top, spacing: Theme.Space.md) {
+                StepBadge(number: number, done: done, open: open)
+                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                    CopyText(Self.titleKey(step))
+                        .font(open ? Theme.Font.bodyStrong() : Theme.Font.body())
+                        .foregroundStyle(open ? Theme.Colors.primary : Theme.Colors.ink)
+                    CopyText(Self.descriptionKey(step))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if open, step == .appleAccount {
+                        Text(verbatim: T("setup.code.account"))
+                            .font(Theme.Font.mono())
+                            .foregroundStyle(Theme.Colors.body)
+                            .padding(Theme.Space.sm)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                                .fill(Theme.Colors.surfaceElevated))
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(open ? .isSelected : [])
+    }
 
+    /// Done steps show a status, the open step its fix, a pending store button an
+    /// "Optional" tag, and any other pending step its fix as an outline pill.
+    @ViewBuilder
+    private func trailing(_ step: SetupFlow.Step, open: Bool, done: Bool) -> some View {
+        if done {
+            StatusPill(text: T("setup.row.ready"), kind: .healthy)
+                .fixedSize()
+        } else if open {
+            Button { perform(step) } label: { Text(verbatim: actionTitle(step)) }
+                .buttonStyle(PillButtonStyle(filled: true))
+                .disabled(actionDisabled(step))
+        } else if step == .storeButton {
+            TagPill(text: T("setup.row.optional"), tint: Theme.Colors.accentYellow)
+        } else {
+            Button { flow.select(step) } label: { Text(verbatim: actionTitle(step)) }
+                .buttonStyle(PillButtonStyle(filled: false))
+        }
+    }
 
     // MARK: - Primary
 
-    /// One full-width primary, the way User mode does it: the open step's fix
-    /// until it's done, then Continue.
+    private var actions: some View {
+        HStack(spacing: Theme.Space.md) {
+            primary
+            if !flow.preparing, !flow.isDone(flow.step) {
+                Button { flow.next() } label: { CopyText("setup.action.skip") }
+                    .buttonStyle(.raycastGhost)
+            }
+        }
+    }
+
+    /// One full-width primary: the open step's fix until it's done, then Continue.
     @ViewBuilder
     private var primary: some View {
         if flow.preparing || checking {
             Button {} label: {
-                HStack(spacing: 6) {
+                HStack(spacing: Theme.Space.sm) {
                     ProgressView().controlSize(.small)
-                    Text("Checking")
+                    CopyText("setup.action.checking")
                 }
                 .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.raycastPrimary)
+            .buttonStyle(.primary)
             .disabled(true)
         } else if flow.isDone(flow.step) {
-            wide("Next") { flow.next() }
+            wideButton(T("setup.action.continue")) { flow.next() }
                 .keyboardShortcut(.defaultAction)
         } else {
-            switch flow.step {
-            case .xcode:
-                xcodeAction
-            case .appleAccount:
-                wide("Open Xcode") { openXcode() }
-                    .disabled(flow.xcode != .ready)
-            case .diskAccess:
-                if flow.blockedBrowsers == nil {
-                    wide("Let me in") { flow.checkDiskAccess() }
-                } else {
-                    wide("Open Full Disk Access") {
-                        NSWorkspace.shared.open(BrowserProfiles.privacySettingsURL)
-                    }
-                }
-            case .storeButton:
-                wide("Turn On in Safari") { StoreButton.openSafariSettings() }
-
-            }
+            wideButton(actionTitle(flow.step)) { perform(flow.step) }
+                .disabled(actionDisabled(flow.step))
         }
     }
 
-    @ViewBuilder
-    private var xcodeAction: some View {
-        switch flow.xcode {
-        case let status? where status != .ready:
+    private func wideButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.primary)
+    }
+
+    // MARK: - Actions
+
+    private func actionTitle(_ step: SetupFlow.Step) -> String {
+        switch step {
+        case .xcode:
+            switch flow.xcode {
+            case .notSelected?:       return T("setup.action.xcode.point")
+            case .setupIncomplete?:   return T("setup.action.xcode.finish")
+            case .installIncomplete?: return T("setup.action.xcode.reinstall")
+            default:                  return T("setup.action.xcode.get")
+            }
+        case .appleAccount:
+            return T("setup.action.account.open")
+        case .diskAccess:
+            return T(flow.blockedBrowsers == nil ? "setup.action.disk.allow" : "setup.action.disk.open")
+        case .storeButton:
+            return T("setup.action.store.on")
+        }
+    }
+
+    private func actionDisabled(_ step: SetupFlow.Step) -> Bool {
+        switch step {
+        case .xcode:        return vm.xcodeFixing
+        case .appleAccount: return flow.xcode != .ready
+        case .diskAccess, .storeButton: return false
+        }
+    }
+
+    private func perform(_ step: SetupFlow.Step) {
+        switch step {
+        case .xcode:
+            guard let status = flow.xcode else {
+                vm.openXcodeInstall()
+                return
+            }
             switch status {
             case .notSelected:
-                wide(vm.xcodeFixing ? "Switching" : "Point macOS at Xcode") {
-                    vm.xcodeStatus = status
-                    vm.fixXcodeSelection()
-                }
-                .disabled(vm.xcodeFixing)
+                vm.xcodeStatus = status
+                vm.fixXcodeSelection()
             case .setupIncomplete:
-                wide(vm.xcodeFixing ? "Finishing setup" : "Finish Xcode Setup") {
-                    vm.xcodeStatus = status
-                    vm.finishXcodeSetup()
-                }
-                .disabled(vm.xcodeFixing)
-            case .installIncomplete:
-                wide("Reinstall Xcode") { vm.openXcodeInstall() }
+                vm.xcodeStatus = status
+                vm.finishXcodeSetup()
             default:
-                wide("Get Xcode") { vm.openXcodeInstall() }
+                vm.openXcodeInstall()
             }
-        default:
-            EmptyView()
+        case .appleAccount:
+            openXcode()
+        case .diskAccess:
+            if flow.blockedBrowsers == nil {
+                flow.checkDiskAccess()
+            } else {
+                NSWorkspace.shared.open(BrowserProfiles.privacySettingsURL)
+            }
+        case .storeButton:
+            StoreButton.openSafariSettings()
         }
     }
-
-    // MARK: - Copy
 
     /// Only the open step shows a spinner, and only before its first answer.
     private var checking: Bool {
@@ -212,94 +284,30 @@ struct SetupView: View {
         case .xcode:        return flow.xcode == nil
         case .appleAccount: return flow.account == nil
         case .diskAccess:   return flow.checkingDiskAccess
-        case .storeButton: return false
+        case .storeButton:  return false
         }
     }
-
-    /// Says where things stand, not what the step is called: "Xcode is ready"
-    /// once it is, never "Get me Xcode" beside a done mark.
-    private func title(_ step: SetupFlow.Step) -> LocalizedStringKey {
-        switch step {
-        case .xcode:
-            switch flow.xcode {
-            case .ready?:             return "Xcode is ready"
-            case .notSelected?:       return "Point macOS at Xcode"
-            case .setupIncomplete?:   return "Finish setting up Xcode"
-            case .installIncomplete?: return "Xcode needs reinstalling"
-            default:                  return "Get me Xcode"
-            }
-        case .appleAccount:
-            switch flow.account {
-            case .signedIn?:         return "Papers in order"
-            case .needsCertificate?: return "Make your papers"
-            default:                 return "Sign in to Xcode"
-            }
-        case .diskAccess:
-            return flow.isDone(.diskAccess) ? "I can see into Chromium City" : "Let me into Chromium City"
-        case .storeButton:
-            return storeButtonOn ? "Add to Safari is on" : "Plant the Add to Safari button"
-
-        }
-    }
-
-    /// Nil when the title says enough.
-    private func explanation(_ step: SetupFlow.Step) -> LocalizedStringKey? {
-        switch step {
-        case .xcode:
-            switch flow.xcode {
-            case .ready?:
-                return "I use it to build and sign every crate."
-            case .notSelected?:
-                return "Xcode is here, but macOS is still using the Command Line Tools. Give me your password and I'll switch it over."
-            case .setupIncomplete?:
-                return "I can accept the license and install what's missing. Takes a few minutes, and I'll need your password."
-            case .installIncomplete?:
-                return "This copy is missing the parts I need to build Safari extensions."
-            default:
-                return "Safari only runs extensions Xcode has built and signed. It's free but huge, so carry on and come back to this later."
-            }
-        case .appleAccount:
-            if flow.xcode != .ready, flow.account != .signedIn {
-                return "Once Xcode is in, sign in with your Apple ID so Safari keeps your extensions on after it quits."
-            }
-            switch flow.account {
-            case .signedIn?:
-                return "Your extensions stay on when Safari quits."
-            case .needsCertificate?:
-                return "In Xcode, open Settings, then Accounts. Pick your Apple ID, click Manage Certificates, then + and Apple Development."
-            default:
-                return "In Xcode, open Settings, then Accounts, and add your Apple ID. A free one is fine."
-            }
-        case .diskAccess:
-            switch flow.blockedBrowsers {
-            case nil:
-                return "So I can see the extensions in Chrome and your other browsers, and bring their settings along. macOS asks you once."
-            case let blocked? where blocked.isEmpty:
-                return "Your extensions and their settings can come over to Safari."
-            case let blocked?:
-                return "macOS is still keeping Vibeduck out of \(ListFormatter.localizedString(byJoining: blocked.map(\.name))). Turn Vibeduck on under Full Disk Access, then come back."
-            }
-        case .storeButton:
-            return storeButtonOn
-                ? "The button is waiting on every Chrome Web Store page."
-                : "Puts a button on Chrome Web Store pages, so you can grab extensions straight from the store."
-
-        }
-    }
-
-    // MARK: - Helpers
 
     private func openXcode() {
         guard let app = CLIRunner.installedXcodeApp() else { return }
         NSWorkspace.shared.open(app)
     }
 
-    static func symbol(_ step: SetupFlow.Step) -> String {
+    static func titleKey(_ step: SetupFlow.Step) -> String {
         switch step {
-        case .xcode:        return "hammer.fill"
-        case .appleAccount: return "person.crop.circle.fill"
-        case .diskAccess:   return "lock.open.fill"
-        case .storeButton:  return "safari.fill"
+        case .xcode:        return "setup.step.xcode.title"
+        case .appleAccount: return "setup.step.account.title"
+        case .diskAccess:   return "setup.step.disk.title"
+        case .storeButton:  return "setup.step.store.title"
+        }
+    }
+
+    static func descriptionKey(_ step: SetupFlow.Step) -> String {
+        switch step {
+        case .xcode:        return "setup.step.xcode.desc"
+        case .appleAccount: return "setup.step.account.desc"
+        case .diskAccess:   return "setup.step.disk.desc"
+        case .storeButton:  return "setup.step.store.desc"
         }
     }
 
@@ -309,39 +317,70 @@ struct SetupView: View {
     }
 }
 
-/// The full-width primary every User-mode CTA uses. The style sizes to its
-/// label, so the label is what has to stretch.
-private func wide(_ title: LocalizedStringKey, action: @escaping () -> Void) -> some View {
-    Button(action: action) {
-        Text(title).frame(maxWidth: .infinity)
-    }
-    .buttonStyle(.raycastPrimary)
-}
-
-/// A row's glyph: a small glass tile, teal-edged on the open row, dimmed on
-/// rows still waiting their turn.
-private struct StepGlyph: View {
-    let symbol: String
+/// A row's number: a ring that turns into a check once the step is done.
+private struct StepBadge: View {
+    let number: Int
+    let done: Bool
     let open: Bool
-    let waiting: Bool
 
     var body: some View {
         ZStack {
-            Color.clear.liquidGlass(radius: Theme.Radius.md)
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .strokeBorder(open ? Theme.Colors.primary.opacity(0.55) : Theme.Colors.hairline,
-                                  lineWidth: 1))
-            Image(systemName: symbol)
-                .font(.system(size: 15, weight: .regular))
-                .foregroundStyle(waiting ? Theme.Colors.mute : Theme.Colors.primary)
-                .symbolRenderingMode(.hierarchical)
+            if done {
+                Circle()
+                    .strokeBorder(Theme.Colors.accentGreen, lineWidth: 1.5)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.accentGreen)
+            } else {
+                Circle()
+                    .strokeBorder(open ? Theme.Colors.primary : Theme.Colors.hairlineStrong, lineWidth: 1.5)
+                Text(verbatim: "\(number)")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(open ? Theme.Colors.primary : Theme.Colors.mute)
+            }
         }
-        .frame(width: 32, height: 32)
+        .frame(width: 28, height: 28)
+        .background(Circle().fill(open ? Theme.Colors.primary.opacity(0.12) : Color.clear))
     }
 }
 
-/// The screen that ends setup: the arch mark, then the ways extensions get in
-/// on this Mac, then Import from Chrome when there's anything to import.
+/// The small pill on a step row: filled for the open step, outlined otherwise.
+private struct PillButtonStyle: ButtonStyle {
+    let filled: Bool
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.Font.button())
+            .foregroundStyle(filled ? Theme.Colors.onPrimary : Theme.Colors.ink)
+            .padding(.horizontal, Theme.Space.md)
+            .frame(height: 26)
+            .fixedSize()
+            .background(Capsule().fill(filled ? Theme.Colors.primary : Color.clear))
+            .overlay(Capsule().strokeBorder(filled ? Color.clear : Theme.Colors.hairlineStrong, lineWidth: 1))
+            .contentShape(Capsule())
+            .opacity(isEnabled ? (configuration.isPressed ? 0.8 : 1) : 0.4)
+    }
+}
+
+/// A plain tag, for a step that is optional.
+private struct TagPill: View {
+    let text: String
+    let tint: Color
+
+    var body: some View {
+        Text(verbatim: text)
+            .font(Theme.Font.caption())
+            .foregroundStyle(tint)
+            .padding(.horizontal, Theme.Space.sm)
+            .frame(height: 20)
+            .background(Capsule().fill(tint.opacity(0.18)))
+            .fixedSize()
+    }
+}
+
+/// The screen that ends setup: the mark, the ways extensions get in on this Mac,
+/// then Import from Chrome when there's anything to import.
 private struct SetupWelcome: View {
     let flow: SetupFlow
     let storeButtonOn: Bool
@@ -349,101 +388,67 @@ private struct SetupWelcome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var settled = false
 
-    private static let mark = Bundle.main.url(forResource: "icon", withExtension: "png")
-        .flatMap { NSImage(contentsOf: $0) }
-
     private struct Way: Identifiable {
         let symbol: String
         let title: String
         let detail: String
-        var id: String { title }
+        var id: String { symbol }
     }
 
-    /// Only the ways that work here: the store button once it's on, the
-    /// import once there's a browser to read.
+    /// Only the ways that work here: the store button once it's on, the import
+    /// once there's a browser to read.
     private var ways: [Way] {
         var ways = [Way(symbol: "tray.and.arrow.down.fill",
-                        title: String(localized: "Drop a crate on the window"),
-                        detail: String(localized: "A .zip, .crx or an unpacked folder."))]
+                        title: T("setup.welcome.way.drop.title"),
+                        detail: T("setup.welcome.way.drop.detail"))]
         if storeButtonOn {
             ways.append(Way(symbol: "safari.fill",
-                            title: String(localized: "Add to Safari on the Chrome Web Store"),
-                            detail: String(localized: "The button sits on every extension's page.")))
+                            title: T("setup.welcome.way.store.title"),
+                            detail: T("setup.welcome.way.store.detail")))
         }
         if flow.canImport {
             ways.append(Way(symbol: "square.and.arrow.down.on.square.fill",
-                            title: String(localized: "Raid the ones already in Chrome"),
-                            detail: String(localized: "Pick the ones you actually use.")))
+                            title: T("setup.welcome.way.import.title"),
+                            detail: T("setup.welcome.way.import.detail")))
         }
         return ways
     }
 
-    private var lead: String {
+    private var leadKey: String {
         switch ways.count {
-        case 1:  return String(localized: "Drop a crate on the window to start.")
-        case 2:  return String(localized: "Two ways to get the goods in.")
-        default: return String(localized: "Three ways to get the goods in.")
+        case 1:  return "setup.welcome.lead.one"
+        case 2:  return "setup.welcome.lead.two"
+        default: return "setup.welcome.lead.three"
         }
     }
 
     var body: some View {
         VStack(spacing: Theme.Space.lg) {
-            if let mark = Self.mark {
-                Image(nsImage: mark)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: 88, height: 88)
-                    .glowRing(Theme.Colors.primary, diameter: 120, opacity: 0.22)
-                    .scaleEffect(settled ? 1 : 0.85)
-                    .opacity(settled ? 1 : 0)
-                    .accessibilityHidden(true)
-                    .padding(.bottom, Theme.Space.xs)
-            }
+            DuckMark(look: .followMode, size: 96)
+                .scaleEffect(settled ? 1 : 0.85)
+                .opacity(settled ? 1 : 0)
+                .padding(.bottom, Theme.Space.xs)
             VStack(spacing: Theme.Space.sm) {
-                Text("Agent D, at your service")
+                CopyText("setup.welcome.title")
                     .font(Theme.Font.displayLG())
                     .foregroundStyle(Theme.Colors.ink)
-                Text(lead)
+                    .multilineTextAlignment(.center)
+                CopyText(leadKey)
                     .font(Theme.Font.body())
                     .foregroundStyle(Theme.Colors.body)
+                    .multilineTextAlignment(.center)
             }
             if ways.count > 1 {
-                VStack(spacing: 0) {
-                    ForEach(ways) { way in
-                        if way.id != ways.first?.id {
-                            Rectangle().fill(Theme.Colors.hairline).frame(height: 1)
-                        }
-                        HStack(alignment: .top, spacing: Theme.Space.md) {
-                            StepGlyph(symbol: way.symbol, open: false, waiting: false)
-                            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                                Text(way.title)
-                                    .font(Theme.Font.bodyStrong())
-                                    .foregroundStyle(Theme.Colors.ink)
-                                Text(way.detail)
-                                    .font(Theme.Font.body())
-                                    .foregroundStyle(Theme.Colors.body)
-                            }
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                        }
-                        .padding(.horizontal, Theme.Space.lg)
-                        .padding(.vertical, Theme.Space.md)
-                        .accessibilityElement(children: .combine)
-                    }
-                }
-                .background(Color.clear.liquidGlass(radius: Theme.Radius.xl))
-                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
-                    .strokeBorder(Theme.Colors.hairlineStrong, lineWidth: 1))
+                waysCard
             }
             VStack(spacing: Theme.Space.sm) {
                 if flow.canImport {
-                    wide("Raid Chromium City") { flow.finish(openImport: true) }
+                    wideButton(T("setup.welcome.action.import")) { flow.finish(openImport: true) }
                         .keyboardShortcut(.defaultAction)
-                    Button { flow.finish(openImport: false) } label: {
-                        Text("Later").frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.raycastTertiary)
+                    Button { flow.finish(openImport: false) } label: { CopyText("setup.action.skip") }
+                        .buttonStyle(.raycastGhost)
                 } else {
-                    wide("Let's get to work") { flow.finish(openImport: false) }
+                    wideButton(T("setup.welcome.action.start")) { flow.finish(openImport: false) }
                         .keyboardShortcut(.defaultAction)
                 }
             }
@@ -456,5 +461,46 @@ private struct SetupWelcome: View {
                 withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { settled = true }
             }
         }
+    }
+
+    private var waysCard: some View {
+        VStack(spacing: 0) {
+            ForEach(ways) { way in
+                if way.id != ways.first?.id {
+                    Rectangle().fill(Theme.Colors.hairline).frame(height: 1)
+                }
+                HStack(alignment: .top, spacing: Theme.Space.md) {
+                    Image(systemName: way.symbol)
+                        .font(.system(size: 15, weight: .regular))
+                        .foregroundStyle(Theme.Colors.primary)
+                        .symbolRenderingMode(.hierarchical)
+                        .frame(width: 22)
+                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                        Text(verbatim: way.title)
+                            .font(Theme.Font.bodyStrong())
+                            .foregroundStyle(Theme.Colors.ink)
+                        Text(verbatim: way.detail)
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .padding(.horizontal, Theme.Space.lg)
+                .padding(.vertical, Theme.Space.md)
+                .accessibilityElement(children: .combine)
+            }
+        }
+        .background(Theme.Colors.surface)
+        .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+            .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+    }
+
+    private func wideButton(_ title: String, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            Text(verbatim: title).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.primary)
     }
 }
