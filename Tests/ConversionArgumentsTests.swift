@@ -42,6 +42,20 @@ final class ConversionArgumentsTests: XCTestCase {
                        ["/src/Ext.crx", "--install", "--team", "ABCDE12345", "--app-name", "Ext"])
     }
 
+    func testAppNameReachesTheEngineSanitized() {
+        // Separators and the leading dots of a path are dropped, so the engine
+        // only ever receives one plain file-name component.
+        XCTAssertEqual(request(appName: "../evil/Name: x").arguments(cliVersion: "1.0.0"), [
+            "/src/Ext.crx", "--install", "--team", "auto", "--app-name", "evilName x",
+        ])
+    }
+
+    func testSanitizedAppNameIsUsedEvenWhenItIsOnlyDots() {
+        XCTAssertEqual(request(appName: "...").arguments(cliVersion: "1.0.0"), [
+            "/src/Ext.crx", "--install", "--team", "auto", "--app-name", SafeName.fallback,
+        ])
+    }
+
     // MARK: - Version gates at their exact release
 
     func testDebugFlagStartsAtItsRelease() {

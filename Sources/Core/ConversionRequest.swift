@@ -36,10 +36,12 @@ struct ConversionRequest: Equatable {
     }
 
     /// Argv without the leading cli.js path. `cliVersion` is the installed engine:
-    /// a flag it predates is left out rather than sent.
+    /// a flag it predates is left out rather than sent. The app name is cleaned
+    /// with `SafeName` here, the one place it reaches the engine. The display name
+    /// kept in history is not changed.
     func arguments(cliVersion: String?) -> [String] {
         var args = [inputPath, "--install", "--team", team]
-        if !appName.isEmpty { args += ["--app-name", appName] }
+        if !appName.isEmpty { args += ["--app-name", SafeName.fileName(appName)] }
         if force { args.append("--force") }
         args += advancedArguments(cliVersion: cliVersion)
         if backgroundLaunch,
