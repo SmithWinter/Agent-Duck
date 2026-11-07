@@ -144,7 +144,7 @@ struct DeliveredCard: View {
             if vm.lastBuildAdHoc {
                 CopyText("main.delivered.adhoc")
                     .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.accentYellow)
+                    .foregroundStyle(Theme.Colors.accentYellowText)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }

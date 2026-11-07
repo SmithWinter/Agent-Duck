@@ -19,12 +19,23 @@ struct StatusPill: View {
             }
         }
 
+        /// Fill and icon colour.
         var tint: Color {
             switch self {
             case .healthy:     return Theme.Colors.accentGreen
             case .needsResign: return Theme.Colors.accentYellow
             case .expired:     return Theme.Colors.accentRed
             case .adHoc:       return Theme.Colors.mute
+            }
+        }
+
+        /// Label colour. Light-mode variants keep the text at 4.5:1 on the fill.
+        var textTint: Color {
+            switch self {
+            case .healthy:     return Theme.Colors.accentGreenText
+            case .needsResign: return Theme.Colors.accentYellowText
+            case .expired:     return Theme.Colors.accentRedText
+            case .adHoc:       return Theme.Colors.body
             }
         }
     }
@@ -35,11 +46,12 @@ struct StatusPill: View {
     var body: some View {
         Label {
             Text(verbatim: text)
+                .foregroundStyle(kind.textTint)
         } icon: {
             Image(systemName: kind.symbol)
+                .foregroundStyle(kind.tint)
         }
         .font(Theme.Font.caption())
-        .foregroundStyle(kind.tint)
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 20)
