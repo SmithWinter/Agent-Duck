@@ -6,9 +6,14 @@ import Foundation
 final class CLIRunner {
     static let shared = CLIRunner()
 
-    private var process: Process?
+    /// Runs that `CLILease` callers start take the engine slot, so at most one is
+    /// live. The lock exists because `cancel()` is reached from the lease's executor.
+    private let lock = NSLock()
+    private var activeRun: ProcessRun?
 
-    var isRunning: Bool { process?.isRunning ?? false }
+    /// Upper bound for the one-off queries (`runOnce`), so a hung engine cannot
+    /// hold the engine slot forever.
+    static let runOnceTimeout: TimeInterval = 300
 
     // MARK: - Paths
 
@@ -320,42 +325,23 @@ final class CLIRunner {
     /// Run a tool with its output discarded and report the exit status, or nil if
     /// it couldn't be launched at all.
     private static func exitStatus(_ path: String, _ args: [String]) -> Int32? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
-        p.arguments = args
-        p.standardOutput = FileHandle.nullDevice
-        p.standardError = FileHandle.nullDevice
-        do { try p.run() } catch { return nil }
-        p.waitUntilExit()
-        return p.terminationStatus
+        (try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path), args: args))?.exitCode
     }
 
     /// Run a tool and capture stdout, or nil if it can't be launched.
     private static func runCapturing(_ path: String, _ args: [String]) -> String? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
-        p.arguments = args
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = Pipe()
-        do { try p.run() } catch { return nil }
-        p.waitUntilExit()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        return String(data: data, encoding: .utf8)
+        (try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path), args: args))?.stdoutText
     }
 
+    /// Resolve `tool` through a login shell, so nvm and fnm shims count. Gives up
+    /// after 5 seconds, because a slow dotfile must not hang node resolution.
     static func whichViaShell(_ tool: String) -> String? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/bin/zsh")
-        p.arguments = ["-lc", "command -v \(tool)"]
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = Pipe()
-        do { try p.run() } catch { return nil }
-        p.waitUntilExit()
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        let out = String(data: data, encoding: .utf8)?
-            .trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let result = try? ProcessSupervisor.shared.runSync(
+            URL(fileURLWithPath: "/bin/zsh"),
+            args: ["-lc", "command -v \(tool)"],
+            timeout: 5)
+        guard let result, result.outcome == .exited else { return nil }
+        let out = result.stdoutText.trimmingCharacters(in: .whitespacesAndNewlines)
         return out.isEmpty ? nil : out
     }
 
@@ -378,92 +364,102 @@ final class CLIRunner {
         }
     }
 
-    /// Run the CLI with the given args. `onLine` fires on the main queue per output line.
-    /// `onExit` fires on the main queue with the exit code.
+    /// Run the CLI with the given args, streaming its output. The caller must hold
+    /// the engine slot (`CLILease`) from before this call until `onExit` releases
+    /// it, and must call this on the main thread. `onLine` fires on the main queue
+    /// for each output line, and `onExit` fires on the main queue after the last
+    /// line with the exit code.
     func run(args: [String],
              onLine: @escaping (String) -> Void,
              onExit: @escaping (Int32) -> Void) throws {
-        guard !isRunning else { throw RunError.alreadyRunning }
+        lock.lock()
+        let busy = activeRun != nil
+        lock.unlock()
+        guard !busy else { throw RunError.alreadyRunning }
         guard let node = Self.resolveNode() else { throw RunError.nodeNotFound }
         guard let cli = Self.resolveCLIScript() else { throw RunError.cliNotFound }
 
-        let p = Self.configuredProcess(node: node, cli: cli, args: args)
-
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = pipe
-
-        let handle = pipe.fileHandleForReading
-        var buffer = Data()
-        handle.readabilityHandler = { fh in
-            let chunk = fh.availableData
-            if chunk.isEmpty { return }
-            buffer.append(chunk)
-            while let nl = buffer.firstIndex(of: 0x0A) {
-                let lineData = buffer.subdata(in: buffer.startIndex..<nl)
-                buffer.removeSubrange(buffer.startIndex...nl)
-                let line = String(data: lineData, encoding: .utf8) ?? ""
-                DispatchQueue.main.async { onLine(line) }
-            }
-        }
-
-        p.terminationHandler = { proc in
-            handle.readabilityHandler = nil
-            // Flush any trailing partial line.
-            if !buffer.isEmpty {
-                let line = String(data: buffer, encoding: .utf8) ?? ""
-                DispatchQueue.main.async { onLine(line) }
-            }
+        let invocation = Self.invocation(node: node, cli: cli, args: args)
+        let run = try ProcessSupervisor.shared.start(
+            invocation.executable,
+            args: invocation.arguments,
+            env: invocation.environment,
+            cwd: invocation.workingDirectory,
+            onLine: { _, line in DispatchQueue.main.async { onLine(line) } }
+        ) { result in
+            // Both callbacks land on the main queue in the order the supervisor
+            // finished them, so the last line always precedes the exit.
             DispatchQueue.main.async {
-                // A cancelled process can exit after the next run has started;
-                // dropping that run's handle would make it uncancellable.
-                if self.process === proc { self.process = nil }
-                onExit(proc.terminationStatus)
+                self.setActive(nil)
+                onExit(result.exitCode)
             }
         }
-
-        self.process = p
-        try p.run()
+        setActive(run)
     }
 
-    /// Run the CLI to completion, off the main thread, without touching the
-    /// shared `process`, so one-off queries (uninstall, log dump) never trip
-    /// `alreadyRunning` and can overlap a conversion. Returns the exit status and
-    /// combined output, or nil when node or the engine isn't available.
+    /// Run the CLI to completion off the main thread and return the exit status and
+    /// combined output, or nil when node or the engine isn't available. It takes
+    /// the engine slot like any other run, so it waits behind a conversion instead
+    /// of overlapping one, and it gives up after `runOnceTimeout`.
     static func runOnce(args: [String]) async -> (Int32, String)? {
-        await Task.detached(priority: .userInitiated) { () -> (Int32, String)? in
+        let paths = await Task.detached(priority: .userInitiated) { () -> (node: URL, cli: URL)? in
             guard let node = CLIRunner.resolveNode(),
                   let cli = CLIRunner.resolveCLIScript() else { return nil }
-            let p = CLIRunner.configuredProcess(node: node, cli: cli, args: args)
-            let pipe = Pipe()
-            p.standardOutput = pipe
-            p.standardError = pipe
-            do { try p.run() } catch { return (-1, error.localizedDescription) }
-            // Drain before waiting: a full pipe would otherwise block the child.
-            let data = pipe.fileHandleForReading.readDataToEndOfFile()
-            p.waitUntilExit()
-            return (p.terminationStatus, String(decoding: data, as: UTF8.self))
+            return (node, cli)
         }.value
+        guard let paths else { return nil }
+
+        let invocation = invocation(node: paths.node, cli: paths.cli, args: args)
+        let lease = CLILease.shared
+        let token = await lease.acquire(owner: .query)
+        let outcome: (Int32, String)
+        do {
+            let result = try await ProcessSupervisor.shared.run(
+                invocation.executable,
+                args: invocation.arguments,
+                env: invocation.environment,
+                cwd: invocation.workingDirectory,
+                timeout: runOnceTimeout)
+            outcome = (result.exitCode, result.outputText)
+        } catch {
+            outcome = (-1, error.localizedDescription)
+        }
+        await lease.release(token)
+        return outcome
     }
 
-    /// The node process that runs cli.js: argv, working dir and PATH shared by
-    /// `run`, `runOnce` and the engine's version probe.
-    static func configuredProcess(node: URL, cli: URL, args: [String]) -> Process {
-        let p = Process()
-        p.executableURL = node
-        p.arguments = [cli.path] + args
-        // Run from the CLI dir so relative template paths resolve.
-        p.currentDirectoryURL = cli.deletingLastPathComponent().deletingLastPathComponent()
+    /// What it takes to run `cli` under `node`: the argv after node, the working
+    /// directory (the engine root, so relative template paths resolve) and the
+    /// environment, with PATH extended for the Xcode tools.
+    struct Invocation {
+        let executable: URL
+        let arguments: [String]
+        let workingDirectory: URL
+        let environment: [String: String]
+    }
 
-        // Ensure node/xcrun tooling is on PATH for child Xcode invocations.
+    static func invocation(node: URL, cli: URL, args: [String]) -> Invocation {
         var env = ProcessInfo.processInfo.environment
         let extra = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
         env["PATH"] = extra + ":" + (env["PATH"] ?? "")
-        p.environment = env
-        return p
+        return Invocation(executable: node,
+                          arguments: [cli.path] + args,
+                          workingDirectory: cli.deletingLastPathComponent().deletingLastPathComponent(),
+                          environment: env)
     }
 
+    /// Stops the CLI run in flight, if there is one. Thread-safe, because the
+    /// lease's cancel action calls it from the lease's executor.
     func cancel() {
-        process?.terminate()
+        lock.lock()
+        let run = activeRun
+        lock.unlock()
+        run?.cancel()
+    }
+
+    private func setActive(_ run: ProcessRun?) {
+        lock.lock()
+        activeRun = run
+        lock.unlock()
     }
 }

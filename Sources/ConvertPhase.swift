@@ -2,7 +2,7 @@ import Foundation
 
 /// High-level phases the user-mode UI animates through, derived by parsing CLI output.
 enum ConvertPhase: Int, CaseIterable, Identifiable {
-    case idle, extracting, reading, staging, packaging, building, installing, finishing, done, failed
+    case idle, checking, extracting, reading, staging, packaging, building, installing, finishing, done, failed
 
     var id: Int { rawValue }
 
@@ -18,6 +18,7 @@ enum ConvertPhase: Int, CaseIterable, Identifiable {
     var title: String {
         switch self {
         case .idle:       return T("progress.phase.idle.title")
+        case .checking:   return T("progress.phase.checking.title")
         case .extracting: return T("progress.phase.extracting.title")
         case .reading:    return T("progress.phase.reading.title")
         case .staging:    return T("progress.phase.staging.title")
@@ -34,6 +35,7 @@ enum ConvertPhase: Int, CaseIterable, Identifiable {
     var subtitle: String {
         switch self {
         case .idle:       return ""
+        case .checking:   return T("progress.phase.checking.subtitle")
         case .extracting: return T("progress.phase.extracting.subtitle")
         case .reading:    return T("progress.phase.reading.subtitle")
         case .staging:    return T("progress.phase.staging.subtitle")

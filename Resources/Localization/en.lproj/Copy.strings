@@ -140,6 +140,8 @@
 "official.version.headline_web" = "The maker publishes its own Safari version";
 "progress.phase.building.subtitle" = "This is the slow part. A minute or two is normal.";
 "progress.phase.building.title" = "Building and signing";
+"progress.phase.checking.subtitle" = "Making sure Xcode can build Safari extensions";
+"progress.phase.checking.title" = "Checking Xcode…";
 "progress.phase.extracting.subtitle" = "Reading the archive";
 "progress.phase.extracting.title" = "Extracting the extension";
 "progress.phase.finishing.subtitle" = "Almost done";

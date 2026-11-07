@@ -122,8 +122,8 @@ final class CLIUpdater {
         do {
             log("Extracting…")
             // npm tarballs unpack under a top-level `package/` directory.
-            try Self.runTool("/usr/bin/tar",
-                             ["xzf", tarball.path, "-C", staging.path, "--strip-components", "1"])
+            try await Self.runTool("/usr/bin/tar",
+                                   ["xzf", tarball.path, "-C", staging.path, "--strip-components", "1"])
             guard CLIRunner.cliScript(in: staging) != nil else {
                 throw UpdateError.extract("viaduct \(release.version) has no dist/cli.js")
             }
@@ -207,22 +207,19 @@ final class CLIUpdater {
     }
 
     /// Runs the engine with the same node and environment the app uses for
-    /// conversions. A probe that never exits is killed after 15 seconds.
+    /// conversions. A probe that never exits is stopped after 15 seconds, and
+    /// returns nil like any other failed probe.
     static let nodeVersionProbe: VersionProbe = { script in
         guard let node = CLIRunner.resolveNode() else { return nil }
-        let p = CLIRunner.configuredProcess(node: node, cli: script, args: ["--version"])
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = FileHandle.nullDevice
-        do { try p.run() } catch { return nil }
-        DispatchQueue.global().asyncAfter(deadline: .now() + 15) {
-            if p.isRunning { p.terminate() }
-        }
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        guard p.terminationStatus == 0 else { return nil }
-        return String(decoding: data, as: UTF8.self)
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        let invocation = CLIRunner.invocation(node: node, cli: script, args: ["--version"])
+        guard let result = try? ProcessSupervisor.shared.runSync(
+                  invocation.executable,
+                  args: invocation.arguments,
+                  env: invocation.environment,
+                  cwd: invocation.workingDirectory,
+                  timeout: 15),
+              result.outcome == .exited, result.exitCode == 0 else { return nil }
+        return result.stdoutText.trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // MARK: - Integrity check
@@ -290,20 +287,16 @@ final class CLIUpdater {
     // MARK: - Process helper
 
     /// Run a tool to completion. A non-zero exit throws with the tool's output.
-    private static func runTool(_ path: String, _ args: [String]) throws {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
-        p.arguments = args
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = pipe
-        do { try p.run() } catch { throw UpdateError.extract(error.localizedDescription) }
-        let output = pipe.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        guard p.terminationStatus == 0 else {
-            let text = String(decoding: output, as: UTF8.self)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-            throw UpdateError.extract("`\(path)` exited \(p.terminationStatus)\(text.isEmpty ? "" : ": \(text)")")
+    private static func runTool(_ path: String, _ args: [String]) async throws {
+        let result: ProcessResult
+        do {
+            result = try await ProcessSupervisor.shared.run(URL(fileURLWithPath: path), args: args)
+        } catch {
+            throw UpdateError.extract(error.localizedDescription)
+        }
+        guard result.exitCode == 0 else {
+            let text = result.outputText.trimmingCharacters(in: .whitespacesAndNewlines)
+            throw UpdateError.extract("`\(path)` exited \(result.exitCode)\(text.isEmpty ? "" : ": \(text)")")
         }
     }
 }

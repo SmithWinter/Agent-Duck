@@ -264,24 +264,14 @@ enum ExtensionResigner {
         let stderr: String
     }
 
-    /// Runs a tool and collects its output. Reads both pipes before waiting so a
-    /// full buffer cannot stall the child.
+    /// Runs a tool and collects its output. The supervisor drains stdout and stderr
+    /// concurrently, so a child that fills either pipe first cannot stall.
     @discardableResult
     private static func run(_ tool: String, _ args: [String]) throws -> CommandResult {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: tool)
-        process.arguments = args
-        let stdout = Pipe()
-        let stderr = Pipe()
-        process.standardOutput = stdout
-        process.standardError = stderr
-        try process.run()
-        let outData = stdout.fileHandleForReading.readDataToEndOfFile()
-        let errData = stderr.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return CommandResult(status: process.terminationStatus,
-                             stdout: outData,
-                             stderr: String(decoding: errData, as: UTF8.self))
+        let result = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: tool), args: args)
+        return CommandResult(status: result.exitCode,
+                             stdout: result.stdout,
+                             stderr: result.stderrText)
     }
 
     /// Runs a tool that must succeed; a non-zero exit becomes an error carrying its stderr.

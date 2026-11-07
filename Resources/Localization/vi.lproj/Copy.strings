@@ -140,6 +140,8 @@
 "official.version.headline_web" = "Hãng tự phát hành bản Safari riêng";
 "progress.phase.building.subtitle" = "Đây là bước chậm nhất. Mất một hai phút là bình thường.";
 "progress.phase.building.title" = "Đang build và ký";
+"progress.phase.checking.subtitle" = "Đảm bảo Xcode có thể build extension Safari";
+"progress.phase.checking.title" = "Đang kiểm tra Xcode…";
 "progress.phase.extracting.subtitle" = "Đang đọc tệp lưu trữ";
 "progress.phase.extracting.title" = "Đang giải nén extension";
 "progress.phase.finishing.subtitle" = "Sắp xong rồi";

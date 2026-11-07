@@ -441,17 +441,8 @@ enum SigningAccount: String, Codable {
 
     /// Run a tool and return stdout, or nil if it fails to launch or exits non-zero.
     private static func shellOutput(_ path: String, _ args: [String]) -> String? {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: path)
-        p.arguments = args
-        let pipe = Pipe()
-        p.standardOutput = pipe
-        p.standardError = Pipe()
-        do { try p.run() } catch { return nil }
-        // Read before waiting: a full pipe buffer would deadlock the child.
-        let data = pipe.fileHandleForReading.readDataToEndOfFile()
-        p.waitUntilExit()
-        guard p.terminationStatus == 0 else { return nil }
-        return String(data: data, encoding: .utf8)
+        guard let result = try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path), args: args),
+              result.exitCode == 0 else { return nil }
+        return String(data: result.stdout, encoding: .utf8)
     }
 }
