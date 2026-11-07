@@ -27,9 +27,9 @@ struct AgentGridTexture: View {
     }
 }
 
-/// The route row under the header. It is 26 pt tall in both modes. In standard
-/// mode it is empty; in agent mode the Chromium City → Safari Zone chip and the
-/// crate track are drawn into it and below it, inside the gap to the card.
+/// The route row under the header, shown in agent mode only. The Chromium City →
+/// Safari Zone chip and the crate track are drawn into its 26 pt height and below
+/// it, inside the gap to the card. Standard mode does not place the row at all.
 struct RouteRow: View {
     /// 0 at the Chromium City end, 1 at the Safari Zone end.
     var progress: Double
@@ -41,7 +41,7 @@ struct RouteRow: View {
         Color.clear
             .frame(maxWidth: .infinity)
             .frame(height: 26)
-            .agentDecoration(alignment: .top) {
+            .overlay(alignment: .top) {
                 VStack(spacing: 2) {
                     RouteChip(bump: bump)
                     RouteRun(progress: progress, visible: crateVisible)
