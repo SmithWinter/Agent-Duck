@@ -9,7 +9,7 @@
       "vi": "Agent D"
     }
   },
-  "reveal.greeting.short": {
+  "reveal.greeting.morning": {
     "standard": {
       "en": "Good morning, Agent D.",
       "vi": "Chào buổi sáng, Đặc vụ D."
@@ -17,6 +17,26 @@
     "agent": {
       "en": "Good morning, Agent D.",
       "vi": "Chào buổi sáng, Đặc vụ D."
+    }
+  },
+  "reveal.greeting.afternoon": {
+    "standard": {
+      "en": "Good afternoon, Agent D.",
+      "vi": "Chào buổi chiều, Đặc vụ D."
+    },
+    "agent": {
+      "en": "Good afternoon, Agent D.",
+      "vi": "Chào buổi chiều, Đặc vụ D."
+    }
+  },
+  "reveal.greeting.evening": {
+    "standard": {
+      "en": "Good evening, Agent D.",
+      "vi": "Chào buổi tối, Đặc vụ D."
+    },
+    "agent": {
+      "en": "Good evening, Agent D.",
+      "vi": "Chào buổi tối, Đặc vụ D."
     }
   },
   "reveal.off.line": {

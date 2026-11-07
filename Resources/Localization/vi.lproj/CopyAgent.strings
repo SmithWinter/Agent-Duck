@@ -202,7 +202,9 @@
 "quit.running.confirm" = "Vẫn thoát";
 "quit.running.informative" = "Thoát sẽ hủy phi vụ đang chạy. Các thùng hàng đã giao vẫn được giữ lại.";
 "quit.running.message" = "Đang có một lần chuyển đổi. Vẫn thoát?";
-"reveal.greeting.short" = "Chào buổi sáng, Đặc vụ D.";
+"reveal.greeting.afternoon" = "Chào buổi chiều, Đặc vụ D.";
+"reveal.greeting.evening" = "Chào buổi tối, Đặc vụ D.";
+"reveal.greeting.morning" = "Chào buổi sáng, Đặc vụ D.";
 "reveal.greeting.speech" = "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Vùng Safari. Chẳng ai nghi ngờ một con vịt đâu.";
 "reveal.off.line" = "Nhiệm vụ hoàn thành, Đặc vụ D. Về lại làm vịt thường thôi.";
 "reveal.stamp.text" = "TUYỆT MẬT / CLASSIFIED";
