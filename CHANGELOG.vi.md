@@ -13,10 +13,24 @@ Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
 - **Âm thanh.** Một đoạn nhạc ngắn khi mình đội mũ, tiếng đóng dấu khi giao hàng, tiếng chuông ở chế độ chính quy. Chỉ phát khi macOS đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
 - **Cài đặt gọn trong 4 tab.** Chung, Extensions, Nâng cao và Giới thiệu thay cho chồng card dài. Mỗi extension có hồ sơ chi tiết riêng: chữ ký, sandbox và trạng thái trong Safari.
 - **English hoặc Tiếng Việt.** Hai lựa chọn rõ ràng; lần mở đầu tiên tự chọn theo ngôn ngữ của máy.
+- **Mở Cài đặt Safari ngay từ màn hình giao xong.** Thẻ Chuyển đổi hoàn tất có nút đưa bạn thẳng tới extension, cùng một nhãn cho biết bản build được ký bằng team của bạn hay ký ad-hoc.
+- **Hướng dẫn cho Mac chưa có tài khoản Apple.** Các bước đánh số để bật extension chưa ký trong menu Phát triển của Safari, kèm nút Mở Safari. Bạn mở được từ thẻ chuyển đổi xong hoặc trong phần thiết lập.
+- **Lô chỉ hỏi một lần.** Trước khi lô bắt đầu, mình hỏi câu về chữ ký đúng một lần. Các mục lỗi có nút Thử lại mục lỗi, và log của từng mục chỉ cách một cú bấm.
+- **Thông báo lỗi rõ hơn.** Lỗi được nói bằng lời dễ hiểu. Cần xem kỹ thì bấm Xem chi tiết để thấy toàn bộ log.
+- **Dễ dùng hơn với bàn phím và VoiceOver.** Mỗi công tắc trong Cài đặt đều có tên và bật tắt được bằng phím Space. Khi trạng thái đổi, lúc hoàn tất hay tiến độ lô chạy, VoiceOver sẽ đọc lên, và chữ trạng thái ở chế độ sáng cũng dễ đọc hơn.
 
 ### Thay đổi
 - Icon gốc của app giờ là chú vịt không mũ. Mũ phớt chỉ xuất hiện khi bật Agent mode.
 - Code cũ không còn dùng đã được dọn, và bản Vibeduck Dev giờ tách hẳn khỏi app thật để thử nghiệm.
+- **Chuyển đổi xong là hiện Chuyển đổi hoàn tất.** Lần nào chuyển đổi thành công cũng dẫn tới màn hình này, dù cửa sổ đang ẩn hay đang mở.
+- **File của bạn vẫn là của bạn.** Vibeduck chỉ xóa những gì chính nó đã lưu trữ. Xóa một mục lịch sử sẽ chuyển bản gốc đã lưu trữ vào Thùng rác, và không có gì ngoài kho lưu trữ của app bị xóa.
+- **Chuyển đổi lại không làm mất bản gốc.** Chuyển đổi lại một extension không còn xóa bản gốc mà nó được build từ.
+- **Đủ mọi extension từ 1.x.** Sau khi nâng cấp, mọi extension bạn từng chuyển đổi đều có trong lịch sử, không bị sót.
+- **Link từ web sẽ hỏi trước.** Link `vibeduck://` từ một trang web sẽ hỏi bạn trước khi cài hoặc gỡ bất cứ thứ gì. Nút Add to Safari trên trang store vẫn cài như trước, không hỏi.
+- **Engine được ghim phiên bản.** Vibeduck dùng đúng một engine đã được kiểm thử, 1.18.0, thay vì tự lấy bản mới nhất. Engine chỉ được cập nhật cùng với các bản cập nhật app.
+- **Hủy và Thoát dừng hết.** Hủy hay Thoát đều dừng mọi công cụ build mà chuyến chuyển đổi đã khởi chạy. ⌘Q giờ thoát hẳn Vibeduck; đóng cửa sổ cuối cùng thì app vẫn nằm trên thanh menu.
+- **Mang cài đặt Chrome sang tối đa 5 MB.** Cài đặt lớn hơn sẽ bị bỏ qua và log sẽ ghi lại. Các bản sao cài đặt mà bản cũ đã lưu trữ cũng được dọn đi.
+- **Node lên LTS hiện tại.** Node đi kèm là 26.13.0, và mọi bản tải về đều được đối chiếu với mã SHA-256 mà Node công bố.
 
 ## 1.6.3 — 2026-11-06
 

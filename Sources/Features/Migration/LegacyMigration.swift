@@ -12,10 +12,15 @@ enum LegacyMigration {
     private static let flagKey = "migratedFromViaduct"
     private static let historyKey = "conversionHistory"
     private static let legacyFolderMarker = "/Application Support/Viaduct/"
-    private static let newFolderMarker = "/Application Support/Vibeduck/"
+    /// The folder the rewritten paths point at: the running app's own folder.
+    private static var newFolderMarker: String { "/Application Support/\(AppPaths.folderName)/" }
 
     /// Called first thing at launch, before defaults or Application Support are read.
     static func run() {
+        // The Dev build has its own defaults and folders and runs beside the
+        // installed app. Carrying the pre-rename data over there would move the
+        // installed app's folder, so Dev skips every step.
+        guard !AppPaths.isDevBuild else { return }
         migrateDefaults()
         migrateApplicationSupport()
         // Only the release app removes the old Viaduct copies. The Dev build
@@ -61,7 +66,7 @@ enum LegacyMigration {
         let fm = FileManager.default
         guard let support = fm.urls(for: .applicationSupportDirectory, in: .userDomainMask).first else { return }
         let old = support.appendingPathComponent("Viaduct", isDirectory: true)
-        let new = support.appendingPathComponent("Vibeduck", isDirectory: true)
+        let new = AppPaths.supportRoot
         if fm.fileExists(atPath: old.path), !fm.fileExists(atPath: new.path) {
             do {
                 try fm.moveItem(at: old, to: new)

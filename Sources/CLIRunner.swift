@@ -22,10 +22,7 @@ final class CLIRunner {
     /// the pin if it differs. A fresh install can therefore never run an engine
     /// other than the one this app build was tested with.
     static var cliDir: URL {
-        FileManager.default
-            .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Vibeduck", isDirectory: true)
-            .appendingPathComponent("cli", isDirectory: true)
+        AppPaths.supportRoot.appendingPathComponent("cli", isDirectory: true)
     }
 
     /// Version marker `CLIUpdater` writes next to the installed copy.

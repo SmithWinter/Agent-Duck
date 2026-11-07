@@ -6,13 +6,11 @@ import Foundation
 enum Stager {
     private static let manifestName = "manifest.json"
 
-    /// Where seeded copies are staged: Caches/Vibeduck/seeded. A copy holds the
+    /// Where seeded copies are staged: the app's Caches folder, under `seeded`. A copy holds the
     /// settings in plain text, so it is deleted when its run ends, and anything
     /// left over from a run that never finished is deleted at launch.
     static var seededRoot: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Vibeduck", isDirectory: true)
-            .appendingPathComponent("seeded", isDirectory: true)
+        AppPaths.cachesRoot.appendingPathComponent("seeded", isDirectory: true)
     }
 
     /// True when `folder` is a staged copy that carries settings. Those must never

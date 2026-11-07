@@ -121,8 +121,7 @@ enum MigrationArchive {
     /// Where imports unpack. Only a staging area: a conversion archives its own
     /// copy of the source, so nothing here is needed once the batch is over.
     private static var extractionRoot: URL {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Vibeduck/migration", isDirectory: true)
+        AppPaths.cachesRoot.appendingPathComponent("migration", isDirectory: true)
     }
 
     /// Unpack an export and turn it into queue items. Slow on a big export, so
