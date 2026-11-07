@@ -191,6 +191,13 @@ final class ConverterViewModel: ObservableObject {
     /// Launch hook: make sure the CLI exists (first launch downloads it), keep it
     /// current, and start store auto-update. Idempotent.
     func onLaunch() {
+        // Undo what an install interrupted by a crash left behind. This runs
+        // before the update check, so no staging can be in flight yet.
+        do {
+            try updater.recoverInterruptedInstall()
+        } catch {
+            appendLog("✗ \(error.localizedDescription)")
+        }
         // Install or repair the pinned engine now, so it is there before the
         // user drops anything on the window. A matching engine costs nothing.
         checkForUpdates()
