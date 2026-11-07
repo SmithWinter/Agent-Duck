@@ -30,6 +30,7 @@ KEY_FILE="$ROOT/sparkle-private-key.txt"
 APPCAST="$ROOT/appcast.xml"
 RELEASE_ROOT="$ROOT/.release"
 DD="$RELEASE_ROOT/dd"
+SIGN_IDENTITY=""
 
 step() { printf '\n==> %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
@@ -117,6 +118,21 @@ changelog_html() {
 
 preflight() {
   step "1. Preflight"
+  # A real release is never ad-hoc: an ad-hoc designated requirement is a cdhash,
+  # which resets every user's privacy grants on each update. Dry runs may sign
+  # ad-hoc so the build can be exercised; the designated-requirement check after
+  # signing reports that case.
+  SIGN_IDENTITY="$(security find-identity -v -p codesigning 2>/dev/null \
+    | grep 'Apple Development' | head -1 | grep -oE '[A-F0-9]{40}' || true)"
+  if [ -n "$SIGN_IDENTITY" ]; then
+    echo "signing identity: ${SIGN_IDENTITY:0:8}..."
+  elif [ "$DRY_RUN" = 1 ]; then
+    SIGN_IDENTITY="-"
+    warn "no Apple Development certificate found; the dry run signs ad-hoc, a real release would stop here"
+  else
+    die "no Apple Development certificate in the keychain; releases are never ad-hoc (install the certificate, or use --dry-run)"
+  fi
+
   local tool
   for tool in git xcodegen xcodebuild xmllint codesign ditto lipo swift curl; do
     command -v "$tool" >/dev/null 2>&1 || die "missing tool: $tool"
@@ -126,6 +142,12 @@ preflight() {
     gh auth status >/dev/null 2>&1 || die "gh is not authenticated (run: gh auth login)"
   fi
   [ -f "$KEY_FILE" ] || die "missing $KEY_FILE (Sparkle EdDSA private key)"
+  local key_mode
+  key_mode="$(stat -f %Lp "$KEY_FILE")"
+  case "$key_mode" in
+    600|400) ;;
+    *) die "$KEY_FILE has mode $key_mode; it must be 600 or stricter (fix: chmod 600 \"$KEY_FILE\")" ;;
+  esac
 
   local project_version
   project_version="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([^"]+)"?.*/\1/p' "$ROOT/project.yml" | head -1)"
@@ -148,6 +170,11 @@ preflight() {
     fi
   fi
 
+  # A published item is never replaced: users on that version would not receive a rebuild.
+  if grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST"; then
+    die "appcast.xml already has an item for $VERSION; bump MARKETING_VERSION to ship a new build"
+  fi
+
   awk -v v="$VERSION" '/^## / { if ($2 == v) found = 1 } END { exit !found }' "$ROOT/CHANGELOG.md" \
     || die "CHANGELOG.md has no '## $VERSION' section"
   [ -n "$(changelog_section | tr -d '[:space:]')" ] || die "CHANGELOG.md section for $VERSION is empty"
@@ -168,27 +195,30 @@ sign_app() {
   local app="$1"
   local sparkle="$app/Contents/Frameworks/Sparkle.framework"
   local appex="$app/Contents/PlugIns/VibeduckExtension.appex"
-  local identity
-  identity="$(security find-identity -v -p codesigning 2>/dev/null | grep 'Apple Development' | head -1 | grep -oE '[A-F0-9]{40}' || true)"
-  if [ -n "$identity" ]; then
-    echo "signing identity: ${identity:0:8}..."
-  else
-    identity="-"
-    warn "no Apple Development certificate found, signing ad-hoc"
-  fi
-
   xattr -cr "$app"
   local item
   for item in "$sparkle/Versions/B/XPCServices/"*.xpc "$sparkle/Versions/B/Updater.app" "$sparkle/Versions/B/Autoupdate"; do
     if [ -e "$item" ]; then
-      codesign --force --sign "$identity" --timestamp=none "$item"
+      codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$item"
     fi
   done
-  codesign --force --sign "$identity" --timestamp=none "$sparkle"
-  codesign --force --sign "$identity" --timestamp=none --entitlements "$ROOT/Extension/VibeduckExtension.entitlements" "$appex"
-  codesign --force --sign "$identity" --timestamp=none --entitlements "$ROOT/Vibeduck.entitlements" "$app"
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$sparkle"
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --entitlements "$ROOT/Extension/VibeduckExtension.entitlements" "$appex"
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --entitlements "$ROOT/Vibeduck.entitlements" "$app"
   codesign --verify --deep --strict "$app"
   echo "verify: ok"
+
+  # An Apple-anchored requirement means the app is signed by a certificate. The
+  # ad-hoc form is "designated => cdhash H\"...\"" with no anchor.
+  local designated
+  designated="$(codesign -d -r- "$app" 2>&1 | grep 'designated =>' || true)"
+  if [[ "$designated" == *"anchor apple"* ]]; then
+    echo "designated requirement: certificate-anchored"
+  elif [ "$DRY_RUN" = 1 ]; then
+    warn "designated requirement is ad-hoc (cdhash); a real release would stop here"
+  else
+    die "signed app has an ad-hoc designated requirement (cdhash only); refusing to publish it"
+  fi
 
   local archs version entitlements
   archs="$(lipo -archs "$app/Contents/MacOS/Vibeduck")"
@@ -279,24 +309,17 @@ $vi_block
         </item>
 EOF
 
-  # Replace any existing item for this version; otherwise insert the new item first.
+  # Insert the new item before the newest existing item (preflight has already
+  # refused a version that is in the feed).
   local updated="$TMP/appcast.xml"
-  awk -v ver="$VERSION" -v item="$ITEM" '
+  awk -v item="$ITEM" '
     function place(   line) {
       if (placed) return
       while ((getline line < item) > 0) print line
       close(item)
       placed = 1
     }
-    /^[[:space:]]*<item>/ { place(); inblock = 1; buf = "" }
-    inblock {
-      buf = buf $0 "\n"
-      if (index($0, "</item>")) {
-        inblock = 0
-        if (index(buf, "<sparkle:shortVersionString>" ver "</sparkle:shortVersionString>") == 0) printf "%s", buf
-      }
-      next
-    }
+    /^[[:space:]]*<item>/ { place() }
     /<\/channel>/ { place() }
     { print }
   ' "$APPCAST" >"$updated"

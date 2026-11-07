@@ -11,40 +11,95 @@
 # build is happy to run a fat one. lipo copies each slice verbatim, so both keep the
 # Node.js Foundation Developer ID signature they shipped with — nothing to re-sign.
 #
+# Every tarball is checked against SHASUMS256.txt from the same release, and that
+# file is checked against its detached gpg signature when gpg is installed.
+#
 # Run by the Xcode "Fetch Node" build phase (idempotent: skips if already present and
 # the right version). The result, Resources/bin/node, is gitignored and produced at build.
 set -euo pipefail
 
-# Pin an LTS. Bump deliberately; the CLI needs >=18 (package.json engines).
-NODE_VER="${VIBEDUCK_NODE_VERSION:-v20.18.1}"
+# Pin an exact LTS and bump it deliberately. The CLI needs >=18 (package.json engines).
+# Current LTS line: v26.13.0 ("Lithium", released 2026-10-28).
+# Previous pin, Node 20 line (end of life April 2026): v20.18.1
+# To revert, restore that value on the line below.
+NODE_VER="${VIBEDUCK_NODE_VERSION:-v26.13.0}"
 
 DIR="$(cd "$(dirname "$0")" && pwd)"
 DEST="$DIR/node"
+DIST_URL="https://nodejs.org/dist/${NODE_VER}"
 
-# Skip the download if we already have the pinned version with both slices. The
-# binary itself is the state — no marker file to fall out of sync with it.
-if [ -x "$DEST" ] && "$DEST" --version 2>/dev/null | grep -qx "$NODE_VER" \
-   && lipo -archs "$DEST" 2>/dev/null | grep -qw arm64 \
-   && lipo -archs "$DEST" 2>/dev/null | grep -qw x86_64; then
-  echo "fetch-node: $NODE_VER (universal) already present — skipping."
-  exit 0
+die() { echo "fetch-node: error: $*" >&2; exit 1; }
+
+# Exits non-zero unless the tarball's SHA-256 is the one SHASUMS256.txt lists for its name.
+verify_sha256() {
+  local sums="$1" file="$2" name expected actual
+  name="$(basename "$file")"
+  expected="$(awk -v f="$name" '$2 == f { print $1 }' "$sums")"
+  [ -n "$expected" ] || die "$name is not listed in SHASUMS256.txt"
+  actual="$(shasum -a 256 "$file" | awk '{ print $1 }')"
+  if [ "$actual" != "$expected" ]; then
+    die "checksum mismatch for $name (expected $expected, got $actual)"
+  fi
+  echo "fetch-node: checksum ok for $name"
+}
+
+# Checks SHASUMS256.txt against its detached signature. A good signature from a
+# key in the keyring passes. A missing key only warns, because the SHA-256 check
+# still applies. Any other result fails.
+verify_sums_signature() {
+  local sums="$1" sig="$2" out
+  if ! command -v gpg >/dev/null 2>&1; then
+    echo "fetch-node: warning: gpg is not installed, SHASUMS256.txt signature not checked" >&2
+    return 0
+  fi
+  out="$(gpg --batch --status-fd 1 --verify "$sig" "$sums" 2>&1 || true)"
+  if [[ "$out" == *"[GNUPG:] GOODSIG "* ]]; then
+    echo "fetch-node: SHASUMS256.txt signature ok"
+  elif [[ "$out" == *"[GNUPG:] NO_PUBKEY "* ]]; then
+    echo "fetch-node: warning: Node release key not in your keyring, signature not checked (keys: https://github.com/nodejs/release-keys)" >&2
+  else
+    die "SHASUMS256.txt signature check failed: $out"
+  fi
+}
+
+fetch_node() {
+  # Skip the download if we already have the pinned version with both slices. The
+  # binary itself is the state — no marker file to fall out of sync with it.
+  if [ -x "$DEST" ] && "$DEST" --version 2>/dev/null | grep -qx "$NODE_VER" \
+     && lipo -archs "$DEST" 2>/dev/null | grep -qw arm64 \
+     && lipo -archs "$DEST" 2>/dev/null | grep -qw x86_64; then
+    echo "fetch-node: $NODE_VER (universal) already present — skipping."
+    return 0
+  fi
+
+  local work arch tarball
+  work="$(mktemp -d)"
+  # Double quotes expand the path now: the trap runs after this function's locals are gone.
+  trap "rm -rf \"$work\"" EXIT
+
+  curl -fsSL "$DIST_URL/SHASUMS256.txt" -o "$work/SHASUMS256.txt"
+  curl -fsSL "$DIST_URL/SHASUMS256.txt.sig" -o "$work/SHASUMS256.txt.sig"
+  verify_sums_signature "$work/SHASUMS256.txt" "$work/SHASUMS256.txt.sig"
+
+  for arch in arm64 x64; do
+    tarball="node-${NODE_VER}-darwin-${arch}.tar.gz"
+    echo "fetch-node: downloading $DIST_URL/$tarball"
+    curl -fsSL "$DIST_URL/$tarball" -o "$work/$tarball"
+    verify_sha256 "$work/SHASUMS256.txt" "$work/$tarball"
+    # Extract just the binary — we don't ship npm/npx/headers, only the runtime.
+    tar xzf "$work/$tarball" -C "$work" --strip-components=2 \
+      "node-${NODE_VER}-darwin-${arch}/bin/node"
+    mv "$work/node" "$work/node-$arch"
+  done
+
+  lipo -create "$work/node-arm64" "$work/node-x64" -output "$work/node-universal"
+  mkdir -p "$DIR"
+  mv "$work/node-universal" "$DEST"
+  chmod 0755 "$DEST"
+  echo "fetch-node: installed $("$DEST" --version) ($(lipo -archs "$DEST")) → $DEST"
+}
+
+# Sourcing the file (for example, to test verify_sha256) defines the functions only.
+if [ "${BASH_SOURCE[0]}" = "$0" ]; then
+  fetch_node "$@"
 fi
-
-work="$(mktemp -d)"
-trap 'rm -rf "$work"' EXIT
-
-for NODE_ARCH in arm64 x64; do
-  URL="https://nodejs.org/dist/${NODE_VER}/node-${NODE_VER}-darwin-${NODE_ARCH}.tar.gz"
-  echo "fetch-node: downloading $URL"
-  curl -fsSL "$URL" -o "$work/$NODE_ARCH.tar.gz"
-  # Extract just the binary — we don't ship npm/npx/headers, only the runtime.
-  tar xzf "$work/$NODE_ARCH.tar.gz" -C "$work" --strip-components=2 \
-    "node-${NODE_VER}-darwin-${NODE_ARCH}/bin/node"
-  mv "$work/node" "$work/node-$NODE_ARCH"
-done
-
-lipo -create "$work/node-arm64" "$work/node-x64" -output "$work/node-universal"
-mkdir -p "$DIR"
-mv "$work/node-universal" "$DEST"
-chmod 0755 "$DEST"
-echo "fetch-node: installed $("$DEST" --version) ($(lipo -archs "$DEST")) → $DEST"
