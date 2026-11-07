@@ -13,10 +13,9 @@ final class CLIRunner {
     // MARK: - Paths
 
     /// Where the CLI lives. Nothing ships inside the .app: the first launch
-    /// downloads the published npm package here and every later launch keeps it
-    /// current, so a fresh install can never run an engine older than the day it
-    /// was fetched (a checked-in copy silently rotted at 1.0.0 once and every
-    /// first conversion signed ad-hoc because of it).
+    /// installs the pinned npm package here, and each launch brings it back to
+    /// the pin if it differs. A fresh install can therefore never run an engine
+    /// other than the one this app build was tested with.
     static var cliDir: URL {
         FileManager.default
             .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
@@ -25,17 +24,13 @@ final class CLIRunner {
     }
 
     /// Version marker `CLIUpdater` writes next to the installed copy.
-    static var cliVersion: String? {
-        guard let s = try? String(contentsOf: cliDir.appendingPathComponent("version.txt"),
-                                  encoding: .utf8) else { return nil }
-        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
-        return t.isEmpty ? nil : t
-    }
+    static var cliVersion: String? { CLIUpdater.installedVersion(in: cliDir) }
 
     /// The first engine release that accepts each flag. Older engines reject
     /// unknown flags outright, so a flag is only passed once the installed
     /// version is at least this.
     enum Feature {
+        static let backgroundLaunch = "1.11.8"
         static let debugBuild = "1.12.0"
         static let panelQuery = "1.15.0"
         static let uninstall = "1.16.0"
@@ -49,11 +44,14 @@ final class CLIRunner {
         return !CLIUpdater.semverLess(version, minimum)
     }
 
-    /// cli.js, or nil while the engine hasn't been installed yet.
-    static func resolveCLIScript() -> URL? {
-        let script = cliDir.appendingPathComponent("dist/cli.js")
+    /// The engine's cli.js inside `dir`, or nil when it isn't there.
+    static func cliScript(in dir: URL) -> URL? {
+        let script = dir.appendingPathComponent("dist/cli.js")
         return FileManager.default.fileExists(atPath: script.path) ? script : nil
     }
+
+    /// cli.js, or nil while the engine hasn't been installed yet.
+    static func resolveCLIScript() -> URL? { cliScript(in: cliDir) }
 
     /// The self-contained node shipped inside the .app (Resources/bin/node).
     /// Present in release builds; absent only if a dev build skipped fetch-node.sh.
@@ -449,8 +447,8 @@ final class CLIRunner {
     }
 
     /// The node process that runs cli.js: argv, working dir and PATH shared by
-    /// `run` and `runOnce`.
-    private static func configuredProcess(node: URL, cli: URL, args: [String]) -> Process {
+    /// `run`, `runOnce` and the engine's version probe.
+    static func configuredProcess(node: URL, cli: URL, args: [String]) -> Process {
         let p = Process()
         p.executableURL = node
         p.arguments = [cli.path] + args

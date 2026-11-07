@@ -190,14 +190,12 @@
 "settings.advanced.debug.read_failed" = "Couldn't read the debug log";
 "settings.advanced.debug.subtitle" = "Injects readable console logs into converted extensions for troubleshooting.";
 "settings.advanced.debug.title" = "Debug Builds";
-"settings.advanced.engine.check" = "Check Engine Updates";
-"settings.advanced.engine.checking" = "Checking…";
 "settings.advanced.engine.installing" = "Installing…";
+"settings.advanced.engine.mismatch" = "The installed engine isn't the pinned %@. Repair Engine fixes it.";
+"settings.advanced.engine.pinned" = "Engine %@ (pinned)";
+"settings.advanced.engine.repair" = "Repair Engine";
 "settings.advanced.engine.subtitle" = "Powered by Viaduct-CLI with bundled Node runtime.";
 "settings.advanced.engine.title" = "Converter Engine";
-"settings.advanced.engine.up_to_date" = "You're on the latest";
-"settings.advanced.engine.update_available" = "New version available";
-"settings.advanced.engine.update_now" = "Update Now";
 "settings.advanced.migration.busy" = "Another batch is already converting. Try again when it's done.";
 "settings.advanced.migration.choose_export" = "Choose a Vibeduck extensions export.";
 "settings.advanced.migration.empty_archive" = "That export has no extensions in it.";
