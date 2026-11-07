@@ -20,8 +20,8 @@ struct ConversionRecord: Codable, Identifiable {
     /// Whether the last Chrome Web Store update failed to rebuild. Shown in
     /// Settings; the installed version keeps working either way.
     var lastUpdateFailed: Bool?
-    /// PNG of the extension's own icon, captured at conversion time. Optional
-    /// so old records (and icon-less extensions) still decode.
+    /// PNG of the extension's own icon. Held in memory only: the history stores
+    /// it as a file beside history.json, and it is read back when the history loads.
     var iconData: Data?
     /// Chrome Web Store id for store-flow installs. Lets auto-update re-download
     /// the .crx when the store ships a new version.
@@ -48,36 +48,86 @@ struct ConversionRecord: Codable, Identifiable {
 
     /// Effective app name for rebuilds.
     var resolvedAppName: String { appName ?? name }
+
+    /// Which installed extension this record is. Store id first, then Chrome id,
+    /// then the app name for a source that has neither. Two extensions that share
+    /// a display name keep separate records when their ids differ.
+    static func identityKey(storeId: String?, chromeId: String?, appName: String) -> String {
+        storeId ?? chromeId ?? SafeName.fileName(appName)
+    }
+
+    var identityKey: String {
+        Self.identityKey(storeId: storeId, chromeId: chromeId, appName: resolvedAppName)
+    }
+
+    /// Everything but the icon, which the history keeps as its own file.
+    private enum CodingKeys: String, CodingKey {
+        case id, name, sourcePath, appName, installedPath, date, adHoc, lastUpdateFailed
+        case storeId, chromeId, version, lastUpdateCheck, debug
+    }
 }
 
-/// Append-only history of converted extensions, backed by UserDefaults.
-/// UserDefaults JSON, fine for a list of conversions; move to a file/db only if it grows huge.
+/// The conversion history the app shows and updates. Records persist through
+/// `HistoryStore`; this class keeps the published list and the operations on it.
+/// Every change is written at once, and a failed write is logged, not dropped.
 @MainActor
 final class ConversionHistory: ObservableObject {
+    /// Records kept. The oldest beyond this are dropped with their archive slot and icon.
+    static let capacity = 200
+
     @Published private(set) var records: [ConversionRecord] = []
+    private let store: HistoryStore
 
-    private let key = "conversionHistory"
-    private let defaults = UserDefaults.standard
+    init(store: HistoryStore = .application, defaults: UserDefaults = HistoryStore.legacyDefaults) {
+        self.store = store
+        var loaded = store.open(defaults: defaults, sourcesDir: ExtensionUpdater.archiveDir)
+        if ExtensionUpdater.migrateFlatSlots(&loaded) {
+            do {
+                try store.write(loaded)
+            } catch {
+                logStorageError("couldn't save the archive migration: \(error.localizedDescription)")
+            }
+        }
+        records = loaded
+    }
 
-    init() { load() }
-
+    /// Adds a conversion, replacing the record that has the same identity. The
+    /// source is archived into the record's own slot first, so the record points
+    /// at the archive whenever archiving works.
     func add(name: String, sourcePath: String, appName: String,
              installedPath: String?, build: SigningAccount.Build,
              iconData: Data?, storeId: String? = nil, chromeId: String? = nil,
              version: String? = nil, debug: Bool = false) {
-        let now = Date()
-        var record = ConversionRecord(name: name, sourcePath: sourcePath,
+        let chrome = chromeId ?? storeId
+        let key = ConversionRecord.identityKey(storeId: storeId, chromeId: chrome, appName: appName)
+        // A replaced record keeps its id, so its slot is overwritten in place and
+        // the record can't be left pointing at a folder that was deleted.
+        let id = records.first { $0.identityKey == key }?.id ?? UUID()
+        let archived = ExtensionUpdater.archiveSource(sourcePath, recordID: id, appName: appName)
+
+        var record = ConversionRecord(id: id, name: name, sourcePath: archived ?? sourcePath,
                                       appName: appName, installedPath: installedPath,
-                                      date: now, adHoc: build.adHoc,
-                                      iconData: iconData,
-                                      storeId: storeId, chromeId: chromeId ?? storeId,
-                                      version: version)
+                                      date: Date(), adHoc: build.adHoc, iconData: iconData,
+                                      storeId: storeId, chromeId: chrome, version: version)
         record.debug = debug ? true : nil
-        // Re-converting the same app replaces its record instead of stacking duplicates.
-        records.removeAll { $0.resolvedAppName == appName }
+        if let iconData {
+            do {
+                try store.writeIcon(iconData, id: id)
+            } catch {
+                logStorageError("couldn't write the icon for \(name): \(error.localizedDescription)")
+            }
+        } else {
+            store.removeIcon(id: id)
+        }
+
+        records.removeAll { $0.identityKey == key }
         records.insert(record, at: 0)
-        if records.count > 200 { records.removeLast(records.count - 200) }
-        save()
+        for dropped in records.dropFirst(Self.capacity) {
+            ExtensionUpdater.discardArchivedSource(dropped.sourcePath)
+            store.removeIcon(id: dropped.id)
+        }
+        records = Array(records.prefix(Self.capacity))
+        persist()
     }
 
     /// Stamp a record after a successful auto-update: new upstream version built.
@@ -90,7 +140,7 @@ final class ConversionHistory: ObservableObject {
         records[i].lastUpdateCheck = Date()
         records[i].lastUpdateFailed = false
         if let p = installedPath { records[i].installedPath = p }
-        save()
+        persist()
         ExtensionHealthMonitor.shared.scanSoon()
     }
 
@@ -99,14 +149,14 @@ final class ConversionHistory: ObservableObject {
     func stampUpdateCheck(id: ConversionRecord.ID) {
         guard let i = records.firstIndex(where: { $0.id == id }) else { return }
         records[i].lastUpdateCheck = Date()
-        save()
+        persist()
     }
 
     /// The store had a new version but rebuilding it failed.
     func markUpdateFailed(id: ConversionRecord.ID) {
         guard let i = records.firstIndex(where: { $0.id == id }) else { return }
         records[i].lastUpdateFailed = true
-        save()
+        persist()
     }
 
     /// Re-signs a record's installed app, then records the signature it ended up
@@ -119,7 +169,7 @@ final class ConversionHistory: ObservableObject {
         let build = SigningAccount.Build(adHoc: signature?.adHoc == true)
         if let i = records.firstIndex(where: { $0.id == record.id }) {
             records[i].adHoc = build.adHoc
-            save()
+            persist()
         }
         return build.adHoc
     }
@@ -128,10 +178,13 @@ final class ConversionHistory: ObservableObject {
     func updateSource(id: ConversionRecord.ID, path: String) {
         guard let i = records.firstIndex(where: { $0.id == id }) else { return }
         records[i].sourcePath = path
-        save()
+        persist()
     }
 
-    func clear() { records.removeAll(); save() }
+    func clear() {
+        records.removeAll()
+        persist()
+    }
 
     /// Drop records whose installed .app the user deleted from Finder, and clean
     /// their archived source — so auto-update won't rebuild an app they removed.
@@ -142,10 +195,13 @@ final class ConversionHistory: ObservableObject {
             return !fm.fileExists(atPath: p)
         }
         guard !gone.isEmpty else { return }
-        for rec in gone { ExtensionUpdater.discardArchivedSource(rec.sourcePath) }
+        for rec in gone {
+            ExtensionUpdater.discardArchivedSource(rec.sourcePath)
+            store.removeIcon(id: rec.id)
+        }
         let goneIDs = Set(gone.map(\.id))
         records.removeAll { goneIDs.contains($0.id) }
-        save()
+        persist()
     }
 
     /// Drop a record AND delete its archived source + installed .app, so
@@ -157,8 +213,9 @@ final class ConversionHistory: ObservableObject {
     /// deleted directly when the engine is too old, missing, or fails.
     func remove(_ record: ConversionRecord) {
         ExtensionUpdater.discardArchivedSource(record.sourcePath)
+        store.removeIcon(id: record.id)
         records.removeAll { $0.id == record.id }
-        save()
+        persist()
         ExtensionHealthMonitor.shared.scan()
 
         guard let appPath = record.installedPath else { return }
@@ -209,16 +266,11 @@ final class ConversionHistory: ObservableObject {
         return !matches.isEmpty
     }
 
-    private func load() {
-        guard let data = defaults.data(forKey: key),
-              let decoded = try? JSONDecoder().decode([ConversionRecord].self, from: data)
-        else { return }
-        records = decoded
-    }
-
-    private func save() {
-        if let data = try? JSONEncoder().encode(records) {
-            defaults.set(data, forKey: key)
+    private func persist() {
+        do {
+            try store.write(records)
+        } catch {
+            logStorageError("couldn't save the history: \(error.localizedDescription)")
         }
     }
 }
