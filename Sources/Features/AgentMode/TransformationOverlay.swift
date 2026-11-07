@@ -1,9 +1,11 @@
+import AppKit
 import SwiftUI
 
 /// The moment shown over the window that holds the Agent mode toggle. Switching
 /// on: the duck runs in, looks around, suits up, then the greeting and the
 /// CLASSIFIED stamp land. Switching off: the duck lifts the hat, looks around and
-/// runs off to the left. A tap dismisses it; the coordinator also times it out.
+/// runs off to the left. A tap or Esc dismisses it (the coordinator handles Esc);
+/// the coordinator also times it out.
 struct TransformationOverlay: View {
     let transition: DuckTransition
     var onDismiss: () -> Void
@@ -14,15 +16,19 @@ struct TransformationOverlay: View {
     private static let offstageMargin: CGFloat = 8
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appMode) private var mode
     /// Created with the view, so the duck starts its moment on the first frame.
     @State private var play: DuckPlay
     @State private var greetingShown = false
     @State private var stampShown = false
+    /// The greeting for the time the moment started, so it does not change mid-moment.
+    private let greetingKey: String
 
     init(transition: DuckTransition, onDismiss: @escaping () -> Void) {
         self.transition = transition
         self.onDismiss = onDismiss
         _play = State(initialValue: DuckPlay(transition: transition))
+        greetingKey = RevealGreeting.currentKey()
     }
 
     var body: some View {
@@ -37,7 +43,7 @@ struct TransformationOverlay: View {
                              play: play,
                              travel: proxy.size.width / 2 + Self.duckSize / 2 + Self.offstageMargin)
                     if transition == .suitUp {
-                        CopyText("reveal.greeting.short")
+                        CopyText(greetingKey)
                             .font(Theme.Font.headingMD())
                             .foregroundStyle(Color.white)
                             .multilineTextAlignment(.center)
@@ -55,7 +61,16 @@ struct TransformationOverlay: View {
         }
         .contentShape(Rectangle())
         .onTapGesture { onDismiss() }
+        .onAppear { announce(transition == .suitUp ? copy(greetingKey, mode: mode)
+                                                   : copy("reveal.off.line", mode: mode)) }
         .task { await run() }
+    }
+
+    /// The overlay is not focused, so VoiceOver would not reach it on its own.
+    private func announce(_ message: String) {
+        NSAccessibility.post(element: NSApp as Any,
+                             notification: .announcementRequested,
+                             userInfo: [.announcement: message])
     }
 
     /// The CLASSIFIED / TUYỆT MẬT rubber stamp: a teal frame at -12 degrees.
@@ -100,5 +115,23 @@ struct TransformationOverlay: View {
 
     private func pause(_ seconds: Double) async {
         try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+    }
+}
+
+/// Picks the reveal's greeting by the local hour, so the overlay greets the user
+/// with the right time of day.
+enum RevealGreeting {
+    /// The copy key for `hour` (0–23, local time). Morning runs 05:00–11:59,
+    /// afternoon 12:00–17:59, and evening covers the rest of the night.
+    static func key(forHour hour: Int) -> String {
+        switch hour {
+        case 5..<12:  return "reveal.greeting.morning"
+        case 12..<18: return "reveal.greeting.afternoon"
+        default:      return "reveal.greeting.evening"
+        }
+    }
+
+    static func currentKey(now: Date = Date(), calendar: Calendar = .current) -> String {
+        key(forHour: calendar.component(.hour, from: now))
     }
 }
