@@ -192,7 +192,7 @@ enum BrowserExtensionScanner {
     /// Older Chrome writes `state` (0 disabled, 1 enabled) next to a
     /// disable_reasons bitmask; current Chrome drops `state` and stores
     /// disable_reasons as a list. Any reason at all means it's off.
-    private static func isEnabled(_ entry: [String: Any]) -> Bool {
+    static func isEnabled(_ entry: [String: Any]) -> Bool {
         if let state = entry["state"] as? Int, state == 0 { return false }
         if let reasons = entry["disable_reasons"] as? [Any], !reasons.isEmpty { return false }
         if let reasons = entry["disable_reasons"] as? Int, reasons != 0 { return false }
@@ -234,7 +234,7 @@ enum BrowserExtensionScanner {
 
     /// "1.2.10_0" → [1, 2, 10, 0, …] padded so 1.2 and 1.2.0 compare equal and
     /// the install-counter suffix only breaks ties.
-    private static func versionKey(_ folder: String) -> [Int] {
+    static func versionKey(_ folder: String) -> [Int] {
         let parts = folder.split(separator: "_", maxSplits: 1)
         var numbers = (parts.first ?? "").split(separator: ".").map { Int($0) ?? 0 }
         while numbers.count < 4 { numbers.append(0) }
