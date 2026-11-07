@@ -2,53 +2,52 @@ import SwiftUI
 import AppKit
 import UniformTypeIdentifiers
 
-/// Clean, card-centric User surface: one glass drop-zone card holds the whole
-/// flow — drop/browse, then the extension's icon + name, then live phase text
-/// while converting. A single morphing CTA below drives convert → open Safari.
-/// No arrow, no aurora; flat near-black canvas, Raycast glass.
+/// The main window. One layout serves both modes: a header bar, a two-column
+/// dashboard (the actions column with the route row, drop card and buttons, and
+/// the recent-extensions panel), and a status line. The window's minimum width
+/// keeps both columns usable. Only copy, accents and decorations change with the mode.
 struct UserModeView: View {
     @ObservedObject var vm: ConverterViewModel
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var isTargeted = false
     @State private var copiedLog = false
-    /// Replay counters for the one-shot motions: each increment plays the motion
-    /// once (see Sources/Features/Animation/Motion.swift).
+    /// Replay counters for the one-shot motions (see Sources/Features/Animation/Motion.swift).
     @State private var failShake: Double = 0
     @State private var deliveryBump: Double = 0
-    @State private var dropCount = 0
+    @State private var dropSquash: Double = 0
 
     /// The store-button popup: shown once, the first time Safari reports the
     /// bundled extension off. `seen` persists so it never nags twice.
     @AppStorage("storeButtonPromptSeen") private var storePromptSeen = false
     @State private var showStorePrompt = false
 
-    /// Show the recent list only on the calm idle/done screens, never mid-convert.
-    private var showsHistory: Bool {
-        vm.phase == .idle || vm.phase == .done
-    }
+    /// The drop card grows with the window's height from its phase minimum, up to this cap.
+    private static let dropCardMaxHeight: CGFloat = 520
 
     var body: some View {
         ZStack {
             AmbientBackground()
-
-            VStack(spacing: Theme.Space.lg) {
-                Spacer(minLength: Theme.Space.xl)
-                header
-                routeChip
-                dropCard
-                ctaBlock
-                if showsHistory {
-                    RecentConversions(history: vm.history, vm: vm)
-                        .frame(maxHeight: 200)
-                }
-                Spacer(minLength: Theme.Space.lg)
+            if mode == .agent {
+                AgentGridTexture()
             }
-            .frame(maxWidth: 440)
-            .frame(maxHeight: .infinity)
-            .padding(.horizontal, Theme.Space.xl)
-            .padding(.vertical, Theme.Space.xl)
+
+            VStack(spacing: 0) {
+                header
+                HStack(alignment: .top, spacing: Theme.Space.lg) {
+                    actionColumn()
+                        .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    RecentConversions(history: vm.history)
+                        .frame(width: 300)
+                        .frame(maxHeight: .infinity)
+                }
+                .padding(Theme.Space.lg)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                MainStatusBar(vm: vm)
+            }
         }
-        .frame(minWidth: 540, minHeight: 600)
+        .frame(minWidth: 760, minHeight: 600)
         .onAppear {
             // Offer the store button once. Heartbeat state is synchronous, so
             // this can't race the launch hook.
@@ -58,9 +57,11 @@ struct UserModeView: View {
         }
         .onDrop(of: [.fileURL], isTargeted: $isTargeted.animation(.easeInOut(duration: 0.15)),
                 perform: handleDrop)
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.phase)
-        .animation(.spring(response: 0.35, dampingFraction: 0.85), value: vm.options.inputPath)
-        .onChange(of: vm.phase) { phase in
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.phase)
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.options.inputPath)
+        // Each phase change replays its motion once. The first value is skipped,
+        // so opening the window never plays a finished state's motion again.
+        .onReceive(vm.$phase.dropFirst()) { phase in
             copiedLog = false
             if phase == .failed {
                 withAnimation(.linear(duration: 0.45)) { failShake += 1 }
@@ -75,11 +76,11 @@ struct UserModeView: View {
         }
         // The heartbeat arrived (user flipped the switch in Safari): the
         // popup's job is done, close it under them.
-        .onChange(of: vm.storeButtonEnabled) { enabled in
+        .onReceive(vm.$storeButtonEnabled.dropFirst()) { enabled in
             if enabled == true { showStorePrompt = false }
         }
         .sheet(isPresented: $showStorePrompt) {
-            StoreButtonPrompt {
+            StoreButtonPromptSheet {
                 storePromptSeen = true
                 showStorePrompt = false
             }
@@ -89,37 +90,48 @@ struct UserModeView: View {
     // MARK: - Header
 
     private var header: some View {
-        BrandLockup(subtitle: "From Chromium City to the Safari Zone, no questions asked.")
+        VStack(spacing: 0) {
+            HStack(alignment: .center, spacing: Theme.Space.md) {
+                BrandMark(size: 36)
+                VStack(alignment: .leading, spacing: 2) {
+                    CopyText("main.title")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(Theme.Colors.ink)
+                    CopyText("main.subtitle")
+                        .font(.system(size: 13))
+                        .foregroundStyle(Theme.Colors.mute)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: Theme.Space.md)
+                Button { SettingsWindowController.show(vm: vm) } label: {
+                    Image(systemName: "gearshape")
+                        .font(.system(size: 14, weight: .medium))
+                }
+                .buttonStyle(.raycastGhost)
+                .help(T("main.settings.help"))
+                .accessibilityLabel(T("main.settings.help"))
+            }
+            .padding(.horizontal, Theme.Space.lg)
+            .padding(.vertical, Theme.Space.md)
+            Divider()
+        }
     }
 
-    /// The smuggling route at a glance: the goods leave Chromium City for the
-    /// Safari Zone. Purely decorative, so it is hidden from VoiceOver.
-    private var routeChip: some View {
-        HStack(spacing: Theme.Space.xs) {
-            Image(systemName: "building.2.fill")
-                .foregroundStyle(Theme.Colors.mute)
-            Text("Chromium City")
-                .foregroundStyle(Theme.Colors.mute)
-            Image(systemName: "arrow.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Theme.Colors.mute)
-            Image(systemName: "safari.fill")
-                .foregroundStyle(Theme.Colors.primary)
-                // The Safari Zone end bounces when the crate lands.
-                .modifier(Pulse(phase: deliveryBump, amount: 0.22))
-            Text("Safari Zone")
-                .foregroundStyle(Theme.Colors.primary)
+    /// The left column: route row, drop card, actions and the import shortcut.
+    private func actionColumn() -> some View {
+        VStack(spacing: Theme.Space.lg) {
+            RouteRow(progress: routeProgress, crateVisible: routeCrateVisible, bump: deliveryBump)
+            dropCard
+            ctaBlock
+            if (vm.phase == .idle || vm.phase == .done) && ChromeImport.hasBrowsers {
+                Button { ChromeImport.shared.isPresented = true } label: {
+                    CopyText("main.import.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.raycastTertiary)
+            }
         }
-        .font(Theme.Font.caption())
-        .padding(.horizontal, Theme.Space.sm)
-        .padding(.vertical, Theme.Space.xxs + 2)
-        .background(Capsule().strokeBorder(Theme.Colors.hairline, lineWidth: 1))
-        // The track sits just under the chip so the crate never covers its text.
-        .overlay(alignment: .bottom) {
-            RouteRun(progress: routeProgress, visible: routeCrateVisible)
-                .offset(y: 16)
-        }
-        .accessibilityHidden(true)
     }
 
     /// Where the crate is on the route: the phase's share of the run. A failed
@@ -136,14 +148,15 @@ struct UserModeView: View {
         }
     }
 
-    // MARK: - Drop card (centerpiece)
+    // MARK: - Drop card
 
-    /// Taller while converting: the orbit stage needs more room than the
-    /// idle/done cards. Animated by the phase spring on the outer VStack.
+    /// Each state gets the height its content needs. Animated by the phase
+    /// spring on the outer stack.
     private var dropCardHeight: CGFloat {
         switch vm.phase {
-        case .idle, .done, .failed: return 230
-        default: return 300
+        case .done:          return vm.lastBuildAdHoc ? 300 : 230
+        case .idle, .failed: return 230
+        default:             return 300
         }
     }
 
@@ -156,19 +169,22 @@ struct UserModeView: View {
                 .padding(Theme.Space.xl)
         }
         .frame(maxWidth: .infinity)
-        .frame(height: dropCardHeight)
+        .frame(minHeight: dropCardHeight, maxHeight: Self.dropCardMaxHeight)
         .liquidGlass(radius: Theme.Radius.xl)
+        .background(shape.fill(Theme.Colors.primary.opacity(isTargeted ? 0.08 : 0)))
+        .overlay(shape.fill(Theme.Colors.accentRed.opacity(vm.phase == .failed ? 0.08 : 0)))
         .overlay(
             shape.strokeBorder(
                 isTargeted ? Theme.Colors.primary : Theme.Colors.hairlineStrong,
                 style: StrokeStyle(lineWidth: isTargeted ? 2 : 1,
                                    dash: vm.options.inputPath.isEmpty ? [6, 5] : []))
         )
-        .overlay(            // soft aqua glow swells under the cursor while dragging
-            shape.fill(Theme.Colors.accentBlue.opacity(isTargeted ? 0.10 : 0))
-                .blur(radius: 8))
-        .scaleEffect(isTargeted ? 1.02 : 1)
-        .animation(.spring(response: 0.25, dampingFraction: 0.75), value: isTargeted)
+        .shadow(color: Theme.Colors.primary.opacity(isTargeted ? 0.25 : 0), radius: 12)
+        .scaleEffect(isTargeted && !reduceMotion ? 1.02 : 1)
+        .animation(Theme.Motion.pick(Theme.Motion.bouncy, reduceMotion: reduceMotion, reduced: Theme.Motion.fade),
+                   value: isTargeted)
+        .animation(Theme.Motion.pick(Theme.Motion.durationStandard, reduceMotion: reduceMotion),
+                   value: vm.phase == .failed)
         // A failed run shakes the card once, so the failure is felt as well as read.
         .modifier(Shake(phase: failShake))
         .contentShape(shape)
@@ -182,299 +198,188 @@ struct UserModeView: View {
     @ViewBuilder
     private var cardContent: some View {
         if vm.cliInstalling {
-            preparingCard
+            PreparingCard()
         } else {
             switch vm.phase {
             case .idle where vm.options.inputPath.isEmpty:
-                emptyCard
+                EmptyDropCard(isTargeted: isTargeted, drop: dropSquash)
             case .failed:
-                failedCard
-            case .idle, .done:
-                readyOrDoneCard
+                FailedCard(vm: vm)
+            case .done:
+                DeliveredCard(vm: vm)
+            case .idle:
+                ReadyCard(vm: vm)
             default:
-                convertingCard
+                ConvertingCard(vm: vm)
             }
         }
     }
 
-    // First launch: the converter engine isn't inside the app, it comes from npm.
-    // One short wait, said out loud instead of hidden behind a button that looks
-    // like it did nothing.
-    private var preparingCard: some View {
-        VStack(spacing: Theme.Space.md) {
-            ProgressView().controlSize(.small)
-            VStack(spacing: Theme.Space.xxs) {
-                Text("Agent D is gearing up")
-                    .font(Theme.Font.headingSM())
-                    .foregroundStyle(Theme.Colors.ink)
-                Text("Fetching the converter engine. Only the first time.")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .multilineTextAlignment(.center)
-            }
-        }
-    }
-
-    // Empty: invite to drop / browse. The icon gently floats + the glyph nudges
-    // down on a slow loop so the first-run screen feels inviting, not inert.
-    private var emptyCard: some View {
-        VStack(spacing: Theme.Space.md) {
-            ArchDropGlyph(active: isTargeted, dropCount: dropCount)
-
-            VStack(spacing: Theme.Space.xxs) {
-                Text(isTargeted ? "Let go. I've got it." : "Drop the goods here")
-                    .font(Theme.Font.headingSM())
-                    .foregroundStyle(Theme.Colors.ink)
-            }
-        }
-    }
-
-    // Picked (ready) or finished (done): icon + name + sublabel.
-    @ViewBuilder
-    private var readyOrDoneCard: some View {
-        if vm.inspecting {
-            VStack(spacing: Theme.Space.md) {
-                ProgressView().controlSize(.small)
-                Text("Inspecting the goods…")
-                    .font(Theme.Font.body()).foregroundStyle(Theme.Colors.mute)
-            }
-        } else if let info = vm.extInfo {
-            VStack(spacing: Theme.Space.md) {
-                ExtensionIcon(image: info.icon)
-                Text(displayName(info))
-                    .font(Theme.Font.headingMD())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1).truncationMode(.middle)
-                if vm.phase == .done {
-                    DoneBadge()
-                    // A run can succeed and still come out ad-hoc: the CLI
-                    // rebuilds that way when the team it found can't sign.
-                    // Safari then refuses the extension outright until the
-                    // unsigned toggle is on, so this can't stay in the log.
-                    if vm.lastBuildAdHoc {
-                        Text("This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and forgets that setting every time it quits.")
-                            .font(Theme.Font.caption())
-                            .foregroundStyle(Theme.Colors.accentYellow)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                } else if let verdict = vm.compatibility {
-                    CompatibilityNotice(verdict: verdict)
-                } else {
-                    if let version = info.version, !version.isEmpty {
-                        Text("Version \(version)")
-                            .font(Theme.Font.caption())
-                            .foregroundStyle(Theme.Colors.mute)
-                    }
-                    OfficialVersionBanner(path: vm.options.inputPath, storeId: vm.pendingStoreId)
-                }
-            }
-            .transition(.scale(scale: 0.92).combined(with: .opacity))
-        }
-    }
-
-    // Converting / finishing: the extension's icon center stage, absorbing its
-    // orbiting parts (manifest, scripts, images, styles, pages, build) one per
-    // phase — over live phase text.
-    private var convertingCard: some View {
-        VStack(spacing: Theme.Space.sm) {
-            ConversionOrbit(phase: vm.phase,
-                            icon: vm.extInfo?.icon,
-                            finishing: vm.phase.isFinishing,
-                            onComplete: { vm.completeFinishing() })
-
-            VStack(spacing: 2) {
-                Text(vm.phase.title)
-                    .font(Theme.Font.headingSM())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .id("title\(vm.phase.rawValue)")
-                    .transition(.asymmetric(
-                        insertion: .move(edge: .bottom).combined(with: .opacity),
-                        removal: .move(edge: .top).combined(with: .opacity)))
-                Text(vm.phase.subtitle)
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .id("sub\(vm.phase.rawValue)")
-                    .transition(.opacity)
-            }
-
-            Button("Cancel") { vm.cancel(); vm.resetUserFlow() }
-                .buttonStyle(.raycastGhost)
-                .disabled(vm.phase.isFinishing)
-                .opacity(vm.phase.isFinishing ? 0.4 : 1)
-        }
-    }
-
-    // Failed: red mark + which step broke + summary + a "Copy mission log" affordance.
-    // Recovery action (Try again) lives in the CTA block below.
-    private var failedCard: some View {
-        VStack(spacing: Theme.Space.sm) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .font(.system(size: 30))
-                .foregroundStyle(Theme.Colors.accentRed)
-            Text(failedHeadline)
-                .font(Theme.Font.headingSM())
-                .foregroundStyle(Theme.Colors.ink)
-                .multilineTextAlignment(.center)
-            Text(vm.failureSummary ?? vm.phase.subtitle)
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-                .multilineTextAlignment(.center)
-                // Room for the gate's explanation plus whatever Xcode itself
-                // printed when a one-click fix didn't take; the untruncated text
-                // is still in the log behind "Copy mission log".
-                .lineLimit(6)
-            if !vm.logLines.isEmpty {
-                Button {
-                    vm.copyLog()
-                    copiedLog = true
-                } label: {
-                    Label(copiedLog ? "Copied" : "Copy mission log",
-                          systemImage: copiedLog ? "checkmark" : "doc.on.doc")
-                        .font(Theme.Font.caption())
-                }
-                .buttonStyle(.raycastGhost)
-            }
-        }
-    }
-
-    /// Name the step that failed, pulled from how far `phase` advanced before
-    /// the CLI bailed. Falls back to a generic headline.
-    private var failedHeadline: String {
-        if let verdict = vm.compatibility { return verdict.title }
-        if vm.needsXcode {
-            switch vm.xcodeStatus {
-            case .notSelected:       return String(localized: "macOS isn't pointed at Xcode yet")
-            case .setupIncomplete:   return String(localized: "Xcode setup isn't finished")
-            case .installIncomplete: return String(localized: "This Xcode install is incomplete")
-            default:                 return String(localized: "Xcode is required to sign extensions")
-            }
-        }
-        if let last = vm.lastReachedTrackPhase {
-            return String(localized: "Failed while \(last.title.lowercased())")
-        }
-        return String(localized: "Conversion failed")
-    }
-
-    // MARK: - CTA block (single morphing action)
+    // MARK: - Actions
 
     @ViewBuilder
     private var ctaBlock: some View {
         switch vm.phase {
-        case .idle where vm.options.inputPath.isEmpty:
-            Button("Pick a crate") { vm.pickInput(allowBatch: true) }
-                .buttonStyle(.raycastPrimary)
-                .frame(maxWidth: .infinity)
-
         // Nothing to retry and nothing to set up: the extension itself is the
         // problem, so the way forward is a different one.
         case .idle where vm.compatibility != nil, .failed where vm.compatibility != nil:
-            VStack(spacing: Theme.Space.sm) {
-                Button {
-                    vm.resetUserFlow()
-                    vm.pickInput(allowBatch: true)
-                } label: {
-                    Text("Pick another crate")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.raycastPrimary)
-            }
-
-        case .idle:
-            Button { vm.userConvert() } label: {
-                Text(vm.cliInstalling ? "Getting ready…" : "Smuggle into Safari")
+            Button {
+                vm.resetUserFlow()
+                vm.pickInput(allowBatch: true)
+            } label: {
+                CopyText("main.pick_another.button")
                     .frame(maxWidth: .infinity)
             }
-            .buttonStyle(.raycastPrimary)
-            .disabled(vm.inspecting || vm.cliInstalling)
+            .buttonStyle(.primary)
+
+        case .idle:
+            HStack(spacing: Theme.Space.md) {
+                Button { vm.userConvert() } label: {
+                    CopyText(vm.cliInstalling ? "main.getting_ready.button" : "main.convert.cta")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.primary)
+                .disabled(vm.inspecting || vm.cliInstalling || vm.options.inputPath.isEmpty)
+
+                Button { vm.pickInput(allowBatch: true) } label: {
+                    CopyText("main.browse.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+                .disabled(vm.cliInstalling)
+            }
 
         case .done:
-            VStack(spacing: Theme.Space.sm) {
+            HStack(spacing: Theme.Space.md) {
                 Button {
                     Feedback.haptic(.generic)
                     vm.openConvertedApp()
                 } label: {
-                    Text("Open extension")
+                    CopyText("main.delivered.open_app")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.raycastPrimary)
-                Button("Next job") { vm.resetUserFlow() }
-                    .buttonStyle(.raycastGhost)
+                .buttonStyle(.primary)
+
+                Button { vm.resetUserFlow() } label: {
+                    CopyText("main.delivered.convert_another")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
             }
 
         case .failed where vm.needsXcode:
             // The honest Xcode gate — but the primary action now matches the
             // actual problem, so "installed but still blocked" isn't a dead end.
-            VStack(spacing: Theme.Space.sm) {
-                switch vm.xcodeStatus {
-                case .notSelected:
-                    Button {
-                        Feedback.haptic(.generic)
-                        vm.fixXcodeSelection()
-                    } label: {
-                        fixLabel("Point macOS at Xcode", busy: "Pointing macOS at Xcode")
-                    }
-                    .buttonStyle(.raycastPrimary)
-                    .disabled(vm.xcodeFixing)
-                    Button("Install a different Xcode") { vm.openXcodeInstall() }
-                        .buttonStyle(.raycastGhost)
-                        .disabled(vm.xcodeFixing)
-                case let .setupIncomplete(dev):
-                    Button {
-                        Feedback.haptic(.generic)
-                        vm.finishXcodeSetup()
-                    } label: {
-                        fixLabel("Finish Xcode setup", busy: "Finishing setup, this takes a few minutes")
-                    }
-                    .buttonStyle(.raycastPrimary)
-                    .disabled(vm.xcodeFixing)
-                    Button("Open Xcode") { openXcode(developerDir: dev) }
-                        .buttonStyle(.raycastGhost)
-                        .disabled(vm.xcodeFixing)
-                case .installIncomplete:
-                    // Nothing xcodebuild can do puts a missing packager back, so
-                    // the only action offered here is the one that can.
-                    Button {
-                        Feedback.haptic(.generic)
-                        vm.openXcodeInstall()
-                    } label: {
-                        Label("Reinstall Xcode", systemImage: "arrow.down.app")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.raycastPrimary)
-                    Button("Check again") { vm.recheckXcode() }
-                        .buttonStyle(.raycastGhost)
-                default:
-                    Button {
-                        Feedback.haptic(.generic)
-                        vm.openXcodeInstall()
-                    } label: {
-                        Label("Install Xcode (free)", systemImage: "arrow.down.app")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.raycastPrimary)
-                    // The App Store is a dead end on a prerelease macOS: it only
-                    // offers the released Xcode, which won't launch there. Apple's
-                    // developer downloads carry the matching beta.
-                    Button("Get Xcode from Apple instead") { vm.openXcodeDeveloperDownloads() }
-                        .buttonStyle(.raycastGhost)
-                    Button("I installed it, try again") { vm.recheckXcode() }
-                        .buttonStyle(.raycastTertiary)
-                }
-            }
+            xcodeGateActions
 
         case .failed:
-            VStack(spacing: Theme.Space.sm) {
+            HStack(spacing: Theme.Space.md) {
                 Button { vm.resetUserFlow() } label: {
-                    Text("Try again")
+                    CopyText("main.failed.retry")
                         .frame(maxWidth: .infinity)
                 }
-                .buttonStyle(.raycastPrimary)
+                .buttonStyle(.primary)
+
+                if !vm.logLines.isEmpty {
+                    Button {
+                        vm.copyLog()
+                        copiedLog = true
+                    } label: {
+                        CopyText(copiedLog ? "main.failed.copied" : "main.failed.copy_log")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.secondary)
+                }
             }
 
         default:
-            // Converting: the Cancel button lives inside the converting card.
-            EmptyView()
+            // Converting: cancel is the only action, and it is held while the
+            // last stretch of the run is still landing.
+            Button { vm.cancel(); vm.resetUserFlow() } label: {
+                CopyText("main.converting.cancel")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.secondary)
+            .disabled(vm.phase.isFinishing)
+        }
+    }
+
+    @ViewBuilder
+    private var xcodeGateActions: some View {
+        VStack(spacing: Theme.Space.sm) {
+            switch vm.xcodeStatus {
+            case .notSelected:
+                Button {
+                    Feedback.haptic(.generic)
+                    vm.fixXcodeSelection()
+                } label: {
+                    fixLabel("main.xcode.point.button", busy: "main.xcode.point.busy")
+                }
+                .buttonStyle(.primary)
+                .disabled(vm.xcodeFixing)
+                Button { vm.openXcodeInstall() } label: {
+                    CopyText("main.xcode.install_other.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+                .disabled(vm.xcodeFixing)
+
+            case let .setupIncomplete(dev):
+                Button {
+                    Feedback.haptic(.generic)
+                    vm.finishXcodeSetup()
+                } label: {
+                    fixLabel("main.xcode.finish.button", busy: "main.xcode.finish.busy")
+                }
+                .buttonStyle(.primary)
+                .disabled(vm.xcodeFixing)
+                Button { openXcode(developerDir: dev) } label: {
+                    CopyText("main.xcode.open.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+                .disabled(vm.xcodeFixing)
+
+            case .installIncomplete:
+                // Nothing xcodebuild can do puts a missing packager back, so
+                // the only action offered here is the one that can.
+                Button {
+                    Feedback.haptic(.generic)
+                    vm.openXcodeInstall()
+                } label: {
+                    CopyText("main.xcode.reinstall.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.primary)
+                Button { vm.recheckXcode() } label: {
+                    CopyText("main.xcode.recheck.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+
+            default:
+                Button {
+                    Feedback.haptic(.generic)
+                    vm.openXcodeInstall()
+                } label: {
+                    CopyText("main.xcode.install.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.primary)
+                // The App Store is a dead end on a prerelease macOS: it only
+                // offers the released Xcode, which won't launch there. Apple's
+                // developer downloads carry the matching beta.
+                Button { vm.openXcodeDeveloperDownloads() } label: {
+                    CopyText("main.xcode.developer_downloads.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+                Button { vm.recheckXcode() } label: {
+                    CopyText("main.xcode.installed.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+            }
         }
     }
 
@@ -492,14 +397,14 @@ struct UserModeView: View {
     /// can run for minutes, so the button has to keep saying something while it
     /// works instead of looking dead.
     @ViewBuilder
-    private func fixLabel(_ title: LocalizedStringKey, busy: LocalizedStringKey) -> some View {
+    private func fixLabel(_ title: String, busy: String) -> some View {
         HStack(spacing: 6) {
             if vm.xcodeFixing {
                 ProgressView().controlSize(.small)
-                Text(busy)
+                CopyText(busy)
             } else {
                 Image(systemName: "wrench.and.screwdriver")
-                Text(title)
+                CopyText(title)
             }
         }
         .frame(maxWidth: .infinity)
@@ -513,18 +418,10 @@ struct UserModeView: View {
         NSWorkspace.shared.open(app)
     }
 
-    private func displayName(_ info: ExtensionInfo) -> String {
-        if info.name.hasPrefix("__MSG_") {
-            return URL(fileURLWithPath: vm.options.inputPath)
-                .deletingPathExtension().lastPathComponent
-        }
-        return info.name
-    }
-
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         guard vm.phase == .idle || vm.phase == .done || vm.phase == .failed else { return false }
         guard !providers.isEmpty else { return false }
-        dropCount += 1
+        withAnimation(.linear(duration: 0.3)) { dropSquash += 1 }
         if providers.count > 1 {
             BatchConvert.loadURLs(from: providers) { urls in
                 if vm.phase != .idle { vm.resetUserFlow() }
@@ -543,58 +440,155 @@ struct UserModeView: View {
     }
 }
 
-/// A quiet "Recently converted" list under the idle CTA, styled as Raycast
-/// command-palette rows: app-icon tile + name + date, with a reveal-in-Finder
-/// affordance per row. Collapses entirely when there's no history so the
-/// first-run screen stays clean.
+/// The recent-extensions panel in the right column. It fills the height it is
+/// given and lists every record, scrolling. Two chips count the extensions that
+/// are healthy and the ones that need attention. A record needs attention when
+/// the health monitor flagged it or its build fell back to ad-hoc signing.
 struct RecentConversions: View {
     @ObservedObject var history: ConversionHistory
-    var vm: ConverterViewModel
+    @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
+    @Environment(\.appMode) private var mode
     @State private var selected: ConversionRecord?
+    @State private var hovered: UUID?
+    /// The record being re-signed from its dossier, so the sheet shows it busy.
+    @State private var resigningID: UUID?
+    /// The record waiting on the remove confirmation, the same sheet Settings uses.
+    @State private var pendingRemoval: ConversionRecord?
 
     var body: some View {
-        if !history.records.isEmpty {
-            VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                HStack {
-                    Text("Recent deliveries")
-                        .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.mute)
-                }
-
-                ScrollView {
-                    VStack(spacing: 2) {
-                        ForEach(history.records.prefix(5)) { row($0) }
+        RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
+            VStack(alignment: .leading, spacing: Theme.Space.md) {
+                header
+                if history.records.isEmpty {
+                    emptyState
+                } else {
+                    summary
+                    ScrollView {
+                        LazyVStack(spacing: 2) {
+                            ForEach(history.records) { row($0) }
+                        }
                     }
                 }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .transition(.opacity)
-            .sheet(item: $selected) { rec in
-                HistoryDetailSheet(record: rec, vm: vm, history: history) { selected = nil }
-            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .sheet(item: $selected) { rec in
+            ExtensionDetailSheet(record: rec, isBusy: resigningID != nil,
+                                 resign: { resign(rec) },
+                                 close: { selected = nil })
+        }
+        .background(Color.clear.sheet(item: $pendingRemoval) { rec in
+            UninstallConfirmSheet(name: rec.name,
+                                  cancel: { pendingRemoval = nil },
+                                  remove: {
+                                      pendingRemoval = nil
+                                      history.remove(rec)
+                                  })
+        })
+    }
+
+    /// Re-signs one record from its dossier, then rescans health so the row and
+    /// the summary chips follow the new state.
+    private func resign(_ rec: ConversionRecord) {
+        guard resigningID == nil else { return }
+        resigningID = rec.id
+        Task {
+            do {
+                if try await history.resign(rec) {
+                    ResignReport.adHocNotice(name: rec.name)
+                }
+            } catch {
+                ResignReport.failure(name: rec.name, error: error)
+            }
+            resigningID = nil
+            ExtensionHealthMonitor.shared.scan()
+        }
+    }
+
+    private var header: some View {
+        HStack(spacing: Theme.Space.sm) {
+            CopyText("main.recent.title")
+                .font(Theme.Font.headingSM())
+                .foregroundStyle(Theme.Colors.ink)
+            Text(verbatim: "\(history.records.count)")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .padding(.horizontal, Theme.Space.sm)
+                .frame(height: 18)
+                .background(Capsule().fill(Theme.Colors.surfaceElevated))
+            Spacer(minLength: 0)
+        }
+    }
+
+    private var summary: some View {
+        HStack(spacing: Theme.Space.sm) {
+            summaryChip("main.recent.chip.healthy", healthyCount,
+                        symbol: "checkmark.circle.fill", tint: Theme.Colors.accentGreen)
+            summaryChip("main.recent.chip.attention", attentionCount,
+                        symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellow)
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func summaryChip(_ key: String, _ count: Int, symbol: String, tint: Color) -> some View {
+        Label {
+            CopyText(key, count)
+        } icon: {
+            Image(systemName: symbol)
+                .foregroundStyle(tint)
+        }
+        .font(Theme.Font.caption())
+        .foregroundStyle(Theme.Colors.body)
+        .padding(.horizontal, Theme.Space.sm)
+        .frame(height: 22)
+        .background(Capsule().fill(tint.opacity(0.12)))
+    }
+
+    private var emptyState: some View {
+        VStack(spacing: Theme.Space.sm) {
+            Image(systemName: "shippingbox")
+                .font(.system(size: 26))
+                .foregroundStyle(Theme.Colors.primary)
+                .symbolRenderingMode(.hierarchical)
+            CopyText("main.recent.empty")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
     private func row(_ rec: ConversionRecord) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+        let state = health(of: rec)
+        let status = copy(ExtensionHealthCopy.pillKey(state), mode: mode)
+        let mark = statusMark(state)
         return HStack(spacing: Theme.Space.sm) {
             HistoryIcon(iconData: rec.iconData,
                         monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
-                .frame(width: 26, height: 26)
+                .frame(width: 28, height: 28)
 
-            VStack(alignment: .leading, spacing: 0) {
-                Text(rec.name)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: rec.name)
                     .font(Theme.Font.body())
                     .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1).truncationMode(.middle)
-                Text(rec.date.formatted(date: .abbreviated, time: .shortened))
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(verbatim: rec.date.formatted(
+                        Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)))
                     .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.stone)
+                    .foregroundStyle(Theme.Colors.mute)
             }
-            Spacer(minLength: 0)
-            Image(systemName: "chevron.right")
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(Theme.Colors.primary)
+            Spacer(minLength: Theme.Space.sm)
+            // The status is an icon here so the name keeps the row's width; the
+            // full status text is the tooltip and the accessibility label.
+            Image(systemName: mark.symbol)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(mark.tint)
+                .frame(width: 16)
+                .help(status)
+                .accessibilityLabel(status)
         }
         .padding(.horizontal, Theme.Space.sm)
         .padding(.vertical, 6)
@@ -604,127 +598,46 @@ struct RecentConversions: View {
         .contentShape(shape)
         .onHover { hovered = $0 ? rec.id : (hovered == rec.id ? nil : hovered) }
         .onTapGesture { selected = rec }
-    }
-
-    @State private var hovered: UUID?
-}
-
-/// Detail sheet for one past conversion: big icon + name + when, the source
-/// path, and the three things you'd actually want — re-open in Safari, convert
-/// it again, reveal in Finder — plus a destructive remove.
-struct HistoryDetailSheet: View {
-    let record: ConversionRecord
-    let vm: ConverterViewModel
-    @ObservedObject var history: ConversionHistory
-    let dismiss: () -> Void
-    @State private var resigning = false
-
-    private var sourceExists: Bool {
-        FileManager.default.fileExists(atPath: record.sourcePath)
-    }
-
-    private func resignRecord() {
-        resigning = true
-        Task {
-            do {
-                if try await history.resign(record) {
-                    ResignReport.adHocNotice(name: record.name)
+        .contextMenu {
+            if rec.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
+                Button(copy("settings.extensions.row.debug_log", mode: mode)) {
+                    Task { await DebugLog.open(rec) }
                 }
-            } catch {
-                ResignReport.failure(name: record.name, error: error)
             }
-            resigning = false
+            // Converts the original source again, when it is still where it was.
+            Button(copy("main.recent.reconvert", mode: mode)) {
+                ConverterViewModel.shared.reconvert(rec)
+            }
+            .disabled(!FileManager.default.fileExists(atPath: rec.sourcePath))
+            Divider()
+            Button(copy("settings.extensions.row.remove", mode: mode), role: .destructive) {
+                pendingRemoval = rec
+            }
+        }
+    }
+
+    /// The monitor's finding wins. Otherwise a record is healthy, or ad-hoc when
+    /// its build fell back to ad-hoc signing.
+    private func health(of rec: ConversionRecord) -> ExtensionResigner.Health {
+        healthMonitor.issues[rec.id] ?? (rec.adHoc == true ? .adHoc : .ok)
+    }
+
+    /// The row's glyph: a check when healthy, a warning for ad-hoc signing, a
+    /// cross for a problem that needs a fix.
+    private func statusMark(_ health: ExtensionResigner.Health) -> (symbol: String, tint: Color) {
+        switch health {
+        case .ok:                                        return ("checkmark.circle.fill", Theme.Colors.accentGreen)
+        case .adHoc:                                     return ("exclamationmark.triangle.fill", Theme.Colors.accentYellow)
+        case .missingSandbox, .unsigned, .notRegistered: return ("xmark.circle.fill", Theme.Colors.accentRed)
         }
     }
 
-    var body: some View {
-        VStack(spacing: Theme.Space.lg) {
-            VStack(spacing: Theme.Space.sm) {
-                ExtensionIcon(image: record.iconData.flatMap(NSImage.init(data:)))
-                    .glowRing(Theme.Colors.accentBlue, diameter: 80)
-                Text(record.name)
-                    .font(Theme.Font.headingMD())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1).truncationMode(.middle)
-                Text("Delivered \(record.date.formatted(date: .abbreviated, time: .shortened))")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-            }
+    private var attentionCount: Int {
+        history.records.filter { health(of: $0) != .ok }.count
+    }
 
-            HStack(spacing: Theme.Space.sm) {
-                Image(systemName: "folder")
-                    .font(.system(size: 11))
-                    .foregroundStyle(Theme.Colors.primary)
-                Text(record.sourcePath)
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(sourceExists ? Theme.Colors.body : Theme.Colors.accentRed)
-                    .lineLimit(1).truncationMode(.middle)
-                    .textSelection(.enabled)
-            }
-            .padding(.horizontal, Theme.Space.md).padding(.vertical, Theme.Space.sm)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(Color.clear.liquidGlass(radius: Theme.Radius.sm))
-
-            VStack(spacing: Theme.Space.sm) {
-                if record.installedPath != nil {
-                    Button {
-                        if let p = record.installedPath { vm.reveal(path: p) }
-                        dismiss()
-                    } label: {
-                        Label("Reveal in Finder", systemImage: "magnifyingglass")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.raycastPrimary)
-
-                    Button(action: resignRecord) {
-                        if resigning {
-                            ProgressView()
-                                .controlSize(.small)
-                                .frame(maxWidth: .infinity)
-                        } else {
-                            Label("Re-sign", systemImage: "signature")
-                                .frame(maxWidth: .infinity)
-                        }
-                    }
-                    .buttonStyle(.raycastTertiary)
-                    .disabled(resigning)
-                    .help("Re-sign with your Apple Development certificate")
-                }
-                Button {
-                    vm.reconvert(record)
-                    dismiss()
-                } label: {
-                    Label("Smuggle it again", systemImage: "arrow.clockwise")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.raycastTertiary)
-                .disabled(!sourceExists)
-                .help(sourceExists ? "" : "The original file has moved or been deleted")
-
-                if record.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
-                    DebugLogAction(record: record) {
-                        Label("View debug log", systemImage: "ladybug")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.raycastTertiary)
-                }
-
-                HStack {
-                    Button("Remove") {
-                        history.remove(record)
-                        dismiss()
-                    }
-                    .buttonStyle(.raycastGhost)
-                    Spacer()
-                    Button("Close") { dismiss() }
-                        .buttonStyle(.raycastGhost)
-                        .keyboardShortcut(.cancelAction)
-                }
-            }
-        }
-        .padding(Theme.Space.lg)
-        .frame(width: 340)
-        .background(AmbientBackground())
+    private var healthyCount: Int {
+        history.records.count - attentionCount
     }
 }
 
@@ -799,83 +712,5 @@ struct ExtensionIcon: View {
         } else {
             shape.strokeBorder(Theme.Colors.hairline, lineWidth: 1)
         }
-    }
-}
-
-/// The success label for a finished conversion. Solid green pill + white text so
-/// it stays legible on the neutral glass card in both light and dark themes.
-struct DoneBadge: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Drives the stamp: the badge lands from 1.4× and settles.
-    @State private var stamped = false
-    /// Drives one ripple ring that expands from the badge and fades out.
-    @State private var rippled = false
-
-    var body: some View {
-        Label("Delivered. Safari has it.", systemImage: "checkmark.circle.fill")
-            .font(Theme.Font.caption())
-            .foregroundStyle(.white)
-            .padding(.horizontal, Theme.Space.sm).padding(.vertical, 3)
-            .background(Capsule().fill(Theme.Colors.accentGreen))
-            .overlay {
-                // Skipped under Reduce Motion: a ring is movement with no meaning in it.
-                if !reduceMotion {
-                    Capsule()
-                        .stroke(Theme.Colors.accentGreen, lineWidth: 2)
-                        .scaleEffect(rippled ? 1.6 : 1)
-                        .opacity(rippled ? 0 : 0.7)
-                }
-            }
-            .modifier(StampIn(shown: stamped, from: 1.4, tilt: -6))
-            .onAppear {
-                stamped = true
-                withAnimation(.easeOut(duration: 0.7).delay(0.2)) { rippled = true }
-            }
-    }
-}
-
-/// One-time popup pointing at the app's second install path: the bundled
-/// Safari extension that puts an Add to Safari button on Chrome Web Store
-/// pages. Safari ships it off and nothing else in the app says it exists.
-struct StoreButtonPrompt: View {
-    /// Called on any explicit dismissal, so the popup never shows again.
-    let dismiss: () -> Void
-
-    var body: some View {
-        ZStack {
-            Theme.Colors.canvas.ignoresSafeArea()
-
-            VStack(spacing: Theme.Space.lg) {
-                Image(systemName: "safari")
-                    .font(.system(size: 34, weight: .regular))
-                    .foregroundStyle(Theme.Colors.primary)
-                    .padding(.bottom, Theme.Space.xs)
-
-                Text("Install straight from the Chrome Web Store")
-                    .font(Theme.Font.headingMD())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .multilineTextAlignment(.center)
-
-                Text("Vibeduck adds an Add to Safari button to Chrome Web Store pages. Turn it on once in Safari, and extensions install with one click.")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 320)
-
-                Button {
-                    StoreButton.openSafariSettings()
-                } label: {
-                    Text("Turn On in Safari")
-                        .frame(maxWidth: 360)
-                }
-                .buttonStyle(.raycastPrimary)
-
-                Button("Not Now", action: dismiss)
-                    .buttonStyle(.raycastGhost)
-                    .keyboardShortcut(.cancelAction)
-            }
-            .padding(Theme.Space.xxl)
-        }
-        .frame(width: 460)
     }
 }

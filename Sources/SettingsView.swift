@@ -3,22 +3,17 @@ import AppKit
 
 /// The pages in the Settings sidebar.
 enum SettingsTab: String, CaseIterable, Identifiable {
-    case general, extensions, about
+    case general, extensions, advanced, about
 
     var id: Self { self }
 
-    var title: String {
-        switch self {
-        case .general:    return String(localized: "General")
-        case .extensions: return String(localized: "Extensions")
-        case .about:      return String(localized: "About")
-        }
-    }
+    var copyKey: String { "settings.tab.\(rawValue)" }
 
     var systemImage: String {
         switch self {
         case .general:    return "gearshape"
         case .extensions: return "puzzlepiece.extension"
+        case .advanced:   return "wrench.and.screwdriver"
         case .about:      return "info.circle"
         }
     }
@@ -38,12 +33,9 @@ struct SettingsView: View {
     @ObservedObject private var navigation = SettingsNavigation.shared
     @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
     @ObservedObject private var certificate = CertificateExpiryMonitor.shared
-    /// "You're on the latest" confirmation after a manual CLI check, cleared on a timer so
-    /// it doesn't linger as permanent chrome.
-    @State private var cliUpToDate = false
-    /// True only between a click on the version number and that check finishing,
-    /// so background checks never trigger the inline confirmation.
-    @State private var cliCheckRequested = false
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     /// Back/forward through the pages visited, like System Settings.
     @State private var visited: [SettingsTab] = [.general]
     @State private var visitedIndex = 0
@@ -51,16 +43,19 @@ struct SettingsView: View {
     /// Signature state per converted extension, computed off the main thread and
     /// refreshed when the row appears or after it is re-signed.
     @State private var health: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
-    /// Rows with a re-sign in flight; their button becomes a spinner.
+    /// Rows with a re-sign in flight; their menu becomes a spinner.
     @State private var resigningIDs: Set<ConversionRecord.ID> = []
-    /// "Re-signing 2 of 6…" while Re-sign all runs.
+    /// "Re-signing 2 of 6…" while Re-sign all or Fix all runs.
     @State private var bulkStatus: String?
-    /// True while the Safari extension is being registered again; the button
-    /// becomes a spinner so a second click can't start a second run.
+    /// True while the Safari extension is being registered again.
     @State private var reinstallingSafariExtension = false
     /// The language picked in General; differs from the running one until relaunch.
     @State private var language = AppLanguage.current
     @State private var languageChanged = false
+    /// The extension whose dossier is open, and the one awaiting removal confirmation.
+    @State private var detailID: ConversionRecord.ID?
+    @State private var pendingRemovalID: ConversionRecord.ID?
+    @State private var showingCertificateDialog = false
 
     init(vm: ConverterViewModel) {
         self.vm = vm
@@ -69,6 +64,23 @@ struct SettingsView: View {
 
     private var activeTab: SettingsTab { navigation.selectedTab ?? .general }
 
+    /// The narrowest an extension row's name and subtitle column may get before its pill and menu wrap.
+    private static let rowTextMinWidth: CGFloat = 280
+    /// Width reserved for the store button's pill and button, in either state.
+    private static let storeControlsWidth: CGFloat = 232
+    /// Width reserved for the Safari reinstall button, so its spinner doesn't shift the text.
+    private static let reinstallControlWidth: CGFloat = 48
+
+    private func t(_ key: String) -> String { copy(key, mode: mode) }
+
+    private var pageAnimation: Animation? {
+        Theme.Motion.pick(.easeOut(duration: 0.18), reduceMotion: reduceMotion)
+    }
+
+    private var bannerTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
+    }
+
     var body: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
             sidebar
@@ -76,10 +88,11 @@ struct SettingsView: View {
                 .removingSidebarToggle()
         } detail: {
             page(activeTab)
-                .navigationTitle(activeTab.title)
+                .navigationTitle(t(activeTab.copyKey))
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                .animation(pageAnimation, value: activeTab)
         }
-        .navigationTitle("Settings")
+        .navigationTitle(t("settings.window.title"))
         .navigationSplitViewStyle(.balanced)
         .frame(minWidth: 680, minHeight: 520)
         .toolbar {
@@ -91,9 +104,41 @@ struct SettingsView: View {
             }
         }
         .onChange(of: navigation.selectedTab) { _ in recordVisit() }
+        .onChange(of: certificate.status) { _ in presentCertificateDialogIfNeeded() }
+        .sheet(isPresented: $showingCertificateDialog) {
+            CertificateExpiryDialog(
+                status: certificate.status,
+                later: {
+                    CertificateExpiryDialog.remindLater()
+                    showingCertificateDialog = false
+                },
+                openXcode: {
+                    CertificateExpiryDialog.openXcode()
+                    showingCertificateDialog = false
+                })
+        }
+        .sheet(isPresented: Binding(get: { detailRecord != nil },
+                                    set: { if !$0 { detailID = nil } })) {
+            if let rec = detailRecord {
+                ExtensionDetailSheet(record: rec, isBusy: resignBusy,
+                                     resign: { resignOne(rec) },
+                                     close: { detailID = nil })
+            }
+        }
+        .sheet(isPresented: Binding(get: { pendingRemovalRecord != nil },
+                                    set: { if !$0 { pendingRemovalID = nil } })) {
+            if let rec = pendingRemovalRecord {
+                UninstallConfirmSheet(name: rec.name,
+                                      cancel: { pendingRemovalID = nil },
+                                      remove: { remove(rec) })
+            }
+        }
         // Settings can be the first window a menu-bar-resident launch ever
         // shows, so the store-button state can't rely on the launch hook.
-        .task { vm.refreshStoreButton() }
+        .task {
+            vm.refreshStoreButton()
+            presentCertificateDialogIfNeeded()
+        }
     }
 
     private var sidebar: some View {
@@ -102,7 +147,7 @@ struct SettingsView: View {
         List(selection: Binding(get: { navigation.selectedTab },
                                 set: { if let tab = $0 { navigation.selectedTab = tab } })) {
             ForEach(SettingsTab.allCases) { tab in
-                Label(tab.title, systemImage: tab.systemImage).tag(tab)
+                Label(t(tab.copyKey), systemImage: tab.systemImage).tag(tab)
             }
         }
         .listStyle(.sidebar)
@@ -114,31 +159,10 @@ struct SettingsView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: Theme.Space.lg) {
                 switch tab {
-                case .general:
-                    if let notice = certificateNotice {
-                        CertificateBanner(notice: notice, busy: resignBusy, resignAll: resignAll)
-                    }
-                    appUpdateCard
-                    languageCard
-                    cliCard
-                    AdvancedConversionCard()
-                    warningsCard
-                    SetupAgainSection(vm: vm)
-                case .extensions:
-                    if !healthItems.isEmpty {
-                        HealthBanner(items: healthItems, progress: bulkStatus,
-                                     busy: resignBusy, fixAll: fixAll)
-                    }
-                    storeCard
-                    MigrationSection(vm: vm, history: history)
-                    historyCard
-                case .about:
-                    aboutCard
-                    if let releases = Changelog.bundled {
-                        SettingsSection(title: "What's New", symbol: "sparkles") {
-                            ChangelogView(releases: releases)
-                        }
-                    }
+                case .general:    generalPage
+                case .extensions: extensionsPage
+                case .advanced:   AdvancedSettingsPage(vm: vm)
+                case .about:      AboutSettingsPage()
                 }
             }
             // System Settings' rhythm: one readable column, not cards stretched
@@ -147,9 +171,17 @@ struct SettingsView: View {
             .padding(Theme.Space.xl)
             .frame(maxWidth: .infinity)
         }
-        .background(Theme.Colors.canvas)
+        .background {
+            ZStack {
+                Theme.Colors.canvas
+                if mode == .agent {
+                    SettingsGridTexture()
+                }
+            }
+        }
         // A page of its own, so switching pages doesn't keep the last scroll offset.
         .id(tab)
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(x: 6)))
     }
 
     // MARK: - Page history
@@ -169,119 +201,118 @@ struct SettingsView: View {
         visitedIndex = visited.count - 1
     }
 
-    // MARK: - Cards
+    // MARK: - General
 
-    private var cliCard: some View {
-        SettingsSection(title: "Engine room", symbol: "terminal") {
-            VersionRow(version: vm.installedVersion,
-                       status: cliStatus,
-                       check: checkCLI,
-                       checkDisabled: vm.updateChecking || vm.cliInstalling || vm.isRunning,
-                       update: vm.updateAvailable ? { vm.updateCLI() } : nil,
-                       updateDisabled: vm.isRunning)
-            .onChange(of: vm.updateChecking) { checking in
-                if !checking { cliCheckFinished() }
+    private var generalPage: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.lg) {
+            if let notice = certificateNotice {
+                CertificateBanner(notice: notice, busy: resignBusy, resignAll: resignAll)
+                    .transition(bannerTransition)
+            }
+            SettingsCard {
+                languageRow
+                SettingsDivider()
+                updatesRows
+                SettingsDivider()
+                setupRow
+            }
+            SettingsCard(tint: mode == .agent ? Theme.Colors.primary : nil) {
+                agentModeRow
             }
         }
     }
 
-    private var cliStatus: String? {
-        if vm.cliInstalling { return String(localized: "Installing…") }
-        if vm.updateChecking { return String(localized: "Checking…") }
-        if vm.updateAvailable { return String(localized: "New orders in") }
-        return cliUpToDate ? String(localized: "You're on the latest") : nil
-    }
-
-    /// Manual CLI check. `vm.checkForUpdates()` installs a newer version on its
-    /// own, so "up to date" is confirmed when the check finishes with nothing
-    /// available. Driven by the checking flag flipping back (see .onChange
-    /// below) rather than a fixed delay, which a slow check would outrun.
-    private func checkCLI() {
-        guard !vm.updateChecking, !vm.isRunning else { return }
-        cliUpToDate = false
-        cliCheckRequested = true
-        vm.checkForUpdates()
-    }
-
-    /// Called when a check finishes: show the confirmation briefly, then clear.
-    private func cliCheckFinished() {
-        guard cliCheckRequested else { return }
-        cliCheckRequested = false
-        guard !vm.updateAvailable else { return }
-        cliUpToDate = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { cliUpToDate = false }
-    }
-
-    private var aboutCard: some View {
-        SettingsSection {
-            HStack(spacing: Theme.Space.md) {
-                if let icon = NSImage(named: NSImage.applicationIconName) {
-                    Image(nsImage: icon)
-                        .resizable()
-                        .frame(width: 48, height: 48)
-                }
-                Text("Vibeduck")
-                    .font(Theme.Font.headingMD())
-                    .foregroundStyle(Theme.Colors.ink)
-                Spacer()
-            }
-
-            Text("Agent D gets your Chrome extensions out of Chromium City and into the Safari Zone. Quietly.")
-                .font(Theme.Font.body())
-                .foregroundStyle(Theme.Colors.body)
-
-            Text("A native Mac app for converting Chrome extensions into Safari Web Extensions, powered by Viaduct-CLI.")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-
-            Button("Read the briefing") { IntroWindow.show() }
-                .buttonStyle(.raycastTertiary)
-                .fixedSize()
-
-            Divider().overlay(Theme.Colors.hairlineSoft)
-
-            HStack {
-                Text("by Agent Duck")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                Spacer()
-                Text("Version \(appVersion)")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-            }
-        }
-    }
-
-    /// Language for Vibeduck's own interface. The choice is read at launch, so
-    /// after a change the card offers a relaunch instead of pretending it applied.
-    private var languageCard: some View {
-        SettingsSection(title: "Language", symbol: "globe") {
-            HStack(spacing: Theme.Space.sm) {
-                Picker("Language", selection: $language) {
+    /// The interface language. A segmented control, so the choice is always visible
+    /// and never opens a popup that could overlap its card.
+    private var languageRow: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsRow(title: t("settings.general.language.title"),
+                        caption: t("settings.general.language.subtitle")) {
+                Picker(t("settings.general.language.title"), selection: $language) {
                     ForEach(AppLanguage.allCases) { option in
-                        Text(option.label).tag(option)
+                        Text(verbatim: option.label).tag(option)
                     }
                 }
                 .labelsHidden()
-                .pickerStyle(.menu)
+                .pickerStyle(.segmented)
                 .fixedSize()
-                .onChange(of: language) { choice in
-                    choice.apply()
-                    languageChanged = choice != AppLanguage.launchedWith
-                }
-                Spacer()
-                if languageChanged {
-                    Button("Restart now") { AppRelaunch.relaunch() }
+            }
+            if languageChanged {
+                SettingsRow(title: t("settings.general.language.restart_note")) {
+                    Button(t("settings.general.language.restart_now")) { AppRelaunch.relaunch() }
                         .buttonStyle(.raycastPrimary)
                         .fixedSize()
                         .disabled(vm.isRunning)
                 }
             }
-            if languageChanged {
-                Text("I'll switch languages after a quick restart.")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
+        }
+        .onChange(of: language) { choice in
+            choice.apply()
+            languageChanged = choice != AppLanguage.launchedWith
+        }
+    }
+
+    /// Sparkle's automatic check, and the manual check with the version it reports.
+    /// Sparkle presents its own progress and "you're up to date" window.
+    private var updatesRows: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsRow(title: t("settings.general.updates.title"),
+                        caption: t("settings.general.updates.auto")) {
+                Toggle(isOn: Binding(get: { updater.automaticallyChecksForUpdates },
+                                     set: { updater.automaticallyChecksForUpdates = $0 })) {
+                    EmptyView()
+                }
+                .labelsHidden()
+                .toggleStyle(.glass)
             }
+            SettingsRow(title: copy("settings.general.updates.version", mode: mode, args: [appVersion]),
+                        titleFont: Theme.Font.mono(),
+                        titleColor: Theme.Colors.body) {
+                Button(t("settings.general.updates.check_now")) { updater.checkForUpdates() }
+                    .buttonStyle(.raycastTertiary)
+                    .fixedSize()
+                    .disabled(!updater.canCheckForUpdates)
+            }
+        }
+    }
+
+    private var setupRow: some View {
+        SettingsRow(title: t("settings.general.setup.title"),
+                    caption: t("settings.general.setup.subtitle")) {
+            Button(t("settings.general.setup.rerun")) {
+                SetupFlow.shared.start()
+                MainWindow.show()
+            }
+            .buttonStyle(.raycastTertiary)
+            .fixedSize()
+            .disabled(vm.isRunning || ConversionQueue.shared.isRunning)
+        }
+    }
+
+    /// Always visible, so either mode can be switched on or off from here. It is
+    /// live: the view re-renders in the new mode with no relaunch.
+    private var agentModeRow: some View {
+        SettingsRow(title: t("settings.general.agentmode.title"),
+                    caption: t("settings.general.agentmode.subtitle"),
+                    titleColor: mode == .agent ? Theme.Colors.primary : Theme.Colors.ink) {
+            Toggle(isOn: agentModeBinding) {
+                EmptyView()
+            }
+            .labelsHidden()
+            .toggleStyle(.glass)
+        }
+    }
+
+    private var agentModeBinding: Binding<Bool> {
+        Binding(get: { mode == .agent }, set: { setAgentMode($0) })
+    }
+
+    /// Turns Agent mode on or off. The view re-renders in the new mode at once.
+    /// AgentModeCoordinator plays the suit-up moment and its sounds when turning
+    /// on, and the suit-down moment when turning off.
+    private func setAgentMode(_ on: Bool) {
+        withAnimation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
+            ModeStore.shared.set(on ? .agent : .standard)
         }
     }
 
@@ -289,20 +320,19 @@ struct SettingsView: View {
         Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "—"
     }
 
-    private var appUpdateCard: some View {
-        SettingsSection(title: "Updates from HQ", symbol: "arrow.down.app") {
-            // Sparkle presents its own progress and "you're up to date" window,
-            // so this row only needs to start the check.
-            VersionRow(version: Bundle.main
-                .object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "?",
-                       check: { updater.checkForUpdates() },
-                       checkDisabled: !updater.canCheckForUpdates)
-            Divider().overlay(Theme.Colors.hairlineSoft)
-            Toggle("Install updates on my own",
-                   isOn: Binding(get: { updater.automaticallyChecksForUpdates },
-                                 set: { updater.automaticallyChecksForUpdates = $0 }))
-                .toggleStyle(.glass)
+    // MARK: - Extensions
+
+    private var extensionsPage: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.lg) {
+            if !healthItems.isEmpty {
+                HealthBanner(items: healthItems, progress: bulkStatus, busy: resignBusy, fixAll: fixAll)
+                    .transition(bannerTransition)
+            }
+            storeCard
+            extensionsCard
         }
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                   value: healthItems.map(\.id))
     }
 
     /// The bundled Safari extension that adds an Add-to-Safari button to
@@ -310,128 +340,266 @@ struct SettingsView: View {
     /// permanent home: state, the switch, and (once on) a store shortcut.
     private var storeCard: some View {
         let enabled = vm.storeButtonEnabled == true
-        return SettingsSection(title: "Chrome Web Store", symbol: "safari") {
-            if enabled {
-                StatusBadge(text: "ON", color: Theme.Colors.accentGreen)
-            }
-        } content: {
-            if enabled {
-                Button("Head to the Chrome Web Store") { StoreButton.openWebStore() }
-                    .buttonStyle(.raycastTertiary)
-            } else {
-                Button("Turn On in Safari") { StoreButton.openSafariSettings() }
-                    .buttonStyle(.raycastPrimary)
-            }
-            reinstallSafariExtensionRow
-            Divider().overlay(Theme.Colors.hairlineSoft)
-
-            Toggle("Check the Chrome Web Store for new versions every week", isOn: $vm.autoUpdate)
-                .toggleStyle(.glass)
-                .onChange(of: vm.autoUpdate) { _ in vm.startAutoUpdate() }
-        }
-    }
-
-    /// Repair for when Safari has lost the embedded extension or shows a stale
-    /// one. The caption names the situations, since the button alone doesn't say why.
-    private var reinstallSafariExtensionRow: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            if reinstallingSafariExtension {
-                ProgressView()
-                    .controlSize(.small)
-            } else {
-                Button { reinstallSafariExtension() } label: {
-                    Label("Reinstall my Safari extension", systemImage: "arrow.clockwise.circle")
-                }
-                .buttonStyle(.raycastTertiary)
-                .help("I re-register my Safari extension and open Safari's Extensions settings for you")
-            }
-            Text("Add to Safari button gone missing on the Chrome Web Store, or you just came over from Viaduct OpenGUI? Hit this.")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-        }
-    }
-
-    /// Registers the app's extension again, then opens Safari's Extensions page
-    /// and refreshes the store-button state. Safari's page opens even after a
-    /// failure so the user can see where the extension stands.
-    private func reinstallSafariExtension() {
-        guard !reinstallingSafariExtension else { return }
-        reinstallingSafariExtension = true
-        Task {
-            let failures = await SafariExtensionReinstaller.reinstall(appPath: Bundle.main.bundlePath)
-            reinstallingSafariExtension = false
-            StoreButton.openSafariSettings()
-            vm.refreshStoreButton()
-            ExtensionHealthMonitor.shared.scan()
-            if !failures.isEmpty {
-                SafariExtensionReinstaller.showFailures(failures)
-            }
-        }
-    }
-
-    /// Shows and clears the pre-convert signing warning's opt-out. "Convert
-    /// Anyway" on that alert stores the choice for good, so this is where a user
-    /// sees that the warning is off and turns it back on. Without it, one click
-    /// leaves every later conversion signing ad-hoc with nothing said.
-    private var warningsCard: some View {
-        SettingsSection(title: "Alarms", symbol: "exclamationmark.triangle") {
-            Toggle("Don't warn me about runs without a signature", isOn: $vm.adhocAcknowledged)
-                .toggleStyle(.glass)
-        }
-    }
-
-    private var historyCard: some View {
-        SettingsSection(title: "Delivered extensions", symbol: "clock.arrow.circlepath") {
-            if history.records.contains(where: { $0.installedPath != nil }) {
+        return SettingsCard {
+            SettingsRow(title: t("settings.extensions.store_button.title"),
+                        caption: t("settings.extensions.store_button.subtitle")) {
+                // The pill and button change width with the store state. Reserving
+                // the wider state keeps the text column from re-wrapping when it flips.
                 HStack(spacing: Theme.Space.sm) {
-                    if let bulkStatus {
-                        Text(bulkStatus)
-                            .font(Theme.Font.caption())
-                            .foregroundStyle(Theme.Colors.mute)
+                    SettingsPill(text: enabled
+                                    ? t("settings.extensions.store_button.status_on")
+                                    : t("settings.extensions.store_button.status_off"),
+                                 tint: enabled ? Theme.Colors.accentGreen : Theme.Colors.mute,
+                                 symbol: enabled ? "checkmark.circle.fill" : "circle")
+                    if enabled {
+                        Button(t("settings.extensions.store_button.open_store")) { StoreButton.openWebStore() }
+                            .buttonStyle(.raycastTertiary)
+                            .fixedSize()
+                    } else {
+                        Button(t("settings.extensions.store_button.turn_on")) { StoreButton.openSafariSettings() }
+                            .buttonStyle(.raycastPrimary)
+                            .fixedSize()
                     }
-                    Button("Re-sign all", action: resignAll)
+                }
+                .symbolBounce(enabled, reduceMotion: reduceMotion)
+                .frame(minWidth: Self.storeControlsWidth, alignment: .trailing)
+            }
+            SettingsDivider()
+            SettingsRow(title: t("settings.extensions.store_button.reinstall"),
+                        caption: t("settings.extensions.store_button.reinstall_hint")) {
+                Group {
+                    if reinstallingSafariExtension {
+                        ProgressView()
+                            .controlSize(.small)
+                    } else {
+                        Button { reinstallSafariExtension() } label: {
+                            Image(systemName: "arrow.clockwise.circle")
+                        }
+                        .buttonStyle(.raycastTertiary)
+                        .help(t("settings.extensions.store_button.reinstall"))
+                    }
+                }
+                .frame(minWidth: Self.reinstallControlWidth, alignment: .trailing)
+            }
+            SettingsDivider()
+            SettingsRow(title: t("settings.extensions.store_updates.weekly")) {
+                Toggle(isOn: $vm.autoUpdate) {
+                    EmptyView()
+                }
+                .labelsHidden()
+                .toggleStyle(.glass)
+            }
+        }
+        .onChange(of: vm.autoUpdate) { _ in vm.startAutoUpdate() }
+    }
+
+    /// Converted extensions, one row each. A click opens the dossier; the trailing
+    /// menu holds the row actions.
+    private var extensionsCard: some View {
+        SettingsCard {
+            SettingsRow(title: copy("settings.extensions.list.count", mode: mode, args: [history.records.count])) {
+                if !history.records.isEmpty {
+                    Button(t("settings.extensions.list.resign_all"), action: resignAll)
                         .buttonStyle(.raycastTertiary)
                         .fixedSize()
                         .disabled(resignBusy)
                 }
             }
-        } content: {
-            if !history.records.isEmpty{
-                ScrollView {
-                    VStack(spacing: Theme.Space.xs) {
-                        ForEach(history.records) { historyRow($0) }
-                    }
+            // Progress lines under the row, so the header's width never changes mid-run.
+            if let bulkStatus {
+                Text(verbatim: bulkStatus)
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, Theme.Space.lg)
+                    .padding(.bottom, Theme.Space.sm)
+            }
+            if history.records.isEmpty {
+                SettingsDivider()
+                Text(verbatim: t("settings.extensions.list.empty"))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Theme.Space.lg)
+                    .padding(.vertical, Theme.Space.md)
+            } else {
+                ForEach(history.records) { rec in
+                    extensionRow(rec)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
-                .frame(maxHeight: 360)
             }
         }
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                   value: history.records.map(\.id))
+    }
+
+    private func extensionRow(_ rec: ConversionRecord) -> some View {
+        let state = healthMonitor.issues[rec.id] ?? health[rec.id] ?? .ok
+        let installed = rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
+        return VStack(spacing: 0) {
+            SettingsDivider()
+            ViewThatFits(in: .horizontal) {
+                HStack(alignment: .center, spacing: Theme.Space.md) {
+                    extensionIdentity(rec, state: state, installed: installed)
+                        .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
+                               maxWidth: .infinity, alignment: .leading)
+                    extensionTrailing(rec, state: state, installed: installed)
+                        .fixedSize()
+                }
+                VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                    extensionIdentity(rec, state: state, installed: installed)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: Theme.Space.sm) {
+                        extensionTrailing(rec, state: state, installed: installed)
+                        Spacer(minLength: 0)
+                    }
+                }
+            }
+            .padding(.horizontal, Theme.Space.lg)
+            .padding(.vertical, Theme.Space.sm)
+        }
+        .task(id: rec.installedPath) { await refreshHealth(rec) }
+    }
+
+    /// The icon, name and subtitle. A click opens the dossier.
+    private func extensionIdentity(_ rec: ConversionRecord, state: ExtensionResigner.Health,
+                                   installed: Bool) -> some View {
+        HStack(spacing: Theme.Space.md) {
+            HistoryIcon(iconData: rec.iconData,
+                        monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
+                .frame(width: 28, height: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: rec.name)
+                    .font(Theme.Font.bodyStrong())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .lineLimit(1).truncationMode(.middle)
+                Text(verbatim: rowSubtitle(rec, state: state, installed: installed))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .lineLimit(1).truncationMode(.middle)
+                if rec.lastUpdateFailed == true {
+                    Text(verbatim: t("settings.extensions.row.update_failed"))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.accentYellow)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+        }
+        .contentShape(Rectangle())
+        .onTapGesture { detailID = rec.id }
+    }
+
+    /// The state pill and the row menu, or a spinner while this row re-signs.
+    private func extensionTrailing(_ rec: ConversionRecord, state: ExtensionResigner.Health,
+                                   installed: Bool) -> some View {
+        HStack(spacing: Theme.Space.sm) {
+            if resigningIDs.contains(rec.id) {
+                ProgressView()
+                    .controlSize(.small)
+            } else {
+                if installed {
+                    ExtensionHealthPill(health: state)
+                        .animation(.easeInOut(duration: 0.2), value: state)
+                }
+                extensionMenu(rec, installed: installed)
+            }
+        }
+    }
+
+    /// The subtitle: the version, then the signature in words when it is team-signed.
+    /// A missing app says so here, since its row has no state pill to show it.
+    private func rowSubtitle(_ rec: ConversionRecord, state: ExtensionResigner.Health, installed: Bool) -> String {
+        let version = rec.version.map { "v\($0)" } ?? t("settings.extensions.row.version_unknown")
+        if !installed {
+            return "\(version) • \(t("settings.extensions.row.missing_app"))"
+        }
+        guard state == .ok else { return version }
+        return "\(version) • \(t("settings.extensions.row.signed_via"))"
+    }
+
+    private func extensionMenu(_ rec: ConversionRecord, installed: Bool) -> some View {
+        Menu {
+            if installed {
+                Button(t("settings.extensions.row.resign")) { resignOne(rec) }
+                    .disabled(resignBusy)
+                Button(t("settings.extensions.row.reveal")) { reveal(rec) }
+            }
+            if rec.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
+                Button(t("settings.extensions.row.debug_log")) {
+                    Task { await DebugLog.open(rec) }
+                }
+            }
+            Divider()
+            Button(t("settings.extensions.row.remove"), role: .destructive) {
+                pendingRemovalID = rec.id
+            }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+                .font(.system(size: 15))
+                .foregroundStyle(Theme.Colors.mute)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .fixedSize()
+    }
+
+    private func reveal(_ rec: ConversionRecord) {
+        guard let path = rec.installedPath else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+
+    /// The record whose dossier is open. Looked up each time, so the sheet shows the
+    /// latest state after a re-sign and goes blank if the record is removed.
+    private var detailRecord: ConversionRecord? {
+        detailID.flatMap { id in history.records.first { $0.id == id } }
+    }
+
+    private var pendingRemovalRecord: ConversionRecord? {
+        pendingRemovalID.flatMap { id in history.records.first { $0.id == id } }
+    }
+
+    /// Removal runs once the user confirms. It deletes the app, its Safari
+    /// registration and the archived source.
+    private func remove(_ rec: ConversionRecord) {
+        pendingRemovalID = nil
+        history.remove(rec)
+    }
+
+    // MARK: - Certificate dialog
+
+    /// Shows the expiry sheet when the certificate is within 30 days or expired,
+    /// unless the user chose "Remind Me Later" within the last day.
+    private func presentCertificateDialogIfNeeded() {
+        switch certificate.status {
+        case .expiringSoon, .expired:
+            break
+        case .noCertificate, .ok:
+            showingCertificateDialog = false
+            return
+        }
+        if let until = UserDefaults.standard.object(forKey: CertificateExpiryDialog.snoozeKey) as? Date,
+           until > Date() {
+            return
+        }
+        showingCertificateDialog = true
+    }
+
+    // MARK: - Re-signing and fixing
+
+    /// Computes a record's signature state off the main thread. A record whose app
+    /// is gone clears its state rather than reporting it as unsigned.
+    private func refreshHealth(_ rec: ConversionRecord) async {
+        guard let path = rec.installedPath, FileManager.default.fileExists(atPath: path) else {
+            health[rec.id] = nil
+            return
+        }
+        health[rec.id] = await Task.detached { ExtensionResigner.health(appPath: path) }.value
     }
 
     /// Any re-sign in progress, single or bulk. Only one runs at a time, since
     /// two codesign passes over the same bundle would race.
     private var resignBusy: Bool {
         bulkStatus != nil || !resigningIDs.isEmpty
-    }
-
-    /// Per-row state. A problem with the extension comes first, because Safari won't
-    /// load it or keeps disabling it; then a store update that didn't go through.
-    /// The monitor's answer wins when it has one, since it is the newest scan.
-    @ViewBuilder
-    private func rowStatus(_ rec: ConversionRecord) -> some View {
-        let state = healthMonitor.issues[rec.id] ?? health[rec.id] ?? .ok
-        if state != .ok {
-            statusWarning(state.problem)
-                .help(state.help)
-        } else if rec.lastUpdateFailed == true {
-            statusWarning(String(localized: "The new store version wouldn't come across. The one you have still works."))
-        }
-    }
-
-    /// The banner's rows: every installed extension the monitor flagged, in history order.
-    private var healthItems: [ExtensionIssueItem] {
-        history.records.compactMap { rec in
-            healthMonitor.issues[rec.id].map { ExtensionIssueItem(id: rec.id, name: rec.name, health: $0) }
-        }
     }
 
     /// The General page notice for the certificate, if one applies. A renewal comes
@@ -445,24 +613,11 @@ struct SettingsView: View {
         }
     }
 
-    private func statusWarning(_ text: String) -> some View {
-        Label(text, systemImage: "exclamationmark.triangle.fill")
-            .font(Theme.Font.caption())
-            .foregroundStyle(Theme.Colors.accentYellow)
-            // Two lines: the row is narrow enough that one truncates these to
-            // "Ad-hoc signed: Safari turn…", which says nothing.
-            .lineLimit(2)
-            .fixedSize(horizontal: false, vertical: true)
-    }
-
-    /// Computes a record's signature state off the main thread. A record whose app
-    /// is gone clears its state rather than reporting it as unsigned.
-    private func refreshHealth(_ rec: ConversionRecord) async {
-        guard let path = rec.installedPath, FileManager.default.fileExists(atPath: path) else {
-            health[rec.id] = nil
-            return
+    /// The banner's rows: every installed extension the monitor flagged, in history order.
+    private var healthItems: [ExtensionIssueItem] {
+        history.records.compactMap { rec in
+            healthMonitor.issues[rec.id].map { ExtensionIssueItem(id: rec.id, name: rec.name, health: $0) }
         }
-        health[rec.id] = await Task.detached { ExtensionResigner.health(appPath: path) }.value
     }
 
     /// How one re-sign ended. `adHoc` means it succeeded without an Apple
@@ -515,7 +670,7 @@ struct SettingsView: View {
             var adHoc = 0
             var failures: [(name: String, error: Error)] = []
             for (index, rec) in targets.enumerated() {
-                bulkStatus = String(localized: "Re-signing \(index + 1) of \(targets.count)…")
+                bulkStatus = T("settings.extensions.list.resigning", index + 1, targets.count)
                 switch await resignRecord(rec) {
                 case .signed: signed += 1
                 case .adHoc: adHoc += 1
@@ -542,7 +697,7 @@ struct SettingsView: View {
         Task {
             var failures: [(name: String, error: Error)] = []
             for (index, rec) in targets.enumerated() {
-                bulkStatus = String(localized: "Fixing \(index + 1) of \(targets.count)…")
+                bulkStatus = T("settings.extensions.health.progress", index + 1, targets.count)
                 if issues[rec.id] == .notRegistered {
                     do {
                         try await registerRecord(rec)
@@ -568,178 +723,181 @@ struct SettingsView: View {
         await refreshHealth(rec)
     }
 
-    private func historyRow(_ rec: ConversionRecord) -> some View {
-        HStack(spacing: Theme.Space.md) {
-            HistoryIcon(iconData: rec.iconData,
-                        monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
-                .frame(width: 28, height: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(rec.name)
-                    .font(Theme.Font.bodyStrong())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1).truncationMode(.middle)
-                Text(rec.date.formatted(date: .abbreviated, time: .shortened))
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                rowStatus(rec)
+    /// Registers the app's extension again, then opens Safari's Extensions page
+    /// and refreshes the store-button state. Safari's page opens even after a
+    /// failure so the user can see where the extension stands.
+    private func reinstallSafariExtension() {
+        guard !reinstallingSafariExtension else { return }
+        reinstallingSafariExtension = true
+        Task {
+            let failures = await SafariExtensionReinstaller.reinstall(appPath: Bundle.main.bundlePath)
+            reinstallingSafariExtension = false
+            StoreButton.openSafariSettings()
+            vm.refreshStoreButton()
+            ExtensionHealthMonitor.shared.scan()
+            if !failures.isEmpty {
+                SafariExtensionReinstaller.showFailures(failures)
             }
-            Spacer()
-            if rec.installedPath != nil {
-                if resigningIDs.contains(rec.id) {
-                    ProgressView()
-                        .controlSize(.small)
-                        .frame(width: 20)
-                } else {
-                    Button {
-                        resignOne(rec)
-                    } label: {
-                        Image(systemName: "signature")
-                            .foregroundStyle(Theme.Colors.primary)
-                    }
-                    .buttonStyle(.raycastGhost)
-                    .disabled(resignBusy)
-                    .help("Re-sign with your Apple Development certificate")
-                }
-            }
-            if let path = rec.installedPath {
-                Button {
-                    NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
-                } label: {
-                    Image(systemName: "arrow.up.right.square")
-                        .foregroundStyle(Theme.Colors.primary)
-                }
-                .buttonStyle(.raycastGhost)
-                .help("Reveal in Finder")
-            }
-            if rec.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
-                DebugLogAction(record: rec) {
-                    Image(systemName: "ladybug")
-                        .foregroundStyle(Theme.Colors.primary)
-                }
-                .buttonStyle(.raycastGhost)
-                .help("View debug log")
-            }
-            Button {
-                history.remove(rec)
-            } label: {
-                Image(systemName: "trash")
-                    .foregroundStyle(Color.red)
-            }
-            .buttonStyle(.raycastGhost)
-            .help("Remove this extension")
         }
-        .padding(.vertical, Theme.Space.xs)
-        .padding(.horizontal, Theme.Space.sm)
-        .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-            .fill(Theme.Colors.surfaceElevated))
-        .task(id: rec.installedPath) { await refreshHealth(rec) }
-    }
-}
-
-/// A small capsule tag. White text on a solid accent fill — a same-hue text on a
-/// low-alpha same-hue capsule washed out to near-invisible in light mode.
-struct StatusBadge: View {
-    let text: LocalizedStringKey
-    var color: Color
-    var body: some View {
-        Text(text)
-            .font(Theme.Font.caption())
-            .foregroundStyle(.white)
-            .padding(.horizontal, 6).padding(.vertical, 2)
-            .background(Capsule().fill(color))
     }
 }
 
 // MARK: - Settings building blocks
 
-/// A glass card with an icon + title header and an optional trailing accessory.
-/// A card that is the only thing on its page passes no title: the page title
-/// already says it, and a card saying it again is the same label twice.
-struct SettingsSection<Accessory: View, Content: View>: View {
-    let title: LocalizedStringKey?
-    let symbol: String?
-    @ViewBuilder var accessory: () -> Accessory
+/// A Settings card: a hairline-bordered glass surface holding stacked rows. Callers
+/// place `SettingsRow`s and `SettingsDivider`s inside it. `tint` adds the Agent-mode
+/// wash without changing the card's geometry.
+struct SettingsCard<Content: View>: View {
+    var tint: Color?
     @ViewBuilder var content: () -> Content
 
-    init(title: LocalizedStringKey? = nil, symbol: String? = nil,
-         @ViewBuilder accessory: @escaping () -> Accessory = { EmptyView() },
-         @ViewBuilder content: @escaping () -> Content) {
-        self.title = title
-        self.symbol = symbol
-        self.accessory = accessory
+    init(tint: Color? = nil, @ViewBuilder content: @escaping () -> Content) {
+        self.tint = tint
         self.content = content
     }
 
     var body: some View {
-        RaycastCard(glass: true) {
-            VStack(alignment: .leading, spacing: Theme.Space.md) {
-                if let title {
-                    HStack(spacing: Theme.Space.sm) {
-                        if let symbol {
-                            Image(systemName: symbol)
-                                .font(.system(size: 13, weight: .medium))
-                                .foregroundStyle(Theme.Colors.primary)
-                                .frame(width: 18)
-                        }
-                        Text(title)
-                            .font(Theme.Font.headingSM())
-                            .foregroundStyle(Theme.Colors.ink)
-                        Spacer()
-                        accessory()
-                    }
-                }
+        RaycastCard(padding: 0, glass: true) {
+            VStack(alignment: .leading, spacing: 0) {
                 content()
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .background {
+            if let tint {
+                RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+                    .fill(tint.opacity(0.06))
+            }
+        }
     }
 }
 
-/// Version line with an explicit update control: the number is plain text and
-/// the action is a real button, so nothing is hidden behind clicking the
-/// version. `status` carries the inline result ("Checking…", "You're on the latest").
-/// When a newer version is already known, the check button gives way to
-/// "Update Now" — the two never compete for the same row.
-private struct VersionRow: View {
-    let version: String
-    var status: String?
-    let check: () -> Void
-    var checkDisabled = false
-    var update: (() -> Void)?
-    var updateDisabled = false
+/// One row in a Settings card: a title with an optional caption, and a trailing
+/// control. The row is at least 44 pt tall, the spec's standard height.
+///
+/// The text keeps at least `textMinWidth` beside the controls. When the controls
+/// are too wide for that (two buttons, a pill and a button), they move under the
+/// text instead of squeezing it into a column of single words.
+struct SettingsRow<Trailing: View>: View {
+    let title: String
+    var caption: String?
+    var titleFont: Font = Theme.Font.bodyStrong()
+    var titleColor: Color = Theme.Colors.ink
+    @ViewBuilder var trailing: () -> Trailing
+
+    private static var textMinWidth: CGFloat { 280 }
 
     var body: some View {
-        HStack(spacing: Theme.Space.sm) {
-            Image(systemName: "shippingbox")
-                .font(.system(size: 12))
-                .foregroundStyle(Theme.Colors.primary)
-                .frame(width: 18)
-            // No "Version" label: the card title already says what this is, and
-            // the word costs the width the button needs to stay on one line
-            // once a status ("You're on the latest") shares the row.
-            Text(version)
-                .font(Theme.Font.mono())
-                .foregroundStyle(Theme.Colors.body)
-            Spacer(minLength: Theme.Space.sm)
-            if let status {
-                Text(status)
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .center, spacing: Theme.Space.md) {
+                text
+                    .frame(minWidth: Self.textMinWidth, idealWidth: Self.textMinWidth,
+                           maxWidth: .infinity, alignment: .leading)
+                trailing()
                     .fixedSize()
-                    .transition(.opacity)
             }
-            if let update {
-                Button("Update Now", action: update)
-                    .buttonStyle(.raycastPrimary)
-                    .fixedSize()
-                    .disabled(updateDisabled)
-            } else {
-                Button("Check for Updates", action: check)
-                    .buttonStyle(.raycastTertiary)
-                    .fixedSize()
-                    .disabled(checkDisabled)
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                text
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: Theme.Space.sm) {
+                    trailing()
+                    Spacer(minLength: 0)
+                }
             }
         }
-        .animation(.easeInOut(duration: 0.15), value: status)
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, Theme.Space.md)
+        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+    }
+
+    private var text: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+            Text(verbatim: title)
+                .font(titleFont)
+                .foregroundStyle(titleColor)
+                .fixedSize(horizontal: false, vertical: true)
+            if let caption {
+                Text(verbatim: caption)
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+    }
+}
+
+/// The hairline between rows of a card.
+struct SettingsDivider: View {
+    var body: some View {
+        Rectangle()
+            .fill(Theme.Colors.hairlineSoft)
+            .frame(height: 1)
+    }
+}
+
+/// A tinted capsule that states a store or engine condition.
+private struct SettingsPill: View {
+    let text: String
+    let tint: Color
+    let symbol: String
+
+    var body: some View {
+        Label {
+            Text(verbatim: text)
+        } icon: {
+            Image(systemName: symbol)
+        }
+        .font(Theme.Font.caption())
+        .foregroundStyle(tint)
+        .labelStyle(.titleAndIcon)
+        .padding(.horizontal, Theme.Space.sm)
+        .frame(height: 20)
+        .background(Capsule().fill(tint.opacity(0.15)))
+        .fixedSize()
+    }
+}
+
+/// The 24 pt tactical grid drawn behind the Settings pages in Agent mode. It is
+/// static, so it adds no redraw at idle.
+private struct SettingsGridTexture: View {
+    var body: some View {
+        Canvas { context, size in
+            let step: CGFloat = 24
+            var y: CGFloat = 0
+            while y < size.height {
+                var x: CGFloat = 0
+                while x < size.width {
+                    context.fill(Path(ellipseIn: CGRect(x: x, y: y, width: 1.5, height: 1.5)),
+                                 with: .color(Theme.Colors.gridLine))
+                    x += step
+                }
+                y += step
+            }
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+extension View {
+    /// A bounce each time `value` changes (macOS 14+). Earlier systems, and Reduce
+    /// Motion, keep the symbol still.
+    @ViewBuilder
+    func symbolBounce<Value: Equatable>(_ value: Value, reduceMotion: Bool) -> some View {
+        if #available(macOS 14.0, *), !reduceMotion {
+            self.symbolEffect(.bounce, value: value)
+        } else {
+            self
+        }
+    }
+
+    /// The iterative variable-color effect while `active` (macOS 14+). Earlier
+    /// systems, and Reduce Motion, keep the symbol still.
+    @ViewBuilder
+    func symbolWorking(_ active: Bool, reduceMotion: Bool) -> some View {
+        if #available(macOS 14.0, *), !reduceMotion {
+            self.symbolEffect(.variableColor.iterative, isActive: active)
+        } else {
+            self
+        }
     }
 }

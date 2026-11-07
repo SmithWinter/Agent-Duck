@@ -6,18 +6,18 @@ import AppKit
 struct OfficialVersionBanner: View {
     let path: String
     let storeId: String?
+    @Environment(\.appMode) private var mode
     @State private var alternative: SafariAlternative?
 
     var body: some View {
         Group {
             if let alternative {
                 Button { NSWorkspace.shared.open(alternative.url) } label: {
-                    Label("\(alternative.name) has an official Safari version", systemImage: "safari")
+                    Label(ModeCopy(mode: mode)("official.banner.title", alternative.name), systemImage: "safari")
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.accentBlue)
                 }
                 .buttonStyle(.plain)
-                .help("Open \(alternative.url.absoluteString)")
             }
         }
         .task(id: path) {
@@ -50,7 +50,7 @@ final class OfficialVersionPrompt: ObservableObject {
             convert()
             return
         }
-        // The question is an alert on the main window, which is usually closed
+        // The question is a sheet on the main window, which is usually closed
         // when a store click arrives.
         MainWindow.show()
         question = Question(alternative: alt, convert: convert)
@@ -68,13 +68,97 @@ private struct OfficialVersionPromptHost: ViewModifier {
     @ObservedObject private var prompt = OfficialVersionPrompt.shared
 
     func body(content: Content) -> some View {
-        content.alert(item: $prompt.question) { q in
-            Alert(title: Text("\(q.alternative.name) is already made for Safari"),
-                  message: Text("Its developer publishes an official Safari version, which updates itself and is supported by them. You can still convert the Chrome one."),
-                  primaryButton: .default(Text("Get the Safari Version")) {
-                      NSWorkspace.shared.open(q.alternative.url)
-                  },
-                  secondaryButton: .cancel(Text("Convert Anyway")) { q.convert() })
+        // A background sheet, like the import sheet, so it never competes with
+        // the batch queue's sheet for the same presentation slot.
+        content.background(
+            Color.clear.sheet(item: $prompt.question) { question in
+                OfficialVersionSheet(question: question)
+            })
+    }
+}
+
+/// The official-version question: what the maker already ships, and the two
+/// ways forward. "Convert Chrome Version Anyway" runs the conversion; the App
+/// Store button opens the listing and does not convert.
+struct OfficialVersionSheet: View {
+    let question: OfficialVersionPrompt.Question
+
+    @Environment(\.appMode) private var mode
+    private var t: ModeCopy { ModeCopy(mode: mode) }
+
+    private var isAppStore: Bool {
+        question.alternative.url.host == "apps.apple.com"
+    }
+
+    var body: some View {
+        VStack(spacing: Theme.Space.lg) {
+            Image(systemName: "star.fill")
+                .font(.system(size: 28, weight: .regular))
+                .foregroundStyle(Theme.Colors.accentGreen)
+                .frame(width: 64, height: 64)
+                .background(RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
+                    .fill(Theme.Colors.accentGreen.opacity(0.14)))
+                .overlay(RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
+                    .strokeBorder(Theme.Colors.accentGreen, lineWidth: 1.5))
+                .padding(.top, Theme.Space.sm)
+
+            Text(verbatim: isAppStore ? t("official.version.headline") : t("official.version.headline_web"))
+                .font(Theme.Font.headingMD())
+                .foregroundStyle(Theme.Colors.ink)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            Text(verbatim: t("official.version.description"))
+                .font(Theme.Font.body())
+                .foregroundStyle(Theme.Colors.mute)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+
+            HStack(spacing: Theme.Space.md) {
+                Image(systemName: "app.fill")
+                    .font(.system(size: 20))
+                    .foregroundStyle(Theme.Colors.mute)
+                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                    Text(verbatim: question.alternative.name)
+                        .font(Theme.Font.bodyStrong())
+                        .foregroundStyle(Theme.Colors.ink)
+                    Text(verbatim: isAppStore ? "Mac App Store" : (question.alternative.url.host ?? ""))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(Theme.Space.md)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+                .fill(Theme.Colors.surfaceElevated))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+                .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+
+            HStack(spacing: Theme.Space.md) {
+                Button(t("official.version.action.convert_anyway")) {
+                    close()
+                    question.convert()
+                }
+                .buttonStyle(.secondary)
+                .frame(maxWidth: .infinity)
+
+                Button(isAppStore ? t("official.version.action.app_store") : t("official.version.action.get_web")) {
+                    NSWorkspace.shared.open(question.alternative.url)
+                    close()
+                }
+                .buttonStyle(.primary)
+                .frame(maxWidth: .infinity)
+                .keyboardShortcut(.defaultAction)
+            }
         }
+        .padding(Theme.Space.xxl)
+        .frame(width: 440)
+        .background(AmbientBackground())
+    }
+
+    /// Clears the question, which dismisses the sheet.
+    private func close() {
+        OfficialVersionPrompt.shared.question = nil
     }
 }

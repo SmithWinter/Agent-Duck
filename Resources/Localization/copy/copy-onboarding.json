@@ -1,0 +1,282 @@
+{
+  "mark.label": {
+    "standard": {
+      "en": "Vibeduck",
+      "vi": "Vibeduck"
+    },
+    "agent": {
+      "en": "Agent D",
+      "vi": "Agent D"
+    }
+  },
+  "reveal.greeting.short": {
+    "standard": {
+      "en": "Good morning, Agent D.",
+      "vi": "Chào buổi sáng, Đặc vụ D."
+    },
+    "agent": {
+      "en": "Good morning, Agent D.",
+      "vi": "Chào buổi sáng, Đặc vụ D."
+    }
+  },
+  "reveal.off.line": {
+    "standard": {
+      "en": "Mission accomplished, Agent D. Back to being a regular duck.",
+      "vi": "Nhiệm vụ hoàn thành, Đặc vụ D. Về lại làm vịt thường thôi."
+    },
+    "agent": {
+      "en": "Mission accomplished, Agent D. Back to being a regular duck.",
+      "vi": "Nhiệm vụ hoàn thành, Đặc vụ D. Về lại làm vịt thường thôi."
+    }
+  },
+  "setup.badge.agent": {
+    "standard": {
+      "en": "AGENT",
+      "vi": "AGENT"
+    },
+    "agent": {
+      "en": "AGENT",
+      "vi": "AGENT"
+    }
+  },
+  "setup.row.ready": {
+    "standard": {
+      "en": "Ready",
+      "vi": "Sẵn sàng"
+    },
+    "agent": {
+      "en": "Good to go",
+      "vi": "Sẵn sàng"
+    }
+  },
+  "setup.row.optional": {
+    "standard": {
+      "en": "Optional",
+      "vi": "Tùy chọn"
+    },
+    "agent": {
+      "en": "Optional",
+      "vi": "Tùy chọn"
+    }
+  },
+  "setup.code.account": {
+    "standard": {
+      "en": "Xcode → Settings → Accounts → Manage Certificates → +",
+      "vi": "Xcode → Settings → Accounts → Manage Certificates → +"
+    },
+    "agent": {
+      "en": "Xcode → Settings → Accounts → Manage Certificates → +",
+      "vi": "Xcode → Settings → Accounts → Manage Certificates → +"
+    }
+  },
+  "setup.action.xcode.point": {
+    "standard": {
+      "en": "Point macOS at Xcode",
+      "vi": "Trỏ macOS tới Xcode"
+    },
+    "agent": {
+      "en": "Point me at Xcode",
+      "vi": "Chỉ đường tới Xcode"
+    }
+  },
+  "setup.action.xcode.finish": {
+    "standard": {
+      "en": "Finish Xcode Setup",
+      "vi": "Hoàn tất thiết lập Xcode"
+    },
+    "agent": {
+      "en": "Finish Xcode setup",
+      "vi": "Hoàn tất Xcode"
+    }
+  },
+  "setup.action.xcode.reinstall": {
+    "standard": {
+      "en": "Reinstall Xcode",
+      "vi": "Cài lại Xcode"
+    },
+    "agent": {
+      "en": "Reinstall Xcode",
+      "vi": "Cài lại Xcode"
+    }
+  },
+  "setup.action.xcode.get": {
+    "standard": {
+      "en": "Get Xcode",
+      "vi": "Tải Xcode"
+    },
+    "agent": {
+      "en": "Fetch Xcode",
+      "vi": "Đi lấy Xcode"
+    }
+  },
+  "setup.action.account.open": {
+    "standard": {
+      "en": "Sign In to Xcode",
+      "vi": "Đăng nhập Xcode"
+    },
+    "agent": {
+      "en": "Sign In to Xcode",
+      "vi": "Đăng nhập Xcode"
+    }
+  },
+  "setup.action.disk.allow": {
+    "standard": {
+      "en": "Grant Access",
+      "vi": "Cấp quyền truy cập"
+    },
+    "agent": {
+      "en": "Let me in",
+      "vi": "Cho mình vào"
+    }
+  },
+  "setup.action.disk.open": {
+    "standard": {
+      "en": "Open Full Disk Access",
+      "vi": "Mở Quyền truy cập toàn bộ ổ đĩa"
+    },
+    "agent": {
+      "en": "Open Full Disk Access",
+      "vi": "Mở Quyền truy cập toàn bộ ổ đĩa"
+    }
+  },
+  "setup.action.store.on": {
+    "standard": {
+      "en": "Turn On in Safari",
+      "vi": "Bật trong Safari"
+    },
+    "agent": {
+      "en": "Turn it on in Safari",
+      "vi": "Bật trong Safari"
+    }
+  },
+  "setup.action.checking": {
+    "standard": {
+      "en": "Checking…",
+      "vi": "Đang kiểm tra…"
+    },
+    "agent": {
+      "en": "Checking the papers…",
+      "vi": "Đang kiểm tra giấy tờ…"
+    }
+  },
+  "setup.welcome.title": {
+    "standard": {
+      "en": "Ready when you are",
+      "vi": "Sẵn sàng khi bạn cần"
+    },
+    "agent": {
+      "en": "Agent D, at your service",
+      "vi": "Agent D, luôn sẵn sàng phục vụ"
+    }
+  },
+  "setup.welcome.lead.one": {
+    "standard": {
+      "en": "Drop an extension on the window to start.",
+      "vi": "Thả một extension vào cửa sổ để bắt đầu."
+    },
+    "agent": {
+      "en": "Drop a crate on the window to start.",
+      "vi": "Thả một thùng hàng vào cửa sổ để bắt đầu."
+    }
+  },
+  "setup.welcome.lead.two": {
+    "standard": {
+      "en": "Two ways to add extensions.",
+      "vi": "Hai cách thêm extension."
+    },
+    "agent": {
+      "en": "Two ways to get the goods in.",
+      "vi": "Hai cách đưa hàng vào."
+    }
+  },
+  "setup.welcome.lead.three": {
+    "standard": {
+      "en": "Three ways to add extensions.",
+      "vi": "Ba cách thêm extension."
+    },
+    "agent": {
+      "en": "Three ways to get the goods in.",
+      "vi": "Ba cách đưa hàng vào."
+    }
+  },
+  "setup.welcome.way.drop.title": {
+    "standard": {
+      "en": "Drop an extension on the window",
+      "vi": "Thả extension vào cửa sổ"
+    },
+    "agent": {
+      "en": "Drop a crate on the window",
+      "vi": "Thả thùng hàng vào cửa sổ"
+    }
+  },
+  "setup.welcome.way.drop.detail": {
+    "standard": {
+      "en": "A .zip, .crx or an unpacked folder.",
+      "vi": "Tệp .zip, .crx hoặc thư mục đã giải nén."
+    },
+    "agent": {
+      "en": "A .zip, .crx or an unpacked folder.",
+      "vi": "Một tệp .zip, .crx hoặc thư mục đã giải nén."
+    }
+  },
+  "setup.welcome.way.store.title": {
+    "standard": {
+      "en": "Add to Safari on the Chrome Web Store",
+      "vi": "Add to Safari trên Chrome Web Store"
+    },
+    "agent": {
+      "en": "Add to Safari on the Chrome Web Store",
+      "vi": "Nút Add to Safari trên Chrome Web Store"
+    }
+  },
+  "setup.welcome.way.store.detail": {
+    "standard": {
+      "en": "The button appears on every extension's page.",
+      "vi": "Nút xuất hiện trên trang của mọi extension."
+    },
+    "agent": {
+      "en": "The button sits on every extension's page.",
+      "vi": "Nút nằm trên trang của mọi extension."
+    }
+  },
+  "setup.welcome.way.import.title": {
+    "standard": {
+      "en": "Import the extensions already in Chrome",
+      "vi": "Nhập các extension đã có trong Chrome"
+    },
+    "agent": {
+      "en": "Raid the ones already in Chrome",
+      "vi": "Đột kích những gì đã có trong Chrome"
+    }
+  },
+  "setup.welcome.way.import.detail": {
+    "standard": {
+      "en": "Pick the ones you actually use.",
+      "vi": "Chọn những extension bạn thực sự dùng."
+    },
+    "agent": {
+      "en": "Pick the ones you actually use.",
+      "vi": "Chọn đúng những cái bạn hay dùng."
+    }
+  },
+  "setup.welcome.action.import": {
+    "standard": {
+      "en": "Import from Browsers",
+      "vi": "Nhập từ trình duyệt"
+    },
+    "agent": {
+      "en": "Raid Chromium City",
+      "vi": "Đột kích Thành phố Chromium"
+    }
+  },
+  "setup.welcome.action.start": {
+    "standard": {
+      "en": "Get Started",
+      "vi": "Bắt đầu"
+    },
+    "agent": {
+      "en": "Let's get to work",
+      "vi": "Bắt tay vào việc"
+    }
+  }
+}

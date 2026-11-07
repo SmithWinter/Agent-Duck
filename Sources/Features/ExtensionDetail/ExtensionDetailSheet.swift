@@ -1,0 +1,197 @@
+import SwiftUI
+import AppKit
+
+/// The dossier for one converted extension, opened from its row in Settings →
+/// Extensions (IA 7.1). Every value is read from the installed bundle, the signing
+/// state or the certificate monitor; a value that can't be read says so.
+struct ExtensionDetailSheet: View {
+    let record: ConversionRecord
+    /// A re-sign or fix is running for this extension or the whole list.
+    let isBusy: Bool
+    let resign: () -> Void
+    let close: () -> Void
+
+    @ObservedObject private var certificate = CertificateExpiryMonitor.shared
+    @Environment(\.appMode) private var mode
+    @State private var inspection: Inspection?
+
+    /// What the installed bundle says about itself, read off the main thread.
+    private struct Inspection: Sendable {
+        let health: ExtensionResigner.Health
+        let signature: SigningAccount.ArtifactSignature?
+    }
+
+    private var installedPath: String? {
+        guard let path = record.installedPath, FileManager.default.fileExists(atPath: path) else { return nil }
+        return path
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.lg) {
+            Text(verbatim: copy("extension.detail.window_title", mode: mode))
+                .font(Theme.Font.headingSM())
+                .foregroundStyle(Theme.Colors.ink)
+
+            header
+
+            SettingsCard {
+                VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                    Text(verbatim: copy("extension.detail.section.tech", mode: mode).uppercased())
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.primary)
+                        .padding(.bottom, Theme.Space.xxs)
+                    propertyRow(copy("extension.detail.label.app_path", mode: mode),
+                                value: installedPath ?? "—", mono: true)
+                    propertyRow(copy("extension.detail.label.signing", mode: mode), value: signingText)
+                    propertyRow(copy("extension.detail.label.expiry", mode: mode), value: expiryText)
+                    propertyRow(copy("extension.detail.label.sandbox", mode: mode), value: sandboxText)
+                    propertyRow(copy("extension.detail.label.pluginkit", mode: mode), value: pluginKitText)
+                }
+                .padding(Theme.Space.lg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            actionButtons
+        }
+        .padding(Theme.Space.xl)
+        .frame(width: 520)
+        .background(Theme.Colors.canvas)
+        .task(id: isBusy) { await inspect() }
+    }
+
+    /// The three actions in one row when they fit; otherwise stacked, each full width.
+    private var actionButtons: some View {
+        let revealTitle = copy("settings.extensions.row.reveal", mode: mode)
+        let resignTitle = copy("extension.detail.action.resign", mode: mode)
+        let doneTitle = copy("extension.detail.action.done", mode: mode)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Space.sm) {
+                Spacer(minLength: 0)
+                Button(action: reveal) { Text(verbatim: revealTitle) }
+                    .buttonStyle(.raycastTertiary)
+                    .fixedSize()
+                    .disabled(installedPath == nil)
+                Button(action: resign) { Text(verbatim: resignTitle) }
+                    .buttonStyle(.raycastPrimary)
+                    .fixedSize()
+                    .disabled(isBusy || installedPath == nil)
+                Button(action: close) { Text(verbatim: doneTitle) }
+                    .buttonStyle(.raycastTertiary)
+                    .fixedSize()
+                    .keyboardShortcut(.cancelAction)
+            }
+            VStack(spacing: Theme.Space.sm) {
+                Button(action: reveal) { Text(verbatim: revealTitle).frame(maxWidth: .infinity) }
+                    .buttonStyle(.raycastTertiary)
+                    .disabled(installedPath == nil)
+                Button(action: resign) { Text(verbatim: resignTitle).frame(maxWidth: .infinity) }
+                    .buttonStyle(.raycastPrimary)
+                    .disabled(isBusy || installedPath == nil)
+                Button(action: close) { Text(verbatim: doneTitle).frame(maxWidth: .infinity) }
+                    .buttonStyle(.raycastTertiary)
+                    .keyboardShortcut(.cancelAction)
+            }
+        }
+    }
+
+    private var header: some View {
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            HistoryIcon(iconData: record.iconData,
+                        monogram: record.name.first.map(String.init)?.uppercased() ?? "?")
+                .frame(width: 44, height: 44)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                Text(verbatim: record.name)
+                    .font(Theme.Font.headingMD())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .lineLimit(1).truncationMode(.middle)
+                Text(verbatim: subtitle)
+                    .font(Theme.Font.mono())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .lineLimit(1).truncationMode(.middle)
+            }
+            Spacer(minLength: Theme.Space.sm)
+            if installedPath != nil, let inspection {
+                ExtensionHealthPill(health: inspection.health)
+            }
+        }
+    }
+
+    /// The extension ID, then the version, in one mono line.
+    private var subtitle: String {
+        let version = record.version.map { "v\($0)" } ?? copy("settings.extensions.row.version_unknown", mode: mode)
+        guard let id = record.chromeId ?? record.storeId else { return version }
+        return "\(id) • \(version)"
+    }
+
+    private var signingText: String {
+        guard let inspection else { return "—" }
+        guard let signature = inspection.signature else { return copy("extension.detail.value.unknown", mode: mode) }
+        if signature.adHoc { return copy("extension.detail.value.adhoc", mode: mode) }
+        guard let team = signature.teamID else { return copy("extension.detail.value.unknown", mode: mode) }
+        return copy("extension.detail.value.team", mode: mode, args: [team])
+    }
+
+    private var expiryText: String {
+        switch certificate.status {
+        case .ok(let expires), .expiringSoon(_, let expires):
+            return copy("extension.detail.value.valid_until", mode: mode,
+                        args: [CertificateExpiryDialog.dateText(expires)])
+        case .expired:
+            return copy("settings.extensions.status.expired", mode: mode)
+        case .noCertificate:
+            return copy("extension.detail.value.unknown", mode: mode)
+        }
+    }
+
+    private var sandboxText: String {
+        guard let inspection else { return "—" }
+        switch inspection.health {
+        case .missingSandbox: return copy("extension.detail.value.missing", mode: mode)
+        case .unsigned:       return copy("extension.detail.value.unknown", mode: mode)
+        default:              return copy("extension.detail.value.present", mode: mode)
+        }
+    }
+
+    private var pluginKitText: String {
+        guard let inspection else { return "—" }
+        switch inspection.health {
+        case .notRegistered:                 return copy("settings.extensions.status.unregistered", mode: mode)
+        case .missingSandbox, .unsigned:     return copy("extension.detail.value.unknown", mode: mode)
+        default:                             return copy("extension.detail.value.registered", mode: mode)
+        }
+    }
+
+    private func propertyRow(_ label: String, value: String, mono: Bool = false) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
+            Text(verbatim: label)
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+            Spacer(minLength: Theme.Space.sm)
+            Text(verbatim: value)
+                .font(mono ? Theme.Font.mono() : Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.ink)
+                .lineLimit(1)
+                .truncationMode(.middle)
+                .textSelection(.enabled)
+        }
+        .padding(.vertical, Theme.Space.xxs)
+    }
+
+    private func reveal() {
+        guard let path = installedPath else { return }
+        NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+
+    /// Reads the bundle's health and signature. Runs when the sheet appears and
+    /// again when a re-sign or fix finishes, so the dossier shows the new state.
+    private func inspect() async {
+        guard let path = installedPath else {
+            inspection = nil
+            return
+        }
+        inspection = await Task.detached(priority: .userInitiated) {
+            Inspection(health: ExtensionResigner.health(appPath: path),
+                       signature: SigningAccount.installedSignature(appPath: path))
+        }.value
+    }
+}

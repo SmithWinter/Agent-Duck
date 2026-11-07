@@ -1,0 +1,592 @@
+{
+  "settings.general.language.restart_note": {
+    "standard": {
+      "en": "Vibeduck switches language after a quick restart.",
+      "vi": "Vibeduck sẽ đổi ngôn ngữ sau khi khởi động lại nhanh."
+    },
+    "agent": {
+      "en": "I'll switch languages after a quick restart.",
+      "vi": "Mình sẽ đổi ngôn ngữ sau một lần khởi động lại nhanh."
+    }
+  },
+  "settings.general.language.restart_now": {
+    "standard": {
+      "en": "Restart Now",
+      "vi": "Khởi động lại"
+    },
+    "agent": {
+      "en": "Restart Now",
+      "vi": "Khởi động lại ngay"
+    }
+  },
+  "settings.general.updates.version": {
+    "standard": {
+      "en": "Version %@",
+      "vi": "Phiên bản %@"
+    },
+    "agent": {
+      "en": "Running version %@",
+      "vi": "Đang chạy phiên bản %@"
+    }
+  },
+  "settings.general.setup.subtitle": {
+    "standard": {
+      "en": "Xcode, Apple ID, Full Disk Access and the Safari extension",
+      "vi": "Xcode, Apple ID, Quyền truy cập toàn bộ ổ đĩa và extension Safari"
+    },
+    "agent": {
+      "en": "Xcode, Apple ID, Full Disk Access and the Safari extension",
+      "vi": "Xcode, Apple ID, Quyền truy cập toàn bộ ổ đĩa và extension Safari"
+    }
+  },
+  "settings.extensions.health.banner.count": {
+    "standard": {
+      "en": "Extensions Need Attention (%d)",
+      "vi": "Có extension cần chú ý (%d)"
+    },
+    "agent": {
+      "en": "Agent D found problems with deliveries (%d)",
+      "vi": "Agent D thấy có chuyến hàng gặp sự cố (%d)"
+    }
+  },
+  "settings.extensions.health.progress": {
+    "standard": {
+      "en": "Fixing %d of %d…",
+      "vi": "Đang sửa %d/%d…"
+    },
+    "agent": {
+      "en": "Repairing crate %d of %d…",
+      "vi": "Đang sửa thùng %d/%d…"
+    }
+  },
+  "settings.extensions.health.unsigned": {
+    "standard": {
+      "en": "Not signed",
+      "vi": "Chưa có chữ ký"
+    },
+    "agent": {
+      "en": "No papers at all",
+      "vi": "Không có giấy tờ nào"
+    }
+  },
+  "settings.extensions.store_button.turn_on": {
+    "standard": {
+      "en": "Turn On in Safari",
+      "vi": "Bật trong Safari"
+    },
+    "agent": {
+      "en": "Switch It On in Safari",
+      "vi": "Bật trong Safari"
+    }
+  },
+  "settings.extensions.store_button.open_store": {
+    "standard": {
+      "en": "Open Chrome Web Store",
+      "vi": "Mở Chrome Web Store"
+    },
+    "agent": {
+      "en": "Head to the Chrome Web Store",
+      "vi": "Ghé Chrome Web Store"
+    }
+  },
+  "settings.extensions.store_button.reinstall_hint": {
+    "standard": {
+      "en": "Use this if the Add to Safari button went missing from the Chrome Web Store, or you just moved over from Viaduct OpenGUI.",
+      "vi": "Dùng khi nút Add to Safari biến mất khỏi Chrome Web Store, hoặc bạn vừa chuyển từ Viaduct OpenGUI."
+    },
+    "agent": {
+      "en": "Use this if the Add to Safari button vanished from the store, or you just came over from Viaduct OpenGUI.",
+      "vi": "Dùng khi nút Add to Safari biến mất khỏi store, hoặc bạn vừa chuyển từ Viaduct OpenGUI sang."
+    }
+  },
+  "settings.extensions.list.count": {
+    "standard": {
+      "en": "Converted Extensions (%d)",
+      "vi": "Extension đã chuyển đổi (%d)"
+    },
+    "agent": {
+      "en": "Delivered Extensions (%d)",
+      "vi": "Hàng đã giao (%d)"
+    }
+  },
+  "settings.extensions.list.empty": {
+    "standard": {
+      "en": "No converted extensions yet. Convert one from the main window.",
+      "vi": "Chưa có extension nào được chuyển đổi. Hãy chuyển đổi một extension ở cửa sổ chính."
+    },
+    "agent": {
+      "en": "No deliveries yet. Send me a crate from the main window.",
+      "vi": "Chưa có hàng nào được giao. Gửi mình một thùng hàng ở cửa sổ chính nhé."
+    }
+  },
+  "settings.extensions.list.resigning": {
+    "standard": {
+      "en": "Re-signing %d of %d…",
+      "vi": "Đang ký lại %d/%d…"
+    },
+    "agent": {
+      "en": "Re-signing crate %d of %d…",
+      "vi": "Đang ký lại thùng %d/%d…"
+    }
+  },
+  "settings.extensions.row.version_unknown": {
+    "standard": {
+      "en": "Version unknown",
+      "vi": "Chưa rõ phiên bản"
+    },
+    "agent": {
+      "en": "Crate version unknown",
+      "vi": "Chưa rõ số hiệu thùng"
+    }
+  },
+  "settings.extensions.row.debug_log": {
+    "standard": {
+      "en": "View Debug Log",
+      "vi": "Xem nhật ký gỡ lỗi"
+    },
+    "agent": {
+      "en": "Read the Wiretap Log",
+      "vi": "Đọc nhật ký máy nghe lén"
+    }
+  },
+  "settings.extensions.row.update_failed": {
+    "standard": {
+      "en": "The new store version wouldn't come across. The one you have still works.",
+      "vi": "Phiên bản mới từ store chưa cập nhật được. Bản đang dùng vẫn hoạt động."
+    },
+    "agent": {
+      "en": "The new store version didn't clear customs. The one you have still works.",
+      "vi": "Bản mới từ store chưa qua hải quan được. Bản đang có vẫn chạy tốt."
+    }
+  },
+  "settings.extensions.row.missing_app": {
+    "standard": {
+      "en": "The app is no longer in ~/Applications/Vibeduck",
+      "vi": "Không còn ứng dụng trong ~/Applications/Vibeduck"
+    },
+    "agent": {
+      "en": "The crate is gone from ~/Applications/Vibeduck",
+      "vi": "Thùng hàng không còn trong ~/Applications/Vibeduck"
+    }
+  },
+  "settings.uninstall.headline": {
+    "standard": {
+      "en": "Remove '%@'?",
+      "vi": "Gỡ bỏ '%@'?"
+    },
+    "agent": {
+      "en": "Erase all traces of '%@'?",
+      "vi": "Tiêu hủy dấu vết '%@'?"
+    }
+  },
+  "cert.expiry.headline_one": {
+    "standard": {
+      "en": "Your Apple Development certificate expires in 1 day",
+      "vi": "Chứng chỉ Apple Development của bạn hết hạn trong 1 ngày"
+    },
+    "agent": {
+      "en": "Your papers expire in 1 day",
+      "vi": "Giấy tờ của bạn hết hạn trong 1 ngày"
+    }
+  },
+  "cert.expiry.headline_days": {
+    "standard": {
+      "en": "Your Apple Development certificate expires in %d days",
+      "vi": "Chứng chỉ Apple Development của bạn hết hạn trong %d ngày"
+    },
+    "agent": {
+      "en": "Your papers expire in %d days",
+      "vi": "Giấy tờ của bạn hết hạn trong %d ngày"
+    }
+  },
+  "cert.expiry.headline_expired": {
+    "standard": {
+      "en": "Your Apple Development certificate expired on %@",
+      "vi": "Chứng chỉ Apple Development của bạn đã hết hạn ngày %@"
+    },
+    "agent": {
+      "en": "Your papers expired on %@",
+      "vi": "Giấy tờ của bạn đã hết hạn ngày %@"
+    }
+  },
+  "cert.expiry.description": {
+    "standard": {
+      "en": "Renew it in Xcode so Safari keeps loading your converted extensions.",
+      "vi": "Hãy gia hạn trong Xcode để Safari tiếp tục tải các extension đã chuyển đổi."
+    },
+    "agent": {
+      "en": "Renew it in Xcode so Safari doesn't block your smuggled cargo at the border.",
+      "vi": "Hãy gia hạn trong Xcode để Safari không chặn hàng của bạn ở biên giới."
+    }
+  },
+  "cert.expiry.description_expired": {
+    "standard": {
+      "en": "Extensions you re-sign now are signed ad-hoc, so Safari turns them off when it quits. Renew the certificate in Xcode first.",
+      "vi": "Extension ký lại lúc này sẽ dùng chữ ký ad-hoc, nên Safari sẽ tắt chúng khi thoát. Hãy gia hạn chứng chỉ trong Xcode trước."
+    },
+    "agent": {
+      "en": "Re-signed extensions would ride with no papers, so Safari switches them off on quit. Renew in Xcode first.",
+      "vi": "Extension ký lại lúc này sẽ không có giấy tờ, nên Safari tắt khi thoát. Hãy gia hạn trong Xcode trước nhé."
+    }
+  },
+  "cert.expiry.path": {
+    "standard": {
+      "en": "Xcode → Settings → Accounts → Select Apple ID → Manage Certificates → + → Apple Development",
+      "vi": "Xcode → Settings → Accounts → Select Apple ID → Manage Certificates → + → Apple Development"
+    },
+    "agent": {
+      "en": "Xcode → Settings → Accounts → Select Apple ID → Manage Certificates → + → Apple Development",
+      "vi": "Xcode → Settings → Accounts → Select Apple ID → Manage Certificates → + → Apple Development"
+    }
+  },
+  "cert.renewed.headline": {
+    "standard": {
+      "en": "New certificate found",
+      "vi": "Đã tìm thấy chứng chỉ mới"
+    },
+    "agent": {
+      "en": "New papers just came in",
+      "vi": "Có giấy tờ mới rồi"
+    }
+  },
+  "cert.renewed.description": {
+    "standard": {
+      "en": "Re-sign your extensions so they keep loading after the old certificate expires.",
+      "vi": "Hãy ký lại extension để chúng tiếp tục chạy sau khi chứng chỉ cũ hết hạn."
+    },
+    "agent": {
+      "en": "Re-sign your extensions so they keep loading after the old papers expire.",
+      "vi": "Hãy ký lại extension để chúng vẫn chạy sau khi giấy tờ cũ hết hạn."
+    }
+  },
+  "settings.advanced.engine.installing": {
+    "standard": {
+      "en": "Installing…",
+      "vi": "Đang cài đặt…"
+    },
+    "agent": {
+      "en": "Installing the engine…",
+      "vi": "Đang cài engine…"
+    }
+  },
+  "settings.advanced.engine.checking": {
+    "standard": {
+      "en": "Checking…",
+      "vi": "Đang kiểm tra…"
+    },
+    "agent": {
+      "en": "Checking the engine…",
+      "vi": "Đang kiểm tra engine…"
+    }
+  },
+  "settings.advanced.engine.update_available": {
+    "standard": {
+      "en": "New version available",
+      "vi": "Có bản mới"
+    },
+    "agent": {
+      "en": "New orders in",
+      "vi": "Có lệnh mới"
+    }
+  },
+  "settings.advanced.engine.up_to_date": {
+    "standard": {
+      "en": "You're on the latest",
+      "vi": "Đã là bản mới nhất"
+    },
+    "agent": {
+      "en": "Already the latest",
+      "vi": "Đã là bản mới nhất"
+    }
+  },
+  "settings.advanced.engine.update_now": {
+    "standard": {
+      "en": "Update Now",
+      "vi": "Cập nhật ngay"
+    },
+    "agent": {
+      "en": "Upgrade the Engine",
+      "vi": "Nâng cấp engine"
+    }
+  },
+  "settings.advanced.needs_engine": {
+    "standard": {
+      "en": "Needs engine %@ or later",
+      "vi": "Cần engine %@ trở lên"
+    },
+    "agent": {
+      "en": "Needs engine %@ or newer",
+      "vi": "Cần engine %@ trở lên"
+    }
+  },
+  "settings.advanced.panel_query.subtitle": {
+    "standard": {
+      "en": "Pass custom query parameters into Safari popovers",
+      "vi": "Truyền tham số truy vấn tùy chỉnh vào popover của Safari"
+    },
+    "agent": {
+      "en": "Pass custom query parameters into the popovers Safari shows",
+      "vi": "Truyền tham số truy vấn riêng vào popover mà Safari hiển thị"
+    }
+  },
+  "settings.advanced.page_script.subtitle": {
+    "standard": {
+      "en": "Inject <chrome-id>.js from ~/.viaduct/page-scripts",
+      "vi": "Chèn <chrome-id>.js từ ~/.viaduct/page-scripts"
+    },
+    "agent": {
+      "en": "Slip a <chrome-id>.js from ~/.viaduct/page-scripts into its pages",
+      "vi": "Lén chèn <chrome-id>.js từ ~/.viaduct/page-scripts vào các trang"
+    }
+  },
+  "settings.advanced.page_script.label": {
+    "standard": {
+      "en": "Extension Page Script",
+      "vi": "Script trang của extension"
+    },
+    "agent": {
+      "en": "Page Script to Slip In",
+      "vi": "Script trang sẽ lén chèn"
+    }
+  },
+  "settings.advanced.page_script.choose": {
+    "standard": {
+      "en": "Choose…",
+      "vi": "Chọn…"
+    },
+    "agent": {
+      "en": "Pick a Script…",
+      "vi": "Chọn script…"
+    }
+  },
+  "settings.advanced.page_script.clear": {
+    "standard": {
+      "en": "Clear",
+      "vi": "Xóa"
+    },
+    "agent": {
+      "en": "Clear",
+      "vi": "Xóa"
+    }
+  },
+  "settings.advanced.page_script.none": {
+    "standard": {
+      "en": "None",
+      "vi": "Không có"
+    },
+    "agent": {
+      "en": "None",
+      "vi": "Không có"
+    }
+  },
+  "settings.advanced.page_script.missing": {
+    "standard": {
+      "en": "%@ (file not found)",
+      "vi": "%@ (không tìm thấy tệp)"
+    },
+    "agent": {
+      "en": "%@ (missing from the crate)",
+      "vi": "%@ (không có trong thùng hàng)"
+    }
+  },
+  "settings.advanced.page_script.pick_message": {
+    "standard": {
+      "en": "Pick a script to inject into every page the extension ships.",
+      "vi": "Chọn một script để chèn vào mọi trang của extension."
+    },
+    "agent": {
+      "en": "Pick the script to slip into every page of that crate.",
+      "vi": "Chọn script sẽ lén chèn vào mọi trang của thùng hàng đó."
+    }
+  },
+  "settings.advanced.debug.read_failed": {
+    "standard": {
+      "en": "Couldn't read the debug log",
+      "vi": "Không đọc được nhật ký gỡ lỗi"
+    },
+    "agent": {
+      "en": "The wiretap log wouldn't open",
+      "vi": "Không mở được nhật ký máy nghe lén"
+    }
+  },
+  "settings.advanced.migration.exporting": {
+    "standard": {
+      "en": "Exporting…",
+      "vi": "Đang xuất…"
+    },
+    "agent": {
+      "en": "Packing the crates…",
+      "vi": "Đang đóng thùng…"
+    }
+  },
+  "settings.advanced.migration.unpacking": {
+    "standard": {
+      "en": "Unpacking…",
+      "vi": "Đang giải nén…"
+    },
+    "agent": {
+      "en": "Opening the crates…",
+      "vi": "Đang mở thùng…"
+    }
+  },
+  "settings.advanced.migration.exported_one": {
+    "standard": {
+      "en": "Exported 1 extension.",
+      "vi": "Đã xuất 1 extension."
+    },
+    "agent": {
+      "en": "Packed 1 crate.",
+      "vi": "Đã đóng 1 thùng hàng."
+    }
+  },
+  "settings.advanced.migration.exported_many": {
+    "standard": {
+      "en": "Exported %d extensions.",
+      "vi": "Đã xuất %d extension."
+    },
+    "agent": {
+      "en": "Packed %d crates.",
+      "vi": "Đã đóng %d thùng hàng."
+    }
+  },
+  "settings.advanced.migration.empty_archive": {
+    "standard": {
+      "en": "That export has no extensions in it.",
+      "vi": "Bản xuất này không có extension nào."
+    },
+    "agent": {
+      "en": "That bundle holds no crates.",
+      "vi": "Gói này không có thùng hàng nào."
+    }
+  },
+  "settings.advanced.migration.busy": {
+    "standard": {
+      "en": "Another batch is already converting. Try again when it's done.",
+      "vi": "Đang có một lô khác được chuyển đổi. Hãy thử lại khi lô đó xong."
+    },
+    "agent": {
+      "en": "Another run is already moving crates. Try again when it's done.",
+      "vi": "Đang có chuyến khác chuyển hàng. Thử lại khi chuyến đó xong nhé."
+    }
+  },
+  "settings.advanced.migration.choose_export": {
+    "standard": {
+      "en": "Choose a Vibeduck extensions export.",
+      "vi": "Chọn một bản xuất extension của Vibeduck."
+    },
+    "agent": {
+      "en": "Pick a Vibeduck crate bundle.",
+      "vi": "Chọn một gói thùng hàng của Vibeduck."
+    }
+  },
+  "settings.about.version_line": {
+    "standard": {
+      "en": "Version %@ (Build %@)",
+      "vi": "Phiên bản %@ (Bản dựng %@)"
+    },
+    "agent": {
+      "en": "Version %@ (Agent Edition, build %@)",
+      "vi": "Phiên bản %@ (Bản Đặc vụ, dựng %@)"
+    }
+  },
+  "settings.about.copyright": {
+    "standard": {
+      "en": "Copyright © 2026 Agent Duck.",
+      "vi": "Copyright © 2026 Agent Duck."
+    },
+    "agent": {
+      "en": "Copyright © 2026 Agent Duck.",
+      "vi": "Copyright © 2026 Agent Duck."
+    }
+  },
+  "extension.detail.value.adhoc": {
+    "standard": {
+      "en": "Ad-hoc (no Apple signature)",
+      "vi": "Ký ad-hoc (không có chữ ký Apple)"
+    },
+    "agent": {
+      "en": "Signed ad-hoc, no papers",
+      "vi": "Ký ad-hoc, không có giấy tờ"
+    }
+  },
+  "extension.detail.value.team": {
+    "standard": {
+      "en": "Team %@",
+      "vi": "Team %@"
+    },
+    "agent": {
+      "en": "Team %@",
+      "vi": "Team %@"
+    }
+  },
+  "extension.detail.value.valid_until": {
+    "standard": {
+      "en": "Valid until %@",
+      "vi": "Hợp lệ đến %@"
+    },
+    "agent": {
+      "en": "Good until %@",
+      "vi": "Có hiệu lực đến %@"
+    }
+  },
+  "extension.detail.value.unknown": {
+    "standard": {
+      "en": "Unknown",
+      "vi": "Chưa rõ"
+    },
+    "agent": {
+      "en": "Unknown",
+      "vi": "Chưa rõ"
+    }
+  },
+  "extension.detail.value.present": {
+    "standard": {
+      "en": "Present",
+      "vi": "Có"
+    },
+    "agent": {
+      "en": "On the papers",
+      "vi": "Có trên giấy tờ"
+    }
+  },
+  "extension.detail.value.missing": {
+    "standard": {
+      "en": "Missing",
+      "vi": "Thiếu"
+    },
+    "agent": {
+      "en": "Missing",
+      "vi": "Thiếu"
+    }
+  },
+  "extension.detail.value.registered": {
+    "standard": {
+      "en": "Registered",
+      "vi": "Đã đăng ký"
+    },
+    "agent": {
+      "en": "Safari knows it",
+      "vi": "Safari đã nhận hàng"
+    }
+  },
+  "extension.detail.action.resign": {
+    "standard": {
+      "en": "Re-sign Extension",
+      "vi": "Ký lại extension"
+    },
+    "agent": {
+      "en": "Re-sign This Crate",
+      "vi": "Ký lại chuyến hàng"
+    }
+  },
+  "extension.detail.action.done": {
+    "standard": {
+      "en": "Done",
+      "vi": "Xong"
+    },
+    "agent": {
+      "en": "Close Dossier",
+      "vi": "Đóng hồ sơ"
+    }
+  }
+}

@@ -23,13 +23,13 @@ final class ChromeImport: ObservableObject {
     }
 }
 
-/// File → Import from Chrome…
+/// File → Import from Browsers…
 struct ChromeImportCommands: Commands {
     @Environment(\.openWindow) private var openWindow
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button("Raid Chromium City…") {
+            Button(T("menubar.menu.import_action")) {
                 ChromeImport.present(openWindow: openWindow)
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
@@ -43,23 +43,34 @@ struct ChromeImportView: View {
     @ObservedObject var vm: ConverterViewModel
     let dismiss: () -> Void
 
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    private var t: ModeCopy { ModeCopy(mode: mode) }
+
     @State private var extensions: [InstalledBrowserExtension]?
     @State private var selected: Set<String> = []
     /// Browsers macOS wouldn't let Vibeduck read on the last scan.
     @State private var blocked: [ChromiumBrowser] = []
     @State private var hovered: String?
 
+    /// The narrowest a row's checkbox, icon and name column may get before its badges wrap under it.
+    private static let rowTextMinWidth: CGFloat = 300
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
-            // Same name as the button and menu item that open it.
-            Text("Raid Chromium City")
-                .font(Theme.Font.headingMD())
-                .foregroundStyle(Theme.Colors.ink)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                Text(verbatim: t("import.title"))
+                    .font(Theme.Font.headingMD())
+                    .foregroundStyle(Theme.Colors.ink)
+                Text(verbatim: t("import.subtitle"))
+                    .font(Theme.Font.body())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
 
             if !blocked.isEmpty { blockedNotice }
 
-            list
-                .frame(minHeight: 220, maxHeight: 380)
+            listCard
 
             footer
         }
@@ -76,119 +87,173 @@ struct ChromeImportView: View {
 
     private var blockedNotice: some View {
         VStack(alignment: .leading, spacing: Theme.Space.sm) {
-            Label("macOS is keeping Vibeduck out of \(ListFormatter.localizedString(byJoining: blocked.map(\.name)))",
-                  systemImage: "lock.fill")
-                .font(Theme.Font.bodyStrong())
-                .foregroundStyle(Theme.Colors.ink)
-            Text("Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Vibeduck on under Full Disk Access, then come back here.")
+            Label {
+                Text(verbatim: t("import.blocked.title",
+                                 ListFormatter.localizedString(byJoining: blocked.map(\.name))))
+            } icon: {
+                Image(systemName: "lock.fill")
+            }
+            .font(Theme.Font.bodyStrong())
+            .foregroundStyle(Theme.Colors.ink)
+
+            Text(verbatim: t("import.blocked.body"))
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.body)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Open Privacy & Security") { NSWorkspace.shared.open(BrowserProfiles.privacySettingsURL) }
-                .buttonStyle(.raycastTertiary)
+
+            Button(t("import.blocked.open_settings")) {
+                NSWorkspace.shared.open(BrowserProfiles.privacySettingsURL)
+            }
+            .buttonStyle(.secondary)
         }
         .padding(Theme.Space.md)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Color.clear.liquidGlass(radius: Theme.Radius.md, tint: Theme.Colors.accentYellow.opacity(0.15)))
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+            .fill(Theme.Colors.accentYellow.opacity(0.12)))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+            .strokeBorder(Theme.Colors.accentYellow.opacity(0.35), lineWidth: 1))
     }
 
     // MARK: - List
 
-    @ViewBuilder
-    private var list: some View {
-        if let extensions {
-            if extensions.isEmpty {
-                Text(blocked.isEmpty
-                     ? "Nothing to grab in Chromium City. Chrome, Brave, Edge, Arc, Vivaldi and Opera have no extensions."
-                     : "Nothing to show until Vibeduck can read your browsers.")
-                    .font(Theme.Font.body())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                let profiles = orderedProfiles(extensions)
-                ScrollView {
-                    VStack(alignment: .leading, spacing: Theme.Space.md) {
-                        ForEach(profiles, id: \.self) { profile in
-                            VStack(alignment: .leading, spacing: 2) {
-                                // One profile: the sheet's title already names it.
-                                if profiles.count > 1 {
-                                    Text(profile.label(among: profiles))
-                                        .font(Theme.Font.caption())
-                                        .foregroundStyle(Theme.Colors.mute)
-                                        .padding(.leading, Theme.Space.sm)
+    private var listCard: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+        return Group {
+            if let extensions {
+                if extensions.isEmpty {
+                    Text(verbatim: blocked.isEmpty ? t("import.empty.none") : t("import.empty.blocked"))
+                        .font(Theme.Font.body())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .padding(Theme.Space.lg)
+                } else {
+                    let profiles = orderedProfiles(extensions)
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                            ForEach(profiles, id: \.self) { profile in
+                                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                                    // One profile: the sheet's title already names the browser.
+                                    if profiles.count > 1 {
+                                        Text(verbatim: profile.label(among: profiles))
+                                            .font(Theme.Font.caption())
+                                            .foregroundStyle(Theme.Colors.mute)
+                                            .padding(.leading, Theme.Space.sm)
+                                    }
+                                    ForEach(extensions.filter { $0.profile == profile }) { row($0) }
                                 }
-                                ForEach(extensions.filter { $0.profile == profile }) { row($0) }
                             }
                         }
+                        .padding(Theme.Space.sm)
                     }
                 }
-            }
-        } else {
-            VStack(spacing: Theme.Space.sm) {
-                ProgressView().controlSize(.small)
-                Text("Scouting Chromium City…")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-            }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        }
-    }
-
-    /// One line for what it is, at most one more for why it's unticked. The
-    /// official-version link sits at the trailing edge, where the eye lands
-    /// before ticking the box.
-    private func row(_ ext: InstalledBrowserExtension) -> some View {
-        let isOn = Binding(get: { selected.contains(ext.id) },
-                           set: { on in if on { selected.insert(ext.id) } else { selected.remove(ext.id) } })
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-        return HStack(spacing: Theme.Space.sm) {
-            Toggle("", isOn: isOn)
-                .toggleStyle(.checkbox)
-                .labelsHidden()
-            HistoryIcon(iconData: ext.iconPNG,
-                        monogram: ext.name.first.map(String.init)?.uppercased() ?? "?")
-                .frame(width: 26, height: 26)
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xs) {
-                    Text(ext.name)
-                        .font(Theme.Font.body())
-                        .foregroundStyle(Theme.Colors.ink)
-                        .lineLimit(1).truncationMode(.middle)
-                    Text(ext.version)
-                        .font(Theme.Font.mono())
-                        .foregroundStyle(Theme.Colors.mute)
-                        .lineLimit(1)
-                }
-                if let status = status(ext) {
-                    Text(status)
+            } else {
+                VStack(spacing: Theme.Space.sm) {
+                    ProgressView().controlSize(.small)
+                    Text(verbatim: t("import.scouting"))
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
                 }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
-            Spacer(minLength: Theme.Space.sm)
+        }
+        .frame(minHeight: 220, maxHeight: 380)
+        .background(shape.fill(Theme.Colors.surface))
+        .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+        .clipShape(shape)
+        .animation(reduceMotion ? nil : Theme.Motion.gentle, value: extensions?.count)
+    }
+
+    /// One extension: checkbox, icon, name with browser and version, the reason
+    /// it starts unticked (if any), and the trailing badges.
+    private func row(_ ext: InstalledBrowserExtension) -> some View {
+        let isOn = Binding(get: { selected.contains(ext.id) },
+                           set: { on in if on { selected.insert(ext.id) } else { selected.remove(ext.id) } })
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+        return ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Space.md) {
+                selectionControls(ext, isOn: isOn)
+                    .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
+                           maxWidth: .infinity, alignment: .leading)
+                trailingBadges(ext)
+                    .fixedSize()
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                selectionControls(ext, isOn: isOn)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: Theme.Space.sm) {
+                    trailingBadges(ext)
+                    Spacer(minLength: 0)
+                }
+            }
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, Theme.Space.sm)
+        .background(shape.fill(hovered == ext.id ? Theme.Colors.surfaceCard : Theme.Colors.surfaceElevated))
+        .contentShape(shape)
+        .onHover { hovered = $0 ? ext.id : (hovered == ext.id ? nil : hovered) }
+        .onTapGesture { isOn.wrappedValue.toggle() }
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+    }
+
+    /// The checkbox, icon, and name with its browser, version and status.
+    private func selectionControls(_ ext: InstalledBrowserExtension, isOn: Binding<Bool>) -> some View {
+        HStack(spacing: Theme.Space.md) {
+            Toggle("", isOn: isOn)
+                .toggleStyle(.checkbox)
+                .labelsHidden()
+            ExtensionGlyph(iconData: ext.iconPNG, monogram: ExtensionGlyph.monogram(for: ext.name))
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: ext.name)
+                    .font(Theme.Font.body())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(verbatim: "\(ext.profile.browser.name) • \(ext.version)")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .lineLimit(1)
+                if let status = status(ext) {
+                    Text(verbatim: status)
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .lineLimit(2)
+                }
+            }
+        }
+    }
+
+    /// The badges at the row's trailing edge: stored settings and the Safari version link.
+    private func trailingBadges(_ ext: InstalledBrowserExtension) -> some View {
+        HStack(spacing: Theme.Space.sm) {
+            if ext.hasStoredSettings { settingsBadge }
             if let alt = SafariAlternatives.lookup(chromeId: ext.chromeId) {
                 Button { NSWorkspace.shared.open(alt.url) } label: {
-                    Label("Safari version", systemImage: "safari")
+                    Label(t("import.row.safari_version"), systemImage: "safari")
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.primary)
                 }
                 .buttonStyle(.plain)
-                .help("\(alt.name) publishes its own Safari version")
             }
         }
-        .padding(.horizontal, Theme.Space.sm)
-        .padding(.vertical, 6)
-        .background(shape.fill(hovered == ext.id ? Theme.Colors.surfaceElevated : .clear))
-        .contentShape(shape)
-        .onHover { hovered = $0 ? ext.id : (hovered == ext.id ? nil : hovered) }
-        .onTapGesture { isOn.wrappedValue.toggle() }
+    }
+
+    /// The trailing badge for an extension whose settings come along.
+    private var settingsBadge: some View {
+        Text(verbatim: t("import.row.settings_found"))
+            .font(Theme.Font.caption())
+            .foregroundStyle(Theme.Colors.primary)
+            .padding(.horizontal, Theme.Space.sm)
+            .frame(height: 20)
+            .background(Capsule().fill(Theme.Colors.primary.opacity(0.15)))
+            .fixedSize()
     }
 
     /// The one reason a row starts unticked, if there is one.
     private func status(_ ext: InstalledBrowserExtension) -> String? {
-        if alreadyInSafari(ext) { return String(localized: "Already in the Safari Zone") }
-        if !ext.enabled { return String(localized: "Off in \(ext.profile.browser.name)") }
-        if ext.unpacked { return String(localized: "Loaded unpacked") }
+        if alreadyInSafari(ext) { return t("import.status.in_safari") }
+        if !ext.enabled { return t("import.status.off", ext.profile.browser.name) }
+        if ext.unpacked { return t("import.status.unpacked") }
         return nil
     }
 
@@ -197,12 +262,15 @@ struct ChromeImportView: View {
     private var footer: some View {
         let count = selected.count
         return HStack(alignment: .center) {
-            Button("Cancel", action: dismiss)
-                .buttonStyle(.raycastGhost)
+            Button(t("import.action.cancel"), action: dismiss)
+                .buttonStyle(.plain)
+                .font(Theme.Font.button())
+                .foregroundStyle(Theme.Colors.body)
+                .padding(.horizontal, Theme.Space.md)
                 .keyboardShortcut(.cancelAction)
             Spacer()
-            Button(count == 0 ? "Smuggle" : "Smuggle \(count)") { start() }
-                .buttonStyle(.raycastPrimary)
+            Button(count == 0 ? t("import.action.convert") : t("import.action.convert_count", count)) { start() }
+                .buttonStyle(.primary)
                 .disabled(count == 0)
                 .keyboardShortcut(.defaultAction)
         }
@@ -214,8 +282,10 @@ struct ChromeImportView: View {
         let (found, denied) = await Task.detached(priority: .userInitiated) {
             (BrowserExtensionScanner.scan(), BrowserProfiles.blocked())
         }.value
-        blocked = denied
-        extensions = found
+        withAnimation(reduceMotion ? nil : Theme.Motion.gentle) {
+            blocked = denied
+            extensions = found
+        }
         // Start with what's worth converting: on in the browser, installed from
         // a store (an unpacked folder is someone's work in progress), not
         // already in Safari, and not something its maker already ships for Safari.

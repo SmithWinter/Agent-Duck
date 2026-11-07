@@ -132,6 +132,9 @@ preflight() {
   [ "$project_version" = "$VERSION" ] \
     || die "project.yml MARKETING_VERSION is '$project_version', not $VERSION"
 
+  python3 -I "$ROOT/scripts/gen-copy.py" --check \
+    || die "copy tables are stale: run python3 -I scripts/gen-copy.py, then commit the result"
+
   local branch
   branch="$(git rev-parse --abbrev-ref HEAD)"
   [ "$branch" = main ] || die "release from main (current branch: $branch)"

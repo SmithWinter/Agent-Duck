@@ -179,23 +179,33 @@ struct MigrationSection: View {
     @ObservedObject private var queue = ConversionQueue.shared
     @ObservedObject private var work = MigrationWork.shared
     @State private var status: String?
+    @Environment(\.appMode) private var mode
 
+    /// Rows for the Advanced page's card: the move's title and caption with the two
+    /// actions, then the status of the last export or import.
     var body: some View {
-        SettingsSection(title: "Relocate to another Mac", symbol: "shippingbox.and.arrow.backward") {
-            HStack {
-                Button("Export") { exportAll() }
-                    .buttonStyle(.raycastTertiary)
-                    .disabled(work.isBusy || history.records.isEmpty)
-                Button("Import") { importArchive() }
-                    .buttonStyle(.raycastTertiary)
-                    .disabled(work.isBusy || vm.isRunning || queue.isRunning)
-                Spacer()
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsRow(title: copy("settings.advanced.migration.title", mode: mode),
+                        caption: copy("settings.advanced.migration.subtitle", mode: mode)) {
+                HStack(spacing: Theme.Space.sm) {
+                    Button(copy("settings.advanced.migration.export", mode: mode)) { exportAll() }
+                        .buttonStyle(.raycastTertiary)
+                        .fixedSize()
+                        .disabled(work.isBusy || history.records.isEmpty)
+                    Button(copy("settings.advanced.migration.import", mode: mode)) { importArchive() }
+                        .buttonStyle(.raycastTertiary)
+                        .fixedSize()
+                        .disabled(work.isBusy || vm.isRunning || queue.isRunning)
+                }
             }
             if let status {
-                Text(status)
+                Text(verbatim: status)
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
                     .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Theme.Space.lg)
+                    .padding(.bottom, Theme.Space.sm)
+                    .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
     }
@@ -208,7 +218,7 @@ struct MigrationSection: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let records = history.records
         work.isBusy = true
-        status = String(localized: "Exporting…")
+        status = T("settings.advanced.migration.exporting")
         Task { @MainActor in
             // Copying every source and zipping them takes a while on a long history.
             let result = await Task.detached(priority: .userInitiated) {
@@ -218,8 +228,8 @@ struct MigrationSection: View {
             switch result {
             case let .success(n):
                 status = n == 1
-                    ? String(localized: "Exported 1 extension.")
-                    : String(localized: "Exported \(n) extensions.")
+                    ? T("settings.advanced.migration.exported_one")
+                    : T("settings.advanced.migration.exported_many", n)
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             case let .failure(error):
                 status = error.localizedDescription
@@ -232,11 +242,11 @@ struct MigrationSection: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.zip]
         panel.allowsMultipleSelection = false
-        panel.message = String(localized: "Choose a Vibeduck extensions export.")
+        panel.message = T("settings.advanced.migration.choose_export")
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let kept = history.records.map(\.sourcePath)
         work.isBusy = true
-        status = String(localized: "Unpacking…")
+        status = T("settings.advanced.migration.unpacking")
         Task { @MainActor in
             let result = await Task.detached(priority: .userInitiated) {
                 Result { () throws -> MigrationArchive.Unpacked in
@@ -258,8 +268,8 @@ struct MigrationSection: View {
 
             // Something else may have started a batch while this was unpacking.
             guard !unpacked.items.isEmpty, !queue.isRunning else {
-                status = unpacked.items.isEmpty ? String(localized: "That export has no extensions in it.")
-                                                : String(localized: "Another batch is already converting. Try again when it's done.")
+                status = unpacked.items.isEmpty ? T("settings.advanced.migration.empty_archive")
+                                                : T("settings.advanced.migration.busy")
                 MigrationArchive.removeExtracted(unpacked.folder, keeping: [])
                 return
             }

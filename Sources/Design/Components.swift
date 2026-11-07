@@ -1,0 +1,135 @@
+import SwiftUI
+
+// Shared building blocks for the Settings, Setup and detail screens.
+
+// MARK: - Status pill
+
+/// A small capsule that states a health result. Each kind has a fixed icon and
+/// tint so the same state reads the same way everywhere.
+struct StatusPill: View {
+    enum Kind {
+        case healthy, needsResign, expired, adHoc
+
+        var symbol: String {
+            switch self {
+            case .healthy:     return "checkmark.circle.fill"
+            case .needsResign: return "wrench.and.screwdriver.fill"
+            case .expired:     return "clock.badge.exclamationmark"
+            case .adHoc:       return "shield.lefthalf.filled"
+            }
+        }
+
+        var tint: Color {
+            switch self {
+            case .healthy:     return Theme.Colors.accentGreen
+            case .needsResign: return Theme.Colors.accentYellow
+            case .expired:     return Theme.Colors.accentRed
+            case .adHoc:       return Theme.Colors.mute
+            }
+        }
+    }
+
+    let text: String
+    let kind: Kind
+
+    var body: some View {
+        Label {
+            Text(verbatim: text)
+        } icon: {
+            Image(systemName: kind.symbol)
+        }
+        .font(Theme.Font.caption())
+        .foregroundStyle(kind.tint)
+        .labelStyle(.titleAndIcon)
+        .padding(.horizontal, Theme.Space.sm)
+        .frame(height: 20)
+        .background(Capsule().fill(kind.tint.opacity(0.15)))
+    }
+}
+
+// MARK: - Buttons
+
+/// The primary action: a solid teal pill, dark teal in light mode and bright
+/// teal in dark mode (both come from the adaptive primary tokens).
+struct PrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.Font.button())
+            .foregroundStyle(Theme.Colors.onPrimary)
+            .padding(.horizontal, Theme.Space.lg)
+            .frame(height: 36)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                    .fill(configuration.isPressed ? Theme.Colors.primaryPressed : Theme.Colors.primary))
+            .contentShape(Rectangle())
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .opacity(isEnabled ? 1 : 0.4)
+            .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                       value: configuration.isPressed)
+    }
+}
+
+/// The secondary action: clear Liquid Glass with a hairline edge and ink label.
+struct SecondaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.Font.button())
+            .foregroundStyle(Theme.Colors.ink)
+            .padding(.horizontal, Theme.Space.lg)
+            .frame(height: 36)
+            .background(Color.clear.liquidGlass(radius: Theme.Radius.md, interactive: true))
+            .overlay(
+                RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                    .strokeBorder(Theme.Colors.hairlineStrong, lineWidth: 1))
+            .contentShape(Rectangle())
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .opacity(isEnabled ? 1 : 0.4)
+            .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                       value: configuration.isPressed)
+    }
+}
+
+extension ButtonStyle where Self == PrimaryButtonStyle {
+    static var primary: PrimaryButtonStyle { .init() }
+}
+extension ButtonStyle where Self == SecondaryButtonStyle {
+    static var secondary: SecondaryButtonStyle { .init() }
+}
+
+// MARK: - Agent decoration
+
+/// Adds an agent-only decoration over the view. Standard mode renders the view
+/// unchanged. The decoration never takes hits and never changes layout, so it
+/// can't alter the geometry that both modes share.
+struct AgentDecorationModifier<Decoration: View>: ViewModifier {
+    @Environment(\.appMode) private var mode
+    let alignment: Alignment
+    let decoration: () -> Decoration
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: alignment) {
+            if mode == .agent {
+                decoration()
+                    .allowsHitTesting(false)
+            }
+        }
+    }
+}
+
+extension View {
+    /// Overlays `decoration` only while the app is in agent mode, for example a
+    /// stamp, a route chip or an operative badge. Use it instead of branching
+    /// the layout on mode.
+    func agentDecoration<Decoration: View>(
+        alignment: Alignment = .center,
+        @ViewBuilder _ decoration: @escaping () -> Decoration
+    ) -> some View {
+        modifier(AgentDecorationModifier(alignment: alignment, decoration: decoration))
+    }
+}

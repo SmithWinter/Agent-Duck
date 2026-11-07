@@ -13,18 +13,6 @@ extension ExtensionResigner.Health {
         case .notRegistered: return String(localized: "Safari doesn't know about it — Fix to register it again")
         }
     }
-
-    /// The tooltip for a row's problem, where the label alone doesn't say what to do.
-    var help: String {
-        switch self {
-        case .adHoc:
-            return String(localized: "This build has no Apple signature, so Safari only loads it while Allow Unsigned Extensions is on in the Develop menu. Use Re-sign to sign it with your Apple Development certificate.")
-        case .notRegistered:
-            return String(localized: "Safari has no record of this extension, so it won't appear in Safari's Extensions settings. Fix registers it again.")
-        default:
-            return ""
-        }
-    }
 }
 
 /// Watches every converted extension for problems Safari would hide or disable,
@@ -131,17 +119,18 @@ final class ExtensionHealthMonitor: ObservableObject {
             return "\(rec.name): \(problem.problem)"
         }
         var body = lines.prefix(3).joined(separator: "\n")
-        if lines.count > 3 { body += "\n" + String(localized: "and \(lines.count - 3) more") }
+        if lines.count > 3 { body += "\n" + T("menubar.deliveries.more", lines.count - 3) }
         HealthNotifications.post(id: HealthNotifications.extensionsID,
                                  title: Self.headline(count: current.count),
                                  body: body)
     }
 
-    /// "Agent D found a problem with 1 extension" or "N extensions need attention".
+    /// "1 extension needs attention" or "N extensions need attention", in the active mode's voice.
+    @MainActor
     static func headline(count: Int) -> String {
         count == 1
-            ? String(localized: "Agent D found a problem with 1 extension")
-            : String(localized: "Agent D found problems with \(count) extensions")
+            ? T("health.notify.headline_one")
+            : T("health.notify.headline_many", count)
     }
 }
 

@@ -4,51 +4,73 @@ import SwiftUI
 /// The language Vibeduck's own interface uses. macOS reads the per-app
 /// AppleLanguages override once, at launch, so a change applies on the next start.
 enum AppLanguage: String, CaseIterable, Identifiable {
-    case system, english, vietnamese
+    case english, vietnamese
 
     var id: Self { self }
 
-    var label: LocalizedStringKey {
+    /// Each language is named in its own script, so a user who can't read the
+    /// current language can still find theirs. These names are not translated.
+    var label: String {
         switch self {
-        case .system:     return "System"
         case .english:    return "English"
         case .vietnamese: return "Tiếng Việt"
         }
     }
 
-    /// The code written to AppleLanguages, or nil to follow macOS.
-    private var code: String? {
+    /// The code written to AppleLanguages.
+    private var code: String {
         switch self {
-        case .system:     return nil
         case .english:    return "en"
         case .vietnamese: return "vi"
         }
     }
 
-    /// The override this app saved for itself. It reads the app's own defaults
-    /// domain: the global AppleLanguages is the macOS language list, and would
-    /// look like an explicit choice to anyone who never picked one.
-    static var current: AppLanguage {
-        let saved = UserDefaults.standard
+    /// The override this app saved for itself, or nil when there is none. It reads
+    /// the app's own defaults domain: the global AppleLanguages is the macOS
+    /// language list, and would look like an explicit choice to anyone who never
+    /// picked one.
+    private static var saved: AppLanguage? {
+        let stored = UserDefaults.standard
             .persistentDomain(forName: Bundle.main.bundleIdentifier ?? "")?["AppleLanguages"] as? [String]
-        guard let first = saved?.first else { return .system }
+        guard let first = stored?.first else { return nil }
         if first.hasPrefix("vi") { return .vietnamese }
         if first.hasPrefix("en") { return .english }
-        return .system
+        return nil
     }
+
+    /// First-launch pick: Vietnamese when the first macOS preferred language is
+    /// Vietnamese, English otherwise.
+    private static var fromSystem: AppLanguage {
+        Locale.preferredLanguages.first?.hasPrefix("vi") == true ? .vietnamese : .english
+    }
+
+    /// The choice in effect: the saved one, or the first-launch pick if none is saved yet.
+    static var current: AppLanguage { saved ?? fromSystem }
 
     /// The language this process started with. Captured at launch because the
     /// saved choice changes while Settings is open, and the relaunch prompt
     /// compares against what is actually running.
-    static let launchedWith: AppLanguage = current
+    ///
+    /// A user with no saved choice (new installs, and users who had the old
+    /// "System" option) gets the first-launch pick written down here, once. After
+    /// that the choice is explicit and macOS language changes no longer move it.
+    static let launchedWith: AppLanguage = {
+        if saved == nil { fromSystem.apply() }
+        return current
+    }()
 
     func apply() {
-        let defaults = UserDefaults.standard
-        if let code {
-            defaults.set([code], forKey: "AppleLanguages")
-        } else {
-            defaults.removeObject(forKey: "AppleLanguages")
-        }
+        UserDefaults.standard.set([code], forKey: "AppleLanguages")
+    }
+
+    /// The locale dates and numbers are written in: the running interface
+    /// language, keeping the Mac's region (so a Vietnamese UI on a US Mac still
+    /// says "hôm qua", not "yesterday"). AppleLanguages only picks the .lproj, so
+    /// Locale.current alone would follow the macOS language instead.
+    static var locale: Locale {
+        let region = Locale.current.region?.identifier
+        let id = region.map { "\(launchedWith.code)_\($0)" } ?? launchedWith.code
+        return Locale(identifier: id)
     }
 }
 

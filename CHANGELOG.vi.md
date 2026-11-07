@@ -2,6 +2,22 @@
 
 Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
 
+## 2.0.0 — 2026-11-06
+
+**Hai gương mặt, một con vịt.** Vibeduck được lột xác toàn bộ, còn mình học cách ẩn mình.
+
+### Có gì mới
+- **Diện mạo mới từ đầu tới chân.** Cửa sổ chính, Cài đặt, phần thiết lập, menu và mọi hộp thoại được thiết kế lại theo một bố cục gọn gàng, đẹp cả ở chế độ sáng lẫn tối. Ô thả file, thanh 6 bước, lúc giao xong hay gặp lỗi đều có chuyển động, và icon biết cử động ở những chỗ macOS cho phép.
+- **Chế độ chính quy, mặc định.** Chữ rõ ràng, chú vịt không mũ. Vibeduck như một app tiện ích Mac chỉn chu.
+- **Agent mode, khi bạn cần mình.** Bật công tắc trong Cài đặt → Chung: mình chạy vào, ngó quanh xem có ai không, đội mũ phớt, và cả app biến thành chuyến tuồn hàng từ Thành phố Chromium về Vùng Safari. Tắt đi thì mình bỏ mũ rồi chạy mất. Icon trên Dock và thanh menu cũng đổi theo.
+- **Âm thanh.** Một đoạn nhạc ngắn khi mình đội mũ, tiếng đóng dấu khi giao hàng, tiếng chuông ở chế độ chính quy. Chỉ phát khi macOS đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
+- **Cài đặt gọn trong 4 tab.** Chung, Extensions, Nâng cao và Giới thiệu thay cho chồng card dài. Mỗi extension có hồ sơ chi tiết riêng: chữ ký, sandbox và trạng thái trong Safari.
+- **English hoặc Tiếng Việt.** Hai lựa chọn rõ ràng; lần mở đầu tiên tự chọn theo ngôn ngữ của máy.
+
+### Thay đổi
+- Icon gốc của app giờ là chú vịt không mũ. Mũ phớt chỉ xuất hiện khi bật Agent mode.
+- Code cũ không còn dùng đã được dọn, và bản Vibeduck Dev giờ tách hẳn khỏi app thật để thử nghiệm.
+
 ## 1.6.3 — 2026-11-06
 
 **Nhà an toàn mới.** Mình dọn chỗ để hàng ra khỏi cái Gist chật chội, chuyển về một kho public rộng rãi.

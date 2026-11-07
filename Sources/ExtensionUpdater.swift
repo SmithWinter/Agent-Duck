@@ -1,5 +1,5 @@
 import Foundation
-import UserNotifications
+@preconcurrency import UserNotifications
 
 /// Downloading .crx packages from the Chrome Web Store — shared by the
 /// store-page install flow and auto-update.

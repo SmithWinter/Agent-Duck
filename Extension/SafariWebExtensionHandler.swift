@@ -13,8 +13,17 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     // Mirrors InstallProgressBridge in the main app. The appex is sandboxed and
     // request-scoped, so a distributed-notification round-trip is the channel:
     // post a request, wait briefly for the app's JSON state reply.
-    private static let requestNote = Notification.Name("com.smithwinter.vibeduck.progress.request")
-    private static let stateNote = Notification.Name("com.smithwinter.vibeduck.progress.state")
+    //
+    // The names follow the containing app's bundle id, which is this appex's id
+    // without its ".Extension" suffix. A Dev appex therefore talks to the Dev app
+    // and the release appex to the release app.
+    private static var channel: String {
+        let id = Bundle.main.bundleIdentifier ?? "com.smithwinter.vibeduck.Extension"
+        return id.hasSuffix(".Extension") ? String(id.dropLast(".Extension".count)) : id
+    }
+    private static var requestNote: Notification.Name { Notification.Name(channel + ".progress.request") }
+    private static var stateNote: Notification.Name { Notification.Name(channel + ".progress.state") }
+    private static var aliveNote: Notification.Name { Notification.Name(channel + ".storebutton.alive") }
 
     public func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
@@ -27,7 +36,7 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         // StoreButton.swift) so it stops offering a switch already flipped.
         if type == "hello" {
             DistributedNotificationCenter.default().postNotificationName(
-                Notification.Name("com.smithwinter.vibeduck.storebutton.alive"),
+                Self.aliveNote,
                 object: nil, userInfo: nil, deliverImmediately: true)
             respond(context, ["ok": true])
             return

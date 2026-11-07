@@ -9,16 +9,32 @@ import SwiftUI
 final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     static let shared = Updater()
 
+    /// A test build (bundle id ending in ".dev") never starts Sparkle, so it
+    /// neither checks the release feed in the background nor installs from it.
+    static var isDevBuild: Bool {
+        (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev")
+    }
+
     private lazy var controller = SPUStandardUpdaterController(
-        startingUpdater: true, updaterDelegate: self, userDriverDelegate: nil)
+        startingUpdater: !Updater.isDevBuild, updaterDelegate: self, userDriverDelegate: nil)
 
     /// Set at launch to report whether a conversion is in flight. An update
     /// that relaunches the app mid-convert would kill xcodebuild halfway.
     var isBusy: () -> Bool = { false }
 
+    /// True after a background or manual check finds a newer release, and false
+    /// again once a check finds none. Drives the teal dot on the menu-bar mark.
+    @Published private(set) var updateAvailable = false
+
     private override init() {
         super.init()
-        _ = controller   // starts the updater and its background checks
+        _ = controller   // starts the updater and its background checks (release builds)
+    }
+
+    /// The menu item is live for a release build that can check, and always for a
+    /// test build, where choosing it explains why updates are off.
+    var canOfferUpdateCheck: Bool {
+        Updater.isDevBuild || canCheckForUpdates
     }
 
     /// Always the production feed from Info.plist. Sparkle otherwise prefers a
@@ -42,9 +58,35 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         controller.updater.canCheckForUpdates
     }
 
-    /// Settings "Check for Updates" — triggers Sparkle's native update UI.
+    /// Settings and menu "Check for Updates" — triggers Sparkle's native update UI.
+    /// A test build has no updater running, so it explains that instead.
+    @MainActor
     func checkForUpdates() {
+        guard !Updater.isDevBuild else {
+            showDevBuildNotice()
+            return
+        }
         controller.updater.checkForUpdates()
+    }
+
+    @MainActor
+    private func showDevBuildNotice() {
+        NSApp.activate(ignoringOtherApps: true)
+        let alert = NSAlert()
+        alert.messageText = T("updates.dev_off.title")
+        alert.informativeText = T("updates.dev_off.body")
+        alert.addButton(withTitle: T("updates.dev_off.ok"))
+        alert.runModal()
+    }
+
+    /// Sparkle found a newer release, from a background check or a manual one.
+    @objc func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
+        updateAvailable = true
+    }
+
+    /// The latest check found nothing newer, so the menu-bar dot goes away.
+    @objc func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
+        updateAvailable = false
     }
 
     /// Sparkle's default is to install a downloaded update when the app quits.

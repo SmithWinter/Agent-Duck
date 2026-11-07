@@ -17,8 +17,15 @@ import AppKit
 final class InstallProgressBridge {
     static let shared = InstallProgressBridge()
 
-    static let requestNote = Notification.Name("com.smithwinter.vibeduck.progress.request")
-    static let stateNote = Notification.Name("com.smithwinter.vibeduck.progress.state")
+    /// Names are scoped to this app's bundle id, so a Dev build and the release
+    /// build never answer each other's extension polls. The appex derives the
+    /// same prefix from its own id minus ".Extension".
+    private static var channel: String {
+        Bundle.main.bundleIdentifier ?? "com.smithwinter.vibeduck"
+    }
+
+    static var requestNote: Notification.Name { Notification.Name(channel + ".progress.request") }
+    static var stateNote: Notification.Name { Notification.Name(channel + ".progress.state") }
 
     /// True while the CRX is downloading from the store (before the CLI runs,
     /// while `vm.phase` is still `.idle`).
