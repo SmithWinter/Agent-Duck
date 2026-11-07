@@ -24,8 +24,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Launch work lives here, not on the window: the app often starts with no
-    /// window at all (at login, or relaunched after quitting to the menu bar),
-    /// and the background timers and store-page handler are needed either way.
+    /// window at all (at login, or relaunched after the last window was closed
+    /// while the menu-bar item kept it running), and the background timers and
+    /// store-page handler are needed either way.
     func applicationDidFinishLaunching(_ notification: Notification) {
         guard !TestHost.isRunning else { return }
         VibeduckApp.bootstrap()
@@ -84,16 +85,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for w in NSApp.windows { w.close() }
     }
 
-    /// Reopen (Dock-less app launched again from Finder/Spotlight): come back
-    /// as a regular app; AppKit/SwiftUI restores the window on the default path.
+    /// Reopen with no window open (from the Dock, Finder or Spotlight): make sure
+    /// the app runs as a regular app; AppKit/SwiftUI restores the window on the default path.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         sender.setActivationPolicy(.regular)
         return true
     }
 
     /// vibeduck:// URLs land here, NOT on SwiftUI's .onOpenURL: that modifier
-    /// lives on the window's view, so after quit-to-menubar (window closed,
-    /// process alive) it never fires and store installs would hang.
+    /// lives on the window's view, so with the window closed and the process
+    /// alive (menu-bar item still running) it never fires and store installs would hang.
     /// URLs arriving before the app wires up `openURLHandler` are buffered.
     static var openURLHandler: ((URL) -> Void)? {
         didSet {

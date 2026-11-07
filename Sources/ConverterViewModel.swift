@@ -455,7 +455,7 @@ final class ConverterViewModel: ObservableObject {
             adhocDespiteAccount = snapshot.xcodeAccountPresent
             phase = .idle
             // Surface the alert even for headless vibeduck:// installs. It lives
-            // on the main window, which may be closed (quit to the menu bar).
+            // on the main window, which may be closed while the menu-bar item keeps the app running.
             MainWindow.show()
             showAdhocWarning = true
             return
