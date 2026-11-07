@@ -84,7 +84,7 @@ struct AdvancedSettingsPage: View {
     private var repairButton: some View {
         let button = Button(t("settings.advanced.engine.repair")) { vm.repairEngine() }
             .fixedSize()
-            .disabled(vm.isRunning || vm.cliInstalling)
+            .disabled(vm.isBusy || vm.cliInstalling)
         if engineNeedsRepair {
             button.buttonStyle(.raycastPrimary)
         } else {

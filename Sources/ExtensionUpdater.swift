@@ -136,7 +136,7 @@ final class ExtensionUpdater {
     /// no-op most days even though it's called on the daily tick. Auto-update
     /// enablement is checked by the caller (ConverterViewModel).
     func updateIfNeeded() {
-        guard !running, !runner.isRunning, CLIRunner.resolveCLIScript() != nil else { return }
+        guard !running, CLIRunner.resolveCLIScript() != nil else { return }
         history.pruneDeleted()
         let due = dueForUpdateCheck()
         guard !due.isEmpty else { return }
@@ -183,23 +183,26 @@ final class ExtensionUpdater {
         var opts = ConvertOptions()
         opts.inputPath = sourcePath
         opts.appName = appName
-        opts.useTeam(SigningAccount.signingTeam()?.id)
+        let teams = await ToolchainProbe.shared.snapshot().teams
+        opts.useTeam(SigningAccount.signingTeam(from: teams)?.id)
         opts.force = true          // never block a rebuild on advisory issues
 
-        // A conversion the user started holds the CLI; wait for it instead of
-        // logging a failed update that never ran.
-        while runner.isRunning {
-            try? await Task.sleep(nanoseconds: 1_000_000_000)
-        }
-        return await withCheckedContinuation { cont in
+        // A conversion the user started holds the engine slot. The lease queues this
+        // rebuild behind it, so the update waits for the slot instead of polling it.
+        let lease = CLILease.shared
+        let token = await lease.acquire(owner: .autoUpdate)
+        let code: Int32 = await withCheckedContinuation { cont in
             do {
-                try runner.run(args: opts.conversionArgs(cliVersion: CLIRunner.cliVersion), onLine: { _ in }) { c in
+                try runner.run(args: opts.conversionArgs(cliVersion: CLIRunner.cliVersion),
+                               onLine: { _ in }) { c in
                     cont.resume(returning: c)
                 }
             } catch {
                 cont.resume(returning: -1)
             }
         }
+        await lease.release(token)
+        return code
     }
 
     /// Tell the user an update didn't go through; the installed version keeps

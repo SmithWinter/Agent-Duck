@@ -140,6 +140,8 @@
 "official.version.headline_web" = "The maker already runs a Safari build";
 "progress.phase.building.subtitle" = "The slow part. Give the papers a minute or two.";
 "progress.phase.building.title" = "Building and stamping the papers";
+"progress.phase.checking.subtitle" = "Making sure the workshop can pack the crate";
+"progress.phase.checking.title" = "Checking the workshop's Xcode…";
 "progress.phase.extracting.subtitle" = "Cracking open the crate";
 "progress.phase.extracting.title" = "Unpacking the goods";
 "progress.phase.finishing.subtitle" = "Almost across the border";

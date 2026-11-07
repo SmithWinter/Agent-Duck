@@ -142,12 +142,17 @@ final class ConverterViewModel: ObservableObject {
     /// still prints and exits after SIGTERM; its callbacks check this and stay
     /// quiet, so they can't fail the card or end a batch item that came later.
     private var runGeneration = 0
-    /// An engine install that had to wait because a run was using the engine,
-    /// retried as soon as that run finishes. Dropping it meant anyone who only
-    /// installs from the store URL scheme never got the pinned engine: the app
-    /// cold-launches, the conversion starts before the install can swap, and the
-    /// install then finds the engine "busy" every single time.
-    private var updatePendingAfterRun = false
+    /// The engine slot held by the user's run in flight, so cancel() can stop
+    /// that run and no other.
+    private var engineToken: CLILease.Token?
+    /// The Xcode and signing check that runs before a conversion starts.
+    private var convertCheck: Task<Void, Never>?
+    /// Log lines as they arrive, before they are published to `logLines`.
+    private var logBuffer = LogRingBuffer(capacity: ConverterViewModel.logCapacity)
+    /// The pending publish of `logBuffer`, when one is scheduled.
+    private var logFlush: Task<Void, Never>?
+    /// Whether the engine slot is held by anything, mirrored from `CLILease`.
+    @Published private(set) var engineBusy = false
     /// Last `✗` line the CLI printed this run, used as the failure reason.
     private var lastCLIError: String?
     /// The first-install download in flight, so concurrent callers share it.
@@ -166,6 +171,12 @@ final class ConverterViewModel: ObservableObject {
             Task { @MainActor in
                 StoreButton.markAlive()
                 self?.storeButtonEnabled = true
+            }
+        }
+        // Mirror the engine slot for the UI. The stream delivers changes in order.
+        Task { @MainActor [weak self] in
+            for await busy in CLILease.shared.holdChanges {
+                self?.engineBusy = busy
             }
         }
     }
@@ -200,9 +211,8 @@ final class ConverterViewModel: ObservableObject {
     /// keychain scan and the provisioning profiles on disk, and nothing on
     /// screen is waiting for the answer.
     func refreshSigningTeams() {
-        Task.detached(priority: .utility) {
-            let teams = SigningAccount.availableTeams()
-            await MainActor.run { self.signingTeams = teams }
+        Task {
+            signingTeams = await ToolchainProbe.shared.snapshot().teams
         }
     }
 
@@ -238,26 +248,35 @@ final class ConverterViewModel: ObservableObject {
         return await task.value
     }
 
-    /// Stage the pin, then swap it in only while no run is using the engine.
-    /// Returns whether a usable engine is installed afterwards. A failed or
-    /// deferred install keeps the engine that was there, so a conversion can
-    /// still run on it when the network is down.
+    /// Stage the pin, then swap it in through the engine lease. The swap runs at
+    /// once when the engine is idle, or when the current run releases it, so a
+    /// run never loses its engine underneath it. Returns whether a usable engine
+    /// is installed afterwards. A failed or deferred install keeps the engine that
+    /// was there, so a conversion can still run on it when the network is down.
     private func installPinnedEngine(force: Bool) async -> Bool {
         do {
             guard let staged = try await updater.stagePinnedEngine(force: force, log: logLine) else {
                 return true
             }
-            // A run that started during the download must not lose its engine
-            // to the swap. The swap is the only step that changes the installed
-            // engine, so it is the step that waits.
-            guard !engineInUse else {
-                updater.discard(staged)
-                updatePendingAfterRun = true
-                appendLog("The engine update waits until the current run finishes.")
-                return updater.isInstalled
+            let installer = updater
+            // The swap runs off the main actor, so its log lines and outcome hop back here.
+            let report: @Sendable (String) -> Void = { [weak self] line in
+                Task { @MainActor in self?.appendLog(line) }
             }
-            try updater.swapInstalledEngine(staged, log: logLine)
-            return true
+            let finish: @Sendable (String?) -> Void = { [weak self] failure in
+                Task { @MainActor in self?.engineSwapFinished(failure: failure) }
+            }
+            await CLILease.shared.requestEngineSwap(CLILease.DeferredSwap(
+                apply: {
+                    do {
+                        try installer.swapInstalledEngine(staged, log: report)
+                        finish(nil)
+                    } catch {
+                        finish(error.localizedDescription)
+                    }
+                },
+                discard: { installer.discard(staged) }))
+            return updater.isInstalled
         } catch {
             cliInstallError = error.localizedDescription
             appendLog("✗ \(error.localizedDescription)")
@@ -265,8 +284,16 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Something is executing the engine right now, so it must not be swapped.
-    private var engineInUse: Bool { runner.isRunning || extensionUpdater.isRunning }
+    /// Runs after every engine swap, whichever thread it ran on. A deferred swap
+    /// finishes long after the install call returned, so this is where the version
+    /// shown in the UI and any failure reach the user.
+    private func engineSwapFinished(failure: String?) {
+        installedVersion = updater.installedVersion ?? String(localized: "not installed")
+        if let failure {
+            cliInstallError = failure
+            appendLog("✗ \(failure)")
+        }
+    }
 
     /// Engine log lines are delivered on the main queue.
     private var logLine: (String) -> Void {
@@ -290,7 +317,7 @@ final class ConverterViewModel: ObservableObject {
 
     /// Something holds the CLI: a user conversion or a background update. The
     /// CLI folder mustn't be swapped and the app mustn't relaunch under either.
-    var isBusy: Bool { isRunning || runner.isRunning || extensionUpdater.isRunning }
+    var isBusy: Bool { isRunning || engineBusy || extensionUpdater.isRunning }
 
     /// Register/unregister the app as a login item for whatever needs it
     /// running. SMAppService.mainApp — no separate helper bundle/plist to maintain.
@@ -310,12 +337,36 @@ final class ConverterViewModel: ObservableObject {
 
     // MARK: - Logging
 
+    /// Lines the log keeps. Older lines drop off the front as new ones arrive.
+    private static let logCapacity = 5_000
+    /// How long a buffered line waits before it is published. Noisy build output
+    /// would otherwise republish the whole log for every line.
+    private static let logFlushNanos: UInt64 = 100_000_000
+
     @discardableResult
     func appendLog(_ line: String) -> String {
         let clean = stripANSI(line)
-        logLines.append(clean)
-        if logLines.count > 5000 { logLines.removeFirst(logLines.count - 5000) }
+        logBuffer.append(clean)
+        if logFlush == nil {
+            logFlush = Task { @MainActor [weak self] in
+                do { try await Task.sleep(nanoseconds: Self.logFlushNanos) } catch { return }
+                self?.publishLog()
+            }
+        }
         return clean
+    }
+
+    /// Publishes every buffered line now. Code that reads `logLines` right after
+    /// writing to the log calls this first, so it sees the lines it just wrote.
+    func publishLog() {
+        logFlush?.cancel()
+        logFlush = nil
+        logLines = logBuffer.lines
+    }
+
+    private func clearLog() {
+        logBuffer.removeAll()
+        publishLog()
     }
 
     // MARK: - Convert
@@ -323,7 +374,7 @@ final class ConverterViewModel: ObservableObject {
     /// Convert + install + register with Safari. Drives `phase` for the
     /// animated UI instead of exposing the raw log.
     func userConvert() {
-        guard !isRunning else { return }
+        guard !isRunning, convertCheck == nil else { return }
         guard !options.inputPath.isEmpty,
               FileManager.default.fileExists(atPath: options.inputPath) else {
             failureSummary = String(localized: "Pick an extension first.")
@@ -335,29 +386,43 @@ final class ConverterViewModel: ObservableObject {
                 .deletingPathExtension().lastPathComponent
         }
 
+        // The Xcode and signing answers are measured off the main actor, so the
+        // card shows "Checking Xcode…" while they are read.
+        phase = .checking
+        convertCheck = Task { @MainActor [weak self] in
+            let snapshot = await ToolchainProbe.shared.snapshot()
+            guard let self, !Task.isCancelled else { return }
+            self.convertCheck = nil
+            self.beginConversion(with: snapshot)
+        }
+    }
+
+    /// The Xcode gate, the signing gate and the start of the run, once the toolchain
+    /// answer is in. `cancel()` abandons the check before this runs.
+    private func beginConversion(with snapshot: ToolchainProbe.Snapshot) {
         // Full Xcode is required to package + sign the extension (Apple ships the
         // Safari packager only with Xcode). Detect it up front and explain, rather
         // than letting the run die deep inside xcodebuild with a cryptic log.
-        let status = CLIRunner.xcodeStatus()
-        guard status == .ready else {
-            xcodeStatus = status
+        guard snapshot.xcode == .ready else {
+            xcodeStatus = snapshot.xcode
             needsXcode = true
-            failureSummary = Self.xcodeMessage(for: status)
+            failureSummary = Self.xcodeMessage(for: snapshot.xcode)
             phase = .failed
             Feedback.failure()
             return
         }
 
-        // Read the teams here rather than trusting the launch-time answer: the
-        // user may have signed into Xcode since, and the row that lets them pick
-        // between two accounts has to be picking between the current two.
-        signingTeams = SigningAccount.availableTeams()
+        // The teams come from the probe, which is refreshed whenever the app becomes
+        // active. So the row that lets the user pick between two accounts is picking
+        // between the current two.
+        signingTeams = snapshot.teams
 
         // The CLI silently falls back to ad-hoc signing when Xcode has no Apple
         // account — and Safari disables ad-hoc extensions on every quit. Warn
         // up front instead of letting the extension quietly vanish later.
         if !adhocAcknowledged, !adhocBypassOnce, !signingWarningAnsweredForBatch, signingTeams.isEmpty {
-            adhocDespiteAccount = SigningAccount.xcodeAccountPresent()
+            adhocDespiteAccount = snapshot.xcodeAccountPresent
+            phase = .idle
             // Surface the alert even for headless vibeduck:// installs. It lives
             // on the main window, which may be closed (quit to the menu bar).
             MainWindow.show()
@@ -510,6 +575,8 @@ final class ConverterViewModel: ObservableObject {
 
     private func applyXcodeFix(_ outcome: CLIRunner.FixOutcome) {
         xcodeFixing = false
+        // The fix changed the machine, so the cached toolchain answer is stale.
+        ToolchainProbe.shared.invalidate()
         switch outcome {
         case .fixed:
             clearXcodeGateAndRetry()
@@ -540,9 +607,17 @@ final class ConverterViewModel: ObservableObject {
         // Same trip: the focus regain after "Turn On in Safari" is when the
         // store-button nudge learns it can stand down.
         refreshStoreButton()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let snapshot = await ToolchainProbe.shared.snapshot()
+            self.applyToolchainRecheck(snapshot)
+        }
+    }
+
+    private func applyToolchainRecheck(_ snapshot: ToolchainProbe.Snapshot) {
         // Signing into Xcode and switching back should be enough. Resume the
         // parked conversion the same way the Xcode gate's one-click fixes do.
-        if needsAppleAccount, SigningAccount.xcodeTeamPresent() {
+        if needsAppleAccount, !snapshot.teams.isEmpty {
             needsAppleAccount = false
             failureSummary = nil
             phase = .idle
@@ -550,7 +625,7 @@ final class ConverterViewModel: ObservableObject {
             return
         }
         guard needsXcode else { return }
-        let status = CLIRunner.xcodeStatus()
+        let status = snapshot.xcode
         xcodeStatus = status
         if status == .ready {
             needsXcode = false
@@ -604,7 +679,7 @@ final class ConverterViewModel: ObservableObject {
     func retry() {
         guard !isBusy else { return }
         clearRunOutcome()
-        logLines = []
+        clearLog()
         needsXcode = false
         needsAppleAccount = false
         xcodeStatus = .ready
@@ -631,6 +706,7 @@ final class ConverterViewModel: ObservableObject {
 
     /// Put the whole log on the pasteboard (used by the failure card).
     func copyLog() {
+        publishLog()
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(logLines.joined(separator: "\n"), forType: .string)
     }
@@ -686,28 +762,33 @@ final class ConverterViewModel: ObservableObject {
             }
             return
         }
-        // A background store update may hold the CLI (it runs at launch and daily).
-        // Wait for it rather than failing with "A task is already running".
-        if runner.isRunning {
-            isRunning = true
-            runGeneration += 1
-            let generation = runGeneration
-            appendLog("→ Waiting for a background update to finish…")
-            Task {
-                while runner.isRunning {
-                    try? await Task.sleep(nanoseconds: 500_000_000)
-                }
-                guard isRunning, runGeneration == generation else { return }
-                isRunning = false
-                runCLI(args: args)
-            }
-            return
-        }
         isRunning = true
         lastCLIError = nil
         runGeneration += 1
         let generation = runGeneration
         appendLog("$ viaduct \(args.joined(separator: " "))")
+        Task { @MainActor [weak self] in
+            await self?.startLeasedRun(args: args, generation: generation)
+        }
+    }
+
+    /// Waits for the engine slot, then starts the CLI while holding it. A background
+    /// update or engine swap in progress holds the slot, so the wait shows the
+    /// "Waiting…" line. A cancel or a newer run that arrives during the wait gives the
+    /// slot straight back.
+    private func startLeasedRun(args: [String], generation: Int) async {
+        let lease = CLILease.shared
+        if await lease.currentOwner != nil {
+            appendLog("→ Waiting for a background update to finish…")
+        }
+        let token = await lease.acquire(owner: .conversion)
+        let attached = await lease.attach(token) { CLIRunner.shared.cancel() }
+        assert(attached, "a token that was just acquired holds the engine slot")
+        guard attached, isRunning, runGeneration == generation else {
+            await lease.release(token)
+            return
+        }
+        engineToken = token
         do {
             try runner.run(args: args, onLine: { [weak self] line in
                 guard let self, self.runGeneration == generation else { return }
@@ -719,34 +800,46 @@ final class ConverterViewModel: ObservableObject {
                 if let reason = Self.errorReason(in: clean) { self.lastCLIError = reason }
                 self.advancePhase(from: clean)
             }, onExit: { [weak self] code in
-                guard let self, self.runGeneration == generation else { return }
-                self.isRunning = false
-                self.appendLog(code == 0 ? "✓ Done." : "✗ Exit \(code).")
-                // Refused only for being a webRequest content blocker: it still
-                // installs and its element hiding works, so convert it anyway.
-                if code != 0, !args.contains("--force"),
-                   let refused = CompatibilityCheck.refusal(inLog: self.logLines),
-                   !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
-                    self.runCLI(args: args + ["--force"])
-                    return
-                }
-                if code == 0 { self.recordConversion() }
-                self.finishUserPhase(code: code, generation: generation)
-                self.userRunEnded?(code == 0)
-                // Pick up an engine install that had to wait for this run.
-                // Swapping now is safe: nothing is executing the engine.
-                if self.updatePendingAfterRun {
-                    self.updatePendingAfterRun = false
-                    Task { await self.ensureCLIInstalled() }
-                }
+                self?.finishLeasedRun(token: token, args: args, code: code, generation: generation)
             })
         } catch {
+            engineToken = nil
+            await lease.release(token)
             isRunning = false
             appendLog("✗ \(error.localizedDescription)")
             failureSummary = error.localizedDescription
             phase = .failed
             userRunEnded?(false)
         }
+    }
+
+    /// The CLI process ended. The engine slot is released first and always, so a
+    /// cancelled run can't keep it. Only the run that is still current then updates
+    /// the card.
+    private func finishLeasedRun(token: CLILease.Token, args: [String], code: Int32, generation: Int) {
+        engineToken = nil
+        releaseEngine(token)
+        guard runGeneration == generation else { return }
+        isRunning = false
+        publishLog()
+        appendLog(code == 0 ? "✓ Done." : "✗ Exit \(code).")
+        // Refused only for being a webRequest content blocker: it still
+        // installs and its element hiding works, so convert it anyway.
+        if code != 0, !args.contains("--force"),
+           let refused = CompatibilityCheck.refusal(inLog: logLines),
+           !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
+            runCLI(args: args + ["--force"])
+            return
+        }
+        if code == 0 { recordConversion() }
+        finishUserPhase(code: code, generation: generation)
+        userRunEnded?(code == 0)
+    }
+
+    /// Hands the engine slot back. The lease then applies any deferred engine swap,
+    /// and the next waiter gets the slot.
+    private func releaseEngine(_ token: CLILease.Token) {
+        Task { await CLILease.shared.release(token) }
     }
 
     /// Move `phase` forward (never backward) based on a CLI line; capture install path.
@@ -843,7 +936,14 @@ final class ConverterViewModel: ObservableObject {
 
     func cancel() {
         runGeneration += 1
-        runner.cancel()
+        // Stop only this user's run. A background update that is ahead of it in the
+        // lease keeps going, and so does anything else that holds the slot.
+        if let token = engineToken {
+            Task { await CLILease.shared.cancel(token) }
+        }
+        convertCheck?.cancel()
+        convertCheck = nil
+        if phase == .checking { phase = .idle }
         appendLog("⚠︎ Cancelled.")
         isRunning = false
     }
@@ -946,5 +1046,42 @@ final class ConverterViewModel: ObservableObject {
             }
         }
         return out
+    }
+}
+
+/// A fixed-capacity line buffer. Once it is full, each append overwrites the oldest
+/// line, so trimming costs the same no matter how long the log has grown.
+struct LogRingBuffer {
+    let capacity: Int
+    private var storage: [String] = []
+    /// The slot the next append overwrites, once the buffer is full.
+    private var next = 0
+
+    init(capacity: Int) {
+        precondition(capacity > 0, "a log buffer needs room for at least one line")
+        self.capacity = capacity
+        storage.reserveCapacity(capacity)
+    }
+
+    var count: Int { storage.count }
+
+    mutating func append(_ line: String) {
+        if storage.count < capacity {
+            storage.append(line)
+        } else {
+            storage[next] = line
+            next = (next + 1) % capacity
+        }
+    }
+
+    /// The lines, oldest first.
+    var lines: [String] {
+        guard storage.count == capacity, next != 0 else { return storage }
+        return Array(storage[next...] + storage[..<next])
+    }
+
+    mutating func removeAll() {
+        storage.removeAll(keepingCapacity: true)
+        next = 0
     }
 }

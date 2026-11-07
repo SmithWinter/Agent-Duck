@@ -140,6 +140,8 @@
 "official.version.headline_web" = "Hãng đã có sẵn bản Safari chính chủ";
 "progress.phase.building.subtitle" = "Đoạn chậm nhất. Đợi giấy tờ thêm một hai phút nhé.";
 "progress.phase.building.title" = "Đang làm và đóng dấu giấy tờ";
+"progress.phase.checking.subtitle" = "Đảm bảo xưởng có thể đóng thùng hàng";
+"progress.phase.checking.title" = "Đang kiểm tra xưởng Xcode…";
 "progress.phase.extracting.subtitle" = "Đang cạy thùng hàng";
 "progress.phase.extracting.title" = "Đang mở kiện hàng";
 "progress.phase.finishing.subtitle" = "Sắp qua biên giới rồi";

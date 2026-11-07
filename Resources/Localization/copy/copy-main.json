@@ -329,6 +329,26 @@
       "vi": "Sẵn sàng lên đường"
     }
   },
+  "progress.phase.checking.title": {
+    "standard": {
+      "en": "Checking Xcode…",
+      "vi": "Đang kiểm tra Xcode…"
+    },
+    "agent": {
+      "en": "Checking the workshop's Xcode…",
+      "vi": "Đang kiểm tra xưởng Xcode…"
+    }
+  },
+  "progress.phase.checking.subtitle": {
+    "standard": {
+      "en": "Making sure Xcode can build Safari extensions",
+      "vi": "Đảm bảo Xcode có thể build extension Safari"
+    },
+    "agent": {
+      "en": "Making sure the workshop can pack the crate",
+      "vi": "Đảm bảo xưởng có thể đóng thùng hàng"
+    }
+  },
   "progress.phase.extracting.title": {
     "standard": {
       "en": "Extracting the extension",

@@ -55,9 +55,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Last hook before the process exits (real quit, or an update relaunch):
-    /// stop the CLI so no node child outlives the app, and close what's left.
+    /// stop every child process group, so no node or xcodebuild outlives the app,
+    /// and close what's left.
     func applicationWillTerminate(_ notification: Notification) {
-        CLIRunner.shared.cancel()
+        ProcessSupervisor.shared.terminateAll(wait: 2)
         for w in NSApp.windows { w.close() }
     }
 
