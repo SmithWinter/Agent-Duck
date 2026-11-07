@@ -92,6 +92,7 @@
 		900D6177ED7B151DA576F04E /* SetupFlow.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8009B02E80F581C9CB335FC3 /* SetupFlow.swift */; };
 		9800EE4ECFA629FE25663DE1 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6059919017C46D71665A8809 /* App.swift */; };
 		9CF4AD091790901981D17378 /* AgentModeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E6BB6A8425423C36CBE38BB /* AgentModeCoordinator.swift */; };
+		9D622C544F4A343E236E5B9E /* ConversionPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCC203A546DBC41F071F258 /* ConversionPipeline.swift */; };
 		9FE7D5FCFC048B4E41A605F2 /* SigningAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9E707C8DC8A93AF96F3AC5 /* SigningAccount.swift */; };
 		A436705DB1B55A0CD5EC12DF /* SafeUnzipTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8E34371A57FBE405D056669 /* SafeUnzipTests.swift */; };
 		A50AFAC0D118A6B93290B648 /* StoreButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 958BD2236EFFC708F560541C /* StoreButton.swift */; };
@@ -296,6 +297,7 @@
 		C70626C8F4FB68455E612D6F /* InputValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputValidationTests.swift; sourceTree = "<group>"; };
 		CABD0960AEC716CD0A567213 /* trap-term-sleep.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "trap-term-sleep.sh"; sourceTree = "<group>"; };
 		CAF797D2D7CB478F6E60BFB3 /* BrandMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandMark.swift; sourceTree = "<group>"; };
+		CFCC203A546DBC41F071F258 /* ConversionPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionPipeline.swift; sourceTree = "<group>"; };
 		D16C1CFBF09B2850E11728D5 /* ExtensionResigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionResigner.swift; sourceTree = "<group>"; };
 		D3CAAF1E3DDDBA613AF620D3 /* ConversionQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionQueue.swift; sourceTree = "<group>"; };
 		D8E34371A57FBE405D056669 /* SafeUnzipTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeUnzipTests.swift; sourceTree = "<group>"; };
@@ -612,6 +614,7 @@
 		89A0368C6524E5AF943CF20A /* Conversion */ = {
 			isa = PBXGroup;
 			children = (
+				CFCC203A546DBC41F071F258 /* ConversionPipeline.swift */,
 				EED49C78E2B52C32CEE841C1 /* LogRingBuffer.swift */,
 			);
 			path = Conversion;
@@ -1051,6 +1054,7 @@
 				F7B79A7252BF2E3E716553AF /* Components.swift in Sources */,
 				F5E14EC9AFE60A97CAFE3606 /* Contrast.swift in Sources */,
 				0F2346A55E810EFABBEAF79F /* ConversionHistory.swift in Sources */,
+				9D622C544F4A343E236E5B9E /* ConversionPipeline.swift in Sources */,
 				5AD1D08245552CCA1EDA517F /* ConversionQueue.swift in Sources */,
 				60EE9521A62A88043B00029D /* ConversionQueueView.swift in Sources */,
 				23509A08D4188A88C3D17E36 /* ConversionRequest.swift in Sources */,
