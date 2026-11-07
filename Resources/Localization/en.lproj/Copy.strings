@@ -20,6 +20,12 @@
 "cert.notify.expired.title" = "Your Apple Development certificate has expired";
 "cert.renewed.description" = "Re-sign your extensions so they keep loading after the old certificate expires.";
 "cert.renewed.headline" = "New certificate found";
+"confirm.install.action" = "Install";
+"confirm.install.message" = "A web page asked Vibeduck to install the extension with ID %@. Continue only if you asked for it.";
+"confirm.install.title" = "Install %@ from the Chrome Web Store?";
+"confirm.remove.action" = "Remove";
+"confirm.remove.message" = "This deletes the Safari app and its record in Vibeduck. A web page asked for it.";
+"confirm.remove.title" = "Remove %@ from Safari?";
 "download.failed" = "Failed to download extension: %@";
 "extension.detail.action.done" = "Done";
 "extension.detail.action.resign" = "Re-sign Extension";
@@ -155,7 +161,6 @@
 "progress.phase.reading.title" = "Reading the manifest";
 "progress.phase.staging.subtitle" = "Swapping Chromium APIs for Safari ones";
 "progress.phase.staging.title" = "Adapting for Safari";
-"progress.store.failed.message" = "Conversion failed. Open Vibeduck to see why.";
 "progress.store.preparing.title" = "Preparing the converter engine";
 "queue.action.cancel" = "Cancel Batch";
 "queue.action.close" = "Close";

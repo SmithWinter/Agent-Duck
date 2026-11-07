@@ -218,12 +218,12 @@ struct VibeduckApp: App {
     }
 
     private static func handleOpenURL(_ url: URL, vm: ConverterViewModel) {
-        guard url.scheme == "vibeduck" else { return }
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
-        let id = items?.first(where: { $0.name == "id" })?.value
-        switch url.host {
-        case "install":
-            guard let id else { return }
+        guard let request = VibeduckURLRequest(url: url) else {
+            NSLog("Ignored a vibeduck://%@ request with a missing or invalid extension id.", url.host ?? "")
+            return
+        }
+        switch request {
+        case let .install(id, name, token):
             // Starting a store install resets the flow, which would wipe the
             // conversion or batch already running (and record its app under
             // this one's name). Show what's running instead.
@@ -233,25 +233,37 @@ struct VibeduckApp: App {
                 MainWindow.show()
                 return
             }
-            // The store URL is /detail/NAME/ID — pass NAME so the app isn't named
-            // after the random-looking ID when the manifest name is an __MSG_ i18n key.
-            let name = items?.first(where: { $0.name == "name" })?.value
-            OfficialVersionPrompt.shared.checkBeforeStoreInstall(chromeId: id) {
-                // Install came from the Safari extension on the store page — the
-                // page renders the progress bar (via InstallProgressBridge), so
-                // keep the app out of the user's way instead of coming forward.
-                NSApp.hide(nil)
+            // The store page sends the token it got from the progress snapshot,
+            // and that install runs headless as before. Without it the app comes
+            // forward and asks first. The store URL is /detail/NAME/ID, so `name`
+            // keeps the app from being named after the random-looking ID.
+            let decision = InstallAuthorization.decide(
+                presentedToken: token, expectedToken: InstallProgressBridge.shared.installToken)
+            let headless = decision == .headless
+            if !headless {
+                MainWindow.show()
+                guard ExternalRequestDialog.confirmInstall(chromeId: id, name: name ?? id.rawValue) else { return }
+            }
+            OfficialVersionPrompt.shared.checkBeforeStoreInstall(chromeId: id.rawValue) {
+                // A headless install comes from the Safari extension on the store
+                // page, which renders the progress bar (via InstallProgressBridge),
+                // so keep the app out of the user's way instead of coming forward.
+                if headless { NSApp.hide(nil) } else { MainWindow.show() }
                 vm.resetUserFlow()
                 InstallProgressBridge.shared.downloading = true
-                downloadAndConvert(extensionId: id, displayName: name, vm: vm)
+                downloadAndConvert(extensionId: id.rawValue, displayName: name, vm: vm)
             }
-        case "remove":
-            // Store-page "Remove from Safari": delete every install for this CWS
-            // id (its .app + archived source + history record). Headless like
-            // install — the page confirms the result by re-polling installed state.
-            if let id { vm.history.removeByStoreId(id) }
-        default:
-            break
+        case let .remove(id):
+            // Store-page "Remove from Safari": deletes every install for this CWS
+            // id (its .app + archived source + history record). Always asks first,
+            // naming the extension the history knows. With no match, nothing happens.
+            guard let record = vm.history.installs(storeId: id).first else {
+                NSLog("Ignored a vibeduck://remove request for an extension that isn't installed.")
+                return
+            }
+            MainWindow.show()
+            guard ExternalRequestDialog.confirmRemove(name: record.resolvedAppName) else { return }
+            vm.history.removeByStoreId(id)
         }
     }
 
@@ -261,6 +273,9 @@ struct VibeduckApp: App {
     @MainActor
     private static func progressSnapshot(_ vm: ConverterViewModel?, queryId: String?) -> [String: Any] {
         var dict = baseSnapshot(vm)
+        // The store page sends this back on vibeduck://install. Without it an
+        // install asks the user first.
+        dict["token"] = InstallProgressBridge.shared.installToken
         // Only added when asked: this snapshot is broadcast on an unauthenticated
         // bus, so we never volunteer the user's full installed set — just a
         // yes/no for the single id they queried.
@@ -282,9 +297,15 @@ struct VibeduckApp: App {
         }
         switch vm.phase {
         case .failed:
-            return ["state": "failed",
-                    "message": vm.failureSummary
-                        ?? T("progress.store.failed.message")]
+            // A code, never the failure text: that text can contain paths and
+            // tool output, and the page only shows a fixed message per code.
+            let code = FailureCode.classify(
+                needsXcode: vm.needsXcode,
+                needsAppleAccount: vm.needsAppleAccount,
+                incompatible: vm.compatibility != nil,
+                failureSummary: vm.failureSummary,
+                downloadFailureSummary: InstallProgressBridge.shared.downloadFailureSummary)
+            return ["state": "failed", "failureCode": code.rawValue]
         case .finishing, .done:
             // `.finishing` reaches `.done` on its own timer, shown or hidden.
             return ["state": "done"]
@@ -340,8 +361,11 @@ struct VibeduckApp: App {
             } catch {
                 await MainActor.run {
                     InstallProgressBridge.shared.downloading = false
-                    vm.failureSummary = (error as? ChromeStore.DownloadError)?.errorDescription
+                    let summary = (error as? ChromeStore.DownloadError)?.errorDescription
                         ?? T("download.failed", error.localizedDescription)
+                    // Lets the progress snapshot report this failure as a network failure.
+                    InstallProgressBridge.shared.recordDownloadFailure(summary: summary)
+                    vm.failureSummary = summary
                     vm.phase = .failed
                 }
             }

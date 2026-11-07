@@ -75,18 +75,14 @@ enum ExtensionInspector {
     private static func extractArchive(_ archive: URL) -> URL? {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("c2s-inspect-\(UUID().uuidString)", isDirectory: true)
-        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        // -o overwrite, -qq quiet; tolerates the small crx header prefix.
-        p.arguments = ["-o", "-qq", archive.path, "-d", dir.path]
-        p.standardOutput = Pipe()
-        p.standardError = Pipe()
-        do { try p.run(); p.waitUntilExit() } catch { return nil }
-        // unzip returns 1 on warnings (e.g. crx header) but still extracts.
-        let contents = (try? FileManager.default.contentsOfDirectory(atPath: dir.path)) ?? []
-        return contents.isEmpty ? nil : dir
+        // SafeUnzip tolerates the small crx header prefix. An archive it refuses
+        // leaves nothing behind, and the caller falls back to the file name.
+        do {
+            try SafeUnzip.extract(archive, to: dir)
+        } catch {
+            return nil
+        }
+        return dir
     }
 
     /// Find manifest.json at root or one level down (some zips nest a folder).

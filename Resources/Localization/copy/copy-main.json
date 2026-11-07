@@ -499,16 +499,6 @@
       "vi": "Agent D đang chuẩn bị đồ nghề"
     }
   },
-  "progress.store.failed.message": {
-    "standard": {
-      "en": "Conversion failed. Open Vibeduck to see why.",
-      "vi": "Chuyển đổi thất bại. Mở Vibeduck để xem nguyên nhân."
-    },
-    "agent": {
-      "en": "That run didn't make it. Open Vibeduck to see why.",
-      "vi": "Chuyến này không qua được. Mở Vibeduck để xem vì sao."
-    }
-  },
   "main.recent.reconvert": {
     "standard": {
       "en": "Convert Again",
