@@ -167,7 +167,7 @@ final class ConversionQueue: ObservableObject {
     // MARK: - Running
 
     private func runNext() {
-        guard isRunning, let vm else { return }
+        guard isRunning, vm != nil else { return }
         guard let index = items.firstIndex(where: { $0.status == .pending }) else {
             finish(reason: nil)
             return
@@ -178,9 +178,9 @@ final class ConversionQueue: ObservableObject {
         let item = items[index]
         let batch = batchID
         Task {
-            let prepared: (url: URL, note: String?)
+            let path: URL
             do {
-                prepared = try await Self.prepare(item)
+                path = try await item.prepare()
             } catch {
                 guard isRunning, batchID == batch else { return }
                 items[index].status = .failed(error.localizedDescription)
@@ -188,20 +188,8 @@ final class ConversionQueue: ObservableObject {
                 return
             }
             guard isRunning, batchID == batch else { return }
-            if let note = prepared.note { items[index].note = note; vm.appendLog("→ \(note)") }
-            convert(index: index, path: prepared.url.path)
+            convert(index: index, path: path.path)
         }
-    }
-
-    /// Get the input on disk, then let settings ride along if that's on.
-    private static func prepare(_ item: QueueItem) async throws -> (url: URL, note: String?) {
-        let url = try await item.prepare()
-        guard let chromeId = item.chromeId else { return (url, nil) }
-        return await Task.detached(priority: .userInitiated) {
-            let result = SettingsCarryOver.apply(to: url, chromeId: chromeId,
-                                                 profile: item.settingsProfile, name: item.name)
-            return (result.url, result.note)
-        }.value
     }
 
     private func convert(index: Int, path: String) {
@@ -213,6 +201,12 @@ final class ConversionQueue: ObservableObject {
         vm.options.appName = items[index].name
         vm.pendingStoreId = items[index].storeId
         vm.pendingChromeId = items[index].chromeId
+        // Settings come along when the item has a Chrome id. The run seeds them.
+        if let chromeId = items[index].chromeId {
+            vm.pendingSettingsCarry = SettingsCarry(chromeId: chromeId,
+                                                    profile: items[index].settingsProfile,
+                                                    name: items[index].name)
+        }
         items[index].status = .converting
         expectingEnd = true
         vm.userConvert()

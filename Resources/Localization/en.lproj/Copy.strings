@@ -246,6 +246,7 @@
 "settings.advanced.panel_query.title" = "Side-Panel Query Override";
 "settings.advanced.warnings.ignore_adhoc" = "Don't warn about extensions converted without an Apple signature";
 "settings.advanced.warnings.title" = "Signature Warnings";
+"settings.carry.too_large" = "Settings were too large to carry over";
 "settings.extensions.health.banner.count" = "Extensions Need Attention (%d)";
 "settings.extensions.health.fix_all" = "Fix All";
 "settings.extensions.health.lost_sandbox" = "Lost sandbox entitlement";

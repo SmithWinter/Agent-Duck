@@ -155,6 +155,15 @@ struct DeliveredCard: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            // Saved settings over the size cap were left in the browser.
+            if vm.settingsNotice != nil {
+                CopyText("settings.carry.too_large")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)

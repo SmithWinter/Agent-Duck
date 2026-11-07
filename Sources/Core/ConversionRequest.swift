@@ -1,0 +1,87 @@
+import Foundation
+
+/// The argv for one engine conversion. A user conversion and an auto-update
+/// rebuild both build it here, so the two cannot drift apart again.
+///
+/// Settings carry-over is not a field of the request. It decides what `inputPath`
+/// points at (a seeded copy of the source, for a user run only), so the request
+/// itself stays the same for both callers.
+struct ConversionRequest: Equatable {
+    /// What the engine converts: the source, or a seeded copy of it.
+    var inputPath: String
+    var appName: String
+    /// Apple team id to sign with, or "auto" to let the engine detect one.
+    var team: String
+    var force: Bool
+    var advanced: AdvancedConversionSettings
+    /// Ask the engine to launch the host app hidden. Only sent to an engine that
+    /// knows the flag, because older engines reject unknown flags outright.
+    var backgroundLaunch: Bool
+
+    /// The `--team` value for an optional team id. Naming the team is what stops a
+    /// Mac with two accounts from signing with whichever team Xcode cached first.
+    static func teamArgument(for teamID: String?) -> String {
+        guard let teamID, !teamID.isEmpty else { return "auto" }
+        return teamID
+    }
+
+    /// The request that rebuilds a record from its archived source. A rebuild keeps
+    /// the advanced settings and launches hidden like a conversion does. It never
+    /// carries Chrome settings over, so the changes made on the Safari side survive.
+    static func rebuild(sourcePath: String, appName: String, teamID: String?,
+                        advanced: AdvancedConversionSettings) -> ConversionRequest {
+        ConversionRequest(inputPath: sourcePath, appName: appName,
+                          team: teamArgument(for: teamID), force: true,
+                          advanced: advanced, backgroundLaunch: true)
+    }
+
+    /// Argv without the leading cli.js path. `cliVersion` is the installed engine:
+    /// a flag it predates is left out rather than sent.
+    func arguments(cliVersion: String?) -> [String] {
+        var args = [inputPath, "--install", "--team", team]
+        if !appName.isEmpty { args += ["--app-name", appName] }
+        if force { args.append("--force") }
+        args += advancedArguments(cliVersion: cliVersion)
+        if backgroundLaunch,
+           CLIRunner.cliAtLeast(CLIRunner.Feature.backgroundLaunch, version: cliVersion) {
+            args.append("--background-launch")
+        }
+        return args
+    }
+
+    private func advancedArguments(cliVersion: String?) -> [String] {
+        var args: [String] = []
+        if advanced.debugBuild,
+           CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: cliVersion) {
+            args.append("--debug")
+        }
+        // The empty string is a real value: it opens the side panel bare.
+        if advanced.overridePanelQuery,
+           CLIRunner.cliAtLeast(CLIRunner.Feature.panelQuery, version: cliVersion) {
+            args += ["--panel-query", advanced.panelQuery]
+        }
+        // A script that was moved or deleted since it was chosen is skipped, not
+        // handed to the engine to fail on.
+        let script = advanced.pageScriptPath
+        if !script.isEmpty, FileManager.default.fileExists(atPath: script),
+           CLIRunner.cliAtLeast(CLIRunner.Feature.pageScript, version: cliVersion) {
+            args += ["--page-script", script]
+        }
+        return args
+    }
+}
+
+/// Reads what the engine prints about the outcome of a conversion.
+enum ConversionOutput {
+    /// The installed .app path from an "Installed → /path" or "Installed: /path"
+    /// line, or nil for any other line.
+    static func installedPath(from line: String) -> String? {
+        for marker in ["Installed → ", "Installed: "] {
+            if let r = line.range(of: marker) {
+                let p = String(line[r.upperBound...]).trimmingCharacters(in: .whitespaces)
+                if !p.isEmpty { return p }
+            }
+        }
+        return nil
+    }
+}

@@ -246,6 +246,7 @@
 "settings.advanced.panel_query.title" = "Đổi query của side panel";
 "settings.advanced.warnings.ignore_adhoc" = "Đừng nhắc mình về những chuyến hàng không có chữ ký";
 "settings.advanced.warnings.title" = "Cảnh báo hải quan";
+"settings.carry.too_large" = "Cài đặt đã lưu quá lớn nên mình chưa mang sang được";
 "settings.extensions.health.banner.count" = "Agent D thấy có chuyến hàng gặp sự cố (%d)";
 "settings.extensions.health.fix_all" = "Sửa tất cả";
 "settings.extensions.health.lost_sandbox" = "Mất quyền sandbox";

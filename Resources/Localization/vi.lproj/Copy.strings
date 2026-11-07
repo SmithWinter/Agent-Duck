@@ -246,6 +246,7 @@
 "settings.advanced.panel_query.title" = "Ghi đè truy vấn Side-Panel";
 "settings.advanced.warnings.ignore_adhoc" = "Không cảnh báo khi chuyển đổi extension mà không có chữ ký Apple";
 "settings.advanced.warnings.title" = "Cảnh báo chữ ký";
+"settings.carry.too_large" = "Cài đặt đã lưu quá lớn nên không thể mang sang";
 "settings.extensions.health.banner.count" = "Có extension cần chú ý (%d)";
 "settings.extensions.health.fix_all" = "Sửa tất cả";
 "settings.extensions.health.lost_sandbox" = "Mất quyền sandbox";
