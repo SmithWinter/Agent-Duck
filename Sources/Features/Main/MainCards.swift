@@ -139,6 +139,13 @@ struct DeliveredCard: View {
                     .multilineTextAlignment(.center)
             }
 
+            // How the build is signed decides whether Safari needs anything more
+            // from the user: a team-signed build only needs the switch in Safari.
+            StatusPill(text: copy(vm.lastBuildAdHoc ? "main.delivered.pill.adhoc" : "main.delivered.pill.team",
+                                  mode: mode),
+                       kind: vm.lastBuildAdHoc ? .adHoc : .healthy)
+                .fixedSize()
+
             // A run can succeed and still come out ad-hoc: Safari then refuses
             // the extension until the unsigned toggle is on, so it is said here.
             if vm.lastBuildAdHoc {
@@ -163,6 +170,35 @@ struct DeliveredCard: View {
             if mode == .standard {
                 SoundPlayer.play(.chime)
             }
+        }
+    }
+}
+
+/// A drop the app refuses: the failed look, with the message that says what to
+/// drop instead. Convert stays disabled, since nothing was picked.
+struct RejectedDropCard: View {
+    let rejection: DropRejection
+    @State private var pulsed = false
+
+    var body: some View {
+        VStack(spacing: Theme.Space.sm) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(.system(size: 28))
+                .foregroundStyle(Theme.Colors.accentRed)
+                .pulseSymbol(pulsed)
+            CopyText("drop.rejected.title")
+                .font(Theme.Font.headingSM())
+                .foregroundStyle(Theme.Colors.ink)
+                .multilineTextAlignment(.center)
+            CopyText(rejection.messageKey)
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .onAppear {
+            pulsed = true
+            SoundPlayer.play(.error)
         }
     }
 }

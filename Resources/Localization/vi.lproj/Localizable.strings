@@ -243,7 +243,7 @@
 "Side-panel query overrides and page scripts for the stubborn ones." = "Đổi query side panel và page script cho mấy ca cứng đầu.";
 "Sign in to Xcode" = "Đăng nhập Xcode";
 "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again." = "Đăng nhập Xcode (Settings → Accounts) bằng Apple ID miễn phí bất kỳ, rồi cài lại.";
-"Signed ad-hoc: no Apple Development certificate found. Safari only loads it while Allow Unsigned Extensions is on." = "Đã ký ad-hoc: không tìm thấy chứng chỉ Apple Development. Safari chỉ tải extension này khi Allow Unsigned Extensions được bật.";
+"Signed ad-hoc: no Apple Development certificate found. Safari only loads it while Allow Unsigned Extensions is on." = "Đã ký ad-hoc: không tìm thấy chứng chỉ Apple Development. Safari chỉ tải extension này khi Cho phép tiện ích mở rộng chưa ký được bật.";
 "Smuggle" = "Tuồn";
 "Smuggle %lld" = "Tuồn %lld món";
 "Smuggle into Safari" = "Tuồn vào Safari";
@@ -279,8 +279,8 @@
 "There are no converted extensions to export." = "Không có extension đã chuyển đổi nào để xuất.";
 "There's an Add to Safari button waiting for you on the Chrome Web Store." = "Trên Chrome Web Store sẽ có sẵn nút Add to Safari chờ bạn.";
 "This Xcode install is incomplete" = "Bản Xcode này cài chưa đủ";
-"This build has no Apple signature, so Safari only loads it while Allow Unsigned Extensions is on in the Develop menu. Use Re-sign to sign it with your Apple Development certificate." = "Bản build này không có chữ ký Apple, nên Safari chỉ tải khi Allow Unsigned Extensions được bật trong menu Develop. Hãy dùng Ký lại để ký bằng chứng chỉ Apple Development của bạn.";
-"This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and forgets that setting every time it quits." = "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi bật Allow Unsigned Extensions trong menu Develop, và quên thiết lập đó mỗi lần thoát.";
+"This build has no Apple signature, so Safari only loads it while Allow Unsigned Extensions is on in the Develop menu. Use Re-sign to sign it with your Apple Development certificate." = "Bản build này không có chữ ký Apple, nên Safari chỉ tải khi Cho phép tiện ích mở rộng chưa ký được bật trong menu Phát triển. Hãy dùng Ký lại để ký bằng chứng chỉ Apple Development của bạn.";
+"This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and forgets that setting every time it quits." = "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi bật Cho phép tiện ích mở rộng chưa ký trong menu Phát triển, và quên thiết lập đó mỗi lần thoát.";
 "This copy is missing the parts I need to build Safari extensions." = "Bản Xcode này thiếu đồ nghề mình cần để build extension Safari.";
 "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out." = "Bản Xcode này thiếu các thành phần cần để build extension cho Safari, nên việc cài đặt chưa đầy đủ hoặc bị hỏng. Cài lại Xcode thường sẽ khắc phục được.";
 "This extension has no background script, so there's nothing to load its Chrome settings into." = "Extension này không có tập lệnh nền, nên không có nơi nào để nạp cài đặt Chrome của nó.";
@@ -300,7 +300,7 @@
 "Version %@" = "Phiên bản %@";
 "Vibeduck" = "Vibeduck";
 "Vibeduck adds an Add to Safari button to Chrome Web Store pages. Turn it on once in Safari, and extensions install with one click." = "Vibeduck gắn nút Add to Safari vào các trang Chrome Web Store. Bật nó một lần trong Safari là cài extension chỉ với một cú bấm.";
-"Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work." = "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu nó, Safari sẽ tắt extension này mỗi lần thoát và bạn phải bật lại từ menu Develop.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là chuyện khác và không có tác dụng.";
+"Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work." = "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu nó, Safari sẽ tắt extension này mỗi lần thoát và bạn phải bật lại từ menu Phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là chuyện khác và không có tác dụng.";
 "Vibeduck couldn't unpack %@." = "Vibeduck không thể giải nén %@.";
 "Vibeduck is busy converting something else." = "Vibeduck đang bận chuyển đổi việc khác.";
 "Vibeduck isn't ready yet. Open it once, then run the shortcut again." = "Vibeduck chưa sẵn sàng. Hãy mở ứng dụng một lần, rồi chạy lại lối tắt.";
@@ -323,7 +323,7 @@
 "Your Apple Development certificate expired on %@" = "Chứng chỉ Apple Development của bạn đã hết hạn vào %@";
 "Your Apple Development certificate expires in %lld days (%@)" = "Chứng chỉ Apple Development của bạn hết hạn trong %lld ngày (%@)";
 "Your Apple Development certificate expires in 1 day (%@)" = "Chứng chỉ Apple Development của bạn hết hạn trong 1 ngày (%@)";
-"Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again." = "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu nó, Safari sẽ tắt extension này mỗi lần thoát và bạn phải bật lại từ menu Develop.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, bấm Manage Certificates ở góc dưới bên phải, bấm + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại.";
+"Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again." = "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu nó, Safari sẽ tắt extension này mỗi lần thoát và bạn phải bật lại từ menu Phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, bấm Manage Certificates ở góc dưới bên phải, bấm + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại.";
 "Your extensions and their settings can come over to Safari." = "Extension và settings của chúng có thể sang Safari rồi.";
 "Your extensions stay on when Safari quits." = "Extension của bạn sẽ không bị tắt khi Safari thoát.";
 "bad Snappy data" = "dữ liệu Snappy bị lỗi";
@@ -349,3 +349,5 @@
 "•" = "•";
 "…and %lld more" = "…và %lld extension khác";
 "⚠︎ %@: update failed" = "⚠︎ %@: cập nhật thất bại";
+"On" = "Bật";
+"Off" = "Tắt";

@@ -1,14 +1,11 @@
 import SwiftUI
 import AppKit
 import Combine
-import SafariServices
 
 /// One extension waiting in a batch.
 struct QueueItem: Identifiable {
     enum Status: Equatable {
         case pending, preparing, converting
-        /// Parked on the signing alert in the main window.
-        case waiting
         case done
         case failed(String)
         case skipped(String)
@@ -69,6 +66,12 @@ final class ConversionQueue: ObservableObject {
         case cancelled
     }
 
+    /// A batch that is waiting for the signing answer before the sheet opens.
+    private struct ParkedBatch {
+        let items: [QueueItem]
+        let vm: ConverterViewModel
+    }
+
     @Published private(set) var items: [QueueItem] = []
     @Published private(set) var isRunning = false
     @Published private(set) var stopReason: StopReason?
@@ -82,29 +85,54 @@ final class ConversionQueue: ObservableObject {
     /// run-ended callback or the synchronous check after `userConvert()` sees
     /// the outcome first, so one run is never counted twice.
     private var expectingEnd = false
-    private var phaseWatch: AnyCancellable?
     /// New per batch. The prepare step awaits (store downloads take seconds),
     /// so a task from a stopped batch can resume after the next one started;
     /// it checks this before touching `items`.
     private var batchID = UUID()
+    private var parkedBatch: ParkedBatch?
 
     var doneCount: Int { items.filter { $0.status == .done }.count }
     var finishedCount: Int { items.filter { $0.status.isFinished }.count }
     var isFinished: Bool { !isRunning && !items.isEmpty }
 
+    /// True while the batch waits on the signing question in the main window.
+    var isAwaitingSigningAnswer: Bool { parkedBatch != nil }
+
+    /// Starts a batch. When this Mac has no Apple team to sign with, the signing
+    /// question is asked once here, before the sheet locks the window, and its
+    /// answer applies to every item.
     func start(_ newItems: [QueueItem], vm: ConverterViewModel) {
         guard !isRunning, !newItems.isEmpty else { return }
-        if vm.isRunning { vm.cancel() }
-        self.vm = vm
-        items = newItems
-        stopReason = nil
-        batchID = UUID()
-        isRunning = true
-        isPresented = true
-        vm.batchActive = true
-        vm.signingWarningAnsweredForBatch = false
-        vm.userRunEnded = { [weak self] ok in self?.runEnded(ok) }
-        runNext()
+        // An alert that went away without one of its buttons leaves no answer
+        // coming, so the batch it was holding is dropped rather than blocking the next.
+        if parkedBatch != nil, !vm.showAdhocWarning { parkedBatch = nil }
+        guard parkedBatch == nil else { return }
+        let needsQuestion = !vm.adhocAcknowledged
+            && !vm.signingWarningAnsweredForBatch
+            && SigningAccount.availableTeams().isEmpty
+        guard needsQuestion else {
+            launch(newItems, vm: vm, signingAnswered: false)
+            return
+        }
+        parkedBatch = ParkedBatch(items: newItems, vm: vm)
+        // The same alert a single conversion raises. Its buttons call back into
+        // `confirmParkedBatch()` or `discardParkedBatch()`.
+        vm.adhocDespiteAccount = SigningAccount.xcodeAccountPresent()
+        MainWindow.show()
+        vm.showAdhocWarning = true
+    }
+
+    /// "Convert Anyway" on the batch's signing question: the batch starts, and no
+    /// item asks again.
+    func confirmParkedBatch() {
+        guard let parked = parkedBatch else { return }
+        parkedBatch = nil
+        launch(parked.items, vm: parked.vm, signingAnswered: true)
+    }
+
+    /// Cancel or Open Xcode on the batch's signing question: the batch never starts.
+    func discardParkedBatch() {
+        parkedBatch = nil
     }
 
     func cancel() {
@@ -122,6 +150,20 @@ final class ConversionQueue: ObservableObject {
         stopReason = nil
     }
 
+    private func launch(_ newItems: [QueueItem], vm: ConverterViewModel, signingAnswered: Bool) {
+        if vm.isRunning { vm.cancel() }
+        self.vm = vm
+        items = newItems
+        stopReason = nil
+        batchID = UUID()
+        isRunning = true
+        isPresented = true
+        vm.batchActive = true
+        vm.signingWarningAnsweredForBatch = signingAnswered
+        vm.userRunEnded = { [weak self] ok in self?.runEnded(ok) }
+        runNext()
+    }
+
     // MARK: - Running
 
     private func runNext() {
@@ -132,6 +174,7 @@ final class ConversionQueue: ObservableObject {
         }
         currentIndex = index
         items[index].status = .preparing
+        announceProgress()
         let item = items[index]
         let batch = batchID
         Task {
@@ -176,11 +219,6 @@ final class ConversionQueue: ObservableObject {
         guard expectingEnd else { return }   // ended synchronously, already handled
 
         if vm.isRunning { return }           // running; runEnded() takes it from here
-        if vm.showAdhocWarning {
-            items[index].status = .waiting
-            watchSigningAnswer(index: index)
-            return
-        }
         expectingEnd = false
         if vm.needsXcode {
             items[index].status = .failed(vm.failureSummary ?? T("queue.reason.xcode_required"))
@@ -191,33 +229,9 @@ final class ConversionQueue: ObservableObject {
         }
     }
 
-    /// The signing alert is up. "Convert Anyway" starts the run (and runEnded
-    /// follows); either other button lands the flow in .failed, which stops
-    /// the batch the same way Cancel would.
-    private func watchSigningAnswer(index: Int) {
-        guard let vm else { return }
-        phaseWatch = vm.$phase
-            .dropFirst()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] phase in
-                guard let self, self.items.indices.contains(index),
-                      self.items[index].status == .waiting else { return }
-                if vm.isRunning {
-                    self.items[index].status = .converting
-                    self.phaseWatch = nil
-                } else if phase == .failed {
-                    self.phaseWatch = nil
-                    self.expectingEnd = false
-                    self.items[index].status = .failed(vm.failureSummary ?? T("queue.reason.cancelled"))
-                    self.finish(reason: .cancelled)
-                }
-            }
-    }
-
     private func runEnded(_ ok: Bool) {
         guard expectingEnd, let index = currentIndex, let vm else { return }
         expectingEnd = false
-        phaseWatch = nil
         if ok {
             items[index].status = .done
             items[index].installedPath = vm.installedAppPath
@@ -230,7 +244,6 @@ final class ConversionQueue: ObservableObject {
     }
 
     private func finish(reason: StopReason?) {
-        phaseWatch = nil
         currentIndex = nil
         stopReason = reason
         let leftover: String
@@ -243,16 +256,30 @@ final class ConversionQueue: ObservableObject {
             items[i].status = .skipped(leftover)
         }
         isRunning = false
+        Announcer.say(T(finishKey(reason)))
         if let vm {
             vm.batchActive = false
             vm.signingWarningAnsweredForBatch = false
             vm.userRunEnded = nil
-            // Stopped while the signing question was up: answering it now
-            // would act on a batch that's gone.
+            // A signing question left up by a single run can't outlive the batch.
             vm.showAdhocWarning = false
             // The Xcode gate has to stay on screen; anything else goes back to
             // the empty card so the last item doesn't look like a single run.
             if reason != .needsXcode, !vm.isRunning { vm.resetUserFlow() }
+        }
+    }
+
+    /// The batch's position, spoken as the sheet's title shows it ("Converting batch (2 of 3)").
+    private func announceProgress() {
+        let position = min(finishedCount + 1, items.count)
+        Announcer.say("\(T("queue.header.title")) \(T("queue.progress.count", position, items.count))")
+    }
+
+    private func finishKey(_ reason: StopReason?) -> String {
+        switch reason {
+        case .needsXcode: return "queue.finish.xcode"
+        case .cancelled:  return "queue.finish.stopped"
+        case nil:         return "queue.finish.delivered"
         }
     }
 
@@ -262,24 +289,6 @@ final class ConversionQueue: ObservableObject {
     /// settings, so the batch ends there instead of launching every host app.
     func openSafariExtensionSettings() {
         let last = items.last { $0.status == .done && $0.installedPath != nil }
-        guard let path = last?.installedPath,
-              let extensionId = Self.appexBundleId(inHostApp: path) else {
-            StoreButton.openSafariSettings()
-            return
-        }
-        SFSafariApplication.showPreferencesForExtension(withIdentifier: extensionId) { error in
-            guard error != nil else { return }
-            DispatchQueue.main.async {
-                NSWorkspace.shared.openApplication(at: URL(fileURLWithPath: path),
-                                                   configuration: NSWorkspace.OpenConfiguration())
-            }
-        }
-    }
-
-    private static func appexBundleId(inHostApp path: String) -> String? {
-        let plugins = URL(fileURLWithPath: path).appendingPathComponent("Contents/PlugIns")
-        let appex = (try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil))?
-            .first { $0.pathExtension == "appex" }
-        return appex.flatMap { Bundle(url: $0)?.bundleIdentifier }
+        SafariSettings.open(hostAppAt: last?.installedPath)
     }
 }

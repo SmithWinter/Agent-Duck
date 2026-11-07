@@ -22,11 +22,11 @@
   "main.delivered.adhoc": {
     "standard": {
       "en": "This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and it forgets that setting every time it quits.",
-      "vi": "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi Allow Unsigned Extensions được bật trong menu Develop, và Safari quên cài đặt này mỗi lần thoát."
+      "vi": "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi Cho phép tiện ích mở rộng chưa ký được bật trong menu Phát triển, và Safari quên cài đặt này mỗi lần thoát."
     },
     "agent": {
       "en": "No Apple signature on this crate. Safari only lets it in while Allow Unsigned Extensions is on in the Develop menu, and it forgets that every time it quits.",
-      "vi": "Thùng hàng này không có chữ ký Apple. Safari chỉ cho qua khi Allow Unsigned Extensions được bật trong menu Develop, và nó quên cài đặt đó mỗi lần thoát."
+      "vi": "Thùng hàng này không có chữ ký Apple. Safari chỉ cho qua khi Cho phép tiện ích mở rộng chưa ký được bật trong menu Phát triển, và nó quên cài đặt đó mỗi lần thoát."
     }
   },
   "main.delivered.open_app": {
@@ -497,6 +497,86 @@
     "agent": {
       "en": "Smuggle It Again",
       "vi": "Tuồn lại chuyến này"
+    }
+  },
+  "main.delivered.pill.team": {
+    "standard": {
+      "en": "Signed with your Apple team",
+      "vi": "Đã ký bằng team Apple của bạn"
+    },
+    "agent": {
+      "en": "Crate signed by your team",
+      "vi": "Thùng hàng đã được team của bạn ký"
+    }
+  },
+  "main.delivered.pill.adhoc": {
+    "standard": {
+      "en": "Ad-hoc signed",
+      "vi": "Đã ký ad-hoc"
+    },
+    "agent": {
+      "en": "Ad-hoc signed",
+      "vi": "Đã ký ad-hoc"
+    }
+  },
+  "main.delivered.guide": {
+    "standard": {
+      "en": "How to turn it on",
+      "vi": "Cách bật trong Safari"
+    },
+    "agent": {
+      "en": "Unlock instructions",
+      "vi": "Hướng dẫn mở khóa"
+    }
+  },
+  "drop.rejected.title": {
+    "standard": {
+      "en": "Can't convert this",
+      "vi": "Không thể chuyển đổi mục này"
+    },
+    "agent": {
+      "en": "Wrong cargo for this route",
+      "vi": "Sai loại hàng cho tuyến này"
+    }
+  },
+  "drop.rejected.not_extension": {
+    "standard": {
+      "en": "This isn't a Chrome extension (.crx, .zip, .xpi or an unpacked folder)",
+      "vi": "Đây không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)"
+    },
+    "agent": {
+      "en": "That isn't a Chrome extension (.crx, .zip, .xpi or an unpacked folder)",
+      "vi": "Đó không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)"
+    }
+  },
+  "drop.rejected.web_url": {
+    "standard": {
+      "en": "To install from the Chrome Web Store, use Add to Safari on the store page.",
+      "vi": "Để cài từ Chrome Web Store, hãy dùng nút Add to Safari trên trang store."
+    },
+    "agent": {
+      "en": "To install from the Chrome Web Store, press Add to Safari on the store page.",
+      "vi": "Để cài từ Chrome Web Store, hãy bấm Add to Safari trên trang store."
+    }
+  },
+  "drop.rejected.unreadable": {
+    "standard": {
+      "en": "Vibeduck couldn't read that item. Try dropping it again.",
+      "vi": "Vibeduck không đọc được mục này. Hãy thử kéo thả lại."
+    },
+    "agent": {
+      "en": "Vibeduck couldn't read that item. Try dropping it again.",
+      "vi": "Vibeduck không đọc được mục này. Hãy thử kéo thả lại."
+    }
+  },
+  "main.recent.chip.attention.help": {
+    "standard": {
+      "en": "Open the extensions that need attention in Settings",
+      "vi": "Mở các extension cần chú ý trong Cài đặt"
+    },
+    "agent": {
+      "en": "Open the crates that need attention",
+      "vi": "Mở các thùng hàng cần chú ý"
     }
   }
 }

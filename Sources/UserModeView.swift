@@ -17,6 +17,10 @@ struct UserModeView: View {
     @State private var failShake: Double = 0
     @State private var deliveryBump: Double = 0
     @State private var dropSquash: Double = 0
+    /// The drop the app refused. The card shows why until the next pick.
+    @State private var dropRejection: DropRejection?
+    /// The ad-hoc guide, opened from the Delivered card.
+    @State private var showingAdHocGuide = false
 
     /// The store-button popup: shown once, the first time Safari reports the
     /// bundled extension off. `seen` persists so it never nags twice.
@@ -69,10 +73,18 @@ struct UserModeView: View {
             if phase == .done {
                 withAnimation(.linear(duration: 0.6).delay(0.35)) { deliveryBump += 1 }
             }
+            announce(phase)
             // A conversion started (drop, store install): the popup would sit
             // over the converting card, so it steps aside. Not marked seen —
             // it may offer again next launch.
             if phase != .idle { showStorePrompt = false }
+        }
+        // A pick replaces a refused drop; the card then shows the picked item.
+        .onChange(of: vm.options.inputPath) { path in
+            if !path.isEmpty { dropRejection = nil }
+        }
+        .sheet(isPresented: $showingAdHocGuide) {
+            AdHocGuideSheet(dismissKey: "adhoc.guide.done") { showingAdHocGuide = false }
         }
         // The heartbeat arrived (user flipped the switch in Safari): the
         // popup's job is done, close it under them.
@@ -165,19 +177,33 @@ struct UserModeView: View {
         // Glass is applied to the sized frame (not a ZStack sibling), so the
         // pane and its border can never disagree with the card's real bounds.
         return ZStack {
+            // The whole card is the picker's button, sitting behind the content so
+            // the banner's own buttons in the ready card still get their clicks.
+            if canReselect {
+                Button { reselect() } label: {
+                    Color.clear
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .contentShape(shape)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(T(vm.options.inputPath.isEmpty ? "main.drop.idle.title" : "main.browse.button"))
+            }
             cardContent
                 .padding(Theme.Space.xl)
         }
         .frame(maxWidth: .infinity)
         .frame(minHeight: dropCardHeight, maxHeight: Self.dropCardMaxHeight)
         .liquidGlass(radius: Theme.Radius.xl)
-        .background(shape.fill(Theme.Colors.primary.opacity(isTargeted ? 0.08 : 0)))
-        .overlay(shape.fill(Theme.Colors.accentRed.opacity(vm.phase == .failed ? 0.08 : 0)))
+        // The tint and border only paint: they must never take a click meant for the card.
+        .background(shape.fill(Theme.Colors.primary.opacity(isTargeted ? 0.08 : 0)).allowsHitTesting(false))
+        .overlay(shape.fill(Theme.Colors.accentRed.opacity(vm.phase == .failed || dropRejection != nil ? 0.08 : 0))
+            .allowsHitTesting(false))
         .overlay(
             shape.strokeBorder(
                 isTargeted ? Theme.Colors.primary : Theme.Colors.hairlineStrong,
                 style: StrokeStyle(lineWidth: isTargeted ? 2 : 1,
                                    dash: vm.options.inputPath.isEmpty ? [6, 5] : []))
+                .allowsHitTesting(false)
         )
         .shadow(color: Theme.Colors.primary.opacity(isTargeted ? 0.25 : 0), radius: 12)
         .scaleEffect(isTargeted && !reduceMotion ? 1.02 : 1)
@@ -187,18 +213,19 @@ struct UserModeView: View {
                    value: vm.phase == .failed)
         // A failed run shakes the card once, so the failure is felt as well as read.
         .modifier(Shake(phase: failShake))
-        .contentShape(shape)
-        .onTapGesture {
-            if vm.phase == .idle || vm.phase == .done || vm.phase == .failed {
-                reselect()
-            }
-        }
+    }
+
+    /// The card reopens the picker only at rest. A run owns the card while it works.
+    private var canReselect: Bool {
+        vm.phase == .idle || vm.phase == .done || vm.phase == .failed
     }
 
     @ViewBuilder
     private var cardContent: some View {
         if vm.cliInstalling {
             PreparingCard()
+        } else if let dropRejection, vm.phase == .idle {
+            RejectedDropCard(rejection: dropRejection)
         } else {
             switch vm.phase {
             case .idle where vm.options.inputPath.isEmpty:
@@ -231,6 +258,7 @@ struct UserModeView: View {
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.primary)
+            .keyboardShortcut(.defaultAction)
 
         case .idle:
             HStack(spacing: Theme.Space.md) {
@@ -239,6 +267,7 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.primary)
+                .keyboardShortcut(.defaultAction)
                 .disabled(vm.inspecting || vm.cliInstalling || vm.options.inputPath.isEmpty)
 
                 Button { vm.pickInput(allowBatch: true) } label: {
@@ -250,21 +279,41 @@ struct UserModeView: View {
             }
 
         case .done:
-            HStack(spacing: Theme.Space.md) {
-                Button {
-                    Feedback.haptic(.generic)
-                    vm.openConvertedApp()
-                } label: {
-                    CopyText("main.delivered.open_app")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.primary)
+            // Safari keeps a converted extension off until it is switched on there,
+            // so that is the primary action; the app itself is the secondary one.
+            VStack(spacing: Theme.Space.sm) {
+                HStack(spacing: Theme.Space.md) {
+                    Button {
+                        Feedback.haptic(.generic)
+                        SafariSettings.open(hostAppAt: vm.installedAppPath)
+                    } label: {
+                        CopyText("store.prompt.action.open_safari")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.primary)
+                    .keyboardShortcut(.defaultAction)
 
-                Button { vm.resetUserFlow() } label: {
-                    CopyText("main.delivered.convert_another")
-                        .frame(maxWidth: .infinity)
+                    Button {
+                        Feedback.haptic(.generic)
+                        vm.openConvertedApp()
+                    } label: {
+                        CopyText("main.delivered.open_app")
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.secondary)
                 }
-                .buttonStyle(.secondary)
+                HStack(spacing: Theme.Space.md) {
+                    if vm.lastBuildAdHoc {
+                        Button { showingAdHocGuide = true } label: {
+                            CopyText("main.delivered.guide")
+                        }
+                        .buttonStyle(.raycastTertiary)
+                    }
+                    Button { vm.resetUserFlow() } label: {
+                        CopyText("main.delivered.convert_another")
+                    }
+                    .buttonStyle(.raycastTertiary)
+                }
             }
 
         case .failed where vm.needsXcode:
@@ -279,6 +328,7 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.primary)
+                .keyboardShortcut(.defaultAction)
 
                 if !vm.logLines.isEmpty {
                     Button {
@@ -389,8 +439,23 @@ struct UserModeView: View {
     /// resets, and reopens the picker to switch extensions.
     private func reselect() {
         if vm.isRunning { vm.cancel() }
+        dropRejection = nil
         vm.resetUserFlow()
         vm.pickInput(allowBatch: true)
+    }
+
+    /// VoiceOver hears the steps that matter: each working step, and how the run ended.
+    private func announce(_ phase: ConvertPhase) {
+        switch phase {
+        case .done:
+            Announcer.say(T("main.delivered.title"))
+        case .failed:
+            Announcer.say([T("main.failed.title"), vm.failureSummary]
+                .compactMap { $0 }
+                .joined(separator: ". "))
+        default:
+            if ConvertPhase.track.contains(phase) { Announcer.say(phase.title) }
+        }
     }
 
     /// Label for a one-click Xcode fix. `-runFirstLaunch` installs packages and
@@ -419,24 +484,62 @@ struct UserModeView: View {
     }
 
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
-        guard vm.phase == .idle || vm.phase == .done || vm.phase == .failed else { return false }
+        guard canReselect else { return false }
         guard !providers.isEmpty else { return false }
         withAnimation(.linear(duration: 0.3)) { dropSquash += 1 }
         if providers.count > 1 {
             BatchConvert.loadURLs(from: providers) { urls in
-                if vm.phase != .idle { vm.resetUserFlow() }
-                BatchConvert.start(urls, vm: vm)
+                startBatch(urls)
             }
             return true
         }
         _ = providers[0].loadObject(ofClass: URL.self) { url, _ in
-            guard let url else { return }
-            DispatchQueue.main.async {
-                if vm.phase != .idle { vm.resetUserFlow() }
-                vm.selectInput(path: url.path)
-            }
+            DispatchQueue.main.async { acceptSingleDrop(url) }
         }
         return true
+    }
+
+    /// One dropped item: checked off the main thread, then picked, or refused on
+    /// the card with the reason. A refused drop never reaches the conversion flow.
+    private func acceptSingleDrop(_ url: URL?) {
+        guard let url else {
+            refuseDrop(.unreadable)
+            return
+        }
+        Task {
+            let rejection = await Task.detached(priority: .userInitiated) {
+                DropRejection.check(url)
+            }.value
+            guard canReselect else { return }
+            if let rejection {
+                refuseDrop(rejection)
+                return
+            }
+            dropRejection = nil
+            vm.resetUserFlow()
+            vm.selectInput(path: url.path)
+        }
+    }
+
+    /// Several items: each becomes a queue row. A refused item shows as a failed row
+    /// with its reason, so nothing in the drop disappears silently.
+    private func startBatch(_ urls: [URL]) {
+        guard canReselect else { return }
+        vm.resetUserFlow()
+        let messages = Dictionary(uniqueKeysWithValues: DropRejection.allCases.map { ($0, T($0.messageKey)) })
+        Task {
+            let items = await Task.detached(priority: .userInitiated) {
+                DropRejection.queueItems(for: urls, messages: messages)
+            }.value
+            ConversionQueue.shared.start(items, vm: vm)
+        }
+    }
+
+    /// Clears the picked input and shows why the drop was refused, shaking the card once.
+    private func refuseDrop(_ rejection: DropRejection) {
+        vm.resetUserFlow()
+        dropRejection = rejection
+        withAnimation(.linear(duration: 0.45)) { failShake += 1 }
     }
 }
 
@@ -525,8 +628,15 @@ struct RecentConversions: View {
         HStack(spacing: Theme.Space.sm) {
             summaryChip("main.recent.chip.healthy", healthyCount,
                         symbol: "checkmark.circle.fill", tint: Theme.Colors.accentGreen)
-            summaryChip("main.recent.chip.attention", attentionCount,
-                        symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellow)
+            // Opens Settings on the extensions page, where the problem rows come
+            // first and Fix All sits above them.
+            Button { HealthNotifications.openSettings(.extensions) } label: {
+                summaryChip("main.recent.chip.attention", attentionCount,
+                            symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellow)
+            }
+            .buttonStyle(.plain)
+            .disabled(attentionCount == 0)
+            .help(T("main.recent.chip.attention.help"))
             Spacer(minLength: 0)
         }
     }
@@ -564,40 +674,42 @@ struct RecentConversions: View {
         let state = health(of: rec)
         let status = copy(ExtensionHealthCopy.pillKey(state), mode: mode)
         let mark = statusMark(state)
-        return HStack(spacing: Theme.Space.sm) {
-            HistoryIcon(iconData: rec.iconData,
-                        monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
-                .frame(width: 28, height: 28)
+        return Button { selected = rec } label: {
+            HStack(spacing: Theme.Space.sm) {
+                HistoryIcon(iconData: rec.iconData,
+                            monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
+                    .frame(width: 28, height: 28)
 
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: rec.name)
-                    .font(Theme.Font.body())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(verbatim: rec.date.formatted(
-                        Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)))
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: rec.name)
+                        .font(Theme.Font.body())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text(verbatim: rec.date.formatted(
+                            Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                }
+                Spacer(minLength: Theme.Space.sm)
+                // The status is an icon here so the name keeps the row's width; the
+                // full status text is the tooltip and the accessibility label.
+                Image(systemName: mark.symbol)
+                    .font(.system(size: 13, weight: .medium))
+                    .foregroundStyle(mark.tint)
+                    .frame(width: 16)
+                    .help(status)
+                    .accessibilityLabel(status)
             }
-            Spacer(minLength: Theme.Space.sm)
-            // The status is an icon here so the name keeps the row's width; the
-            // full status text is the tooltip and the accessibility label.
-            Image(systemName: mark.symbol)
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(mark.tint)
-                .frame(width: 16)
-                .help(status)
-                .accessibilityLabel(status)
+            .padding(.horizontal, Theme.Space.sm)
+            .padding(.vertical, 6)
+            .background(
+                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                    .fill(hovered == rec.id ? Theme.Colors.surfaceElevated : .clear))
+            .contentShape(shape)
         }
-        .padding(.horizontal, Theme.Space.sm)
-        .padding(.vertical, 6)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                .fill(hovered == rec.id ? Theme.Colors.surfaceElevated : .clear))
-        .contentShape(shape)
+        .buttonStyle(.plain)
         .onHover { hovered = $0 ? rec.id : (hovered == rec.id ? nil : hovered) }
-        .onTapGesture { selected = rec }
         .contextMenu {
             if rec.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
                 Button(copy("settings.extensions.row.debug_log", mode: mode)) {
