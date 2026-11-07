@@ -39,13 +39,36 @@ enum Theme {
         static let ink      = Color(light: 0x1D1D1F, dark: 0xF5F5F7)   // headlines
         static let body     = Color(light: 0x3A3A3C, dark: 0xD4D4D8)   // paragraph
         static let mute     = Color(light: 0x6E6E73, dark: 0x98989F)   // metadata
-        static let ash      = Color(light: 0x9A9AA0, dark: 0x68686E)   // disabled
+        static let ash      = Color(light: LightHex.ash, dark: 0x68686E)   // disabled
         static let stone    = Color(light: 0xBFBFC4, dark: 0x49494E)   // least-emphasis
 
         // Status accents — semantic, also adaptive for contrast in both themes.
-        static let accentRed    = Color(light: 0xE5484D, dark: 0xFF6369)   // failure / destructive
-        static let accentGreen  = Color(light: 0x1A9D5A, dark: 0x30D158)   // success & progress (true green, distinct from teal accent)
-        static let accentYellow = Color(light: 0xD4A017, dark: 0xFFC53D)   // warning
+        // These paint fills, icons and rings. Status TEXT uses the `...Text`
+        // variants below, which are darker in light mode.
+        static let accentRed    = Color(light: LightHex.accentRed, dark: 0xFF6369)   // failure / destructive
+        static let accentGreen  = Color(light: LightHex.accentGreen, dark: 0x30D158) // success & progress (true green, distinct from teal accent)
+        static let accentYellow = Color(light: LightHex.accentYellow, dark: 0xFFC53D) // warning
+
+        // Text variants. Light values reach WCAG AA 4.5:1 on white and on the
+        // accent's 15% tint over white (pinned by ContrastTests). Dark values equal
+        // the accents, which already pass on the dark surfaces.
+        static let accentRedText    = Color(light: LightHex.accentRedText, dark: 0xFF6369)
+        static let accentGreenText  = Color(light: LightHex.accentGreenText, dark: 0x30D158)
+        static let accentYellowText = Color(light: LightHex.accentYellowText, dark: 0xFFC53D)
+        static let ashText          = Color(light: LightHex.ashText, dark: 0x9A9AA0)
+
+        /// Light-mode hex values behind the status and ash tokens. Exposed so the
+        /// contrast test checks the exact values the app paints.
+        enum LightHex {
+            static let accentRed: UInt = 0xE5484D
+            static let accentGreen: UInt = 0x1A9D5A
+            static let accentYellow: UInt = 0xD4A017
+            static let ash: UInt = 0x9A9AA0
+            static let accentRedText: UInt = 0xCE1D23
+            static let accentGreenText: UInt = 0x147A46
+            static let accentYellowText: UInt = 0x8A680F
+            static let ashText: UInt = 0x6C6C73
+        }
     }
 
     // MARK: - Radius
@@ -315,37 +338,70 @@ extension TextFieldStyle where Self == GlassTextFieldStyle {
     static var glass: GlassTextFieldStyle { .init() }
 }
 
-/// A Liquid Glass toggle styled as a switch with an accent-green "on" track.
+/// A Liquid Glass switch with an accent-green "on" track. The label and the
+/// switch form one button: a click on either flips it, Tab reaches it under Full
+/// Keyboard Access, and Space toggles it. VoiceOver reads the label as a toggle
+/// with its On or Off value.
 struct GlassToggleStyle: ToggleStyle {
+    /// False keeps the label for VoiceOver only. Use it where the row already
+    /// draws the same title beside the switch.
+    var showsLabel: Bool = true
+
     func makeBody(configuration: Configuration) -> some View {
-        HStack {
-            configuration.label
-                .font(Theme.Font.body())
-                .foregroundStyle(Theme.Colors.body)
-            Spacer(minLength: Theme.Space.md)
-            ZStack(alignment: configuration.isOn ? .trailing : .leading) {
-                Capsule()
-                    .fill(configuration.isOn
-                          ? AnyShapeStyle(Theme.Colors.accentGreen.opacity(0.9))
-                          : AnyShapeStyle(.clear))
-                    .background(configuration.isOn ? nil : Color.clear.liquidGlass(radius: Theme.Radius.full))
-                    .overlay(Capsule().strokeBorder(Theme.Colors.hairlineStrong, lineWidth: 1))
-                    .frame(width: 40, height: 24)
-                Circle()
-                    .fill(.white)
-                    .overlay(Circle().strokeBorder(
-                        configuration.isOn ? Color.clear : Theme.Colors.hairlineStrong, lineWidth: 1))
-                    .frame(width: 18, height: 18)
-                    .padding(3)
-                    .shadow(color: Theme.Colors.ink.opacity(0.18), radius: 2, y: 1)
+        Button {
+            withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                configuration.isOn.toggle()
             }
-            .frame(width: 40, height: 24)
-            .contentShape(Rectangle())
-            .onTapGesture {
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
-                    configuration.isOn.toggle()
+        } label: {
+            HStack(spacing: 0) {
+                if showsLabel {
+                    configuration.label
+                        .font(Theme.Font.body())
+                        .foregroundStyle(Theme.Colors.body)
+                    Spacer(minLength: Theme.Space.md)
+                } else {
+                    configuration.label
+                        .frame(width: 0, height: 0)
+                        .clipped()
                 }
+                switchFace(isOn: configuration.isOn)
             }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(Text(configuration.isOn ? "On" : "Off"))
+        .modifier(ToggleTraitModifier())
+    }
+
+    private func switchFace(isOn: Bool) -> some View {
+        ZStack(alignment: isOn ? .trailing : .leading) {
+            Capsule()
+                .fill(isOn
+                      ? AnyShapeStyle(Theme.Colors.accentGreen.opacity(0.9))
+                      : AnyShapeStyle(.clear))
+                .background(isOn ? nil : Color.clear.liquidGlass(radius: Theme.Radius.full))
+                .overlay(Capsule().strokeBorder(Theme.Colors.hairlineStrong, lineWidth: 1))
+                .frame(width: 40, height: 24)
+            Circle()
+                .fill(.white)
+                .overlay(Circle().strokeBorder(
+                    isOn ? Color.clear : Theme.Colors.hairlineStrong, lineWidth: 1))
+                .frame(width: 18, height: 18)
+                .padding(3)
+                .shadow(color: Theme.Colors.ink.opacity(0.18), radius: 2, y: 1)
+        }
+        .frame(width: 40, height: 24)
+    }
+}
+
+/// Marks the control as a toggle for VoiceOver. The trait needs macOS 14; on
+/// macOS 13 the button keeps its name and On/Off value.
+private struct ToggleTraitModifier: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 14.0, *) {
+            content.accessibilityAddTraits(.isToggle)
+        } else {
+            content
         }
     }
 }

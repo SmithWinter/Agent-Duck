@@ -110,6 +110,7 @@
 		E939462287CB25B4EC3F3AF2 /* ExtensionSettingsTransfer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6BF645ECA48BB3F5D19088ED /* ExtensionSettingsTransfer.swift */; };
 		ED5A42C4E10F6F7A906A4F15 /* ChromiumBrowsers.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6D147396E481D34990B36F1 /* ChromiumBrowsers.swift */; };
 		EFE6A9B729A6EC472798488B /* icon-48.png in Resources */ = {isa = PBXBuildFile; fileRef = 11231F9021184EA9890A3C2C /* icon-48.png */; };
+		F5E14EC9AFE60A97CAFE3606 /* Contrast.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6D5A1B61D030296AB147157F /* Contrast.swift */; };
 		F7B79A7252BF2E3E716553AF /* Components.swift in Sources */ = {isa = PBXBuildFile; fileRef = 11CB65F6F4AA5AFD2922B5E4 /* Components.swift */; };
 		F81FC6FEE1F2F25EEC5C2CE6 /* ExtensionHealthMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61EF5D835050D1897B0E780 /* ExtensionHealthMonitor.swift */; };
 		FE16A539C22D8DDD8A5AE556 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD022A2F67DA2DD951DF7E99 /* SettingsWindowController.swift */; };
@@ -201,6 +202,7 @@
 		6A6C252BFC38BEF5D39C5792 /* CompatibilityNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityNotice.swift; sourceTree = "<group>"; };
 		6B9DA6E36994C8E452195459 /* AppLanguage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLanguage.swift; sourceTree = "<group>"; };
 		6BF645ECA48BB3F5D19088ED /* ExtensionSettingsTransfer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionSettingsTransfer.swift; sourceTree = "<group>"; };
+		6D5A1B61D030296AB147157F /* Contrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Contrast.swift; sourceTree = "<group>"; };
 		6FB6886084E7428C725B403E /* Vibeduck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vibeduck.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		729D68969BA6D6D266CFF388 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = vi; path = vi.lproj/CopyAgent.strings; sourceTree = "<group>"; };
 		72E6FC3DDE8D93CF59466665 /* ConvertPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertPhase.swift; sourceTree = "<group>"; };
@@ -500,6 +502,7 @@
 			children = (
 				EEBA5CCAD7F16FA726CF4DF6 /* AppMode.swift */,
 				11CB65F6F4AA5AFD2922B5E4 /* Components.swift */,
+				6D5A1B61D030296AB147157F /* Contrast.swift */,
 				804B73E3A218EE4FF595D6B0 /* Copy.swift */,
 				DD416514581648B464560666 /* Tokens.swift */,
 			);
@@ -910,6 +913,7 @@
 				6279CA2B6B7EE938548E2B3A /* CompatibilityCheck.swift in Sources */,
 				E28912A2C1825A5452F14450 /* CompatibilityNotice.swift in Sources */,
 				F7B79A7252BF2E3E716553AF /* Components.swift in Sources */,
+				F5E14EC9AFE60A97CAFE3606 /* Contrast.swift in Sources */,
 				0F2346A55E810EFABBEAF79F /* ConversionHistory.swift in Sources */,
 				5AD1D08245552CCA1EDA517F /* ConversionQueue.swift in Sources */,
 				60EE9521A62A88043B00029D /* ConversionQueueView.swift in Sources */,
