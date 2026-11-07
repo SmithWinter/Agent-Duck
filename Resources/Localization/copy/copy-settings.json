@@ -578,5 +578,35 @@
       "en": "Close Dossier",
       "vi": "Đóng hồ sơ"
     }
+  },
+  "settings.nav.back": {
+    "standard": {
+      "en": "Back",
+      "vi": "Quay lại"
+    },
+    "agent": {
+      "en": "Back",
+      "vi": "Quay lại"
+    }
+  },
+  "settings.nav.forward": {
+    "standard": {
+      "en": "Forward",
+      "vi": "Tiến tới"
+    },
+    "agent": {
+      "en": "Forward",
+      "vi": "Tiến tới"
+    }
+  },
+  "settings.extensions.row.more": {
+    "standard": {
+      "en": "More actions",
+      "vi": "Thêm thao tác"
+    },
+    "agent": {
+      "en": "More actions",
+      "vi": "Thêm thao tác"
+    }
   }
 }
