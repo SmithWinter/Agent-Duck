@@ -10,6 +10,8 @@ struct ConversionQueueView: View {
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var t: ModeCopy { ModeCopy(mode: mode) }
+    /// The failed row whose log popover is open.
+    @State private var logRowID: UUID?
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
@@ -61,7 +63,7 @@ struct ConversionQueueView: View {
             return t("queue.subtitle.converting", current.name)
         }
         let done = queue.doneCount
-        let failed = queue.items.filter { if case .failed = $0.status { return true }; return false }.count
+        let failed = queue.failedCount
         var parts = [t("queue.summary.delivered", done)]
         if failed > 0 { parts.append(t("queue.summary.failed", failed)) }
         if queue.stopReason == .needsXcode { parts.append(t("queue.summary.xcode")) }
@@ -98,6 +100,17 @@ struct ConversionQueueView: View {
                 .truncationMode(.middle)
             Spacer(minLength: Theme.Space.sm)
             statusLabel(item)
+            if item.status.isFailed {
+                Button { logRowID = item.id } label: {
+                    Text(verbatim: t("queue.action.show_log"))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.primary)
+                }
+                .buttonStyle(.plain)
+                .popover(isPresented: logBinding(for: item.id), arrowEdge: .leading) {
+                    logPopover(item)
+                }
+            }
         }
         .padding(.horizontal, Theme.Space.md)
         .padding(.vertical, Theme.Space.sm)
@@ -105,6 +118,29 @@ struct ConversionQueueView: View {
         .overlay(shape.strokeBorder(active ? Theme.Colors.primary.opacity(0.7) : Color.clear, lineWidth: 1))
         .animation(reduceMotion ? nil : Theme.Motion.snappy, value: active)
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)))
+    }
+
+    private func logBinding(for id: UUID) -> Binding<Bool> {
+        Binding(get: { logRowID == id }, set: { if !$0 { logRowID = nil } })
+    }
+
+    /// One failed row's log: the same excerpt the single-run card shows, with a copy.
+    private func logPopover(_ item: QueueItem) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            Text(verbatim: item.name)
+                .font(Theme.Font.headingSM())
+                .foregroundStyle(Theme.Colors.ink)
+                .lineLimit(1)
+                .truncationMode(.middle)
+            LogExcerpt(lines: LogExcerpt.tail(of: item.log))
+            Button(t("main.failed.copy_log")) {
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(item.log.joined(separator: "\n"), forType: .string)
+            }
+            .buttonStyle(.secondary)
+        }
+        .padding(Theme.Space.md)
+        .frame(width: 420)
     }
 
     /// The right-hand status of a row: queued, the live phase, done, or why it
@@ -166,6 +202,10 @@ struct ConversionQueueView: View {
                     .buttonStyle(.secondary)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
+                if queue.failedCount > 0 {
+                    Button(t("queue.action.retry_failed")) { queue.retryFailed() }
+                        .buttonStyle(.secondary)
+                }
                 if queue.doneCount > 0 {
                     Button(t("store.prompt.action.open_safari")) {
                         queue.openSafariExtensionSettings()

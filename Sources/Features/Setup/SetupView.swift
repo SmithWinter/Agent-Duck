@@ -158,13 +158,7 @@ struct SetupView: View {
                         .foregroundStyle(Theme.Colors.mute)
                         .fixedSize(horizontal: false, vertical: true)
                     if open, step == .appleAccount {
-                        Text(verbatim: copy("setup.code.account", mode: mode))
-                            .font(Theme.Font.mono())
-                            .foregroundStyle(Theme.Colors.body)
-                            .padding(Theme.Space.sm)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                                .fill(Theme.Colors.surfaceElevated))
+                        accountInstructions
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -197,13 +191,52 @@ struct SetupView: View {
     // MARK: - Primary
 
     private var actions: some View {
-        HStack(spacing: Theme.Space.md) {
-            primary
-            if !flow.preparing, !flow.isDone(flow.step) {
-                Button(action: later) { CopyText("setup.action.skip") }
-                    .buttonStyle(.raycastGhost)
+        VStack(spacing: Theme.Space.sm) {
+            HStack(spacing: Theme.Space.md) {
+                primary
+                if !flow.preparing, !flow.isDone(flow.step) {
+                    Button(action: later) { CopyText("setup.action.skip") }
+                        .buttonStyle(.raycastGhost)
+                }
+            }
+            // While the account step is open, say why its button may be off, and what
+            // "Later" costs, before the user chooses either.
+            if flow.step == .appleAccount, !flow.preparing, !flow.isDone(flow.step) {
+                VStack(spacing: Theme.Space.xxs) {
+                    if actionDisabled(.appleAccount) {
+                        CopyText("setup.account.blocked")
+                    }
+                    CopyText("setup.account.later_note")
+                }
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .multilineTextAlignment(.center)
             }
         }
+    }
+
+    /// The Apple account step's two halves: sign in to Xcode, then create the certificate.
+    private var accountInstructions: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            CopyText("setup.account.signin_label")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+            codeBlock(T("setup.code.account"))
+            CopyText("setup.account.cert_label")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+            codeBlock(T("setup.code.certificate"))
+        }
+    }
+
+    private func codeBlock(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(Theme.Font.mono())
+            .foregroundStyle(Theme.Colors.body)
+            .padding(Theme.Space.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                .fill(Theme.Colors.surfaceElevated))
     }
 
     /// Skipping the Apple account step leaves extensions ad-hoc signed, and Safari

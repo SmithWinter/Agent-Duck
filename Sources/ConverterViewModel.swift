@@ -162,7 +162,7 @@ final class ConverterViewModel: ObservableObject {
     /// Whether the engine slot is held by anything, mirrored from `CLILease`.
     @Published private(set) var engineBusy = false
     /// Last `✗` line the CLI printed this run, used as the failure reason.
-    private var lastCLIError: String?
+    private var lastCLIError: FailureReason?
     /// The first-install download in flight, so concurrent callers share it.
     private var cliInstallTask: Task<Bool, Never>?
     /// Whether the run in flight passed `--debug`, so its history record can say so.
@@ -905,13 +905,35 @@ final class ConverterViewModel: ObservableObject {
 
     /// The CLI's own failure text, recognised by the `✗` it prefixes errors with.
     /// Returns nil for anything else, so ordinary progress lines never masquerade
-    /// as a reason.
-    static func errorReason(in line: String) -> String? {
+    /// as a reason. A known reason also carries its plain cause and next step.
+    static func errorReason(in line: String) -> FailureReason? {
         let trimmed = line.trimmingCharacters(in: .whitespaces)
         guard trimmed.hasPrefix("✗") else { return nil }
         let text = trimmed.dropFirst().trimmingCharacters(in: .whitespaces)
-        return text.isEmpty ? nil : text
+        guard !text.isEmpty else { return nil }
+        if let known = knownFailures.first(where: { text.hasPrefix($0.prefix) }) {
+            return FailureReason(raw: text, causeKey: known.causeKey, fixKey: known.fixKey)
+        }
+        return FailureReason(raw: text, causeKey: nil, fixKey: nil)
     }
+
+    /// The failure card's text for a CLI reason: the plain cause and the next step
+    /// when the reason is in the table, otherwise the CLI's own words. The raw
+    /// line stays in the log either way.
+    static func failureText(for reason: FailureReason) -> String {
+        guard let causeKey = reason.causeKey, let fixKey = reason.fixKey else { return reason.raw }
+        return "\(T(causeKey)) \(T(fixKey))"
+    }
+
+    /// Known CLI failures, matched by the start of the reason text. Each maps to
+    /// copy keys in the copy tables (see `failure.cause.*` and `failure.fix.*`).
+    private static let knownFailures: [(prefix: String, causeKey: String, fixKey: String)] = [
+        ("Build failed", "failure.cause.build_failed", "failure.fix.build_failed"),
+        ("Packager did not produce", "failure.cause.packager", "failure.fix.packager"),
+        ("Bundle identifier mismatch", "failure.cause.bundle_id", "failure.fix.retry_or_report"),
+        ("Input not found", "failure.cause.input_missing", "failure.fix.input_missing"),
+        ("Conversion did not complete", "failure.cause.incomplete", "failure.fix.retry_or_report"),
+    ]
 
     /// How long `.finishing` stays on screen before `.done`: the response of the
     /// spring the stepper settles its last step with (`Theme.Motion.snappy`).
@@ -938,7 +960,7 @@ final class ConverterViewModel: ObservableObject {
                 compatibility = verdict
                 failureSummary = verdict.message
             } else {
-                failureSummary = lastCLIError
+                failureSummary = lastCLIError.map(Self.failureText(for:))
                     ?? String(localized: "The conversion stopped partway through. Copy the log to see what failed, or report it.")
             }
             phase = .failed
@@ -1126,4 +1148,12 @@ struct LogRingBuffer {
         storage.removeAll(keepingCapacity: true)
         next = 0
     }
+}
+
+/// A `✗` line the CLI printed. `raw` is always the CLI's own text. `causeKey` and
+/// `fixKey` are copy keys, set only when the line is one the failure table knows.
+struct FailureReason: Equatable {
+    let raw: String
+    let causeKey: String?
+    let fixKey: String?
 }

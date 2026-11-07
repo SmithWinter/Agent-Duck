@@ -31,7 +31,7 @@
   },
   "main.delivered.open_app": {
     "standard": {
-      "en": "Open extension",
+      "en": "Open Extension",
       "vi": "Mở extension"
     },
     "agent": {
@@ -41,7 +41,7 @@
   },
   "main.pick_another.button": {
     "standard": {
-      "en": "Pick another extension",
+      "en": "Pick Another Extension",
       "vi": "Chọn extension khác"
     },
     "agent": {
@@ -51,7 +51,7 @@
   },
   "main.getting_ready.button": {
     "standard": {
-      "en": "Getting ready…",
+      "en": "Getting Ready…",
       "vi": "Đang chuẩn bị…"
     },
     "agent": {
@@ -75,8 +75,8 @@
       "vi": "macOS chưa được trỏ tới Xcode"
     },
     "agent": {
-      "en": "Agent D can't find the Xcode warehouse yet",
-      "vi": "Agent D chưa tìm thấy kho Xcode"
+      "en": "macOS isn't pointed at Xcode yet",
+      "vi": "macOS chưa trỏ tới Xcode"
     }
   },
   "main.xcode.setup_incomplete.title": {
@@ -85,8 +85,8 @@
       "vi": "Thiết lập Xcode chưa hoàn tất"
     },
     "agent": {
-      "en": "The Xcode warehouse isn't open for business yet",
-      "vi": "Kho Xcode chưa mở cửa"
+      "en": "Xcode setup isn't finished",
+      "vi": "Thiết lập Xcode chưa xong"
     }
   },
   "main.xcode.install_incomplete.title": {
@@ -131,7 +131,7 @@
   },
   "main.xcode.finish.button": {
     "standard": {
-      "en": "Finish Xcode setup",
+      "en": "Finish Xcode Setup",
       "vi": "Hoàn tất thiết lập Xcode"
     },
     "agent": {
@@ -181,8 +181,8 @@
   },
   "main.xcode.install_other.button": {
     "standard": {
-      "en": "Install a different Xcode",
-      "vi": "Cài một bản Xcode khác"
+      "en": "Install a Different Xcode",
+      "vi": "Cài Xcode khác"
     },
     "agent": {
       "en": "Install a different Xcode",
@@ -191,7 +191,7 @@
   },
   "main.xcode.developer_downloads.button": {
     "standard": {
-      "en": "Get Xcode from Apple instead",
+      "en": "Get Xcode from Apple Instead",
       "vi": "Tải Xcode từ Apple"
     },
     "agent": {
@@ -201,7 +201,7 @@
   },
   "main.xcode.recheck.button": {
     "standard": {
-      "en": "Check again",
+      "en": "Check Again",
       "vi": "Kiểm tra lại"
     },
     "agent": {
@@ -211,7 +211,7 @@
   },
   "main.xcode.installed.button": {
     "standard": {
-      "en": "I installed it, try again",
+      "en": "I Installed It, Try Again",
       "vi": "Tôi đã cài rồi, thử lại"
     },
     "agent": {
@@ -221,8 +221,8 @@
   },
   "main.import.button": {
     "standard": {
-      "en": "Import from Chrome…",
-      "vi": "Nhập từ Chrome…"
+      "en": "Import from Browsers…",
+      "vi": "Nhập từ trình duyệt…"
     },
     "agent": {
       "en": "Raid Chromium City…",
@@ -251,12 +251,12 @@
   },
   "main.recent.chip.attention": {
     "standard": {
-      "en": "%d need attention",
-      "vi": "%d cần chú ý"
+      "en": "%d extensions need attention",
+      "vi": "%d extension cần chú ý"
     },
     "agent": {
-      "en": "%d need new papers",
-      "vi": "%d cần làm lại giấy tờ"
+      "en": "%d extensions need attention",
+      "vi": "%d extension cần chú ý"
     }
   },
   "main.status.engine": {
@@ -275,8 +275,8 @@
       "vi": "Chưa cài engine"
     },
     "agent": {
-      "en": "Gear not fitted yet",
-      "vi": "Chưa lắp đồ nghề"
+      "en": "Engine not installed yet",
+      "vi": "Chưa cài engine"
     }
   },
   "main.status.xcode_ready": {
@@ -285,8 +285,8 @@
       "vi": "Xcode sẵn sàng"
     },
     "agent": {
-      "en": "Warehouse open",
-      "vi": "Kho đã mở"
+      "en": "Xcode ready",
+      "vi": "Xcode sẵn sàng"
     }
   },
   "main.status.xcode_attention": {
@@ -295,28 +295,28 @@
       "vi": "Xcode cần chú ý"
     },
     "agent": {
-      "en": "Warehouse locked",
-      "vi": "Kho đang khóa"
+      "en": "Xcode needs attention",
+      "vi": "Xcode cần chú ý"
     }
   },
   "main.status.team": {
     "standard": {
-      "en": "Team %@",
-      "vi": "Team %@"
+      "en": "Apple team ready",
+      "vi": "Đã có team Apple"
     },
     "agent": {
-      "en": "Badge %@",
-      "vi": "Thẻ %@"
+      "en": "Apple team ready",
+      "vi": "Đã có team Apple"
     }
   },
   "main.status.adhoc": {
     "standard": {
-      "en": "Ad-hoc signing",
-      "vi": "Ký ad-hoc"
+      "en": "No Apple account",
+      "vi": "Chưa có tài khoản Apple"
     },
     "agent": {
-      "en": "No badge, ad-hoc",
-      "vi": "Không thẻ, ký ad-hoc"
+      "en": "No Apple account",
+      "vi": "Chưa có tài khoản Apple"
     }
   },
   "progress.phase.idle.title": {
@@ -545,8 +545,8 @@
       "vi": "Không thể chuyển đổi mục này"
     },
     "agent": {
-      "en": "Wrong cargo for this route",
-      "vi": "Sai loại hàng cho tuyến này"
+      "en": "Can't convert this",
+      "vi": "Không convert được mục này"
     }
   },
   "drop.rejected.not_extension": {
@@ -555,8 +555,8 @@
       "vi": "Đây không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)"
     },
     "agent": {
-      "en": "That isn't a Chrome extension (.crx, .zip, .xpi or an unpacked folder)",
-      "vi": "Đó không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)"
+      "en": "This isn't a Chrome extension (.crx, .zip, .xpi or an unpacked folder)",
+      "vi": "Đây không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)"
     }
   },
   "drop.rejected.web_url": {
@@ -597,6 +597,166 @@
     "agent": {
       "en": "Your saved settings were too large for me to carry over",
       "vi": "Cài đặt đã lưu quá lớn nên mình chưa mang sang được"
+    }
+  },
+  "main.phases.packaging": {
+    "standard": {
+      "en": "Creating the Safari project…",
+      "vi": "Đang tạo dự án Safari…"
+    },
+    "agent": {
+      "en": "Preparing the Safari papers…",
+      "vi": "Đang chuẩn bị giấy tờ Safari…"
+    }
+  },
+  "main.phases.signing.team": {
+    "standard": {
+      "en": "Building and signing with your Apple team…",
+      "vi": "Đang build và ký bằng team Apple của bạn…"
+    },
+    "agent": {
+      "en": "Building and stamping the papers…",
+      "vi": "Đang làm và đóng dấu giấy tờ…"
+    }
+  },
+  "main.phases.signing.adhoc": {
+    "standard": {
+      "en": "Building ad-hoc (no Apple team)…",
+      "vi": "Đang build ad-hoc (không có team Apple)…"
+    },
+    "agent": {
+      "en": "Stamping the crate ad-hoc, no badge…",
+      "vi": "Đóng dấu ad-hoc, không có thẻ…"
+    }
+  },
+  "main.recent.chip.attention.one": {
+    "standard": {
+      "en": "%d extension needs attention",
+      "vi": "%d extension cần chú ý"
+    },
+    "agent": {
+      "en": "%d extension needs attention",
+      "vi": "%d extension cần chú ý"
+    }
+  },
+  "main.failed.details.show": {
+    "standard": {
+      "en": "Show Details",
+      "vi": "Xem chi tiết"
+    },
+    "agent": {
+      "en": "Show Details",
+      "vi": "Xem chi tiết"
+    }
+  },
+  "main.failed.details.hide": {
+    "standard": {
+      "en": "Hide Details",
+      "vi": "Ẩn chi tiết"
+    },
+    "agent": {
+      "en": "Hide Details",
+      "vi": "Ẩn chi tiết"
+    }
+  },
+  "failure.cause.build_failed": {
+    "standard": {
+      "en": "Xcode could not build the extension.",
+      "vi": "Xcode không build được extension này."
+    },
+    "agent": {
+      "en": "Xcode could not build the extension.",
+      "vi": "Xcode không build được extension này."
+    }
+  },
+  "failure.fix.build_failed": {
+    "standard": {
+      "en": "Open the details to see Xcode's error, then try again.",
+      "vi": "Mở chi tiết để xem lỗi của Xcode, rồi thử lại."
+    },
+    "agent": {
+      "en": "Open the details to see Xcode's error, then try again.",
+      "vi": "Mở chi tiết để xem lỗi của Xcode, rồi thử lại."
+    }
+  },
+  "failure.cause.packager": {
+    "standard": {
+      "en": "Apple's packager did not create the Safari project.",
+      "vi": "Công cụ đóng gói của Apple không tạo được dự án Safari."
+    },
+    "agent": {
+      "en": "Apple's packager did not create the Safari project.",
+      "vi": "Công cụ đóng gói của Apple không tạo được dự án Safari."
+    }
+  },
+  "failure.fix.packager": {
+    "standard": {
+      "en": "Check that Xcode is installed and selected, then try again.",
+      "vi": "Kiểm tra Xcode đã được cài và chọn đúng, rồi thử lại."
+    },
+    "agent": {
+      "en": "Check that Xcode is installed and selected, then try again.",
+      "vi": "Kiểm tra Xcode đã được cài và chọn đúng, rồi thử lại."
+    }
+  },
+  "failure.cause.bundle_id": {
+    "standard": {
+      "en": "The built app's bundle ID doesn't match what Safari expects.",
+      "vi": "Bundle ID của app vừa build không khớp với Safari yêu cầu."
+    },
+    "agent": {
+      "en": "The built app's bundle ID doesn't match what Safari expects.",
+      "vi": "Bundle ID của app vừa build không khớp với Safari yêu cầu."
+    }
+  },
+  "failure.cause.input_missing": {
+    "standard": {
+      "en": "The extension file is no longer at the picked location.",
+      "vi": "File extension không còn ở vị trí đã chọn."
+    },
+    "agent": {
+      "en": "The extension file is no longer at the picked location.",
+      "vi": "File extension không còn ở vị trí đã chọn."
+    }
+  },
+  "failure.fix.input_missing": {
+    "standard": {
+      "en": "Pick the extension again.",
+      "vi": "Chọn lại extension."
+    },
+    "agent": {
+      "en": "Pick the extension again.",
+      "vi": "Chọn lại extension."
+    }
+  },
+  "failure.cause.incomplete": {
+    "standard": {
+      "en": "The conversion stopped before it finished.",
+      "vi": "Quá trình chuyển đổi dừng trước khi hoàn tất."
+    },
+    "agent": {
+      "en": "The conversion stopped before it finished.",
+      "vi": "Quá trình chuyển đổi dừng trước khi hoàn tất."
+    }
+  },
+  "failure.fix.retry_or_report": {
+    "standard": {
+      "en": "Try again. If it keeps failing, copy the log and report it.",
+      "vi": "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi."
+    },
+    "agent": {
+      "en": "Try again. If it keeps failing, copy the log and report it.",
+      "vi": "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi."
+    }
+  },
+  "main.converting.elapsed": {
+    "standard": {
+      "en": "Elapsed %@",
+      "vi": "Đã chạy %@"
+    },
+    "agent": {
+      "en": "On the road for %@",
+      "vi": "Đã đi được %@"
     }
   }
 }
