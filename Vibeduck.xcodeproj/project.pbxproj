@@ -93,6 +93,7 @@
 		CAD0EE233968E3AC3E7D8206 /* SettingsCarryOver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3216838C2D1DB75629FEDFBA /* SettingsCarryOver.swift */; };
 		CC8EF59CC769D1804362EB4C /* InfoPlist.strings in Resources */ = {isa = PBXBuildFile; fileRef = 20DDF60C00F38D95520992BA /* InfoPlist.strings */; };
 		CCA260153605F1584AE5E546 /* icon-32.png in Resources */ = {isa = PBXBuildFile; fileRef = A1466C5693C9923BE0944364 /* icon-32.png */; };
+		CCBC8A13ECC1AD697DCE3468 /* ContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EB0B90B12FE0679280D0E5 /* ContrastTests.swift */; };
 		CD18E6F1A612664CA5D7562A /* AdvancedSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B2BB5921B4F197838BD103 /* AdvancedSettingsPage.swift */; };
 		CFDF7A0A1683AD1C731BBFB8 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F052B2ECBD5C8CDC73812A2B /* Feedback.swift */; };
 		D07D5C144221A213B13912BC /* Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD416514581648B464560666 /* Tokens.swift */; };
@@ -233,6 +234,7 @@
 		ADD825179C42F978080778F0 /* ExtensionDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionDetailSheet.swift; sourceTree = "<group>"; };
 		AF9E707C8DC8A93AF96F3AC5 /* SigningAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SigningAccount.swift; sourceTree = "<group>"; };
 		B81D03C1341994D9F2656281 /* BrowserExtensionScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserExtensionScanner.swift; sourceTree = "<group>"; };
+		B9EB0B90B12FE0679280D0E5 /* ContrastTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContrastTests.swift; sourceTree = "<group>"; };
 		BCBDE8AA8ECFE2C32B03E2F5 /* VibeduckTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = VibeduckTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		C41BC168AAED3CD370752C03 /* ConversionHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionHistory.swift; sourceTree = "<group>"; };
 		C42B2AF13CA85936BC6D3B66 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/CopyAgent.strings; sourceTree = "<group>"; };
@@ -388,6 +390,7 @@
 			isa = PBXGroup;
 			children = (
 				6685CC02951DA4B5ED6654FC /* ArchiveLifecycleTests.swift */,
+				B9EB0B90B12FE0679280D0E5 /* ContrastTests.swift */,
 				4B83C9EE060FE1239721AB4F /* EngineInstallTests.swift */,
 				7579BFE55ABE8A2E374D7752 /* SafeNameTests.swift */,
 			);
@@ -875,6 +878,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				0835168C269D1FA932B9C28D /* ArchiveLifecycleTests.swift in Sources */,
+				CCBC8A13ECC1AD697DCE3468 /* ContrastTests.swift in Sources */,
 				D88C547F56AC93B72C651179 /* EngineInstallTests.swift in Sources */,
 				3C7FCE614E92D6EE57996834 /* SafeNameTests.swift in Sources */,
 			);

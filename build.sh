@@ -11,10 +11,14 @@ EXT_ENT="$ROOT/Extension/VibeduckExtension.entitlements"
 APP_ENT="$ROOT/Vibeduck.entitlements"
 DEST="/Applications/Vibeduck.app"
 
+# The marketing version lives in project.yml; read it so the messages never drift from the build.
+VERSION="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([^"]+)"?.*/\1/p' "$ROOT/project.yml" | head -1)"
+[ -n "$VERSION" ] || { echo "error: MARKETING_VERSION not found in $ROOT/project.yml" >&2; exit 1; }
+
 echo "==> 1. Generating Xcode project via XcodeGen..."
 xcodegen generate
 
-echo "==> 2. Building Vibeduck v2.0.0 (Universal arm64 + x86_64)..."
+echo "==> 2. Building Vibeduck v$VERSION (Universal arm64 + x86_64)..."
 rm -rf "$REL"
 xcodebuild -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
   -configuration Release -derivedDataPath "$ROOT/build" \
@@ -68,7 +72,7 @@ rm -rf "$REL/Vibeduck.app" "$WORK"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
   -f "$DEST" >/dev/null 2>&1 || true
 
-echo "==> Successfully installed Vibeduck 2.0.0 to $DEST!"
+echo "==> Successfully installed Vibeduck $VERSION to $DEST!"
 echo "==> Signature: $SIGN_IDENTITY"
 echo "==> Architecture: $(lipo -archs "$DEST/Contents/MacOS/Vibeduck")"
 echo "==> Version: $(defaults read "$DEST/Contents/Info.plist" CFBundleShortVersionString)"

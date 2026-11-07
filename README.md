@@ -60,6 +60,13 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 Đang dùng Vibeduck 1.5 trở lên? **Check for Updates** là xong, bản cập nhật chính là file DMG ở trên. Còn đang dùng Viaduct OpenGUI 1.4.0 thì Sparkle sẽ báo có bản mới kèm link tải DMG: cài tay một lần, Vibeduck tự mang settings và lịch sử convert sang, rồi bật extension Vibeduck trong **Safari → Settings → Extensions**.
 
+### Mở lần đầu: macOS báo "không thể xác minh"
+
+Vibeduck hiện được ký bằng chứng chỉ Apple Development miễn phí và chưa được Apple notarize, nên Gatekeeper sẽ chặn lần mở đầu tiên sau khi tải DMG. Làm một lần là xong:
+
+- **macOS 14 (Sonoma):** trong **Applications**, bấm chuột phải (hoặc Control-click) vào **Vibeduck**, chọn **Open**, rồi bấm **Open** lần nữa trong hộp thoại.
+- **macOS 15 trở lên:** bấm đúp Vibeduck. Khi bị chặn, vào **System Settings → Privacy & Security**, kéo xuống mục bảo mật, bấm **Open Anyway** và xác nhận bằng mật khẩu hoặc Touch ID. Nút này chỉ hiện sau lần thử mở bị chặn.
+
 ---
 
 ## Build từ source 🛠️
@@ -76,6 +83,8 @@ cd Vibeduck
 `build.sh` sinh project bằng XcodeGen, tải Node universal, build Release universal (Apple Silicon + Intel), ký inside-out, cài vào `/Applications/Vibeduck.app` rồi mở app.
 
 Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render ở cả @1x và @2x nên sắc nét trên mọi màn hình.
+
+**Khi có Apple Developer Program (trả phí):** bản phát hành sẽ chuyển từ chứng chỉ Apple Development sang **Developer ID Application**, bật `ENABLE_HARDENED_RUNTIME: YES` trong `project.yml`, ký `Resources/bin/node` với entitlement `com.apple.security.cs.allow-jit` và `com.apple.security.cs.allow-unsigned-executable-memory`, rồi notarize bằng `xcrun notarytool submit --wait` và đính kèm bằng `xcrun stapler staple`. Lần chuyển này làm reset một lần các quyền TCC đã cấp (Full Disk Access, quyền truy cập dữ liệu, mục đăng nhập), người dùng sẽ cần cấp lại. Phần này chưa có trong code.
 
 ---
 
