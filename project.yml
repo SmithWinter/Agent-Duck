@@ -191,3 +191,22 @@ targets:
           grep -q "'$PRODUCT_BUNDLE_IDENTIFIER'" "$bg" \
             || { echo "error: native host id not stamped in $bg"; exit 1; }
         basedOnDependencyAnalysis: false
+
+  VibeduckTests:
+    type: bundle.unit-test
+    platform: macOS
+    # The test bundle is never shipped. It links the macOS 14 XCTest, so it
+    # needs its own deployment target; the app keeps macOS 13.
+    deploymentTarget: "14.0"
+    sources:
+      - path: Tests
+    dependencies:
+      - target: Vibeduck
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.tests
+        GENERATE_INFOPLIST_FILE: YES
+        # Hosted by the app, so tests reach its internal types through
+        # @testable import. The host skips its startup work under XCTest.
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Vibeduck.app/Contents/MacOS/Vibeduck"
+        BUNDLE_LOADER: "$(TEST_HOST)"

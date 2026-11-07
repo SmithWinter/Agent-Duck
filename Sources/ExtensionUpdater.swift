@@ -58,29 +58,65 @@ final class ExtensionUpdater {
 
     init(history: ConversionHistory) { self.history = history }
 
+    /// Replaces the archive folder. Set only by tests, which point it at a
+    /// temporary directory so they never touch the real archive.
+    static var root: URL?
+
     /// Durable copy of converted sources, so a move to another Mac (and a
     /// rebuild) survives the user moving the original file or macOS purging
     /// the Caches-dir store download.
     static var archiveDir: URL {
-        FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+        if let root { return root }
+        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Vibeduck/sources", isDirectory: true)
     }
 
     /// Copy `path` into the archive, keyed by app name. Returns the archived path
     /// (or nil on failure — caller then keeps the original path).
+    ///
+    /// A source already inside the archive comes back unchanged, and a failed
+    /// copy leaves the previous slot in place: the copy is written beside the
+    /// slot first and swapped in only once it is complete.
     static func archiveSource(_ path: String, appName: String) -> String? {
         let fm = FileManager.default
-        guard fm.fileExists(atPath: path), !appName.isEmpty else { return nil }
+        let source = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
+        guard fm.fileExists(atPath: source.path), !appName.isEmpty else { return nil }
+        let archive = archiveDir
+        let resolvedArchive = archive.resolvingSymlinksInPath().standardizedFileURL
+        if source.path.hasPrefix(resolvedArchive.path + "/") { return path }
+        let temp = archive.appendingPathComponent(".incoming-\(UUID().uuidString)")
+        defer { try? fm.removeItem(at: temp) }
         do {
-            try fm.createDirectory(at: archiveDir, withIntermediateDirectories: true)
+            try fm.createDirectory(at: archive, withIntermediateDirectories: true)
             let ext = URL(fileURLWithPath: path).pathExtension
             // One slot per app name; re-convert overwrites it. Dirs (unpacked)
             // and archives both handled by copyItem.
-            let dest = archiveDir.appendingPathComponent(appName)
+            let dest = archive.appendingPathComponent(SafeName.fileName(appName))
                 .appendingPathExtension(ext.isEmpty ? "src" : ext)
-            if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
-            try fm.copyItem(at: URL(fileURLWithPath: path), to: dest)
+            try fm.copyItem(at: source, to: temp)
+            if fm.fileExists(atPath: dest.path) {
+                _ = try fm.replaceItemAt(dest, withItemAt: temp)
+            } else {
+                try fm.moveItem(at: temp, to: dest)
+            }
             return dest.path
+        } catch { return nil }
+    }
+
+    /// Moves an archived source to the Trash, but only when it lies inside the
+    /// archive. Records can point outside it (the original file, when archiving
+    /// failed), and those files belong to the user. Symlinks and `..` are
+    /// resolved first, so a link inside the archive that points elsewhere is
+    /// left alone. Returns where the item went, or nil when nothing was moved.
+    @discardableResult
+    static func discardArchivedSource(_ path: String) -> URL? {
+        let archivePrefix = archiveDir.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+        let target = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
+        guard target.path.hasPrefix(archivePrefix) else { return nil }
+        var trashed: NSURL?
+        do {
+            try FileManager.default.trashItem(at: target, resultingItemURL: &trashed)
+            return trashed as URL?
         } catch { return nil }
     }
 
