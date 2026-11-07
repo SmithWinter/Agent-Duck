@@ -35,7 +35,7 @@
       "vi": "Mở extension"
     },
     "agent": {
-      "en": "Open the crate",
+      "en": "Open the Crate",
       "vi": "Mở thùng hàng"
     }
   },
@@ -45,7 +45,7 @@
       "vi": "Chọn extension khác"
     },
     "agent": {
-      "en": "Pick another crate",
+      "en": "Pick Another Crate",
       "vi": "Chọn thùng hàng khác"
     }
   },
@@ -55,7 +55,7 @@
       "vi": "Đang chuẩn bị…"
     },
     "agent": {
-      "en": "Gearing up…",
+      "en": "Gearing Up…",
       "vi": "Đang chuẩn bị đồ nghề…"
     }
   },
@@ -135,7 +135,7 @@
       "vi": "Hoàn tất thiết lập Xcode"
     },
     "agent": {
-      "en": "Finish Xcode setup",
+      "en": "Finish Xcode Setup",
       "vi": "Hoàn tất thiết lập Xcode"
     }
   },
@@ -171,11 +171,11 @@
   },
   "main.xcode.install.button": {
     "standard": {
-      "en": "Install Xcode (free)",
+      "en": "Install Xcode (Free)",
       "vi": "Cài Xcode (miễn phí)"
     },
     "agent": {
-      "en": "Install Xcode (free)",
+      "en": "Install Xcode (Free)",
       "vi": "Cài Xcode (miễn phí)"
     }
   },
@@ -185,7 +185,7 @@
       "vi": "Cài Xcode khác"
     },
     "agent": {
-      "en": "Install a different Xcode",
+      "en": "Install a Different Xcode",
       "vi": "Cài một bản Xcode khác"
     }
   },
@@ -195,7 +195,7 @@
       "vi": "Tải Xcode từ Apple"
     },
     "agent": {
-      "en": "Get Xcode from Apple instead",
+      "en": "Get Xcode from Apple Instead",
       "vi": "Tải Xcode từ Apple"
     }
   },
@@ -205,7 +205,7 @@
       "vi": "Kiểm tra lại"
     },
     "agent": {
-      "en": "Check again",
+      "en": "Check Again",
       "vi": "Kiểm tra lại"
     }
   },
@@ -215,7 +215,7 @@
       "vi": "Tôi đã cài rồi, thử lại"
     },
     "agent": {
-      "en": "I installed it, try again",
+      "en": "I Installed It, Try Again",
       "vi": "Tôi đã cài rồi, thử lại"
     }
   },

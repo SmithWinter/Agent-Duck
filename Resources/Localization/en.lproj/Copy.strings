@@ -141,7 +141,7 @@
 "main.xcode.developer_downloads.button" = "Get Xcode from Apple Instead";
 "main.xcode.finish.busy" = "Finishing setup, this takes a few minutes";
 "main.xcode.finish.button" = "Finish Xcode Setup";
-"main.xcode.install.button" = "Install Xcode (free)";
+"main.xcode.install.button" = "Install Xcode (Free)";
 "main.xcode.install_incomplete.title" = "This Xcode install is incomplete";
 "main.xcode.install_other.button" = "Install a Different Xcode";
 "main.xcode.installed.button" = "I Installed It, Try Again";
