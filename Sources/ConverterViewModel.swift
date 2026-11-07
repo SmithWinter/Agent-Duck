@@ -96,6 +96,14 @@ final class ConverterViewModel: ObservableObject {
     /// Chrome id of the install in flight when it's known up front (Import
     /// from Chrome), recorded so a later import can tell it's already here.
     var pendingChromeId: String?
+    /// The Chrome settings the next run brings along. Set by the caller that knows
+    /// the extension, after `selectInput`. Each run seeds its own copy from it, so
+    /// Try Again seeds again rather than reusing a copy that was deleted.
+    var pendingSettingsCarry: SettingsCarry?
+    /// Set when the settings were too large to carry over. The delivered card says so.
+    @Published var settingsNotice: String?
+    /// The seeded settings copy the run in flight converts. Deleted when the run ends.
+    private var runStaged: SettingsCarryOver.Staged?
 
     /// Fired when a user-mode conversion that actually started comes to an end,
     /// with whether it installed. The batch queue advances on it.
@@ -189,6 +197,8 @@ final class ConverterViewModel: ObservableObject {
         checkForUpdates()
         // Forget extensions the user deleted from Finder.
         history.pruneDeleted()
+        // Settings copies left by a run that never finished. No run exists yet.
+        ExtensionSettingsTransfer.removeLeftoverSeeds()
         refreshSigningTeams()
         refreshStoreButton()
         startAutoUpdate()
@@ -392,18 +402,39 @@ final class ConverterViewModel: ObservableObject {
         convertCheck = Task { @MainActor [weak self] in
             let snapshot = await ToolchainProbe.shared.snapshot()
             guard let self, !Task.isCancelled else { return }
+            let carried = await self.carryPendingSettings()
+            // cancel() clears convertCheck while the settings are read. The copy made
+            // for the abandoned run goes with it.
+            guard !Task.isCancelled else {
+                carried?.staged?.finish()
+                return
+            }
             self.convertCheck = nil
-            self.beginConversion(with: snapshot)
+            self.beginConversion(with: snapshot, carried: carried)
         }
     }
 
+    /// Seeds the pending settings into a copy of the input, off the main actor. Nil
+    /// when no settings are pending.
+    private func carryPendingSettings() async -> SettingsCarryOver.Outcome? {
+        guard let carry = pendingSettingsCarry else { return nil }
+        let source = URL(fileURLWithPath: options.inputPath)
+        return await Task.detached(priority: .userInitiated) {
+            SettingsCarryOver.apply(to: source, carry: carry)
+        }.value
+    }
+
     /// The Xcode gate, the signing gate and the start of the run, once the toolchain
-    /// answer is in. `cancel()` abandons the check before this runs.
-    private func beginConversion(with snapshot: ToolchainProbe.Snapshot) {
+    /// answer is in. `cancel()` abandons the check before this runs. `carried` is the
+    /// seeded copy for this run, and it is deleted again on every path that doesn't
+    /// start a run.
+    private func beginConversion(with snapshot: ToolchainProbe.Snapshot,
+                                 carried: SettingsCarryOver.Outcome?) {
         // Full Xcode is required to package + sign the extension (Apple ships the
         // Safari packager only with Xcode). Detect it up front and explain, rather
         // than letting the run die deep inside xcodebuild with a cryptic log.
         guard snapshot.xcode == .ready else {
+            carried?.staged?.finish()
             xcodeStatus = snapshot.xcode
             needsXcode = true
             failureSummary = Self.xcodeMessage(for: snapshot.xcode)
@@ -421,6 +452,7 @@ final class ConverterViewModel: ObservableObject {
         // account — and Safari disables ad-hoc extensions on every quit. Warn
         // up front instead of letting the extension quietly vanish later.
         if !adhocAcknowledged, !adhocBypassOnce, !signingWarningAnsweredForBatch, signingTeams.isEmpty {
+            carried?.staged?.finish()
             adhocDespiteAccount = snapshot.xcodeAccountPresent
             phase = .idle
             // Surface the alert even for headless vibeduck:// installs. It lives
@@ -441,20 +473,31 @@ final class ConverterViewModel: ObservableObject {
         failureSummary = nil
         lastReachedTrackPhase = nil
         lastBuildAdHoc = false
+        let tooLargeNotice = carried?.tooLarge == true ? T("settings.carry.too_large") : nil
+        settingsNotice = tooLargeNotice
+        if let note = carried?.note ?? tooLargeNotice { appendLog("→ \(note)") }
+        runStaged = carried?.staged
         // The run analyzes it anyway, and a refusal is read off its log.
         compatibilityCheck?.cancel()
         phase = .extracting
         options.advanced = AdvancedConversionSettings.current
-        var args = options.conversionArgs(cliVersion: updater.installedVersion)
-        runUsedDebug = args.contains("--debug")
+        // The engine converts the seeded copy when there is one. `options.inputPath`
+        // stays the source, which is what history archives.
         // Ask the CLI to launch the host app hidden (it still registers with
         // Safari) so its window doesn't pop over the converting card, which
-        // `completeFinishing()` opens once the run is done. Older CLIs
-        // reject unknown flags outright, so only ask when the flag exists.
-        if CLIRunner.cliAtLeast(CLIRunner.Feature.backgroundLaunch, version: updater.installedVersion) {
-            args.append("--background-launch")
-        }
+        // `completeFinishing()` opens once the run is done. The request only
+        // sends the flag to an engine that knows it.
+        let request = options.request(inputPath: carried?.input.path, backgroundLaunch: true)
+        let args = request.arguments(cliVersion: updater.installedVersion)
+        runUsedDebug = args.contains("--debug")
         runCLI(args: args)
+    }
+
+    /// The run in flight has ended, or never started. Deletes its seeded settings
+    /// copy: the copy holds the settings in plain text, so it must not outlive the run.
+    private func endRun() {
+        runStaged?.finish()
+        runStaged = nil
     }
 
     /// "Convert Anyway" on the signing warning: run this one conversion without
@@ -476,15 +519,13 @@ final class ConverterViewModel: ObservableObject {
             : (!options.appName.isEmpty
                 ? options.appName
                 : URL(fileURLWithPath: options.inputPath).deletingPathExtension().lastPathComponent)
-        // Stash a durable copy of the source so it can be rebuilt or moved to
-        // another Mac even if the user moves/deletes the original (or the cached
-        // store .crx is purged).
-        let archived = ExtensionUpdater.archiveSource(options.inputPath, appName: options.appName)
         // Read the artifact, because a run can succeed and still have come out
         // ad-hoc.
         let build = SigningAccount.inspectBuild(installedAppPath: installedAppPath)
         lastBuildAdHoc = build.adHoc
-        history.add(name: name, sourcePath: archived ?? options.inputPath,
+        // The source is the unseeded input: the history archives it, so the settings
+        // copy the run converted never reaches the archive or a migration export.
+        history.add(name: name, sourcePath: options.inputPath,
                     appName: options.appName,
                     installedPath: installedAppPath,
                     build: build,
@@ -496,6 +537,9 @@ final class ConverterViewModel: ObservableObject {
                     debug: runUsedDebug)
         pendingStoreId = nil
         pendingChromeId = nil
+        // Delivered, so the settings have been carried; a later conversion of this
+        // input must not seed them again. A failed run keeps them for Try Again.
+        pendingSettingsCarry = nil
         ExtensionHealthMonitor.shared.scanSoon()
     }
 
@@ -727,10 +771,13 @@ final class ConverterViewModel: ObservableObject {
         // the next, unrelated conversion.
         pendingStoreId = nil
         pendingChromeId = nil
+        pendingSettingsCarry = nil
+        settingsNotice = nil
     }
 
     private func runCLI(args: [String]) {
         if let err = options.validationError() {
+            endRun()
             appendLog("✗ \(err)")
             failureSummary = err
             phase = .failed
@@ -753,6 +800,7 @@ final class ConverterViewModel: ObservableObject {
                 guard isRunning, runGeneration == generation else { return }
                 isRunning = false
                 guard ok else {
+                    endRun()
                     failureSummary = cliInstallError ?? String(localized: "The converter engine could not be installed.")
                     phase = .failed
                     userRunEnded?(false)
@@ -806,6 +854,7 @@ final class ConverterViewModel: ObservableObject {
             engineToken = nil
             await lease.release(token)
             isRunning = false
+            endRun()
             appendLog("✗ \(error.localizedDescription)")
             failureSummary = error.localizedDescription
             phase = .failed
@@ -828,9 +877,11 @@ final class ConverterViewModel: ObservableObject {
         if code != 0, !args.contains("--force"),
            let refused = CompatibilityCheck.refusal(inLog: logLines),
            !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
+            // The forced run reads the same seeded copy, so it is kept until that run ends.
             runCLI(args: args + ["--force"])
             return
         }
+        endRun()
         if code == 0 { recordConversion() }
         finishUserPhase(code: code, generation: generation)
         userRunEnded?(code == 0)
@@ -844,7 +895,7 @@ final class ConverterViewModel: ObservableObject {
 
     /// Move `phase` forward (never backward) based on a CLI line; capture install path.
     private func advancePhase(from line: String) {
-        if let installed = installedPath(from: line) { installedAppPath = installed }
+        if let installed = ConversionOutput.installedPath(from: line) { installedAppPath = installed }
         if let next = ConvertPhase.detect(from: line), next.rawValue > phase.rawValue {
             phase = next
             if ConvertPhase.track.contains(next) { lastReachedTrackPhase = next }
@@ -923,17 +974,6 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Pull the installed .app path out of "Installed → /path" or "Installed: /path".
-    private func installedPath(from line: String) -> String? {
-        for marker in ["Installed → ", "Installed: "] {
-            if let r = line.range(of: marker) {
-                let p = String(line[r.upperBound...]).trimmingCharacters(in: .whitespaces)
-                if !p.isEmpty { return p }
-            }
-        }
-        return nil
-    }
-
     func cancel() {
         runGeneration += 1
         // Stop only this user's run. A background update that is ahead of it in the
@@ -946,6 +986,7 @@ final class ConverterViewModel: ObservableObject {
         if phase == .checking { phase = .idle }
         appendLog("⚠︎ Cancelled.")
         isRunning = false
+        endRun()
     }
 
     // MARK: - Update
@@ -976,6 +1017,7 @@ final class ConverterViewModel: ObservableObject {
         // so an id left by an abandoned run can't stamp the next extension.
         pendingStoreId = nil
         pendingChromeId = nil
+        pendingSettingsCarry = nil
         options.inputPath = path
         if options.appName.isEmpty {
             options.appName = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent

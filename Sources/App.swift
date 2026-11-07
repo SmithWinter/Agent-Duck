@@ -369,21 +369,12 @@ struct VibeduckApp: App {
         Task {
             do {
                 let downloaded = try await ChromeStore.downloadCRX(id: extensionId)
-                // Settings saved by the same extension in a browser on this Mac
-                // come along.
-                let carried = await Task.detached(priority: .userInitiated) {
-                    SettingsCarryOver.apply(to: downloaded, chromeId: extensionId, profile: nil,
-                                            name: displayName ?? extensionId)
-                }.value
-                let finalURL = carried.url
-                let settingsNote = carried.note
                 await MainActor.run {
                     // Download over — never leave the flag stuck on a flow that
                     // stops before the convert phases start (e.g. ad-hoc alert).
                     InstallProgressBridge.shared.downloading = false
                     vm.resetUserFlow()
-                    if let settingsNote { vm.appendLog("→ \(settingsNote)") }
-                    vm.selectInput(path: finalURL.path)
+                    vm.selectInput(path: downloaded.path)
                     // Store name beats the manifest's __MSG_ key / the .crx filename.
                     if let displayName, !displayName.isEmpty {
                         vm.options.appName = displayName
@@ -391,6 +382,10 @@ struct VibeduckApp: App {
                     // Stamped onto the history record so auto-update can
                     // re-download this extension by id.
                     vm.pendingStoreId = extensionId
+                    // Settings saved by the same extension in a browser on this Mac
+                    // come along.
+                    vm.pendingSettingsCarry = SettingsCarry(chromeId: extensionId, profile: nil,
+                                                            name: displayName ?? extensionId)
                     vm.userConvert()
                 }
             } catch {

@@ -35,54 +35,59 @@ final class ArchiveLifecycleTests: XCTestCase {
     func testArchivingTheSlotItselfReturnsItAndKeepsTheFile() throws {
         let source = try write("Sample.crx", "v1", in: archive)
 
-        let returned = ExtensionUpdater.archiveSource(source, appName: "Sample")
+        let returned = ExtensionUpdater.archiveSource(source, recordID: UUID(), appName: "Sample")
 
         XCTAssertEqual(returned, source)
         XCTAssertEqual(try contents(source), "v1")
     }
 
     func testArchivingAnExistingSourceReplacesTheSlot() throws {
+        let id = UUID()
         let original = try write("Sample.crx", "old", in: home)
-        let slot = try XCTUnwrap(ExtensionUpdater.archiveSource(original, appName: "Sample"))
+        let slot = try XCTUnwrap(ExtensionUpdater.archiveSource(original, recordID: id, appName: "Sample"))
         try write("Sample.crx", "new", in: home)
 
-        let again = try XCTUnwrap(ExtensionUpdater.archiveSource(original, appName: "Sample"))
+        let again = try XCTUnwrap(ExtensionUpdater.archiveSource(original, recordID: id, appName: "Sample"))
 
         XCTAssertEqual(again, slot)
         XCTAssertEqual(try contents(slot), "new")
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: archive.path), ["Sample.crx"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: archive.path), [id.uuidString])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: slotFolder(id).path), ["Sample.crx"])
     }
 
     func testFailedCopyKeepsThePreviousSlot() throws {
         try XCTSkipIf(getuid() == 0, "An unreadable file is still readable for root")
+        let id = UUID()
         let source = try write("Sample.crx", "old", in: home)
-        let slot = try XCTUnwrap(ExtensionUpdater.archiveSource(source, appName: "Sample"))
+        let slot = try XCTUnwrap(ExtensionUpdater.archiveSource(source, recordID: id, appName: "Sample"))
         try write("Sample.crx", "unreadable update", in: home)
         try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: source)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o644], ofItemAtPath: source) }
 
-        XCTAssertNil(ExtensionUpdater.archiveSource(source, appName: "Sample"))
+        XCTAssertNil(ExtensionUpdater.archiveSource(source, recordID: id, appName: "Sample"))
 
         XCTAssertEqual(try contents(slot), "old")
-        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: archive.path), ["Sample.crx"])
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: archive.path), [id.uuidString])
     }
 
     func testMissingSourceReturnsNilWithoutTouchingTheArchive() throws {
         let slot = try write("Sample.crx", "kept", in: archive)
 
         XCTAssertNil(ExtensionUpdater.archiveSource(home.appendingPathComponent("gone.crx").path,
-                                                    appName: "Sample"))
+                                                    recordID: UUID(), appName: "Sample"))
 
         XCTAssertEqual(try contents(slot), "kept")
     }
 
     func testAppNameIsSanitizedIntoTheArchive() throws {
+        let id = UUID()
         let source = try write("Report.crx", "body", in: home)
 
-        let returned = try XCTUnwrap(ExtensionUpdater.archiveSource(source, appName: "../../Desktop/Report"))
+        let returned = try XCTUnwrap(ExtensionUpdater.archiveSource(source, recordID: id,
+                                                                    appName: "../../Desktop/Report"))
 
         XCTAssertEqual(URL(fileURLWithPath: returned).deletingLastPathComponent().resolvingSymlinksInPath().path,
-                       archive.resolvingSymlinksInPath().path)
+                       slotFolder(id).resolvingSymlinksInPath().path)
         XCTAssertEqual(URL(fileURLWithPath: returned).lastPathComponent, "DesktopReport.crx")
     }
 
@@ -146,5 +151,9 @@ final class ArchiveLifecycleTests: XCTestCase {
 
     private func contents(_ path: String) throws -> String {
         try String(contentsOfFile: path, encoding: .utf8)
+    }
+
+    private func slotFolder(_ id: UUID) -> URL {
+        archive.appendingPathComponent(id.uuidString, isDirectory: true)
     }
 }
