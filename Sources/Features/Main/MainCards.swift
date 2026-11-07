@@ -36,8 +36,9 @@ struct EmptyDropCard: View {
     }
 }
 
-/// First launch: the converter engine is fetched from npm. One short wait, said
-/// out loud instead of hidden behind a button that looks like it did nothing.
+/// First launch: the converter engine is downloaded at its pinned version and
+/// checked against its integrity hash. One short wait, said out loud instead of
+/// hidden behind a button that looks like it did nothing.
 struct PreparingCard: View {
     var body: some View {
         VStack(spacing: Theme.Space.md) {
