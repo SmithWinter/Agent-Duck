@@ -302,7 +302,7 @@ struct MigrationSection: View {
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let records = history.records
         work.isBusy = true
-        status = T("settings.advanced.migration.exporting")
+        status = copy("settings.advanced.migration.exporting", mode: mode)
         Task { @MainActor in
             // Copying every source and zipping them takes a while on a long history.
             let result = await Task.detached(priority: .userInitiated) {
@@ -312,8 +312,8 @@ struct MigrationSection: View {
             switch result {
             case let .success(n):
                 status = n == 1
-                    ? T("settings.advanced.migration.exported_one")
-                    : T("settings.advanced.migration.exported_many", n)
+                    ? copy("settings.advanced.migration.exported_one", mode: mode)
+                    : copy("settings.advanced.migration.exported_many", mode: mode, args: [n])
                 NSWorkspace.shared.activateFileViewerSelecting([url])
             case let .failure(error):
                 status = error.localizedDescription
@@ -326,11 +326,11 @@ struct MigrationSection: View {
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.zip]
         panel.allowsMultipleSelection = false
-        panel.message = T("settings.advanced.migration.choose_export")
+        panel.message = copy("settings.advanced.migration.choose_export", mode: mode)
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let kept = history.records.map(\.sourcePath)
         work.isBusy = true
-        status = T("settings.advanced.migration.unpacking")
+        status = copy("settings.advanced.migration.unpacking", mode: mode)
         Task { @MainActor in
             let result = await Task.detached(priority: .userInitiated) {
                 Result { () throws -> MigrationArchive.Unpacked in
@@ -352,8 +352,8 @@ struct MigrationSection: View {
 
             // Something else may have started a batch while this was unpacking.
             guard !unpacked.items.isEmpty, !queue.isRunning else {
-                status = unpacked.items.isEmpty ? T("settings.advanced.migration.empty_archive")
-                                                : T("settings.advanced.migration.busy")
+                status = unpacked.items.isEmpty ? copy("settings.advanced.migration.empty_archive", mode: mode)
+                                                : copy("settings.advanced.migration.busy", mode: mode)
                 MigrationArchive.removeExtracted(unpacked.folder, keeping: [])
                 return
             }

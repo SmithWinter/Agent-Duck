@@ -195,7 +195,8 @@ struct UserModeView: View {
                         .contentShape(shape)
                 }
                 .buttonStyle(.plain)
-                .accessibilityLabel(T(vm.options.inputPath.isEmpty ? "main.drop.idle.title" : "main.browse.button"))
+                .accessibilityLabel(copy(vm.options.inputPath.isEmpty ? "main.drop.idle.title" : "main.browse.button",
+                                         mode: mode))
             }
             cardContent
                 .padding(Theme.Space.xl)
@@ -470,9 +471,9 @@ struct UserModeView: View {
     private func announce(_ phase: ConvertPhase) {
         switch phase {
         case .done:
-            Announcer.say(T("main.delivered.title"))
+            Announcer.say(copy("main.delivered.title", mode: mode))
         case .failed:
-            Announcer.say([T("main.failed.title"), vm.failureSummary]
+            Announcer.say([copy("main.failed.title", mode: mode), vm.failureSummary]
                 .compactMap { $0 }
                 .joined(separator: ". "))
         default:
@@ -548,7 +549,7 @@ struct UserModeView: View {
     private func startBatch(_ urls: [URL]) {
         guard canReselect else { return }
         vm.resetUserFlow()
-        let messages = Dictionary(uniqueKeysWithValues: DropRejection.allCases.map { ($0, T($0.messageKey)) })
+        let messages = Dictionary(uniqueKeysWithValues: DropRejection.allCases.map { ($0, copy($0.messageKey, mode: mode)) })
         Task {
             let items = await Task.detached(priority: .userInitiated) {
                 DropRejection.queueItems(for: urls, messages: messages)
@@ -659,7 +660,7 @@ struct RecentConversions: View {
             }
             .buttonStyle(.plain)
             .disabled(attentionCount == 0)
-            .help(T("main.recent.chip.attention.help"))
+            .help(copy("main.recent.chip.attention.help", mode: mode))
             Spacer(minLength: 0)
         }
     }
