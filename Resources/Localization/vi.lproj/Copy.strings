@@ -190,14 +190,12 @@
 "settings.advanced.debug.read_failed" = "Không đọc được nhật ký gỡ lỗi";
 "settings.advanced.debug.subtitle" = "Chèn log gỡ lỗi chi tiết vào extension đã chuyển đổi để kiểm tra lỗi.";
 "settings.advanced.debug.title" = "Bản dựng gỡ lỗi (Debug)";
-"settings.advanced.engine.check" = "Kiểm tra cập nhật engine";
-"settings.advanced.engine.checking" = "Đang kiểm tra…";
 "settings.advanced.engine.installing" = "Đang cài đặt…";
+"settings.advanced.engine.mismatch" = "Engine đang cài không phải bản ghim %@. Nhấn Sửa engine để khắc phục.";
+"settings.advanced.engine.pinned" = "Engine %@ (đã ghim)";
+"settings.advanced.engine.repair" = "Sửa engine";
 "settings.advanced.engine.subtitle" = "Chạy bằng Viaduct-CLI với môi trường Node tích hợp sẵn.";
 "settings.advanced.engine.title" = "Engine chuyển đổi";
-"settings.advanced.engine.up_to_date" = "Đã là bản mới nhất";
-"settings.advanced.engine.update_available" = "Có bản mới";
-"settings.advanced.engine.update_now" = "Cập nhật ngay";
 "settings.advanced.migration.busy" = "Đang có một lô khác được chuyển đổi. Hãy thử lại khi lô đó xong.";
 "settings.advanced.migration.choose_export" = "Chọn một bản xuất extension của Vibeduck.";
 "settings.advanced.migration.empty_archive" = "Bản xuất này không có extension nào.";

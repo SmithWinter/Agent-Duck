@@ -1,210 +1,309 @@
 import Foundation
 import CryptoKit
 
-/// Installs and keeps the viaduct CLI current by pulling the published npm
-/// package. npm ships a prebuilt `dist/`, so both the first install and every
-/// later update are download + extract + atomic swap into Application Support
-/// (where `CLIRunner` runs it from) — no build step.
+/// Installs the pinned viaduct CLI. The version and its npm integrity come from
+/// `EnginePin`, and the registry is never asked which version is current. An
+/// install downloads that exact tarball, checks its sha512 against the pin,
+/// unpacks it beside the installed engine, and swaps it in. The swap is rolled
+/// back when the new engine fails its `--version` check.
 final class CLIUpdater {
-    static let shared = CLIUpdater()
+    static let shared = CLIUpdater(cliDir: CLIRunner.cliDir)
 
-    private let pkg = "@magicelk235/viaduct"
+    /// The engine release an install targets. Tests build their own.
+    struct EngineRelease: Equatable {
+        let version: String
+        /// npm SRI string, `sha512-<base64>`.
+        let integrity: String
+
+        static let pinned = EngineRelease(version: EnginePin.version,
+                                          integrity: EnginePin.integrity)
+
+        /// npm's tarball URL for this version, or nil if the version can't form one.
+        var tarballURL: URL? {
+            URL(string: "https://registry.npmjs.org/@magicelk235/viaduct/-/viaduct-\(version).tgz")
+        }
+    }
+
+    /// Fetches `source` into the file at `destination`.
+    typealias Downloader = (_ source: URL, _ destination: URL) async throws -> Void
+
+    /// The version `node <script> --version` reports, or nil when it can't run.
+    typealias VersionProbe = (_ script: URL) -> String?
 
     enum UpdateError: LocalizedError {
-        case registry(String)
         case download(String)
+        case integrity(String)
         case extract(String)
+        case install(String)
+
         var errorDescription: String? {
             switch self {
-            case .registry(let m): return String(localized: "Registry error: \(m)")
             case .download(let m): return String(localized: "Download failed: \(m)")
+            case .integrity(let m): return String(localized: "Integrity check failed: \(m)")
             case .extract(let m): return String(localized: "Extract failed: \(m)")
+            case .install(let m): return String(localized: "Install failed: \(m)")
             }
         }
     }
 
-    /// Version of the installed CLI, or nil when it hasn't been installed yet.
-    var installedVersion: String? { CLIRunner.cliVersion }
-
-    /// Whether the engine is on disk at all. False on a fresh install until the
-    /// first fetch lands.
-    var isInstalled: Bool { CLIRunner.resolveCLIScript() != nil }
-
-    private struct DistTags: Decodable { let latest: String }
-    private struct VersionDist: Decodable { let tarball: String; let integrity: String }
-    private struct PackageDoc: Decodable {
-        let distTags: DistTags
-        let versions: [String: VersionRecord]
-        enum CodingKeys: String, CodingKey { case distTags = "dist-tags", versions }
+    /// A fully unpacked engine waiting beside the installed one. Staging does not
+    /// change the installed engine.
+    struct StagedEngine {
+        let version: String
+        let directory: URL
     }
-    private struct VersionRecord: Decodable { let dist: VersionDist }
 
-    /// Fetch the npm package document.
-    private func fetchPackageDoc() async throws -> PackageDoc {
-        // Scoped names need the "/" percent-encoded for the registry path.
-        let encoded = pkg.replacingOccurrences(of: "/", with: "%2F")
-        let url = URL(string: "https://registry.npmjs.org/\(encoded)")!
-        var req = URLRequest(url: url)
-        req.setValue("application/json", forHTTPHeaderField: "Accept")
-        req.setValue("VibeduckApp", forHTTPHeaderField: "User-Agent")
-        let (data, resp) = try await URLSession.shared.data(for: req)
-        guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
-            throw UpdateError.registry("HTTP \((resp as? HTTPURLResponse)?.statusCode ?? -1)")
+    /// Directory that holds the installed engine, its `cli.previous` copy and
+    /// the staging directories. Staging sits here so the final rename stays on
+    /// one volume.
+    let cliDir: URL
+    let release: EngineRelease
+    private let downloader: Downloader
+    private let versionProbe: VersionProbe
+
+    init(cliDir: URL,
+         release: EngineRelease = .pinned,
+         downloader: @escaping Downloader = CLIUpdater.networkDownloader,
+         versionProbe: @escaping VersionProbe = CLIUpdater.nodeVersionProbe) {
+        self.cliDir = cliDir
+        self.release = release
+        self.downloader = downloader
+        self.versionProbe = versionProbe
+    }
+
+    private var rootDir: URL { cliDir.deletingLastPathComponent() }
+    private var previousDir: URL { rootDir.appendingPathComponent("cli.previous", isDirectory: true) }
+
+    /// Version of the installed engine, or nil when none is installed.
+    var installedVersion: String? { Self.installedVersion(in: cliDir) }
+
+    /// Whether an engine script is on disk at all.
+    var isInstalled: Bool { CLIRunner.cliScript(in: cliDir) != nil }
+
+    /// Whether the installed engine is exactly the pinned version.
+    var isPinnedInstalled: Bool { isInstalled && installedVersion == release.version }
+
+    /// Download, verify and unpack the release into a fresh staging directory.
+    /// Returns nil without touching the network when the pinned engine is
+    /// already installed, unless `force` asks for a reinstall. The installed
+    /// engine is never modified here, so a failure leaves it usable. `log` is
+    /// called on the main queue.
+    func stagePinnedEngine(force: Bool = false,
+                           log rawLog: @escaping (String) -> Void) async throws -> StagedEngine? {
+        if !force, isPinnedInstalled { return nil }
+        guard let source = release.tarballURL else {
+            throw UpdateError.download("no tarball URL for viaduct \(release.version)")
         }
-        do { return try JSONDecoder().decode(PackageDoc.self, from: data) }
-        catch { throw UpdateError.registry("bad JSON: \(error.localizedDescription)") }
-    }
-
-    /// Latest published version string.
-    func latestVersion() async throws -> String {
-        try await fetchPackageDoc().distTags.latest
-    }
-
-    /// True if a newer CLI is available (semver-aware).
-    func updateAvailable() async throws -> Bool {
-        let latest = try await latestVersion()
-        guard let have = installedVersion else { return true }
-        return Self.semverLess(have, latest)
-    }
-
-    /// Download + extract the latest npm tarball into Application Support, which
-    /// is both the first install and every later update. `log` streams progress
-    /// and is always invoked on the main thread so callers can mutate
-    /// `@Published` state safely.
-    func update(rawLog: @escaping (String) -> Void) async throws {
-        // Hop every log call to main here so the 6 inline calls below
-        // and runProcess's handler share one main-thread guarantee.
         let log: (String) -> Void = { line in DispatchQueue.main.async { rawLog(line) } }
-        let doc = try await fetchPackageDoc()
-        let latest = doc.distTags.latest
-        log("Latest published: \(latest)")
-        let firstInstall = !isInstalled
-        if !firstInstall, let have = installedVersion, !Self.semverLess(have, latest) {
-            log("Already up to date (\(have)).")
-            return
-        }
-        guard let rec = doc.versions[latest] else {
-            throw UpdateError.registry("version \(latest) not in document")
-        }
 
         let fm = FileManager.default
+        try fm.createDirectory(at: rootDir, withIntermediateDirectories: true)
         let work = fm.temporaryDirectory
-            .appendingPathComponent("c2s-update-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("vibeduck-engine-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: work, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: work) }
+        let tarball = work.appendingPathComponent("viaduct.tgz")
 
-        // 1. Download tarball.
-        log("Downloading \(rec.dist.tarball)…")
-        guard let tarURL = URL(string: rec.dist.tarball) else {
-            throw UpdateError.download("bad tarball URL")
-        }
-        let (tmpFile, resp) = try await URLSession.shared.download(from: tarURL)
-        guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
-            throw UpdateError.download("HTTP \((resp as? HTTPURLResponse)?.statusCode ?? -1)")
-        }
-        let tarball = work.appendingPathComponent("pkg.tgz")
-        try fm.moveItem(at: tmpFile, to: tarball)
-
-        // 1b. Verify the tarball against the registry's `integrity` (sha512-<base64>)
-        // before touching it. npm serves package docs and tarballs from separate
-        // paths; matching the hash closes tarball-swap / cache-poisoning where the
-        // JSON doc is authentic but the .tgz is not. (Full-response MITM that also
-        // rewrites `integrity` is out of scope — TLS is the defense there.)
-        try Self.verifyIntegrity(fileAt: tarball, expected: rec.dist.integrity)
-
-        // 2. Extract. npm tarballs unpack under a top-level `package/` dir.
-        log("Extracting…")
-        try runProcess("/usr/bin/tar", ["xzf", tarball.path, "-C", work.path], log: log)
-        let pkgDir = work.appendingPathComponent("package")
-        let builtDist = pkgDir.appendingPathComponent("dist")
-        guard fm.fileExists(atPath: builtDist.appendingPathComponent("cli.js").path) else {
-            throw UpdateError.extract("package/dist/cli.js missing in tarball")
+        log("Downloading viaduct \(release.version)…")
+        do {
+            try await downloader(source, tarball)
+        } catch let error as UpdateError {
+            throw error
+        } catch {
+            throw UpdateError.download("viaduct \(release.version): \(error.localizedDescription)")
         }
 
-        // 3. Atomically swap into Application Support.
-        log(firstInstall ? "Installing…" : "Installing update…")
-        let target = CLIRunner.cliDir
-        try fm.createDirectory(at: target.deletingLastPathComponent(),
-                               withIntermediateDirectories: true)
-        let staging = target.deletingLastPathComponent()
-            .appendingPathComponent("cli.new", isDirectory: true)
-        if fm.fileExists(atPath: staging.path) { try fm.removeItem(at: staging) }
+        // Checked against the pin, never against the registry: the pin is
+        // what this app build was tested with.
+        try Self.verifyIntegrity(fileAt: tarball, expected: release.integrity, version: release.version)
+
+        let staging = rootDir.appendingPathComponent("cli-staging-\(UUID().uuidString)", isDirectory: true)
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
-        try fm.copyItem(at: builtDist, to: staging.appendingPathComponent("dist"))
-        let pkgJSON = pkgDir.appendingPathComponent("package.json")
-        if fm.fileExists(atPath: pkgJSON.path) {
-            try fm.copyItem(at: pkgJSON, to: staging.appendingPathComponent("package.json"))
+        do {
+            log("Extracting…")
+            // npm tarballs unpack under a top-level `package/` directory.
+            try Self.runTool("/usr/bin/tar",
+                             ["xzf", tarball.path, "-C", staging.path, "--strip-components", "1"])
+            guard CLIRunner.cliScript(in: staging) != nil else {
+                throw UpdateError.extract("viaduct \(release.version) has no dist/cli.js")
+            }
+            try release.version.write(to: staging.appendingPathComponent("version.txt"),
+                                      atomically: true, encoding: .utf8)
+        } catch {
+            try? fm.removeItem(at: staging)
+            throw error
         }
-        try latest.write(to: staging.appendingPathComponent("version.txt"),
-                         atomically: true, encoding: .utf8)
+        return StagedEngine(version: release.version, directory: staging)
+    }
 
-        if fm.fileExists(atPath: target.path) { try fm.removeItem(at: target) }
-        try fm.moveItem(at: staging, to: target)
+    /// Replace the installed engine with `staged`. This is the only step that
+    /// changes the installed engine, so it is the one a CLI lease must wrap.
+    ///
+    /// The old engine moves to `cli.previous`, and that copy is kept as the last
+    /// known good engine. If the new engine doesn't report the staged version
+    /// from `--version`, the old engine is moved back and the call throws.
+    func swapInstalledEngine(_ staged: StagedEngine, log: (String) -> Void) throws {
+        let fm = FileManager.default
+        // Whatever happens below, the staging directory must not outlive the
+        // swap. After a successful move it no longer exists, so this is a no-op.
+        defer { try? fm.removeItem(at: staged.directory) }
 
-        log(firstInstall ? "Installed \(latest)." : "Updated to \(latest).")
+        let hadInstalled = fm.fileExists(atPath: cliDir.path)
+        if fm.fileExists(atPath: previousDir.path) { try fm.removeItem(at: previousDir) }
+        if hadInstalled { try fm.moveItem(at: cliDir, to: previousDir) }
+
+        do {
+            try fm.moveItem(at: staged.directory, to: cliDir)
+        } catch {
+            try restorePrevious(hadInstalled: hadInstalled,
+                                cause: "could not move viaduct \(staged.version) into place (\(error.localizedDescription))")
+        }
+
+        guard let script = CLIRunner.cliScript(in: cliDir),
+              versionProbe(script) == staged.version else {
+            try restorePrevious(hadInstalled: hadInstalled,
+                                cause: "viaduct \(staged.version) failed its --version check")
+        }
+        log("Installed \(staged.version).")
+    }
+
+    /// Remove a staging directory that will not be swapped in.
+    func discard(_ staged: StagedEngine) {
+        try? FileManager.default.removeItem(at: staged.directory)
+    }
+
+    /// Move the previous engine back into place after a failed swap, then throw.
+    /// Always throws, so the caller never continues past a failed swap.
+    private func restorePrevious(hadInstalled: Bool, cause: String) throws -> Never {
+        let fm = FileManager.default
+        do {
+            if fm.fileExists(atPath: cliDir.path) { try fm.removeItem(at: cliDir) }
+            if hadInstalled { try fm.moveItem(at: previousDir, to: cliDir) }
+        } catch {
+            throw UpdateError.install("\(cause), and restoring the previous engine failed: \(error.localizedDescription)")
+        }
+        let note = hadInstalled ? "the previous engine was restored" : "no previous engine existed"
+        throw UpdateError.install("\(cause); \(note)")
+    }
+
+    // MARK: - Defaults
+
+    /// The version recorded in `version.txt` next to an installed engine.
+    static func installedVersion(in cliDir: URL) -> String? {
+        guard let s = try? String(contentsOf: cliDir.appendingPathComponent("version.txt"),
+                                  encoding: .utf8) else { return nil }
+        let t = s.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t.isEmpty ? nil : t
+    }
+
+    static let networkDownloader: Downloader = { source, destination in
+        var request = URLRequest(url: source)
+        request.setValue("VibeduckApp", forHTTPHeaderField: "User-Agent")
+        let (fetched, response) = try await URLSession.shared.download(for: request)
+        guard let http = response as? HTTPURLResponse, http.statusCode == 200 else {
+            throw UpdateError.download("HTTP \((response as? HTTPURLResponse)?.statusCode ?? -1)")
+        }
+        try FileManager.default.moveItem(at: fetched, to: destination)
+    }
+
+    /// Runs the engine with the same node and environment the app uses for
+    /// conversions. A probe that never exits is killed after 15 seconds.
+    static let nodeVersionProbe: VersionProbe = { script in
+        guard let node = CLIRunner.resolveNode() else { return nil }
+        let p = CLIRunner.configuredProcess(node: node, cli: script, args: ["--version"])
+        let pipe = Pipe()
+        p.standardOutput = pipe
+        p.standardError = FileHandle.nullDevice
+        do { try p.run() } catch { return nil }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 15) {
+            if p.isRunning { p.terminate() }
+        }
+        let data = pipe.fileHandleForReading.readDataToEndOfFile()
+        p.waitUntilExit()
+        guard p.terminationStatus == 0 else { return nil }
+        return String(decoding: data, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
     // MARK: - Integrity check
 
-    /// Throw unless the SHA-512 of `fileAt` matches npm's `sha512-<base64>` string.
-    static func verifyIntegrity(fileAt url: URL, expected: String) throws {
-        guard let b64 = expected.split(separator: "-", maxSplits: 1).last.map(String.init),
-              expected.hasPrefix("sha512-"),
-              let expectedDigest = Data(base64Encoded: b64) else {
-            throw UpdateError.download("unrecognized integrity: \(expected)")
+    /// Throw unless the SHA-512 of `fileAt` matches the `sha512-<base64>` string.
+    static func verifyIntegrity(fileAt url: URL, expected: String, version: String) throws {
+        let prefix = "sha512-"
+        // A SHA-512 digest is 64 bytes.
+        guard expected.hasPrefix(prefix),
+              let expectedDigest = Data(base64Encoded: String(expected.dropFirst(prefix.count))),
+              expectedDigest.count == 64 else {
+            throw UpdateError.integrity("unrecognized pin for viaduct \(version)")
         }
-        let data = try Data(contentsOf: url)   // tarball is a few hundred KB
-        let actual = Data(SHA512.hash(data: data))
-        guard actual == expectedDigest else {
-            throw UpdateError.download("tarball integrity mismatch, refusing to install")
+        let data = try Data(contentsOf: url)
+        guard Data(SHA512.hash(data: data)) == expectedDigest else {
+            throw UpdateError.integrity("viaduct \(version) tarball does not match the pinned sha512, nothing was installed")
         }
     }
 
     // MARK: - Semver compare (a < b)
 
+    /// Whether `a` sorts before `b` by semver precedence. Build metadata is
+    /// ignored, and a prerelease sorts before its release (`1.2.0-beta` < `1.2.0`).
     static func semverLess(_ a: String, _ b: String) -> Bool {
-        func parts(_ v: String) -> [Int] {
-            v.split(separator: "-")[0]          // drop prerelease
-                .split(separator: ".")
-                .map { Int($0) ?? 0 }
-        }
-        let pa = parts(a), pb = parts(b)
-        for i in 0..<max(pa.count, pb.count) {
-            let x = i < pa.count ? pa[i] : 0
-            let y = i < pb.count ? pb[i] : 0
+        let va = parseSemver(a), vb = parseSemver(b)
+        for i in 0..<max(va.core.count, vb.core.count) {
+            let x = i < va.core.count ? va.core[i] : 0
+            let y = i < vb.core.count ? vb.core[i] : 0
             if x != y { return x < y }
         }
-        return false
+        switch (va.prerelease.isEmpty, vb.prerelease.isEmpty) {
+        case (true, _): return false
+        case (false, true): return true
+        case (false, false): return comparePrerelease(va.prerelease, vb.prerelease) < 0
+        }
     }
 
-    // MARK: - Process helper (synchronous, streams lines)
+    private static func parseSemver(_ v: String) -> (core: [Int], prerelease: [String]) {
+        let withoutBuild = v.split(separator: "+", maxSplits: 1, omittingEmptySubsequences: false)
+            .first.map(String.init) ?? v
+        let parts = withoutBuild.split(separator: "-", maxSplits: 1, omittingEmptySubsequences: false)
+        let core = (parts.first.map(String.init) ?? "")
+            .split(separator: ".").map { Int($0) ?? 0 }
+        let prerelease = parts.count > 1
+            ? parts[1].split(separator: ".").map(String.init)
+            : []
+        return (core, prerelease)
+    }
 
-    private func runProcess(_ launchPath: String,
-                            _ args: [String],
-                            cwd: URL? = nil,
-                            log: @escaping (String) -> Void) throws {
+    /// Compare dot-separated prerelease identifiers. Numeric identifiers compare
+    /// as numbers, sort below alphanumeric ones, and a longer list wins a tie.
+    private static func comparePrerelease(_ a: [String], _ b: [String]) -> Int {
+        for (x, y) in zip(a, b) where x != y {
+            switch (Int(x), Int(y)) {
+            case let (p?, q?): return p < q ? -1 : 1
+            case (_?, nil): return -1
+            case (nil, _?): return 1
+            default: return x < y ? -1 : 1
+            }
+        }
+        if a.count == b.count { return 0 }
+        return a.count < b.count ? -1 : 1
+    }
+
+    // MARK: - Process helper
+
+    /// Run a tool to completion. A non-zero exit throws with the tool's output.
+    private static func runTool(_ path: String, _ args: [String]) throws {
         let p = Process()
-        p.executableURL = URL(fileURLWithPath: launchPath)
+        p.executableURL = URL(fileURLWithPath: path)
         p.arguments = args
-        if let cwd { p.currentDirectoryURL = cwd }
-
         let pipe = Pipe()
         p.standardOutput = pipe
         p.standardError = pipe
-        let handle = pipe.fileHandleForReading
-        handle.readabilityHandler = { fh in
-            let d = fh.availableData
-            guard !d.isEmpty, let s = String(data: d, encoding: .utf8) else { return }
-            for line in s.split(separator: "\n", omittingEmptySubsequences: false) {
-                let t = String(line)
-                if !t.isEmpty { log(t) }
-            }
-        }
-        try p.run()
+        do { try p.run() } catch { throw UpdateError.extract(error.localizedDescription) }
+        let output = pipe.fileHandleForReading.readDataToEndOfFile()
         p.waitUntilExit()
-        handle.readabilityHandler = nil
-        if p.terminationStatus != 0 {
-            throw UpdateError.extract("`\(launchPath)` exited \(p.terminationStatus)")
+        guard p.terminationStatus == 0 else {
+            let text = String(decoding: output, as: UTF8.self)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            throw UpdateError.extract("`\(path)` exited \(p.terminationStatus)\(text.isEmpty ? "" : ": \(text)")")
         }
     }
 }
