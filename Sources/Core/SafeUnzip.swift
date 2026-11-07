@@ -69,13 +69,15 @@ enum SafeUnzip {
     // MARK: - Listing
 
     private static func checkListing(of archive: URL, limits: Limits) throws {
-        let names = try run("/usr/bin/zipinfo", ["-1", archive.path])
+        let names = try run("/usr/bin/zipinfo", ["-1", archive.path],
+                            timeout: listingTimeout, failure: .unreadable)
         guard names.status <= 1 else { throw Failure.unreadable }
         let entries = names.stdout.split(separator: "\n")
         guard entries.count <= limits.maxEntries else { throw Failure.tooManyEntries }
         guard !entries.contains(where: isUnsafeEntryName) else { throw Failure.unsafeEntry }
 
-        let totals = try run("/usr/bin/zipinfo", ["-t", archive.path])
+        let totals = try run("/usr/bin/zipinfo", ["-t", archive.path],
+                             timeout: listingTimeout, failure: .unreadable)
         guard totals.status <= 1, let declared = declaredUncompressedBytes(in: totals.stdout) else {
             throw Failure.unreadable
         }
@@ -117,7 +119,8 @@ enum SafeUnzip {
     /// it refuses links that point outside the folder. Any other complaint is
     /// a failed extraction.
     private static func unzip(_ archive: URL, into destination: URL) throws {
-        let result = try run("/usr/bin/unzip", ["-o", "-qq", archive.path, "-d", destination.path])
+        let result = try run("/usr/bin/unzip", ["-o", "-qq", archive.path, "-d", destination.path],
+                             timeout: extractionTimeout, failure: .extractionFailed)
         switch result.status {
         case 0, 1:
             return
@@ -187,36 +190,27 @@ enum SafeUnzip {
         let stderr: [String]
     }
 
-    /// Runs a tool and returns its output. Stdout is read to the end before
-    /// waiting. Stderr goes to a temporary file, so a tool that writes a lot to
-    /// it cannot fill a pipe and stall the read.
-    private static func run(_ tool: String, _ arguments: [String]) throws -> ToolResult {
-        let fm = FileManager.default
-        let errorLog = fm.temporaryDirectory.appendingPathComponent("safe-unzip-\(UUID().uuidString).err")
-        guard fm.createFile(atPath: errorLog.path, contents: nil) else { throw Failure.extractionFailed }
-        defer { try? fm.removeItem(at: errorLog) }
-        let errorHandle = try FileHandle(forWritingTo: errorLog)
+    /// Seconds a listing may take. Listing reads only the archive's directory.
+    private static let listingTimeout: TimeInterval = 30
+    /// Seconds an unpack may take. The size limit keeps a normal archive well inside this.
+    private static let extractionTimeout: TimeInterval = 300
 
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: tool)
-        process.arguments = arguments
-        let stdout = Pipe()
-        process.standardOutput = stdout
-        process.standardError = errorHandle
+    /// Runs a tool to completion through the process supervisor, which drains
+    /// both pipes, so a tool that writes a lot to stderr cannot stall the read.
+    /// A tool that cannot start, or that runs past `timeout`, fails with `failure`.
+    private static func run(_ tool: String, _ arguments: [String],
+                            timeout: TimeInterval, failure: Failure) throws -> ToolResult {
+        let result: ProcessResult
         do {
-            try process.run()
+            result = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: tool),
+                                                          args: arguments,
+                                                          timeout: timeout)
         } catch {
-            try? errorHandle.close()
-            throw Failure.extractionFailed
+            throw failure
         }
-        let output = stdout.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        try? errorHandle.close()
-
-        let errorText = (try? String(contentsOf: errorLog, encoding: .utf8)) ?? ""
         return ToolResult(
-            status: process.terminationStatus,
-            stdout: String(decoding: output, as: UTF8.self),
-            stderr: errorText.split(separator: "\n", omittingEmptySubsequences: false).map(String.init))
+            status: result.exitCode,
+            stdout: result.stdoutText,
+            stderr: result.stderrText.split(separator: "\n", omittingEmptySubsequences: false).map(String.init))
     }
 }

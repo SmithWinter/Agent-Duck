@@ -197,17 +197,17 @@ enum MigrationArchive {
         }
     }
 
+    /// Seconds a zip may take. A large library export can be slow, but a run past
+    /// this is stuck and is stopped.
+    private static let dittoTimeout: TimeInterval = 600
+
     private static func ditto(_ args: [String]) throws {
-        let p = Process()
-        p.executableURL = URL(fileURLWithPath: "/usr/bin/ditto")
-        p.arguments = args
-        let err = Pipe()
-        p.standardError = err
-        try p.run()
-        p.waitUntilExit()
-        guard p.terminationStatus == 0 else {
-            let msg = String(data: err.fileHandleForReading.readDataToEndOfFile(), encoding: .utf8) ?? ""
-            throw Failure.zip(msg.isEmpty ? String(localized: "ditto exited with \(p.terminationStatus).") : msg)
+        let result = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: "/usr/bin/ditto"),
+                                                          args: args,
+                                                          timeout: dittoTimeout)
+        guard result.exitCode == 0 else {
+            let msg = result.stderrText.trimmingCharacters(in: .whitespacesAndNewlines)
+            throw Failure.zip(msg.isEmpty ? String(localized: "ditto exited with \(result.exitCode).") : msg)
         }
     }
 }

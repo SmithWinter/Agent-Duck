@@ -40,30 +40,26 @@ enum CompatibilityCheck {
     /// conversion reports those itself), or when the task was cancelled.
     /// Cancelling also stops the analyzer if it has started.
     static func run(path: String) async -> CompatibilityVerdict? {
-        let process = Process()
-        let result = await withTaskCancellationHandler {
-            await Task.detached(priority: .utility) { () -> CompatibilityVerdict? in
-                guard let node = CLIRunner.resolveNode(),
-                      let cli = CLIRunner.resolveCLIScript() else { return nil }
-                process.executableURL = node
-                process.arguments = [cli.path, path, "--analyze", "--json"]
-                // Same working dir as a conversion, so the CLI finds its templates.
-                process.currentDirectoryURL = cli.deletingLastPathComponent().deletingLastPathComponent()
-                let out = Pipe()
-                process.standardOutput = out
-                process.standardError = FileHandle.nullDevice
-                guard (try? process.run()) != nil else { return nil }
-                // Drain before waiting: a report bigger than the pipe buffer
-                // would otherwise block the analyzer forever.
-                let data = out.fileHandleForReading.readDataToEndOfFile()
-                process.waitUntilExit()
-                return Self.verdict(fromReport: data)
-            }.value
-        } onCancel: {
-            if process.isRunning { process.terminate() }
-        }
-        return Task.isCancelled ? nil : result
+        let launch = await Task.detached(priority: .utility) { () -> (node: URL, cli: URL)? in
+            guard let node = CLIRunner.resolveNode(),
+                  let cli = CLIRunner.resolveCLIScript() else { return nil }
+            return (node, cli)
+        }.value
+        guard let launch else { return nil }
+        // Same working dir as a conversion, so the CLI finds its templates. The
+        // supervisor stops the analyzer when this task is cancelled, and a run
+        // that times out throws, so both come back as nil.
+        let cwd = launch.cli.deletingLastPathComponent().deletingLastPathComponent()
+        guard let result = try? await ProcessSupervisor.shared.run(
+            launch.node,
+            args: [launch.cli.path, path, "--analyze", "--json"],
+            cwd: cwd,
+            timeout: analyzeTimeout) else { return nil }
+        return Task.isCancelled ? nil : Self.verdict(fromReport: result.stdout)
     }
+
+    /// Seconds the analyzer may run before it is stopped and the check gives up.
+    private static let analyzeTimeout: TimeInterval = 120
 
     /// Read `--analyze --json` output. The CLI exits 1 when it finds blocking
     /// errors, so the exit code says nothing the report doesn't.

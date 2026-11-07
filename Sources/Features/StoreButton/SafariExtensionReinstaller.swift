@@ -85,26 +85,22 @@ enum SafariExtensionReinstaller {
 
     /// Runs a tool and collects its output. A tool that cannot be launched comes
     /// back with status -1 so every caller handles it the same way as a failure.
+    /// Seconds one registration tool may run. Launch Services can be slow to dump
+    /// its database, but a tool still running after this is stuck.
+    private static let commandTimeout: TimeInterval = 60
+
     private static func run(_ tool: String, _ args: [String]) -> Command {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: tool)
-        process.arguments = args
-        let stdout = Pipe()
-        let stderr = Pipe()
-        process.standardOutput = stdout
-        process.standardError = stderr
+        let result: ProcessResult
         do {
-            try process.run()
+            result = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: tool),
+                                                          args: args,
+                                                          timeout: commandTimeout)
         } catch {
             return Command(status: -1, output: "", error: error.localizedDescription)
         }
-        let outData = stdout.fileHandleForReading.readDataToEndOfFile()
-        let errData = stderr.fileHandleForReading.readDataToEndOfFile()
-        process.waitUntilExit()
-        return Command(status: process.terminationStatus,
-                       output: String(decoding: outData, as: UTF8.self),
-                       error: String(decoding: errData, as: UTF8.self)
-                           .trimmingCharacters(in: .whitespacesAndNewlines))
+        return Command(status: result.exitCode,
+                       output: result.stdoutText,
+                       error: result.stderrText.trimmingCharacters(in: .whitespacesAndNewlines))
     }
 
     /// Reports which steps failed. Success shows nothing: Safari's settings
