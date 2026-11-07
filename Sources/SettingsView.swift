@@ -99,8 +99,12 @@ struct SettingsView: View {
             ToolbarItemGroup(placement: .navigation) {
                 Button { step(-1) } label: { Image(systemName: "chevron.left") }
                     .disabled(visitedIndex == 0)
+                    .help(t("settings.nav.back"))
+                    .accessibilityLabel(t("settings.nav.back"))
                 Button { step(1) } label: { Image(systemName: "chevron.right") }
                     .disabled(visitedIndex >= visited.count - 1)
+                    .help(t("settings.nav.forward"))
+                    .accessibilityLabel(t("settings.nav.forward"))
             }
         }
         .onChange(of: navigation.selectedTab) { _ in recordVisit() }
@@ -377,6 +381,7 @@ struct SettingsView: View {
                         }
                         .buttonStyle(.raycastTertiary)
                         .help(t("settings.extensions.store_button.reinstall"))
+                        .accessibilityLabel(t("settings.extensions.store_button.reinstall"))
                     }
                 }
                 .frame(minWidth: Self.reinstallControlWidth, alignment: .trailing)
@@ -423,14 +428,25 @@ struct SettingsView: View {
                     .padding(.horizontal, Theme.Space.lg)
                     .padding(.vertical, Theme.Space.md)
             } else {
-                ForEach(history.records) { rec in
+                ForEach(recordsProblemsFirst) { rec in
                     extensionRow(rec)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
             }
         }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                   value: history.records.map(\.id))
+                   value: recordsProblemsFirst.map(\.id))
+    }
+
+    /// The records with the ones the health monitor flagged first. Each group keeps
+    /// its history order, so a row doesn't move when nothing about it changes.
+    private var recordsProblemsFirst: [ConversionRecord] {
+        history.records.enumerated().sorted { lhs, rhs in
+            let lhsFlagged = healthMonitor.issues[lhs.element.id] != nil
+            let rhsFlagged = healthMonitor.issues[rhs.element.id] != nil
+            if lhsFlagged != rhsFlagged { return lhsFlagged }
+            return lhs.offset < rhs.offset
+        }.map(\.element)
     }
 
     private func extensionRow(_ rec: ConversionRecord) -> some View {
@@ -461,32 +477,34 @@ struct SettingsView: View {
         .task(id: rec.installedPath) { await refreshHealth(rec) }
     }
 
-    /// The icon, name and subtitle. A click opens the dossier.
+    /// The icon, name and subtitle. The whole identity is a button that opens the dossier.
     private func extensionIdentity(_ rec: ConversionRecord, state: ExtensionResigner.Health,
                                    installed: Bool) -> some View {
-        HStack(spacing: Theme.Space.md) {
-            HistoryIcon(iconData: rec.iconData,
-                        monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
-                .frame(width: 28, height: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: rec.name)
-                    .font(Theme.Font.bodyStrong())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1).truncationMode(.middle)
-                Text(verbatim: rowSubtitle(rec, state: state, installed: installed))
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .lineLimit(1).truncationMode(.middle)
-                if rec.lastUpdateFailed == true {
-                    Text(verbatim: t("settings.extensions.row.update_failed"))
+        Button { detailID = rec.id } label: {
+            HStack(spacing: Theme.Space.md) {
+                HistoryIcon(iconData: rec.iconData,
+                            monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: rec.name)
+                        .font(Theme.Font.bodyStrong())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: rowSubtitle(rec, state: state, installed: installed))
                         .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.accentYellowText)
-                        .fixedSize(horizontal: false, vertical: true)
+                        .foregroundStyle(Theme.Colors.mute)
+                        .lineLimit(1).truncationMode(.middle)
+                    if rec.lastUpdateFailed == true {
+                        Text(verbatim: t("settings.extensions.row.update_failed"))
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.accentYellowText)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
             }
+            .contentShape(Rectangle())
         }
-        .contentShape(Rectangle())
-        .onTapGesture { detailID = rec.id }
+        .buttonStyle(.plain)
     }
 
     /// The state pill and the row menu, or a spinner while this row re-signs.
@@ -537,10 +555,14 @@ struct SettingsView: View {
             Image(systemName: "ellipsis.circle")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.Colors.mute)
+                // The icon is 15 pt; the click target is the 28 pt square around it.
+                .frame(minWidth: 28, minHeight: 28)
+                .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .accessibilityLabel(t("settings.extensions.row.more"))
     }
 
     private func reveal(_ rec: ConversionRecord) {

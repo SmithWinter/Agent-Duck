@@ -13,6 +13,8 @@ struct SetupView: View {
     /// The step on screen and whether it's done, as last seen. A step that turns
     /// done while it's open moves setup on; picking a row that's already done doesn't.
     @State private var seen = Seen(step: .xcode, done: false)
+    /// The ad-hoc guide, opened from "Later" on the Apple account step.
+    @State private var showingAdHocGuide = false
 
     private var storeButtonOn: Bool { vm.storeButtonEnabled == true }
     private var current: Seen { Seen(step: flow.step, done: flow.isDone(flow.step)) }
@@ -54,6 +56,12 @@ struct SetupView: View {
                 flow.stepCompleted()
             }
             seen = current
+        }
+        .sheet(isPresented: $showingAdHocGuide) {
+            AdHocGuideSheet(dismissKey: "setup.action.skip") {
+                showingAdHocGuide = false
+                flow.next()
+            }
         }
     }
 
@@ -185,9 +193,20 @@ struct SetupView: View {
         HStack(spacing: Theme.Space.md) {
             primary
             if !flow.preparing, !flow.isDone(flow.step) {
-                Button { flow.next() } label: { CopyText("setup.action.skip") }
+                Button(action: later) { CopyText("setup.action.skip") }
                     .buttonStyle(.raycastGhost)
             }
+        }
+    }
+
+    /// Skipping the Apple account step leaves extensions ad-hoc signed, and Safari
+    /// then turns them off on every quit. That step's "Later" opens the guide first,
+    /// which says so and shows how to turn them on; its button carries on with setup.
+    private func later() {
+        if flow.step == .appleAccount {
+            showingAdHocGuide = true
+        } else {
+            flow.next()
         }
     }
 
