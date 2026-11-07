@@ -6,10 +6,13 @@ func logStorageError(_ message: String) {
     NSLog("Vibeduck storage: %@", message)
 }
 
-/// The history file as written: `{schemaVersion, records}`. Icons are not in it.
+/// The history file as written: `{schemaVersion, records, legacyImported}`. Icons
+/// are not in it. `legacyImported` is true once the 1.x blob is settled, either
+/// imported or found missing. Files written before it existed read as false.
 struct HistoryFile: Codable {
     var schemaVersion: Int
     var records: [ConversionRecord]
+    var legacyImported: Bool?
 }
 
 /// Where the history lives: `history.json`, one `icons/<uuid>.png` per record,
@@ -74,26 +77,39 @@ struct HistoryStore {
     /// The records in history.json, or nil when the file doesn't exist yet. Throws
     /// when the file can't be decoded or is from a schema this build doesn't read.
     func read() throws -> [ConversionRecord]? {
+        try readFile()?.records
+    }
+
+    /// The file as stored, or nil when it doesn't exist yet. Throws when the file
+    /// can't be decoded or is from a schema this build doesn't read.
+    private func readFile() throws -> HistoryFile? {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
         let file = try JSONDecoder().decode(HistoryFile.self, from: Data(contentsOf: fileURL))
         guard file.schemaVersion == Self.schemaVersion else {
             throw StoreError.unsupportedVersion(file.schemaVersion)
         }
-        return file.records
+        return file
     }
 
-    /// Writes history.json atomically. Throws on an encode or write failure, so
-    /// the caller can report it instead of losing the change silently.
+    /// Writes `records` to history.json atomically. The 1.x import state already on
+    /// disk is kept: a missing or unreadable file counts as not settled, so a change
+    /// made before the import runs doesn't settle it. Throws on an encode or write
+    /// failure, so the caller can report it instead of losing the change silently.
     func write(_ records: [ConversionRecord]) throws {
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try Self.encode(records).write(to: fileURL, options: .atomic)
+        let settled = (try? readFile())?.legacyImported ?? false
+        try writeFile(HistoryFile(schemaVersion: Self.schemaVersion, records: records, legacyImported: settled))
     }
 
-    /// The bytes history.json holds for `records`. Sorted keys keep the output stable.
-    static func encode(_ records: [ConversionRecord]) throws -> Data {
+    private func writeFile(_ file: HistoryFile) throws {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Self.encode(file).write(to: fileURL, options: .atomic)
+    }
+
+    /// The bytes history.json holds for `file`. Sorted keys keep the output stable.
+    static func encode(_ file: HistoryFile) throws -> Data {
         let encoder = JSONEncoder()
         encoder.outputFormatting = [.sortedKeys]
-        return try encoder.encode(HistoryFile(schemaVersion: schemaVersion, records: records))
+        return try encoder.encode(file)
     }
 
     // MARK: - Icons
@@ -123,42 +139,54 @@ struct HistoryStore {
 
     // MARK: - Opening
 
-    /// The history to show at launch. A readable history.json is loaded as it is.
-    /// Otherwise this is the first launch with this store: the 1.x defaults blob
-    /// and the archive listing are backed up first, then the blob is imported,
-    /// written and read back. A file that can't be read is moved aside, never
-    /// overwritten.
+    /// The history to show at launch. A history.json whose 1.x import is settled is
+    /// loaded as it is. Otherwise the 1.x defaults blob and the archive listing are
+    /// backed up, and the blob is merged in: a record already stored wins over the
+    /// blob's record with the same id. A file that can't be read is moved aside,
+    /// never overwritten.
     func open(defaults: UserDefaults, sourcesDir: URL, now: Date = Date()) -> [ConversionRecord] {
+        var stored: HistoryFile? = nil
         do {
-            if let stored = try read() {
-                return withIcons(stored)
-            }
+            stored = try readFile()
         } catch {
             moveAside(reason: error)
         }
+        if let stored, stored.legacyImported == true {
+            return withIcons(stored.records)
+        }
         backUp(defaults: defaults, sourcesDir: sourcesDir, now: now)
-        return importLegacy(defaults: defaults)
+        return importLegacy(defaults: defaults, existing: withIcons(stored?.records ?? []))
     }
 
-    /// Imports the 1.x blob into history.json and reads the file back to confirm it.
-    /// Records that share an identity keep only the newest, as the list does.
-    private func importLegacy(defaults: UserDefaults) -> [ConversionRecord] {
+    /// Merges the 1.x blob into `existing`, the records already in history.json, and
+    /// writes the file with the import settled. A record already stored wins over
+    /// the blob's record with the same id. Stored records keep their order, and the
+    /// imported ones follow in blob order. Records that share an identity are all
+    /// kept, since 1.x could install two bundles under one store id.
+    private func importLegacy(defaults: UserDefaults, existing: [ConversionRecord]) -> [ConversionRecord] {
         guard let blob = defaults.data(forKey: Self.legacyDefaultsKey) else {
-            // Nothing to import: an empty history marks this store as opened.
-            persistEmpty()
-            return []
+            // Nothing to import, so the import is settled and the stored records stand.
+            settle(existing)
+            return existing
         }
-        let legacy: [LegacyRecord]
+        let parsed: LegacyBlob
         do {
-            legacy = try JSONDecoder().decode([LegacyRecord].self, from: blob)
+            parsed = try Self.parseLegacy(blob)
         } catch {
+            // Not settled and the file is left alone, so the next launch runs the import again.
             logStorageError("the 1.x history couldn't be decoded and was not imported: \(error.localizedDescription)")
-            return []
+            return existing
+        }
+        if parsed.skipped > 0 {
+            logStorageError("\(parsed.skipped) 1.x history entries couldn't be read and were not imported.")
+        }
+        if parsed.iconsDropped > 0 {
+            logStorageError("\(parsed.iconsDropped) 1.x history icons couldn't be read; those records were imported without one.")
         }
 
-        var records: [ConversionRecord] = []
-        var identities = Set<String>()
-        for item in legacy where identities.insert(item.record.identityKey).inserted {
+        var records = existing
+        var seenIDs = Set(existing.map(\.id))
+        for item in parsed.records where seenIDs.insert(item.record.id).inserted {
             var record = item.record
             record.iconData = item.iconData
             if let png = item.iconData {
@@ -171,33 +199,62 @@ struct HistoryStore {
             records.append(record)
         }
 
+        let file = HistoryFile(schemaVersion: Self.schemaVersion, records: records, legacyImported: true)
+        let original = try? Data(contentsOf: fileURL)
         do {
-            try write(records)
+            try writeFile(file)
         } catch {
             logStorageError("couldn't write history.json during the 1.x import: \(error.localizedDescription)")
             return records
         }
-        if !readBackMatches(records) {
+        if !readBackMatches(file) {
             logStorageError("history.json did not read back the 1.x records; the import will run again on the next launch.")
-            try? FileManager.default.removeItem(at: fileURL)
+            restore(original)
         }
         return records
     }
 
-    /// True when history.json reads back to exactly `records`, compared in their
-    /// stored form (icons are files, so they are not part of it).
-    private func readBackMatches(_ records: [ConversionRecord]) -> Bool {
-        guard let readBack = try? read(),
+    /// Decodes a 1.x blob. An element that doesn't decode is dropped and counted in
+    /// `skipped`, so one bad entry doesn't cost the rest. A record whose icon doesn't
+    /// decode is kept without it and counted in `iconsDropped`. A blob that isn't an
+    /// array throws.
+    static func parseLegacy(_ blob: Data) throws -> LegacyBlob {
+        let elements = try JSONDecoder().decode([LossyLegacyElement].self, from: blob)
+        let records = elements.compactMap(\.record)
+        return LegacyBlob(records: records,
+                          skipped: elements.count - records.count,
+                          iconsDropped: records.filter(\.iconUnreadable).count)
+    }
+
+    /// True when history.json reads back to exactly `file`, compared in its stored
+    /// form (icons are files, so they are not part of it).
+    private func readBackMatches(_ file: HistoryFile) -> Bool {
+        guard let readBack = try? readFile(),
               let stored = try? Self.encode(readBack),
-              let expected = try? Self.encode(records) else { return false }
+              let expected = try? Self.encode(file) else { return false }
         return stored == expected
     }
 
-    private func persistEmpty() {
+    /// Writes `records` with the 1.x import marked settled, so later launches don't
+    /// look at the blob again.
+    private func settle(_ records: [ConversionRecord]) {
         do {
-            try write([])
+            try writeFile(HistoryFile(schemaVersion: Self.schemaVersion, records: records, legacyImported: true))
         } catch {
             logStorageError("couldn't create history.json: \(error.localizedDescription)")
+        }
+    }
+
+    /// Puts history.json back as it was before a write that didn't read back.
+    private func restore(_ original: Data?) {
+        do {
+            if let original {
+                try original.write(to: fileURL, options: .atomic)
+            } else {
+                try FileManager.default.removeItem(at: fileURL)
+            }
+        } catch {
+            logStorageError("couldn't restore history.json: \(error.localizedDescription)")
         }
     }
 
@@ -262,14 +319,42 @@ struct HistoryStore {
 
 /// A record as the 1.x defaults blob stored it: the record plus the PNG that the
 /// current format keeps as a file beside history.json.
-private struct LegacyRecord: Decodable {
+struct LegacyRecord: Decodable {
     let record: ConversionRecord
     let iconData: Data?
+    /// True when the record's icon was present but couldn't be decoded. The record
+    /// is still kept, without its icon.
+    let iconUnreadable: Bool
 
     private enum IconKey: String, CodingKey { case iconData }
 
     init(from decoder: Decoder) throws {
         record = try ConversionRecord(from: decoder)
-        iconData = try decoder.container(keyedBy: IconKey.self).decodeIfPresent(Data.self, forKey: .iconData)
+        let icon = try decoder.container(keyedBy: IconKey.self)
+        do {
+            iconData = try icon.decodeIfPresent(Data.self, forKey: .iconData)
+            iconUnreadable = false
+        } catch {
+            iconData = nil
+            iconUnreadable = true
+        }
+    }
+}
+
+/// A 1.x blob as far as it could be read: the records, the entries that were
+/// dropped, and how many records lost an unreadable icon.
+struct LegacyBlob {
+    let records: [LegacyRecord]
+    let skipped: Int
+    let iconsDropped: Int
+}
+
+/// One element of the 1.x array. The element itself always decodes, so a malformed
+/// entry becomes nil and the array keeps going past it.
+private struct LossyLegacyElement: Decodable {
+    let record: LegacyRecord?
+
+    init(from decoder: Decoder) throws {
+        record = try? LegacyRecord(from: decoder)
     }
 }
