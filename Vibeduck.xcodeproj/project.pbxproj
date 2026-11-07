@@ -72,6 +72,7 @@
 		6D78C8F8B4B83A02942CFB4D /* OfficialVersionNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 465F215C1E08ED8AEC617632 /* OfficialVersionNotice.swift */; };
 		6F84461BF92266940F9D851A /* ExtensionResigner.swift in Sources */ = {isa = PBXBuildFile; fileRef = D16C1CFBF09B2850E11728D5 /* ExtensionResigner.swift */; };
 		70BDC5B428908E485ECC48E2 /* AgentChrome.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B599EC37A8CEE38115E638 /* AgentChrome.swift */; };
+		7231CDF973B8F48BD48D0096 /* SigningService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 960CB214A3F29D4527D1E198 /* SigningService.swift */; };
 		72A65DA98E02C3086DC277F9 /* SafariSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 254B8893ADBED13229F8D5C5 /* SafariSettings.swift */; };
 		72D93EE650AC97C8D745D8AF /* icon-16.png in Resources */ = {isa = PBXBuildFile; fileRef = 3C5E150FC18EE82595A8AB75 /* icon-16.png */; };
 		7330749D91144E5CC7941C65 /* content.js in Resources */ = {isa = PBXBuildFile; fileRef = 9F2754EEF12BD5EC621EDC59 /* content.js */; };
@@ -275,6 +276,7 @@
 		9422B663219A6D176C01F526 /* MigrationArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationArchive.swift; sourceTree = "<group>"; };
 		9441A3AE7ACD668BD703EAAB /* ChromeImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromeImportView.swift; sourceTree = "<group>"; };
 		958BD2236EFFC708F560541C /* StoreButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreButton.swift; sourceTree = "<group>"; };
+		960CB214A3F29D4527D1E198 /* SigningService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SigningService.swift; sourceTree = "<group>"; };
 		9B0EEF2AC0693E65C8611B86 /* CompatibilityCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityCheck.swift; sourceTree = "<group>"; };
 		9B206A3FE61BC3669BE1EE80 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		9F2754EEF12BD5EC621EDC59 /* content.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = content.js; sourceTree = "<group>"; };
@@ -625,6 +627,7 @@
 			children = (
 				CFCC203A546DBC41F071F258 /* ConversionPipeline.swift */,
 				EED49C78E2B52C32CEE841C1 /* LogRingBuffer.swift */,
+				960CB214A3F29D4527D1E198 /* SigningService.swift */,
 			);
 			path = Conversion;
 			sourceTree = "<group>";
@@ -1121,6 +1124,7 @@
 				900D6177ED7B151DA576F04E /* SetupFlow.swift in Sources */,
 				5F49BA124573E9252E5F38F6 /* SetupView.swift in Sources */,
 				9FE7D5FCFC048B4E41A605F2 /* SigningAccount.swift in Sources */,
+				7231CDF973B8F48BD48D0096 /* SigningService.swift in Sources */,
 				08836B04130CE72002833C1D /* Snappy.swift in Sources */,
 				054284017F654E7BEE1BF345 /* SoundCue.swift in Sources */,
 				2D55B54F86DD46C612EE8A0A /* StagedFolder.swift in Sources */,

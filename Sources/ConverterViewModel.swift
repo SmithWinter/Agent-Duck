@@ -221,7 +221,7 @@ final class ConverterViewModel: ObservableObject {
     /// screen is waiting for the answer.
     func refreshSigningTeams() {
         Task {
-            signingTeams = await ToolchainProbe.shared.snapshot().teams
+            signingTeams = await SigningService.answer().teams
         }
     }
 
