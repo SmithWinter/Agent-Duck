@@ -105,8 +105,8 @@ final class ConversionPipeline {
     }
 
     /// Stops the attempt in flight, if there is one. Its events stop, and its engine
-    /// slot goes back once the engine has exited. An older attempt is unaffected once
-    /// it has been superseded, and a cancel never reaches the next owner's run.
+    /// slot goes back once the engine has exited. A cancel after the engine has
+    /// exited finds no token, so it never reaches the next owner's run.
     func cancel() {
         generation += 1
         if let held = token {
@@ -120,6 +120,9 @@ final class ConversionPipeline {
         guard generation == self.generation else { return }
         let clean = ConversionOutput.stripANSI(line)
         onEvent(.line(clean))
+        // Keep the CLI's own reason for failing. The log stays hidden, so without
+        // this every failure reads as the same generic sentence, and a specific,
+        // actionable message like "the extension is ad-hoc" goes unseen.
         if let reason = Self.errorReason(in: clean) { lastFailure = reason }
         if let path = ConversionOutput.installedPath(from: clean) { onEvent(.installed(path)) }
         if let next = ConvertPhase.detect(from: clean), next.rawValue > currentPhase().rawValue {
