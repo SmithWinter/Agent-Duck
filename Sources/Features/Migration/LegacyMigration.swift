@@ -130,12 +130,11 @@ enum LegacyMigration {
         let plugins = app.appendingPathComponent("Contents/PlugIns", isDirectory: true)
         let items = (try? FileManager.default.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil)) ?? []
         for appex in items where appex.pathExtension == "appex" {
-            let process = Process()
-            process.executableURL = URL(fileURLWithPath: "/usr/bin/pluginkit")
-            process.arguments = ["-r", appex.path]
             do {
-                try process.run()
-                process.waitUntilExit()
+                // The exit status is not checked: a registration that is already gone is not a failure.
+                _ = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: "/usr/bin/pluginkit"),
+                                                         args: ["-r", appex.path],
+                                                         timeout: 10)
             } catch {
                 NSLog("LegacyMigration: pluginkit -r failed for %@: %@", appex.path, error.localizedDescription)
             }
