@@ -355,7 +355,7 @@ final class ConverterViewModel: ObservableObject {
 
     @discardableResult
     func appendLog(_ line: String) -> String {
-        let clean = stripANSI(line)
+        let clean = ConversionOutput.stripANSI(line)
         logBuffer.append(clean)
         if logFlush == nil {
             logFlush = Task { @MainActor [weak self] in
@@ -1087,67 +1087,6 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Helpers
-
-    private func stripANSI(_ s: String) -> String {
-        // Remove CSI escape sequences the CLI emits for color.
-        guard s.contains("\u{1B}[") else { return s }
-        var out = ""
-        var i = s.startIndex
-        while i < s.endIndex {
-            if s[i] == "\u{1B}",
-               let next = s.index(i, offsetBy: 1, limitedBy: s.endIndex),
-               next < s.endIndex, s[next] == "[" {
-                var j = s.index(after: next)
-                while j < s.endIndex, !("@"..."~").contains(s[j]) {
-                    j = s.index(after: j)
-                }
-                if j < s.endIndex { j = s.index(after: j) }
-                i = j
-            } else {
-                out.append(s[i])
-                i = s.index(after: i)
-            }
-        }
-        return out
-    }
-}
-
-/// A fixed-capacity line buffer. Once it is full, each append overwrites the oldest
-/// line, so trimming costs the same no matter how long the log has grown.
-struct LogRingBuffer {
-    let capacity: Int
-    private var storage: [String] = []
-    /// The slot the next append overwrites, once the buffer is full.
-    private var next = 0
-
-    init(capacity: Int) {
-        precondition(capacity > 0, "a log buffer needs room for at least one line")
-        self.capacity = capacity
-        storage.reserveCapacity(capacity)
-    }
-
-    var count: Int { storage.count }
-
-    mutating func append(_ line: String) {
-        if storage.count < capacity {
-            storage.append(line)
-        } else {
-            storage[next] = line
-            next = (next + 1) % capacity
-        }
-    }
-
-    /// The lines, oldest first.
-    var lines: [String] {
-        guard storage.count == capacity, next != 0 else { return storage }
-        return Array(storage[next...] + storage[..<next])
-    }
-
-    mutating func removeAll() {
-        storage.removeAll(keepingCapacity: true)
-        next = 0
-    }
 }
 
 /// A `✗` line the CLI printed. `raw` is always the CLI's own text. `causeKey` and
