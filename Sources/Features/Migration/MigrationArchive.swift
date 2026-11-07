@@ -94,10 +94,10 @@ enum MigrationArchive {
 
     /// Unpack an export and turn it into queue items. Slow on a big export, so
     /// keep it off the main thread.
-    static func unpack(_ archive: URL) throws -> Unpacked {
+    static func unpack(_ archive: URL, into extractionFolder: URL = extractionRoot) throws -> Unpacked {
         let fm = FileManager.default
-        let dest = extractionRoot.appendingPathComponent(UUID().uuidString, isDirectory: true)
-        try fm.createDirectory(at: dest, withIntermediateDirectories: true)
+        let dest = extractionFolder.appendingPathComponent(UUID().uuidString, isDirectory: true)
+        try fm.createDirectory(at: extractionFolder, withIntermediateDirectories: true)
         do {
             return Unpacked(items: try queueItems(extractedTo: dest, from: archive), folder: dest)
         } catch {
@@ -108,7 +108,11 @@ enum MigrationArchive {
 
     private static func queueItems(extractedTo dest: URL, from archive: URL) throws -> [QueueItem] {
         let fm = FileManager.default
-        try ditto(["-x", "-k", archive.path, dest.path])
+        do {
+            try SafeUnzip.extract(archive, to: dest)
+        } catch {
+            throw Failure.zip(error.localizedDescription)
+        }
 
         guard let manifestURL = fm.enumerator(at: dest, includingPropertiesForKeys: nil)?
                 .compactMap({ $0 as? URL })
@@ -122,17 +126,61 @@ enum MigrationArchive {
             throw Failure.notAnArchive
         }
 
-        return manifest.extensions.map { entry in
-            let local = entry.source.map { root.appendingPathComponent($0) }
-            var item = QueueItem(name: entry.appName, iconPNG: entry.iconPNG,
-                                 storeId: entry.storeId, chromeId: entry.storeId) {
-                if let local, FileManager.default.fileExists(atPath: local.path) { return local }
-                guard let id = entry.storeId else { throw Failure.notAnArchive }
-                return try await ChromeStore.downloadCRX(id: id)
+        // Entries that fail validation are dropped one by one, so a single bad
+        // entry in an otherwise good export doesn't block the rest.
+        return manifest.extensions.compactMap { queueItem(for: $0, root: root) }
+    }
+
+    /// The queue item for one manifest entry, or nil when the entry can't be
+    /// trusted. Its source must stay inside the export's folder, its store id
+    /// must be well formed, and it needs a source or a store id to convert from.
+    private static func queueItem(for entry: Entry, root: URL) -> QueueItem? {
+        let storeId: ChromeExtensionID?
+        if let raw = entry.storeId {
+            guard let valid = ChromeExtensionID(raw) else {
+                NSLog("MigrationArchive: skipped an entry with a malformed store id.")
+                return nil
             }
-            if local == nil { item.note = String(localized: "Downloads from the Chrome Web Store") }
-            return item
+            storeId = valid
+        } else {
+            storeId = nil
         }
+
+        // A source that was never unpacked (SafeUnzip refused it, or the export
+        // left it out) counts as no source at all, so the store id can take over.
+        let local: URL?
+        switch entry.source {
+        case nil:
+            local = nil
+        case let source?:
+            guard let confined = confinedSource(source, under: root) else {
+                NSLog("MigrationArchive: skipped an entry whose source leaves the archive.")
+                return nil
+            }
+            local = FileManager.default.fileExists(atPath: confined.path) ? confined : nil
+        }
+        guard local != nil || storeId != nil else { return nil }
+
+        let name = SafeName.fileName(entry.appName)
+        var item = QueueItem(name: name, iconPNG: entry.iconPNG,
+                             storeId: storeId?.rawValue, chromeId: storeId?.rawValue) {
+            if let local { return local }
+            guard let storeId else { throw Failure.notAnArchive }
+            return try await ChromeStore.downloadCRX(id: storeId.rawValue)
+        }
+        if local == nil { item.note = String(localized: "Downloads from the Chrome Web Store") }
+        return item
+    }
+
+    /// Where an entry's source file lives, when that place is inside `root`
+    /// once symlinks are resolved. Nil for absolute paths, `..` escapes, and
+    /// links that lead out.
+    static func confinedSource(_ source: String, under root: URL) -> URL? {
+        guard !source.isEmpty, !source.hasPrefix("/") else { return nil }
+        let rootPath = root.resolvingSymlinksInPath().standardizedFileURL.path
+        let candidate = root.appendingPathComponent(source).resolvingSymlinksInPath().standardizedFileURL
+        guard candidate.path.hasPrefix(rootPath + "/") else { return nil }
+        return candidate
     }
 
     /// Delete unpacked imports: `folder` alone, or every one when it's nil.

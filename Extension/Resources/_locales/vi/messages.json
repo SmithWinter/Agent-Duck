@@ -47,7 +47,19 @@
   "installFailed": {
     "message": "Cài thất bại"
   },
-  "openForDetails": {
+  "failureXcode": {
+    "message": "Xcode chưa sẵn sàng. Mở Vibeduck để hoàn tất thiết lập."
+  },
+  "failureSigning": {
+    "message": "Ký ứng dụng chưa thành công. Mở Vibeduck để xem cần sửa gì."
+  },
+  "failureNetwork": {
+    "message": "Không tải được tiện ích. Kiểm tra kết nối rồi thử lại."
+  },
+  "failureIncompatible": {
+    "message": "Tiện ích này không chạy được trong Safari. Mở Vibeduck để xem chi tiết."
+  },
+  "failureUnknown": {
     "message": "Mở Vibeduck để xem chi tiết."
   },
   "cannotReachWithError": {

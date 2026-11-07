@@ -20,6 +20,12 @@
 "cert.notify.expired.title" = "Chứng chỉ Apple Development của bạn đã hết hạn";
 "cert.renewed.description" = "Hãy ký lại extension để chúng tiếp tục chạy sau khi chứng chỉ cũ hết hạn.";
 "cert.renewed.headline" = "Đã tìm thấy chứng chỉ mới";
+"confirm.install.action" = "Cài đặt";
+"confirm.install.message" = "Một trang web yêu cầu Vibeduck cài tiện ích có ID %@. Chỉ tiếp tục nếu chính bạn đã yêu cầu.";
+"confirm.install.title" = "Cài %@ từ Cửa hàng Chrome Web Store?";
+"confirm.remove.action" = "Gỡ";
+"confirm.remove.message" = "Thao tác này xóa app Safari và bản ghi của nó trong Vibeduck. Một trang web đã yêu cầu thao tác này.";
+"confirm.remove.title" = "Gỡ %@ khỏi Safari?";
 "download.failed" = "Không tải được extension: %@";
 "extension.detail.action.done" = "Xong";
 "extension.detail.action.resign" = "Ký lại extension";
@@ -155,7 +161,6 @@
 "progress.phase.reading.title" = "Đang đọc manifest";
 "progress.phase.staging.subtitle" = "Đang thay các API Chromium bằng API của Safari";
 "progress.phase.staging.title" = "Đang điều chỉnh cho Safari";
-"progress.store.failed.message" = "Chuyển đổi thất bại. Mở Vibeduck để xem nguyên nhân.";
 "progress.store.preparing.title" = "Đang chuẩn bị engine chuyển đổi";
 "queue.action.cancel" = "Hủy hàng đợi";
 "queue.action.close" = "Đóng";

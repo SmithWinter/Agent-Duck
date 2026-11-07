@@ -20,6 +20,12 @@
 "cert.notify.expired.title" = "Giấy tờ của bạn đã hết hạn";
 "cert.renewed.description" = "Hãy ký lại extension để chúng vẫn chạy sau khi giấy tờ cũ hết hạn.";
 "cert.renewed.headline" = "Có giấy tờ mới rồi";
+"confirm.install.action" = "Đưa vào";
+"confirm.install.message" = "Một trang web đã gửi yêu cầu này cho tiện ích có ID %@. Chỉ tiếp tục nếu chính bạn đã gửi.";
+"confirm.install.title" = "Đưa %@ từ Cửa hàng Chrome Web Store vào?";
+"confirm.remove.action" = "Đưa ra ngoài";
+"confirm.remove.message" = "Thao tác này gỡ app Safari và mục của nó trong Vibeduck. Một trang web đã yêu cầu điều này.";
+"confirm.remove.title" = "Đưa %@ ra khỏi Safari?";
 "download.failed" = "Không lấy được hàng từ store: %@";
 "extension.detail.action.done" = "Đóng hồ sơ";
 "extension.detail.action.resign" = "Ký lại chuyến hàng";
@@ -155,7 +161,6 @@
 "progress.phase.reading.title" = "Đang đọc bảng kê hàng";
 "progress.phase.staging.subtitle" = "Đang thay linh kiện Chromium bằng đồ Safari";
 "progress.phase.staging.title" = "Đang đóng gói lại để vượt biên";
-"progress.store.failed.message" = "Chuyến này không qua được. Mở Vibeduck để xem vì sao.";
 "progress.store.preparing.title" = "Agent D đang chuẩn bị đồ nghề";
 "queue.action.cancel" = "Hủy lô hàng";
 "queue.action.close" = "Đóng";
