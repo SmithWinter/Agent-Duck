@@ -110,25 +110,30 @@ final class ExtensionUpdater {
         }
     }
 
-    /// Moves an archived source's slot to the Trash, but only when it lies inside
-    /// the archive. Records can point outside it (the original file, when archiving
-    /// failed), and those files belong to the user. Symlinks and `..` are resolved
-    /// first, so a link inside the archive that points elsewhere is left alone.
-    /// The slot is the top-level item of the archive that holds the path: a
-    /// record's folder, or a flat file from before slots were folders. Returns
-    /// where the item went, or nil when nothing was moved.
-    @discardableResult
-    static func discardArchivedSource(_ path: String) -> URL? {
+    /// The top-level item of the archive that holds `path`: a record's folder, or a
+    /// flat file from before slots were folders. Nil when `path` lies outside the
+    /// archive, which is where records point when archiving failed and the file
+    /// belongs to the user. Symlinks and `..` are resolved first, so a link inside
+    /// the archive that points elsewhere counts as outside.
+    static func archivedSlot(containing path: String) -> URL? {
         let archive = archiveDir.resolvingSymlinksInPath().standardizedFileURL
         let archivePrefix = archive.path + "/"
         let target = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
         guard target.path.hasPrefix(archivePrefix),
               let top = target.path.dropFirst(archivePrefix.count)
                 .split(separator: "/", maxSplits: 1).first else { return nil }
+        return archive.appendingPathComponent(String(top))
+    }
+
+    /// Moves an archived source's slot to the Trash, but only when it lies inside
+    /// the archive (see `archivedSlot`). Returns where the item went, or nil when
+    /// nothing was moved.
+    @discardableResult
+    static func discardArchivedSource(_ path: String) -> URL? {
+        guard let slot = archivedSlot(containing: path) else { return nil }
         var trashed: NSURL?
         do {
-            try FileManager.default.trashItem(at: archive.appendingPathComponent(String(top)),
-                                              resultingItemURL: &trashed)
+            try FileManager.default.trashItem(at: slot, resultingItemURL: &trashed)
             return trashed as URL?
         } catch {
             logStorageError("couldn't move an archived source to the Trash: \(error.localizedDescription)")
