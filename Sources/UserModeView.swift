@@ -13,6 +13,8 @@ struct UserModeView: View {
 
     @State private var isTargeted = false
     @State private var copiedLog = false
+    /// The failure card's log excerpt, toggled from the action row.
+    @State private var showingFailureDetails = false
     /// Replay counters for the one-shot motions (see Sources/Features/Animation/Motion.swift).
     @State private var failShake: Double = 0
     @State private var deliveryBump: Double = 0
@@ -67,7 +69,12 @@ struct UserModeView: View {
         // so opening the window never plays a finished state's motion again.
         .onReceive(vm.$phase.dropFirst()) { phase in
             copiedLog = false
-            if phase == .failed {
+            showingFailureDetails = false
+            // The error cue and the shake belong to a failure the user must act on.
+            // The Xcode gate is an expected setup step, so it gets neither. The cue
+            // is played here, on the transition, so re-creating the card never repeats it.
+            if phase == .failed, !vm.needsXcode {
+                SoundPlayer.play(.error)
                 withAnimation(.linear(duration: 0.45)) { failShake += 1 }
             }
             if phase == .done {
@@ -197,20 +204,20 @@ struct UserModeView: View {
         .frame(minHeight: dropCardHeight, maxHeight: Self.dropCardMaxHeight)
         .liquidGlass(radius: Theme.Radius.xl)
         // The tint and border only paint: they must never take a click meant for the card.
-        .background(shape.fill(Theme.Colors.primary.opacity(isTargeted ? 0.08 : 0)).allowsHitTesting(false))
+        .background(shape.fill(Theme.Colors.primary.opacity(dropHover ? 0.08 : 0)).allowsHitTesting(false))
         .overlay(shape.fill(Theme.Colors.accentRed.opacity(vm.phase == .failed || dropRejection != nil ? 0.08 : 0))
             .allowsHitTesting(false))
         .overlay(
             shape.strokeBorder(
-                isTargeted ? Theme.Colors.primary : Theme.Colors.hairlineStrong,
-                style: StrokeStyle(lineWidth: isTargeted ? 2 : 1,
+                dropHover ? Theme.Colors.primary : Theme.Colors.hairlineStrong,
+                style: StrokeStyle(lineWidth: dropHover ? 2 : 1,
                                    dash: vm.options.inputPath.isEmpty ? [6, 5] : []))
                 .allowsHitTesting(false)
         )
-        .shadow(color: Theme.Colors.primary.opacity(isTargeted ? 0.25 : 0), radius: 12)
-        .scaleEffect(isTargeted && !reduceMotion ? 1.02 : 1)
+        .shadow(color: Theme.Colors.primary.opacity(dropHover ? 0.25 : 0), radius: 12)
+        .scaleEffect(dropHover && !reduceMotion ? 1.02 : 1)
         .animation(Theme.Motion.pick(Theme.Motion.bouncy, reduceMotion: reduceMotion, reduced: Theme.Motion.fade),
-                   value: isTargeted)
+                   value: dropHover)
         .animation(Theme.Motion.pick(Theme.Motion.durationStandard, reduceMotion: reduceMotion),
                    value: vm.phase == .failed)
         // A failed run shakes the card once, so the failure is felt as well as read.
@@ -222,6 +229,11 @@ struct UserModeView: View {
         vm.phase == .idle || vm.phase == .done || vm.phase == .failed
     }
 
+    /// The drop highlight. A drag over a card that is busy is refused, so it gets no highlight.
+    private var dropHover: Bool {
+        isTargeted && canReselect
+    }
+
     @ViewBuilder
     private var cardContent: some View {
         if vm.cliInstalling {
@@ -231,9 +243,9 @@ struct UserModeView: View {
         } else {
             switch vm.phase {
             case .idle where vm.options.inputPath.isEmpty:
-                EmptyDropCard(isTargeted: isTargeted, drop: dropSquash)
+                EmptyDropCard(isTargeted: dropHover, drop: dropSquash)
             case .failed:
-                FailedCard(vm: vm)
+                FailedCard(vm: vm, showingDetails: showingFailureDetails)
             case .done:
                 DeliveredCard(vm: vm)
             case .idle:
@@ -324,7 +336,7 @@ struct UserModeView: View {
             xcodeGateActions
 
         case .failed:
-            HStack(spacing: Theme.Space.md) {
+            VStack(spacing: Theme.Space.sm) {
                 Button { vm.retry() } label: {
                     CopyText("main.failed.retry")
                         .frame(maxWidth: .infinity)
@@ -333,14 +345,22 @@ struct UserModeView: View {
                 .keyboardShortcut(.defaultAction)
 
                 if !vm.logLines.isEmpty {
-                    Button {
-                        vm.copyLog()
-                        copiedLog = true
-                    } label: {
-                        CopyText(copiedLog ? "main.failed.copied" : "main.failed.copy_log")
-                            .frame(maxWidth: .infinity)
+                    HStack(spacing: Theme.Space.md) {
+                        Button { showingFailureDetails.toggle() } label: {
+                            CopyText(showingFailureDetails ? "main.failed.details.hide" : "main.failed.details.show")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.secondary)
+
+                        Button {
+                            vm.copyLog()
+                            copiedLog = true
+                        } label: {
+                            CopyText(copiedLog ? "main.failed.copied" : "main.failed.copy_log")
+                                .frame(maxWidth: .infinity)
+                        }
+                        .buttonStyle(.secondary)
                     }
-                    .buttonStyle(.secondary)
                 }
             }
 
@@ -633,7 +653,8 @@ struct RecentConversions: View {
             // Opens Settings on the extensions page, where the problem rows come
             // first and Fix All sits above them.
             Button { HealthNotifications.openSettings(.extensions) } label: {
-                summaryChip("main.recent.chip.attention", attentionCount,
+                summaryChip(attentionCount == 1 ? "main.recent.chip.attention.one" : "main.recent.chip.attention",
+                            attentionCount,
                             symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellow)
             }
             .buttonStyle(.plain)

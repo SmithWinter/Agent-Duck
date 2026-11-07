@@ -25,8 +25,8 @@
       "vi": "⚠︎ %@: cập nhật thất bại"
     },
     "agent": {
-      "en": "⚠︎ %@: the refresh run failed",
-      "vi": "⚠︎ %@: lần làm mới thất bại"
+      "en": "⚠︎ %@: update failed",
+      "vi": "⚠︎ %@: cập nhật thất bại"
     }
   },
   "updates.dev_off.title": {
@@ -125,8 +125,8 @@
       "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Vibeduck trong Quyền truy cập toàn bộ ổ đĩa rồi quay lại đây."
     },
     "agent": {
-      "en": "Getting into Chromium City needs your OK. Missed the prompt or said no? Switch Vibeduck on under Full Disk Access, then come back.",
-      "vi": "Vào Thành phố Chromium cần bạn cho phép. Lỡ bỏ qua hoặc từ chối? Bật Vibeduck trong Quyền truy cập toàn bộ ổ đĩa rồi quay lại."
+      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Vibeduck on under Full Disk Access.",
+      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Vibeduck trong Full Disk Access."
     }
   },
   "import.blocked.open_settings": {
@@ -211,12 +211,12 @@
   },
   "queue.summary.failed": {
     "standard": {
-      "en": "%d didn't make it",
-      "vi": "%d chưa thành công"
+      "en": "%d failed",
+      "vi": "%d lỗi"
     },
     "agent": {
-      "en": "%d stuck at customs",
-      "vi": "%d bị giữ ở hải quan"
+      "en": "%d failed",
+      "vi": "%d lỗi"
     }
   },
   "queue.summary.xcode": {
@@ -255,8 +255,8 @@
       "vi": "Cần có Xcode"
     },
     "agent": {
-      "en": "Xcode is needed for this run",
-      "vi": "Nhiệm vụ này cần Xcode"
+      "en": "Xcode is needed",
+      "vi": "Cần Xcode"
     }
   },
   "queue.finish.stopped": {
@@ -265,8 +265,8 @@
       "vi": "Đã dừng"
     },
     "agent": {
-      "en": "Mission aborted",
-      "vi": "Đã hủy nhiệm vụ"
+      "en": "Stopped",
+      "vi": "Đã dừng"
     }
   },
   "queue.status.queued": {
@@ -345,8 +345,8 @@
       "vi": "Chuyển đổi thất bại."
     },
     "agent": {
-      "en": "That run didn't make it.",
-      "vi": "Chuyến này không thành công."
+      "en": "Conversion failed.",
+      "vi": "Chuyển đổi thất bại."
     }
   },
   "queue.reason.not_started": {
@@ -355,8 +355,8 @@
       "vi": "Không thể bắt đầu chuyển đổi."
     },
     "agent": {
-      "en": "The run never left the station.",
-      "vi": "Chuyến hàng chưa rời bến."
+      "en": "The conversion didn't start.",
+      "vi": "Chuyển đổi chưa bắt đầu."
     }
   },
   "store.prompt.body": {
@@ -405,8 +405,8 @@
       "vi": "Không tải được extension: %@"
     },
     "agent": {
-      "en": "The pickup from the store failed: %@",
-      "vi": "Không lấy được hàng từ store: %@"
+      "en": "Failed to download extension: %@",
+      "vi": "Không tải được extension: %@"
     }
   },
   "signing.cancelled": {
@@ -505,8 +505,8 @@
       "vi": "1 extension cần chú ý"
     },
     "agent": {
-      "en": "Agent D found a problem with 1 extension",
-      "vi": "Agent D thấy 1 extension có vấn đề"
+      "en": "1 extension needs attention",
+      "vi": "1 extension cần chú ý"
     }
   },
   "health.notify.headline_many": {
@@ -515,8 +515,8 @@
       "vi": "%d extension cần chú ý"
     },
     "agent": {
-      "en": "Agent D found problems with %d extensions",
-      "vi": "Agent D thấy %d extension có vấn đề"
+      "en": "%d extensions need attention",
+      "vi": "%d extension cần chú ý"
     }
   },
   "cert.notify.expired.title": {
@@ -525,8 +525,8 @@
       "vi": "Chứng chỉ Apple Development của bạn đã hết hạn"
     },
     "agent": {
-      "en": "Your papers have expired",
-      "vi": "Giấy tờ của bạn đã hết hạn"
+      "en": "Your Apple Development certificate has expired",
+      "vi": "Chứng chỉ Apple Development đã hết hạn"
     }
   },
   "quit.running.message": {
@@ -637,6 +637,26 @@
     "agent": {
       "en": "Got it",
       "vi": "Đã hiểu"
+    }
+  },
+  "queue.action.retry_failed": {
+    "standard": {
+      "en": "Retry Failed",
+      "vi": "Thử lại mục lỗi"
+    },
+    "agent": {
+      "en": "Retry the Failed Crates",
+      "vi": "Thử lại các thùng lỗi"
+    }
+  },
+  "queue.action.show_log": {
+    "standard": {
+      "en": "Show Log",
+      "vi": "Xem nhật ký"
+    },
+    "agent": {
+      "en": "Check the Log",
+      "vi": "Kiểm tra nhật ký"
     }
   }
 }

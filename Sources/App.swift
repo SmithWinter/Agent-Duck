@@ -160,6 +160,7 @@ struct VibeduckApp: App {
         .commands {
             ChromeImportCommands()
             AppMenuCommands(vm: vm)
+            ConvertExtensionCommands()
         }
 
         // Always present: closing the window leaves the app here (the process
@@ -414,18 +415,50 @@ private struct AppMenuCommands: Commands {
     @ObservedObject private var modes = ModeStore.shared
 
     var body: some Commands {
+        // Sparkle's check sits in the application menu, where macOS users look for it.
+        CommandGroup(after: .appInfo) {
+            Button(copy("menubar.menu.check_updates", mode: modes.mode)) { Updater.shared.checkForUpdates() }
+        }
         // Settings lives in an AppKit window (see SettingsWindowController),
         // so ⌘, has to be wired to it by hand.
         CommandGroup(replacing: .appSettings) {
             Button(copy("menubar.menu.settings", mode: modes.mode)) { SettingsWindowController.show(vm: vm) }
                 .keyboardShortcut(",", modifiers: .command)
         }
-        // The default Help menu is replaced by the one entry the app has:
-        // the intro, which is also how someone finds it again later.
+        // The default Help menu is replaced by the entries the app has: the intro,
+        // which is also how someone finds it again later, and the troubleshooting page.
         CommandGroup(replacing: .help) {
             Button(copy("menubar.menu.briefing", mode: modes.mode)) { IntroWindow.show() }
+            Button(copy("help.menu.troubleshooting", mode: modes.mode)) {
+                NSWorkspace.shared.open(VibeduckLinks.troubleshooting)
+            }
         }
     }
+}
+
+/// File → Convert Extension… (⌘O): brings the main window up, then opens the picker.
+struct ConvertExtensionCommands: Commands {
+    @Environment(\.openWindow) private var openWindow
+    @ObservedObject private var modes = ModeStore.shared
+
+    var body: some Commands {
+        CommandGroup(after: .newItem) {
+            Button(copy("menubar.menu.convert_action", mode: modes.mode)) {
+                NSApp.setActivationPolicy(.regular)
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+                // Off this menu's own pass, so the window is up before the open panel appears over it.
+                DispatchQueue.main.async { ConverterViewModel.shared.pickInput(allowBatch: true) }
+            }
+            .keyboardShortcut("o")
+        }
+    }
+}
+
+/// Links the app opens outside itself. The source repository is private, so the
+/// public releases repository carries the README that the help links point at.
+enum VibeduckLinks {
+    static let troubleshooting = URL(string: "https://github.com/SmithWinter/Vibeduck-releases")!
 }
 
 /// The menu-bar icon. Also where `MainWindow` gets its way to open the main

@@ -81,12 +81,12 @@
   },
   "setup.code.account": {
     "standard": {
-      "en": "Xcode → Settings → Accounts → Manage Certificates → +",
-      "vi": "Xcode → Settings → Accounts → Manage Certificates → +"
+      "en": "Xcode → Settings → Accounts",
+      "vi": "Xcode → Settings → Accounts"
     },
     "agent": {
-      "en": "Xcode → Settings → Accounts → Manage Certificates → +",
-      "vi": "Xcode → Settings → Accounts → Manage Certificates → +"
+      "en": "Xcode → Settings → Accounts",
+      "vi": "Xcode → Settings → Accounts"
     }
   },
   "setup.action.xcode.point": {
@@ -297,6 +297,56 @@
     "agent": {
       "en": "Let's get to work",
       "vi": "Bắt tay vào việc"
+    }
+  },
+  "setup.account.signin_label": {
+    "standard": {
+      "en": "1. Sign in",
+      "vi": "1. Đăng nhập"
+    },
+    "agent": {
+      "en": "1. Sign in",
+      "vi": "1. Đăng nhập"
+    }
+  },
+  "setup.account.cert_label": {
+    "standard": {
+      "en": "2. Create a certificate",
+      "vi": "2. Tạo chứng chỉ"
+    },
+    "agent": {
+      "en": "2. Create a certificate",
+      "vi": "2. Tạo chứng chỉ"
+    }
+  },
+  "setup.code.certificate": {
+    "standard": {
+      "en": "Select your Apple ID → Manage Certificates → + → Apple Development",
+      "vi": "Chọn Apple ID → Manage Certificates → + → Apple Development"
+    },
+    "agent": {
+      "en": "Select your Apple ID → Manage Certificates → + → Apple Development",
+      "vi": "Chọn Apple ID → Manage Certificates → + → Apple Development"
+    }
+  },
+  "setup.account.blocked": {
+    "standard": {
+      "en": "Finish the Xcode step first. This step needs it.",
+      "vi": "Hoàn tất bước Xcode trước. Bước này cần Xcode."
+    },
+    "agent": {
+      "en": "Finish the Xcode step first, then come back here.",
+      "vi": "Hoàn tất bước Xcode trước, rồi quay lại đây."
+    }
+  },
+  "setup.account.later_note": {
+    "standard": {
+      "en": "Without an account, Safari turns each converted extension off when it quits.",
+      "vi": "Không có tài khoản, Safari sẽ tắt mỗi extension đã chuyển đổi khi thoát."
+    },
+    "agent": {
+      "en": "Without an account, Safari switches each crate off every time it quits.",
+      "vi": "Không có tài khoản, Safari sẽ tắt từng thùng hàng mỗi khi thoát."
     }
   }
 }
