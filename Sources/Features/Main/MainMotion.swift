@@ -5,24 +5,14 @@ import SwiftUI
 // effect is one-shot or tied to a running state, so none of them repeats at idle.
 
 extension View {
-    /// A single bounce each time `value` changes.
-    @ViewBuilder
+    /// A single bounce each time `value` changes. Reduce Motion leaves the symbol still.
     func bounceSymbol<Value: Equatable>(_ value: Value) -> some View {
-        if #available(macOS 14, *) {
-            self.symbolEffect(.bounce, value: value)
-        } else {
-            self
-        }
+        modifier(BounceSymbolModifier(value: value))
     }
 
-    /// `count` pulses each time `value` changes.
-    @ViewBuilder
+    /// `count` pulses each time `value` changes. Reduce Motion leaves the symbol still.
     func pulseSymbol<Value: Equatable>(_ value: Value, count: Int = 3) -> some View {
-        if #available(macOS 14, *) {
-            self.symbolEffect(.pulse, options: .repeat(count), value: value)
-        } else {
-            self
-        }
+        modifier(PulseSymbolModifier(value: value, count: count))
     }
 
     /// Cross-fades a symbol into its replacement instead of swapping it hard.
@@ -43,6 +33,35 @@ extension View {
             self.symbolEffect(.variableColor.iterative, isActive: running)
         } else {
             self
+        }
+    }
+}
+
+private struct BounceSymbolModifier<Value: Equatable>: ViewModifier {
+    let value: Value
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 14, *), !reduceMotion {
+            content.symbolEffect(.bounce, value: value)
+        } else {
+            content
+        }
+    }
+}
+
+private struct PulseSymbolModifier<Value: Equatable>: ViewModifier {
+    let value: Value
+    let count: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if #available(macOS 14, *), !reduceMotion {
+            content.symbolEffect(.pulse, options: .repeat(count), value: value)
+        } else {
+            content
         }
     }
 }

@@ -250,6 +250,8 @@ struct RaycastCard<Content: View>: View {
 
 /// The universal primary action — a white-tinted interactive Liquid Glass pill.
 struct RaycastPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
             .font(Theme.Font.button())
@@ -267,14 +269,16 @@ struct RaycastPrimaryButtonStyle: ButtonStyle {
                 }
             }
             .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
-            .animation(.spring(response: 0.22, dampingFraction: 0.75), value: configuration.isPressed)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion, reduced: nil),
+                       value: configuration.isPressed)
     }
 }
 
 /// Mid-emphasis action — clear interactive Liquid Glass with a hairline edge.
 struct RaycastTertiaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
@@ -287,9 +291,10 @@ struct RaycastTertiaryButtonStyle: ButtonStyle {
                 RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
                     .strokeBorder(Theme.Colors.hairlineStrong, lineWidth: 1))
             .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed ? 0.97 : 1)
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
             .opacity(isEnabled ? 1 : 0.4)
-            .animation(.spring(response: 0.22, dampingFraction: 0.75), value: configuration.isPressed)
+            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion, reduced: nil),
+                       value: configuration.isPressed)
     }
 }
 

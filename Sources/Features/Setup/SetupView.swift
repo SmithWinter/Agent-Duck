@@ -9,6 +9,7 @@ struct SetupView: View {
     @ObservedObject var vm: ConverterViewModel
     @ObservedObject var flow: SetupFlow
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     /// The step on screen and whether it's done, as last seen. A step that turns
     /// done while it's open moves setup on; picking a row that's already done doesn't.
@@ -20,6 +21,10 @@ struct SetupView: View {
 
     private var storeButtonOn: Bool { vm.storeButtonEnabled == true }
     private var current: Seen { Seen(step: flow.step, done: flow.isDone(flow.step)) }
+    /// The checklist's spring. Reduce Motion swaps it for the 150 ms fade.
+    private var setupAnimation: Animation? {
+        Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion)
+    }
 
     /// The narrowest a step's text may get before its pill wraps under it.
     private static let rowTextMinWidth: CGFloat = 280
@@ -40,10 +45,10 @@ struct SetupView: View {
             .padding(Theme.Space.xl)
         }
         .frame(minWidth: 540, minHeight: 600)
-        .animation(Theme.Motion.gentle, value: flow.step)
-        .animation(Theme.Motion.gentle, value: current.done)
-        .animation(Theme.Motion.gentle, value: flow.showingWelcome)
-        .animation(Theme.Motion.gentle, value: flow.preparing)
+        .animation(setupAnimation, value: flow.step)
+        .animation(setupAnimation, value: current.done)
+        .animation(setupAnimation, value: flow.showingWelcome)
+        .animation(setupAnimation, value: flow.preparing)
         // Every fix happens in another app (App Store, Xcode, System Settings,
         // Safari), so coming back is when to look again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -153,7 +158,7 @@ struct SetupView: View {
                         .foregroundStyle(Theme.Colors.mute)
                         .fixedSize(horizontal: false, vertical: true)
                     if open, step == .appleAccount {
-                        Text(verbatim: T("setup.code.account"))
+                        Text(verbatim: copy("setup.code.account", mode: mode))
                             .font(Theme.Font.mono())
                             .foregroundStyle(Theme.Colors.body)
                             .padding(Theme.Space.sm)
@@ -175,14 +180,14 @@ struct SetupView: View {
     @ViewBuilder
     private func trailing(_ step: SetupFlow.Step, open: Bool, done: Bool) -> some View {
         if done {
-            StatusPill(text: T("setup.row.ready"), kind: .healthy)
+            StatusPill(text: copy("setup.row.ready", mode: mode), kind: .healthy)
                 .fixedSize()
         } else if open {
             Button { perform(step) } label: { Text(verbatim: actionTitle(step)) }
                 .buttonStyle(PillButtonStyle(filled: true))
                 .disabled(actionDisabled(step))
         } else if step == .storeButton {
-            TagPill(text: T("setup.row.optional"), tint: Theme.Colors.accentYellow)
+            TagPill(text: copy("setup.row.optional", mode: mode), tint: Theme.Colors.accentYellow)
         } else {
             Button { flow.select(step) } label: { Text(verbatim: actionTitle(step)) }
                 .buttonStyle(PillButtonStyle(filled: false))
@@ -226,7 +231,7 @@ struct SetupView: View {
             .buttonStyle(.primary)
             .disabled(true)
         } else if flow.isDone(flow.step) {
-            wideButton(T("setup.action.continue")) { flow.next() }
+            wideButton(copy("setup.action.continue", mode: mode)) { flow.next() }
                 .keyboardShortcut(.defaultAction)
         } else {
             wideButton(actionTitle(flow.step)) { perform(flow.step) }
@@ -247,17 +252,17 @@ struct SetupView: View {
         switch step {
         case .xcode:
             switch flow.xcode {
-            case .notSelected?:       return T("setup.action.xcode.point")
-            case .setupIncomplete?:   return T("setup.action.xcode.finish")
-            case .installIncomplete?: return T("setup.action.xcode.reinstall")
-            default:                  return T("setup.action.xcode.get")
+            case .notSelected?:       return copy("setup.action.xcode.point", mode: mode)
+            case .setupIncomplete?:   return copy("setup.action.xcode.finish", mode: mode)
+            case .installIncomplete?: return copy("setup.action.xcode.reinstall", mode: mode)
+            default:                  return copy("setup.action.xcode.get", mode: mode)
             }
         case .appleAccount:
-            return T("setup.action.account.open")
+            return copy("setup.action.account.open", mode: mode)
         case .diskAccess:
-            return T(flow.blockedBrowsers == nil ? "setup.action.disk.allow" : "setup.action.disk.open")
+            return copy(flow.blockedBrowsers == nil ? "setup.action.disk.allow" : "setup.action.disk.open", mode: mode)
         case .storeButton:
-            return T("setup.action.store.on")
+            return copy("setup.action.store.on", mode: mode)
         }
     }
 
@@ -412,6 +417,7 @@ private struct SetupWelcome: View {
     let storeButtonOn: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appMode) private var mode
     @State private var settled = false
 
     private struct Way: Identifiable {
@@ -425,17 +431,17 @@ private struct SetupWelcome: View {
     /// once there's a browser to read.
     private var ways: [Way] {
         var ways = [Way(symbol: "tray.and.arrow.down.fill",
-                        title: T("setup.welcome.way.drop.title"),
-                        detail: T("setup.welcome.way.drop.detail"))]
+                        title: copy("setup.welcome.way.drop.title", mode: mode),
+                        detail: copy("setup.welcome.way.drop.detail", mode: mode))]
         if storeButtonOn {
             ways.append(Way(symbol: "safari.fill",
-                            title: T("setup.welcome.way.store.title"),
-                            detail: T("setup.welcome.way.store.detail")))
+                            title: copy("setup.welcome.way.store.title", mode: mode),
+                            detail: copy("setup.welcome.way.store.detail", mode: mode)))
         }
         if flow.canImport {
             ways.append(Way(symbol: "square.and.arrow.down.on.square.fill",
-                            title: T("setup.welcome.way.import.title"),
-                            detail: T("setup.welcome.way.import.detail")))
+                            title: copy("setup.welcome.way.import.title", mode: mode),
+                            detail: copy("setup.welcome.way.import.detail", mode: mode)))
         }
         return ways
     }
@@ -469,12 +475,12 @@ private struct SetupWelcome: View {
             }
             VStack(spacing: Theme.Space.sm) {
                 if flow.canImport {
-                    wideButton(T("setup.welcome.action.import")) { flow.finish(openImport: true) }
+                    wideButton(copy("setup.welcome.action.import", mode: mode)) { flow.finish(openImport: true) }
                         .keyboardShortcut(.defaultAction)
                     Button { flow.finish(openImport: false) } label: { CopyText("setup.action.skip") }
                         .buttonStyle(.raycastGhost)
                 } else {
-                    wideButton(T("setup.welcome.action.start")) { flow.finish(openImport: false) }
+                    wideButton(copy("setup.welcome.action.start", mode: mode)) { flow.finish(openImport: false) }
                         .keyboardShortcut(.defaultAction)
                 }
             }

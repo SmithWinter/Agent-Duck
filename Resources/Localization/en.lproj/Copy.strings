@@ -202,7 +202,9 @@
 "quit.running.confirm" = "Quit Anyway";
 "quit.running.informative" = "Quitting cancels the conversion in progress. Extensions already delivered stay installed.";
 "quit.running.message" = "A conversion is running. Quit anyway?";
-"reveal.greeting.short" = "Good morning, Agent D.";
+"reveal.greeting.afternoon" = "Good afternoon, Agent D.";
+"reveal.greeting.evening" = "Good evening, Agent D.";
+"reveal.greeting.morning" = "Good morning, Agent D.";
 "reveal.greeting.speech" = "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Zone. Nobody suspects a duck.";
 "reveal.off.line" = "Mission accomplished, Agent D. Back to being a regular duck.";
 "reveal.stamp.text" = "AGENT MODE ACTIVE";

@@ -151,11 +151,38 @@ struct SettingsView: View {
         List(selection: Binding(get: { navigation.selectedTab },
                                 set: { if let tab = $0 { navigation.selectedTab = tab } })) {
             ForEach(SettingsTab.allCases) { tab in
-                Label(t(tab.copyKey), systemImage: tab.systemImage).tag(tab)
+                sidebarRow(tab).tag(tab)
             }
         }
         .listStyle(.sidebar)
         .softScrollEdges()
+    }
+
+    /// A sidebar entry. In agent mode the selected entry gets the teal accent
+    /// line on its leading edge and a badge at its trailing edge (design-system §6.2).
+    private func sidebarRow(_ tab: SettingsTab) -> some View {
+        let selected = activeTab == tab
+        let marked = mode == .agent && selected
+        return HStack(spacing: Theme.Space.sm) {
+            Label(t(tab.copyKey), systemImage: tab.systemImage)
+            if marked {
+                Spacer(minLength: Theme.Space.xs)
+                Image(systemName: "lock.fill")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.primary)
+                    .accessibilityHidden(true)
+            }
+        }
+        .overlay(alignment: .leading) {
+            if marked {
+                Capsule()
+                    .fill(Theme.Colors.primary)
+                    .frame(width: 3)
+                    .padding(.vertical, Theme.Space.xs)
+                    .offset(x: -Theme.Space.md)
+                    .accessibilityHidden(true)
+            }
+        }
     }
 
     @ViewBuilder
