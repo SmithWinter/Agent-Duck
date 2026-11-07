@@ -91,7 +91,8 @@ final class ConversionHistory: ObservableObject {
         records = loaded
     }
 
-    /// Adds a conversion, replacing the record that has the same identity. The
+    /// Adds a conversion, replacing the first record that has the same identity.
+    /// Other records with that identity (imported 1.x duplicates) are kept. The
     /// source is archived into the record's own slot first, so the record points
     /// at the archive whenever archiving works.
     func add(name: String, sourcePath: String, appName: String,
@@ -100,9 +101,10 @@ final class ConversionHistory: ObservableObject {
              version: String? = nil, debug: Bool = false) {
         let chrome = chromeId ?? storeId
         let key = ConversionRecord.identityKey(storeId: storeId, chromeId: chrome, appName: appName)
+        let replaced = records.firstIndex { $0.identityKey == key }
         // A replaced record keeps its id, so its slot is overwritten in place and
         // the record can't be left pointing at a folder that was deleted.
-        let id = records.first { $0.identityKey == key }?.id ?? UUID()
+        let id = replaced.map { records[$0].id } ?? UUID()
         let archived = ExtensionUpdater.archiveSource(sourcePath, recordID: id, appName: appName)
 
         var record = ConversionRecord(id: id, name: name, sourcePath: archived ?? sourcePath,
@@ -120,7 +122,9 @@ final class ConversionHistory: ObservableObject {
             store.removeIcon(id: id)
         }
 
-        records.removeAll { $0.identityKey == key }
+        if let replaced {
+            records.remove(at: replaced)
+        }
         records.insert(record, at: 0)
         for dropped in records.dropFirst(Self.capacity) {
             ExtensionUpdater.discardArchivedSource(dropped.sourcePath)
