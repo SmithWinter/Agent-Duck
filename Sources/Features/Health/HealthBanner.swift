@@ -92,6 +92,7 @@ enum ExtensionHealthCopy {
         }
     }
 
+    /// Icon and fill colour.
     static func tint(_ health: ExtensionResigner.Health) -> Color {
         switch health {
         case .ok:              return Theme.Colors.accentGreen
@@ -99,6 +100,17 @@ enum ExtensionHealthCopy {
         case .missingSandbox,
              .unsigned:        return Theme.Colors.accentYellow
         case .notRegistered:   return Theme.Colors.accentRed
+        }
+    }
+
+    /// Label colour. Light-mode variants keep the text at 4.5:1 on the fill.
+    static func textTint(_ health: ExtensionResigner.Health) -> Color {
+        switch health {
+        case .ok:              return Theme.Colors.accentGreenText
+        case .adHoc:           return Theme.Colors.body
+        case .missingSandbox,
+             .unsigned:        return Theme.Colors.accentYellowText
+        case .notRegistered:   return Theme.Colors.accentRedText
         }
     }
 
@@ -124,11 +136,12 @@ struct ExtensionHealthPill: View {
         let tint = ExtensionHealthCopy.tint(health)
         Label {
             Text(verbatim: copy(ExtensionHealthCopy.pillKey(health), mode: mode))
+                .foregroundStyle(ExtensionHealthCopy.textTint(health))
         } icon: {
             Image(systemName: ExtensionHealthCopy.symbol(health))
+                .foregroundStyle(tint)
         }
         .font(Theme.Font.caption())
-        .foregroundStyle(tint)
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 20)

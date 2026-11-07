@@ -128,28 +128,30 @@ struct AdvancedSettingsPage: View {
     // MARK: - Developer
 
     private var debugRow: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            SettingsRow(title: t("settings.advanced.debug.title"),
-                        caption: t("settings.advanced.debug.subtitle")) {
+        let title = t("settings.advanced.debug.title")
+        return VStack(alignment: .leading, spacing: 0) {
+            SettingsRow(title: title,
+                        caption: t("settings.advanced.debug.subtitle"),
+                        toggle: $debugBuild) {
                 Toggle(isOn: $debugBuild) {
-                    EmptyView()
+                    Text(verbatim: title)
                 }
-                .labelsHidden()
-                .toggleStyle(.glass)
-                .disabled(!supported(CLIRunner.Feature.debugBuild))
+                .toggleStyle(GlassToggleStyle(showsLabel: false))
             }
+            .disabled(!supported(CLIRunner.Feature.debugBuild))
             needsEngineNote(CLIRunner.Feature.debugBuild)
         }
     }
 
     private var warningsRow: some View {
-        SettingsRow(title: t("settings.advanced.warnings.title"),
-                    caption: t("settings.advanced.warnings.ignore_adhoc")) {
+        let title = t("settings.advanced.warnings.title")
+        return SettingsRow(title: title,
+                           caption: t("settings.advanced.warnings.ignore_adhoc"),
+                           toggle: $vm.adhocAcknowledged) {
             Toggle(isOn: $vm.adhocAcknowledged) {
-                EmptyView()
+                Text(verbatim: title)
             }
-            .labelsHidden()
-            .toggleStyle(.glass)
+            .toggleStyle(GlassToggleStyle(showsLabel: false))
         }
     }
 
@@ -157,15 +159,16 @@ struct AdvancedSettingsPage: View {
 
     private var panelQueryRows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsRow(title: t("settings.advanced.panel_query.title"),
-                        caption: t("settings.advanced.panel_query.subtitle")) {
+            let title = t("settings.advanced.panel_query.title")
+            SettingsRow(title: title,
+                        caption: t("settings.advanced.panel_query.subtitle"),
+                        toggle: $overridePanelQuery) {
                 Toggle(isOn: $overridePanelQuery) {
-                    EmptyView()
+                    Text(verbatim: title)
                 }
-                .labelsHidden()
-                .toggleStyle(.glass)
-                .disabled(!supported(CLIRunner.Feature.panelQuery))
+                .toggleStyle(GlassToggleStyle(showsLabel: false))
             }
+            .disabled(!supported(CLIRunner.Feature.panelQuery))
             HStack {
                 Spacer(minLength: Theme.Space.sm)
                 TextField("", text: $panelQuery, prompt: Text(verbatim: "?view=sidebar"))
@@ -239,7 +242,7 @@ struct AdvancedSettingsPage: View {
         if !supported(minimum) {
             Text(verbatim: copy("settings.advanced.needs_engine", mode: mode, args: [minimum]))
                 .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.accentYellow)
+                .foregroundStyle(Theme.Colors.accentYellowText)
                 .padding(.horizontal, Theme.Space.lg)
                 .padding(.bottom, Theme.Space.sm)
                 .frame(maxWidth: .infinity, alignment: .leading)

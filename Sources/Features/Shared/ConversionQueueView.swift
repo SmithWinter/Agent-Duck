@@ -93,7 +93,7 @@ struct ConversionQueueView: View {
             ExtensionGlyph(iconData: item.iconPNG, monogram: ExtensionGlyph.monogram(for: item.name))
             Text(verbatim: item.name)
                 .font(Theme.Font.body())
-                .foregroundStyle(item.status == .pending ? Theme.Colors.ash : Theme.Colors.ink)
+                .foregroundStyle(item.status == .pending ? Theme.Colors.ashText : Theme.Colors.ink)
                 .lineLimit(1)
                 .truncationMode(.middle)
             Spacer(minLength: Theme.Space.sm)
@@ -115,7 +115,7 @@ struct ConversionQueueView: View {
         case .pending:
             Text(verbatim: t("queue.status.queued"))
                 .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.ash)
+                .foregroundStyle(Theme.Colors.ashText)
         case .preparing:
             HStack(spacing: Theme.Space.xs) {
                 BusyMark()
@@ -134,7 +134,7 @@ struct ConversionQueueView: View {
         case .waiting:
             Text(verbatim: t("queue.status.waiting"))
                 .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.accentYellow)
+                .foregroundStyle(Theme.Colors.accentYellowText)
                 .multilineTextAlignment(.trailing)
                 .fixedSize(horizontal: false, vertical: true)
         case .done:
@@ -142,12 +142,12 @@ struct ConversionQueueView: View {
                 DoneMark()
                 Text(verbatim: t("queue.status.done"))
                     .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.accentGreen)
+                    .foregroundStyle(Theme.Colors.accentGreenText)
             }
         case let .failed(why):
             Text(verbatim: why)
                 .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.accentRed)
+                .foregroundStyle(Theme.Colors.accentRedText)
                 .multilineTextAlignment(.trailing)
                 .lineLimit(2)
                 .fixedSize(horizontal: false, vertical: true)
