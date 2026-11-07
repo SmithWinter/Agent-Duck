@@ -15,7 +15,8 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     static func show(vm: ConverterViewModel) {
         if shared == nil { shared = SettingsWindowController(vm: vm) }
-        // Quitting to the menu bar drops the Dock icon; a window needs it back.
+        // Closing windows leaves the app running with its Dock icon. This makes
+        // sure the regular policy is set before the window opens.
         NSApp.setActivationPolicy(.regular)
         shared?.showWindow(nil)
     }
