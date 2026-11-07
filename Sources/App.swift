@@ -19,12 +19,6 @@ enum TestHost {
 /// the last window leaves the app in the menu bar.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Set by a relaunch the user has already confirmed (a Sparkle install, a
-    /// language switch), so termination doesn't ask again. Static: SwiftUI wraps
-    /// the adaptor delegate in its own NSApp.delegate, so instance access via
-    /// `NSApp.delegate as? AppDelegate` can fail.
-    static var allowRealQuit = false
-
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = true
     }
@@ -38,25 +32,33 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     /// Quit terminates, and asks first when a conversion or batch is running.
-    /// Confirming cancels that work through its own cancel paths, then quits.
     /// Logout, restart and shutdown always terminate, or the app would block the
     /// whole logout.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if Self.allowRealQuit || Self.isSystemEnding { return .terminateNow }
+        if Self.isSystemEnding { return .terminateNow }
+        return Self.confirmQuitIfRunning() ? .terminateNow : .terminateCancel
+    }
+
+    /// Whether the app may quit now. Nothing running means yes at once. Otherwise
+    /// the user is asked, and confirming cancels that work through its own cancel
+    /// paths before it returns true. Quit and the relaunch paths share this check.
+    /// Relaunches call it before they start the new copy, so declining leaves one
+    /// copy running.
+    static func confirmQuitIfRunning() -> Bool {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
-        guard vm.isRunning || queue.isRunning else { return .terminateNow }
+        guard vm.isRunning || queue.isRunning else { return true }
 
         let alert = NSAlert()
         alert.messageText = T("quit.running.message")
         alert.informativeText = T("quit.running.informative")
         alert.addButton(withTitle: T("quit.running.confirm"))
         alert.addButton(withTitle: T("import.action.cancel"))
-        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+        guard alert.runModal() == .alertFirstButtonReturn else { return false }
 
         queue.cancel()
         if vm.isRunning { vm.cancel() }
-        return .terminateNow
+        return true
     }
 
     /// Closing the last window leaves the app in the menu bar, where the background
@@ -167,8 +169,10 @@ struct VibeduckApp: App {
                     ConversionQueue.shared.discardParkedBatch()
                     // Whichever Xcode this Mac actually has — an Xcode beta on a
                     // macOS beta is often the only one installed.
-                    if let app = CLIRunner.installedXcodeApp() {
-                        NSWorkspace.shared.open(app)
+                    Task {
+                        if let app = await ToolchainProbe.shared.installedXcodeApp() {
+                            NSWorkspace.shared.open(app)
+                        }
                     }
                     vm.needsAppleAccount = true
                     vm.failureSummary = vm.adhocDespiteAccount

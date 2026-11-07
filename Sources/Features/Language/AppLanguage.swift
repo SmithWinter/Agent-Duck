@@ -76,10 +76,13 @@ enum AppLanguage: String, CaseIterable, Identifiable {
 
 /// Restarts Vibeduck so a language change takes effect. The new copy starts
 /// first, and this one quits only once macOS has accepted the launch, so a
-/// failed launch never leaves the user with no app running.
+/// failed launch never leaves the user with no app running. A conversion in
+/// progress is confirmed before anything launches: declining keeps this copy
+/// running, and the saved language applies at the next launch.
 @MainActor
 enum AppRelaunch {
     static func relaunch() {
+        guard AppDelegate.confirmQuitIfRunning() else { return }
         let configuration = NSWorkspace.OpenConfiguration()
         configuration.createsNewApplicationInstance = true
         NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
@@ -91,7 +94,6 @@ enum AppRelaunch {
                     alert.runModal()
                     return
                 }
-                AppDelegate.allowRealQuit = true
                 NSApp.terminate(nil)
             }
         }
