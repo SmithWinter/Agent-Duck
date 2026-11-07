@@ -203,10 +203,13 @@ struct RejectedDropCard: View {
     }
 }
 
-/// Failed: the step-specific headline and the summary. The copy-log and retry
-/// actions sit in the action row below the card.
+/// Failed: the step-specific headline and the summary. The details, copy-log and
+/// retry actions sit in the action row below the card. The error cue is played by
+/// the window when the run fails, not here, so re-creating the card stays silent.
 struct FailedCard: View {
     @ObservedObject var vm: ConverterViewModel
+    /// Set from the action row's "Show Details" toggle.
+    var showingDetails = false
     @State private var pulsed = false
 
     var body: some View {
@@ -223,13 +226,16 @@ struct FailedCard: View {
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
                 .multilineTextAlignment(.center)
-                // The gate's explanation plus whatever Xcode printed. The full text
-                // stays in the log behind "Copy error log".
+                // The plain cause and the next step. The CLI's own line and the full
+                // output are one toggle away, and stay in the log behind "Copy Log".
                 .lineLimit(4)
+            if showingDetails {
+                LogExcerpt(lines: LogExcerpt.tail(of: vm.logLines))
+                    .frame(maxWidth: .infinity)
+            }
         }
         .onAppear {
             pulsed = true
-            SoundPlayer.play(.error)
         }
     }
 

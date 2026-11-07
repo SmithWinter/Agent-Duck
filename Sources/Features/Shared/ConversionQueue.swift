@@ -16,6 +16,11 @@ struct QueueItem: Identifiable {
             default: return false
             }
         }
+
+        var isFailed: Bool {
+            if case .failed = self { return true }
+            return false
+        }
     }
 
     let id = UUID()
@@ -34,6 +39,9 @@ struct QueueItem: Identifiable {
     var status: Status = .pending
     var note: String?
     var installedPath: String?
+    /// The log of this item's own run (or the reason it never started), kept so a
+    /// failed row can show what went wrong after the next item has started.
+    var log: [String] = []
 
     init(name: String, iconPNG: Data? = nil, storeId: String? = nil, chromeId: String? = nil,
          settingsProfile: BrowserProfile? = nil, prepare: @escaping () async throws -> URL) {
@@ -92,6 +100,7 @@ final class ConversionQueue: ObservableObject {
     private var parkedBatch: ParkedBatch?
 
     var doneCount: Int { items.filter { $0.status == .done }.count }
+    var failedCount: Int { items.filter { $0.status.isFailed }.count }
     var finishedCount: Int { items.filter { $0.status.isFinished }.count }
     var isFinished: Bool { !isRunning && !items.isEmpty }
 
@@ -133,6 +142,19 @@ final class ConversionQueue: ObservableObject {
     /// Cancel or Open Xcode on the batch's signing question: the batch never starts.
     func discardParkedBatch() {
         parkedBatch = nil
+    }
+
+    /// Runs the failed items again, in order. Finished items keep their results,
+    /// and skipped items stay skipped.
+    func retryFailed() {
+        guard !isRunning, let vm, failedCount > 0 else { return }
+        var retried = items
+        for index in retried.indices where retried[index].status.isFailed {
+            retried[index].status = .pending
+            retried[index].note = nil
+            retried[index].log = []
+        }
+        start(retried, vm: vm)
     }
 
     func cancel() {
@@ -183,7 +205,7 @@ final class ConversionQueue: ObservableObject {
                 prepared = try await Self.prepare(item)
             } catch {
                 guard isRunning, batchID == batch else { return }
-                items[index].status = .failed(error.localizedDescription)
+                markFailed(index, error.localizedDescription, log: ["✗ \(error.localizedDescription)"])
                 runNext()
                 return
             }
@@ -221,12 +243,27 @@ final class ConversionQueue: ObservableObject {
         if vm.isRunning { return }           // running; runEnded() takes it from here
         expectingEnd = false
         if vm.needsXcode {
-            items[index].status = .failed(vm.failureSummary ?? T("queue.reason.xcode_required"))
+            let reason = vm.failureSummary ?? T("queue.reason.xcode_required")
+            markFailed(index, reason, log: ["✗ \(reason)"])
             finish(reason: .needsXcode)
         } else {
-            items[index].status = .failed(vm.failureSummary ?? T("queue.reason.not_started"))
+            let reason = vm.failureSummary ?? T("queue.reason.not_started")
+            markFailed(index, reason, log: ["✗ \(reason)"])
             runNext()
         }
+    }
+
+    /// Records why an item failed, with the log that explains it.
+    private func markFailed(_ index: Int, _ reason: String, log: [String]) {
+        items[index].status = .failed(reason)
+        items[index].log = log
+    }
+
+    /// The lines of the run that just ended, from its `$ viaduct` command line on.
+    /// The log holds every run's lines, so a row shows only its own.
+    private static func currentRunLog(_ lines: [String]) -> [String] {
+        guard let start = lines.lastIndex(where: { $0.hasPrefix("$ viaduct") }) else { return lines }
+        return Array(lines[start...])
     }
 
     private func runEnded(_ ok: Bool) {
@@ -236,7 +273,9 @@ final class ConversionQueue: ObservableObject {
             items[index].status = .done
             items[index].installedPath = vm.installedAppPath
         } else {
-            items[index].status = .failed(vm.failureSummary ?? T("queue.reason.failed"))
+            vm.publishLog()
+            markFailed(index, vm.failureSummary ?? T("queue.reason.failed"),
+                       log: Self.currentRunLog(vm.logLines))
         }
         // Let the run's own bookkeeping (history, the CLI update it may have
         // queued) finish on this turn before the next one resets the flow.

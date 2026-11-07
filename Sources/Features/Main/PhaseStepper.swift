@@ -5,21 +5,28 @@ import SwiftUI
 struct ConvertingCard: View {
     @ObservedObject var vm: ConverterViewModel
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// When this card appeared, so the elapsed line counts from the start of the run.
+    @State private var startedAt = Date()
 
-    /// The six phases in order. Each key is the design's copy for that step.
-    private static let steps = [
-        "main.phases.unpacking",
-        "main.phases.inspecting",
-        "main.phases.swapping",
-        "main.phases.building",
-        "main.phases.signing",
-        "main.phases.installing",
-    ]
+    /// The six steps in the CLI's own order: extracting, reading, staging, packaging,
+    /// building (which signs), installing. Each key is the copy for that step. The
+    /// signing step names the Apple team only when a team will sign the build.
+    private var steps: [String] {
+        let signed = vm.signingTeam != nil && !vm.adhocDespiteAccount
+        return [
+            "main.phases.unpacking",
+            "main.phases.inspecting",
+            "main.phases.swapping",
+            "main.phases.packaging",
+            signed ? "main.phases.signing.team" : "main.phases.signing.adhoc",
+            "main.phases.installing",
+        ]
+    }
 
     /// Index of the step in progress. Every step before it is done, and when the
     /// CLI has finished, the index is past the last step.
     private var current: Int {
-        if vm.phase.isFinishing { return Self.steps.count }
+        if vm.phase.isFinishing { return steps.count }
         return ConvertPhase.track.firstIndex(of: vm.phase) ?? 0
     }
 
@@ -43,7 +50,7 @@ struct ConvertingCard: View {
             }
 
             VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                ForEach(Array(Self.steps.enumerated()), id: \.offset) { index, key in
+                ForEach(Array(steps.enumerated()), id: \.offset) { index, key in
                     PhaseRow(key: key, state: stepState(index), running: index == current)
                 }
             }
@@ -55,6 +62,8 @@ struct ConvertingCard: View {
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                     .strokeBorder(Theme.Colors.hairlineSoft, lineWidth: 1))
+
+            ElapsedLine(since: startedAt)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: current)
@@ -87,6 +96,39 @@ struct ConvertingCard: View {
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
                 .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+    }
+}
+
+/// The time since the run started, and the reassurance once the slow build step
+/// has been running a while. The timer re-renders once a second, and nothing else
+/// in the card does.
+private struct ElapsedLine: View {
+    let since: Date
+
+    /// After this many seconds the card says the build is normally slow.
+    private static let slowAfterSeconds = 20
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            let seconds = max(0, Int(context.date.timeIntervalSince(since)))
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                CopyText("main.converting.elapsed", NSString(string: Self.format(seconds)))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                if seconds >= Self.slowAfterSeconds {
+                    CopyText("progress.phase.building.subtitle")
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// Minutes and seconds, as in "1:05".
+    private static func format(_ seconds: Int) -> String {
+        String(format: "%d:%02d", seconds / 60, seconds % 60)
     }
 }
 
