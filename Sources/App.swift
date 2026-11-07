@@ -188,6 +188,9 @@ struct VibeduckApp: App {
         // launched the app still gets routed.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
         vm.onLaunch()
+        // Plaintext settings copies that older builds archived. Runs once; a failed
+        // download is retried at the next launch.
+        Task { @MainActor in await LegacySeedScrub.runOnce(history: vm.history) }
         ExtensionHealthMonitor.shared.start(history: vm.history)
         CertificateExpiryMonitor.shared.start()
         // Dock icon for the saved mode, and the suit-up/suit-down on later changes.
