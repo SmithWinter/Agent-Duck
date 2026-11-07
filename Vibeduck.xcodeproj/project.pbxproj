@@ -75,6 +75,7 @@
 		76BE59D9090F4B32B0AE7DD0 /* BrandMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = CAF797D2D7CB478F6E60BFB3 /* BrandMark.swift */; };
 		795A301F018B86C0A24FDEB3 /* Updater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1D1BF1DAC69456C927A1FF80 /* Updater.swift */; };
 		7CDE802CE739258F769A8FCD /* ignore-term-sleep.sh in Resources */ = {isa = PBXBuildFile; fileRef = 350819223DB77A76B4399BA1 /* ignore-term-sleep.sh */; };
+		7E76D6936BA33F9371BB3770 /* ExtensionInfoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 91F72F76E385B7AEAD1DDE9F /* ExtensionInfoTests.swift */; };
 		801268B00D98B3D4485F28C4 /* CLIRunner.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3DF4B0539411C1ACF74DCFB3 /* CLIRunner.swift */; };
 		8068F935F7E4B8D308E12050 /* MainCards.swift in Sources */ = {isa = PBXBuildFile; fileRef = 43B9FDA66E14C641A08E6D9A /* MainCards.swift */; };
 		806D9ABE74C75C97529B4FD1 /* SafeName.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC9E2B77B36634BB341F8771 /* SafeName.swift */; };
@@ -247,6 +248,7 @@
 		893A806C2A592570B4C4B9B3 /* ExtensionUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionUpdater.swift; sourceTree = "<group>"; };
 		8F256B0F855E371C7C006A09 /* InputValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputValidation.swift; sourceTree = "<group>"; };
 		90E62156C6F09F7A0A4E04F8 /* StagedFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagedFolder.swift; sourceTree = "<group>"; };
+		91F72F76E385B7AEAD1DDE9F /* ExtensionInfoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionInfoTests.swift; sourceTree = "<group>"; };
 		9316FF8C6AC8A00FF45B767D /* Sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Sounds; path = Resources/Sounds; sourceTree = SOURCE_ROOT; };
 		9422B663219A6D176C01F526 /* MigrationArchive.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MigrationArchive.swift; sourceTree = "<group>"; };
 		9441A3AE7ACD668BD703EAAB /* ChromeImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromeImportView.swift; sourceTree = "<group>"; };
@@ -448,6 +450,7 @@
 				B9EB0B90B12FE0679280D0E5 /* ContrastTests.swift */,
 				B86BAF4C54D9C69FEE8EE673 /* DropRejectionTests.swift */,
 				4B83C9EE060FE1239721AB4F /* EngineInstallTests.swift */,
+				91F72F76E385B7AEAD1DDE9F /* ExtensionInfoTests.swift */,
 				C70626C8F4FB68455E612D6F /* InputValidationTests.swift */,
 				60373E5D81886D8F67DAF3D8 /* ProcessSupervisorTests.swift */,
 				83B1A1AD37FB3B005AA66ECA /* SafariSettingsTests.swift */,
@@ -963,6 +966,7 @@
 				CCBC8A13ECC1AD697DCE3468 /* ContrastTests.swift in Sources */,
 				4619106F792B84846D18A60D /* DropRejectionTests.swift in Sources */,
 				D88C547F56AC93B72C651179 /* EngineInstallTests.swift in Sources */,
+				7E76D6936BA33F9371BB3770 /* ExtensionInfoTests.swift in Sources */,
 				AAE06EF92652E73B7F9580A0 /* InputValidationTests.swift in Sources */,
 				EDF14F7DDC4CF4664CCCAFE0 /* ProcessSupervisorTests.swift in Sources */,
 				8C6573B09FFACE858D23EE3D /* SafariSettingsTests.swift in Sources */,
