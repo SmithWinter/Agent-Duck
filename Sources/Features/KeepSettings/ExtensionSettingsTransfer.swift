@@ -7,6 +7,15 @@ struct ExtensionStorageSnapshot: Equatable {
     var sync: [String: String]
 
     var isEmpty: Bool { local.isEmpty && sync.isEmpty }
+
+    /// The size of the keys and values, in UTF-8 bytes. This is what the seed
+    /// script inlines, so it is what the size cap measures.
+    var byteCount: Int {
+        // Each area is counted on its own: one key can exist in both.
+        [local, sync].reduce(0) { total, area in
+            area.reduce(total) { $0 + $1.key.utf8.count + $1.value.utf8.count }
+        }
+    }
 }
 
 /// Brings an extension's saved settings (`chrome.storage.local` and `.sync`)
@@ -43,6 +52,46 @@ enum ExtensionSettingsTransfer {
 
     /// The script that carries the data, at the root of the staged extension.
     static let seedFileName = "vibeduck-storage-seed.js"
+
+    /// Where seeded copies are staged: Caches/Vibeduck/seeded. A copy holds the
+    /// settings in plain text, so it is deleted when its run ends, and anything
+    /// left over from a run that never finished is deleted at launch.
+    static var seededRoot: URL {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Vibeduck", isDirectory: true)
+            .appendingPathComponent("seeded", isDirectory: true)
+    }
+
+    /// The first line of every seed script. A seed is either its own file or
+    /// inlined into the background script, so the marker is searched for, not the
+    /// file name.
+    private static let seedMarker = "Added by Vibeduck: this extension's saved settings, carried over from Chrome."
+
+    /// True when `folder` is a staged copy that carries settings. Those must never
+    /// leave the Mac, so export leaves their source out.
+    static func holdsSeed(_ folder: URL) -> Bool {
+        let scripts: Set<String> = ["js", "mjs", "html", "htm"]
+        guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) else {
+            return false
+        }
+        for case let file as URL in files where scripts.contains(file.pathExtension.lowercased()) {
+            if let text = try? String(contentsOf: file, encoding: .utf8), text.contains(seedMarker) {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Deletes every seeded copy. Called at launch, when no run can be using one.
+    static func removeLeftoverSeeds(in root: URL = seededRoot) {
+        let fm = FileManager.default
+        guard fm.fileExists(atPath: root.path) else { return }
+        do {
+            try fm.removeItem(at: root)
+        } catch {
+            logStorageError("couldn't remove the leftover settings copies: \(error.localizedDescription)")
+        }
+    }
 
     // MARK: - Reading the browser's storage
 
@@ -160,14 +209,12 @@ enum ExtensionSettingsTransfer {
     // MARK: - Staging the extension
 
     /// Copies or unpacks `source` (an unpacked folder, .crx or .zip) into
-    /// Caches/Vibeduck/seeded/<name>/, replacing an earlier copy, and hooks a
-    /// script carrying `snapshot` into its background. Returns that folder, which
-    /// is what to convert. An empty snapshot is staged without a script.
-    static func stageWithSeed(source: URL, snapshot: ExtensionStorageSnapshot, name: String) throws -> URL {
+    /// `seededDir`/<name>/, replacing an earlier copy, and hooks a script carrying
+    /// `snapshot` into its background. Returns that folder, which is what to
+    /// convert. An empty snapshot is staged without a script.
+    static func stageWithSeed(source: URL, snapshot: ExtensionStorageSnapshot, name: String,
+                              in seededDir: URL = seededRoot) throws -> URL {
         let fm = FileManager.default
-        let seededDir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Vibeduck", isDirectory: true)
-            .appendingPathComponent("seeded", isDirectory: true)
         try fm.createDirectory(at: seededDir, withIntermediateDirectories: true)
         let dest = seededDir.appendingPathComponent(folderName(name), isDirectory: true)
 

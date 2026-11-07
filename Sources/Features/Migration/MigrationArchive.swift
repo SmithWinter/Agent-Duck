@@ -22,19 +22,50 @@ enum MigrationArchive {
         var iconPNG: Data?
     }
 
+    /// The format this build writes. 1 is the original manifest, which had a
+    /// `format` key. 2 names the field `formatVersion`. Both still import.
+    static let formatVersion = 2
+
     struct Manifest: Codable {
-        var format = 1
+        var formatVersion = MigrationArchive.formatVersion
         var exported: Date
         var extensions: [Entry]
+
+        init(exported: Date, extensions: [Entry]) {
+            self.exported = exported
+            self.extensions = extensions
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case formatVersion, exported, extensions
+        }
+
+        private enum LegacyKey: String, CodingKey {
+            case format
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            // Exports from before the rename carry `format` instead, and no field
+            // at all came before that.
+            let legacy = try decoder.container(keyedBy: LegacyKey.self)
+            formatVersion = try container.decodeIfPresent(Int.self, forKey: .formatVersion)
+                ?? legacy.decodeIfPresent(Int.self, forKey: .format)
+                ?? 1
+            exported = try container.decode(Date.self, forKey: .exported)
+            extensions = try container.decode([Entry].self, forKey: .extensions)
+        }
     }
 
     enum Failure: LocalizedError {
-        case nothingToExport, notAnArchive, zip(String)
+        case nothingToExport, notAnArchive, zip(String), newerFormat(Int)
         var errorDescription: String? {
             switch self {
             case .nothingToExport: return String(localized: "There are no converted extensions to export.")
             case .notAnArchive:    return String(localized: "That file isn't a Vibeduck extensions export.")
             case let .zip(why):    return why
+            case let .newerFormat(version):
+                return String(localized: "This export uses format \(version), which this version of Vibeduck can't read. Update Vibeduck to import it.")
             }
         }
     }
@@ -55,7 +86,9 @@ enum MigrationArchive {
             var entry = Entry(name: rec.name, appName: rec.resolvedAppName, storeId: rec.storeId,
                               version: rec.version, source: nil, iconPNG: rec.iconData)
             let src = URL(fileURLWithPath: rec.sourcePath)
-            if fm.fileExists(atPath: src.path) {
+            // A seeded copy holds Chrome settings, which never leave this Mac. Such a
+            // record goes out as a store id only, or is left out.
+            if fm.fileExists(atPath: src.path), !ExtensionSettingsTransfer.holdsSeed(src) {
                 let ext = src.pathExtension
                 let rel = "sources/\(i)" + (ext.isEmpty ? "" : ".\(ext)")
                 try fm.copyItem(at: src, to: root.appendingPathComponent(rel))
@@ -124,6 +157,10 @@ enum MigrationArchive {
         decoder.dateDecodingStrategy = .iso8601
         guard let manifest = try? decoder.decode(Manifest.self, from: Data(contentsOf: manifestURL)) else {
             throw Failure.notAnArchive
+        }
+        // Newer formats may hold fields this build would misread, so they are refused.
+        guard manifest.formatVersion <= formatVersion else {
+            throw Failure.newerFormat(manifest.formatVersion)
         }
 
         // Entries that fail validation are dropped one by one, so a single bad

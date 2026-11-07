@@ -246,6 +246,7 @@
 "settings.advanced.panel_query.title" = "Override side-panel query";
 "settings.advanced.warnings.ignore_adhoc" = "Don't warn me about runs without a signature";
 "settings.advanced.warnings.title" = "Customs Warnings";
+"settings.carry.too_large" = "Your saved settings were too large for me to carry over";
 "settings.extensions.health.banner.count" = "Agent D found problems with deliveries (%d)";
 "settings.extensions.health.fix_all" = "Fix All";
 "settings.extensions.health.lost_sandbox" = "Lost sandbox entitlement";

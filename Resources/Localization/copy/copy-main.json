@@ -588,5 +588,15 @@
       "en": "Open the crates that need attention",
       "vi": "Mở các thùng hàng cần chú ý"
     }
+  },
+  "settings.carry.too_large": {
+    "standard": {
+      "en": "Settings were too large to carry over",
+      "vi": "Cài đặt đã lưu quá lớn nên không thể mang sang"
+    },
+    "agent": {
+      "en": "Your saved settings were too large for me to carry over",
+      "vi": "Cài đặt đã lưu quá lớn nên mình chưa mang sang được"
+    }
   }
 }

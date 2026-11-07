@@ -351,3 +351,4 @@
 "⚠︎ %@: update failed" = "⚠︎ %@: cập nhật thất bại";
 "On" = "Bật";
 "Off" = "Tắt";
+"This export uses format %lld, which this version of Vibeduck can't read. Update Vibeduck to import it." = "Bản xuất này dùng định dạng %lld mà phiên bản Vibeduck này không đọc được. Hãy cập nhật Vibeduck để nhập nó.";

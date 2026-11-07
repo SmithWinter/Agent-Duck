@@ -68,60 +68,126 @@ final class ExtensionUpdater {
 
     /// Durable copy of converted sources, so a move to another Mac (and a
     /// rebuild) survives the user moving the original file or macOS purging
-    /// the Caches-dir store download.
+    /// the Caches-dir store download. Each record owns one folder in it,
+    /// `sources/<record-uuid>/`, so the archive never depends on app names.
     static var archiveDir: URL {
         if let root { return root }
-        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Vibeduck/sources", isDirectory: true)
+        return HistoryStore.applicationRoot.appendingPathComponent("sources", isDirectory: true)
     }
 
-    /// Copy `path` into the archive, keyed by app name. Returns the archived path
-    /// (or nil on failure — caller then keeps the original path).
+    /// Copy `path` into the slot of the record `recordID`, as
+    /// `sources/<record-uuid>/<SafeName>.<ext>`. Returns the archived path, or nil
+    /// on failure (the caller then keeps the original path).
     ///
-    /// A source already inside the archive comes back unchanged, and a failed
-    /// copy leaves the previous slot in place: the copy is written beside the
-    /// slot first and swapped in only once it is complete.
-    static func archiveSource(_ path: String, appName: String) -> String? {
+    /// A source already inside the archive comes back unchanged. The copy is made
+    /// in a staging folder first and swapped in only once it is complete, so a
+    /// failed copy leaves the previous slot in place.
+    static func archiveSource(_ path: String, recordID: UUID, appName: String) -> String? {
         let fm = FileManager.default
         let source = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
         guard fm.fileExists(atPath: source.path), !appName.isEmpty else { return nil }
         let archive = archiveDir
         let resolvedArchive = archive.resolvingSymlinksInPath().standardizedFileURL
         if source.path.hasPrefix(resolvedArchive.path + "/") { return path }
-        let temp = archive.appendingPathComponent(".incoming-\(UUID().uuidString)")
-        defer { try? fm.removeItem(at: temp) }
+
+        let rawExt = URL(fileURLWithPath: path).pathExtension
+        let fileName = SafeName.fileName(appName) + "." + (rawExt.isEmpty ? "src" : rawExt)
+        let slot = archive.appendingPathComponent(recordID.uuidString, isDirectory: true)
+        let staging = archive.appendingPathComponent(".incoming-\(UUID().uuidString)", isDirectory: true)
+        defer { try? fm.removeItem(at: staging) }
         do {
-            try fm.createDirectory(at: archive, withIntermediateDirectories: true)
-            let ext = URL(fileURLWithPath: path).pathExtension
-            // One slot per app name; re-convert overwrites it. Dirs (unpacked)
-            // and archives both handled by copyItem.
-            let dest = archive.appendingPathComponent(SafeName.fileName(appName))
-                .appendingPathExtension(ext.isEmpty ? "src" : ext)
-            try fm.copyItem(at: source, to: temp)
-            if fm.fileExists(atPath: dest.path) {
-                _ = try fm.replaceItemAt(dest, withItemAt: temp)
+            try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+            try fm.copyItem(at: source, to: staging.appendingPathComponent(fileName))
+            if fm.fileExists(atPath: slot.path) {
+                _ = try fm.replaceItemAt(slot, withItemAt: staging)
             } else {
-                try fm.moveItem(at: temp, to: dest)
+                try fm.moveItem(at: staging, to: slot)
             }
-            return dest.path
-        } catch { return nil }
+            return slot.appendingPathComponent(fileName).path
+        } catch {
+            logStorageError("couldn't archive \(appName): \(error.localizedDescription)")
+            return nil
+        }
     }
 
-    /// Moves an archived source to the Trash, but only when it lies inside the
-    /// archive. Records can point outside it (the original file, when archiving
-    /// failed), and those files belong to the user. Symlinks and `..` are
-    /// resolved first, so a link inside the archive that points elsewhere is
-    /// left alone. Returns where the item went, or nil when nothing was moved.
+    /// Moves an archived source's slot to the Trash, but only when it lies inside
+    /// the archive. Records can point outside it (the original file, when archiving
+    /// failed), and those files belong to the user. Symlinks and `..` are resolved
+    /// first, so a link inside the archive that points elsewhere is left alone.
+    /// The slot is the top-level item of the archive that holds the path: a
+    /// record's folder, or a flat file from before slots were folders. Returns
+    /// where the item went, or nil when nothing was moved.
     @discardableResult
     static func discardArchivedSource(_ path: String) -> URL? {
-        let archivePrefix = archiveDir.resolvingSymlinksInPath().standardizedFileURL.path + "/"
+        let archive = archiveDir.resolvingSymlinksInPath().standardizedFileURL
+        let archivePrefix = archive.path + "/"
         let target = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
-        guard target.path.hasPrefix(archivePrefix) else { return nil }
+        guard target.path.hasPrefix(archivePrefix),
+              let top = target.path.dropFirst(archivePrefix.count)
+                .split(separator: "/", maxSplits: 1).first else { return nil }
         var trashed: NSURL?
         do {
-            try FileManager.default.trashItem(at: target, resultingItemURL: &trashed)
+            try FileManager.default.trashItem(at: archive.appendingPathComponent(String(top)),
+                                              resultingItemURL: &trashed)
             return trashed as URL?
-        } catch { return nil }
+        } catch {
+            logStorageError("couldn't move an archived source to the Trash: \(error.localizedDescription)")
+            return nil
+        }
+    }
+
+    /// Moves archive entries from the flat layout (`sources/<name>.<ext>`, one per
+    /// app name) into their record's folder (`sources/<record-uuid>/<name>.<ext>`),
+    /// and repoints the record. A slot that can't move stays where it is. The
+    /// record keeps its path, which is still inside the archive, so the slot is
+    /// still archive-owned. Returns true when a record changed.
+    @discardableResult
+    static func migrateFlatSlots(_ records: inout [ConversionRecord]) -> Bool {
+        let fm = FileManager.default
+        let archive = archiveDir
+        let archivePath = archive.resolvingSymlinksInPath().standardizedFileURL.path
+        // Staging folders left by a copy that never finished.
+        let leftovers = (try? fm.contentsOfDirectory(atPath: archive.path)) ?? []
+        for name in leftovers where name.hasPrefix(".incoming-") {
+            try? fm.removeItem(at: archive.appendingPathComponent(name))
+        }
+
+        var changed = false
+        // Where each flat file's content went, so a second record that named the
+        // same file gets its own copy rather than a dangling path.
+        var moved: [String: String] = [:]
+        for index in records.indices {
+            let current = URL(fileURLWithPath: records[index].sourcePath).standardizedFileURL
+            let parent = current.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
+            guard parent == archivePath else { continue }
+
+            // The file is either still here, or an earlier record took it. Neither
+            // means the record has nothing to move, so it keeps its path.
+            let stillThere = fm.fileExists(atPath: current.path)
+            guard stillThere || moved[current.path] != nil else { continue }
+
+            let rawExt = current.pathExtension
+            let folder = archive.appendingPathComponent(records[index].id.uuidString, isDirectory: true)
+            let dest = folder.appendingPathComponent(SafeName.fileName(records[index].resolvedAppName))
+                .appendingPathExtension(rawExt.isEmpty ? "src" : rawExt)
+            do {
+                try fm.createDirectory(at: folder, withIntermediateDirectories: true)
+                if stillThere {
+                    try fm.moveItem(at: current, to: dest)
+                } else if let from = moved[current.path] {
+                    try fm.copyItem(at: URL(fileURLWithPath: from), to: dest)
+                }
+                moved[current.path] = dest.path
+                records[index].sourcePath = dest.path
+                changed = true
+            } catch {
+                logStorageError("couldn't move the archived source of \(records[index].resolvedAppName): \(error.localizedDescription)")
+                if (try? fm.contentsOfDirectory(atPath: folder.path))?.isEmpty == true {
+                    try? fm.removeItem(at: folder)
+                }
+            }
+        }
+        return changed
     }
 
     /// Store installs due for a weekly CWS version poll: has a storeId and hasn't
@@ -166,13 +232,15 @@ final class ExtensionUpdater {
             return
         }
         // New version — archive the fresh source and rebuild from it.
-        let sourcePath = Self.archiveSource(crx.path, appName: rec.resolvedAppName) ?? crx.path
+        let sourcePath = Self.archiveSource(crx.path, recordID: rec.id, appName: rec.resolvedAppName) ?? crx.path
         history.updateSource(id: rec.id, path: sourcePath)
-        let code = await rebuild(sourcePath: sourcePath, appName: rec.resolvedAppName)
-        if code == 0 {
+        let rebuilt = await rebuild(sourcePath: sourcePath, appName: rec.resolvedAppName)
+        if rebuilt.code == 0 {
+            // The engine reports where it installed the app. That is the path to keep.
+            let installed = rebuilt.installedPath ?? rec.installedPath
             history.markUpdated(id: rec.id, version: latest,
-                                installedPath: rec.installedPath,
-                                build: SigningAccount.inspectBuild(installedAppPath: rec.installedPath))
+                                installedPath: installed,
+                                build: SigningAccount.inspectBuild(installedAppPath: installed))
         } else {
             // Build failed: stamp the poll so we don't hammer it, and surface it.
             history.stampUpdateCheck(id: rec.id)
@@ -182,23 +250,27 @@ final class ExtensionUpdater {
     }
 
     /// Run a full convert+install from source via the CLI, signing with the same
-    /// Apple team a conversion would use. Returns the CLI exit code.
-    private func rebuild(sourcePath: String, appName: String) async -> Int32 {
-        var opts = ConvertOptions()
-        opts.inputPath = sourcePath
-        opts.appName = appName
+    /// Apple team a conversion would use. Returns the CLI exit code and the install
+    /// path the engine reported, when it reported one.
+    private func rebuild(sourcePath: String, appName: String) async -> (code: Int32, installedPath: String?) {
         let teams = await ToolchainProbe.shared.snapshot().teams
-        opts.useTeam(SigningAccount.signingTeam(from: teams)?.id)
-        opts.force = true          // never block a rebuild on advisory issues
+        let request = ConversionRequest.rebuild(sourcePath: sourcePath, appName: appName,
+                                                teamID: SigningAccount.signingTeam(from: teams)?.id,
+                                                advanced: AdvancedConversionSettings.current)
 
         // A conversion the user started holds the engine slot. The lease queues this
         // rebuild behind it, so the update waits for the slot instead of polling it.
         let lease = CLILease.shared
         let token = await lease.acquire(owner: .autoUpdate)
+        var installedPath: String?
         let code: Int32 = await withCheckedContinuation { cont in
             do {
-                try runner.run(args: opts.conversionArgs(cliVersion: CLIRunner.cliVersion),
-                               onLine: { _ in }) { c in
+                try runner.run(args: request.arguments(cliVersion: CLIRunner.cliVersion),
+                               onLine: { line in
+                                   if let path = ConversionOutput.installedPath(from: line) {
+                                       installedPath = path
+                                   }
+                               }) { c in
                     cont.resume(returning: c)
                 }
             } catch {
@@ -206,7 +278,7 @@ final class ExtensionUpdater {
             }
         }
         await lease.release(token)
-        return code
+        return (code, installedPath)
     }
 
     /// Tell the user an update didn't go through; the installed version keeps
