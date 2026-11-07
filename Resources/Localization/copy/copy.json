@@ -116,7 +116,7 @@
     },
     "agent": {
       "en": "Moving crate across the border…",
-      "vi": "Đang tuồn thùng hàng qua biên giới…"
+      "vi": "Đang tuồn hàng qua biên…"
     }
   },
   "main.phases.unpacking": {
@@ -147,26 +147,6 @@
     "agent": {
       "en": "Swapping Chromium parts for Safari ones…",
       "vi": "Đang thay linh kiện Chromium bằng đồ Safari…"
-    }
-  },
-  "main.phases.building": {
-    "standard": {
-      "en": "Building Xcode project…",
-      "vi": "Đang build dự án Xcode…"
-    },
-    "agent": {
-      "en": "Building the Xcode project…",
-      "vi": "Đang build project Xcode…"
-    }
-  },
-  "main.phases.signing": {
-    "standard": {
-      "en": "Signing with Apple Development certificate…",
-      "vi": "Đang ký bằng chứng chỉ Apple Development…"
-    },
-    "agent": {
-      "en": "Building and stamping the papers…",
-      "vi": "Đang làm và đóng dấu giấy tờ…"
     }
   },
   "main.phases.installing": {
@@ -202,7 +182,7 @@
   "main.delivered.convert_another": {
     "standard": {
       "en": "Convert Another",
-      "vi": "Chuyển đổi extension khác"
+      "vi": "Chuyển đổi tiếp"
     },
     "agent": {
       "en": "Next Job",
@@ -215,24 +195,24 @@
       "vi": "Chuyển đổi thất bại"
     },
     "agent": {
-      "en": "That run didn't make it",
-      "vi": "Chuyến này không qua được"
+      "en": "Conversion Failed",
+      "vi": "Chuyển đổi thất bại"
     }
   },
   "main.failed.subtitle": {
     "standard": {
-      "en": "An error occurred during build or signing. Copy log to inspect.",
-      "vi": "Đã xảy ra lỗi khi build hoặc ký. Sao chép nhật ký để kiểm tra."
+      "en": "Something went wrong. Try again, or open the details to see what failed.",
+      "vi": "Đã có lỗi. Thử lại, hoặc mở chi tiết để xem lỗi ở đâu."
     },
     "agent": {
-      "en": "Customs stopped the shipment. Copy the log to see what failed.",
-      "vi": "Hải quan đã chặn hàng. Sao chép nhật ký để xem lỗi ở đâu."
+      "en": "Something went wrong. Try again, or open the details to see what failed.",
+      "vi": "Đã có lỗi. Thử lại, hoặc mở chi tiết để xem lỗi ở đâu."
     }
   },
   "main.failed.copy_log": {
     "standard": {
-      "en": "Copy Error Log",
-      "vi": "Sao chép nhật ký lỗi"
+      "en": "Copy Log",
+      "vi": "Sao chép nhật ký"
     },
     "agent": {
       "en": "Copy Mission Log",
@@ -485,8 +465,8 @@
       "vi": "Cần ký lại"
     },
     "agent": {
-      "en": "Needs new papers",
-      "vi": "Cần làm lại giấy tờ"
+      "en": "Needs Re-sign",
+      "vi": "Cần ký lại"
     }
   },
   "settings.extensions.status.expired": {
@@ -495,28 +475,28 @@
       "vi": "Chứng chỉ đã hết hạn"
     },
     "agent": {
-      "en": "Papers have expired",
-      "vi": "Giấy tờ đã hết hạn"
+      "en": "Certificate Expired",
+      "vi": "Chứng chỉ đã hết hạn"
     }
   },
   "settings.extensions.status.unregistered": {
     "standard": {
-      "en": "Safari Unregistered",
-      "vi": "Chưa đăng ký với Safari"
+      "en": "Not turned on in Safari",
+      "vi": "Chưa bật trong Safari"
     },
     "agent": {
-      "en": "Safari doesn't know it",
-      "vi": "Safari chưa nhận hàng"
+      "en": "Not turned on in Safari",
+      "vi": "Chưa bật trong Safari"
     }
   },
   "settings.extensions.status.adhoc": {
     "standard": {
-      "en": "Ad-Hoc Signature",
-      "vi": "Ký ad-hoc"
+      "en": "Not signed with an Apple account",
+      "vi": "Chưa ký bằng tài khoản Apple"
     },
     "agent": {
-      "en": "Signed ad-hoc",
-      "vi": "Ký ad-hoc"
+      "en": "Not signed with an Apple account",
+      "vi": "Chưa ký bằng tài khoản Apple"
     }
   },
   "settings.extensions.row.resign": {
@@ -741,8 +721,8 @@
   },
   "setup.step.account.title": {
     "standard": {
-      "en": "Apple Developer Certificate",
-      "vi": "Chứng chỉ Apple Developer"
+      "en": "Apple Account (free)",
+      "vi": "Tài khoản Apple (miễn phí)"
     },
     "agent": {
       "en": "Make your papers",
@@ -751,12 +731,12 @@
   },
   "setup.step.account.desc": {
     "standard": {
-      "en": "Sign into Xcode (Xcode → Settings → Accounts) with any free Apple ID so extensions stay active after Safari restarts.",
-      "vi": "Đăng nhập Xcode (Xcode → Settings → Accounts) bằng Apple ID miễn phí để extension không bị tắt mỗi khi Safari thoát."
+      "en": "Sign in to Xcode with any free Apple ID. This is not the same as signing in to System Settings.",
+      "vi": "Đăng nhập Xcode bằng Apple ID miễn phí bất kỳ. Đây không phải đăng nhập trong System Settings."
     },
     "agent": {
-      "en": "Sign in under Xcode → Settings → Accounts so your extensions get proper papers and stay on.",
-      "vi": "Đăng nhập ở Xcode → Settings → Accounts để extension có giấy tờ đàng hoàng và không bị tắt."
+      "en": "Sign in to Xcode with any free Apple ID. Signing in under System Settings won't do it.",
+      "vi": "Đăng nhập Xcode bằng Apple ID miễn phí bất kỳ. Đăng nhập trong System Settings thì không đủ."
     }
   },
   "setup.step.disk.title": {
@@ -885,8 +865,8 @@
       "vi": "Có extension cần chú ý"
     },
     "agent": {
-      "en": "Agent D found problems",
-      "vi": "Agent D thấy có vấn đề"
+      "en": "Extensions Need Attention",
+      "vi": "Có extension cần chú ý"
     }
   },
   "menubar.menu.open_app": {
@@ -1021,12 +1001,12 @@
   },
   "settings.extensions.health.lost_sandbox": {
     "standard": {
-      "en": "Lost sandbox entitlement",
-      "vi": "Mất quyền sandbox"
+      "en": "Missing a Safari permission",
+      "vi": "Thiếu một quyền cần cho Safari"
     },
     "agent": {
-      "en": "Lost sandbox entitlement",
-      "vi": "Mất quyền sandbox"
+      "en": "Missing a Safari permission",
+      "vi": "Thiếu một quyền cần cho Safari"
     }
   },
   "settings.extensions.row.signed_via": {
@@ -1121,12 +1101,12 @@
   },
   "briefing.item3.desc": {
     "standard": {
-      "en": "Continuous monitoring alerts you 30 days before certificates expire and auto-repairs sandbox flaws.",
-      "vi": "Theo dõi liên tục, báo trước 30 ngày khi chứng chỉ sắp hết hạn và tự sửa lỗi sandbox."
+      "en": "Continuous monitoring alerts you 30 days before certificates expire.",
+      "vi": "Theo dõi liên tục, báo trước 30 ngày khi chứng chỉ sắp hết hạn."
     },
     "agent": {
-      "en": "Constant surveillance warns you 30 days before the papers expire and quietly patches sandbox slips.",
-      "vi": "Canh chừng liên tục, cảnh báo trước 30 ngày khi chứng chỉ hết hạn và tự sửa lỗi sandbox."
+      "en": "Constant surveillance warns you 30 days before the papers expire.",
+      "vi": "Canh chừng liên tục, cảnh báo trước 30 ngày khi chứng chỉ hết hạn."
     }
   },
   "briefing.action.cta": {
@@ -1235,28 +1215,28 @@
       "vi": "Thời hạn chứng chỉ:"
     },
     "agent": {
-      "en": "Paper Expiry:",
-      "vi": "Hạn chứng chỉ:"
+      "en": "Certificate Expiration:",
+      "vi": "Ngày hết hạn chứng chỉ:"
     }
   },
   "extension.detail.label.sandbox": {
     "standard": {
-      "en": "Sandbox Entitlement:",
-      "vi": "Quyền Sandbox:"
+      "en": "Sandbox permission (entitlement):",
+      "vi": "Quyền sandbox (entitlement):"
     },
     "agent": {
-      "en": "Sandbox Clearance:",
-      "vi": "Giấy phép sandbox:"
+      "en": "Sandbox clearance (entitlement):",
+      "vi": "Giấy phép sandbox (entitlement):"
     }
   },
   "extension.detail.label.pluginkit": {
     "standard": {
-      "en": "Safari PlugInKit:",
-      "vi": "Đăng ký Safari:"
+      "en": "Safari registration (PlugInKit):",
+      "vi": "Đăng ký Safari (PlugInKit):"
     },
     "agent": {
-      "en": "Safari Clearance:",
-      "vi": "Giấy phép Safari:"
+      "en": "Safari clearance (PlugInKit):",
+      "vi": "Giấy phép Safari (PlugInKit):"
     }
   },
   "cert.expired.action.renew": {
@@ -1385,8 +1365,8 @@
       "vi": "Thao tác này sẽ xóa ứng dụng khỏi ~/Applications/Vibeduck, hủy đăng ký trong Safari và xóa cài đặt đã lưu. Không thể hoàn tác."
     },
     "agent": {
-      "en": "This completely purges the app bundle, cleans Safari registries, and shreds local settings. No trace left behind.",
-      "vi": "Thao tác này sẽ xóa sổ hoàn toàn thùng hàng, gỡ sạch khỏi Safari và đốt toàn bộ sổ sách cài đặt lưu trữ. Không thể phục hồi."
+      "en": "This deletes the app bundle, unregisters it from Safari and removes its stored settings. This can't be undone.",
+      "vi": "Thao tác này xóa app, gỡ đăng ký khỏi Safari và xóa cài đặt đã lưu. Không thể hoàn tác."
     }
   },
   "uninstall.confirm.action.cancel": {
@@ -1407,6 +1387,16 @@
     "agent": {
       "en": "Purge All Traces",
       "vi": "Tiêu hủy sạch sẽ"
+    }
+  },
+  "help.menu.troubleshooting": {
+    "standard": {
+      "en": "Vibeduck Help",
+      "vi": "Trợ giúp Vibeduck"
+    },
+    "agent": {
+      "en": "Vibeduck Help",
+      "vi": "Trợ giúp Vibeduck"
     }
   }
 }

@@ -62,8 +62,8 @@ struct MainStatusBar: View {
 
     @ViewBuilder
     private var teamItem: some View {
-        if let team = vm.signingTeam {
-            CopyText("main.status.team", NSString(string: team.id))
+        if vm.signingTeam != nil {
+            CopyText("main.status.team")
         } else {
             CopyText("main.status.adhoc")
         }

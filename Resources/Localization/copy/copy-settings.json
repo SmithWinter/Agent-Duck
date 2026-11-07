@@ -1,12 +1,12 @@
 {
   "settings.general.language.restart_note": {
     "standard": {
-      "en": "Vibeduck switches language after a quick restart.",
-      "vi": "Vibeduck sẽ đổi ngôn ngữ sau khi khởi động lại nhanh."
+      "en": "Language changes when Vibeduck restarts. Restart now to apply it.",
+      "vi": "Ngôn ngữ sẽ đổi khi Vibeduck khởi động lại. Khởi động lại ngay để áp dụng."
     },
     "agent": {
-      "en": "I'll switch languages after a quick restart.",
-      "vi": "Mình sẽ đổi ngôn ngữ sau một lần khởi động lại nhanh."
+      "en": "I'll switch languages on the next launch. Restart now to apply it.",
+      "vi": "Mình sẽ đổi ngôn ngữ ở lần mở tiếp theo. Khởi động lại ngay để áp dụng."
     }
   },
   "settings.general.language.restart_now": {
@@ -45,8 +45,8 @@
       "vi": "Có extension cần chú ý (%d)"
     },
     "agent": {
-      "en": "Agent D found problems with deliveries (%d)",
-      "vi": "Agent D thấy có chuyến hàng gặp sự cố (%d)"
+      "en": "Extensions Need Attention (%d)",
+      "vi": "Có extension cần chú ý (%d)"
     }
   },
   "settings.extensions.health.progress": {
@@ -65,8 +65,8 @@
       "vi": "Chưa có chữ ký"
     },
     "agent": {
-      "en": "No papers at all",
-      "vi": "Không có giấy tờ nào"
+      "en": "Not signed",
+      "vi": "Chưa ký"
     }
   },
   "settings.extensions.store_button.turn_on": {
@@ -91,12 +91,12 @@
   },
   "settings.extensions.store_button.reinstall_hint": {
     "standard": {
-      "en": "Use this if the Add to Safari button went missing from the Chrome Web Store, or you just moved over from Viaduct OpenGUI.",
-      "vi": "Dùng khi nút Add to Safari biến mất khỏi Chrome Web Store, hoặc bạn vừa chuyển từ Viaduct OpenGUI."
+      "en": "Use this if the Add to Safari button is missing from the Chrome Web Store, or you moved over from another Safari converter.",
+      "vi": "Dùng khi nút Add to Safari biến mất khỏi Chrome Web Store, hoặc bạn vừa chuyển từ một công cụ chuyển Safari khác."
     },
     "agent": {
-      "en": "Use this if the Add to Safari button vanished from the store, or you just came over from Viaduct OpenGUI.",
-      "vi": "Dùng khi nút Add to Safari biến mất khỏi store, hoặc bạn vừa chuyển từ Viaduct OpenGUI sang."
+      "en": "Use this if the Add to Safari button vanished from the store, or you came over from another Safari converter.",
+      "vi": "Dùng khi nút Add to Safari biến mất khỏi store, hoặc bạn vừa chuyển từ một công cụ chuyển Safari khác."
     }
   },
   "settings.extensions.list.count": {
@@ -185,8 +185,8 @@
       "vi": "Chứng chỉ Apple Development của bạn hết hạn trong 1 ngày"
     },
     "agent": {
-      "en": "Your papers expire in 1 day",
-      "vi": "Giấy tờ của bạn hết hạn trong 1 ngày"
+      "en": "Your Apple Development certificate expires in 1 day",
+      "vi": "Chứng chỉ Apple Development của bạn hết hạn sau 1 ngày"
     }
   },
   "cert.expiry.headline_days": {
@@ -195,8 +195,8 @@
       "vi": "Chứng chỉ Apple Development của bạn hết hạn trong %d ngày"
     },
     "agent": {
-      "en": "Your papers expire in %d days",
-      "vi": "Giấy tờ của bạn hết hạn trong %d ngày"
+      "en": "Your Apple Development certificate expires in %d days",
+      "vi": "Chứng chỉ Apple Development của bạn hết hạn sau %d ngày"
     }
   },
   "cert.expiry.headline_expired": {
@@ -205,8 +205,8 @@
       "vi": "Chứng chỉ Apple Development của bạn đã hết hạn ngày %@"
     },
     "agent": {
-      "en": "Your papers expired on %@",
-      "vi": "Giấy tờ của bạn đã hết hạn ngày %@"
+      "en": "Your Apple Development certificate expired on %@",
+      "vi": "Chứng chỉ Apple Development của bạn đã hết hạn vào %@"
     }
   },
   "cert.expiry.description": {
@@ -255,8 +255,8 @@
       "vi": "Hãy ký lại extension để chúng tiếp tục chạy sau khi chứng chỉ cũ hết hạn."
     },
     "agent": {
-      "en": "Re-sign your extensions so they keep loading after the old papers expire.",
-      "vi": "Hãy ký lại extension để chúng vẫn chạy sau khi giấy tờ cũ hết hạn."
+      "en": "Re-sign your extensions so they keep loading after the old certificate expires.",
+      "vi": "Ký lại extension để chúng tiếp tục tải sau khi chứng chỉ cũ hết hạn."
     }
   },
   "settings.advanced.engine.installing": {
@@ -275,8 +275,8 @@
       "vi": "Engine đang cài không phải bản ghim %@. Nhấn Sửa engine để khắc phục."
     },
     "agent": {
-      "en": "The engine on disk isn't the pinned %@. Repair Engine swaps it in.",
-      "vi": "Engine trên máy không phải bản ghim %@. Nhấn Sửa engine để thay."
+      "en": "The installed engine isn't the pinned %@. Repair Engine fixes it.",
+      "vi": "Engine đã cài không phải bản đã ghim %@. Repair Engine sẽ sửa."
     }
   },
   "settings.advanced.engine.pinned": {
@@ -375,8 +375,8 @@
       "vi": "%@ (không tìm thấy tệp)"
     },
     "agent": {
-      "en": "%@ (missing from the crate)",
-      "vi": "%@ (không có trong thùng hàng)"
+      "en": "%@ (file not found)",
+      "vi": "%@ (không tìm thấy file)"
     }
   },
   "settings.advanced.page_script.pick_message": {
@@ -395,8 +395,8 @@
       "vi": "Không đọc được nhật ký gỡ lỗi"
     },
     "agent": {
-      "en": "The wiretap log wouldn't open",
-      "vi": "Không mở được nhật ký máy nghe lén"
+      "en": "Couldn't read the debug log",
+      "vi": "Không đọc được nhật ký debug"
     }
   },
   "settings.advanced.migration.exporting": {
@@ -607,6 +607,86 @@
     "agent": {
       "en": "More actions",
       "vi": "Thêm thao tác"
+    }
+  },
+  "settings.extensions.row.details": {
+    "standard": {
+      "en": "Details…",
+      "vi": "Chi tiết…"
+    },
+    "agent": {
+      "en": "Details…",
+      "vi": "Chi tiết…"
+    }
+  },
+  "settings.extensions.row.check_store": {
+    "standard": {
+      "en": "Check Store Update",
+      "vi": "Kiểm tra cập nhật trên store"
+    },
+    "agent": {
+      "en": "Check the store for a new version",
+      "vi": "Kiểm tra phiên bản mới trên store"
+    }
+  },
+  "settings.extensions.check.checking": {
+    "standard": {
+      "en": "Checking the Chrome Web Store for %@…",
+      "vi": "Đang kiểm tra Chrome Web Store cho %@…"
+    },
+    "agent": {
+      "en": "Checking the Chrome Web Store for %@…",
+      "vi": "Đang kiểm tra Chrome Web Store cho %@…"
+    }
+  },
+  "settings.extensions.check.up_to_date": {
+    "standard": {
+      "en": "%@ is already the latest version.",
+      "vi": "%@ đã là phiên bản mới nhất."
+    },
+    "agent": {
+      "en": "%@ is already the latest version.",
+      "vi": "%@ đã là phiên bản mới nhất."
+    }
+  },
+  "settings.extensions.check.updated": {
+    "standard": {
+      "en": "%@ was updated to version %@.",
+      "vi": "Đã cập nhật %@ lên phiên bản %@."
+    },
+    "agent": {
+      "en": "%@ was updated to version %@.",
+      "vi": "Đã cập nhật %@ lên phiên bản %@."
+    }
+  },
+  "settings.extensions.check.failed": {
+    "standard": {
+      "en": "Couldn't update %@. The version you have still works.",
+      "vi": "Không cập nhật được %@. Phiên bản hiện có vẫn dùng được."
+    },
+    "agent": {
+      "en": "Couldn't update %@. The version you have still works.",
+      "vi": "Không cập nhật được %@. Phiên bản hiện có vẫn dùng được."
+    }
+  },
+  "settings.extensions.check.unreachable": {
+    "standard": {
+      "en": "Couldn't reach the Chrome Web Store. Try again later.",
+      "vi": "Không kết nối được Chrome Web Store. Thử lại sau."
+    },
+    "agent": {
+      "en": "Couldn't reach the Chrome Web Store. Try again later.",
+      "vi": "Không kết nối được Chrome Web Store. Thử lại sau."
+    }
+  },
+  "settings.extensions.store_updates.caption": {
+    "standard": {
+      "en": "Also adds Vibeduck to your login items, so checks run after you sign in.",
+      "vi": "Đồng thời thêm Vibeduck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập."
+    },
+    "agent": {
+      "en": "Also adds Vibeduck to your login items, so checks run after you sign in.",
+      "vi": "Đồng thời thêm Vibeduck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập."
     }
   }
 }
