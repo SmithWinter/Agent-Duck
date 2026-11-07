@@ -480,7 +480,7 @@ struct SettingsView: View {
                 if rec.lastUpdateFailed == true {
                     Text(verbatim: t("settings.extensions.row.update_failed"))
                         .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.accentYellow)
+                        .foregroundStyle(Theme.Colors.accentYellowText)
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }
@@ -783,6 +783,10 @@ struct SettingsRow<Trailing: View>: View {
     var caption: String?
     var titleFont: Font = Theme.Font.bodyStrong()
     var titleColor: Color = Theme.Colors.ink
+    /// The switch this row controls. A click on the title flips it. The switch
+    /// stays the keyboard and VoiceOver path, so the title is hidden from
+    /// accessibility to avoid a second, duplicate stop with the same name.
+    var toggle: Binding<Bool>? = nil
     @ViewBuilder var trailing: () -> Trailing
 
     private static var textMinWidth: CGFloat { 280 }
@@ -812,16 +816,36 @@ struct SettingsRow<Trailing: View>: View {
 
     private var text: some View {
         VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Text(verbatim: title)
-                .font(titleFont)
-                .foregroundStyle(titleColor)
-                .fixedSize(horizontal: false, vertical: true)
+            titleView
             if let caption {
                 Text(verbatim: caption)
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
                     .fixedSize(horizontal: false, vertical: true)
             }
+        }
+    }
+
+    @ViewBuilder
+    private var titleView: some View {
+        let label = Text(verbatim: title)
+            .font(titleFont)
+            .foregroundStyle(titleColor)
+            .fixedSize(horizontal: false, vertical: true)
+        if let toggle {
+            Button {
+                withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                    toggle.wrappedValue.toggle()
+                }
+            } label: {
+                label
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHidden(true)
+        } else {
+            label
         }
     }
 }
