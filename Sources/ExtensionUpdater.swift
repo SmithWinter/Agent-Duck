@@ -147,23 +147,49 @@ final class ExtensionUpdater {
         running = true
         Task { @MainActor in
             defer { running = false }
-            for rec in due { await update(rec) }
+            for rec in due { _ = await update(rec) }
         }
     }
 
-    private func update(_ rec: ConversionRecord) async {
-        guard let sid = rec.storeId else { return }
+    /// What a store check found for one install.
+    enum StoreCheck: Equatable {
+        /// The store's version is the one installed (or no newer one was found).
+        case upToDate
+        /// A newer version was downloaded and the app was rebuilt from it.
+        case updated(version: String)
+        /// The store's version could not be read, or the rebuild failed. The
+        /// installed version keeps working.
+        case failed
+        /// The Chrome Web Store could not be reached.
+        case unreachable
+    }
+
+    /// Checks the store for one install right away, ignoring the weekly gate, and
+    /// rebuilds it when a newer version is out. Returns nil for a record that did
+    /// not come from the store.
+    func checkNow(_ rec: ConversionRecord) async -> StoreCheck? {
+        guard rec.storeId != nil else { return nil }
+        guard CLIRunner.resolveCLIScript() != nil else { return .failed }
+        return await update(rec)
+    }
+
+    private func update(_ rec: ConversionRecord) async -> StoreCheck {
+        guard let sid = rec.storeId else { return .failed }
         // Poll the CWS. Any failure: stamp the check (don't retry until next week)
         // and move on — a transient store hiccup shouldn't spin.
         guard let crx = try? await ChromeStore.downloadCRX(id: sid) else {
             history.stampUpdateCheck(id: rec.id)
-            return
+            return .unreachable
         }
         let latest = ExtensionInspector.inspectSync(path: crx.path)?.version
-        // Couldn't read a version, or it's unchanged: just record the poll.
-        guard let latest, UpdatePolicy.versionChanged(stored: rec.version, latest: latest) else {
+        guard let latest else {
             history.stampUpdateCheck(id: rec.id)
-            return
+            return .failed
+        }
+        // Unchanged: just record the poll.
+        guard UpdatePolicy.versionChanged(stored: rec.version, latest: latest) else {
+            history.stampUpdateCheck(id: rec.id)
+            return .upToDate
         }
         // New version — archive the fresh source and rebuild from it.
         let sourcePath = Self.archiveSource(crx.path, appName: rec.resolvedAppName) ?? crx.path
@@ -173,12 +199,13 @@ final class ExtensionUpdater {
             history.markUpdated(id: rec.id, version: latest,
                                 installedPath: rec.installedPath,
                                 build: SigningAccount.inspectBuild(installedAppPath: rec.installedPath))
-        } else {
-            // Build failed: stamp the poll so we don't hammer it, and surface it.
-            history.stampUpdateCheck(id: rec.id)
-            history.markUpdateFailed(id: rec.id)
-            notifyFailure(rec)
+            return .updated(version: latest)
         }
+        // Build failed: stamp the poll so we don't hammer it, and surface it.
+        history.stampUpdateCheck(id: rec.id)
+        history.markUpdateFailed(id: rec.id)
+        notifyFailure(rec)
+        return .failed
     }
 
     /// Run a full convert+install from source via the CLI, signing with the same

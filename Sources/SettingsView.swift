@@ -56,10 +56,19 @@ struct SettingsView: View {
     @State private var detailID: ConversionRecord.ID?
     @State private var pendingRemovalID: ConversionRecord.ID?
     @State private var showingCertificateDialog = false
+    /// Set once this visit has offered the expiry sheet. The General banner waits
+    /// for the next visit, so a visit shows one of the two, never both.
+    @State private var certificateSheetOffered = false
+    /// The extension whose store check is running, and the result it leaves behind.
+    @State private var checkingStoreID: ConversionRecord.ID?
+    @State private var storeCheckStatus: String?
+    /// Runs the one-off store checks from the extension menu.
+    private let storeChecker: ExtensionUpdater
 
     init(vm: ConverterViewModel) {
         self.vm = vm
         _history = ObservedObject(wrappedValue: vm.history)
+        storeChecker = ExtensionUpdater(history: vm.history)
     }
 
     private var activeTab: SettingsTab { navigation.selectedTab ?? .general }
@@ -141,6 +150,7 @@ struct SettingsView: View {
         // shows, so the store-button state can't rely on the launch hook.
         .task {
             vm.refreshStoreButton()
+            certificateSheetOffered = false
             presentCertificateDialogIfNeeded()
         }
     }
@@ -209,7 +219,7 @@ struct SettingsView: View {
 
     private var generalPage: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
-            if let notice = certificateNotice {
+            if let notice = certificateNotice, !certificateSheetOffered {
                 CertificateBanner(notice: notice, busy: resignBusy, resignAll: resignAll)
                     .transition(bannerTransition)
             }
@@ -387,7 +397,8 @@ struct SettingsView: View {
                 .frame(minWidth: Self.reinstallControlWidth, alignment: .trailing)
             }
             SettingsDivider()
-            SettingsRow(title: t("settings.extensions.store_updates.weekly")) {
+            SettingsRow(title: t("settings.extensions.store_updates.weekly"),
+                        caption: t("settings.extensions.store_updates.caption")) {
                 Toggle(isOn: $vm.autoUpdate) {
                     EmptyView()
                 }
@@ -412,12 +423,10 @@ struct SettingsView: View {
             }
             // Progress lines under the row, so the header's width never changes mid-run.
             if let bulkStatus {
-                Text(verbatim: bulkStatus)
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, Theme.Space.lg)
-                    .padding(.bottom, Theme.Space.sm)
+                statusLine(bulkStatus)
+            }
+            if let storeCheckStatus {
+                statusLine(storeCheckStatus)
             }
             if history.records.isEmpty {
                 SettingsDivider()
@@ -436,6 +445,16 @@ struct SettingsView: View {
         }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
                    value: recordsProblemsFirst.map(\.id))
+    }
+
+    /// A progress or result line under the extensions header.
+    private func statusLine(_ text: String) -> some View {
+        Text(verbatim: text)
+            .font(Theme.Font.caption())
+            .foregroundStyle(Theme.Colors.mute)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Space.lg)
+            .padding(.bottom, Theme.Space.sm)
     }
 
     /// The records with the ones the health monitor flagged first. Each group keeps
@@ -537,6 +556,12 @@ struct SettingsView: View {
 
     private func extensionMenu(_ rec: ConversionRecord, installed: Bool) -> some View {
         Menu {
+            Button(t("settings.extensions.row.details")) { detailID = rec.id }
+            if rec.storeId != nil {
+                Button(t("settings.extensions.row.check_store")) { checkStore(rec) }
+                    .disabled(resignBusy || checkingStoreID != nil)
+            }
+            Divider()
             if installed {
                 Button(t("settings.extensions.row.resign")) { resignOne(rec) }
                     .disabled(resignBusy)
@@ -568,6 +593,36 @@ struct SettingsView: View {
     private func reveal(_ rec: ConversionRecord) {
         guard let path = rec.installedPath else { return }
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+
+    /// Checks the store for one install now and leaves the result under the header.
+    private func checkStore(_ rec: ConversionRecord) {
+        guard checkingStoreID == nil else { return }
+        checkingStoreID = rec.id
+        storeCheckStatus = copy("settings.extensions.check.checking", mode: mode,
+                                args: [NSString(string: rec.name)])
+        Task {
+            let outcome = await storeChecker.checkNow(rec)
+            checkingStoreID = nil
+            storeCheckStatus = storeCheckMessage(outcome, name: rec.name)
+        }
+    }
+
+    /// The result line for one store check. Every failure says the installed
+    /// version still works, since that is what the user needs to know.
+    private func storeCheckMessage(_ outcome: ExtensionUpdater.StoreCheck?, name: String) -> String {
+        let nameArg = NSString(string: name)
+        switch outcome {
+        case .upToDate:
+            return copy("settings.extensions.check.up_to_date", mode: mode, args: [nameArg])
+        case let .updated(version):
+            return copy("settings.extensions.check.updated", mode: mode,
+                        args: [nameArg, NSString(string: version)])
+        case .unreachable:
+            return t("settings.extensions.check.unreachable")
+        case .failed, nil:
+            return copy("settings.extensions.check.failed", mode: mode, args: [nameArg])
+        }
     }
 
     /// The record whose dossier is open. Looked up each time, so the sheet shows the
@@ -604,6 +659,7 @@ struct SettingsView: View {
             return
         }
         showingCertificateDialog = true
+        certificateSheetOffered = true
     }
 
     // MARK: - Re-signing and fixing
