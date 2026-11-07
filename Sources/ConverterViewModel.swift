@@ -146,13 +146,6 @@ final class ConverterViewModel: ObservableObject {
 
     private var updateTimer: Timer?
     private var historyWatch: AnyCancellable?
-    /// Bumped whenever a CLI run starts or is cancelled. A cancelled process
-    /// still prints and exits after SIGTERM; its callbacks check this and stay
-    /// quiet, so they can't fail the card or end a batch item that came later.
-    private var runGeneration = 0
-    /// The engine slot held by the user's run in flight, so cancel() can stop
-    /// that run and no other.
-    private var engineToken: CLILease.Token?
     /// The Xcode and signing check that runs before a conversion starts.
     private var convertCheck: Task<Void, Never>?
     /// Log lines as they arrive, before they are published to `logLines`.
@@ -161,12 +154,18 @@ final class ConverterViewModel: ObservableObject {
     private var logFlush: Task<Void, Never>?
     /// Whether the engine slot is held by anything, mirrored from `CLILease`.
     @Published private(set) var engineBusy = false
-    /// Last `✗` line the CLI printed this run, used as the failure reason.
-    private var lastCLIError: FailureReason?
     /// The first-install download in flight, so concurrent callers share it.
     private var cliInstallTask: Task<Bool, Never>?
     /// Whether the run in flight passed `--debug`, so its history record can say so.
     private var runUsedDebug = false
+
+    /// Runs the user's CLI conversions. Its events come back to `handle(_:)` on
+    /// the main actor, and the phase it reads is the one on screen.
+    private lazy var pipeline = ConversionPipeline(
+        engine: runner,
+        lease: CLILease.shared,
+        currentPhase: { [weak self] in self?.phase ?? .idle },
+        onEvent: { [weak self] event in self?.handle(event) })
 
     private init() {
         installedVersion = updater.installedVersion ?? String(localized: "not installed")
@@ -222,7 +221,7 @@ final class ConverterViewModel: ObservableObject {
     /// screen is waiting for the answer.
     func refreshSigningTeams() {
         Task {
-            signingTeams = await ToolchainProbe.shared.snapshot().teams
+            signingTeams = await SigningService.answer().teams
         }
     }
 
@@ -355,7 +354,7 @@ final class ConverterViewModel: ObservableObject {
 
     @discardableResult
     func appendLog(_ line: String) -> String {
-        let clean = stripANSI(line)
+        let clean = ConversionOutput.stripANSI(line)
         logBuffer.append(clean)
         if logFlush == nil {
             logFlush = Task { @MainActor [weak self] in
@@ -456,7 +455,7 @@ final class ConverterViewModel: ObservableObject {
             adhocDespiteAccount = snapshot.xcodeAccountPresent
             phase = .idle
             // Surface the alert even for headless vibeduck:// installs. It lives
-            // on the main window, which may be closed (quit to the menu bar).
+            // on the main window, which may be closed while the menu-bar item keeps the app running.
             MainWindow.show()
             showAdhocWarning = true
             return
@@ -745,7 +744,6 @@ final class ConverterViewModel: ObservableObject {
         failureSummary = nil
         lastReachedTrackPhase = nil
         lastBuildAdHoc = false
-        lastCLIError = nil
     }
 
     /// Put the whole log on the pasteboard (used by the failure card).
@@ -791,13 +789,12 @@ final class ConverterViewModel: ObservableObject {
         // goes ahead on that engine.
         if !updater.isPinnedInstalled {
             isRunning = true
-            runGeneration += 1
-            let generation = runGeneration
+            let generation = pipeline.beginAttempt()
             Task {
                 let ok = await ensureCLIInstalled()
                 // Cancelled while the download ran (cancel() bumps the
                 // generation), or a newer run took over.
-                guard isRunning, runGeneration == generation else { return }
+                guard isRunning, pipeline.generation == generation else { return }
                 isRunning = false
                 guard ok else {
                     endRun()
@@ -811,148 +808,86 @@ final class ConverterViewModel: ObservableObject {
             return
         }
         isRunning = true
-        lastCLIError = nil
-        runGeneration += 1
-        let generation = runGeneration
+        let generation = pipeline.beginAttempt()
         appendLog("$ viaduct \(args.joined(separator: " "))")
         Task { @MainActor [weak self] in
-            await self?.startLeasedRun(args: args, generation: generation)
+            await self?.pipeline.start(args: args, generation: generation)
         }
     }
 
-    /// Waits for the engine slot, then starts the CLI while holding it. A background
-    /// update or engine swap in progress holds the slot, so the wait shows the
-    /// "Waiting…" line. A cancel or a newer run that arrives during the wait gives the
-    /// slot straight back.
-    private func startLeasedRun(args: [String], generation: Int) async {
-        let lease = CLILease.shared
-        if await lease.currentOwner != nil {
-            appendLog("→ Waiting for a background update to finish…")
-        }
-        let token = await lease.acquire(owner: .conversion)
-        let attached = await lease.attach(token) { CLIRunner.shared.cancel() }
-        assert(attached, "a token that was just acquired holds the engine slot")
-        guard attached, isRunning, runGeneration == generation else {
-            await lease.release(token)
-            return
-        }
-        engineToken = token
-        do {
-            try runner.run(args: args, onLine: { [weak self] line in
-                guard let self, self.runGeneration == generation else { return }
-                let clean = self.appendLog(line)
-                // Keep the CLI's own reason for failing. The log stays hidden, so
-                // without this every failure reads as the same generic sentence — which
-                // is how a specific, actionable message like "the extension is ad-hoc"
-                // ends up invisible to the person who needs it.
-                if let reason = Self.errorReason(in: clean) { self.lastCLIError = reason }
-                self.advancePhase(from: clean)
-            }, onExit: { [weak self] code in
-                self?.finishLeasedRun(token: token, args: args, code: code, generation: generation)
-            })
-        } catch {
-            engineToken = nil
-            await lease.release(token)
+    /// Applies one event from the run in flight to the screen. Events of superseded
+    /// runs never arrive here.
+    private func handle(_ event: ConversionPipeline.Event) {
+        switch event {
+        case let .line(text):
+            appendLog(text)
+        case let .phase(next):
+            phase = next
+            if ConvertPhase.track.contains(next) { lastReachedTrackPhase = next }
+            Feedback.step()
+        case let .installed(path):
+            installedAppPath = path
+        case let .exited(exit):
+            finishRun(exit)
+        case let .launchFailed(message):
             isRunning = false
             endRun()
-            appendLog("✗ \(error.localizedDescription)")
-            failureSummary = error.localizedDescription
+            appendLog("✗ \(message)")
+            failureSummary = message
             phase = .failed
             userRunEnded?(false)
         }
     }
 
-    /// The CLI process ended. The engine slot is released first and always, so a
-    /// cancelled run can't keep it. Only the run that is still current then updates
-    /// the card.
-    private func finishLeasedRun(token: CLILease.Token, args: [String], code: Int32, generation: Int) {
-        engineToken = nil
-        releaseEngine(token)
-        guard runGeneration == generation else { return }
+    /// The CLI process ended and its run is still current, so the card follows it.
+    private func finishRun(_ exit: ConversionPipeline.Exit) {
         isRunning = false
         publishLog()
-        appendLog(code == 0 ? "✓ Done." : "✗ Exit \(code).")
+        appendLog(exit.code == 0 ? "✓ Done." : "✗ Exit \(exit.code).")
         // Refused only for being a webRequest content blocker: it still
         // installs and its element hiding works, so convert it anyway.
-        if code != 0, !args.contains("--force"),
+        if exit.code != 0, !exit.args.contains("--force"),
            let refused = CompatibilityCheck.refusal(inLog: logLines),
            !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
             // The forced run reads the same seeded copy, so it is kept until that run ends.
-            runCLI(args: args + ["--force"])
+            runCLI(args: exit.args + ["--force"])
             return
         }
         endRun()
-        if code == 0 { recordConversion() }
-        finishUserPhase(code: code, generation: generation)
-        userRunEnded?(code == 0)
-    }
-
-    /// Hands the engine slot back. The lease then applies any deferred engine swap,
-    /// and the next waiter gets the slot.
-    private func releaseEngine(_ token: CLILease.Token) {
-        Task { await CLILease.shared.release(token) }
-    }
-
-    /// Move `phase` forward (never backward) based on a CLI line; capture install path.
-    private func advancePhase(from line: String) {
-        if let installed = ConversionOutput.installedPath(from: line) { installedAppPath = installed }
-        if let next = ConvertPhase.detect(from: line), next.rawValue > phase.rawValue {
-            phase = next
-            if ConvertPhase.track.contains(next) { lastReachedTrackPhase = next }
-            Feedback.step()
-        }
+        if exit.code == 0 { recordConversion() }
+        finishUserPhase(code: exit.code, failure: exit.failure)
+        userRunEnded?(exit.code == 0)
     }
 
     /// The CLI's own failure text, recognised by the `✗` it prefixes errors with.
-    /// Returns nil for anything else, so ordinary progress lines never masquerade
-    /// as a reason. A known reason also carries its plain cause and next step.
     static func errorReason(in line: String) -> FailureReason? {
-        let trimmed = line.trimmingCharacters(in: .whitespaces)
-        guard trimmed.hasPrefix("✗") else { return nil }
-        let text = trimmed.dropFirst().trimmingCharacters(in: .whitespaces)
-        guard !text.isEmpty else { return nil }
-        if let known = knownFailures.first(where: { text.hasPrefix($0.prefix) }) {
-            return FailureReason(raw: text, causeKey: known.causeKey, fixKey: known.fixKey)
-        }
-        return FailureReason(raw: text, causeKey: nil, fixKey: nil)
+        ConversionPipeline.errorReason(in: line)
     }
 
-    /// The failure card's text for a CLI reason: the plain cause and the next step
-    /// when the reason is in the table, otherwise the CLI's own words. The raw
-    /// line stays in the log either way.
+    /// The failure card's text for a CLI reason.
     static func failureText(for reason: FailureReason) -> String {
-        guard let causeKey = reason.causeKey, let fixKey = reason.fixKey else { return reason.raw }
-        return "\(T(causeKey)) \(T(fixKey))"
+        ConversionPipeline.failureText(for: reason)
     }
-
-    /// Known CLI failures, matched by the start of the reason text. Each maps to
-    /// copy keys in the copy tables (see `failure.cause.*` and `failure.fix.*`).
-    private static let knownFailures: [(prefix: String, causeKey: String, fixKey: String)] = [
-        ("Build failed", "failure.cause.build_failed", "failure.fix.build_failed"),
-        ("Packager did not produce", "failure.cause.packager", "failure.fix.packager"),
-        ("Bundle identifier mismatch", "failure.cause.bundle_id", "failure.fix.retry_or_report"),
-        ("Input not found", "failure.cause.input_missing", "failure.fix.input_missing"),
-        ("Conversion did not complete", "failure.cause.incomplete", "failure.fix.retry_or_report"),
-    ]
 
     /// How long `.finishing` stays on screen before `.done`: the response of the
     /// spring the stepper settles its last step with (`Theme.Motion.snappy`).
     /// Reduce Motion skips the wait, because that step has no movement to finish.
     private static let finishingSettleSeconds: Double = 0.22
 
-    private func finishUserPhase(code: Int32, generation: Int) {
+    private func finishUserPhase(code: Int32, failure: FailureReason?) {
         if code == 0 {
             // The CLI is done, but the stepper must show its last step complete
             // on screen before the Delivered card replaces it. Completion is
             // scheduled once for both window states, so a hidden window and a
-            // visible one take the same path. A newer run, or a cancel, bumps
-            // `runGeneration` and leaves this completion alone.
+            // visible one take the same path. A newer run, or a cancel, moves
+            // the pipeline's generation on and leaves this completion alone.
             phase = .finishing
+            let generation = pipeline.generation
             let reduceMotion = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
             let settle = reduceMotion ? 0 : Self.finishingSettleSeconds
             Task { [weak self] in
                 try? await Task.sleep(nanoseconds: UInt64(settle * 1_000_000_000))
-                guard let self, self.runGeneration == generation else { return }
+                guard let self, self.pipeline.generation == generation else { return }
                 self.completeFinishing()
             }
         } else {
@@ -960,7 +895,7 @@ final class ConverterViewModel: ObservableObject {
                 compatibility = verdict
                 failureSummary = verdict.message
             } else {
-                failureSummary = lastCLIError.map(Self.failureText(for:))
+                failureSummary = failure.map(Self.failureText(for:))
                     ?? String(localized: "The conversion stopped partway through. Copy the log to see what failed, or report it.")
             }
             phase = .failed
@@ -997,12 +932,7 @@ final class ConverterViewModel: ObservableObject {
     }
 
     func cancel() {
-        runGeneration += 1
-        // Stop only this user's run. A background update that is ahead of it in the
-        // lease keeps going, and so does anything else that holds the slot.
-        if let token = engineToken {
-            Task { await CLILease.shared.cancel(token) }
-        }
+        pipeline.cancel()
         convertCheck?.cancel()
         convertCheck = nil
         if phase == .checking { phase = .idle }
@@ -1087,73 +1017,4 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    // MARK: - Helpers
-
-    private func stripANSI(_ s: String) -> String {
-        // Remove CSI escape sequences the CLI emits for color.
-        guard s.contains("\u{1B}[") else { return s }
-        var out = ""
-        var i = s.startIndex
-        while i < s.endIndex {
-            if s[i] == "\u{1B}",
-               let next = s.index(i, offsetBy: 1, limitedBy: s.endIndex),
-               next < s.endIndex, s[next] == "[" {
-                var j = s.index(after: next)
-                while j < s.endIndex, !("@"..."~").contains(s[j]) {
-                    j = s.index(after: j)
-                }
-                if j < s.endIndex { j = s.index(after: j) }
-                i = j
-            } else {
-                out.append(s[i])
-                i = s.index(after: i)
-            }
-        }
-        return out
-    }
-}
-
-/// A fixed-capacity line buffer. Once it is full, each append overwrites the oldest
-/// line, so trimming costs the same no matter how long the log has grown.
-struct LogRingBuffer {
-    let capacity: Int
-    private var storage: [String] = []
-    /// The slot the next append overwrites, once the buffer is full.
-    private var next = 0
-
-    init(capacity: Int) {
-        precondition(capacity > 0, "a log buffer needs room for at least one line")
-        self.capacity = capacity
-        storage.reserveCapacity(capacity)
-    }
-
-    var count: Int { storage.count }
-
-    mutating func append(_ line: String) {
-        if storage.count < capacity {
-            storage.append(line)
-        } else {
-            storage[next] = line
-            next = (next + 1) % capacity
-        }
-    }
-
-    /// The lines, oldest first.
-    var lines: [String] {
-        guard storage.count == capacity, next != 0 else { return storage }
-        return Array(storage[next...] + storage[..<next])
-    }
-
-    mutating func removeAll() {
-        storage.removeAll(keepingCapacity: true)
-        next = 0
-    }
-}
-
-/// A `✗` line the CLI printed. `raw` is always the CLI's own text. `causeKey` and
-/// `fixKey` are copy keys, set only when the line is one the failure table knows.
-struct FailureReason: Equatable {
-    let raw: String
-    let causeKey: String?
-    let fixKey: String?
 }

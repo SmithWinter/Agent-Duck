@@ -73,6 +73,29 @@ struct ConversionRequest: Equatable {
 
 /// Reads what the engine prints about the outcome of a conversion.
 enum ConversionOutput {
+    /// `line` without the CSI escape sequences the engine prints for colour.
+    static func stripANSI(_ line: String) -> String {
+        guard line.contains("\u{1B}[") else { return line }
+        var out = ""
+        var i = line.startIndex
+        while i < line.endIndex {
+            if line[i] == "\u{1B}",
+               let next = line.index(i, offsetBy: 1, limitedBy: line.endIndex),
+               next < line.endIndex, line[next] == "[" {
+                var j = line.index(after: next)
+                while j < line.endIndex, !("@"..."~").contains(line[j]) {
+                    j = line.index(after: j)
+                }
+                if j < line.endIndex { j = line.index(after: j) }
+                i = j
+            } else {
+                out.append(line[i])
+                i = line.index(after: i)
+            }
+        }
+        return out
+    }
+
     /// The installed .app path from an "Installed → /path" or "Installed: /path"
     /// line, or nil for any other line.
     static func installedPath(from line: String) -> String? {
