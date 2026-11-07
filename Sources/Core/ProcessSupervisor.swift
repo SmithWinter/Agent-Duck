@@ -1,0 +1,533 @@
+import Foundation
+
+/// Which pipe a line or chunk came from.
+enum ProcessStream: Sendable {
+    case stdout
+    case stderr
+}
+
+/// Why a supervised child stopped.
+enum ProcessOutcome: Sendable, Equatable {
+    /// The child ended by itself, and `ProcessResult.exitCode` is its status.
+    case exited
+    /// The timeout passed, so the group was stopped.
+    case timedOut
+    /// The run was cancelled, so the group was stopped.
+    case cancelled
+}
+
+/// What a finished child left behind.
+struct ProcessResult: Sendable {
+    let outcome: ProcessOutcome
+    /// The exit status. A child ended by a signal reports 128 plus the signal
+    /// number, the same convention a shell uses.
+    let exitCode: Int32
+    /// Everything the child wrote to stdout.
+    let stdout: Data
+    /// Everything the child wrote to stderr.
+    let stderr: Data
+    /// Both streams in the order their bytes arrived.
+    let output: Data
+
+    var stdoutText: String { String(decoding: stdout, as: UTF8.self) }
+    var stderrText: String { String(decoding: stderr, as: UTF8.self) }
+    var outputText: String { String(decoding: output, as: UTF8.self) }
+}
+
+/// Failures the supervisor reports itself. A non-zero exit is a result, not an error.
+enum ProcessError: LocalizedError, Equatable {
+    /// `posix_spawn` refused to start the tool. `code` is the errno it returned.
+    case launchFailed(tool: String, code: Int32)
+    /// The run hit its timeout, and its group has been stopped.
+    case timedOut(seconds: TimeInterval)
+
+    var errorDescription: String? {
+        switch self {
+        case let .launchFailed(tool, code):
+            let reason = String(cString: strerror(code))
+            return String(localized: "Couldn't start \(tool): \(reason)")
+        case let .timedOut(seconds):
+            return String(localized: "The process didn't finish within \(Int(seconds)) seconds.")
+        }
+    }
+}
+
+/// Starts every child process for the app. Each child leads its own process
+/// group, so stopping the group also stops what it spawned (xcodebuild under
+/// node, for example). Both pipes are drained on one serial queue, and a run
+/// completes only after the child has exited and its pipes have closed, so no
+/// line is lost to a race between the two. `terminateAll(wait:)` stops whatever
+/// is still running when the app quits.
+final class ProcessSupervisor {
+    static let shared = ProcessSupervisor()
+
+    /// Seconds a stopped group gets between SIGTERM and SIGKILL.
+    static let killGrace: TimeInterval = 5
+
+    /// Seconds a finished child's pipes may stay open. A grandchild that
+    /// inherited them can hold them indefinitely, so the run completes once this
+    /// has passed.
+    static let eofGrace: TimeInterval = 2
+
+    /// Owns every run's pipe reads, timers and exit handling.
+    private let queue = DispatchQueue(label: "com.smithwinter.vibeduck.process-supervisor",
+                                      qos: .userInitiated)
+    private let registryLock = NSLock()
+    /// Runs from spawn until their completion has been delivered, keyed by pid.
+    private var live: [pid_t: ProcessRun] = [:]
+
+    private init() {}
+
+    // MARK: - Starting
+
+    /// Starts `exe` in a new process group and returns at once. `onLine` runs on
+    /// the supervisor queue, in arrival order across both streams. `completion`
+    /// runs there once the child has exited and its pipes have closed, and it is
+    /// the last callback the run makes.
+    @discardableResult
+    func start(_ exe: URL,
+               args: [String],
+               env: [String: String]? = nil,
+               cwd: URL? = nil,
+               timeout: TimeInterval? = nil,
+               onLine: ((ProcessStream, String) -> Void)? = nil,
+               completion: @escaping (ProcessResult) -> Void) throws -> ProcessRun {
+        let spawned = try spawn(exe, args: args, env: env, cwd: cwd)
+        let serialQueue = queue
+        let run = ProcessRun(pid: spawned.pid,
+                             queue: serialQueue,
+                             stdoutFD: spawned.stdout,
+                             stderrFD: spawned.stderr,
+                             timeout: timeout,
+                             onLine: onLine,
+                             retire: { [self] pid in self.retire(pid) },
+                             completion: completion)
+        register(run)
+        serialQueue.async { run.arm() }
+        // Waiting blocks, so the wait gets a thread of its own. The arm above is
+        // queued first, so the exit can never be handled before the run is armed.
+        let reaper = Thread {
+            let code = ProcessSupervisor.reapExitCode(spawned.pid)
+            serialQueue.async { run.childExited(code: code) }
+        }
+        reaper.start()
+        return run
+    }
+
+    /// Runs `exe` to completion. Throws `ProcessError.timedOut` after a timeout,
+    /// and `CancellationError` when the calling task is cancelled. Either way the
+    /// group is stopped before the throw.
+    func run(_ exe: URL,
+             args: [String],
+             env: [String: String]? = nil,
+             cwd: URL? = nil,
+             timeout: TimeInterval? = nil,
+             onLine: ((ProcessStream, String) -> Void)? = nil) async throws -> ProcessResult {
+        let handle = RunHandle()
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<ProcessResult, Error>) in
+                guard !Task.isCancelled else {
+                    continuation.resume(throwing: CancellationError())
+                    return
+                }
+                do {
+                    let run = try start(exe, args: args, env: env, cwd: cwd,
+                                        timeout: timeout, onLine: onLine) { result in
+                        continuation.resume(with: Self.settle(result, timeout: timeout))
+                    }
+                    handle.set(run)
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        } onCancel: {
+            handle.cancel()
+        }
+    }
+
+    /// Blocking form of `run`, for callers off the main thread that cannot await.
+    /// Never call it from the supervisor queue, where the run would wait on itself.
+    func runSync(_ exe: URL,
+                 args: [String],
+                 env: [String: String]? = nil,
+                 cwd: URL? = nil,
+                 timeout: TimeInterval? = nil,
+                 onLine: ((ProcessStream, String) -> Void)? = nil) throws -> ProcessResult {
+        let box = ResultBox()
+        let done = DispatchSemaphore(value: 0)
+        try start(exe, args: args, env: env, cwd: cwd, timeout: timeout, onLine: onLine) { result in
+            box.value = result
+            done.signal()
+        }
+        done.wait()
+        guard let result = box.value else {
+            preconditionFailure("a supervised run completes before its semaphore is signalled")
+        }
+        return try Self.settle(result, timeout: timeout).get()
+    }
+
+    // MARK: - Quitting
+
+    /// Stops every live group with SIGTERM, waits up to `wait` seconds for the
+    /// runs to finish, then sends SIGKILL to any group still running. It blocks
+    /// the calling thread, so it belongs to app termination.
+    func terminateAll(wait: TimeInterval) {
+        liveRuns().forEach { $0.cancel() }
+        let deadline = Date().addingTimeInterval(wait)
+        while !liveRuns().isEmpty, Date() < deadline {
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        liveRuns().forEach { $0.forceKill() }
+    }
+
+    // MARK: - Registry
+
+    private func register(_ run: ProcessRun) {
+        registryLock.lock()
+        defer { registryLock.unlock() }
+        live[run.pid] = run
+    }
+
+    private func retire(_ pid: pid_t) {
+        registryLock.lock()
+        defer { registryLock.unlock() }
+        live.removeValue(forKey: pid)
+    }
+
+    private func liveRuns() -> [ProcessRun] {
+        registryLock.lock()
+        defer { registryLock.unlock() }
+        return Array(live.values)
+    }
+
+    // MARK: - Helpers
+
+    private static func settle(_ result: ProcessResult,
+                               timeout: TimeInterval?) -> Result<ProcessResult, Error> {
+        switch result.outcome {
+        case .exited:
+            return .success(result)
+        case .timedOut:
+            return .failure(ProcessError.timedOut(seconds: timeout ?? 0))
+        case .cancelled:
+            return .failure(CancellationError())
+        }
+    }
+
+    /// Blocks until `pid` has exited and returns its exit code, or -1 if the wait
+    /// itself failed.
+    private static func reapExitCode(_ pid: pid_t) -> Int32 {
+        var status: Int32 = 0
+        while waitpid(pid, &status, 0) == -1 {
+            guard errno == EINTR else { return -1 }
+        }
+        let signal = status & 0x7f
+        return signal == 0 ? (status >> 8) & 0xff : 128 + signal
+    }
+
+    /// Spawns the child in its own process group with stdin on /dev/null and
+    /// both output streams piped back. The parent keeps only the read ends.
+    private func spawn(_ exe: URL,
+                       args: [String],
+                       env: [String: String]?,
+                       cwd: URL?) throws -> (pid: pid_t, stdout: Int32, stderr: Int32) {
+        var outPipe: [Int32] = [-1, -1]
+        var errPipe: [Int32] = [-1, -1]
+        guard pipe(&outPipe) == 0 else {
+            throw ProcessError.launchFailed(tool: exe.lastPathComponent, code: errno)
+        }
+        guard pipe(&errPipe) == 0 else {
+            let code = errno
+            close(outPipe[0]); close(outPipe[1])
+            throw ProcessError.launchFailed(tool: exe.lastPathComponent, code: code)
+        }
+        // Close-on-exec keeps these ends out of unrelated children. The copies
+        // dup2'd onto fds 1 and 2 in the child do not inherit the flag.
+        let allFDs = outPipe + errPipe
+        for fd in allFDs { _ = fcntl(fd, F_SETFD, FD_CLOEXEC) }
+
+        var spawned = false
+        defer {
+            if !spawned { allFDs.forEach { close($0) } }
+        }
+
+        // Darwin declares both spawn types as opaque pointers, so they start as nil.
+        var actions: posix_spawn_file_actions_t? = nil
+        try checkSpawn(posix_spawn_file_actions_init(&actions), exe)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        try checkSpawn(posix_spawn_file_actions_addopen(&actions, 0, "/dev/null", O_RDONLY, 0), exe)
+        try checkSpawn(posix_spawn_file_actions_adddup2(&actions, outPipe[1], 1), exe)
+        try checkSpawn(posix_spawn_file_actions_adddup2(&actions, errPipe[1], 2), exe)
+        if let cwd {
+            try checkSpawn(posix_spawn_file_actions_addchdir_np(&actions, cwd.path), exe)
+        }
+
+        var attributes: posix_spawnattr_t? = nil
+        try checkSpawn(posix_spawnattr_init(&attributes), exe)
+        defer { posix_spawnattr_destroy(&attributes) }
+        var noSignals = sigset_t()
+        sigemptyset(&noSignals)
+        var allSignals = sigset_t()
+        sigfillset(&allSignals)
+        try checkSpawn(posix_spawnattr_setpgroup(&attributes, 0), exe)
+        try checkSpawn(posix_spawnattr_setsigmask(&attributes, &noSignals), exe)
+        try checkSpawn(posix_spawnattr_setsigdefault(&attributes, &allSignals), exe)
+        let flags = POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSIGDEF
+        try checkSpawn(posix_spawnattr_setflags(&attributes, Int16(truncatingIfNeeded: flags)), exe)
+
+        let argv: [UnsafeMutablePointer<CChar>?] = ([exe.path] + args).map { strdup($0) } + [nil]
+        let environment = env ?? ProcessInfo.processInfo.environment
+        let envp: [UnsafeMutablePointer<CChar>?] = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        defer {
+            argv.forEach { free($0) }
+            envp.forEach { free($0) }
+        }
+
+        var pid: pid_t = 0
+        try checkSpawn(posix_spawn(&pid, exe.path, &actions, &attributes, argv, envp), exe)
+        spawned = true
+        // The child holds its own copies of the write ends now. The parent's
+        // copies must close, or the read side never sees end of file.
+        close(outPipe[1])
+        close(errPipe[1])
+        return (pid, outPipe[0], errPipe[0])
+    }
+
+    private func checkSpawn(_ code: Int32, _ exe: URL) throws {
+        guard code == 0 else {
+            throw ProcessError.launchFailed(tool: exe.lastPathComponent, code: code)
+        }
+    }
+}
+
+/// A child process from spawn until its completion has been delivered. Everything
+/// except `pid` is touched only on the supervisor queue. `cancel()` and
+/// `forceKill()` are the only calls safe from other threads.
+final class ProcessRun: @unchecked Sendable {
+    /// The child's pid, which is also its process-group id.
+    let pid: pid_t
+
+    private static let readChunk = 64 * 1024
+
+    private let queue: DispatchQueue
+    private let retire: (pid_t) -> Void
+    private let timeout: TimeInterval?
+    private let onLine: ((ProcessStream, String) -> Void)?
+    private let completion: (ProcessResult) -> Void
+
+    /// Three events must all happen before the run can finish: stdout closes,
+    /// stderr closes, and the child exits.
+    private let pending = DispatchGroup()
+    private let stdout: PipeReader
+    private let stderr: PipeReader
+    private var output = Data()
+    private var exitCode: Int32?
+    private var outcome: ProcessOutcome = .exited
+    private var stopRequested = false
+    /// Set when the grace period ran out with a pipe still open, so the run stopped waiting for it.
+    private var abandonedPipes = false
+    private var finished = false
+    private var timeoutTimer: DispatchWorkItem?
+    private var killTimer: DispatchWorkItem?
+    private var graceTimer: DispatchWorkItem?
+
+    init(pid: pid_t,
+         queue: DispatchQueue,
+         stdoutFD: Int32,
+         stderrFD: Int32,
+         timeout: TimeInterval?,
+         onLine: ((ProcessStream, String) -> Void)?,
+         retire: @escaping (pid_t) -> Void,
+         completion: @escaping (ProcessResult) -> Void) {
+        self.pid = pid
+        self.queue = queue
+        self.timeout = timeout
+        self.onLine = onLine
+        self.retire = retire
+        self.completion = completion
+        stdout = PipeReader(stream: .stdout, fd: stdoutFD)
+        stderr = PipeReader(stream: .stderr, fd: stderrFD)
+        for _ in 0..<3 { pending.enter() }
+    }
+
+    /// Stops the group: SIGTERM now, then SIGKILL after `ProcessSupervisor.killGrace`
+    /// if anything is still running. Safe from any thread, and a no-op once the
+    /// run has finished.
+    func cancel() {
+        queue.async { [self] in stop(.cancelled) }
+    }
+
+    /// Sends SIGKILL to the group at once. Safe from any thread. Used only when the
+    /// app is quitting and the grace period has already passed.
+    func forceKill() {
+        _ = killpg(pid, SIGKILL)
+    }
+
+    // MARK: - Queue-confined
+
+    /// Starts reading both pipes, arms the timeout, and schedules completion.
+    func arm() {
+        dispatchPrecondition(condition: .onQueue(queue))
+        attach(stdout)
+        attach(stderr)
+        if let timeout {
+            timeoutTimer = schedule(after: timeout) { [self] in stop(.timedOut) }
+        }
+        pending.notify(queue: queue) { [self] in finish() }
+    }
+
+    /// Called by the reaper thread once the child has exited.
+    func childExited(code: Int32) {
+        dispatchPrecondition(condition: .onQueue(queue))
+        guard exitCode == nil else { return }
+        exitCode = code
+        pending.leave()
+        // A grandchild that inherited the pipes can keep them open after the
+        // child is gone. Give them the grace period, then stop waiting.
+        guard !(stdout.finished && stderr.finished) else { return }
+        graceTimer = schedule(after: ProcessSupervisor.eofGrace) { [self] in
+            guard !(stdout.finished && stderr.finished) else { return }
+            abandonedPipes = true
+            finishStream(stdout)
+            finishStream(stderr)
+        }
+    }
+
+    private func stop(_ reason: ProcessOutcome) {
+        guard !finished, !stopRequested else { return }
+        stopRequested = true
+        outcome = reason
+        _ = killpg(pid, SIGTERM)
+        killTimer = schedule(after: ProcessSupervisor.killGrace) { [self] in
+            guard !finished else { return }
+            _ = killpg(pid, SIGKILL)
+        }
+    }
+
+    private func attach(_ reader: PipeReader) {
+        let source = DispatchSource.makeReadSource(fileDescriptor: reader.fd, queue: queue)
+        let fd = reader.fd
+        source.setEventHandler { [self] in readAvailable(reader) }
+        source.setCancelHandler { close(fd) }
+        reader.source = source
+        source.resume()
+    }
+
+    private func readAvailable(_ reader: PipeReader) {
+        guard !reader.finished else { return }
+        var chunk = [UInt8](repeating: 0, count: Self.readChunk)
+        let count = chunk.withUnsafeMutableBytes { buffer in
+            read(reader.fd, buffer.baseAddress, buffer.count)
+        }
+        if count > 0 {
+            let bytes = chunk[0..<count]
+            reader.captured.append(contentsOf: bytes)
+            output.append(contentsOf: bytes)
+            collectLines(reader, bytes)
+        } else if count < 0, errno == EINTR || errno == EAGAIN {
+            return
+        } else {
+            // End of file, or a read error. Either way this stream is finished.
+            finishStream(reader)
+        }
+    }
+
+    private func collectLines(_ reader: PipeReader, _ bytes: ArraySlice<UInt8>) {
+        reader.partialLine.append(contentsOf: bytes)
+        var start = 0
+        while let newline = reader.partialLine[start...].firstIndex(of: UInt8(ascii: "\n")) {
+            emit(reader.stream, reader.partialLine[start..<newline])
+            start = newline + 1
+        }
+        reader.partialLine.removeFirst(start)
+    }
+
+    private func finishStream(_ reader: PipeReader) {
+        guard !reader.finished else { return }
+        reader.finished = true
+        if !reader.partialLine.isEmpty {
+            emit(reader.stream, reader.partialLine[...])
+            reader.partialLine.removeAll()
+        }
+        // The cancel handler closes the descriptor.
+        reader.source?.cancel()
+        reader.source = nil
+        pending.leave()
+    }
+
+    private func emit(_ stream: ProcessStream, _ bytes: ArraySlice<UInt8>) {
+        onLine?(stream, String(decoding: bytes, as: UTF8.self))
+    }
+
+    private func finish() {
+        guard !finished else { return }
+        finished = true
+        timeoutTimer?.cancel()
+        killTimer?.cancel()
+        graceTimer?.cancel()
+        // A stopped run, or one that stopped waiting for a pipe, must not leave
+        // members of its group behind. Once it completes, nothing is left to wait for.
+        if stopRequested || abandonedPipes {
+            _ = killpg(pid, SIGKILL)
+        }
+        retire(pid)
+        completion(ProcessResult(outcome: outcome,
+                                 exitCode: exitCode ?? -1,
+                                 stdout: stdout.captured,
+                                 stderr: stderr.captured,
+                                 output: output))
+    }
+
+    private func schedule(after seconds: TimeInterval, _ action: @escaping () -> Void) -> DispatchWorkItem {
+        let item = DispatchWorkItem(block: action)
+        queue.asyncAfter(deadline: .now() + seconds, execute: item)
+        return item
+    }
+}
+
+/// One pipe's read end and what it has collected. Queue-confined like its run.
+private final class PipeReader {
+    let stream: ProcessStream
+    let fd: Int32
+    var source: DispatchSourceRead?
+    var captured = Data()
+    var partialLine: [UInt8] = []
+    var finished = false
+
+    init(stream: ProcessStream, fd: Int32) {
+        self.stream = stream
+        self.fd = fd
+    }
+}
+
+/// Hands a run from its continuation to the cancellation handler, whichever
+/// happens first. A cancel that arrives before the run exists is applied as soon
+/// as the run is attached.
+private final class RunHandle: @unchecked Sendable {
+    private let lock = NSLock()
+    private var run: ProcessRun?
+    private var cancelled = false
+
+    func set(_ run: ProcessRun) {
+        lock.lock()
+        defer { lock.unlock() }
+        if cancelled {
+            run.cancel()
+        } else {
+            self.run = run
+        }
+    }
+
+    func cancel() {
+        lock.lock()
+        cancelled = true
+        let current = run
+        lock.unlock()
+        current?.cancel()
+    }
+}
+
+/// Carries a completed result back from the supervisor queue to a waiting thread.
+private final class ResultBox: @unchecked Sendable {
+    var value: ProcessResult?
+}
