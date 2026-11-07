@@ -349,6 +349,18 @@ final class ToolchainProbeTests: XCTestCase {
         XCTAssertEqual(events.occurrences(of: "measure"), 2,
                        "a measurement that raced an invalidation must not be cached")
     }
+
+    /// The caller is the main actor, so the hop off it is what this checks.
+    @MainActor
+    func testMeasureOffMainRunsTheWorkOffTheMainThread() async {
+        let onMain = await ToolchainProbe.measureOffMain { Thread.isMainThread }
+        XCTAssertFalse(onMain)
+    }
+
+    func testMeasureOffMainReturnsTheWorkResult() async {
+        let value = await ToolchainProbe.measureOffMain { 42 }
+        XCTAssertEqual(value, 42)
+    }
 }
 
 // MARK: - Log buffer

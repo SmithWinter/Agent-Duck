@@ -15,6 +15,8 @@ struct SetupView: View {
     @State private var seen = Seen(step: .xcode, done: false)
     /// The ad-hoc guide, opened from "Later" on the Apple account step.
     @State private var showingAdHocGuide = false
+    /// True while the installed Xcode is being looked up for "Open Xcode".
+    @State private var openingXcode = false
 
     private var storeButtonOn: Bool { vm.storeButtonEnabled == true }
     private var current: Seen { Seen(step: flow.step, done: flow.isDone(flow.step)) }
@@ -262,7 +264,7 @@ struct SetupView: View {
     private func actionDisabled(_ step: SetupFlow.Step) -> Bool {
         switch step {
         case .xcode:        return vm.xcodeFixing
-        case .appleAccount: return flow.xcode != .ready
+        case .appleAccount: return flow.xcode != .ready || openingXcode
         case .diskAccess, .storeButton: return false
         }
     }
@@ -308,8 +310,13 @@ struct SetupView: View {
     }
 
     private func openXcode() {
-        guard let app = CLIRunner.installedXcodeApp() else { return }
-        NSWorkspace.shared.open(app)
+        guard !openingXcode else { return }
+        openingXcode = true
+        Task {
+            defer { openingXcode = false }
+            guard let app = await ToolchainProbe.shared.installedXcodeApp() else { return }
+            NSWorkspace.shared.open(app)
+        }
     }
 
     static func titleKey(_ step: SetupFlow.Step) -> String {

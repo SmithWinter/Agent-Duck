@@ -135,22 +135,22 @@ final class SetupFlow: ObservableObject {
     func refresh() {
         // Each step keeps its last answer until the new one lands, so going
         // back to a done row doesn't flash a spinner or reopen it.
-        Task.detached(priority: .userInitiated) {
-            let status = CLIRunner.xcodeStatus()
-            let state: AccountState = SigningAccount.xcodeTeamPresent() ? .signedIn
-                : (SigningAccount.xcodeAccountPresent() ? .needsCertificate : .signedOut)
-            await MainActor.run {
-                self.xcode = status
-                self.account = state
-                if state == .signedIn { ConverterViewModel.shared.refreshSigningTeams() }
-                if self.preparing {
-                    self.preparing = false
-                    if let first = self.steps.first(where: { !self.isDone($0) }) {
-                        self.step = first
-                        if first == .diskAccess, self.blockedBrowsers != nil { self.checkDiskAccess() }
-                    } else {
-                        self.showingWelcome = true
-                    }
+        Task {
+            // The probe measures off the main actor and caches the answer until
+            // the app is next activated, so repeated refreshes don't re-scan.
+            let snapshot = await ToolchainProbe.shared.snapshot()
+            let state: AccountState = !snapshot.teams.isEmpty ? .signedIn
+                : (snapshot.xcodeAccountPresent ? .needsCertificate : .signedOut)
+            self.xcode = snapshot.xcode
+            self.account = state
+            if state == .signedIn { ConverterViewModel.shared.refreshSigningTeams() }
+            if self.preparing {
+                self.preparing = false
+                if let first = self.steps.first(where: { !self.isDone($0) }) {
+                    self.step = first
+                    if first == .diskAccess, self.blockedBrowsers != nil { self.checkDiskAccess() }
+                } else {
+                    self.showingWelcome = true
                 }
             }
         }
