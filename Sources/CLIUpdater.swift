@@ -139,30 +139,37 @@ final class CLIUpdater {
     /// Replace the installed engine with `staged`. This is the only step that
     /// changes the installed engine, so it is the one a CLI lease must wrap.
     ///
-    /// The old engine moves to `cli.previous`, and that copy is kept as the last
-    /// known good engine. If the new engine doesn't report the staged version
-    /// from `--version`, the old engine is moved back and the call throws.
+    /// When an engine is installed, the staging and `cli` folders are exchanged
+    /// with one atomic `renamex_np(RENAME_SWAP)`, so `cli` exists at every
+    /// instant. The new engine is then checked with `--version`. Once it passes,
+    /// the old engine, which now sits at the staging path, moves to
+    /// `cli.previous` as the last known good engine. If the check fails, the
+    /// exchange is reversed and the call throws.
     func swapInstalledEngine(_ staged: StagedEngine, log: (String) -> Void) throws {
         let fm = FileManager.default
-        // Whatever happens below, the staging directory must not outlive the
-        // swap. After a successful move it no longer exists, so this is a no-op.
+        // Whatever happens below, the staging path must not outlive the swap. It
+        // holds the old engine until that engine is retired, or the rejected
+        // engine after a rollback.
         defer { try? fm.removeItem(at: staged.directory) }
 
         let hadInstalled = fm.fileExists(atPath: cliDir.path)
-        if fm.fileExists(atPath: previousDir.path) { try fm.removeItem(at: previousDir) }
-        if hadInstalled { try fm.moveItem(at: cliDir, to: previousDir) }
-
-        do {
-            try fm.moveItem(at: staged.directory, to: cliDir)
-        } catch {
-            try restorePrevious(hadInstalled: hadInstalled,
-                                cause: "could not move viaduct \(staged.version) into place (\(error.localizedDescription))")
+        if hadInstalled {
+            try exchange(staged.directory, cliDir)
+        } else {
+            do {
+                try fm.moveItem(at: staged.directory, to: cliDir)
+            } catch {
+                throw UpdateError.install("could not move viaduct \(staged.version) into place (\(error.localizedDescription))")
+            }
         }
 
         guard let script = CLIRunner.cliScript(in: cliDir),
               versionProbe(script) == staged.version else {
-            try restorePrevious(hadInstalled: hadInstalled,
-                                cause: "viaduct \(staged.version) failed its --version check")
+            try rollback(staged: staged, hadInstalled: hadInstalled,
+                         cause: "viaduct \(staged.version) failed its --version check")
+        }
+        if hadInstalled {
+            retirePreviousEngine(from: staged.directory, log: log)
         }
         log("Installed \(staged.version).")
     }
@@ -172,13 +179,62 @@ final class CLIUpdater {
         try? FileManager.default.removeItem(at: staged.directory)
     }
 
-    /// Move the previous engine back into place after a failed swap, then throw.
-    /// Always throws, so the caller never continues past a failed swap.
-    private func restorePrevious(hadInstalled: Bool, cause: String) throws -> Never {
+    /// Repairs what an interrupted install left behind. Call once at launch,
+    /// before any install can stage. A leftover staging directory is removed.
+    /// When `cli` is missing but `cli.previous` exists, the previous engine is
+    /// restored, so the app keeps a working engine until the next install.
+    func recoverInterruptedInstall() throws {
         let fm = FileManager.default
         do {
-            if fm.fileExists(atPath: cliDir.path) { try fm.removeItem(at: cliDir) }
-            if hadInstalled { try fm.moveItem(at: previousDir, to: cliDir) }
+            if fm.fileExists(atPath: rootDir.path) {
+                let leftovers = try fm.contentsOfDirectory(atPath: rootDir.path)
+                    .filter { $0.hasPrefix("cli-staging-") }
+                for name in leftovers {
+                    try fm.removeItem(at: rootDir.appendingPathComponent(name, isDirectory: true))
+                }
+            }
+            if !fm.fileExists(atPath: cliDir.path), fm.fileExists(atPath: previousDir.path) {
+                try fm.moveItem(at: previousDir, to: cliDir)
+            }
+        } catch {
+            throw UpdateError.install("could not repair the engine folder (\(error.localizedDescription))")
+        }
+    }
+
+    /// Swaps two directories in one step, so neither path is ever missing. A
+    /// failure changes nothing.
+    private func exchange(_ a: URL, _ b: URL) throws {
+        guard renamex_np(a.path, b.path, UInt32(RENAME_SWAP)) == 0 else {
+            let reason = String(cString: strerror(errno))
+            throw UpdateError.install("could not swap the engine folders (\(reason))")
+        }
+    }
+
+    /// Keeps the old engine, now at `oldEngine`, as `cli.previous`, replacing an
+    /// older copy. The install already passed its check, so a failure here does
+    /// not undo it. It is logged, because the fallback engine is then missing.
+    private func retirePreviousEngine(from oldEngine: URL, log: (String) -> Void) {
+        let fm = FileManager.default
+        do {
+            if fm.fileExists(atPath: previousDir.path) { try fm.removeItem(at: previousDir) }
+            try fm.moveItem(at: oldEngine, to: previousDir)
+        } catch {
+            log("Could not keep the previous engine as a fallback: \(error.localizedDescription)")
+        }
+    }
+
+    /// Undo a failed swap, then throw. With an installed engine, the exchange is
+    /// reversed, which puts the old engine back at `cli`. Without one, the new
+    /// engine is removed. Always throws, so the caller never continues past a
+    /// failed swap.
+    private func rollback(staged: StagedEngine, hadInstalled: Bool, cause: String) throws -> Never {
+        let fm = FileManager.default
+        do {
+            if hadInstalled {
+                try exchange(staged.directory, cliDir)
+            } else if fm.fileExists(atPath: cliDir.path) {
+                try fm.removeItem(at: cliDir)
+            }
         } catch {
             throw UpdateError.install("\(cause), and restoring the previous engine failed: \(error.localizedDescription)")
         }

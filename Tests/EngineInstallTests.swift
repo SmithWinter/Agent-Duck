@@ -10,6 +10,12 @@ final class EngineInstallTests: XCTestCase {
         var calls = 0
     }
 
+    /// What the version check saw of the engine folder when it ran.
+    private final class CheckRecorder {
+        var cliPresent = false
+        var versionAtCheck: String?
+    }
+
     private let fixtureVersion = "9.9.9"
     private var root: URL!
     private var cliDir: URL!
@@ -76,6 +82,88 @@ final class EngineInstallTests: XCTestCase {
         XCTAssertEqual(try cliScriptContents(), "installed")
         XCTAssertFalse(FileManager.default.fileExists(atPath: previousDir.path))
         XCTAssertEqual(stagingDirectories(), [])
+    }
+
+    func testEngineFolderIsPresentWhileTheNewEngineIsChecked() async throws {
+        try installEngine(version: "1.0.0", marker: "installed")
+        let cliRoot = cliDir!
+        let recorder = CheckRecorder()
+        let updater = makeUpdater(probe: { _ in
+            recorder.cliPresent = FileManager.default.fileExists(atPath: cliRoot.path)
+            recorder.versionAtCheck = try? String(contentsOf: cliRoot.appendingPathComponent("version.txt"), encoding: .utf8)
+            return "9.9.9"
+        })
+        let maybeStaged = try await updater.stagePinnedEngine(log: { _ in })
+        let staged = try XCTUnwrap(maybeStaged)
+
+        try updater.swapInstalledEngine(staged, log: { _ in })
+
+        XCTAssertTrue(recorder.cliPresent)
+        XCTAssertEqual(recorder.versionAtCheck, fixtureVersion)
+        XCTAssertEqual(updater.installedVersion, fixtureVersion)
+        XCTAssertEqual(try String(contentsOf: previousDir.appendingPathComponent("version.txt"), encoding: .utf8), "1.0.0")
+        XCTAssertEqual(stagingDirectories(), [])
+    }
+
+    func testFailedCheckAfterSwapPutsPreviousEngineBackInPlace() async throws {
+        try installEngine(version: "1.0.0", marker: "installed")
+        let cliRoot = cliDir!
+        let recorder = CheckRecorder()
+        let updater = makeUpdater(probe: { _ in
+            recorder.cliPresent = FileManager.default.fileExists(atPath: cliRoot.path)
+            recorder.versionAtCheck = try? String(contentsOf: cliRoot.appendingPathComponent("version.txt"), encoding: .utf8)
+            return "0.0.0"
+        })
+        let maybeStaged = try await updater.stagePinnedEngine(log: { _ in })
+        let staged = try XCTUnwrap(maybeStaged)
+
+        XCTAssertThrowsError(try updater.swapInstalledEngine(staged, log: { _ in }))
+
+        XCTAssertTrue(recorder.cliPresent)
+        XCTAssertEqual(recorder.versionAtCheck, fixtureVersion)
+        XCTAssertEqual(updater.installedVersion, "1.0.0")
+        XCTAssertEqual(try cliScriptContents(), "installed")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: previousDir.path))
+        XCTAssertEqual(stagingDirectories(), [])
+    }
+
+    func testFreshInstallMovesEngineIntoPlaceWithoutPreviousEngine() async throws {
+        let updater = makeUpdater()
+        let maybeStaged = try await updater.stagePinnedEngine(log: { _ in })
+        let staged = try XCTUnwrap(maybeStaged)
+
+        try updater.swapInstalledEngine(staged, log: { _ in })
+
+        XCTAssertEqual(updater.installedVersion, fixtureVersion)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: previousDir.path))
+        XCTAssertEqual(stagingDirectories(), [])
+    }
+
+    // MARK: - Interrupted install recovery
+
+    func testLeftoverStagingIsRemovedAndInstalledEngineIsKept() throws {
+        try installEngine(version: "1.0.0", marker: "installed")
+        let leftover = rootDirectory.appendingPathComponent("cli-staging-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)
+        try "partial".write(to: leftover.appendingPathComponent("viaduct.tgz"), atomically: true, encoding: .utf8)
+        let updater = makeUpdater()
+
+        try updater.recoverInterruptedInstall()
+
+        XCTAssertEqual(stagingDirectories(), [])
+        XCTAssertEqual(updater.installedVersion, "1.0.0")
+        XCTAssertEqual(try cliScriptContents(), "installed")
+    }
+
+    func testMissingCliIsRestoredFromPreviousEngine() throws {
+        try installEngine(at: previousDir, version: "1.0.0", marker: "previous")
+        let updater = makeUpdater()
+
+        try updater.recoverInterruptedInstall()
+
+        XCTAssertEqual(updater.installedVersion, "1.0.0")
+        XCTAssertEqual(try cliScriptContents(), "previous")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: previousDir.path))
     }
 
     func testSuccessfulSwapKeepsPreviousEngineAsLastKnownGood() async throws {
@@ -149,7 +237,8 @@ final class EngineInstallTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private var previousDir: URL { cliDir.deletingLastPathComponent().appendingPathComponent("cli.previous", isDirectory: true) }
+    private var rootDirectory: URL { cliDir.deletingLastPathComponent() }
+    private var previousDir: URL { rootDirectory.appendingPathComponent("cli.previous", isDirectory: true) }
 
     private func makeUpdater(release: CLIUpdater.EngineRelease? = nil,
                              probe: @escaping CLIUpdater.VersionProbe = { _ in "9.9.9" },
@@ -167,10 +256,14 @@ final class EngineInstallTests: XCTestCase {
     }
 
     private func installEngine(version: String, marker: String) throws {
-        let dist = cliDir.appendingPathComponent("dist", isDirectory: true)
+        try installEngine(at: cliDir, version: version, marker: marker)
+    }
+
+    private func installEngine(at dir: URL, version: String, marker: String) throws {
+        let dist = dir.appendingPathComponent("dist", isDirectory: true)
         try FileManager.default.createDirectory(at: dist, withIntermediateDirectories: true)
         try marker.write(to: dist.appendingPathComponent("cli.js"), atomically: true, encoding: .utf8)
-        try version.write(to: cliDir.appendingPathComponent("version.txt"), atomically: true, encoding: .utf8)
+        try version.write(to: dir.appendingPathComponent("version.txt"), atomically: true, encoding: .utf8)
     }
 
     private func cliScriptContents() throws -> String {
