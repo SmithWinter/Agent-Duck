@@ -1,5 +1,4 @@
 import AppKit
-import SafariServices
 
 /// The bundled Safari extension that puts an "Add to Safari" button on Chrome
 /// Web Store pages. Safari keeps it off until the user enables it once in its
@@ -48,19 +47,8 @@ enum StoreButton {
 
     /// Open Safari's extension settings with Vibeduck's row selected, so the
     /// user lands on the checkbox instead of instructions for finding it.
-    /// The lookup can fail the same way the state API does (see above), and it
-    /// fails silently — so on error, at least bring Safari up; the UI next to
-    /// this button names the path (Settings → Extensions).
     static func openSafariSettings() {
-        SFSafariApplication.showPreferencesForExtension(withIdentifier: identifier) { error in
-            guard error != nil else { return }
-            DispatchQueue.main.async {
-                guard let safari = NSWorkspace.shared
-                    .urlForApplication(withBundleIdentifier: "com.apple.Safari") else { return }
-                NSWorkspace.shared.openApplication(at: safari,
-                                                   configuration: NSWorkspace.OpenConfiguration())
-            }
-        }
+        SafariSettings.open(extensionId: identifier)
     }
 
     /// Open the Chrome Web Store in Safari, explicitly. The button only exists

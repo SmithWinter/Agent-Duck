@@ -131,12 +131,6 @@ struct ConversionQueueView: View {
                     .foregroundStyle(Theme.Colors.primary)
                     .lineLimit(1)
             }
-        case .waiting:
-            Text(verbatim: t("queue.status.waiting"))
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.accentYellowText)
-                .multilineTextAlignment(.trailing)
-                .fixedSize(horizontal: false, vertical: true)
         case .done:
             HStack(spacing: Theme.Space.xs) {
                 DoneMark()
@@ -234,10 +228,10 @@ private struct DoneMark: View {
 }
 
 private extension QueueItem.Status {
-    /// The item is being worked on right now (including parked on the signing question).
+    /// The item is being worked on right now.
     var isBusy: Bool {
         switch self {
-        case .preparing, .converting, .waiting: return true
+        case .preparing, .converting: return true
         default: return false
         }
     }

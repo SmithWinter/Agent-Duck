@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 // Shared building blocks for the Settings, Setup and detail screens.
 
@@ -112,6 +113,31 @@ extension ButtonStyle where Self == PrimaryButtonStyle {
 }
 extension ButtonStyle where Self == SecondaryButtonStyle {
     static var secondary: SecondaryButtonStyle { .init() }
+}
+
+// MARK: - VoiceOver
+
+/// Speaks a status change without moving focus. It covers the changes a sighted
+/// user sees at a glance and a VoiceOver user would otherwise miss: a phase
+/// change, a finished or failed run, and batch progress.
+@MainActor
+enum Announcer {
+    static func say(_ message: String) {
+        guard !message.isEmpty else { return }
+        let element: Any
+        if let window = NSApp.mainWindow {
+            element = window
+        } else {
+            element = NSApplication.shared
+        }
+        NSAccessibility.post(
+            element: element,
+            notification: .announcementRequested,
+            userInfo: [
+                .announcement: message,
+                .priority: NSAccessibilityPriorityLevel.high.rawValue,
+            ])
+    }
 }
 
 // MARK: - Agent decoration

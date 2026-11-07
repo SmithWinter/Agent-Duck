@@ -15,12 +15,14 @@ enum TestHost {
 
 /// Turns on macOS native window tabbing so Cmd+T / the tab bar work. SwiftUI
 /// leaves `allowsAutomaticWindowTabbing` off by default, which disables Cmd+T.
-/// Also owns the quit policy: quitting a window retreats to the menu bar.
+/// Also owns the quit policy: Quit (⌘Q, the Dock, the menu bar) quits, and closing
+/// the last window leaves the app in the menu bar.
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
-    /// Set by the menu-bar "Quit Vibeduck" so terminate actually terminates.
-    /// Static: SwiftUI wraps the adaptor delegate in its own NSApp.delegate,
-    /// so instance access via `NSApp.delegate as? AppDelegate` can fail.
+    /// Set by a relaunch the user has already confirmed (a Sparkle install, a
+    /// language switch), so termination doesn't ask again. Static: SwiftUI wraps
+    /// the adaptor delegate in its own NSApp.delegate, so instance access via
+    /// `NSApp.delegate as? AppDelegate` can fail.
     static var allowRealQuit = false
 
     func applicationWillFinishLaunching(_ notification: Notification) {
@@ -35,23 +37,41 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         VibeduckApp.bootstrap()
     }
 
-    /// Cmd+Q / Quit from a window doesn't kill the process — it closes the
-    /// windows and drops the Dock icon, leaving the menu-bar item (and the
-    /// background timers) alive. Real quit is in the menu-bar menu.
-    /// Logout/shutdown/restart still terminate normally, or the app would
-    /// block the whole logout.
+    /// Quit terminates, and asks first when a conversion or batch is running.
+    /// Confirming cancels that work through its own cancel paths, then quits.
+    /// Logout, restart and shutdown always terminate, or the app would block the
+    /// whole logout.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        if Self.allowRealQuit { return .terminateNow }
-        if let why = NSAppleEventManager.shared().currentAppleEvent?
-            .attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))?.enumCodeValue,
-           [UInt32(kAELogOut), UInt32(kAEReallyLogOut),
-            UInt32(kAERestart), UInt32(kAEShowRestartDialog),
-            UInt32(kAEShutDown), UInt32(kAEShowShutdownDialog)].contains(why) {
-            return .terminateNow
-        }
-        for w in sender.windows where w.styleMask.contains(.titled) { w.close() }
-        sender.setActivationPolicy(.accessory)
-        return .terminateCancel
+        if Self.allowRealQuit || Self.isSystemEnding { return .terminateNow }
+        let vm = ConverterViewModel.shared
+        let queue = ConversionQueue.shared
+        guard vm.isRunning || queue.isRunning else { return .terminateNow }
+
+        let alert = NSAlert()
+        alert.messageText = T("quit.running.message")
+        alert.informativeText = T("quit.running.informative")
+        alert.addButton(withTitle: T("quit.running.confirm"))
+        alert.addButton(withTitle: T("import.action.cancel"))
+        guard alert.runModal() == .alertFirstButtonReturn else { return .terminateCancel }
+
+        queue.cancel()
+        if vm.isRunning { vm.cancel() }
+        return .terminateNow
+    }
+
+    /// Closing the last window leaves the app in the menu bar, where the background
+    /// timers (store updates, health scans) keep running.
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool {
+        false
+    }
+
+    /// Whether the Apple event asking to quit is a logout, restart or shutdown.
+    private static var isSystemEnding: Bool {
+        guard let why = NSAppleEventManager.shared().currentAppleEvent?
+            .attributeDescriptor(forKeyword: AEKeyword(kAEQuitReason))?.enumCodeValue else { return false }
+        return [UInt32(kAELogOut), UInt32(kAEReallyLogOut),
+                UInt32(kAERestart), UInt32(kAEShowRestartDialog),
+                UInt32(kAEShutDown), UInt32(kAEShowShutdownDialog)].contains(why)
     }
 
     /// Last hook before the process exits (real quit, or an update relaunch):
@@ -133,8 +153,18 @@ struct VibeduckApp: App {
             // polling us must never be left spinning on an abandoned conversion.
             .alert(T(vm.adhocDespiteAccount ? "signing.alert.cert.title" : "signing.alert.account.title"),
                    isPresented: $vm.showAdhocWarning) {
-                Button(T("signing.alert.convert_anyway")) { vm.convertIgnoringSigning() }
+                // A batch waiting on this question starts on "Convert Anyway" and
+                // applies the answer to every item. A single conversion goes
+                // through the gate once.
+                Button(T("signing.alert.convert_anyway")) {
+                    if ConversionQueue.shared.isAwaitingSigningAnswer {
+                        ConversionQueue.shared.confirmParkedBatch()
+                    } else {
+                        vm.convertIgnoringSigning()
+                    }
+                }
                 Button(T("signing.alert.open_xcode")) {
+                    ConversionQueue.shared.discardParkedBatch()
                     // Whichever Xcode this Mac actually has — an Xcode beta on a
                     // macOS beta is often the only one installed.
                     if let app = CLIRunner.installedXcodeApp() {
@@ -147,6 +177,7 @@ struct VibeduckApp: App {
                     vm.phase = .failed
                 }
                 Button(T("import.action.cancel"), role: .cancel) {
+                    ConversionQueue.shared.discardParkedBatch()
                     vm.failureSummary = T("signing.cancelled")
                     vm.phase = .failed
                 }
@@ -180,10 +211,10 @@ struct VibeduckApp: App {
             }
         }
 
-        // Always present: quitting a window only retreats the app here (the
-        // process stays alive so its background timers keep firing).
-        // Real quit lives in this menu. The test host gets a plain placeholder
-        // label: the real one observes `Updater`, which would start Sparkle.
+        // Always present: closing the window leaves the app here (the process
+        // stays alive so its background timers keep firing). Quit is in this
+        // menu too. The test host gets a plain placeholder label: the real one
+        // observes `Updater`, which would start Sparkle.
         MenuBarExtra {
             StatusMenu(vm: vm).withAppMode()
         } label: {
@@ -487,11 +518,8 @@ struct StatusMenu: View {
         .disabled(!updater.canOfferUpdateCheck)
         Divider()
 
-        Button(t("menubar.menu.quit")) {
-            AppDelegate.allowRealQuit = true
-            NSApp.terminate(nil)
-        }
-        .keyboardShortcut("q")
+        Button(t("menubar.menu.quit")) { NSApp.terminate(nil) }
+            .keyboardShortcut("q")
     }
 
     /// The header line: the state Agent D or the plain utility is in, in capitals.
