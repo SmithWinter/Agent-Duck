@@ -121,8 +121,8 @@ struct UserModeView: View {
                         .font(.system(size: 14, weight: .medium))
                 }
                 .buttonStyle(.raycastGhost)
-                .help(T("main.settings.help"))
-                .accessibilityLabel(T("main.settings.help"))
+                .help(copy("main.settings.help", mode: mode))
+                .accessibilityLabel(copy("main.settings.help", mode: mode))
             }
             .padding(.horizontal, Theme.Space.lg)
             .padding(.vertical, Theme.Space.md)
@@ -133,7 +133,9 @@ struct UserModeView: View {
     /// The left column: route row, drop card, actions and the import shortcut.
     private func actionColumn() -> some View {
         VStack(spacing: Theme.Space.lg) {
-            RouteRow(progress: routeProgress, crateVisible: routeCrateVisible, bump: deliveryBump)
+            if mode == .agent {
+                RouteRow(progress: routeProgress, crateVisible: routeCrateVisible, bump: deliveryBump)
+            }
             dropCard
             ctaBlock
             if (vm.phase == .idle || vm.phase == .done) && ChromeImport.hasBrowsers {
