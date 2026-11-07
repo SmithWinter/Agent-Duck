@@ -195,11 +195,16 @@ final class ConversionHistory: ObservableObject {
         }
     }
 
+    /// Every record installed from a CWS store id.
+    func installs(storeId: ChromeExtensionID) -> [ConversionRecord] {
+        records.filter { $0.storeId == storeId.rawValue }
+    }
+
     /// Remove every install for a CWS store id (the store-page uninstall path):
     /// deletes each build's .app + archived source and drops the record.
     @discardableResult
-    func removeByStoreId(_ storeId: String) -> Bool {
-        let matches = records.filter { $0.storeId == storeId }
+    func removeByStoreId(_ storeId: ChromeExtensionID) -> Bool {
+        let matches = installs(storeId: storeId)
         matches.forEach { remove($0) }
         return !matches.isEmpty
     }

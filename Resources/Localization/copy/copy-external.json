@@ -1,0 +1,62 @@
+{
+  "confirm.install.title": {
+    "standard": {
+      "en": "Install %@ from the Chrome Web Store?",
+      "vi": "Cài %@ từ Cửa hàng Chrome Web Store?"
+    },
+    "agent": {
+      "en": "Bring %@ in from the Chrome Web Store?",
+      "vi": "Đưa %@ từ Cửa hàng Chrome Web Store vào?"
+    }
+  },
+  "confirm.install.message": {
+    "standard": {
+      "en": "A web page asked Vibeduck to install the extension with ID %@. Continue only if you asked for it.",
+      "vi": "Một trang web yêu cầu Vibeduck cài tiện ích có ID %@. Chỉ tiếp tục nếu chính bạn đã yêu cầu."
+    },
+    "agent": {
+      "en": "A web page sent this request for the extension with ID %@. Carry on only if you sent it.",
+      "vi": "Một trang web đã gửi yêu cầu này cho tiện ích có ID %@. Chỉ tiếp tục nếu chính bạn đã gửi."
+    }
+  },
+  "confirm.install.action": {
+    "standard": {
+      "en": "Install",
+      "vi": "Cài đặt"
+    },
+    "agent": {
+      "en": "Bring it in",
+      "vi": "Đưa vào"
+    }
+  },
+  "confirm.remove.title": {
+    "standard": {
+      "en": "Remove %@ from Safari?",
+      "vi": "Gỡ %@ khỏi Safari?"
+    },
+    "agent": {
+      "en": "Take %@ out of Safari?",
+      "vi": "Đưa %@ ra khỏi Safari?"
+    }
+  },
+  "confirm.remove.message": {
+    "standard": {
+      "en": "This deletes the Safari app and its record in Vibeduck. A web page asked for it.",
+      "vi": "Thao tác này xóa app Safari và bản ghi của nó trong Vibeduck. Một trang web đã yêu cầu thao tác này."
+    },
+    "agent": {
+      "en": "This takes the Safari app and its entry in Vibeduck away. A web page asked for it.",
+      "vi": "Thao tác này gỡ app Safari và mục của nó trong Vibeduck. Một trang web đã yêu cầu điều này."
+    }
+  },
+  "confirm.remove.action": {
+    "standard": {
+      "en": "Remove",
+      "vi": "Gỡ"
+    },
+    "agent": {
+      "en": "Take it out",
+      "vi": "Đưa ra ngoài"
+    }
+  }
+}

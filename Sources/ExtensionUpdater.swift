@@ -21,7 +21,11 @@ enum ChromeStore {
     /// Fetch the .crx for a store extension id into Caches. Verifies the "Cr24"
     /// magic bytes: a failed lookup follows the redirect to a 404 HTML page, so
     /// status alone isn't enough.
-    static func downloadCRX(id: String) async throws -> URL {
+    static func downloadCRX(id rawId: String) async throws -> URL {
+        // The id goes into the query string and the cache file name, so only a
+        // well-formed store id may reach either.
+        guard let chromeId = ChromeExtensionID(rawId) else { throw URLError(.badURL) }
+        let id = chromeId.rawValue
         let fm = FileManager.default
         var lastStatus = 0
         for prodVersion in prodVersions {

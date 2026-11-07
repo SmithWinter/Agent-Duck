@@ -12,12 +12,8 @@ enum ExtensionIdentity {
         let url = URL(fileURLWithPath: path)
         let candidates = url.pathComponents.reversed().prefix(3)
             + [url.deletingPathExtension().lastPathComponent]
-        if let id = candidates.first(where: isChromeId) { return id }
+        if let id = candidates.first(where: { ChromeExtensionID($0) != nil }) { return id }
         return manifestKey(at: url).flatMap(chromeId(fromKey:))
-    }
-
-    static func isChromeId(_ s: String) -> Bool {
-        s.count == 32 && s.allSatisfy { ("a"..."p").contains($0) }
     }
 
     /// Chrome's id is the first 128 bits of SHA-256 over the public key, written
@@ -38,16 +34,13 @@ enum ExtensionIdentity {
         if isDir.boolValue {
             data = try? Data(contentsOf: url.appendingPathComponent("manifest.json"))
         } else {
-            // unzip copes with the header a .crx puts in front of the zip.
-            let p = Process()
-            p.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-            p.arguments = ["-p", url.path, "manifest.json"]
-            let out = Pipe()
-            p.standardOutput = out
-            p.standardError = Pipe()
-            do { try p.run() } catch { return nil }
-            data = out.fileHandleForReading.readDataToEndOfFile()
-            p.waitUntilExit()
+            // Unpacked through SafeUnzip, like every archive read, so the limits
+            // and symlink checks apply here too. The folder is removed at once.
+            let dir = FileManager.default.temporaryDirectory
+                .appendingPathComponent("vibeduck-identity-\(UUID().uuidString)", isDirectory: true)
+            defer { try? FileManager.default.removeItem(at: dir) }
+            guard (try? SafeUnzip.extract(url, to: dir)) != nil else { return nil }
+            data = try? Data(contentsOf: dir.appendingPathComponent("manifest.json"))
         }
         guard let data,
               let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }

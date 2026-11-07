@@ -25,6 +25,12 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     private static var stateNote: Notification.Name { Notification.Name(channel + ".progress.state") }
     private static var aliveNote: Notification.Name { Notification.Name(channel + ".storebutton.alive") }
 
+    /// The only snapshot keys the store page gets. The bus is shared, so
+    /// anything else the app might put in a snapshot is dropped here.
+    private static let progressKeys: Set<String> = [
+        "state", "fraction", "title", "subtitle", "failureCode", "token",
+    ]
+
     public func beginRequest(with context: NSExtensionContext) {
         let request = context.inputItems.first as? NSExtensionItem
         let message = request?.userInfo?[SFExtensionMessageKey] as? [String: Any]
@@ -80,7 +86,7 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
                 guard dict["forId"] as? String == queryId else { return }
                 finish(["installed": dict["installed"] as? Bool ?? false])
             } else {
-                finish(dict)
+                finish(dict.filter { SafariWebExtensionHandler.progressKeys.contains($0.key) })
             }
         }
         center.postNotificationName(Self.requestNote, object: queryId, userInfo: nil,
