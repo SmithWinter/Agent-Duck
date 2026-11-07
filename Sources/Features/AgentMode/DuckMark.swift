@@ -205,7 +205,7 @@ struct DuckMark: View {
         stage
             .frame(width: size, height: size, alignment: .topLeading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(Text(verbatim: T("mark.label")))
+            .accessibilityLabel(Text(verbatim: copy("mark.label", mode: appMode)))
             .task(id: followedHat) {
                 guard play == nil else { return }
                 adoptRest(followedHat)
