@@ -186,6 +186,8 @@ struct DuckMark: View {
     /// Identifies the moment that owns the pose, so a cancelled moment does not overwrite a newer one.
     @State private var runToken: UUID?
     @State private var blink: Double = 1
+    /// False while the window is minimized, hidden or covered; the blink stops then.
+    @State private var windowVisible = true
 
     init(look: DuckLook = .followMode, size: CGFloat = 96, play: DuckPlay? = nil, travel: CGFloat = 0) {
         self.look = look
@@ -211,9 +213,14 @@ struct DuckMark: View {
             .task(id: play?.id) {
                 await runPlay()
             }
-            .task {
+            // The blink task is keyed on visibility: it starts when the window is
+            // seen and is cancelled when it is not, so a hidden window holds no timer.
+            .task(id: windowVisible) {
+                guard windowVisible else { return }
                 await blinkLoop()
             }
+            .background(WindowVisibilityReader { windowVisible = $0 }
+                .accessibilityHidden(true))
     }
 
     /// The mark at canvas size, scaled down to `size`, then moved as a whole.
@@ -289,7 +296,7 @@ struct DuckMark: View {
     }
 
     /// The idle blink: every six seconds, a 120 ms close and open. The loop ends when
-    /// the mark leaves the view hierarchy. Reduce Motion turns it off.
+    /// the mark leaves the view hierarchy or its window is hidden. Reduce Motion turns it off.
     @MainActor
     private func blinkLoop() async {
         guard !reduceMotion else { return }
