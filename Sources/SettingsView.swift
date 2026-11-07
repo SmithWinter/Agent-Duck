@@ -614,6 +614,7 @@ struct SettingsView: View {
         .menuStyle(.borderlessButton)
         .menuIndicator(.hidden)
         .fixedSize()
+        .help(t("settings.extensions.row.more"))
         .accessibilityLabel(t("settings.extensions.row.more"))
     }
 
@@ -775,7 +776,7 @@ struct SettingsView: View {
             var adHoc = 0
             var failures: [(name: String, error: Error)] = []
             for (index, rec) in targets.enumerated() {
-                bulkStatus = T("settings.extensions.list.resigning", index + 1, targets.count)
+                bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [index + 1, targets.count])
                 switch await resignRecord(rec) {
                 case .signed: signed += 1
                 case .adHoc: adHoc += 1
@@ -802,7 +803,7 @@ struct SettingsView: View {
         Task {
             var failures: [(name: String, error: Error)] = []
             for (index, rec) in targets.enumerated() {
-                bulkStatus = T("settings.extensions.health.progress", index + 1, targets.count)
+                bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, targets.count])
                 if issues[rec.id] == .notRegistered {
                     do {
                         try await registerRecord(rec)

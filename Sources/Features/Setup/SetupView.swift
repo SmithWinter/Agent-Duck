@@ -200,10 +200,11 @@ struct SetupView: View {
                 }
             }
             // While the account step is open, say why its button may be off, and what
-            // "Later" costs, before the user chooses either.
+            // "Later" costs, before the user chooses either. The reason is about Xcode
+            // only, so it stays off while Xcode is ready and only the button is busy.
             if flow.step == .appleAccount, !flow.preparing, !flow.isDone(flow.step) {
                 VStack(spacing: Theme.Space.xxs) {
-                    if actionDisabled(.appleAccount) {
+                    if flow.xcode != .ready {
                         CopyText("setup.account.blocked")
                     }
                     CopyText("setup.account.later_note")
@@ -221,11 +222,11 @@ struct SetupView: View {
             CopyText("setup.account.signin_label")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
-            codeBlock(T("setup.code.account"))
+            codeBlock(copy("setup.code.account", mode: mode))
             CopyText("setup.account.cert_label")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
-            codeBlock(T("setup.code.certificate"))
+            codeBlock(copy("setup.code.certificate", mode: mode))
         }
     }
 
