@@ -145,48 +145,7 @@ struct VibeduckApp: App {
                 for: NSApplication.didBecomeActiveNotification)) { _ in
                 vm.recheckXcode()
             }
-            // Pre-convert warning: no Apple account in Xcode means ad-hoc
-            // signing, which Safari disables on every quit. "Convert Anyway" is
-            // a one-time pass, so the next conversion asks again; silencing it
-            // for good is a deliberate trip to Settings → Warnings. Every button
-            // leaves the flow in a terminal state — a store-page progress card
-            // polling us must never be left spinning on an abandoned conversion.
-            .alert(T(vm.adhocDespiteAccount ? "signing.alert.cert.title" : "signing.alert.account.title"),
-                   isPresented: $vm.showAdhocWarning) {
-                // A batch waiting on this question starts on "Convert Anyway" and
-                // applies the answer to every item. A single conversion goes
-                // through the gate once.
-                Button(T("signing.alert.convert_anyway")) {
-                    if ConversionQueue.shared.isAwaitingSigningAnswer {
-                        ConversionQueue.shared.confirmParkedBatch()
-                    } else {
-                        vm.convertIgnoringSigning()
-                    }
-                }
-                Button(T("signing.alert.open_xcode")) {
-                    ConversionQueue.shared.discardParkedBatch()
-                    // Whichever Xcode this Mac actually has — an Xcode beta on a
-                    // macOS beta is often the only one installed.
-                    if let app = CLIRunner.installedXcodeApp() {
-                        NSWorkspace.shared.open(app)
-                    }
-                    vm.needsAppleAccount = true
-                    vm.failureSummary = vm.adhocDespiteAccount
-                        ? T("signing.instructions.cert")
-                        : T("signing.instructions.account")
-                    vm.phase = .failed
-                }
-                Button(T("import.action.cancel"), role: .cancel) {
-                    ConversionQueue.shared.discardParkedBatch()
-                    vm.failureSummary = T("signing.cancelled")
-                    vm.phase = .failed
-                }
-            } message: {
-                // Two different failures wear the same symptom. Telling someone who
-                // already signed in to go sign in is the fastest way to lose them.
-                Text(verbatim: T(vm.adhocDespiteAccount ? "signing.alert.cert.message"
-                                                        : "signing.alert.account.message"))
-            }
+            .modifier(SigningWarningAlert(vm: vm))
 
             // Brand teal as the app-wide accent for in-app SwiftUI controls.
             .tint(Theme.Colors.primary)
@@ -198,17 +157,7 @@ struct VibeduckApp: App {
         .defaultSize(width: 880, height: 600)
         .commands {
             ChromeImportCommands()
-            // Settings lives in an AppKit window (see SettingsWindowController),
-            // so ⌘, has to be wired to it by hand.
-            CommandGroup(replacing: .appSettings) {
-                Button(T("menubar.menu.settings")) { SettingsWindowController.show(vm: vm) }
-                    .keyboardShortcut(",", modifiers: .command)
-            }
-                // The default Help menu is replaced by the one entry the app has:
-            // the intro, which is also how someone finds it again later.
-            CommandGroup(replacing: .help) {
-                Button(T("menubar.menu.briefing")) { IntroWindow.show() }
-            }
+            AppMenuCommands(vm: vm)
         }
 
         // Always present: closing the window leaves the app here (the process
@@ -400,6 +349,82 @@ struct VibeduckApp: App {
                     vm.phase = .failed
                 }
             }
+        }
+    }
+}
+
+/// Pre-convert warning: no Apple account in Xcode means ad-hoc signing, which
+/// Safari disables on every quit. "Convert Anyway" is a one-time pass, so the
+/// next conversion asks again; silencing it for good is a deliberate trip to
+/// Settings → Warnings. Every button leaves the flow in a terminal state — a
+/// store-page progress card polling us must never be left spinning on an
+/// abandoned conversion. The copy follows the app mode, so the modifier reads
+/// it from the environment and re-renders when the mode changes.
+private struct SigningWarningAlert: ViewModifier {
+    @ObservedObject var vm: ConverterViewModel
+    @Environment(\.appMode) private var mode
+
+    func body(content: Content) -> some View {
+        content.alert(
+            copy(vm.adhocDespiteAccount ? "signing.alert.cert.title" : "signing.alert.account.title",
+                 mode: mode),
+            isPresented: $vm.showAdhocWarning
+        ) {
+            // A batch waiting on this question starts on "Convert Anyway" and
+            // applies the answer to every item. A single conversion goes
+            // through the gate once.
+            Button(copy("signing.alert.convert_anyway", mode: mode)) {
+                if ConversionQueue.shared.isAwaitingSigningAnswer {
+                    ConversionQueue.shared.confirmParkedBatch()
+                } else {
+                    vm.convertIgnoringSigning()
+                }
+            }
+            Button(copy("signing.alert.open_xcode", mode: mode)) {
+                ConversionQueue.shared.discardParkedBatch()
+                // Whichever Xcode this Mac actually has — an Xcode beta on a
+                // macOS beta is often the only one installed.
+                if let app = CLIRunner.installedXcodeApp() {
+                    NSWorkspace.shared.open(app)
+                }
+                vm.needsAppleAccount = true
+                vm.failureSummary = vm.adhocDespiteAccount
+                    ? copy("signing.instructions.cert", mode: mode)
+                    : copy("signing.instructions.account", mode: mode)
+                vm.phase = .failed
+            }
+            Button(copy("import.action.cancel", mode: mode), role: .cancel) {
+                ConversionQueue.shared.discardParkedBatch()
+                vm.failureSummary = copy("signing.cancelled", mode: mode)
+                vm.phase = .failed
+            }
+        } message: {
+            // Two different failures wear the same symptom. Telling someone who
+            // already signed in to go sign in is the fastest way to lose them.
+            Text(verbatim: copy(vm.adhocDespiteAccount ? "signing.alert.cert.message"
+                                                       : "signing.alert.account.message",
+                                mode: mode))
+        }
+    }
+}
+
+/// The Settings and Help menu items. Menu commands sit outside the window tree,
+/// so these observe the mode store directly and re-render when the mode changes.
+private struct AppMenuCommands: Commands {
+    let vm: ConverterViewModel
+    @ObservedObject private var modes = ModeStore.shared
+
+    var body: some Commands {
+        // Settings lives in an AppKit window (see SettingsWindowController),
+        // so ⌘, has to be wired to it by hand.
+        CommandGroup(replacing: .appSettings) {
+            Button(copy("menubar.menu.settings", mode: modes.mode)) { SettingsWindowController.show(vm: vm) }
+                .keyboardShortcut(",", modifiers: .command)
+        }
+        // The default Help menu is replaced by the one entry the app has:
+        // the intro, which is also how someone finds it again later.
+        CommandGroup(replacing: .help) {
+            Button(copy("menubar.menu.briefing", mode: modes.mode)) { IntroWindow.show() }
         }
     }
 }

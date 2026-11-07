@@ -26,10 +26,12 @@ final class ChromeImport: ObservableObject {
 /// File → Import from Browsers…
 struct ChromeImportCommands: Commands {
     @Environment(\.openWindow) private var openWindow
+    /// Menu commands sit outside the window tree, so the mode comes from the store.
+    @ObservedObject private var modes = ModeStore.shared
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
-            Button(T("menubar.menu.import_action")) {
+            Button(copy("menubar.menu.import_action", mode: modes.mode)) {
                 ChromeImport.present(openWindow: openWindow)
             }
             .keyboardShortcut("i", modifiers: [.command, .shift])
