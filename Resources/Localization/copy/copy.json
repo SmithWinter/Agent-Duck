@@ -565,18 +565,8 @@
       "vi": "Chạy bằng Viaduct-CLI với môi trường Node tích hợp sẵn."
     },
     "agent": {
-      "en": "Brings its own Node, so there's nothing for you to install. Keeps itself up to date.",
-      "vi": "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine tự cập nhật."
-    }
-  },
-  "settings.advanced.engine.check": {
-    "standard": {
-      "en": "Check Engine Updates",
-      "vi": "Kiểm tra cập nhật engine"
-    },
-    "agent": {
-      "en": "Inspect Engine",
-      "vi": "Kiểm tra engine"
+      "en": "Brings its own Node, so there's nothing for you to install. Updates arrive with each Vibeduck release.",
+      "vi": "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine cập nhật cùng mỗi bản Vibeduck mới."
     }
   },
   "settings.advanced.debug.title": {

@@ -9,14 +9,12 @@ final class ConverterViewModel: ObservableObject {
     @Published var logLines: [String] = []
     @Published var isRunning = false
 
-    @Published var updateChecking = false
-    @Published var updateAvailable = false
     @Published var installedVersion: String = String(localized: "not installed")
 
-    /// True while the CLI is being fetched from npm because none is installed.
-    /// The engine isn't shipped in the .app, so on a first launch (or after
-    /// someone clears Application Support) this is the one wait the user can't
-    /// skip — it has to be visible instead of looking like a dead button.
+    /// True while the pinned engine is being installed: on first launch, after
+    /// someone clears Application Support, or when the installed engine differs
+    /// from the pin. The engine isn't shipped in the .app, so this wait has to be
+    /// visible instead of looking like a dead button.
     @Published var cliInstalling = false
 
     /// Why the first install failed, if it did — almost always no network.
@@ -144,11 +142,11 @@ final class ConverterViewModel: ObservableObject {
     /// still prints and exits after SIGTERM; its callbacks check this and stay
     /// quiet, so they can't fail the card or end a batch item that came later.
     private var runGeneration = 0
-    /// An update found while a conversion was in flight, applied as soon as the
-    /// run finishes. Dropping it meant anyone who only installs from the store
-    /// URL scheme never updated at all: the app cold-launches, the conversion
-    /// starts before the npm check comes back, and the check then finds itself
-    /// "busy" every single time.
+    /// An engine install that had to wait because a run was using the engine,
+    /// retried as soon as that run finishes. Dropping it meant anyone who only
+    /// installs from the store URL scheme never got the pinned engine: the app
+    /// cold-launches, the conversion starts before the install can swap, and the
+    /// install then finds the engine "busy" every single time.
     private var updatePendingAfterRun = false
     /// Last `✗` line the CLI printed this run, used as the failure reason.
     private var lastCLIError: String?
@@ -175,14 +173,9 @@ final class ConverterViewModel: ObservableObject {
     /// Launch hook: make sure the CLI exists (first launch downloads it), keep it
     /// current, and start store auto-update. Idempotent.
     func onLaunch() {
-        if updater.isInstalled {
-            // Auto-update the CLI on launch (self-installs if a newer version exists).
-            checkForUpdates()
-        } else {
-            // Nothing to compare against yet: fetch the published package now so
-            // the engine is there before the user drops anything on the window.
-            Task { await ensureCLIInstalled() }
-        }
+        // Install or repair the pinned engine now, so it is there before the
+        // user drops anything on the window. A matching engine costs nothing.
+        checkForUpdates()
         // Forget extensions the user deleted from Finder.
         history.pruneDeleted()
         refreshSigningTeams()
@@ -213,30 +206,23 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Install the CLI if it isn't on disk, and report whether it is now. Several
-    /// callers can race here — launch, a conversion started from the store page,
-    /// a click on Convert — so they all join one download instead of each
-    /// starting their own.
+    /// Install the pinned engine unless it is already in place, and report
+    /// whether a usable engine is on disk afterwards. Several callers can race
+    /// here (launch, a conversion started from the store page, a click on Convert,
+    /// Repair), so they all join one install instead of each starting their own.
+    /// `force` reinstalls the pin even when it is already present.
     @discardableResult
-    func ensureCLIInstalled() async -> Bool {
-        if updater.isInstalled { return true }
+    func ensureCLIInstalled(force: Bool = false) async -> Bool {
+        if !force && updater.isPinnedInstalled { return true }
         if let inFlight = cliInstallTask { return await inFlight.value }
         let task = Task { @MainActor () -> Bool in
             cliInstalling = true
             cliInstallError = nil
-            appendLog("→ Installing the viaduct engine from npm…")
-            do {
-                try await updater.update(rawLog: { [self] line in appendLog(line) })
-            } catch {
-                cliInstallError = error.localizedDescription
-                appendLog("✗ \(error.localizedDescription)")
-            }
+            let ok = await installPinnedEngine(force: force)
             cliInstalling = false
             cliInstallTask = nil
             installedVersion = updater.installedVersion ?? String(localized: "not installed")
-            let ok = updater.isInstalled
             if ok {
-                updateAvailable = false
                 // Auto-update was skipped at launch for want of an engine; now
                 // there is one, so give it its pass — unless a conversion is
                 // already queued behind this download, since an update would
@@ -250,6 +236,41 @@ final class ConverterViewModel: ObservableObject {
         }
         cliInstallTask = task
         return await task.value
+    }
+
+    /// Stage the pin, then swap it in only while no run is using the engine.
+    /// Returns whether a usable engine is installed afterwards. A failed or
+    /// deferred install keeps the engine that was there, so a conversion can
+    /// still run on it when the network is down.
+    private func installPinnedEngine(force: Bool) async -> Bool {
+        do {
+            guard let staged = try await updater.stagePinnedEngine(force: force, log: logLine) else {
+                return true
+            }
+            // A run that started during the download must not lose its engine
+            // to the swap. The swap is the only step that changes the installed
+            // engine, so it is the step that waits.
+            guard !engineInUse else {
+                updater.discard(staged)
+                updatePendingAfterRun = true
+                appendLog("The engine update waits until the current run finishes.")
+                return updater.isInstalled
+            }
+            try updater.swapInstalledEngine(staged, log: logLine)
+            return true
+        } catch {
+            cliInstallError = error.localizedDescription
+            appendLog("✗ \(error.localizedDescription)")
+            return updater.isInstalled
+        }
+    }
+
+    /// Something is executing the engine right now, so it must not be swapped.
+    private var engineInUse: Bool { runner.isRunning || extensionUpdater.isRunning }
+
+    /// Engine log lines are delivered on the main queue.
+    private var logLine: (String) -> Void {
+        { [weak self] line in self?.appendLog(line) }
     }
 
     /// Start store auto-update at launch and re-check daily. Idempotent. The
@@ -365,7 +386,7 @@ final class ConverterViewModel: ObservableObject {
         // Safari) so its window doesn't pop over the converting card, which
         // `completeFinishing()` opens once the run is done. Older CLIs
         // reject unknown flags outright, so only ask when the flag exists.
-        if let v = updater.installedVersion, !CLIUpdater.semverLess(v, "1.11.8") {
+        if CLIRunner.cliAtLeast(CLIRunner.Feature.backgroundLaunch, version: updater.installedVersion) {
             args.append("--background-launch")
         }
         runCLI(args: args)
@@ -639,11 +660,13 @@ final class ConverterViewModel: ObservableObject {
             phase = .failed
             return
         }
-        // No engine yet (first launch, or the launch fetch hasn't landed): get it,
-        // then start the run. `isRunning` covers the download too, so a second
-        // click can't queue a second conversion behind the same fetch, and
-        // Sparkle won't relaunch us mid-download.
-        if !updater.isInstalled {
+        // No pinned engine yet (first launch, a different engine on disk, or the
+        // launch install hasn't landed): install it, then start the run.
+        // `isRunning` covers the install too, so a second click can't queue a
+        // second conversion behind the same install, and Sparkle won't relaunch
+        // us mid-install. If the install fails but an engine is on disk, the run
+        // goes ahead on that engine.
+        if !updater.isPinnedInstalled {
             isRunning = true
             runGeneration += 1
             let generation = runGeneration
@@ -710,11 +733,11 @@ final class ConverterViewModel: ObservableObject {
                 if code == 0 { self.recordConversion() }
                 self.finishUserPhase(code: code, generation: generation)
                 self.userRunEnded?(code == 0)
-                // Pick up an update the check had to skip while this run held
-                // the CLI. Swapping now is safe: nothing is executing it.
+                // Pick up an engine install that had to wait for this run.
+                // Swapping now is safe: nothing is executing the engine.
                 if self.updatePendingAfterRun {
                     self.updatePendingAfterRun = false
-                    Task { await self.applyUpdate() }
+                    Task { await self.ensureCLIInstalled() }
                 }
             })
         } catch {
@@ -827,51 +850,21 @@ final class ConverterViewModel: ObservableObject {
 
     // MARK: - Update
 
-    /// Check the registry and, if a newer CLI exists, install it immediately —
-    /// no "Update Now" click. Skips if a conversion is mid-flight (don't swap the
-    /// CLI out from under a running process).
+    /// Bring the engine to the pinned version: install it when it is missing or
+    /// differs from the pin, which covers both upgrades and downgrades. Runs at
+    /// launch and whenever the main window appears. A matching engine returns
+    /// without network access, and a busy engine defers the swap to the end of
+    /// the run in progress.
     func checkForUpdates() {
-        // Not installed yet: there is no version to compare against, so this is
-        // an install, not an update check.
-        guard updater.isInstalled else { Task { await ensureCLIInstalled() }; return }
-        guard !updateChecking else { return }
-        updateChecking = true
-        Task {
-            defer { updateChecking = false }
-            // A failed check just waits for the next launch.
-            guard let available = try? await updater.updateAvailable() else { return }
-            updateAvailable = available
-            guard available else { return }
-            guard !isBusy else {
-                updatePendingAfterRun = true
-                return
-            }
-            await applyUpdate()
-        }
+        Task { await ensureCLIInstalled() }
     }
 
-    /// Download + swap the latest CLI. Shared by auto-update and the manual button.
-    private func applyUpdate() async {
-        // Nothing installed yet, so this is the first install rather than an
-        // update; that path owns the "installing" UI and coalesces racing
-        // callers onto one download.
-        guard updater.isInstalled else {
-            await ensureCLIInstalled()
-            return
-        }
-        appendLog("→ Auto-updating CLI…")
-        do {
-            try await updater.update(rawLog: { [weak self] line in self?.appendLog(line) })
-            installedVersion = updater.installedVersion ?? String(localized: "not installed")
-            updateAvailable = false
-        } catch {
-            // Kept in the log: Settings re-checks, and the next launch retries.
-            appendLog("✗ \(error.localizedDescription)")
-        }
-    }
-
-    func updateCLI() {
-        Task { await applyUpdate() }
+    /// Reinstall the pinned engine even when it is already in place. Refused
+    /// while a run is using the engine, because the swap would pull it out from
+    /// under that run.
+    func repairEngine() {
+        guard !isBusy, !cliInstalling else { return }
+        Task { await ensureCLIInstalled(force: true) }
     }
 
     // MARK: - File pickers

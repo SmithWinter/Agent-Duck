@@ -45,7 +45,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 **Tiện nghi**
 - 🇻🇳 Giao diện tiếng Việt và tiếng Anh, đổi ngay trong Settings.
-- 📦 Mang sẵn Node, không cần cài Node.js. Engine Viaduct-CLI tự cập nhật từ npm.
+- 📦 Mang sẵn Node, không cần cài Node.js. Engine Viaduct-CLI được ghim ở một phiên bản cố định, cập nhật đi kèm các bản Vibeduck mới.
 - 🔄 App tự cập nhật qua Sparkle 2, chữ ký Ed25519.
 
 ---

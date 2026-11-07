@@ -15,12 +15,6 @@ struct AdvancedSettingsPage: View {
 
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// "You're on the latest" after a manual engine check, cleared on a timer so
-    /// it doesn't linger as permanent chrome.
-    @State private var engineUpToDate = false
-    /// True only between a click on Check and that check finishing, so background
-    /// checks never trigger the inline confirmation.
-    @State private var engineCheckRequested = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
@@ -40,9 +34,6 @@ struct AdvancedSettingsPage: View {
                 MigrationSection(vm: vm, history: vm.history)
             }
         }
-        .onChange(of: vm.updateChecking) { checking in
-            if !checking { engineCheckFinished() }
-        }
     }
 
     private func t(_ key: String) -> String { copy(key, mode: mode) }
@@ -57,23 +48,14 @@ struct AdvancedSettingsPage: View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsRow(title: t("settings.advanced.engine.title"),
                         caption: t("settings.advanced.engine.subtitle")) {
-                // Reserved width: the version and the check or update button swap
-                // with the engine state, and the text column must not move when they do.
+                // Reserved width: the version and the repair button sit in one
+                // place, and the text column must not move when the engine state changes.
                 HStack(spacing: Theme.Space.sm) {
-                    Text(verbatim: vm.installedVersion)
+                    Text(verbatim: copy("settings.advanced.engine.pinned", mode: mode,
+                                        args: [EnginePin.version]))
                         .font(Theme.Font.mono())
                         .foregroundStyle(Theme.Colors.primary)
-                    if vm.updateAvailable {
-                        Button(t("settings.advanced.engine.update_now")) { vm.updateCLI() }
-                            .buttonStyle(.raycastPrimary)
-                            .fixedSize()
-                            .disabled(vm.isRunning)
-                    } else {
-                        Button(t("settings.advanced.engine.check"), action: checkEngine)
-                            .buttonStyle(.raycastTertiary)
-                            .fixedSize()
-                            .disabled(vm.updateChecking || vm.cliInstalling || vm.isRunning)
-                    }
+                    repairButton
                 }
                 .frame(minWidth: Self.engineControlsWidth, alignment: .trailing)
             }
@@ -83,7 +65,7 @@ struct AdvancedSettingsPage: View {
                     Image(systemName: "gearshape.2")
                         .font(.system(size: 12))
                         .foregroundStyle(Theme.Colors.primary)
-                        .symbolWorking(vm.cliInstalling || vm.updateChecking, reduceMotion: reduceMotion)
+                        .symbolWorking(vm.cliInstalling, reduceMotion: reduceMotion)
                     Text(verbatim: status)
                 }
                 .font(Theme.Font.caption())
@@ -97,32 +79,28 @@ struct AdvancedSettingsPage: View {
         .animation(.easeInOut(duration: 0.15), value: engineStatus)
     }
 
-    /// Width reserved for the version and the engine button, in either state.
+    /// Reinstalls the pin. Prominent only when the installed engine differs from it.
+    @ViewBuilder
+    private var repairButton: some View {
+        let button = Button(t("settings.advanced.engine.repair")) { vm.repairEngine() }
+            .fixedSize()
+            .disabled(vm.isRunning || vm.cliInstalling)
+        if engineNeedsRepair {
+            button.buttonStyle(.raycastPrimary)
+        } else {
+            button.buttonStyle(.raycastTertiary)
+        }
+    }
+
+    /// Width reserved for the version and the repair button.
     private static let engineControlsWidth: CGFloat = 180
+
+    private var engineNeedsRepair: Bool { vm.installedVersion != EnginePin.version }
 
     private var engineStatus: String? {
         if vm.cliInstalling { return t("settings.advanced.engine.installing") }
-        if vm.updateChecking { return t("settings.advanced.engine.checking") }
-        if vm.updateAvailable { return t("settings.advanced.engine.update_available") }
-        return engineUpToDate ? t("settings.advanced.engine.up_to_date") : nil
-    }
-
-    /// Manual engine check. `vm.checkForUpdates()` installs a newer engine on its
-    /// own, so "up to date" is confirmed when the check finishes with nothing available.
-    private func checkEngine() {
-        guard !vm.updateChecking, !vm.isRunning else { return }
-        engineUpToDate = false
-        engineCheckRequested = true
-        vm.checkForUpdates()
-    }
-
-    /// Shows the confirmation briefly, then clears it.
-    private func engineCheckFinished() {
-        guard engineCheckRequested else { return }
-        engineCheckRequested = false
-        guard !vm.updateAvailable else { return }
-        engineUpToDate = true
-        DispatchQueue.main.asyncAfter(deadline: .now() + 3) { engineUpToDate = false }
+        guard engineNeedsRepair else { return nil }
+        return copy("settings.advanced.engine.mismatch", mode: mode, args: [EnginePin.version])
     }
 
     // MARK: - Developer
