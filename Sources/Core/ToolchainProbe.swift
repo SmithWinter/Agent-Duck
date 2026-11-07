@@ -66,6 +66,19 @@ final class ToolchainProbe: @unchecked Sendable {
         return value
     }
 
+    /// The `.app` of the best Xcode on disk, for "Open Xcode" actions. A Spotlight
+    /// search backs it and can take a while, so it runs off the main actor. It is
+    /// not cached, because it is asked for only on a click.
+    func installedXcodeApp() async -> URL? {
+        await Self.measureOffMain { CLIRunner.installedXcodeApp() }
+    }
+
+    /// Runs blocking `work` on a detached task and returns its value, so the main
+    /// actor never waits on a process launch or a disk scan.
+    static func measureOffMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
+        await Task.detached(priority: .userInitiated) { work() }.value
+    }
+
     /// Forgets the cached answer. The next `snapshot()` measures again, and a
     /// measurement already running is not cached.
     func invalidate() {

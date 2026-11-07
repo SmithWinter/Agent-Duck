@@ -22,9 +22,11 @@ struct CertificateExpiryDialog: View {
         date.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(AppLanguage.locale))
     }
 
-    /// Opens the installed Xcode, where the certificate is renewed.
+    /// Opens the installed Xcode, where the certificate is renewed. The lookup
+    /// runs off the main actor, so the button stays responsive while it finishes.
     static func openXcode() {
-        if let app = CLIRunner.installedXcodeApp() {
+        Task {
+            guard let app = await ToolchainProbe.shared.installedXcodeApp() else { return }
             NSWorkspace.shared.open(app)
         }
     }
