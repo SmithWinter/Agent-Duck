@@ -23,10 +23,16 @@ final class AgentModeCoordinator {
         static let reducedSuitDownHold: Double = 1.00
     }
 
+    /// Virtual key code for Escape (kVK_Escape).
+    private static let escapeKeyCode: UInt16 = 53
+
     private var observation: AnyCancellable?
     private var current: AppMode?
     private var sequence: Task<Void, Never>?
     private var overlayPanel: NSPanel?
+    /// Watches for Escape while the moment is up. The panel is not key, so the
+    /// key event goes to the app through a local monitor instead.
+    private var escapeMonitor: Any?
 
     private init() {}
 
@@ -48,9 +54,12 @@ final class AgentModeCoordinator {
     func dismiss() {
         sequence?.cancel()
         sequence = nil
+        removeEscapeMonitor()
         applyDockIcon(for: ModeStore.shared.mode)
         guard let panel = overlayPanel else { return }
         overlayPanel = nil
+        // The moment has ended, so its fade-out must not take clicks meant for the window.
+        panel.ignoresMouseEvents = true
         NSAnimationContext.runAnimationGroup({ context in
             context.duration = 0.18
             panel.animator().alphaValue = 0
@@ -132,6 +141,7 @@ final class AgentModeCoordinator {
             old.parent?.removeChildWindow(old)
             old.orderOut(nil)
         }
+        removeEscapeMonitor()
         let root = TransformationOverlay(transition: transition) {
             Task { @MainActor in AgentModeCoordinator.shared.dismiss() }
         }
@@ -160,6 +170,18 @@ final class AgentModeCoordinator {
         }
         panel.orderFrontRegardless()
         overlayPanel = panel
+        escapeMonitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { event in
+            guard event.keyCode == AgentModeCoordinator.escapeKeyCode else { return event }
+            Task { @MainActor in AgentModeCoordinator.shared.dismiss() }
+            return nil
+        }
+    }
+
+    private func removeEscapeMonitor() {
+        if let escapeMonitor {
+            NSEvent.removeMonitor(escapeMonitor)
+        }
+        escapeMonitor = nil
     }
 
     private func applyDockIcon(for mode: AppMode) {
