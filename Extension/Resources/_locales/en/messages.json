@@ -47,7 +47,19 @@
   "installFailed": {
     "message": "Install failed"
   },
-  "openForDetails": {
+  "failureXcode": {
+    "message": "Xcode isn't ready. Open Vibeduck to finish setting it up."
+  },
+  "failureSigning": {
+    "message": "Signing didn't work. Open Vibeduck to see what to fix."
+  },
+  "failureNetwork": {
+    "message": "Couldn't download the extension. Check your connection and try again."
+  },
+  "failureIncompatible": {
+    "message": "This extension won't work in Safari. Open Vibeduck for details."
+  },
+  "failureUnknown": {
     "message": "Open Vibeduck for details."
   },
   "cannotReachWithError": {

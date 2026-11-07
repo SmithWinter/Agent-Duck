@@ -1,9 +1,40 @@
 function installVibeduck(extId, name, btn) {
   let url = `vibeduck://install?id=${extId}`;
   if (name) url += `&name=${encodeURIComponent(name)}`;
+  // The token is cached from the app's progress replies. The navigation has to
+  // happen inside the click, since browsers may refuse a custom-scheme jump that
+  // comes after an await. Without a cached token the app asks the user first.
+  if (installToken) url += `&token=${encodeURIComponent(installToken)}`;
   window.location.href = url;
   // The app converts headless (no Vibeduck window); the button becomes the UI.
   startProgressPolling(btn, extId);
+  refreshInstallToken();
+}
+
+// Install token from the app (see InstallAuthorization). Each progress reply
+// carries it, so a reply here is enough. A missed reply leaves the cache as it was.
+async function refreshInstallToken() {
+  try {
+    const req = browser.runtime.sendMessage({ type: 'vibeduck-progress' });
+    req.catch(() => {});
+    const state = await Promise.race([
+      req, new Promise(resolve => setTimeout(() => resolve(null), 2500)),
+    ]);
+    if (state && typeof state.token === 'string') installToken = state.token;
+  } catch (e) { /* app not answering; the next refresh tries again */ }
+}
+
+// The app's failure code, shown as one fixed message. Unknown codes fall back to
+// the generic message.
+const FAILURE_MESSAGE_KEYS = new Map([
+  ['xcode', 'failureXcode'],
+  ['signing', 'failureSigning'],
+  ['network', 'failureNetwork'],
+  ['incompatible', 'failureIncompatible'],
+]);
+
+function failureMessage(code) {
+  return msg(FAILURE_MESSAGE_KEYS.get(code) || 'failureUnknown');
 }
 
 // ---- Installed state ------------------------------------------------------
@@ -386,6 +417,8 @@ function settle() {
 
 function start() {
   apply();
+  // Cache the install token now, so the first Add to Safari click already has it.
+  refreshInstallToken();
   // Content scripts run in an isolated world, so we can't hook the page's history.pushState
   // to catch SPA navigations. The MutationObserver is the reliable signal: every client-side
   // route change swaps DOM nodes, which fires this. It stays live for the whole session, so
@@ -447,6 +480,7 @@ document.addEventListener('click', (e) => {
 // lives in `installState` and enableInstallButton() re-adopts any reset button.
 
 let installState = null; // { path, title, sub, fraction, color }
+let installToken = null; // the app's install token, see refreshInstallToken()
 let pollGen = 0; // bumping cancels any in-flight polling loop
 // Original button markup, saved before we replace it with the progress card.
 // Restoring innerHTML (not textContent) keeps Google's font-bearing spans, so
@@ -593,7 +627,7 @@ function startProgressPolling(btn, id) {
       setTimeout(() => { if (gen === pollGen) dismissProgress(); }, 2500);
       return;
     } else if (s === 'failed' && (sawActivity || elapsed > 10000)) {
-      setState(msg('installFailed'), state.message || msg('openForDetails'), 1, '#F87171');
+      setState(msg('installFailed'), failureMessage(state.failureCode), 1, '#F87171');
       return;
     } else if (!sawActivity && elapsed > 30000) {
       setState(msg('installFailed'),

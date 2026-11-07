@@ -219,21 +219,11 @@ enum ExtensionSettingsTransfer {
             try fm.copyItem(at: source, to: work)
             return
         }
-        try fm.createDirectory(at: work, withIntermediateDirectories: true)
-        let unzip = Process()
-        unzip.executableURL = URL(fileURLWithPath: "/usr/bin/unzip")
-        unzip.arguments = ["-o", "-qq", source.path, "-d", work.path]
-        unzip.standardOutput = FileHandle.nullDevice
-        unzip.standardError = FileHandle.nullDevice
         do {
-            try unzip.run()
+            try SafeUnzip.extract(source, to: work)
         } catch {
             throw TransferError.unpackFailed(source.lastPathComponent)
         }
-        unzip.waitUntilExit()
-        // 1 is a warning. A .crx is a zip behind a short header, which unzip
-        // skips with exactly that warning.
-        guard unzip.terminationStatus <= 1 else { throw TransferError.unpackFailed(source.lastPathComponent) }
     }
 
     /// The folder holding manifest.json: `dir` itself or a real (not symlinked)
