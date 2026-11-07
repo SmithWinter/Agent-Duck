@@ -269,44 +269,34 @@
       "vi": "Đang cài engine…"
     }
   },
-  "settings.advanced.engine.checking": {
+  "settings.advanced.engine.mismatch": {
     "standard": {
-      "en": "Checking…",
-      "vi": "Đang kiểm tra…"
+      "en": "The installed engine isn't the pinned %@. Repair Engine fixes it.",
+      "vi": "Engine đang cài không phải bản ghim %@. Nhấn Sửa engine để khắc phục."
     },
     "agent": {
-      "en": "Checking the engine…",
-      "vi": "Đang kiểm tra engine…"
+      "en": "The engine on disk isn't the pinned %@. Repair Engine swaps it in.",
+      "vi": "Engine trên máy không phải bản ghim %@. Nhấn Sửa engine để thay."
     }
   },
-  "settings.advanced.engine.update_available": {
+  "settings.advanced.engine.pinned": {
     "standard": {
-      "en": "New version available",
-      "vi": "Có bản mới"
+      "en": "Engine %@ (pinned)",
+      "vi": "Engine %@ (đã ghim)"
     },
     "agent": {
-      "en": "New orders in",
-      "vi": "Có lệnh mới"
+      "en": "Engine %@ (pinned)",
+      "vi": "Engine %@ (đã ghim)"
     }
   },
-  "settings.advanced.engine.up_to_date": {
+  "settings.advanced.engine.repair": {
     "standard": {
-      "en": "You're on the latest",
-      "vi": "Đã là bản mới nhất"
+      "en": "Repair Engine",
+      "vi": "Sửa engine"
     },
     "agent": {
-      "en": "Already the latest",
-      "vi": "Đã là bản mới nhất"
-    }
-  },
-  "settings.advanced.engine.update_now": {
-    "standard": {
-      "en": "Update Now",
-      "vi": "Cập nhật ngay"
-    },
-    "agent": {
-      "en": "Upgrade the Engine",
-      "vi": "Nâng cấp engine"
+      "en": "Reinstall the Engine",
+      "vi": "Cài lại engine"
     }
   },
   "settings.advanced.needs_engine": {
