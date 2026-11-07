@@ -13,10 +13,24 @@ What Agent D has been up to, latest job first.
 - **Sounds.** A short fanfare when I suit up, a stamp when a crate is delivered, a chime in Standard mode. They only play if "Play user interface sound effects" is on in macOS.
 - **Settings in four tabs.** General, Extensions, Advanced and About replace the long stack of cards. Each extension has its own detail sheet with its signature, sandbox and Safari status.
 - **English or Tiếng Việt.** Two clear choices; the first launch picks the one your Mac uses.
+- **Open Safari Settings from the delivered screen.** The card now has a button that takes you straight to the extension, and a pill that says whether the build is signed with your team or ad-hoc.
+- **A guide for Macs without an Apple account.** Numbered steps for turning on unsigned extensions in Safari's Develop menu, with an Open Safari button. It's reachable from the delivered card and from setup.
+- **Batches ask once.** A batch asks the signing question a single time, before it starts. Failed items get a Retry Failed button, and each one's log is a click away.
+- **Clearer errors.** Failures say what went wrong in plain words. Show Details has the full log when you need it.
+- **Easier with a keyboard and VoiceOver.** Every Settings switch has a name and answers to Space. Phase changes, completion and batch progress are announced, and status text is easier to read in light mode.
 
 ### What changed
 - The bundled app icon is the plain duck. You'll see the fedora when Agent mode is on.
 - Leftover code from earlier versions is gone, and Vibeduck Dev builds now live apart from the real app for testing.
+- **Conversions reach Delivered.** A conversion that finishes now lands on the delivered screen, whether the window was hidden or in front.
+- **Your files stay yours.** Vibeduck only deletes what it archived itself. Removing a history entry moves its archived source to the Trash, and nothing outside the app's archive is deleted.
+- **Reconverting keeps its source.** Reconverting an extension no longer deletes the copy it was built from.
+- **Every 1.x extension comes across.** After you upgrade, all the extensions you converted before are listed in your history.
+- **Web links ask first.** A `vibeduck://` link from a web page asks before it installs or removes anything. The Add to Safari button on the store page still installs without asking.
+- **The engine is pinned.** Vibeduck uses one tested engine, 1.18.0, and no longer fetches whatever is newest. Engine updates arrive with app updates.
+- **Cancel and Quit stop everything.** They stop every build tool a conversion started. ⌘Q quits Vibeduck, and closing the last window still leaves it in the menu bar.
+- **Settings carry-over is capped at 5 MB.** Larger settings are skipped, and the log says so. Settings copies that older builds archived are removed.
+- **Node is on the current LTS.** The bundled Node is 26.13.0, and each download is checked against Node's published SHA-256 sums.
 
 ## 1.6.3 — 2026-11-06
 

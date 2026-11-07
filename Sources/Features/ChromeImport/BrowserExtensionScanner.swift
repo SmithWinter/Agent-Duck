@@ -48,15 +48,13 @@ enum BrowserExtensionScanner {
         }
     }
 
-    /// Copy an installed extension into Caches/Vibeduck/import/<chromeId>/ (replacing any old copy), dropping Chrome-only bits (`_metadata/`, Chrome's verified_contents), so the CLI gets a clean unpacked folder with no version-suffixed name. Returns the staged folder.
+    /// Copy an installed extension into the app's Caches folder under `import/<chromeId>/` (replacing any old copy), dropping Chrome-only bits (`_metadata/`, Chrome's verified_contents), so the CLI gets a clean unpacked folder with no version-suffixed name. Returns the staged folder.
     static func stage(_ ext: InstalledBrowserExtension) throws -> URL {
         let fm = FileManager.default
         guard fm.fileExists(atPath: ext.folder.appendingPathComponent("manifest.json").path) else {
             throw StageError.missingSource(ext.folder)
         }
-        let importDir = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Vibeduck", isDirectory: true)
-            .appendingPathComponent("import", isDirectory: true)
+        let importDir = AppPaths.cachesRoot.appendingPathComponent("import", isDirectory: true)
         try fm.createDirectory(at: importDir, withIntermediateDirectories: true)
 
         let dest = importDir.appendingPathComponent(ext.chromeId, isDirectory: true)

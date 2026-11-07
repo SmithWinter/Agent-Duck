@@ -52,8 +52,7 @@ struct HistoryStore {
             return FileManager.default.temporaryDirectory
                 .appendingPathComponent("vibeduck-test-host", isDirectory: true)
         }
-        return FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-            .appendingPathComponent("Vibeduck", isDirectory: true)
+        return AppPaths.supportRoot
     }
 
     /// The defaults the 1.x history was stored in. The test host gets its own

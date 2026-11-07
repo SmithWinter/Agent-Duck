@@ -40,8 +40,8 @@ enum ChromeStore {
                 try? fm.removeItem(at: tempURL)
                 continue
             }
-            let dest = fm.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("\(id).crx")
+            try fm.createDirectory(at: AppPaths.cachesRoot, withIntermediateDirectories: true)
+            let dest = AppPaths.cachesRoot.appendingPathComponent("\(id).crx")
             if fm.fileExists(atPath: dest.path) { try fm.removeItem(at: dest) }
             try fm.moveItem(at: tempURL, to: dest)
             return dest
