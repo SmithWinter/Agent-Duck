@@ -37,6 +37,9 @@ struct QueueItem: Identifiable {
     /// The browser profile to take settings from; nil searches every profile.
     var settingsProfile: BrowserProfile?
     var status: Status = .pending
+    /// False for an item that can never succeed as queued, such as a refused drop or a
+    /// link. Retry Failed leaves it failed.
+    var retryable = true
     var note: String?
     var installedPath: String?
     /// The log of this item's own run (or the reason it never started), kept so a
@@ -107,6 +110,8 @@ final class ConversionQueue: ObservableObject {
 
     var doneCount: Int { items.filter { $0.status == .done }.count }
     var failedCount: Int { items.filter { $0.status.isFailed }.count }
+    /// Failed items Retry Failed would run again.
+    var retryableFailedCount: Int { items.filter { $0.status.isFailed && $0.retryable }.count }
     var finishedCount: Int { items.filter { $0.status.isFinished }.count }
     var isFinished: Bool { !isRunning && !items.isEmpty }
 
@@ -188,13 +193,18 @@ final class ConversionQueue: ObservableObject {
         parkedBatch = nil
     }
 
-    /// Runs the failed items again, in order. Finished items keep their results,
-    /// and skipped items stay skipped. The batch's signing answer carries over, so
-    /// the question is not asked again under the batch sheet.
+    /// Runs the failed items that can succeed again, in order. Finished items keep
+    /// their results, skipped items stay skipped, and a refused item stays failed. The
+    /// batch's signing answer carries over, so the question is not asked again under
+    /// the batch sheet.
     func retryFailed() {
-        guard !isRunning, let vm, failedCount > 0 else { return }
+        guard !isRunning, let vm, retryableFailedCount > 0 else { return }
+        guard vm.canStartNewFlow else {
+            MainWindow.show()
+            return
+        }
         var retried = items
-        for index in retried.indices where retried[index].status.isFailed {
+        for index in retried.indices where retried[index].status.isFailed && retried[index].retryable {
             retried[index].status = .pending
             retried[index].note = nil
             retried[index].log = []
@@ -256,7 +266,9 @@ final class ConversionQueue: ObservableObject {
                 path = try await item.prepare()
             } catch {
                 guard isRunning, batchID == batch else { return }
-                markFailed(index, error.localizedDescription, log: ["✗ \(error.localizedDescription)"])
+                // A refused drop fails the same way every time, so Retry Failed skips it.
+                markFailed(index, error.localizedDescription, log: ["✗ \(error.localizedDescription)"],
+                           retryable: !(error is DroppedItemError))
                 runNext()
                 return
             }
@@ -295,9 +307,10 @@ final class ConversionQueue: ObservableObject {
     }
 
     /// Records why an item failed, with the log that explains it.
-    private func markFailed(_ index: Int, _ reason: String, log: [String]) {
+    private func markFailed(_ index: Int, _ reason: String, log: [String], retryable: Bool = true) {
         items[index].status = .failed(reason)
         items[index].log = log
+        items[index].retryable = retryable
     }
 
     /// The one place an item's attempt ends. The item is marked, and the batch moves
