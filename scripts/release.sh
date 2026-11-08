@@ -5,6 +5,10 @@
 # that builds up to 1.6.2 still read, check the public download and both feeds
 # without credentials, then tag and release the private source repo.
 #
+# The DMG release is created and its download verified before the appcast is
+# committed, tagged or pushed. A run that fails before that point changed nothing
+# any feed points at, so it can simply be run again.
+#
 # Usage: scripts/release.sh <version> [--dry-run] [--skip-github]
 #   --dry-run      build, sign and package everything and print what would be
 #                  published. No commit, tag, push, Gist or GitHub changes.
@@ -31,6 +35,9 @@ APPCAST="$ROOT/appcast.xml"
 RELEASE_ROOT="$ROOT/.release"
 DD="$RELEASE_ROOT/dd"
 SIGN_IDENTITY=""
+# The app's minimum macOS, read from its Info.plist after the build. It is the
+# appcast's minimumSystemVersion.
+MIN_OS=""
 
 step() { printf '\n==> %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
@@ -43,7 +50,8 @@ Usage: scripts/release.sh <version> [--dry-run] [--skip-github]
   <version>      release version, e.g. 1.6.0 (must equal MARKETING_VERSION in project.yml)
   --dry-run      build, sign and package everything and print what would be published;
                  appcast.xml is restored afterwards; no commit, tag, push, Gist or GitHub changes
-  --skip-github  publish the Gist and tag, but skip the GitHub release
+  --skip-github  publish the public release and feeds, but skip the release entry in the
+                 private source repo
 EOF
 }
 
@@ -134,13 +142,11 @@ preflight() {
   fi
 
   local tool
-  for tool in git xcodegen xcodebuild xmllint codesign ditto lipo swift curl; do
+  for tool in git gh xcodegen xcodebuild xmllint codesign ditto lipo otool swift curl; do
     command -v "$tool" >/dev/null 2>&1 || die "missing tool: $tool"
   done
-  if [ "$SKIP_GITHUB" = 0 ]; then
-    command -v gh >/dev/null 2>&1 || die "missing tool: gh (or pass --skip-github)"
-    gh auth status >/dev/null 2>&1 || die "gh is not authenticated (run: gh auth login)"
-  fi
+  # The DMG release is created on the public repo on every run, --skip-github or not.
+  gh auth status >/dev/null 2>&1 || die "gh is not authenticated (run: gh auth login)"
   [ -f "$KEY_FILE" ] || die "missing $KEY_FILE (Sparkle EdDSA private key)"
   local key_mode
   key_mode="$(stat -f %Lp "$KEY_FILE")"
@@ -191,6 +197,36 @@ preflight() {
   echo "ok: version $VERSION, branch main, changelog section present"
 }
 
+# True when dotted version $1 is newer than $2. Compares number by number, so 13.5
+# and 13.5.0 are equal.
+version_gt() {
+  awk -v a="$1" -v b="$2" 'BEGIN {
+    na = split(a, x, "."); nb = split(b, y, ".")
+    for (i = 1; i <= (na > nb ? na : nb); i++) {
+      xi = (i <= na ? x[i] : 0) + 0; yi = (i <= nb ? y[i] : 0) + 0
+      if (xi != yi) exit (xi > yi ? 0 : 1)
+    }
+    exit 1
+  }'
+}
+
+# The bundled node must run on the app's minimum macOS. Every architecture slice
+# counts: the newest slice sets the floor.
+check_node_minos() {
+  local node="$1" minimum="$2" minos
+  minos="$(otool -l "$node" | awk '
+    /LC_BUILD_VERSION/ { armed = 1; next }
+    /LC_VERSION_MIN_MACOSX/ { armed = 2; next }
+    armed == 1 && $1 == "minos" { print $2; armed = 0 }
+    armed == 2 && $1 == "version" { print $2; armed = 0 }
+  ' | sort -V | tail -1)"
+  [ -n "$minos" ] || die "could not read the minimum macOS of $node (otool shows no build version)"
+  if version_gt "$minos" "$minimum"; then
+    die "bundled node needs macOS $minos but the app declares LSMinimumSystemVersion $minimum; raise it in project.yml"
+  fi
+  echo "node minos: $minos (app minimum $minimum)"
+}
+
 sign_app() {
   local app="$1"
   local sparkle="$app/Contents/Frameworks/Sparkle.framework"
@@ -226,10 +262,13 @@ sign_app() {
   version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
   [ "$version" = "$VERSION" ] || die "bundle version is $version, expected $VERSION"
   [ -x "$app/Contents/Resources/bin/node" ] || die "bundled node runtime is missing"
+  MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")"
+  check_node_minos "$app/Contents/Resources/bin/node" "$MIN_OS"
   entitlements="$(codesign -d --entitlements :- "$appex" 2>/dev/null || true)"
   [[ "$entitlements" == *app-sandbox* ]] || die "Safari extension lost its sandbox entitlement"
   echo "archs: $archs"
   echo "version: $version"
+  echo "minimum macOS: $MIN_OS"
   echo "node: $(stat -f%z "$app/Contents/Resources/bin/node") bytes"
 }
 
@@ -292,7 +331,7 @@ $desc_vi
             <pubDate>$pubdate</pubDate>
             <sparkle:version>$VERSION</sparkle:version>
             <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
-            <sparkle:minimumSystemVersion>13.0</sparkle:minimumSystemVersion>
+            <sparkle:minimumSystemVersion>$MIN_OS</sparkle:minimumSystemVersion>
             <link>$DMG_URL</link>
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
@@ -371,36 +410,67 @@ dry_run_summary() {
   echo "would push:      main and tag v$VERSION"
   echo "would publish:   $DMG_URL"
   echo "feeds:           $FEED_URL and $LEGACY_FEED_URL"
-  echo "would release:   v$VERSION on $REPO with $DMG"
+  echo "would release:   v$VERSION on $PUBLIC_REPO with $DMG, then v$VERSION on $REPO"
   echo "artifacts:       $DMG"
     echo "appcast item:    $ITEM"
   echo "appcast.xml is restored to its original content on exit."
 }
 
-publish() {
-  step "6. Commit appcast, tag, push the source repo"
-  [ "$(git status --porcelain)" = " M appcast.xml" ] \
-    || die "unexpected changes in the working tree after the build; refusing to publish"
+# The release notes for a GitHub release: English, then Vietnamese when present.
+write_release_notes() {
+  local notes="$1"
+  changelog_section >"$notes"
+  if [ -f "$ROOT/CHANGELOG.vi.md" ] && [ -n "$(changelog_section "$ROOT/CHANGELOG.vi.md" | tr -d '[:space:]')" ]; then
+    { printf '\n---\n\n### Tiếng Việt\n\n'; changelog_section "$ROOT/CHANGELOG.vi.md"; } >>"$notes"
+  fi
+}
+
+# True when the public repo already has a release for this version. Any other gh
+# failure stops the run rather than being read as "no release".
+release_exists() {
+  local out
+  if out="$(gh release view "v$VERSION" -R "$PUBLIC_REPO" --json tagName 2>&1)"; then
+    return 0
+  fi
+  if [[ "$out" == *"release not found"* ]]; then
+    return 1
+  fi
+  die "could not query release v$VERSION on $PUBLIC_REPO: $out"
+}
+
+# Creates the DMG release on the public repo, or replaces the DMG of a release an
+# earlier run left behind, then checks the public download. No feed points at the
+# release yet, so a failure here leaves nothing users can reach.
+publish_dmg() {
+  step "6. Publish the DMG as a release of $PUBLIC_REPO"
+  local notes="$TMP/release-notes.md"
+  write_release_notes "$notes"
+  if release_exists; then
+    warn "release v$VERSION already exists on $PUBLIC_REPO (left by an earlier run); replacing its DMG"
+    gh release upload "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --clobber
+    gh release edit "v$VERSION" -R "$PUBLIC_REPO" --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+  else
+    gh release create "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --target main \
+      --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+  fi
+  verify_retry verify_dmg_download \
+    || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve $DMG. No feed points at it yet."
+  echo "dmg: 200 and identical to $DMG"
+}
+
+# Tags the release, commits the appcast and pushes both to the source repo.
+publish_source() {
+  step "7. Commit appcast, tag, push the source repo"
   tag_release
   git commit -q -m "chore(release): publish $VERSION appcast" -- appcast.xml
   APPCAST_PENDING=0
   git push origin main
   git push origin "refs/tags/v$VERSION"
+}
 
-  local notes="$TMP/release-notes.md"
-  changelog_section >"$notes"
-  if [ -f "$ROOT/CHANGELOG.vi.md" ] && [ -n "$(changelog_section "$ROOT/CHANGELOG.vi.md" | tr -d '[:space:]')" ]; then
-    { printf '\n---\n\n### Tiếng Việt\n\n'; changelog_section "$ROOT/CHANGELOG.vi.md"; } >>"$notes"
-  fi
-
-  # The DMG has to be downloadable before any feed points at it.
-  step "7. Publish the DMG as a release of $PUBLIC_REPO"
-  gh release create "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --target main \
-    --title "Vibeduck $VERSION" --notes-file "$notes" --latest
-  verify_retry verify_dmg_download \
-    || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve $DMG. No feed points at it yet."
-  echo "dmg: 200 and identical to $DMG"
-
+# Pushes appcast.xml to the public repo, mirrors it to the legacy Gist and checks
+# both feeds without credentials.
+publish_feeds() {
   step "8. Publish appcast.xml to $PUBLIC_REPO and the legacy Gist feed"
   local pub="$RELEASE_ROOT/public-repo"
   rm -rf "$pub"
@@ -429,12 +499,22 @@ publish() {
   verify_retry verify_appcast "$LEGACY_FEED_URL" \
     || die "RELEASE VERIFICATION FAILED: $LEGACY_FEED_URL does not list $VERSION with this signature."
   echo "legacy feed: lists $VERSION"
+}
+
+publish() {
+  [ "$(git status --porcelain)" = " M appcast.xml" ] \
+    || die "unexpected changes in the working tree after the build; refusing to publish"
+  publish_dmg
+  publish_source
+  publish_feeds
 
   if [ "$SKIP_GITHUB" = 1 ]; then
     echo "source repo release skipped (--skip-github)"
     return
   fi
   step "10. Create the source repo release v$VERSION"
+  local notes="$TMP/release-notes.md"
+  write_release_notes "$notes"
   gh release create "v$VERSION" -R "$REPO" "$DMG" \
     --title "Vibeduck $VERSION" --notes-file "$notes" --latest
 }
