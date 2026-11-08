@@ -20,6 +20,7 @@ What Agent D has been up to, latest job first.
 - **Easier with a keyboard and VoiceOver.** Every Settings switch has a name and answers to Space. Phase changes, completion and batch progress are announced, and status text is easier to read in light mode.
 
 ### What changed
+- **Needs macOS 13.5 or later.** The bundled Node 26 runtime needs macOS 13.5, so Macs on macOS 13.0 to 13.4 aren't offered 2.0.
 - The bundled app icon is the plain duck. You'll see the fedora when Agent mode is on.
 - Leftover code from earlier versions is gone, and Vibeduck Dev builds now live apart from the real app for testing.
 - **Conversions reach Delivered.** A conversion that finishes now lands on the delivered screen, whether the window was hidden or in front.
