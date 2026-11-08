@@ -54,7 +54,7 @@ enum ChromeStore {
 /// extension ships a new version, rebuilds it from the fresh package through
 /// the same CLI path a conversion uses.
 @MainActor
-final class ExtensionUpdater {
+final class ExtensionUpdater: ObservableObject {
     /// Every updater alive, so quit can stop whichever one is rebuilding an app.
     private static let live = NSHashTable<ExtensionUpdater>.weakObjects()
 
@@ -63,13 +63,13 @@ final class ExtensionUpdater {
     private let lease: CLILease
     private let probe: ToolchainProbe
     private let notifyFailure: @MainActor (ConversionRecord) -> Void
-    private var running = false
+    /// Whether a poll pass is running. Published so the UI reads the live value.
+    @Published private(set) var isRunning = false
     /// Set by `cancelRunningUpdate`. Quitting is final, so once set this updater starts
-    /// no further rebuild and the poll loop stops.
+    /// no further rebuild and the poll loop stops, until `resumeAllUpdates` clears it.
     private var stopping = false
     /// The engine-slot token of the rebuild in flight, so a cancel can reach its run.
     private var rebuildToken: CLILease.Token?
-    var isRunning: Bool { running }
 
     init(history: ConversionHistory,
          engine: ConversionEngine = CLIRunner.shared,
@@ -205,8 +205,9 @@ final class ExtensionUpdater {
     /// repoints the record at the copy. The flat files stay where they are. The caller
     /// saves the records first and then calls `removeFlatFiles` with the returned list,
     /// so a crash in between leaves every record on a path that still exists. A record
-    /// whose copy fails keeps its flat path. Returns each flat file that now has a copy
-    /// once, in the order the records named them.
+    /// whose copy fails keeps its flat path. Returns each flat file that was copied and
+    /// that no record still points at, once, in the order the records named them. A flat
+    /// file a failed record still names stays out of the list, so it is never removed.
     static func migrateFlatSlots(_ records: inout [ConversionRecord]) -> [URL] {
         let fm = FileManager.default
         let archive = archiveDir
@@ -241,7 +242,14 @@ final class ExtensionUpdater {
                 }
             }
         }
-        return copied
+        // A record whose copy failed still names its flat file, so that file is still in use.
+        let stillNamed = Set(records.map { Self.resolvedPath($0.sourcePath) })
+        return copied.filter { !stillNamed.contains(Self.resolvedPath($0.path)) }
+    }
+
+    /// The symlink-free, standardized path of a file, so two spellings of one file compare equal.
+    private static func resolvedPath(_ path: String) -> String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
     }
 
     /// Deletes the flat archive files that `migrateFlatSlots` copied. Call it only after
@@ -273,13 +281,13 @@ final class ExtensionUpdater {
     /// no-op most days even though it's called on the daily tick. Auto-update
     /// enablement is checked by the caller (ConverterViewModel).
     func updateIfNeeded() {
-        guard !running, CLIRunner.resolveCLIScript() != nil else { return }
+        guard !isRunning, CLIRunner.resolveCLIScript() != nil else { return }
         history.pruneDeleted()
         let due = dueForUpdateCheck()
         guard !due.isEmpty else { return }
-        running = true
+        isRunning = true
         Task { @MainActor in
-            defer { running = false }
+            defer { isRunning = false }
             for rec in due {
                 guard !stopping else { break }
                 _ = await update(rec)
@@ -426,6 +434,12 @@ final class ExtensionUpdater {
     /// Cancels the rebuild of every live updater. Quit calls this.
     static func cancelAllRunningUpdates() {
         for updater in live.allObjects { updater.cancelRunningUpdate() }
+    }
+
+    /// Lets every live updater start rebuilds again. A relaunch calls it when the
+    /// new copy never started, because the stop it asked for has to be undone.
+    static func resumeAllUpdates() {
+        for updater in live.allObjects { updater.stopping = false }
     }
 
     /// Tell the user an update didn't go through; the installed version keeps

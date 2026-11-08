@@ -13,12 +13,14 @@ final class ChromeImport: ObservableObject {
     static let hasBrowsers = !BrowserProfiles.installed().isEmpty
 
     /// Brings up the main window with the import sheet on top. Shared by the
-    /// File menu command and the menu-bar item.
+    /// File menu command and the menu-bar item. While a flow is busy the import is
+    /// refused: the window still comes forward, so the running work is in view.
     @MainActor
     static func present(openWindow: OpenWindowAction) {
         NSApp.setActivationPolicy(.regular)
         openWindow(id: "main")
         NSApp.activate(ignoringOtherApps: true)
+        guard ConverterViewModel.shared.canStartNewFlow else { return }
         shared.isPresented = true
     }
 }
@@ -299,6 +301,11 @@ struct ChromeImportView: View {
 
     private func start() {
         guard let extensions else { return }
+        // Refused while a flow is busy. The sheet stays open with the selection, and the window comes forward.
+        guard vm.canStartNewFlow else {
+            MainWindow.show()
+            return
+        }
         let items = extensions.filter { selected.contains($0.id) }.map { ext in
             QueueItem(name: ext.name, iconPNG: ext.iconPNG,
                       storeId: ext.fromWebStore ? ext.chromeId : nil,

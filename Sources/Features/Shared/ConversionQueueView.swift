@@ -191,14 +191,16 @@ struct ConversionQueueView: View {
         HStack {
             if queue.isRunning {
                 Spacer()
+                // A delivered run that is being written to history can't be stopped any more.
                 Button(t("queue.action.cancel")) { queue.cancel() }
                     .buttonStyle(.secondary)
+                    .disabled(vm.isRecordingRun)
             } else {
                 Button(t("queue.action.close")) { queue.dismiss() }
                     .buttonStyle(.secondary)
                     .keyboardShortcut(.cancelAction)
                 Spacer()
-                if queue.failedCount > 0 {
+                if queue.retryableFailedCount > 0 {
                     Button(t("queue.action.retry_failed")) { queue.retryFailed() }
                         .buttonStyle(.secondary)
                 }
