@@ -156,6 +156,7 @@
 		CCA260153605F1584AE5E546 /* icon-32.png in Resources */ = {isa = PBXBuildFile; fileRef = A1466C5693C9923BE0944364 /* icon-32.png */; };
 		CCBC8A13ECC1AD697DCE3468 /* ContrastTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B9EB0B90B12FE0679280D0E5 /* ContrastTests.swift */; };
 		CD18E6F1A612664CA5D7562A /* AdvancedSettingsPage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 30B2BB5921B4F197838BD103 /* AdvancedSettingsPage.swift */; };
+		CDAFA9EF725CEF46633A16EA /* ChangelogBundleTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08B8CD6C5D1D3ABCEC256BF2 /* ChangelogBundleTests.swift */; };
 		CFDF7A0A1683AD1C731BBFB8 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F052B2ECBD5C8CDC73812A2B /* Feedback.swift */; };
 		D07D5C144221A213B13912BC /* Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD416514581648B464560666 /* Tokens.swift */; };
 		D1AFF07FF4A5AC6D53688B6A /* CHANGELOG.vi.md in Resources */ = {isa = PBXBuildFile; fileRef = 694CE9166A85149F4B93DCE7 /* CHANGELOG.vi.md */; };
@@ -224,6 +225,7 @@
 		0092C88B48BF5693E880D3A7 /* ConverterViewModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConverterViewModel.swift; sourceTree = "<group>"; };
 		048765CEA19975651F03918A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		05F1CB4269A832CAE3DD60A6 /* CHANGELOG.agent.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.agent.md; sourceTree = "<group>"; };
+		08B8CD6C5D1D3ABCEC256BF2 /* ChangelogBundleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangelogBundleTests.swift; sourceTree = "<group>"; };
 		096770F9D549EB783A45A554 /* VibeduckExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VibeduckExtension.entitlements; sourceTree = "<group>"; };
 		0ABD98F576576EB3970AA8C7 /* ExtensionIdentity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionIdentity.swift; sourceTree = "<group>"; };
 		0B3DF97D295FB24783BE8839 /* SeedScriptBuilderTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedScriptBuilderTests.swift; sourceTree = "<group>"; };
@@ -570,6 +572,7 @@
 				9C932D5A8731487E92AFB7B5 /* BackgroundHookPatcherTests.swift */,
 				883F92C0DF7770F19093C2E4 /* BrowserExtensionScannerTests.swift */,
 				6DA07270ABF5C1B04370C953 /* CertificateExpiryStatusTests.swift */,
+				08B8CD6C5D1D3ABCEC256BF2 /* ChangelogBundleTests.swift */,
 				3A8C9ADC94E3D89B8D162F83 /* ChangelogSourceTests.swift */,
 				A2FF322603D7EAF0CE556DEA /* CLIUpdaterTests.swift */,
 				9CD02314C9E157472AD66D30 /* CompatibilityRefusalTests.swift */,
@@ -1141,6 +1144,7 @@
 				51F6C52DD348872F978F1422 /* BrowserExtensionScannerTests.swift in Sources */,
 				49508334FFA8CAD5E0E46CBF /* CLIUpdaterTests.swift in Sources */,
 				48ACA52D6B6AA02FF4AE9F97 /* CertificateExpiryStatusTests.swift in Sources */,
+				CDAFA9EF725CEF46633A16EA /* ChangelogBundleTests.swift in Sources */,
 				8E543A12C285BC2D5F50FF04 /* ChangelogSourceTests.swift in Sources */,
 				756A974061DCFF238E8AE40D /* CompatibilityRefusalTests.swift in Sources */,
 				CCBC8A13ECC1AD697DCE3468 /* ContrastTests.swift in Sources */,
