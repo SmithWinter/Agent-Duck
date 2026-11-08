@@ -37,17 +37,22 @@ final class ProcessSupervisorTests: XCTestCase {
             shell, args: [fixture("trap-term-sleep.sh")],
             onLine: recorder.handleLine, completion: recorder.handleResult)
         XCTAssertTrue(recorder.waitForReady(timeout: 5), "fixture never reached its sleep")
+        // "ready" comes straight after the background fork. The signal must reach the
+        // sleep once it has exec'd, or the test measures a shell detail, not a cancel.
+        XCTAssertTrue(Self.waitForGroupMember(run.pid, running: "sleep", within: 5),
+                      "the fixture's sleep never started")
 
         let cancelledAt = Date()
         run.cancel()
 
         let result = try XCTUnwrap(recorder.waitForResult(timeout: 6))
+        let elapsed = Date().timeIntervalSince(cancelledAt)
         XCTAssertEqual(result.outcome, .cancelled)
         // The shell's trap exits 143 only when SIGTERM reached it. A SIGKILL from the
         // escalation reports 137 instead.
         XCTAssertEqual(result.exitCode, 128 + SIGTERM)
-        // Completing inside the kill grace shows the group ended on SIGTERM alone.
-        XCTAssertLessThan(Date().timeIntervalSince(cancelledAt), ProcessSupervisor.killGrace)
+        // The run must not wait for the pipe grace: SIGTERM alone ends the group.
+        XCTAssertLessThan(elapsed, ProcessSupervisor.eofGrace, "the cancel waited for the pipe grace period")
         XCTAssertTrue(Self.waitForGroupToEmpty(run.pid, within: 6),
                       "a process from the cancelled group is still running")
     }
@@ -72,6 +77,8 @@ final class ProcessSupervisorTests: XCTestCase {
             shell, args: [fixture("ignore-term-sleep.sh")],
             onLine: recorder.handleLine, completion: recorder.handleResult)
         XCTAssertTrue(recorder.waitForReady(timeout: 5), "fixture never reached its sleep")
+        XCTAssertTrue(Self.waitForGroupMember(run.pid, running: "sleep", within: 5),
+                      "the fixture's sleep never started")
 
         run.cancel()
 
@@ -113,10 +120,19 @@ final class ProcessSupervisorTests: XCTestCase {
     }
 
     func testCancellingTheCallingTaskStopsTheProcess() async throws {
+        // `exec` keeps the shell's pid, so the pid the child prints is also its process group.
+        let report = PIDReport()
         let task = Task {
-            try await ProcessSupervisor.shared.run(sleeper, args: ["600"])
+            try await ProcessSupervisor.shared.run(shell, args: ["-c", "echo $$; exec sleep 600"]) { stream, line in
+                report.receive(stream, line)
+            }
         }
-        try await Task.sleep(nanoseconds: 300_000_000)
+        let deadline = Date().addingTimeInterval(5)
+        while report.pid == nil, Date() < deadline {
+            try await Task.sleep(nanoseconds: 5_000_000)
+        }
+        let pgid = try XCTUnwrap(report.pid, "the child never printed its pid")
+
         let cancelledAt = Date()
         task.cancel()
 
@@ -124,8 +140,11 @@ final class ProcessSupervisorTests: XCTestCase {
             _ = try await task.value
             XCTFail("a cancelled run must throw")
         } catch is CancellationError {
-            XCTAssertLessThan(Date().timeIntervalSince(cancelledAt), 6)
+            XCTAssertLessThan(Date().timeIntervalSince(cancelledAt), ProcessSupervisor.eofGrace,
+                              "the cancel waited for the pipe grace period")
         }
+        XCTAssertTrue(Self.waitForGroupToEmpty(pgid, within: 6),
+                      "the process of the cancelled run is still running")
     }
 
     func testMissingExecutableThrowsLaunchFailed() async {
@@ -150,6 +169,56 @@ final class ProcessSupervisorTests: XCTestCase {
             Thread.sleep(forTimeInterval: 0.05)
         } while Date() < deadline
         return killpg(pgid, 0) == -1 && errno == ESRCH
+    }
+
+    /// Polls until a member of `pgid` runs the program `name`, or the time runs out.
+    private static func waitForGroupMember(_ pgid: pid_t, running name: String, within seconds: TimeInterval) -> Bool {
+        let deadline = Date().addingTimeInterval(seconds)
+        repeat {
+            if groupPrograms(pgid).contains(name) { return true }
+            Thread.sleep(forTimeInterval: 0.01)
+        } while Date() < deadline
+        return false
+    }
+
+    /// The program names of the processes in `pgid`, as `ps` reports them.
+    private static func groupPrograms(_ pgid: pid_t) -> [String] {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/bin/ps")
+        process.arguments = ["-o", "comm=", "-g", String(pgid)]
+        let output = Pipe()
+        process.standardOutput = output
+        process.standardError = FileHandle.nullDevice
+        do {
+            try process.run()
+        } catch {
+            return []
+        }
+        let data = output.fileHandleForReading.readDataToEndOfFile()
+        process.waitUntilExit()
+        return String(decoding: data, as: UTF8.self)
+            .split(separator: "\n")
+            .map { URL(fileURLWithPath: String($0.trimmingCharacters(in: .whitespaces))).lastPathComponent }
+    }
+}
+
+/// Carries the first line a child prints, as a pid, to a waiting test. Its callback
+/// runs on the supervisor queue, so the value is guarded by a lock.
+private final class PIDReport: @unchecked Sendable {
+    private let lock = NSLock()
+    private var first: pid_t?
+
+    var pid: pid_t? {
+        lock.lock()
+        defer { lock.unlock() }
+        return first
+    }
+
+    func receive(_ stream: ProcessStream, _ line: String) {
+        guard stream == .stdout, let value = pid_t(line) else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        if first == nil { first = value }
     }
 }
 
