@@ -93,6 +93,18 @@ final class ConverterViewModel: ObservableObject {
     /// Chrome Web Store id of the install in flight (store flow only). Stamped
     /// onto the history record so auto-update can re-download it by id.
     var pendingStoreId: String?
+
+    /// A Chrome Web Store download that failed, with what is needed to ask for it
+    /// again. Set by `failStoreDownload`, and cleared whenever a new input or flow
+    /// starts, so Try Again only ever repeats the download that failed.
+    private(set) var lastStoreRequest: StoreRequest?
+
+    /// The store identity of a download: the id, and the name hint shown as the app name.
+    struct StoreRequest: Equatable {
+        let id: ChromeExtensionID
+        let name: String?
+    }
+
     /// Chrome id of the install in flight when it's known up front (Import
     /// from Chrome), recorded so a later import can tell it's already here.
     var pendingChromeId: String?
@@ -826,13 +838,17 @@ final class ConverterViewModel: ObservableObject {
         case chooseFile
         /// A failed reconvert: convert that same history record again.
         case reconvert(UUID)
+        /// A Chrome Web Store download failed: download the same extension again.
+        case storeDownload(StoreRequest)
         /// Any other failure: run the picked input again.
         case rerun
     }
 
-    /// The action Try Again takes now. A reconvert whose record has since been
-    /// removed falls back to running the picked input again.
+    /// The action Try Again takes now. A store download failure comes first, because
+    /// no input is picked yet. A reconvert whose record has since been removed falls
+    /// back to running the picked input again.
     var retryAction: RetryAction {
+        if let request = lastStoreRequest { return .storeDownload(request) }
         if compatibility != nil || !inputIsAvailable { return .chooseFile }
         if let id = reconvertRecordID, history.records.contains(where: { $0.id == id }) {
             return .reconvert(id)
@@ -845,13 +861,24 @@ final class ConverterViewModel: ObservableObject {
         !options.inputPath.isEmpty && FileManager.default.fileExists(atPath: options.inputPath)
     }
 
-    /// Try Again after a failed run, routed by `retryAction`. A missing or unusable
-    /// input opens the picker. A failed reconvert converts its record again. Any
-    /// other failure runs the picked input again, keeping its name and store identity,
-    /// because `resetUserFlow()` would clear the file the user would then pick again.
+    /// Records a store download that failed, and shows it as a failed run. Try Again
+    /// then downloads the same extension again.
+    func failStoreDownload(_ request: StoreRequest, summary: String) {
+        lastStoreRequest = request
+        failureSummary = summary
+        phase = .failed
+    }
+
+    /// Try Again after a failed run, routed by `retryAction`. A failed store download
+    /// downloads the same extension again. A missing or unusable input opens the
+    /// picker. A failed reconvert converts its record again. Any other failure runs
+    /// the picked input again, keeping its name and store identity, because
+    /// `resetUserFlow()` would clear the file the user would then pick again.
     func retry() {
         guard !hasActiveAttempt else { return }
         switch retryAction {
+        case let .storeDownload(request):
+            WebStoreLinkInstall.start(extensionId: request.id, name: request.name, vm: self)
         case .chooseFile:
             resetUserFlow()
             pickInput(allowBatch: true)
@@ -900,6 +927,7 @@ final class ConverterViewModel: ObservableObject {
         needsAppleAccount = false
         lastBuildAdHoc = false
         reconvertRecordID = nil
+        lastStoreRequest = nil
         options.inputPath = ""
         compatibilityCheck?.cancel()
         compatibility = nil
@@ -1120,6 +1148,7 @@ final class ConverterViewModel: ObservableObject {
         pendingChromeId = nil
         pendingSettingsCarry = nil
         reconvertRecordID = nil
+        lastStoreRequest = nil
         options.inputPath = path
         if options.appName.isEmpty {
             options.appName = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent

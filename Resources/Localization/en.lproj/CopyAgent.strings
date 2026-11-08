@@ -140,6 +140,7 @@
 "main.subtitle" = "From Chromium City to the Safari Zone, no questions asked.";
 "main.title" = "Vibeduck";
 "main.version.caption" = "Version %@";
+"main.webstore.button" = "Paste a store link, I'll fetch it";
 "main.xcode.developer_downloads.button" = "Get Xcode from Apple Instead";
 "main.xcode.finish.busy" = "Finishing setup, this takes a few minutes";
 "main.xcode.finish.button" = "Finish Xcode Setup";
@@ -162,6 +163,7 @@
 "menubar.menu.briefing" = "Mission Briefing…";
 "menubar.menu.check_updates" = "Check for Updates…";
 "menubar.menu.convert_action" = "Smuggle into Safari…";
+"menubar.menu.convert_web_store" = "Fetch from the Web Store…";
 "menubar.menu.deliveries" = "Delivered Extensions";
 "menubar.menu.import_action" = "Raid Chromium City…";
 "menubar.menu.open_app" = "Open Vibeduck";
@@ -395,3 +397,11 @@
 "updates.dev_off.body" = "Test builds stay off the release feed. Use the real build to get updates.";
 "updates.dev_off.ok" = "Roger";
 "updates.dev_off.title" = "Updates are off in Vibeduck Dev";
+"webstore.download.subtitle" = "Usually a few seconds. Hang tight.";
+"webstore.download.title" = "Fetching it from the Web Store…";
+"webstore.error.busy" = "Finish the conversion that's running first.";
+"webstore.error.invalid" = "That isn't a Chrome Web Store link or extension ID.";
+"webstore.sheet.convert" = "Fetch and convert";
+"webstore.sheet.message" = "Paste a store link or a 32-character ID. I'll take it from there.";
+"webstore.sheet.placeholder" = "Store link or extension ID";
+"webstore.sheet.title" = "Fetch from the Web Store";
