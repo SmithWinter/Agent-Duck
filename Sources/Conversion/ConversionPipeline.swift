@@ -58,6 +58,9 @@ final class ConversionPipeline {
     private let onEvent: (Event) -> Void
     /// The engine slot held by the run in flight, so `cancel()` can stop that run and no other.
     private var token: CLILease.Token?
+    /// The hand-back of the slot the last run held. The next start waits for it, so a
+    /// run that follows another never mistakes the slot it just left for someone else's.
+    private var releasing: Task<Void, Never>?
     private var lastFailure: FailureReason?
 
     init(engine: ConversionEngine,
@@ -80,7 +83,10 @@ final class ConversionPipeline {
     /// newer attempt, that arrives during the wait gives the slot straight back.
     func start(args: [String], generation: Int) async {
         lastFailure = nil
-        if await lease.currentOwner != nil {
+        await releasing?.value
+        // Only a background job is worth the wait line. The slot can still be the
+        // previous conversion's, while its engine winds down.
+        if let owner = await lease.currentOwner, owner != .conversion {
             onEvent(.line("→ Waiting for a background update to finish…"))
         }
         let held = await lease.acquire(owner: .conversion)
@@ -135,7 +141,7 @@ final class ConversionPipeline {
     /// cancelled run can't keep it. Only the attempt that is still current reports.
     private func finish(_ code: Int32, args: [String], token held: CLILease.Token, generation: Int) {
         token = nil
-        Task { await lease.release(held) }
+        releasing = Task { await lease.release(held) }
         guard generation == self.generation else { return }
         onEvent(.exited(Exit(code: code, args: args, failure: lastFailure)))
     }
