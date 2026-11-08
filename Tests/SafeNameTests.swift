@@ -17,6 +17,20 @@ final class SafeNameTests: XCTestCase {
         }
     }
 
+    func testLeadingHyphensAreStrippedSoNamesCannotLookLikeFlags() {
+        XCTAssertEqual(SafeName.fileName("--force"), "force")
+        XCTAssertEqual(SafeName.fileName("-x Tool"), "x Tool")
+        XCTAssertEqual(SafeName.fileName("-.-x"), "x")
+        XCTAssertEqual(SafeName.fileName(".-.-x"), "x")
+        XCTAssertEqual(SafeName.fileName("- -.name"), "name")
+        XCTAssertEqual(SafeName.fileName("---"), SafeName.fallback)
+    }
+
+    func testInnerHyphensAreKept() {
+        XCTAssertEqual(SafeName.fileName("uBlock-Origin"), "uBlock-Origin")
+        XCTAssertEqual(SafeName.fileName("Ad-Block x-ray"), "Ad-Block x-ray")
+    }
+
     func testEmptyAndBlankInputFallBack() {
         for input in ["", "   ", "\t\n", "/", ":", "\u{0}"] {
             XCTAssertEqual(SafeName.fileName(input), SafeName.fallback, "input \(input.debugDescription)")
