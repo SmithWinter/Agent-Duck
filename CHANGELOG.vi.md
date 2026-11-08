@@ -20,6 +20,7 @@ Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
 - **Dễ dùng hơn với bàn phím và VoiceOver.** Mỗi công tắc trong Cài đặt đều có tên và bật tắt được bằng phím Space. Khi trạng thái đổi, lúc hoàn tất hay tiến độ lô chạy, VoiceOver sẽ đọc lên, và chữ trạng thái ở chế độ sáng cũng dễ đọc hơn.
 
 ### Thay đổi
+- **Cần macOS 13.5 trở lên.** Node 26 đi kèm cần macOS 13.5, nên máy chạy macOS 13.0 đến 13.4 sẽ không được đề nghị bản 2.0.
 - Icon gốc của app giờ là chú vịt không mũ. Mũ phớt chỉ xuất hiện khi bật Agent mode.
 - Code cũ không còn dùng đã được dọn, và bản Vibeduck Dev giờ tách hẳn khỏi app thật để thử nghiệm.
 - **Chuyển đổi xong là hiện Chuyển đổi hoàn tất.** Lần nào chuyển đổi thành công cũng dẫn tới màn hình này, dù cửa sổ đang ẩn hay đang mở.
