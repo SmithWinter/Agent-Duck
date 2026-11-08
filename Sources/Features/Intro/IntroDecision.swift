@@ -21,8 +21,8 @@ enum IntroKeys {
     static let lineage = "intro.lineage"
     /// The Welcome version last shown. Written by the Welcome, as before this build.
     static let welcomeSeen = "intro.seenVersion"
-    /// The app version What's New was last shown at.
-    static let whatsNewSeen = "whatsnew.seenVersion"
+    /// The major version What's New was last shown for, as a decimal string such as "2".
+    static let whatsNewSeenMajor = "whatsnew.seenMajor"
 }
 
 /// Decides which intro window a launch shows. Pure: the caller reads the stored
@@ -31,10 +31,14 @@ enum IntroDecision {
     /// The release that introduced the Welcome. A fresh install sees it until its
     /// stored Welcome version reaches this.
     static let welcomeVersion = "1.6.0"
-    /// The first release with What's New. Any build at or above it shows What's
-    /// New once to an upgrader, so a direct jump from 1.x to a later 2.x still
-    /// gets the notes.
-    static let whatsNewVersion = "2.0.0"
+    /// The first major release with What's New. From here on, What's New is shown
+    /// once per major release, so 2.0, 2.1 and 2.9 share one showing.
+    static let whatsNewFirstMajor = 2
+
+    /// The leading number of a version string, or nil when there is none.
+    static func major(of version: String) -> Int? {
+        version.split(separator: ".").first.flatMap { Int($0) }
+    }
 
     /// Classifies an install from what was stored before this build's first launch.
     /// Any one of these means Vibeduck ran before: setup was marked done (every
@@ -48,20 +52,26 @@ enum IntroDecision {
     ///   - appVersion: the running build's `CFBundleShortVersionString`.
     ///   - setupReady: setup has finished and is not on screen.
     ///   - welcomeSeen: the Welcome version last shown, if any.
-    ///   - whatsNewSeen: the app version What's New was last shown at, if any.
+    ///   - whatsNewSeenMajor: the major version What's New was last shown for, if any.
     static func decide(lineage: InstallLineage, appVersion: String, setupReady: Bool,
-                       welcomeSeen: String?, whatsNewSeen: String?) -> IntroPresentation {
+                       welcomeSeen: String?, whatsNewSeenMajor: String?) -> IntroPresentation {
         guard setupReady else { return .none }
-        switch lineage {
-        case .upgraded:
-            // Upgraders never get the Welcome. What's New is shown once, at 2.0.0 or later.
-            guard whatsNewSeen == nil, !CLIUpdater.semverLess(appVersion, whatsNewVersion) else {
-                return .none
-            }
-            return .whatsNew
-        case .fresh:
-            guard CLIUpdater.semverLess(welcomeSeen ?? "0", welcomeVersion) else { return .none }
+        if lineage == .fresh, CLIUpdater.semverLess(welcomeSeen ?? "0", welcomeVersion) {
             return .welcome
         }
+        return whatsNewIsDue(lineage: lineage, appVersion: appVersion,
+                             seenMajor: whatsNewSeenMajor) ? .whatsNew : .none
+    }
+
+    /// What's New is due when this major has not been shown yet. An upgrader that
+    /// never saw it is due at 2.0 or later. Any install that saw an older major
+    /// is due again at the next major. A fresh install records its major when it
+    /// shows the Welcome, so it does not see What's New for that same major.
+    static func whatsNewIsDue(lineage: InstallLineage, appVersion: String, seenMajor: String?) -> Bool {
+        guard let current = major(of: appVersion), current >= whatsNewFirstMajor else { return false }
+        if let seen = seenMajor.flatMap({ major(of: $0) }) {
+            return seen < current
+        }
+        return lineage == .upgraded
     }
 }

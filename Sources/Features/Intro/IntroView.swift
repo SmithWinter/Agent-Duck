@@ -231,38 +231,24 @@ final class IntroWindow: NSWindowController, NSWindowDelegate {
     /// runs: setup marks an existing install done, which would hide that it was an
     /// upgrade. Only the first launch of this build writes the value.
     static func recordLaunchLineage(hasHistory: Bool) {
-        let defaults = UserDefaults.standard
-        guard defaults.string(forKey: IntroKeys.lineage) == nil else { return }
-        let lineage = IntroDecision.lineage(
-            setupMarked: SetupFlow.shared.isComplete,
-            hasHistory: hasHistory,
-            welcomeSeen: defaults.string(forKey: IntroKeys.welcomeSeen) != nil)
-        defaults.set(lineage.rawValue, forKey: IntroKeys.lineage)
+        IntroRecords.recordLineage(setupMarked: SetupFlow.shared.isComplete,
+                                   hasHistory: hasHistory, in: .standard)
     }
 
     /// Shows the intro window that is due, if any. It waits until setup is complete
-    /// and no setup flow is on screen, so it never stacks on top of setup. The
-    /// shown version is recorded before the window opens, so each one shows once.
+    /// and no setup flow is on screen, so it never stacks on top of setup. What is
+    /// shown is recorded before the window opens, so each one shows once.
     static func showIfDue() {
-        let defaults = UserDefaults.standard
-        // Recorded on this launch by recordLaunchLineage. Without it there is no
-        // basis for a decision, so nothing shows.
-        guard let raw = defaults.string(forKey: IntroKeys.lineage),
-              let lineage = InstallLineage(rawValue: raw) else { return }
-        let presentation = IntroDecision.decide(
-            lineage: lineage,
+        let presentation = IntroRecords.claimDuePresentation(
             appVersion: appVersion,
             setupReady: SetupFlow.shared.isComplete && !SetupFlow.shared.isActive,
-            welcomeSeen: defaults.string(forKey: IntroKeys.welcomeSeen),
-            whatsNewSeen: defaults.string(forKey: IntroKeys.whatsNewSeen))
+            in: .standard)
         switch presentation {
         case .none:
             return
         case .welcome:
-            defaults.set(IntroDecision.welcomeVersion, forKey: IntroKeys.welcomeSeen)
             show()
         case .whatsNew:
-            defaults.set(appVersion, forKey: IntroKeys.whatsNewSeen)
             WhatsNewWindow.show()
         }
     }
