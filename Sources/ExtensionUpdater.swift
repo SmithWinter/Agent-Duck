@@ -341,7 +341,7 @@ final class ExtensionUpdater {
     /// unannounced, so the next launch checks again.
     func rebuildRecord(_ rec: ConversionRecord, crxPath: String, version latest: String) async -> StoreCheck {
         // Quit already asked for updates to stop, so nothing is archived or started.
-        guard !stopping else { return .failed }
+        guard !stopping else { return .cancelled }
         let sourcePath = Self.archiveSource(crxPath, recordID: rec.id, appName: rec.resolvedAppName) ?? crxPath
         history.updateSource(id: rec.id, path: sourcePath)
         switch await rebuild(sourcePath: sourcePath, appName: rec.resolvedAppName) {
