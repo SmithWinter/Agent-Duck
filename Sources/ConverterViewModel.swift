@@ -463,14 +463,20 @@ final class ConverterViewModel: ObservableObject {
     /// window between a click and the engine's first line counts as busy.
     var hasActiveAttempt: Bool { isRunning || convertCheck != nil || recording != nil }
 
+    /// Starts a log attempt. Lines written from here on are its own, and `logLines`
+    /// drops the ones before it. Work that writes to the log before its attempt
+    /// starts (a store download) calls this first, so a failure never shows an older run.
+    func beginLogAttempt() {
+        logBuffer.append(Self.attemptMarker)
+        publishLog()
+    }
+
     /// Starts one attempt. The attempt ends through `userRunEnded` on every path,
     /// including the ones that stop before a run (missing input, the Xcode gate,
     /// the signing question), so a batch never waits on an attempt that is gone.
     func userConvert() {
         guard !hasActiveAttempt else { return }
-        // Everything logged from here belongs to this attempt.
-        logBuffer.append(Self.attemptMarker)
-        publishLog()
+        beginLogAttempt()
         guard !options.inputPath.isEmpty,
               FileManager.default.fileExists(atPath: options.inputPath) else {
             failureSummary = String(localized: "Pick an extension first.")

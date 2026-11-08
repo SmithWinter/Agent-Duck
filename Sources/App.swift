@@ -320,45 +320,72 @@ struct VibeduckApp: App {
 
     /// Downloads a store extension and converts it. Shared by the store page's
     /// `vibeduck://install` request and the in-app Web Store link. The window's
-    /// download card shows while it runs. A failure is kept on the view model, so
-    /// Try Again downloads the same extension again.
+    /// download card shows while it runs, and its Cancel stops the download. A failure
+    /// is kept on the view model, so Try Again downloads the same extension again. A
+    /// download that ends while another run holds the window is reported and leaves
+    /// that run alone. `download` and `carriesSettings` let tests serve a local package
+    /// and keep the browser profiles out of the run.
     @MainActor
-    static func downloadAndConvert(extensionId: ChromeExtensionID, displayName: String?, vm: ConverterViewModel) {
-        WebStoreDownloadState.shared.setDownloading(true)
-        Task {
+    static func downloadAndConvert(extensionId: ChromeExtensionID, displayName: String?, vm: ConverterViewModel,
+                                   download: @escaping (String) async throws -> URL = ChromeStore.downloadCRX,
+                                   carriesSettings: Bool = true) {
+        let request = ConverterViewModel.StoreRequest(id: extensionId, name: displayName)
+        // This attempt's log starts here, so a failed download never shows the run before it.
+        vm.beginLogAttempt()
+        Announcer.say(T("webstore.download.title"))
+        WebStoreDownloadState.shared.begin {
+            let outcome: Result<URL, Error>
             do {
-                let downloaded = try await ChromeStore.downloadCRX(id: extensionId.rawValue)
-                await MainActor.run {
-                    // Download over — never leave the flag stuck on a flow that
-                    // stops before the convert phases start (e.g. ad-hoc alert).
-                    WebStoreDownloadState.shared.setDownloading(false)
-                    InstallProgressBridge.shared.downloading = false
-                    vm.resetUserFlow()
-                    vm.selectInput(path: downloaded.path)
-                    // Store name beats the manifest's __MSG_ key / the .crx filename.
-                    if let displayName, !displayName.isEmpty {
-                        vm.options.appName = displayName
-                    }
-                    // Stamped onto the history record so auto-update can
-                    // re-download this extension by id.
-                    vm.pendingStoreId = extensionId.rawValue
-                    // Settings saved by the same extension in a browser on this Mac
-                    // come along.
+                outcome = .success(try await download(extensionId.rawValue))
+            } catch {
+                outcome = .failure(error)
+            }
+            // The download is over on every path, so the flag never stays stuck.
+            let state = WebStoreDownloadState.shared
+            state.finish()
+            InstallProgressBridge.shared.downloading = false
+
+            // Cancel ends the download quietly. The flow was reset when it started, so nothing else changes.
+            if Task.isCancelled {
+                Announcer.say(T("webstore.download.cancelled"))
+                return
+            }
+            // A run, a batch or a finishing card owns the window. Its state stays as it is.
+            let busy = vm.hasActiveAttempt || vm.phase.isFinishing || ConversionQueue.shared.isRunning
+            switch outcome {
+            case let .failure(error):
+                let summary = (error as? ChromeStore.DownloadError)?.errorDescription
+                    ?? T("download.failed", error.localizedDescription)
+                // Lets the progress snapshot report this failure as a network failure.
+                InstallProgressBridge.shared.recordDownloadFailure(summary: summary)
+                if busy {
+                    state.report(WebStoreNotice(title: T("webstore.download.failed.title"), message: summary))
+                    return
+                }
+                vm.appendLog("✗ \(summary)")
+                vm.publishLog()
+                vm.failStoreDownload(request, summary: summary)
+
+            case let .success(downloaded):
+                if busy {
+                    state.report(WebStoreNotice(title: T("webstore.download.failed.title"),
+                                                message: T("webstore.download.blocked")))
+                    return
+                }
+                vm.resetUserFlow()
+                vm.selectInput(path: downloaded.path)
+                // Store name beats the manifest's __MSG_ key / the .crx filename.
+                if let displayName, !displayName.isEmpty {
+                    vm.options.appName = displayName
+                }
+                // Stamped onto the history record so auto-update can re-download this extension by id.
+                vm.pendingStoreId = extensionId.rawValue
+                // Settings saved by the same extension in a browser on this Mac come along.
+                if carriesSettings {
                     vm.pendingSettingsCarry = SettingsCarry(chromeId: extensionId.rawValue, profile: nil,
                                                             name: displayName ?? extensionId.rawValue)
-                    vm.userConvert()
                 }
-            } catch {
-                await MainActor.run {
-                    WebStoreDownloadState.shared.setDownloading(false)
-                    InstallProgressBridge.shared.downloading = false
-                    let summary = (error as? ChromeStore.DownloadError)?.errorDescription
-                        ?? T("download.failed", error.localizedDescription)
-                    // Lets the progress snapshot report this failure as a network failure.
-                    InstallProgressBridge.shared.recordDownloadFailure(summary: summary)
-                    vm.failStoreDownload(ConverterViewModel.StoreRequest(id: extensionId, name: displayName),
-                                         summary: summary)
-                }
+                vm.userConvert()
             }
         }
     }
@@ -476,6 +503,7 @@ struct ConvertExtensionCommands: Commands {
     @ObservedObject private var vm = ConverterViewModel.shared
     @ObservedObject private var storeDownload = WebStoreDownloadState.shared
     @ObservedObject private var officialPrompt = OfficialVersionPrompt.shared
+    @ObservedObject private var setup = SetupFlow.shared
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
@@ -497,6 +525,8 @@ struct ConvertExtensionCommands: Commands {
                 NSApp.activate(ignoringOtherApps: true)
                 DispatchQueue.main.async { WebStoreLinkSheetState.shared.isPresented = true }
             }
+            // Same gate as the picker: no link while a run, a download or setup owns the window.
+            .disabled(!vm.canPickInput || setup.isActive)
         }
     }
 }
