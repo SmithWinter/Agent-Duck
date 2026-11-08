@@ -8,8 +8,8 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ### What's new
 - **Standard mode, my cover.** By default I'm a plain duck who uses plain words. Nobody suspects a thing.
-- **Agent mode, my real job.** Flip the switch in Settings → General. I check that nobody's watching, put on the fedora, and the app becomes the smuggling run from Chromium City to the Safari Zone. The Dock and menu bar icons change with me.
-- **Web Store pick-ups.** Paste a Chrome Web Store link with ⌘V, drop it on the window, or use File → Convert from Web Store Link…. I fetch the crate and convert it. So much for the toll booth.
+- **Agent mode, my real job.** Flip the Agent Mode switch in Settings → General. I tip the fedora and get to work: the app becomes the smuggling run from Chromium City to the Safari Operation Base. The Dock and menu bar icons change with me.
+- **Web Store pick-ups.** Paste a Chrome Web Store link with ⌘V, drop it on the window, or use File → Fetch from the Web Store…. I fetch the crate and convert it. So much for the toll booth.
 - **A one-time debrief for 1.x agents.** The first time you open 2.0, a What's New screen walks you through the changes. Help → What's New in Vibeduck plays it again.
 - **Straight to Safari Settings.** The delivered screen has a button that goes right to the extension, plus a label saying whether the papers were stamped with your free Apple account.
 - **A field guide for Macs without an Apple account.** Numbered steps to let Safari run unstamped crates, with an Open Safari button. It's on the delivered screen and in setup.
@@ -17,9 +17,9 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ### What changed
 - **New gear, top to bottom.** The main window, Settings, setup, menus and sheets were redesigned for light and dark. Progress, delivered and failed screens are animated now.
-- **Settings in four tabs:** General, Extensions, Advanced, About. Every extension gets its own dossier, showing whether Safari is happy with it.
+- **Settings in four tabs:** General, Extensions, Gadgets, Cover Story. Every extension gets its own dossier, showing whether Safari is happy with it.
 - **English or Tiếng Việt.** On first launch I pick your Mac's language.
-- **Batches get briefed once.** I ask the signing question a single time, before the run. Failed crates get Retry Failed, and each crate's log is a click away.
+- **Batches get briefed once.** I ask the signing question a single time, before the run. Failed crates get a **Retry the Failed Crates** button, and each crate's log is a click away.
 - **Error reports in plain words.** Show Details has the full log.
 - **Ready for keyboard and VoiceOver.** Every Settings switch has a name and works with Space. Progress and completion are read out, and status text is easier to read in light mode.
 - **Strangers at the door get asked first.** If a web page asks me to install or remove something, I check with you. The Add to Safari button on the Web Store still works in one click.
@@ -45,7 +45,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 **Operation Loose Ends.** The Baron jammed the exit so I couldn't slip out for updates. I picked the lock.
 
 ### What's new
-- **A proper menu bar menu.** Click my icon for recent deliveries, Smuggle into Safari, Raid Chromium City, Settings, the Mission Briefing, Check for Updates and Quit (⌘Q).
+- **A proper menu bar menu.** Click my icon for Delivered Extensions, Smuggle into Safari, Raid Chromium City, Settings, Mission Briefing, Check for Updates and Quit Vibeduck (⌘Q).
 
 ### Fixed
 - **Updates install themselves.** After Install Update, the old me leaves and the new me walks in, instead of hiding in the menu bar until you quit by hand. Any run still going is stopped first.
@@ -58,7 +58,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ### What's new
 - **A proper disguise.** The logo has me in a spy hat: Dock, menu bar, Safari extension and installer.
-- **Things move.** Watch the crate travel from Chromium City to the Safari Zone. It gets a stamp on arrival, and the screen gives a little shake if a run fails. With Reduce Motion on, I keep still.
+- **Things move.** Watch the crate travel from Chromium City to the Safari Operation Base. It gets a stamp on arrival, and the screen gives a little shake if a run fails. With Reduce Motion on, I keep still.
 - **The installer is a mission map.** TOP SECRET stamp, dashed route, and you drag me along it into Applications.
 - **Notes in your language.** The update window shows these notes in Vietnamese when the app runs in Vietnamese.
 
@@ -72,14 +72,14 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ### What's new
 - **Tiếng Việt.** Every screen, menu and notification. Pick System, English or Tiếng Việt in Settings → General. The Add to Safari button follows Safari's language.
-- **I check on my deliveries.** When the app opens, after every job, and every 6 hours. If a crate is set up wrong or Safari forgets it, you get a notification and a red dot on my menu bar icon. **Fix all** in Settings → Extensions sorts everything out.
+- **I check on my deliveries.** When the app opens, after every job, and every 6 hours. If a crate is set up wrong or Safari forgets it, you get a notification and a red dot on my menu bar icon. **Fix All** in Settings → Extensions sorts everything out.
 - **A heads-up before your papers expire.** Your free Apple account only stamps papers for so long. I warn you 30 days ahead and again when they run out, with renewal steps in Xcode, then offer to re-stamp everything.
-- **Mission Briefing.** A short tour of my skills. It opens once after an update, and any time from Help or Settings → About.
+- **Mission Briefing.** A short tour of my skills. It opens once after an update, and any time from Help or Settings → Cover Story.
 
 ### What changed
-- The main screen is a smuggling run: drop the goods, hit Smuggle into Safari, find them later under Recent deliveries. Importing from your browsers is **Raid Chromium City**.
+- The main screen is a smuggling run: drop the goods, hit Smuggle into Safari, find them later under Recent Deliveries. Importing from your browsers is **Raid Chromium City**.
 - The drop zone shows a crate instead of a puzzle piece.
-- About has a new look, and the leftover screens from an old paid plan are gone.
+- Cover Story has a new look, and the leftover screens from an old paid plan are gone.
 - Every release is checked to download cleanly before it goes out.
 
 ## 1.5.1 — 2026-11-06
@@ -87,12 +87,12 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 **Operation Touch-Up.** Someone smeared my portrait in the Dock. I have my suspicions.
 
 ### What's new
-- Read these notes in Settings → About.
-- **Reinstall Safari Extension** in Settings → Extensions. If the Add to Safari button goes missing, this puts it back and opens Safari's settings so you can switch it on.
+- Read these notes in Settings → Cover Story.
+- **Reinstall My Safari Extension** in Settings → Extensions. If the Add to Safari button goes missing, this puts it back and opens Safari's settings so you can switch it on.
 
 ### Fixed
 - The Dock icon matches the logo colours again.
-- Settings → About shows the real version instead of "1.0.0".
+- Settings → Cover Story shows the real version instead of "1.0.0".
 - Update checks always report to the official address.
 
 ## 1.5.0 — 2026-11-06 (my first job as Vibeduck)

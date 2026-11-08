@@ -7,12 +7,12 @@ Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở t
 Giao diện mới toanh, kiểu hiển thị mặc định đơn giản hơn, và chuyển đổi thẳng từ liên kết Chrome Web Store. Cần macOS 13.5 trở lên.
 
 ### Mới
-- **Hai chế độ: Standard và Chế độ Đặc vụ.** Standard là chế độ mặc định mới: chữ rõ ràng, chú vịt đơn giản. Thích vui hơn? Bật Chế độ Đặc vụ trong Cài đặt → Chung, app sẽ biến thành một câu chuyện điệp viên dí dỏm với chú vịt đội mũ phớt. Icon trên Dock và thanh menu cũng đổi theo.
+- **Hai chế độ: giao diện tiêu chuẩn và Chế độ Đặc vụ.** Giao diện tiêu chuẩn là mặc định mới: chữ rõ ràng, chú vịt đơn giản. Thích vui hơn? Bật Chế độ Đặc vụ trong Cài đặt → Chung, app sẽ biến thành một câu chuyện điệp viên dí dỏm với chú vịt đội mũ phớt. Icon trên Dock và thanh menu cũng đổi theo.
 - **Chuyển đổi từ liên kết Chrome Web Store.** Dán liên kết bằng ⌘V, thả liên kết vào cửa sổ, hoặc chọn Tệp → Chuyển đổi từ liên kết Web Store…. Vibeduck sẽ tự tải extension về và chuyển đổi giúp bạn.
 - **Màn hình Có gì mới cho người lên từ 1.x.** Màn hình này hiện một lần, khi bạn mở 2.0 lần đầu. Muốn xem lại thì vào Trợ giúp → Có gì mới trong Vibeduck.
 - **Mở Cài đặt Safari ngay từ màn hình hoàn tất.** Một nút bấm đưa bạn thẳng tới extension vừa chuyển đổi để bật lên. Bên cạnh còn có nhãn nhỏ cho biết extension đã được ký bằng tài khoản Apple miễn phí của bạn hay chưa.
 - **Hướng dẫn cho máy chưa có tài khoản Apple.** Các bước cụ thể giúp bạn cho phép Safari chạy extension chưa được ký, kèm nút mở Safari. Bạn tìm thấy hướng dẫn này ở màn hình hoàn tất và trong phần thiết lập.
-- **Âm thanh.** Một đoạn nhạc ngắn và tiếng đóng dấu ở Chế độ Đặc vụ, tiếng chuông nhẹ ở chế độ Standard. Chỉ phát khi máy Mac đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
+- **Âm thanh.** Một đoạn nhạc ngắn và tiếng đóng dấu ở Chế độ Đặc vụ, tiếng chuông nhẹ ở giao diện tiêu chuẩn. Chỉ phát khi máy Mac đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
 
 ### Cải thiện
 - **Thiết kế gọn gàng hơn ở mọi nơi.** Cửa sổ chính, Cài đặt, phần thiết lập, menu và các cửa sổ bật lên đều được thiết kế lại, đẹp ở cả chế độ sáng lẫn tối. Màn hình tiến độ, hoàn tất và báo lỗi giờ có hiệu ứng chuyển động nhẹ nhàng.
@@ -22,7 +22,7 @@ Giao diện mới toanh, kiểu hiển thị mặc định đơn giản hơn, v�
 - **Thông báo lỗi dễ hiểu hơn.** Lỗi được giải thích bằng lời thường. Muốn xem đầy đủ thì bấm Xem chi tiết.
 - **Dễ dùng hơn với bàn phím và VoiceOver.** Mọi công tắc trong Cài đặt đều có tên và bật tắt được bằng phím Space. VoiceOver đọc tiến độ và báo khi chuyển đổi xong, chữ trạng thái ở chế độ sáng cũng dễ đọc hơn.
 - **An toàn hơn với liên kết từ trang web.** Khi một trang web nhờ Vibeduck cài hoặc gỡ thứ gì đó, Vibeduck sẽ hỏi bạn trước. Nút Add to Safari trên Chrome Web Store vẫn chỉ cần một cú bấm như cũ.
-- **Chuyển đổi ổn định hơn.** Vibeduck giờ dùng đúng một phiên bản bộ chuyển đổi đã được kiểm tra kỹ (1.18.0), thay vì tự lấy bản mới nhất. Bộ chuyển đổi chỉ được cập nhật cùng với app. Công cụ hỗ trợ đi kèm cũng được nâng cấp, và mỗi lần tải về đều được kiểm tra để chắc chắn là hàng chính chủ.
+- **Chuyển đổi ổn định hơn.** Vibeduck giờ dùng đúng một phiên bản bộ chuyển đổi đã được kiểm tra kỹ (1.18.0), thay vì tự lấy bản mới nhất. Bộ chuyển đổi chỉ được cập nhật cùng với app. Công cụ hỗ trợ đi kèm cũng được nâng cấp, và mỗi lần tải về đều được kiểm tra để chắc chắn không bị giả mạo.
 - **Dọn dẹp bên trong.** Icon app giờ là chú vịt đơn giản (mũ phớt chỉ xuất hiện ở Chế độ Đặc vụ). Cài đặt của extension quá lớn (trên 5 MB) sẽ được bỏ qua khi chuyển sang Safari, và nhật ký sẽ ghi lại điều đó. File và code cũ còn sót được dọn sạch, bản thử nghiệm của Vibeduck cũng không còn lẫn với app thật.
 
 ### Đã sửa
@@ -87,7 +87,7 @@ Vài bản sửa nhỏ, và đọc ghi chú cập nhật ngay trong app.
 
 ### Mới
 - Đọc ghi chú cập nhật này trong Cài đặt → Giới thiệu.
-- **Cài lại extension Safari** trong Cài đặt → Extensions. Dùng khi nút Add to Safari biến mất: app cài lại nút này và mở cài đặt Safari để bạn bật lên.
+- **Cài lại Extension Safari** trong Cài đặt → Extensions. Dùng khi nút Add to Safari biến mất: app cài lại nút này và mở cài đặt Safari để bạn bật lên.
 
 ### Đã sửa
 - Icon trên Dock giờ đúng màu logo.
@@ -114,7 +114,7 @@ Viaduct OpenGUI đổi tên thành Vibeduck, kèm giao diện mới, công cụ 
 
 ### Nếu bạn lên từ 1.4.0
 - Vì app đã đổi tên, bản cập nhật này cài bằng bộ cài thông thường. Máy Mac sẽ hỏi mật khẩu một lần.
-- Safari coi extension của Vibeduck là extension mới. Bật nó một lần trong Safari → Cài đặt → Extensions.
+- Safari coi extension của Vibeduck là extension mới. Bật nó một lần trong Safari → Cài đặt → Phần mở rộng.
 
 ## 1.4.0 — 2026-10-27
 
