@@ -314,7 +314,7 @@
 "settings.extensions.store_button.turn_on" = "Bật trong Safari";
 "settings.extensions.store_updates.caption" = "Đồng thời thêm Vibeduck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập.";
 "settings.extensions.store_updates.weekly" = "Mỗi tuần ghé Chrome Web Store xem có bản mới không";
-"settings.general.agentmode.subtitle" = "Chế độ đặc vụ đang bật. Tắt công tắc để trở lại giao diện tiêu chuẩn.";
+"settings.general.agentmode.subtitle" = "Chế độ Đặc vụ đang bật. Tắt công tắc để trở lại Chế độ Tiêu chuẩn.";
 "settings.general.agentmode.title" = "Chế độ Đặc vụ";
 "settings.general.language.restart_note" = "Mình sẽ đổi ngôn ngữ ở lần mở tiếp theo. Khởi động lại ngay để áp dụng.";
 "settings.general.language.restart_now" = "Khởi động lại ngay";

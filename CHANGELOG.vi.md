@@ -7,12 +7,12 @@ Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở t
 Giao diện mới toanh, kiểu hiển thị mặc định đơn giản hơn, và chuyển đổi thẳng từ liên kết Chrome Web Store. Cần macOS 13.5 trở lên.
 
 ### Mới
-- **Hai chế độ: giao diện tiêu chuẩn và Chế độ Đặc vụ.** Giao diện tiêu chuẩn là mặc định mới: chữ rõ ràng, chú vịt đơn giản. Thích vui hơn? Bật Chế độ Đặc vụ trong Cài đặt → Chung, app sẽ biến thành một câu chuyện điệp viên dí dỏm với chú vịt đội mũ phớt. Icon trên Dock và thanh menu cũng đổi theo.
+- **Hai chế độ: Tiêu chuẩn và Đặc vụ.** Chế độ Tiêu chuẩn là mặc định mới: chữ rõ ràng, chú vịt đơn giản. Thích vui hơn? Bật Chế độ Đặc vụ trong Cài đặt → Chung, app sẽ biến thành một câu chuyện điệp viên dí dỏm với chú vịt đội mũ phớt. Icon trên Dock và thanh menu cũng đổi theo.
 - **Chuyển đổi từ liên kết Chrome Web Store.** Dán liên kết bằng ⌘V, thả liên kết vào cửa sổ, hoặc chọn Tệp → Chuyển đổi từ liên kết Web Store…. Vibeduck sẽ tự tải extension về và chuyển đổi giúp bạn.
 - **Màn hình Có gì mới cho người lên từ 1.x.** Màn hình này hiện một lần, khi bạn mở 2.0 lần đầu. Muốn xem lại thì vào Trợ giúp → Có gì mới trong Vibeduck.
 - **Mở Cài đặt Safari ngay từ màn hình hoàn tất.** Một nút bấm đưa bạn thẳng tới extension vừa chuyển đổi để bật lên. Bên cạnh còn có nhãn nhỏ cho biết extension đã được ký bằng tài khoản Apple miễn phí của bạn hay chưa.
 - **Hướng dẫn cho máy chưa có tài khoản Apple.** Các bước cụ thể giúp bạn cho phép Safari chạy extension chưa được ký, kèm nút mở Safari. Bạn tìm thấy hướng dẫn này ở màn hình hoàn tất và trong phần thiết lập.
-- **Âm thanh.** Một đoạn nhạc ngắn và tiếng đóng dấu ở Chế độ Đặc vụ, tiếng chuông nhẹ ở giao diện tiêu chuẩn. Chỉ phát khi máy Mac đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
+- **Âm thanh.** Một đoạn nhạc ngắn và tiếng đóng dấu ở Chế độ Đặc vụ, tiếng chuông nhẹ ở Chế độ Tiêu chuẩn. Chỉ phát khi máy Mac đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
 
 ### Cải thiện
 - **Thiết kế gọn gàng hơn ở mọi nơi.** Cửa sổ chính, Cài đặt, phần thiết lập, menu và các cửa sổ bật lên đều được thiết kế lại, đẹp ở cả chế độ sáng lẫn tối. Màn hình tiến độ, hoàn tất và báo lỗi giờ có hiệu ứng chuyển động nhẹ nhàng.
