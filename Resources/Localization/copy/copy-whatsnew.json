@@ -1,0 +1,162 @@
+{
+  "whatsnew.window.title": {
+    "standard": {
+      "en": "What's New in Vibeduck",
+      "vi": "Có gì mới trong Vibeduck"
+    },
+    "agent": {
+      "en": "Field Notes",
+      "vi": "Nhật ký hiện trường"
+    }
+  },
+  "whatsnew.header.title": {
+    "standard": {
+      "en": "What's new in 2.0",
+      "vi": "Có gì mới trong 2.0"
+    },
+    "agent": {
+      "en": "Two faces, one duck",
+      "vi": "Hai diện mạo, một chú vịt"
+    }
+  },
+  "whatsnew.header.subtitle": {
+    "standard": {
+      "en": "Vibeduck 2.0 is a big update. Here's what changed since 1.x.",
+      "vi": "Vibeduck 2.0 là bản cập nhật lớn. Đây là những thay đổi kể từ 1.x."
+    },
+    "agent": {
+      "en": "I got a makeover and learned to keep a low profile.",
+      "vi": "Mình đã thay đổi diện mạo và học cách kín đáo hơn."
+    }
+  },
+  "whatsnew.item1.title": {
+    "standard": {
+      "en": "A new look, and two modes",
+      "vi": "Diện mạo mới và hai chế độ"
+    },
+    "agent": {
+      "en": "New paint, two faces",
+      "vi": "Diện mạo mới, hai gương mặt"
+    }
+  },
+  "whatsnew.item1.desc": {
+    "standard": {
+      "en": "Every screen is redesigned for light and dark. Choose Standard or Agent mode in Settings → General.",
+      "vi": "Mọi màn hình được thiết kế lại cho cả chế độ sáng và tối. Chọn Standard hoặc Chế độ Đặc vụ trong Cài đặt → Chung."
+    },
+    "agent": {
+      "en": "Clean new layout in light or dark. Switch Agent mode on in Settings → General and I put on the fedora.",
+      "vi": "Bố cục mới gọn gàng, sáng hoặc tối. Bật Chế độ Đặc vụ trong Cài đặt → Chung là mình đội mũ fedora ngay."
+    }
+  },
+  "whatsnew.item2.title": {
+    "standard": {
+      "en": "Open Safari Settings after each conversion",
+      "vi": "Mở Cài đặt Safari ngay sau mỗi lần chuyển đổi"
+    },
+    "agent": {
+      "en": "Straight to Safari's switches",
+      "vi": "Đi thẳng tới công tắc của Safari"
+    }
+  },
+  "whatsnew.item2.desc": {
+    "standard": {
+      "en": "The finished card has an Open Safari Settings button. Macs without an Apple account get a step-by-step guide.",
+      "vi": "Thẻ chuyển đổi xong có nút Mở Cài đặt Safari. Mac chưa có tài khoản Apple sẽ có hướng dẫn từng bước."
+    },
+    "agent": {
+      "en": "The delivered crate has an Open Safari Settings button. No Apple account? Follow my step-by-step guide.",
+      "vi": "Thùng hàng đã giao có nút Mở Cài đặt Safari. Chưa có tài khoản Apple? Làm theo hướng dẫn từng bước của mình."
+    }
+  },
+  "whatsnew.item3.title": {
+    "standard": {
+      "en": "Convert from a Chrome Web Store link",
+      "vi": "Chuyển đổi từ link Chrome Web Store"
+    },
+    "agent": {
+      "en": "Hand me a store link",
+      "vi": "Đưa mình một link cửa hàng"
+    }
+  },
+  "whatsnew.item3.desc": {
+    "standard": {
+      "en": "Paste or drop a Chrome Web Store link, and Vibeduck fetches and converts the extension.",
+      "vi": "Dán hoặc kéo link Chrome Web Store vào, Vibeduck sẽ tải và chuyển đổi extension."
+    },
+    "agent": {
+      "en": "Paste or drop a Chrome Web Store link. I'll fetch the crate and convert it.",
+      "vi": "Dán hoặc kéo link Chrome Web Store vào. Mình sẽ lấy thùng hàng về và chuyển đổi."
+    }
+  },
+  "whatsnew.item4.title": {
+    "standard": {
+      "en": "Safer history",
+      "vi": "Lịch sử an toàn hơn"
+    },
+    "agent": {
+      "en": "Nothing vanishes",
+      "vi": "Không mất gì cả"
+    }
+  },
+  "whatsnew.item4.desc": {
+    "standard": {
+      "en": "Every extension you converted in 1.x is still in your history. Removing an entry moves its archive to the Trash.",
+      "vi": "Mọi extension bạn đã chuyển đổi ở 1.x vẫn còn trong lịch sử. Xóa một mục sẽ chuyển bản lưu trữ vào Thùng rác."
+    },
+    "agent": {
+      "en": "Every 1.x crate is still on the list. Remove one and its archive goes to the Trash, not into thin air.",
+      "vi": "Mọi thùng hàng từ 1.x vẫn còn trong danh sách. Gỡ một mục thì bản lưu sẽ vào Thùng rác, không biến mất."
+    }
+  },
+  "whatsnew.item5.title": {
+    "standard": {
+      "en": "Settings in four tabs",
+      "vi": "Cài đặt gồm bốn tab"
+    },
+    "agent": {
+      "en": "Four drawers, not one heap",
+      "vi": "Bốn ngăn, không còn chất đống"
+    }
+  },
+  "whatsnew.item5.desc": {
+    "standard": {
+      "en": "General, Extensions, Advanced and About replace one long page of cards.",
+      "vi": "Chung, Extensions, Nâng cao và Giới thiệu thay cho một trang dài đầy thẻ."
+    },
+    "agent": {
+      "en": "General, Extensions, Gadgets and Cover Story. Everything has its own drawer now.",
+      "vi": "Chung, Extensions, Đồ nghề và Vỏ bọc. Mỗi thứ giờ đều có ngăn riêng."
+    }
+  },
+  "whatsnew.action.changelog": {
+    "standard": {
+      "en": "See All Changes",
+      "vi": "Xem mọi thay đổi"
+    },
+    "agent": {
+      "en": "See All Changes",
+      "vi": "Xem toàn bộ thay đổi"
+    }
+  },
+  "whatsnew.action.cta": {
+    "standard": {
+      "en": "Got It",
+      "vi": "Đã hiểu"
+    },
+    "agent": {
+      "en": "Roger that",
+      "vi": "Đã rõ"
+    }
+  },
+  "help.menu.whats_new": {
+    "standard": {
+      "en": "What's New in Vibeduck",
+      "vi": "Có gì mới trong Vibeduck"
+    },
+    "agent": {
+      "en": "What's New in Vibeduck",
+      "vi": "Có gì mới trong Vibeduck"
+    }
+  }
+}
