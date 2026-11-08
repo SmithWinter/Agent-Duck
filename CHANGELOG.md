@@ -2,7 +2,7 @@
 
 What changed in each version of Vibeduck, newest first.
 
-## 2.0.0 — 2026-11-06
+## 2.0.0 — 2026-11-08
 
 A fresh new look, a simpler default style, and converting straight from a Chrome Web Store link. Needs macOS 13.5 or later.
 
