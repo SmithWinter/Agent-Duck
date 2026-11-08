@@ -200,6 +200,7 @@
 "queue.action.retry_failed" = "Thử lại các thùng lỗi";
 "queue.action.show_log" = "Kiểm tra nhật ký";
 "queue.finish.delivered" = "Đã giao đủ mọi kiện hàng";
+"queue.finish.partial" = "%d đã giao, %d lỗi";
 "queue.finish.stopped" = "Đã dừng";
 "queue.finish.xcode" = "Cần Xcode";
 "queue.header.title" = "Đang chuyển giao lô hàng";

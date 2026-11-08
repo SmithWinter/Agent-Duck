@@ -19,6 +19,16 @@
       "vi": "Chuyển lại chuyến này"
     }
   },
+  "queue.finish.partial": {
+    "standard": {
+      "en": "%d delivered, %d failed",
+      "vi": "%d đã xong, %d lỗi"
+    },
+    "agent": {
+      "en": "%d delivered, %d failed",
+      "vi": "%d đã giao, %d lỗi"
+    }
+  },
   "queue.reason.signing_question": {
     "standard": {
       "en": "Xcode has no Apple account to sign with. Sign in to Xcode, then Retry Failed.",

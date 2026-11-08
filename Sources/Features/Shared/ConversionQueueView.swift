@@ -48,11 +48,7 @@ struct ConversionQueueView: View {
             let n = min(queue.finishedCount + 1, queue.items.count)
             return t("queue.header.title") + " " + t("queue.progress.count", n, queue.items.count)
         }
-        switch queue.stopReason {
-        case .needsXcode: return t("queue.finish.xcode")
-        case .cancelled:  return t("queue.finish.stopped")
-        case nil:         return t("queue.finish.delivered")
-        }
+        return queue.closingTitle
     }
 
     private var subtitle: String {

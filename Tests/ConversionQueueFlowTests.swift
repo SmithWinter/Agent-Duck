@@ -38,6 +38,7 @@ final class ConversionQueueFlowTests: XCTestCase {
         }
         XCTAssertEqual(harness.queue.items.map(\.status), [.done, .done, .done])
         XCTAssertNil(harness.queue.stopReason)
+        XCTAssertEqual(harness.queue.closingTitle, T("queue.finish.delivered"))
         XCTAssertEqual(harness.history.records.count, 3)
     }
 
@@ -240,6 +241,18 @@ final class ConversionQueueFlowTests: XCTestCase {
         harness.vm.userConvert()
         XCTAssertEqual(harness.vm.phase, .failed)
         XCTAssertEqual(harness.vm.logLines, [])
+    }
+
+    /// A batch that ran to the end with a failure says how many were delivered and failed.
+    func testBatchEndCountsDeliveredAndFailed() async throws {
+        let harness = try makeHarness(engine: FakeEngine(exits: [1, 0]))
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertEqual(harness.queue.closingTitle, T("queue.finish.partial", 1, 1))
     }
 
     // MARK: - Helpers

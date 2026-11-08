@@ -110,6 +110,20 @@ final class ConversionQueue: ObservableObject {
     var finishedCount: Int { items.filter { $0.status.isFinished }.count }
     var isFinished: Bool { !isRunning && !items.isEmpty }
 
+    /// The batch's closing line, once it has stopped. A batch that ran to the end
+    /// with failures counts what was delivered and what failed, so it never reads as
+    /// a clean finish.
+    var closingTitle: String {
+        switch stopReason {
+        case .needsXcode: return T("queue.finish.xcode")
+        case .cancelled: return T("queue.finish.stopped")
+        case nil:
+            return failedCount > 0
+                ? T("queue.finish.partial", doneCount, failedCount)
+                : T("queue.finish.delivered")
+        }
+    }
+
     /// True while the batch waits on the signing question in the main window.
     var isAwaitingSigningAnswer: Bool { parkedBatch != nil }
 
@@ -310,7 +324,7 @@ final class ConversionQueue: ObservableObject {
             items[i].status = .skipped(leftover)
         }
         isRunning = false
-        Announcer.say(T(finishKey(reason)))
+        Announcer.say(closingTitle)
         if let vm {
             vm.batchActive = false
             vm.signingWarningAnsweredForBatch = false
@@ -327,14 +341,6 @@ final class ConversionQueue: ObservableObject {
     private func announceProgress() {
         let position = min(finishedCount + 1, items.count)
         Announcer.say("\(T("queue.header.title")) \(T("queue.progress.count", position, items.count))")
-    }
-
-    private func finishKey(_ reason: StopReason?) -> String {
-        switch reason {
-        case .needsXcode: return "queue.finish.xcode"
-        case .cancelled:  return "queue.finish.stopped"
-        case nil:         return "queue.finish.delivered"
-        }
     }
 
     // MARK: - After the batch

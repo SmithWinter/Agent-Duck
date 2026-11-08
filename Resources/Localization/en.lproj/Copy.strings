@@ -200,6 +200,7 @@
 "queue.action.retry_failed" = "Retry Failed";
 "queue.action.show_log" = "Show Log";
 "queue.finish.delivered" = "All extensions converted";
+"queue.finish.partial" = "%d delivered, %d failed";
 "queue.finish.stopped" = "Stopped";
 "queue.finish.xcode" = "Xcode is needed";
 "queue.header.title" = "Converting Batch";
