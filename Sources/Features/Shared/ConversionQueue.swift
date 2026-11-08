@@ -271,13 +271,6 @@ final class ConversionQueue: ObservableObject {
         items[index].log = log
     }
 
-    /// The lines of the run that just ended, from its `$ viaduct` command line on.
-    /// The log holds every run's lines, so a row shows only its own.
-    private static func currentRunLog(_ lines: [String]) -> [String] {
-        guard let start = lines.lastIndex(where: { $0.hasPrefix("$ viaduct") }) else { return lines }
-        return Array(lines[start...])
-    }
-
     /// The one place an item's attempt ends. The item is marked, and the batch moves
     /// on, except for an Xcode stop, which ends the batch.
     private func runEnded(_ end: ConverterViewModel.RunEnd) {
@@ -289,11 +282,10 @@ final class ConversionQueue: ObservableObject {
             items[index].status = .done
             items[index].installedPath = vm.installedAppPath
         case .failed:
-            markFailed(index, vm.failureSummary ?? T("queue.reason.failed"),
-                       log: Self.currentRunLog(vm.logLines))
+            markFailed(index, vm.failureSummary ?? T("queue.reason.failed"), log: vm.logLines)
         case .needsXcode:
             let reason = vm.failureSummary ?? T("queue.reason.xcode_required")
-            markFailed(index, reason, log: Self.currentRunLog(vm.logLines))
+            markFailed(index, reason, log: vm.logLines)
             finish(reason: .needsXcode)
             return
         case .cancelled:
