@@ -3,13 +3,13 @@ import AppKit
 
 /// The Welcome (standard) / Mission Briefing (agent) window, drawn from
 /// design/mockups/briefing-*: the mark, a title, three short points on one card,
-/// and the primary action. Shown once after setup or an update, and on demand
-/// from the menu. Agent mode adds the CLASSIFIED stamp under the subtitle.
+/// and the primary action. A fresh install sees it once after setup; upgraders
+/// get What's New instead (see `WhatsNewView`). It can also be opened from the
+/// Help menu. Agent mode adds the CLASSIFIED stamp under the subtitle.
 struct IntroView: View {
     /// Closes the window that hosts the briefing.
     let dismiss: () -> Void
 
-    @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Flips once when the window's content appears. Each block keys its delay off
     /// its position, so the reveal runs top to bottom.
@@ -26,32 +26,51 @@ struct IntroView: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.lg) {
-            header
-            card
-            Button { dismiss() } label: {
-                CopyText("briefing.action.cta").frame(maxWidth: .infinity)
-            }
-            .buttonStyle(.primary)
-            .keyboardShortcut(.defaultAction)
-            .modifier(Staggered(index: Self.items.count + 2, shown: shown, reduceMotion: reduceMotion))
+            IntroHeader(titleKey: "briefing.header.title",
+                        subtitleKey: "briefing.header.subtitle",
+                        markSize: 88, shown: shown)
+            IntroItemCard(items: Self.items, shown: shown, firstIndex: 1)
+            IntroCloseButton(titleKey: "briefing.action.cta", shown: shown,
+                             index: Self.items.count + 2, action: dismiss)
         }
         .padding(Theme.Space.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.canvas)
         .onAppear { shown = true }
     }
+}
 
-    private var header: some View {
+/// One symbol-led row of an intro card.
+struct IntroItem {
+    let symbol: String
+    let titleKey: String
+    let detailKey: String
+}
+
+/// The mark, title and subtitle, plus the CLASSIFIED stamp in agent mode. Shared by
+/// both intro windows, so they reveal in the same order.
+struct IntroHeader: View {
+    let titleKey: String
+    let subtitleKey: String
+    let markSize: CGFloat
+    let shown: Bool
+
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         VStack(spacing: Theme.Space.sm) {
-            DuckMark(look: .followMode, size: 88)
+            DuckMark(look: .followMode, size: markSize)
                 .padding(.bottom, Theme.Space.xs)
+                .accessibilityHidden(true)
                 .modifier(Staggered(index: 0, shown: shown, reduceMotion: reduceMotion))
-            CopyText("briefing.header.title")
+            CopyText(titleKey)
                 .font(Theme.Font.displayLG())
                 .foregroundStyle(Theme.Colors.ink)
                 .multilineTextAlignment(.center)
+                .accessibilityAddTraits(.isHeader)
                 .modifier(Staggered(index: 1, shown: shown, reduceMotion: reduceMotion))
-            CopyText("briefing.header.subtitle")
+            CopyText(subtitleKey)
                 .font(Theme.Font.body())
                 .foregroundStyle(Theme.Colors.mute)
                 .multilineTextAlignment(.center)
@@ -76,15 +95,25 @@ struct IntroView: View {
             .rotationEffect(.degrees(-4))
             .padding(.top, Theme.Space.xs)
     }
+}
 
-    private var card: some View {
+/// The rounded card of symbol-led rows. Each row reveals one step after the one above.
+struct IntroItemCard: View {
+    let items: [IntroItem]
+    let shown: Bool
+    /// The stagger index of the first row. Each later row adds one.
+    let firstIndex: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         VStack(spacing: 0) {
-            ForEach(Self.items.indices, id: \.self) { index in
+            ForEach(items.indices, id: \.self) { index in
                 if index > 0 {
                     Rectangle().fill(Theme.Colors.hairline).frame(height: 1)
                 }
-                itemRow(Self.items[index])
-                    .modifier(Staggered(index: index + 1, shown: shown, reduceMotion: reduceMotion))
+                itemRow(items[index])
+                    .modifier(Staggered(index: firstIndex + index, shown: shown, reduceMotion: reduceMotion))
             }
         }
         .background(Theme.Colors.surface)
@@ -100,6 +129,7 @@ struct IntroView: View {
                 .foregroundStyle(Theme.Colors.primary)
                 .symbolRenderingMode(.hierarchical)
                 .frame(width: 26)
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 CopyText(item.titleKey)
                     .font(Theme.Font.bodyStrong())
@@ -113,18 +143,39 @@ struct IntroView: View {
         }
         .padding(.horizontal, Theme.Space.lg)
         .padding(.vertical, Theme.Space.md)
+        .accessibilityElement(children: .combine)
     }
 }
 
-private struct IntroItem {
-    let symbol: String
+/// The primary action that closes an intro window. Return and Esc both close it.
+struct IntroCloseButton: View {
     let titleKey: String
-    let detailKey: String
+    let shown: Bool
+    let index: Int
+    let action: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        Button(action: action) {
+            CopyText(titleKey).frame(maxWidth: .infinity)
+        }
+        .buttonStyle(.primary)
+        .keyboardShortcut(.defaultAction)
+        // A button takes one shortcut, so Esc gets an invisible twin that only carries it.
+        .background(
+            Button(action: action) { EmptyView() }
+                .keyboardShortcut(.cancelAction)
+                .opacity(0)
+                .accessibilityHidden(true)
+        )
+        .modifier(Staggered(index: index, shown: shown, reduceMotion: reduceMotion))
+    }
 }
 
 /// Fades a block in and lifts it 8 pt, one step after the block above it. Reduce
 /// Motion keeps the fade and drops the lift.
-private struct Staggered: ViewModifier {
+struct Staggered: ViewModifier {
     let index: Int
     let shown: Bool
     let reduceMotion: Bool
@@ -138,28 +189,82 @@ private struct Staggered: ViewModifier {
     }
 }
 
-/// Owns the briefing window, built the same way as the Settings window. It opens
-/// once, automatically, after setup or an update, and on demand from the menu.
+/// The window chrome both intro windows share. The window keeps the size it is
+/// given, because the scroll-less layout has no intrinsic height and the hosting
+/// controller must not resize the window.
+@MainActor
+enum IntroWindowChrome {
+    static func makeWindow(size: NSSize) -> NSWindow {
+        let window = NSWindow(
+            contentRect: NSRect(origin: .zero, size: size),
+            styleMask: [.titled, .closable, .fullSizeContentView],
+            backing: .buffered,
+            defer: false)
+        // The controller owns the window; AppKit must not also release it on close,
+        // or reopening after `shared = nil` would touch a freed window.
+        window.isReleasedWhenClosed = false
+        return window
+    }
+
+    static func host<Content: View>(_ root: Content, in window: NSWindow, size: NSSize) {
+        let hosting = NSHostingController(rootView: root.tint(Theme.Colors.primary).withAppMode())
+        hosting.sizingOptions = []
+        window.contentViewController = hosting
+        window.setContentSize(size)
+        window.center()
+    }
+}
+
+/// Owns the Welcome window, built the same way as the Settings window. A fresh
+/// install sees it once after setup; it can also be opened from the Help menu.
 @MainActor
 final class IntroWindow: NSWindowController, NSWindowDelegate {
-    /// The release that introduced the briefing. The automatic showing stops once a
-    /// user has seen it at this version or later.
-    static let introducedIn = "1.6.0"
-    private static let seenVersionKey = "intro.seenVersion"
     private static var shared: IntroWindow?
-    /// Content size is fixed: the scroll-less layout has no intrinsic height, so the
-    /// hosting controller must not resize the window.
     private static let contentSize = NSSize(width: 560, height: 620)
 
-    /// Shows the briefing automatically when it is due. It waits until setup is
-    /// complete and no setup flow is on screen, so it never stacks on top of setup.
-    static func showIfDue() {
-        guard SetupFlow.shared.isComplete, !SetupFlow.shared.isActive else { return }
+    /// The running build's version. A missing value reads as 0.0.0, which keeps What's New hidden.
+    private static var appVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.0.0"
+    }
+
+    /// Records how this install came to be. Call it once per launch, before setup
+    /// runs: setup marks an existing install done, which would hide that it was an
+    /// upgrade. Only the first launch of this build writes the value.
+    static func recordLaunchLineage(hasHistory: Bool) {
         let defaults = UserDefaults.standard
-        let seen = defaults.string(forKey: seenVersionKey) ?? "0"
-        guard CLIUpdater.semverLess(seen, introducedIn) else { return }
-        defaults.set(introducedIn, forKey: seenVersionKey)
-        show()
+        guard defaults.string(forKey: IntroKeys.lineage) == nil else { return }
+        let lineage = IntroDecision.lineage(
+            setupMarked: SetupFlow.shared.isComplete,
+            hasHistory: hasHistory,
+            welcomeSeen: defaults.string(forKey: IntroKeys.welcomeSeen) != nil)
+        defaults.set(lineage.rawValue, forKey: IntroKeys.lineage)
+    }
+
+    /// Shows the intro window that is due, if any. It waits until setup is complete
+    /// and no setup flow is on screen, so it never stacks on top of setup. The
+    /// shown version is recorded before the window opens, so each one shows once.
+    static func showIfDue() {
+        let defaults = UserDefaults.standard
+        // Recorded on this launch by recordLaunchLineage. Without it there is no
+        // basis for a decision, so nothing shows.
+        guard let raw = defaults.string(forKey: IntroKeys.lineage),
+              let lineage = InstallLineage(rawValue: raw) else { return }
+        let presentation = IntroDecision.decide(
+            lineage: lineage,
+            appVersion: appVersion,
+            setupReady: SetupFlow.shared.isComplete && !SetupFlow.shared.isActive,
+            welcomeSeen: defaults.string(forKey: IntroKeys.welcomeSeen),
+            whatsNewSeen: defaults.string(forKey: IntroKeys.whatsNewSeen))
+        switch presentation {
+        case .none:
+            return
+        case .welcome:
+            defaults.set(IntroDecision.welcomeVersion, forKey: IntroKeys.welcomeSeen)
+            show()
+        case .whatsNew:
+            defaults.set(appVersion, forKey: IntroKeys.whatsNewSeen)
+            WhatsNewWindow.show()
+        }
     }
 
     static func show() {
@@ -172,25 +277,12 @@ final class IntroWindow: NSWindowController, NSWindowDelegate {
     }
 
     private init() {
-        let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: Self.contentSize),
-            styleMask: [.titled, .closable, .fullSizeContentView],
-            backing: .buffered,
-            defer: false)
-        // The controller owns the window; AppKit must not also release it on close,
-        // or reopening after `shared = nil` would touch a freed window.
-        window.isReleasedWhenClosed = false
+        let window = IntroWindowChrome.makeWindow(size: Self.contentSize)
         super.init(window: window)
         window.delegate = self
-        // Keep the size it is given: the hosting controller must not shrink the window.
-        let hosting = NSHostingController(
-            rootView: IntroView(dismiss: { [weak window] in window?.close() })
-                .tint(Theme.Colors.primary)
-                .withAppMode())
-        hosting.sizingOptions = []
-        window.contentViewController = hosting
-        window.setContentSize(Self.contentSize)
-        window.center()
+        IntroWindowChrome.host(
+            IntroView(dismiss: { [weak window] in window?.close() }),
+            in: window, size: Self.contentSize)
     }
 
     @available(*, unavailable)
