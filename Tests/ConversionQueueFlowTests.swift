@@ -103,6 +103,61 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.vm.phase, .idle)
     }
 
+    // MARK: - Try Again
+
+    func testTryAgainRerunsTheCurrentInputAfterAnEngineFailure() async throws {
+        let engine = FakeEngine(exits: [1, 0])
+        let harness = try makeHarness(engine: engine)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+
+        let failed = await waitUntil { harness.vm.phase == .failed }
+        XCTAssertTrue(failed)
+        XCTAssertEqual(harness.vm.retryAction, .rerun)
+
+        harness.vm.retry()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+        XCTAssertEqual(engine.runs.count, 2)
+        XCTAssertTrue(engine.runs.allSatisfy { $0.contains(folder.path) })
+    }
+
+    func testTryAgainAsksForAFileWhenTheInputIsGone() throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        try FileManager.default.removeItem(at: folder)
+
+        harness.vm.userConvert()
+
+        XCTAssertEqual(harness.vm.phase, .failed)
+        XCTAssertEqual(harness.vm.retryAction, .chooseFile)
+        XCTAssertTrue(harness.engine.runs.isEmpty)
+    }
+
+    func testTryAgainReconvertsTheSameRecordAfterAFailedReconvert() async throws {
+        let engine = FakeEngine(exits: [0, 1, 0])
+        let harness = try makeHarness(engine: engine)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let installed = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(installed)
+        let record = try XCTUnwrap(harness.history.records.first)
+
+        harness.vm.reconvert(record)
+        let failed = await waitUntil { harness.vm.phase == .failed }
+        XCTAssertTrue(failed)
+        XCTAssertEqual(harness.vm.retryAction, .reconvert(record.id))
+
+        harness.vm.retry()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+        XCTAssertEqual(engine.runs.count, 3)
+        XCTAssertEqual(harness.history.records.count, 1, "the reconvert replaces its own record")
+    }
+
     // MARK: - Helpers
 
     private struct Harness {
