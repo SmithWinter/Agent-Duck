@@ -273,6 +273,7 @@
 "settings.advanced.warnings.ignore_adhoc" = "Don't warn about extensions converted without an Apple signature";
 "settings.advanced.warnings.title" = "Signature Warnings";
 "settings.carry.too_large" = "Settings were too large to carry over";
+"settings.extensions.check.cancelled" = "Stopped updating %@ because Vibeduck is quitting. The version you have still works.";
 "settings.extensions.check.checking" = "Checking the Chrome Web Store for %@…";
 "settings.extensions.check.failed" = "Couldn't update %@. The version you have still works.";
 "settings.extensions.check.unreachable" = "Couldn't reach the Chrome Web Store. Try again later.";

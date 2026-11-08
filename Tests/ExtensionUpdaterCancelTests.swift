@@ -58,7 +58,7 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
         XCTAssertTrue(ended, "the cancelled rebuild never ended")
         await job.value
 
-        XCTAssertEqual(result.value, .failed)
+        XCTAssertEqual(result.value, .cancelled)
         XCTAssertEqual(engine.exitCodes, [143], "the engine process must be stopped by the cancel")
         let owner = await lease.currentOwner
         XCTAssertNil(owner, "the cancelled rebuild still holds the engine slot")
@@ -91,7 +91,7 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
         XCTAssertTrue(ended, "the rebuild never ended after the slot was released")
         await job.value
 
-        XCTAssertEqual(result.value, .failed)
+        XCTAssertEqual(result.value, .cancelled)
         XCTAssertEqual(engine.runCount, 0, "a rebuild cancelled before it held the slot must not start the engine")
         let owner = await lease.currentOwner
         XCTAssertNil(owner, "the slot must be free once the cancelled rebuild has given it back")
