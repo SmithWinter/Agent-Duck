@@ -83,9 +83,10 @@ final class WhatsNewWindow: NSWindowController, NSWindowDelegate {
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
     /// The in-app changelog lives on the About page of Settings. When the build has
-    /// no changelog, the releases page is the only place the changes are listed.
+    /// no changelog for the active mode, the releases page is the only place the
+    /// changes are listed.
     private static func openChangelog() {
-        if Changelog.bundled != nil {
+        if Changelog.releases(mode: ModeStore.shared.mode) != nil {
             HealthNotifications.openSettings(.about)
         } else {
             NSWorkspace.shared.open(VibeduckLinks.troubleshooting)

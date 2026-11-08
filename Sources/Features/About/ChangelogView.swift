@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// One version heading from the bundled CHANGELOG.md.
+/// One version heading from a bundled changelog file.
 struct ChangelogRelease: Identifiable {
     let id = UUID()
     /// The text before the separator in `## <version> — <detail>`.
@@ -29,18 +29,63 @@ struct ChangelogBullet: Identifiable {
     let nested: Bool
 }
 
+/// Picks the bundled changelog file for the app mode and language.
+enum ChangelogSource {
+    /// Whether Vietnamese is the active localization.
+    static var isVietnamese: Bool { Bundle.main.preferredLocalizations.first == "vi" }
+
+    /// Resource names to try in order, most specific first. Every list ends
+    /// with an English changelog, so the English standard notes are the fallback.
+    static func resourceName(mode: AppMode, vietnamese: Bool) -> [String] {
+        switch (mode, vietnamese) {
+        case (.agent, true): return ["CHANGELOG.agent.vi", "CHANGELOG.vi", "CHANGELOG"]
+        case (.agent, false): return ["CHANGELOG.agent", "CHANGELOG"]
+        case (.standard, true): return ["CHANGELOG.vi", "CHANGELOG"]
+        case (.standard, false): return ["CHANGELOG"]
+        }
+    }
+}
+
 enum Changelog {
-    /// The changelog in the app's running language, parsed once: CHANGELOG.vi.md
-    /// when Vietnamese is the active localization, otherwise CHANGELOG.md. Nil when
-    /// the resource is missing or holds no releases, so the caller can hide the section.
-    static let bundled: [ChangelogRelease]? = {
-        let vietnamese = Bundle.main.preferredLocalizations.first == "vi"
-        let url = (vietnamese ? Bundle.main.url(forResource: "CHANGELOG.vi", withExtension: "md") : nil)
-            ?? Bundle.main.url(forResource: "CHANGELOG", withExtension: "md")
-        guard let url, let text = try? String(contentsOf: url, encoding: .utf8) else { return nil }
+    /// Parse results keyed by resource name. A nil value records a file that is
+    /// missing, unreadable, or holds no releases, so it is read only once.
+    @MainActor private static var parsedByName: [String: [ChangelogRelease]?] = [:]
+
+    /// The changelog for the mode and language. The first candidate that holds
+    /// releases wins, so an empty agent file falls back to the standard notes.
+    /// Nil when no candidate has releases, so the caller can hide the section.
+    @MainActor
+    static func releases(mode: AppMode, vietnamese: Bool = ChangelogSource.isVietnamese) -> [ChangelogRelease]? {
+        for name in ChangelogSource.resourceName(mode: mode, vietnamese: vietnamese) {
+            if let releases = parsed(named: name) { return releases }
+        }
+        return nil
+    }
+
+    @MainActor
+    private static func parsed(named name: String) -> [ChangelogRelease]? {
+        if let cached = parsedByName[name] { return cached }
+        let releases = load(named: name)
+        parsedByName[name] = releases
+        return releases
+    }
+
+    private static func load(named name: String) -> [ChangelogRelease]? {
+        guard let url = Bundle.main.url(forResource: name, withExtension: "md") else {
+            NSLog("Changelog: %@.md is not in the app bundle.", name)
+            return nil
+        }
+        let text: String
+        do {
+            text = try String(contentsOf: url, encoding: .utf8)
+        } catch {
+            NSLog("Changelog: %@.md could not be read: %@", name, error.localizedDescription)
+            return nil
+        }
         let releases = parse(text)
+        if releases.isEmpty { NSLog("Changelog: %@.md has no releases.", name) }
         return releases.isEmpty ? nil : releases
-    }()
+    }
 
     /// Line-based parser for the subset of Markdown the changelog uses: `## `
     /// releases, a plain paragraph right under the heading as the summary, `### `
@@ -99,11 +144,13 @@ enum Changelog {
     }
 }
 
-/// The changelog body: the newest release starts open, older ones start collapsed.
+/// The changelog body for the active mode: the newest release starts open, older
+/// ones start collapsed. Switching mode re-reads the matching changelog.
 struct ChangelogView: View {
-    let releases: [ChangelogRelease]
+    @Environment(\.appMode) private var mode
 
     var body: some View {
+        let releases = Changelog.releases(mode: mode) ?? []
         VStack(alignment: .leading, spacing: Theme.Space.md) {
             ForEach(Array(releases.enumerated()), id: \.element.id) { index, release in
                 if index > 0 {
