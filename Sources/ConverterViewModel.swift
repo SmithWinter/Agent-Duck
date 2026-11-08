@@ -557,10 +557,11 @@ final class ConverterViewModel: ObservableObject {
         // Safari) so its window doesn't pop over the converting card, which
         // `completeFinishing()` opens once the run is done. The request only
         // sends the flag to an engine that knows it.
+        // The arguments are built when the run starts, not here: a first install of the
+        // engine happens inside `runCLI`, and the version-gated flags depend on it.
         let request = options.request(inputPath: carried?.input.path, backgroundLaunch: true)
-        let args = request.arguments(cliVersion: updater.installedVersion)
-        runUsedDebug = args.contains("--debug")
-        runCLI(args: args)
+        let engine = self.updater
+        runCLI { request.arguments(cliVersion: engine.installedVersion) }
     }
 
     /// The run in flight has ended, or never started. Deletes its seeded settings
@@ -883,7 +884,9 @@ final class ConverterViewModel: ObservableObject {
         settingsNotice = nil
     }
 
-    private func runCLI(args: [String]) {
+    /// Starts the engine run. `makeArgs` runs only once the engine is in place, so the
+    /// flags an engine version gates are chosen for the engine that will convert.
+    private func runCLI(makeArgs: @escaping () -> [String]) {
         if let err = options.validationError() {
             endRun()
             appendLog("✗ \(err)")
@@ -914,12 +917,14 @@ final class ConverterViewModel: ObservableObject {
                     userRunEnded?(.failed)
                     return
                 }
-                runCLI(args: args)
+                runCLI(makeArgs: makeArgs)
             }
             return
         }
         isRunning = true
         let generation = pipeline.beginAttempt()
+        let args = makeArgs()
+        runUsedDebug = args.contains("--debug")
         appendLog("$ viaduct \(args.joined(separator: " "))")
         Task { @MainActor [weak self] in
             await self?.pipeline.start(args: args, generation: generation)
@@ -961,7 +966,7 @@ final class ConverterViewModel: ObservableObject {
            let refused = CompatibilityCheck.refusal(inLog: logLines),
            !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
             // The forced run reads the same seeded copy, so it is kept until that run ends.
-            runCLI(args: exit.args + ["--force"])
+            runCLI(makeArgs: { exit.args + ["--force"] })
             return
         }
         endRun()
