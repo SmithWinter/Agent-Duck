@@ -64,3 +64,30 @@ struct WebStorePasteCatcher: NSViewRepresentable {
         }
     }
 }
+
+/// What a paste into the main window does with its text. Only a Chrome Web Store
+/// address or a bare extension id is ours. Anything else is left to the normal paste.
+enum WebStorePaste {
+    enum Decision: Equatable {
+        /// A store address with a valid id: install it.
+        case install(WebStoreLink)
+        /// A bare id. It names an install the user did not spell out as a link, so the
+        /// window asks first.
+        case confirm(ChromeExtensionID)
+        /// A store address whose id is not valid. The window says so and changes nothing.
+        case refuseInvalidLink
+        /// Not a Chrome Web Store address or id.
+        case ignore
+    }
+
+    static func decide(_ text: String) -> Decision {
+        switch WebStoreLink.parse(text) {
+        case let .success(link):
+            return WebStoreLink.looksLikeAddress(text) ? .install(link) : .confirm(link.id)
+        case .failure(.invalid) where WebStoreLink.looksLikeAddress(text):
+            return .refuseInvalidLink
+        case .failure:
+            return .ignore
+        }
+    }
+}
