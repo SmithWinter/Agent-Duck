@@ -1,12 +1,12 @@
 {
   "main.webstore.button": {
     "standard": {
-      "en": "Paste Web Store Link",
-      "vi": "Dán liên kết Web Store"
+      "en": "Paste Web Store Link…",
+      "vi": "Dán liên kết Web Store…"
     },
     "agent": {
-      "en": "Paste a store link, I'll fetch it",
-      "vi": "Dán link cửa hàng, mình sẽ lấy về"
+      "en": "Paste a store link, I'll fetch it…",
+      "vi": "Dán liên kết cửa hàng, mình sẽ lấy về…"
     }
   },
   "menubar.menu.convert_web_store": {
@@ -36,17 +36,17 @@
     },
     "agent": {
       "en": "Paste a store link or a 32-character ID. I'll take it from there.",
-      "vi": "Dán link store hoặc mã ID 32 ký tự. Để mình lo."
+      "vi": "Dán liên kết cửa hàng hoặc mã ID 32 ký tự. Để mình lo."
     }
   },
   "webstore.sheet.placeholder": {
     "standard": {
       "en": "Store link or extension ID",
-      "vi": "Liên kết store hoặc mã ID extension"
+      "vi": "Liên kết cửa hàng hoặc mã ID extension"
     },
     "agent": {
       "en": "Store link or extension ID",
-      "vi": "Liên kết store hoặc mã ID extension"
+      "vi": "Liên kết cửa hàng hoặc mã ID extension"
     }
   },
   "webstore.sheet.convert": {
@@ -79,6 +79,36 @@
       "vi": "Hãy đợi lượt chuyển đổi đang chạy xong trước."
     }
   },
+  "webstore.error.presentation": {
+    "standard": {
+      "en": "Couldn't show the question, so the install didn't start. Try again.",
+      "vi": "Không hiển thị được câu hỏi nên chưa cài đặt. Hãy thử lại."
+    },
+    "agent": {
+      "en": "I couldn't put the question up, so nothing was installed. Try again.",
+      "vi": "Mình chưa hiện được câu hỏi nên chưa cài gì cả. Thử lại nhé."
+    }
+  },
+  "webstore.confirm.title": {
+    "standard": {
+      "en": "Install extension %@ from the Chrome Web Store?",
+      "vi": "Cài đặt extension %@ từ Chrome Web Store?"
+    },
+    "agent": {
+      "en": "Install extension %@ from the Web Store?",
+      "vi": "Cài extension %@ từ Web Store nhé?"
+    }
+  },
+  "webstore.confirm.install": {
+    "standard": {
+      "en": "Install",
+      "vi": "Cài đặt"
+    },
+    "agent": {
+      "en": "Install",
+      "vi": "Cài luôn"
+    }
+  },
   "webstore.download.title": {
     "standard": {
       "en": "Getting it from the Chrome Web Store…",
@@ -97,6 +127,46 @@
     "agent": {
       "en": "Usually a few seconds. Hang tight.",
       "vi": "Thường chỉ vài giây. Chờ chút nhé."
+    }
+  },
+  "webstore.download.cancelled": {
+    "standard": {
+      "en": "Download cancelled.",
+      "vi": "Đã hủy tải xuống."
+    },
+    "agent": {
+      "en": "Okay, stopped the download.",
+      "vi": "Đã dừng tải rồi."
+    }
+  },
+  "webstore.download.failed.title": {
+    "standard": {
+      "en": "Web Store download failed",
+      "vi": "Tải từ Web Store thất bại"
+    },
+    "agent": {
+      "en": "The Web Store fetch didn't work",
+      "vi": "Lấy về từ Web Store chưa được"
+    }
+  },
+  "webstore.notice.ok": {
+    "standard": {
+      "en": "OK",
+      "vi": "Đóng"
+    },
+    "agent": {
+      "en": "OK",
+      "vi": "Đóng"
+    }
+  },
+  "webstore.download.blocked": {
+    "standard": {
+      "en": "The download finished while another conversion was running, so it wasn't converted. Start it again when that one finishes.",
+      "vi": "Tải xong khi đang có lượt chuyển đổi khác chạy, nên chưa chuyển đổi. Hãy bắt đầu lại sau khi lượt đó xong."
+    },
+    "agent": {
+      "en": "That came in while another conversion was running, so I left it alone. Start it again once that's done.",
+      "vi": "Tải xong lúc có lượt khác đang chạy nên mình chưa chuyển. Bắt đầu lại sau khi lượt đó xong nhé."
     }
   }
 }
