@@ -159,6 +159,8 @@ final class WebStoreRetryRoutingTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        WebStoreDownloadState.shared.setDownloading(false)
+        OfficialVersionPrompt.shared.question = nil
         UserDefaults.standard.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: root)
     }
@@ -207,5 +209,31 @@ final class WebStoreRetryRoutingTests: XCTestCase {
 
         XCTAssertNil(vm.lastStoreRequest)
         XCTAssertEqual(vm.retryAction, .rerun)
+    }
+
+    // MARK: - Pick gate
+
+    func testStoreDownloadBlocksNewPicksUntilItEnds() throws {
+        let vm = try makeViewModel()
+        XCTAssertTrue(vm.canPickInput)
+
+        WebStoreDownloadState.shared.setDownloading(true)
+        XCTAssertTrue(vm.isBusy)
+        XCTAssertFalse(vm.canPickInput, "a pick made during a download would be overwritten by its completion")
+
+        WebStoreDownloadState.shared.setDownloading(false)
+        XCTAssertFalse(vm.isBusy)
+        XCTAssertTrue(vm.canPickInput)
+    }
+
+    func testPendingOfficialVersionQuestionBlocksNewPicks() throws {
+        let vm = try makeViewModel()
+        let alternative = SafariAlternative(name: "Example", url: URL(string: "https://example.com/")!)
+        OfficialVersionPrompt.shared.question = OfficialVersionPrompt.Question(alternative: alternative, convert: {})
+
+        XCTAssertFalse(vm.canPickInput)
+
+        OfficialVersionPrompt.shared.question = nil
+        XCTAssertTrue(vm.canPickInput)
     }
 }

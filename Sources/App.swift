@@ -472,6 +472,10 @@ private struct AppMenuCommands: Commands {
 struct ConvertExtensionCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var modes = ModeStore.shared
+    /// `canPickInput` reads these three, so the item re-enables when each one changes.
+    @ObservedObject private var vm = ConverterViewModel.shared
+    @ObservedObject private var storeDownload = WebStoreDownloadState.shared
+    @ObservedObject private var officialPrompt = OfficialVersionPrompt.shared
 
     var body: some Commands {
         CommandGroup(after: .newItem) {
@@ -483,6 +487,7 @@ struct ConvertExtensionCommands: Commands {
                 DispatchQueue.main.async { ConverterViewModel.shared.pickInput(allowBatch: true) }
             }
             .keyboardShortcut("o")
+            .disabled(!vm.canPickInput)
 
             // File → Convert from Web Store Link…: brings the main window up, then
             // opens the link sheet on it.

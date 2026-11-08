@@ -20,13 +20,12 @@ final class WebStoreDownloadState: ObservableObject {
 enum WebStoreLinkInstall {
     /// Whether a new store install may start now. These are the same conditions
     /// that make the store-page URL wait behind a run, a batch, a download or an
-    /// open question.
+    /// open question. `vm.isBusy` covers the in-app download.
     static func canStart(_ vm: ConverterViewModel) -> Bool {
         guard [.idle, .done, .failed].contains(vm.phase) else { return false }
         return !vm.isBusy
             && !vm.cliInstalling
             && !ConversionQueue.shared.isRunning
-            && !WebStoreDownloadState.shared.isDownloading
             && !InstallProgressBridge.shared.downloading
             && OfficialVersionPrompt.shared.question == nil
     }

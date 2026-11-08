@@ -378,9 +378,20 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Something holds the CLI: a user conversion or a background update. The
-    /// CLI folder mustn't be swapped and the app mustn't relaunch under either.
-    var isBusy: Bool { hasActiveAttempt || engineBusy || extensionUpdater.isRunning }
+    /// Something holds the CLI, the input or the app's relaunch: a user conversion,
+    /// a background update, or a Chrome Web Store download. The CLI folder mustn't
+    /// be swapped and the app mustn't relaunch under any of them. A download's
+    /// completion also picks up the input, so nothing may pick one while it runs.
+    var isBusy: Bool {
+        hasActiveAttempt || engineBusy || extensionUpdater.isRunning || WebStoreDownloadState.shared.isDownloading
+    }
+
+    /// Whether the picker, its File menu item and drops may choose a new input. A
+    /// store install waiting on its official-version question counts as busy too,
+    /// because its convert step picks up the input once the question is answered.
+    var canPickInput: Bool {
+        !isBusy && !cliInstalling && OfficialVersionPrompt.shared.question == nil
+    }
 
     /// Register/unregister the app as a login item for whatever needs it
     /// running. SMAppService.mainApp — no separate helper bundle/plist to maintain.
@@ -1181,6 +1192,7 @@ final class ConverterViewModel: ObservableObject {
     /// `allowBatch` lets user mode pick several at once; more than one goes to
     /// the batch queue.
     func pickInput(allowBatch: Bool = false) {
+        guard canPickInput else { return }
         let panel = NSOpenPanel()
         panel.canChooseFiles = true
         panel.canChooseDirectories = true
@@ -1189,6 +1201,9 @@ final class ConverterViewModel: ObservableObject {
             ? String(localized: "Choose one or more .zip, .crx, or unpacked extension folders.")
             : String(localized: "Choose a .zip, .crx, or unpacked extension folder.")
         guard panel.runModal() == .OK else { return }
+        // A store download can start while the panel is open, from a vibeduck:// link.
+        // Its completion picks up the input, so a pick made after it started is dropped.
+        guard canPickInput else { return }
         if panel.urls.count > 1 {
             BatchConvert.start(panel.urls, vm: self)
         } else if let url = panel.url {

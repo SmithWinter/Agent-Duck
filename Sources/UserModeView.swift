@@ -248,7 +248,7 @@ struct UserModeView: View {
 
     /// The card reopens the picker only at rest. A run owns the card while it works.
     private var canReselect: Bool {
-        (vm.phase == .idle || vm.phase == .done || vm.phase == .failed) && !storeDownload.isDownloading
+        (vm.phase == .idle || vm.phase == .done || vm.phase == .failed) && vm.canPickInput
     }
 
     /// The drop highlight. A drag over a card that is busy is refused, so it gets no highlight.
@@ -313,7 +313,7 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.secondary)
-                .disabled(vm.cliInstalling || storeDownload.isDownloading)
+                .disabled(!vm.canPickInput)
             }
 
         case .done:
