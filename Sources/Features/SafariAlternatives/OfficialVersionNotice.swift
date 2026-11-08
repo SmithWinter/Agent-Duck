@@ -43,6 +43,14 @@ final class OfficialVersionPrompt: ObservableObject {
 
     @Published var question: Question?
 
+    /// The question whose sheet has appeared. The sheet reports it, so a question
+    /// that never shows can be told apart from one that is waiting for an answer.
+    private(set) var presentedQuestionID: UUID?
+
+    /// How long a question may go unshown before it is dropped. A question that is
+    /// never shown would otherwise block every pick, drop and store install.
+    private static let presentationDeadline: Duration = .seconds(5)
+
     /// Calls `convert` straight away unless there's an official version to
     /// mention first.
     func checkBeforeStoreInstall(chromeId: String, convert: @escaping () -> Void) {
@@ -53,7 +61,31 @@ final class OfficialVersionPrompt: ObservableObject {
         // The question is a sheet on the main window, which is usually closed
         // when a store click arrives.
         MainWindow.show()
-        question = Question(alternative: alt, convert: convert)
+        let asked = Question(alternative: alt, convert: convert)
+        question = asked
+        Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: Self.presentationDeadline)
+            } catch {
+                return
+            }
+            _ = self?.dropIfUnshown(asked.id)
+        }
+    }
+
+    /// Called by the question sheet when it appears.
+    func questionPresented(_ id: UUID) {
+        presentedQuestionID = id
+    }
+
+    /// Drops the question `id` when it is still open and no sheet has shown it, so nothing
+    /// can answer it and the install does not start. Returns true when it dropped it.
+    @discardableResult
+    func dropIfUnshown(_ id: UUID) -> Bool {
+        guard question?.id == id, presentedQuestionID != id else { return false }
+        question = nil
+        Announcer.say(T("webstore.error.presentation"))
+        return true
     }
 }
 
@@ -155,9 +187,12 @@ struct OfficialVersionSheet: View {
         .padding(Theme.Space.xxl)
         .frame(width: 440)
         .background(AmbientBackground())
+        .closesOnEscape(close)
+        .onAppear { OfficialVersionPrompt.shared.questionPresented(question.id) }
     }
 
-    /// Clears the question, which dismisses the sheet.
+    /// Clears the question, which dismisses the sheet. Esc does the same, and then the store
+    /// install that asked the question does not start.
     private func close() {
         OfficialVersionPrompt.shared.question = nil
     }

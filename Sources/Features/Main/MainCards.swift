@@ -174,8 +174,8 @@ struct DeliveredCard: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        // The card has no controls of its own: its buttons sit below it, so a click
-        // on the card reopens the picker.
+        // The card has no controls of its own, and a click on it does nothing: only the
+        // buttons below it act, so the result stays until one of them is chosen.
         .allowsHitTesting(false)
         .agentDecoration(alignment: .bottomTrailing) {
             AgentStamp()

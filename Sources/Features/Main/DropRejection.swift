@@ -9,13 +9,17 @@ enum DropRejection: CaseIterable, Hashable, Sendable {
     case webAddress
     /// The drop carried an item Vibeduck could not load.
     case unreadable
+    /// A Chrome Web Store address whose extension id is not valid. Only a dropped or
+    /// pasted address can produce it, never a file check.
+    case invalidStoreLink
 
     /// The copy key of the message that explains this refusal.
     var messageKey: String {
         switch self {
-        case .notExtension: return "drop.rejected.not_extension"
-        case .webAddress:   return "drop.rejected.web_url"
-        case .unreadable:   return "drop.rejected.unreadable"
+        case .notExtension:     return "drop.rejected.not_extension"
+        case .webAddress:       return "drop.rejected.web_url"
+        case .unreadable:       return "drop.rejected.unreadable"
+        case .invalidStoreLink: return "webstore.error.invalid"
         }
     }
 

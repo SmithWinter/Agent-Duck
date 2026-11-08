@@ -71,6 +71,8 @@ struct UserModeView: View {
         .onDrop(of: [.fileURL, .url], isTargeted: $isTargeted.animation(.easeInOut(duration: 0.15)),
                 perform: handleDrop)
         .background(WebStorePasteCatcher(onPaste: handlePaste))
+        // Edit → Paste reaches the window when no text field has focus. It follows the same rules as ⌘V.
+        .onPasteCommand(of: [.plainText]) { _ in handlePasteCommand() }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.phase)
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.options.inputPath)
         // Each phase change replays its motion once. The first value is skipped,
@@ -115,9 +117,39 @@ struct UserModeView: View {
                 showStorePrompt = false
             }
         }
-        .sheet(isPresented: $webStoreSheet.isPresented) {
-            WebStoreLinkSheet(vm: vm) { webStoreSheet.isPresented = false }
+        // Each sheet hands its accepted install to `startAcceptedInstall` once it has
+        // closed, so the official-version question never competes with it for the window.
+        .sheet(isPresented: $webStoreSheet.isPresented, onDismiss: startAcceptedInstall) {
+            WebStoreLinkSheet(vm: vm, onAccept: webStoreSheet.accept) {
+                webStoreSheet.isPresented = false
+            }
         }
+        .sheet(item: $webStoreSheet.confirming, onDismiss: startAcceptedInstall) { id in
+            WebStoreInstallConfirmSheet(id: id) {
+                webStoreSheet.accept(WebStoreLink(id: id, nameHint: nil))
+            } onCancel: {
+                webStoreSheet.confirming = nil
+            }
+        }
+        .alert(storeNotice?.title ?? "", isPresented: storeNoticeShown) {
+            Button(copy("webstore.notice.ok", mode: mode)) { storeDownload.notice = nil }
+        } message: {
+            Text(verbatim: storeNotice?.message ?? "")
+        }
+    }
+
+    /// The download notice the alert shows. Setting nil from the alert's button dismisses it.
+    private var storeNotice: WebStoreNotice? { storeDownload.notice }
+
+    /// SwiftUI sets this binding to false when it dismisses the alert itself, during its own
+    /// update. The write only happens while a notice is still set, so that update never
+    /// publishes a change it did not cause.
+    private var storeNoticeShown: Binding<Bool> {
+        Binding(get: { storeDownload.notice != nil },
+                set: { shown in
+                    guard !shown, storeDownload.notice != nil else { return }
+                    storeDownload.notice = nil
+                })
     }
 
     // MARK: - Header
@@ -159,20 +191,31 @@ struct UserModeView: View {
             }
             dropCard
             ctaBlock
-            if (vm.phase == .idle || vm.phase == .done) && ChromeImport.hasBrowsers {
+            if vm.phase == .idle {
+                sourceRow
+            }
+        }
+    }
+
+    /// The two ways in besides dropping: the browsers' extensions and a store link.
+    /// They share one row, so the column still fits the 600 pt minimum height. Delivered
+    /// and Failed leave them out, because their own buttons take that space.
+    private var sourceRow: some View {
+        HStack(spacing: Theme.Space.md) {
+            if ChromeImport.hasBrowsers {
                 Button { ChromeImport.shared.isPresented = true } label: {
                     CopyText("main.import.button")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastTertiary)
+                .disabled(!vm.canPickInput)
             }
-            if canReselect {
-                Button { webStoreSheet.isPresented = true } label: {
-                    CopyText("main.webstore.button")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.raycastTertiary)
+            Button { webStoreSheet.isPresented = true } label: {
+                CopyText("main.webstore.button")
+                    .frame(maxWidth: .infinity)
             }
+            .buttonStyle(.raycastTertiary)
+            .disabled(!vm.canPickInput)
         }
     }
 
@@ -209,7 +252,8 @@ struct UserModeView: View {
         return ZStack {
             // The whole card is the picker's button, sitting behind the content so
             // the banner's own buttons in the ready card still get their clicks.
-            if canReselect {
+            // Delivered has no such button: its result stays until one of its own buttons acts.
+            if cardPicks {
                 Button { reselect() } label: {
                     Color.clear
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -246,9 +290,16 @@ struct UserModeView: View {
         .modifier(Shake(phase: failShake))
     }
 
-    /// The card reopens the picker only at rest. A run owns the card while it works.
+    /// Whether the window may take a new input: a drop, a pick or a store link. A run owns
+    /// the card while it works. Delivered still takes a drop, which replaces its result.
     private var canReselect: Bool {
         (vm.phase == .idle || vm.phase == .done || vm.phase == .failed) && vm.canPickInput
+    }
+
+    /// Whether a click on the card reopens the picker. Only at rest, and not on Delivered,
+    /// where a click must not throw away the result.
+    private var cardPicks: Bool {
+        (vm.phase == .idle || vm.phase == .failed) && vm.canPickInput
     }
 
     /// The drop highlight. A drag over a card that is busy is refused, so it gets no highlight.
@@ -616,42 +667,68 @@ struct UserModeView: View {
 
     /// The one place a dropped web address is routed. A Chrome Web Store link starts
     /// its install in this window. Any other address, or a store link without a valid
-    /// id, is refused with the message that says where the install belongs. A busy
-    /// app takes nothing, as it does for any other drop.
+    /// id, is refused. A busy app takes nothing, as it does for any other drop.
     private func handleDroppedWebURL(_ url: URL) {
         guard WebStoreLinkInstall.canStart(vm) else { return }
         switch WebStoreLink.parse(url.absoluteString) {
         case let .success(link):
             WebStoreLinkInstall.start(extensionId: link.id, name: link.nameHint, vm: vm)
-        case .failure:
-            refuseDrop(.webAddress)
+        case let .failure(error):
+            refuseDrop(error == .invalid ? .invalidStoreLink : .webAddress)
         }
     }
 
-    /// ⌘V in the main window, with no text field focused. A Web Store link or a bare
-    /// id starts the install. A pasted address that is not one is refused on the card.
-    /// Any other text is not ours, so it returns false and the paste goes on as usual.
+    /// ⌘V in the main window, with no text field focused. The rules are in
+    /// `WebStorePaste`: a Web Store link starts its install, a bare id asks first, and a
+    /// store link with a bad id is refused without touching the picked input. Any other
+    /// text is not ours, so it returns false and the paste goes on as usual.
     private func handlePaste(_ text: String) -> Bool {
-        guard canReselect, WebStoreLinkInstall.canStart(vm) else { return false }
-        switch WebStoreLink.parse(text) {
-        case let .success(link):
-            WebStoreLinkInstall.start(extensionId: link.id, name: link.nameHint, vm: vm)
+        switch WebStorePaste.decide(text) {
+        case let .install(link):
+            // A taken paste is consumed even when busy, so Edit → Paste can't repeat it.
+            if !WebStoreLinkInstall.start(extensionId: link.id, name: link.nameHint, vm: vm) {
+                Announcer.say(T("webstore.error.busy"))
+            }
             return true
-        case .failure(.empty):
+        case let .confirm(id):
+            guard WebStoreLinkInstall.canStart(vm) else {
+                Announcer.say(T("webstore.error.busy"))
+                return true
+            }
+            webStoreSheet.confirming = id
+            return true
+        case .refuseInvalidLink:
+            refuseDrop(.invalidStoreLink)
+            return true
+        case .ignore:
             return false
-        case .failure:
-            guard text.contains("://") || text.contains("/") else { return false }
-            refuseDrop(.webAddress)
-            return true
         }
     }
 
-    /// Clears the picked input and shows why the drop was refused. Each refusal
-    /// shakes the card, plays the error cue, and is announced with its title and reason,
-    /// so the sound and the announcement belong to the event, not to the card's appearance.
+    /// Edit → Paste with no text field focused. The same rules as ⌘V, applied only when the
+    /// main window itself is the target: no sheet is open on it, and it is not a sheet.
+    private func handlePasteCommand() {
+        guard let window = NSApp.keyWindow, window.sheetParent == nil, window.attachedSheet == nil,
+              let text = NSPasteboard.general.string(forType: .string) else { return }
+        _ = handlePaste(text)
+    }
+
+    /// Starts the install a sheet accepted. It runs once that sheet has closed, so the
+    /// official-version question never competes with it for the window.
+    private func startAcceptedInstall() {
+        guard let link = webStoreSheet.takeAccepted() else { return }
+        if !WebStoreLinkInstall.start(extensionId: link.id, name: link.nameHint, vm: vm) {
+            Announcer.say(T("webstore.error.busy"))
+        }
+    }
+
+    /// Refuses a drop or a paste. With nothing picked and the window idle, the card shows
+    /// the reason. Otherwise the picked input and any run keep the card, and the refusal is
+    /// only spoken. Every refusal plays the error cue and shakes the card.
     private func refuseDrop(_ rejection: DropRejection) {
-        vm.resetUserFlow()
-        dropRejection = rejection
+        if vm.phase == .idle, vm.options.inputPath.isEmpty {
+            dropRejection = rejection
+        }
         SoundPlayer.play(.error)
         withAnimation(.linear(duration: 0.45)) { failShake += 1 }
         Announcer.say([copy("drop.rejected.title", mode: mode), copy(rejection.messageKey, mode: mode)]
