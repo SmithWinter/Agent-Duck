@@ -67,6 +67,7 @@
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
 "help.menu.troubleshooting" = "Trợ giúp Vibeduck";
+"help.menu.whats_new" = "Có gì mới trong Vibeduck";
 "import.action.cancel" = "Hủy";
 "import.action.convert" = "Tuồn mục đã chọn";
 "import.action.convert_count" = "Tuồn mục đã chọn (%d)";
@@ -395,3 +396,18 @@
 "updates.dev_off.body" = "Bản thử nghiệm không ghé kênh phát hành. Muốn cập nhật thì dùng bản thật.";
 "updates.dev_off.ok" = "Rõ";
 "updates.dev_off.title" = "Vibeduck Dev đang tắt nhận cập nhật";
+"whatsnew.action.changelog" = "Xem toàn bộ thay đổi";
+"whatsnew.action.cta" = "Đã rõ";
+"whatsnew.header.subtitle" = "Mình đã thay đổi diện mạo và học cách kín đáo hơn.";
+"whatsnew.header.title" = "Hai diện mạo, một chú vịt";
+"whatsnew.item1.desc" = "Bố cục mới gọn gàng, sáng hoặc tối. Bật Chế độ Đặc vụ trong Cài đặt → Chung là mình đội mũ fedora ngay.";
+"whatsnew.item1.title" = "Diện mạo mới, hai gương mặt";
+"whatsnew.item2.desc" = "Thùng hàng đã giao có nút Mở Cài đặt Safari. Chưa có tài khoản Apple? Làm theo hướng dẫn từng bước của mình.";
+"whatsnew.item2.title" = "Đi thẳng tới công tắc của Safari";
+"whatsnew.item3.desc" = "Dán hoặc kéo link Chrome Web Store vào. Mình sẽ lấy thùng hàng về và chuyển đổi.";
+"whatsnew.item3.title" = "Đưa mình một link cửa hàng";
+"whatsnew.item4.desc" = "Mọi thùng hàng từ 1.x vẫn còn trong danh sách. Gỡ một mục thì bản lưu sẽ vào Thùng rác, không biến mất.";
+"whatsnew.item4.title" = "Không mất gì cả";
+"whatsnew.item5.desc" = "Chung, Extensions, Đồ nghề và Vỏ bọc. Mỗi thứ giờ đều có ngăn riêng.";
+"whatsnew.item5.title" = "Bốn ngăn, không còn chất đống";
+"whatsnew.window.title" = "Nhật ký hiện trường";
