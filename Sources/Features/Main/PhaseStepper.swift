@@ -7,6 +7,12 @@ struct ConvertingCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// When this card appeared, so the elapsed line counts from the start of the run.
     @State private var startedAt = Date()
+    /// When the build step began, or nil while another step runs. The slow-step
+    /// note counts from here, so it is about the build and nothing else.
+    @State private var buildStartedAt: Date?
+
+    /// Index of the build step (the one that signs) in `steps`.
+    private static let buildStepIndex = 4
 
     /// The six steps in the CLI's own order: extracting, reading, staging, packaging,
     /// building (which signs), installing. Each key is the copy for that step.
@@ -67,10 +73,17 @@ struct ConvertingCard: View {
                 RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                     .strokeBorder(Theme.Colors.hairlineSoft, lineWidth: 1))
 
-            ElapsedLine(since: startedAt)
+            ElapsedLine(since: startedAt, buildSince: buildStartedAt)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: current)
+        .onAppear { trackBuildStart() }
+        .onChange(of: current) { _ in trackBuildStart() }
+    }
+
+    /// Starts the build clock when the build step begins and clears it when the step ends.
+    private func trackBuildStart() {
+        buildStartedAt = current == Self.buildStepIndex ? Date() : nil
     }
 
     private func stepState(_ index: Int) -> PhaseRow.StepState {
@@ -103,14 +116,16 @@ struct ConvertingCard: View {
     }
 }
 
-/// The time since the run started, and the reassurance once the slow build step
-/// has been running a while. The timer re-renders once a second, and nothing else
+/// The time since the run started, and the reassurance once the build step has
+/// been running a while. The timer re-renders once a second, and nothing else
 /// in the card does.
 private struct ElapsedLine: View {
     let since: Date
+    /// When the build step began, or nil while another step runs.
+    let buildSince: Date?
 
-    /// After this many seconds the card says the build is normally slow.
-    private static let slowAfterSeconds = 20
+    /// After this many seconds in the build step the card says the build is normally slow.
+    private static let slowAfterSeconds: TimeInterval = 20
 
     var body: some View {
         TimelineView(.periodic(from: .now, by: 1)) { context in
@@ -119,7 +134,7 @@ private struct ElapsedLine: View {
                 CopyText("main.converting.elapsed", NSString(string: Self.format(seconds)))
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
-                if seconds >= Self.slowAfterSeconds {
+                if let buildSince, context.date.timeIntervalSince(buildSince) >= Self.slowAfterSeconds {
                     CopyText("progress.phase.building.subtitle")
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
