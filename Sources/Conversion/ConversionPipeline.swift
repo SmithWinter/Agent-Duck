@@ -2,8 +2,9 @@ import Foundation
 
 /// The engine a run is driven through. `CLIRunner` is the live one. The caller
 /// holds the engine slot for the whole run, and `onLine` and `onExit` arrive on
-/// the main queue.
-protocol ConversionEngine: AnyObject {
+/// the main queue. `cancel()` is called from the engine lease's executor, so it
+/// must be safe to call from any thread.
+protocol ConversionEngine: AnyObject, Sendable {
     func run(args: [String],
              onLine: @escaping (String) -> Void,
              onExit: @escaping (Int32) -> Void) throws

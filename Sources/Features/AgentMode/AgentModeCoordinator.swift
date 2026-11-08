@@ -64,8 +64,11 @@ final class AgentModeCoordinator {
             context.duration = 0.18
             panel.animator().alphaValue = 0
         }, completionHandler: {
-            panel.parent?.removeChildWindow(panel)
-            panel.orderOut(nil)
+            // AppKit runs this completion on the main thread, where the panel lives.
+            MainActor.assumeIsolated {
+                panel.parent?.removeChildWindow(panel)
+                panel.orderOut(nil)
+            }
         })
     }
 

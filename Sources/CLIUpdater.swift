@@ -6,7 +6,8 @@ import CryptoKit
 /// install downloads that exact tarball, checks its sha512 against the pin,
 /// unpacks it beside the installed engine, and swaps it in. The swap is rolled
 /// back when the new engine fails its `--version` check.
-final class CLIUpdater {
+// Invariant: all stored properties are `let`, and the injected closures are thread-safe.
+final class CLIUpdater: @unchecked Sendable {
     static let shared = CLIUpdater(cliDir: CLIRunner.cliDir)
 
     /// The engine release an install targets. Tests build their own.
@@ -89,7 +90,7 @@ final class CLIUpdater {
     /// engine is never modified here, so a failure leaves it usable. `log` is
     /// called on the main queue.
     func stagePinnedEngine(force: Bool = false,
-                           log rawLog: @escaping (String) -> Void) async throws -> StagedEngine? {
+                           log rawLog: @escaping @Sendable (String) -> Void) async throws -> StagedEngine? {
         if !force, isPinnedInstalled { return nil }
         guard let source = release.tarballURL else {
             throw UpdateError.download("no tarball URL for viaduct \(release.version)")
