@@ -105,9 +105,23 @@ final class ConverterViewModel: ObservableObject {
     /// The seeded settings copy the run in flight converts. Deleted when the run ends.
     private var runStaged: SettingsCarryOver.Staged?
 
-    /// Fired when a user-mode conversion that actually started comes to an end,
-    /// with whether it installed. The batch queue advances on it.
-    var userRunEnded: ((Bool) -> Void)?
+    /// How a user-mode attempt ended. Every attempt that starts ends with exactly one
+    /// of these, including one that stops before any engine run, so the batch queue
+    /// counts each item once.
+    enum RunEnd: Equatable {
+        /// The app was installed.
+        case installed
+        /// The attempt failed. `failureSummary` says why.
+        case failed
+        /// The Xcode gate stopped it. A batch can't go on until Xcode is fixed.
+        case needsXcode
+        /// `cancel()` stopped it.
+        case cancelled
+    }
+
+    /// Fired once when a user-mode attempt ends, whether it ran or stopped before a
+    /// run started. The batch queue advances on it.
+    var userRunEnded: ((RunEnd) -> Void)?
 
     /// "Convert Anyway" answered once for a whole batch, so a queue of nine
     /// extensions asks about signing once rather than nine times. The queue
@@ -120,7 +134,7 @@ final class ConverterViewModel: ObservableObject {
     /// handler) has to run even when the app starts with no window open.
     static let shared = ConverterViewModel()
 
-    let history = ConversionHistory()
+    let history: ConversionHistory
 
     /// Every Apple team this Mac can sign with, best first. Cached here because
     /// detecting them shells out to `defaults` and scans the keychain, which is
@@ -140,8 +154,12 @@ final class ConverterViewModel: ObservableObject {
     /// The stored toggle, read through one name by the update paths.
     var autoUpdateEnabled: Bool { autoUpdate }
 
-    private let runner = CLIRunner.shared
-    private let updater = CLIUpdater.shared
+    private let runner: ConversionEngine
+    private let updater: CLIUpdater
+    private let lease: CLILease
+    /// Measures the Xcode and signing answers the checks read. Shared by the app,
+    /// injected by tests.
+    let probe: ToolchainProbe
     private lazy var extensionUpdater = ExtensionUpdater(history: history)
 
     private var updateTimer: Timer?
@@ -163,11 +181,22 @@ final class ConverterViewModel: ObservableObject {
     /// the main actor, and the phase it reads is the one on screen.
     private lazy var pipeline = ConversionPipeline(
         engine: runner,
-        lease: CLILease.shared,
+        lease: lease,
         currentPhase: { [weak self] in self?.phase ?? .idle },
         onEvent: { [weak self] event in self?.handle(event) })
 
-    private init() {
+    /// The app's view model uses the defaults. Tests pass a temporary history, a
+    /// fake engine, and probe and updater roots under a temporary directory.
+    init(history: ConversionHistory? = nil,
+         engine: ConversionEngine = CLIRunner.shared,
+         updater: CLIUpdater = CLIUpdater.shared,
+         lease: CLILease = CLILease.shared,
+         probe: ToolchainProbe = ToolchainProbe.shared) {
+        self.history = history ?? ConversionHistory()
+        self.runner = engine
+        self.updater = updater
+        self.lease = lease
+        self.probe = probe
         installedVersion = updater.installedVersion ?? String(localized: "not installed")
         // The store-button heartbeat: the appex relays the extension's hello
         // over the distributed bus whenever Safari starts its worker. Stamp it
@@ -182,7 +211,7 @@ final class ConverterViewModel: ObservableObject {
         }
         // Mirror the engine slot for the UI. The stream delivers changes in order.
         Task { @MainActor [weak self] in
-            for await busy in CLILease.shared.holdChanges {
+            for await busy in lease.holdChanges {
                 self?.engineBusy = busy
             }
         }
@@ -228,7 +257,7 @@ final class ConverterViewModel: ObservableObject {
     /// screen is waiting for the answer.
     func refreshSigningTeams() {
         Task {
-            signingTeams = await SigningService.answer().teams
+            signingTeams = await SigningService.answer(probe: probe).teams
         }
     }
 
@@ -282,7 +311,7 @@ final class ConverterViewModel: ObservableObject {
             let finish: @Sendable (String?) -> Void = { [weak self] failure in
                 Task { @MainActor in self?.engineSwapFinished(failure: failure) }
             }
-            await CLILease.shared.requestEngineSwap(CLILease.DeferredSwap(
+            await lease.requestEngineSwap(CLILease.DeferredSwap(
                 apply: {
                     do {
                         try installer.swapInstalledEngine(staged, log: report)
@@ -389,12 +418,21 @@ final class ConverterViewModel: ObservableObject {
 
     /// Convert + install + register with Safari. Drives `phase` for the
     /// animated UI instead of exposing the raw log.
+    /// Whether an attempt is starting, running, or ending. The batch queue and every
+    /// guard that would replace the input or the run's settings read this, so the
+    /// window between a click and the engine's first line counts as busy.
+    var hasActiveAttempt: Bool { isRunning || convertCheck != nil }
+
+    /// Starts one attempt. The attempt ends through `userRunEnded` on every path,
+    /// including the ones that stop before a run (missing input, the Xcode gate,
+    /// the signing question), so a batch never waits on an attempt that is gone.
     func userConvert() {
-        guard !isRunning, convertCheck == nil else { return }
+        guard !hasActiveAttempt else { return }
         guard !options.inputPath.isEmpty,
               FileManager.default.fileExists(atPath: options.inputPath) else {
             failureSummary = String(localized: "Pick an extension first.")
             phase = .failed
+            userRunEnded?(.failed)
             return
         }
         if options.appName.isEmpty {
@@ -406,8 +444,9 @@ final class ConverterViewModel: ObservableObject {
         // card shows "Checking Xcode…" while they are read.
         phase = .checking
         convertCheck = Task { @MainActor [weak self] in
-            let snapshot = await ToolchainProbe.shared.snapshot()
-            guard let self, !Task.isCancelled else { return }
+            guard let self else { return }
+            let snapshot = await self.probe.snapshot()
+            guard !Task.isCancelled else { return }
             let carried = await self.carryPendingSettings()
             // cancel() clears convertCheck while the settings are read. The copy made
             // for the abandoned run goes with it.
@@ -446,6 +485,7 @@ final class ConverterViewModel: ObservableObject {
             failureSummary = Self.xcodeMessage(for: snapshot.xcode)
             phase = .failed
             Feedback.failure()
+            userRunEnded?(.needsXcode)
             return
         }
 
@@ -459,6 +499,15 @@ final class ConverterViewModel: ObservableObject {
         // up front instead of letting the extension quietly vanish later.
         if !adhocAcknowledged, !adhocBypassOnce, !signingWarningAnsweredForBatch, signingTeams.isEmpty {
             carried?.staged?.finish()
+            if batchActive {
+                // A batch settles the signing question when it starts. An item that
+                // reaches the question now fails with the reason, rather than raising
+                // an alert under the batch sheet.
+                failureSummary = T("queue.reason.signing_question")
+                phase = .failed
+                userRunEnded?(.failed)
+                return
+            }
             adhocDespiteAccount = snapshot.xcodeAccountPresent
             phase = .idle
             // Surface the alert even for headless vibeduck:// installs. It lives
@@ -626,7 +675,7 @@ final class ConverterViewModel: ObservableObject {
     private func applyXcodeFix(_ outcome: CLIRunner.FixOutcome) {
         xcodeFixing = false
         // The fix changed the machine, so the cached toolchain answer is stale.
-        ToolchainProbe.shared.invalidate()
+        probe.invalidate()
         switch outcome {
         case .fixed:
             clearXcodeGateAndRetry()
@@ -659,7 +708,7 @@ final class ConverterViewModel: ObservableObject {
         refreshStoreButton()
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let snapshot = await ToolchainProbe.shared.snapshot()
+            let snapshot = await self.probe.snapshot()
             self.applyToolchainRecheck(snapshot)
         }
     }
@@ -786,6 +835,7 @@ final class ConverterViewModel: ObservableObject {
             appendLog("✗ \(err)")
             failureSummary = err
             phase = .failed
+            userRunEnded?(.failed)
             return
         }
         // No pinned engine yet (first launch, a different engine on disk, or the
@@ -807,7 +857,7 @@ final class ConverterViewModel: ObservableObject {
                     endRun()
                     failureSummary = cliInstallError ?? String(localized: "The converter engine could not be installed.")
                     phase = .failed
-                    userRunEnded?(false)
+                    userRunEnded?(.failed)
                     return
                 }
                 runCLI(args: args)
@@ -842,7 +892,7 @@ final class ConverterViewModel: ObservableObject {
             appendLog("✗ \(message)")
             failureSummary = message
             phase = .failed
-            userRunEnded?(false)
+            userRunEnded?(.failed)
         }
     }
 
@@ -863,7 +913,7 @@ final class ConverterViewModel: ObservableObject {
         endRun()
         if exit.code == 0 { recordConversion() }
         finishUserPhase(code: exit.code, failure: exit.failure)
-        userRunEnded?(exit.code == 0)
+        userRunEnded?(exit.code == 0 ? .installed : .failed)
     }
 
     /// The CLI's own failure text, recognised by the `✗` it prefixes errors with.
@@ -939,6 +989,7 @@ final class ConverterViewModel: ObservableObject {
     }
 
     func cancel() {
+        let wasActive = hasActiveAttempt
         pipeline.cancel()
         convertCheck?.cancel()
         convertCheck = nil
@@ -946,6 +997,7 @@ final class ConverterViewModel: ObservableObject {
         appendLog("⚠︎ Cancelled.")
         isRunning = false
         endRun()
+        if wasActive { userRunEnded?(.cancelled) }
     }
 
     // MARK: - Update

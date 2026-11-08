@@ -206,6 +206,7 @@
 "queue.reason.failed" = "Conversion failed.";
 "queue.reason.needs_xcode" = "Needs Xcode";
 "queue.reason.not_started" = "The conversion didn't start.";
+"queue.reason.signing_question" = "Xcode has no Apple account to sign with. Sign in there, then send the failed ones again.";
 "queue.reason.xcode_required" = "Xcode is required for this run.";
 "queue.status.done" = "Delivered";
 "queue.status.preparing" = "Loading the crate…";

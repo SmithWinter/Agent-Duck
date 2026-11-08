@@ -206,6 +206,7 @@
 "queue.reason.failed" = "Chuyển đổi thất bại.";
 "queue.reason.needs_xcode" = "Cần Xcode";
 "queue.reason.not_started" = "Chuyển đổi chưa bắt đầu.";
+"queue.reason.signing_question" = "Xcode chưa có tài khoản Apple để ký. Đăng nhập rồi gửi lại phần lỗi.";
 "queue.reason.xcode_required" = "Nhiệm vụ này cần Xcode.";
 "queue.status.done" = "Đã giao";
 "queue.status.preparing" = "Đang nạp hàng…";
