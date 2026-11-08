@@ -62,8 +62,20 @@ codesign --force --sign "$SIGN_IDENTITY" --timestamp=none \
 codesign --verify --deep "$APP"
 
 echo "==> 5. Replacing /Applications/Vibeduck.app..."
-killall Vibeduck 2>/dev/null || true
-sleep 1
+# Stop only the installed app. A Dev build runs the same executable name from another
+# path, so killall would stop it too. The pattern matches the installed executable's
+# full path (dots escaped), followed by arguments or the end of the command line.
+INSTALLED_PATTERN="^${DEST//./[.]}/Contents/MacOS/Vibeduck( |\$)"
+if pkill -f "$INSTALLED_PATTERN" 2>/dev/null; then
+  for _ in $(seq 1 50); do
+    pgrep -f "$INSTALLED_PATTERN" >/dev/null 2>&1 || break
+    sleep 0.2
+  done
+  if pgrep -f "$INSTALLED_PATTERN" >/dev/null 2>&1; then
+    echo "error: $DEST is still running after SIGTERM; quit it and run again" >&2
+    exit 1
+  fi
+fi
 rm -rf "$DEST"
 ditto "$APP" "$DEST"
 codesign --verify --deep "$DEST"
