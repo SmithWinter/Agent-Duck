@@ -1,0 +1,12 @@
+{
+  "queue.reason.signing_question": {
+    "standard": {
+      "en": "Xcode has no Apple account to sign with. Sign in to Xcode, then Retry Failed.",
+      "vi": "Xcode chưa có tài khoản Apple để ký. Hãy đăng nhập Xcode rồi bấm Thử lại phần lỗi."
+    },
+    "agent": {
+      "en": "Xcode has no Apple account to sign with. Sign in there, then send the failed ones again.",
+      "vi": "Xcode chưa có tài khoản Apple để ký. Đăng nhập rồi gửi lại phần lỗi."
+    }
+  }
+}

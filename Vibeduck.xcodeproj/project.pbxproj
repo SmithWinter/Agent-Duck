@@ -102,6 +102,7 @@
 		80B4B8237599AB1987114C68 /* ConvertPhase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 72E6FC3DDE8D93CF59466665 /* ConvertPhase.swift */; };
 		83229273245927FAE56468FA /* SafariAlternatives.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6441BAD6F2A0C94F720EAE76 /* SafariAlternatives.swift */; };
 		84E829A705E19EE7B57AFCA2 /* ModeCopy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1134B16B7F44A66F978DCABD /* ModeCopy.swift */; };
+		85BEC49AFA28E0B933C5FB09 /* ConversionQueueFlowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F15756FA9FCC9737D84A1A77 /* ConversionQueueFlowTests.swift */; };
 		8AE855D1427F4279C7C63F47 /* Motion.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25E75260604C209B1E595BCF /* Motion.swift */; };
 		8B8F1AFDD4AC14ACB6AFD8F0 /* AdHocGuideSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2EAA4EBCBF282D811B33D4C2 /* AdHocGuideSheet.swift */; };
 		8C6573B09FFACE858D23EE3D /* SafariSettingsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83B1A1AD37FB3B005AA66ECA /* SafariSettingsTests.swift */; };
@@ -366,6 +367,7 @@
 		EED49C78E2B52C32CEE841C1 /* LogRingBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogRingBuffer.swift; sourceTree = "<group>"; };
 		EF2C2066CF8E9798ABAD2AE7 /* RouteRun.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RouteRun.swift; sourceTree = "<group>"; };
 		F052B2ECBD5C8CDC73812A2B /* Feedback.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Feedback.swift; sourceTree = "<group>"; };
+		F15756FA9FCC9737D84A1A77 /* ConversionQueueFlowTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionQueueFlowTests.swift; sourceTree = "<group>"; };
 		F1D59916F955E7523156B1CD /* PhaseStepper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhaseStepper.swift; sourceTree = "<group>"; };
 		F293759716D8698B463F041D /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		F33E3144DA2F46745FF5983B /* conversion-ok.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "conversion-ok.sh"; sourceTree = "<group>"; };
@@ -538,6 +540,7 @@
 				B9EB0B90B12FE0679280D0E5 /* ContrastTests.swift */,
 				8C80EDE9B760BBC28C054C75 /* ConversionArgumentsTests.swift */,
 				9321589A8AD738D09864785B /* ConversionPipelineTests.swift */,
+				F15756FA9FCC9737D84A1A77 /* ConversionQueueFlowTests.swift */,
 				386C75FDC1A9D0F1DBDC4CF6 /* ConvertingCardSigningStepTests.swift */,
 				5A67323B4E6E55514EBF5D54 /* ConvertPhaseDetectTests.swift */,
 				B86BAF4C54D9C69FEE8EE673 /* DropRejectionTests.swift */,
@@ -1094,6 +1097,7 @@
 				CCBC8A13ECC1AD697DCE3468 /* ContrastTests.swift in Sources */,
 				B0E511F82CECB7F5202B0C97 /* ConversionArgumentsTests.swift in Sources */,
 				5836E3B559D2FAB2A10A6E3C /* ConversionPipelineTests.swift in Sources */,
+				85BEC49AFA28E0B933C5FB09 /* ConversionQueueFlowTests.swift in Sources */,
 				1E8029FC95A66488C5220D97 /* ConvertPhaseDetectTests.swift in Sources */,
 				A23444C10A71196C93AA4548 /* ConvertingCardSigningStepTests.swift in Sources */,
 				4619106F792B84846D18A60D /* DropRejectionTests.swift in Sources */,
