@@ -12,7 +12,8 @@ func extensionDisplayName(_ info: ExtensionInfo?, inputPath: String) -> String {
 }
 
 /// Empty: invite a drop or a browse. The glyph lifts and tilts while a file is
-/// dragged over the card.
+/// dragged over the card. The content takes no clicks, so the card's picker
+/// button behind it gets every click on the glyph and the title.
 struct EmptyDropCard: View {
     var isTargeted: Bool
     /// Replay counter from the parent: each accepted drop squashes the glyph.
@@ -33,6 +34,7 @@ struct EmptyDropCard: View {
                 }
             }
         }
+        .allowsHitTesting(false)
     }
 }
 
@@ -70,12 +72,16 @@ struct ReadyCard: View {
             }
         } else if let info = vm.extInfo {
             VStack(spacing: Theme.Space.md) {
+                // The icon and name take no clicks, so a click on them reopens the picker
+                // like the rest of the card. The banner's own buttons keep theirs.
                 ExtensionIcon(image: info.icon)
+                    .allowsHitTesting(false)
                 Text(verbatim: extensionDisplayName(info, inputPath: vm.options.inputPath))
                     .font(Theme.Font.headingMD())
                     .foregroundStyle(Theme.Colors.ink)
                     .lineLimit(1)
                     .truncationMode(.middle)
+                    .allowsHitTesting(false)
                 if let verdict = vm.compatibility {
                     CompatibilityNotice(verdict: verdict)
                 } else {
@@ -168,6 +174,9 @@ struct DeliveredCard: View {
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
+        // The card has no controls of its own: its buttons sit below it, so a click
+        // on the card reopens the picker.
+        .allowsHitTesting(false)
         .agentDecoration(alignment: .bottomTrailing) {
             AgentStamp()
                 .offset(x: -Theme.Space.sm, y: -Theme.Space.xs)
@@ -185,7 +194,9 @@ struct DeliveredCard: View {
 }
 
 /// A drop the app refuses: the failed look, with the message that says what to
-/// drop instead. Convert stays disabled, since nothing was picked.
+/// drop instead. Convert stays disabled, since nothing was picked. The error cue
+/// is played by the window when the drop is refused, not here, so a second refusal
+/// that leaves this card in place still makes its sound.
 struct RejectedDropCard: View {
     let rejection: DropRejection
     @State private var pulsed = false
@@ -206,9 +217,9 @@ struct RejectedDropCard: View {
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
         }
+        .allowsHitTesting(false)
         .onAppear {
             pulsed = true
-            SoundPlayer.play(.error)
         }
     }
 }

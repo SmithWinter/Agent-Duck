@@ -297,14 +297,14 @@ struct SettingsView: View {
     /// Sparkle presents its own progress and "you're up to date" window.
     private var updatesRows: some View {
         VStack(alignment: .leading, spacing: 0) {
-            SettingsRow(title: t("settings.general.updates.title"),
-                        caption: t("settings.general.updates.auto")) {
-                Toggle(isOn: Binding(get: { updater.automaticallyChecksForUpdates },
-                                     set: { updater.automaticallyChecksForUpdates = $0 })) {
-                    EmptyView()
+            let title = t("settings.general.updates.title")
+            SettingsRow(title: title,
+                        caption: t("settings.general.updates.auto"),
+                        toggle: autoUpdatesBinding) {
+                Toggle(isOn: autoUpdatesBinding) {
+                    Text(verbatim: title)
                 }
-                .labelsHidden()
-                .toggleStyle(.glass)
+                .toggleStyle(GlassToggleStyle(showsLabel: false))
             }
             SettingsRow(title: copy("settings.general.updates.version", mode: mode, args: [appVersion]),
                         titleFont: Theme.Font.mono(),
@@ -315,6 +315,11 @@ struct SettingsView: View {
                     .disabled(!updater.canCheckForUpdates)
             }
         }
+    }
+
+    private var autoUpdatesBinding: Binding<Bool> {
+        Binding(get: { updater.automaticallyChecksForUpdates },
+                set: { updater.automaticallyChecksForUpdates = $0 })
     }
 
     private var setupRow: some View {
@@ -333,14 +338,15 @@ struct SettingsView: View {
     /// Always visible, so either mode can be switched on or off from here. It is
     /// live: the view re-renders in the new mode with no relaunch.
     private var agentModeRow: some View {
-        SettingsRow(title: t("settings.general.agentmode.title"),
-                    caption: t("settings.general.agentmode.subtitle"),
-                    titleColor: mode == .agent ? Theme.Colors.primary : Theme.Colors.ink) {
+        let title = t("settings.general.agentmode.title")
+        return SettingsRow(title: title,
+                           caption: t("settings.general.agentmode.subtitle"),
+                           titleColor: mode == .agent ? Theme.Colors.primary : Theme.Colors.ink,
+                           toggle: agentModeBinding) {
             Toggle(isOn: agentModeBinding) {
-                EmptyView()
+                Text(verbatim: title)
             }
-            .labelsHidden()
-            .toggleStyle(.glass)
+            .toggleStyle(GlassToggleStyle(showsLabel: false))
         }
     }
 
@@ -424,13 +430,14 @@ struct SettingsView: View {
                 .frame(minWidth: Self.reinstallControlWidth, alignment: .trailing)
             }
             SettingsDivider()
-            SettingsRow(title: t("settings.extensions.store_updates.weekly"),
-                        caption: t("settings.extensions.store_updates.caption")) {
+            let title = t("settings.extensions.store_updates.weekly")
+            SettingsRow(title: title,
+                        caption: t("settings.extensions.store_updates.caption"),
+                        toggle: $vm.autoUpdate) {
                 Toggle(isOn: $vm.autoUpdate) {
-                    EmptyView()
+                    Text(verbatim: title)
                 }
-                .labelsHidden()
-                .toggleStyle(.glass)
+                .toggleStyle(GlassToggleStyle(showsLabel: false))
             }
         }
         .onChange(of: vm.autoUpdate) { _ in vm.startAutoUpdate() }
@@ -895,6 +902,8 @@ struct SettingsRow<Trailing: View>: View {
     var toggle: Binding<Bool>? = nil
     @ViewBuilder var trailing: () -> Trailing
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private static var textMinWidth: CGFloat { 280 }
 
     var body: some View {
@@ -940,7 +949,8 @@ struct SettingsRow<Trailing: View>: View {
             .fixedSize(horizontal: false, vertical: true)
         if let toggle {
             Button {
-                withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+                withAnimation(Theme.Motion.pick(.spring(response: 0.25, dampingFraction: 0.75),
+                                                reduceMotion: reduceMotion)) {
                     toggle.wrappedValue.toggle()
                 }
             } label: {

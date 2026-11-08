@@ -192,7 +192,7 @@
   "cert.expiry.headline_days": {
     "standard": {
       "en": "Your Apple Development certificate expires in %d days",
-      "vi": "Chứng chỉ Apple Development của bạn hết hạn trong %d ngày"
+      "vi": "Chứng chỉ Apple Development của bạn hết hạn sau %d ngày"
     },
     "agent": {
       "en": "Your Apple Development certificate expires in %d days",
@@ -275,8 +275,8 @@
       "vi": "Engine đang cài không phải bản ghim %@. Nhấn Sửa engine để khắc phục."
     },
     "agent": {
-      "en": "The installed engine isn't the pinned %@. Repair Engine fixes it.",
-      "vi": "Engine đã cài không phải bản đã ghim %@. Repair Engine sẽ sửa."
+      "en": "The installed engine isn't the pinned %@. Reinstall the Engine fixes it.",
+      "vi": "Engine đã cài không phải bản đã ghim %@. Nhấn Cài lại engine để sửa."
     }
   },
   "settings.advanced.engine.pinned": {

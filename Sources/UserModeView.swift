@@ -61,7 +61,9 @@ struct UserModeView: View {
                 showStorePrompt = true
             }
         }
-        .onDrop(of: [.fileURL], isTargeted: $isTargeted.animation(.easeInOut(duration: 0.15)),
+        // Web addresses are accepted so a store link gets its own refusal message
+        // instead of the drop being ignored. See `handleDroppedWebURL`.
+        .onDrop(of: [.fileURL, .url], isTargeted: $isTargeted.animation(.easeInOut(duration: 0.15)),
                 perform: handleDrop)
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.phase)
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.options.inputPath)
@@ -70,10 +72,13 @@ struct UserModeView: View {
         .onReceive(vm.$phase.dropFirst()) { phase in
             copiedLog = false
             showingFailureDetails = false
+            // Read on every transition, so a cancel choice applies to the one failure it ends.
+            let cancelledByUser = SigningAlertChoice.takeCancelled()
             // The error cue and the shake belong to a failure the user must act on.
-            // The Xcode gate is an expected setup step, so it gets neither. The cue
-            // is played here, on the transition, so re-creating the card never repeats it.
-            if phase == .failed, !vm.needsXcode {
+            // The Xcode gate is an expected setup step, and a Cancel the user picked
+            // is their own choice, so neither gets them. The cue is played here, on
+            // the transition, so re-creating the card never repeats it.
+            if phase == .failed, !vm.needsXcode, !cancelledByUser {
                 SoundPlayer.play(.error)
                 withAnimation(.linear(duration: 0.45)) { failShake += 1 }
             }
@@ -294,40 +299,32 @@ struct UserModeView: View {
             }
 
         case .done:
-            // Safari keeps a converted extension off until it is switched on there,
-            // so that is the primary action; the app itself is the secondary one.
+            // Safari keeps a converted extension off until it is switched on there.
+            // An ad-hoc build needs the developer switch first, so its guide leads and
+            // Safari Settings follows. A team-signed build leads with Safari Settings.
             VStack(spacing: Theme.Space.sm) {
                 HStack(spacing: Theme.Space.md) {
-                    Button {
-                        Feedback.haptic(.generic)
-                        SafariSettings.open(hostAppAt: vm.installedAppPath)
-                    } label: {
-                        CopyText("store.prompt.action.open_safari")
-                            .frame(maxWidth: .infinity)
+                    if vm.lastBuildAdHoc {
+                        ctaButton("main.delivered.guide") { showingAdHocGuide = true }
+                            .buttonStyle(.primary)
+                            .keyboardShortcut(.defaultAction)
+                        ctaButton("store.prompt.action.open_safari") { revealSafariSettings() }
+                            .buttonStyle(.secondary)
+                    } else {
+                        ctaButton("store.prompt.action.open_safari") { revealSafariSettings() }
+                            .buttonStyle(.primary)
+                            .keyboardShortcut(.defaultAction)
+                        ctaButton("main.delivered.open_app") { launchConvertedApp() }
+                            .buttonStyle(.secondary)
                     }
-                    .buttonStyle(.primary)
-                    .keyboardShortcut(.defaultAction)
-
-                    Button {
-                        Feedback.haptic(.generic)
-                        vm.openConvertedApp()
-                    } label: {
-                        CopyText("main.delivered.open_app")
-                            .frame(maxWidth: .infinity)
-                    }
-                    .buttonStyle(.secondary)
                 }
                 HStack(spacing: Theme.Space.md) {
                     if vm.lastBuildAdHoc {
-                        Button { showingAdHocGuide = true } label: {
-                            CopyText("main.delivered.guide")
-                        }
+                        ctaButton("main.delivered.open_app", fills: false) { launchConvertedApp() }
+                            .buttonStyle(.raycastTertiary)
+                    }
+                    ctaButton("main.delivered.convert_another", fills: false) { vm.resetUserFlow() }
                         .buttonStyle(.raycastTertiary)
-                    }
-                    Button { vm.resetUserFlow() } label: {
-                        CopyText("main.delivered.convert_another")
-                    }
-                    .buttonStyle(.raycastTertiary)
                 }
             }
 
@@ -476,9 +473,36 @@ struct UserModeView: View {
         vm.pickInput(allowBatch: true)
     }
 
-    /// VoiceOver hears the steps that matter: each working step, and how the run ended.
+    /// A button in the action block. `fills` stretches the label across the row,
+    /// which the primary and secondary styles need to look like full-width buttons.
+    private func ctaButton(_ key: String, fills: Bool = true, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            CopyText(key)
+                .frame(maxWidth: fills ? .infinity : nil)
+        }
+    }
+
+    /// Opens the Safari extension settings for the converted app, or Safari itself.
+    private func revealSafariSettings() {
+        Feedback.haptic(.generic)
+        SafariSettings.open(hostAppAt: vm.installedAppPath)
+    }
+
+    private func launchConvertedApp() {
+        Feedback.haptic(.generic)
+        vm.openConvertedApp()
+    }
+
+    /// VoiceOver hears three moments of a run: its start, the build step (the slow
+    /// one, where the wait happens), and how it ended. Per-step noise stays silent.
+    /// Batch items are skipped, because the queue announces the batch itself.
     private func announce(_ phase: ConvertPhase) {
+        guard !ConversionQueue.shared.isRunning else { return }
         switch phase {
+        case .checking:
+            Announcer.say(copy("main.converting.title", mode: mode))
+        case .building:
+            Announcer.say(copy("progress.phase.building.title", mode: mode))
         case .done:
             Announcer.say(copy("main.delivered.title", mode: mode))
         case .failed:
@@ -486,7 +510,7 @@ struct UserModeView: View {
                 .compactMap { $0 }
                 .joined(separator: ". "))
         default:
-            if ConvertPhase.track.contains(phase) { Announcer.say(phase.title) }
+            break
         }
     }
 
@@ -538,6 +562,10 @@ struct UserModeView: View {
             refuseDrop(.unreadable)
             return
         }
+        guard url.isFileURL else {
+            handleDroppedWebURL(url)
+            return
+        }
         Task {
             let rejection = await Task.detached(priority: .userInitiated) {
                 DropRejection.check(url)
@@ -557,6 +585,7 @@ struct UserModeView: View {
     /// with its reason, so nothing in the drop disappears silently.
     private func startBatch(_ urls: [URL]) {
         guard canReselect else { return }
+        dropRejection = nil
         vm.resetUserFlow()
         let messages = Dictionary(uniqueKeysWithValues: DropRejection.allCases.map { ($0, copy($0.messageKey, mode: mode)) })
         Task {
@@ -567,11 +596,23 @@ struct UserModeView: View {
         }
     }
 
-    /// Clears the picked input and shows why the drop was refused, shaking the card once.
+    /// The one place a dropped web address is routed. It is refused for now, with
+    /// the message that says to use Add to Safari. The Chrome Web Store conversion
+    /// feature takes these addresses over from here.
+    private func handleDroppedWebURL(_ url: URL) {
+        refuseDrop(.webAddress)
+    }
+
+    /// Clears the picked input and shows why the drop was refused. Each refusal
+    /// shakes the card, plays the error cue, and is announced with its title and reason,
+    /// so the sound and the announcement belong to the event, not to the card's appearance.
     private func refuseDrop(_ rejection: DropRejection) {
         vm.resetUserFlow()
         dropRejection = rejection
+        SoundPlayer.play(.error)
         withAnimation(.linear(duration: 0.45)) { failShake += 1 }
+        Announcer.say([copy("drop.rejected.title", mode: mode), copy(rejection.messageKey, mode: mode)]
+            .joined(separator: ". "))
     }
 }
 
