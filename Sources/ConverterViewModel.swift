@@ -428,6 +428,10 @@ final class ConverterViewModel: ObservableObject {
 
     /// Convert + install + register with Safari. Drives `phase` for the
     /// animated UI instead of exposing the raw log.
+    /// Whether a background extension update is rebuilding an app. It holds the engine
+    /// slot, and quitting now would interrupt the install it is writing.
+    var isUpdatingExtensions: Bool { extensionUpdater.isRunning }
+
     /// Whether an attempt is starting, running, or ending. The batch queue and every
     /// guard that would replace the input or the run's settings read this, so the
     /// window between a click and the engine's first line counts as busy.

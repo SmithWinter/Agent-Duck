@@ -48,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func confirmQuitIfRunning() -> Bool {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
-        guard vm.hasActiveAttempt || queue.isRunning else { return true }
+        guard vm.hasActiveAttempt || queue.isRunning || vm.isUpdatingExtensions else { return true }
 
         let alert = NSAlert()
         alert.messageText = T("quit.running.message")
