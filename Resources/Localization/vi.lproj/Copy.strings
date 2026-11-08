@@ -273,6 +273,7 @@
 "settings.advanced.warnings.ignore_adhoc" = "Không cảnh báo khi chuyển đổi extension mà không có chữ ký Apple";
 "settings.advanced.warnings.title" = "Cảnh báo chữ ký";
 "settings.carry.too_large" = "Cài đặt đã lưu quá lớn nên không thể mang sang";
+"settings.extensions.check.cancelled" = "Đã dừng cập nhật %@ vì Vibeduck đang thoát. Phiên bản hiện có vẫn dùng được.";
 "settings.extensions.check.checking" = "Đang kiểm tra Chrome Web Store cho %@…";
 "settings.extensions.check.failed" = "Không cập nhật được %@. Phiên bản hiện có vẫn dùng được.";
 "settings.extensions.check.unreachable" = "Không kết nối được Chrome Web Store. Thử lại sau.";

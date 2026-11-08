@@ -655,6 +655,8 @@ struct SettingsView: View {
                         args: [nameArg, NSString(string: version)])
         case .unreachable:
             return t("settings.extensions.check.unreachable")
+        case .cancelled:
+            return copy("settings.extensions.check.cancelled", mode: mode, args: [nameArg])
         case .failed, nil:
             return copy("settings.extensions.check.failed", mode: mode, args: [nameArg])
         }

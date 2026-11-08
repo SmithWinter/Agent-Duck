@@ -669,6 +669,16 @@
       "vi": "Không cập nhật được %@. Phiên bản hiện có vẫn dùng được."
     }
   },
+  "settings.extensions.check.cancelled": {
+    "standard": {
+      "en": "Stopped updating %@ because Vibeduck is quitting. The version you have still works.",
+      "vi": "Đã dừng cập nhật %@ vì Vibeduck đang thoát. Phiên bản hiện có vẫn dùng được."
+    },
+    "agent": {
+      "en": "Stopped updating %@ because Vibeduck is quitting. The version you have still works.",
+      "vi": "Đã dừng cập nhật %@ vì Vibeduck đang thoát. Phiên bản hiện có vẫn dùng được."
+    }
+  },
   "settings.extensions.check.unreachable": {
     "standard": {
       "en": "Couldn't reach the Chrome Web Store. Try again later.",

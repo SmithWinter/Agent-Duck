@@ -294,10 +294,11 @@ final class ExtensionUpdater {
         /// A newer version was downloaded and the app was rebuilt from it.
         case updated(version: String)
         /// The store's version could not be read, or the rebuild failed. The
-        /// installed version keeps working. A rebuild that quit cancelled reports
-        /// this too: nothing is marked or announced, and no result is shown once the
-        /// app is quitting.
+        /// installed version keeps working.
         case failed
+        /// The rebuild was stopped by quit. Nothing is marked or announced, so the
+        /// next launch checks again.
+        case cancelled
         /// The Chrome Web Store could not be reached.
         case unreachable
     }
@@ -352,7 +353,7 @@ final class ExtensionUpdater {
                                 build: SigningAccount.inspectBuild(installedAppPath: installed))
             return .updated(version: latest)
         case .cancelled:
-            return .failed
+            return .cancelled
         case .failed:
             // Build failed: stamp the poll so we don't hammer it, and surface it.
             history.stampUpdateCheck(id: rec.id)
