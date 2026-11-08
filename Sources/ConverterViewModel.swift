@@ -529,8 +529,10 @@ final class ConverterViewModel: ObservableObject {
             showAdhocWarning = true
             return
         }
-        // Past the gate, so the pass has done its job.
+        // Past the gate, so the pass has done its job. The ad-hoc label that the
+        // parked question set describes that question only, so this run starts without it.
         adhocBypassOnce = false
+        adhocDespiteAccount = false
 
         // Sign with the best team this Mac has. The id goes to the CLI explicitly:
         // left to detect a team itself it takes whichever Xcode cached first, which

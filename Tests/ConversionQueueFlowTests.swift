@@ -184,6 +184,26 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.history.records.count, 1, "the reconvert replaces its own record")
     }
 
+    // MARK: - Signing label
+
+    /// The account warning sets the "no certificate yet" label for the question it
+    /// asks. Once an attempt gets past that question, the label is cleared, so the
+    /// converting card does not describe the wrong signing state.
+    func testAdhocLabelClearsOnceAttemptPassesTheSigningGate() async throws {
+        let harness = try makeHarness(engine: FakeEngine(), signedIn: false)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let parked = await waitUntil { harness.vm.showAdhocWarning }
+        XCTAssertTrue(parked)
+        XCTAssertTrue(harness.vm.adhocDespiteAccount)
+
+        harness.vm.convertIgnoringSigning()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+        XCTAssertFalse(harness.vm.adhocDespiteAccount)
+    }
+
     // MARK: - Logs
 
     func testLogShowsOnlyTheCurrentAttempt() {
