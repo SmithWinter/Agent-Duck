@@ -54,7 +54,7 @@ enum ChromeStore {
 /// extension ships a new version, rebuilds it from the fresh package through
 /// the same CLI path a conversion uses.
 @MainActor
-final class ExtensionUpdater {
+final class ExtensionUpdater: ObservableObject {
     /// Every updater alive, so quit can stop whichever one is rebuilding an app.
     private static let live = NSHashTable<ExtensionUpdater>.weakObjects()
 
@@ -63,13 +63,13 @@ final class ExtensionUpdater {
     private let lease: CLILease
     private let probe: ToolchainProbe
     private let notifyFailure: @MainActor (ConversionRecord) -> Void
-    private var running = false
+    /// Whether a poll pass is running. Published so the UI reads the live value.
+    @Published private(set) var isRunning = false
     /// Set by `cancelRunningUpdate`. Quitting is final, so once set this updater starts
-    /// no further rebuild and the poll loop stops.
+    /// no further rebuild and the poll loop stops, until `resumeAllUpdates` clears it.
     private var stopping = false
     /// The engine-slot token of the rebuild in flight, so a cancel can reach its run.
     private var rebuildToken: CLILease.Token?
-    var isRunning: Bool { running }
 
     init(history: ConversionHistory,
          engine: ConversionEngine = CLIRunner.shared,
@@ -281,13 +281,13 @@ final class ExtensionUpdater {
     /// no-op most days even though it's called on the daily tick. Auto-update
     /// enablement is checked by the caller (ConverterViewModel).
     func updateIfNeeded() {
-        guard !running, CLIRunner.resolveCLIScript() != nil else { return }
+        guard !isRunning, CLIRunner.resolveCLIScript() != nil else { return }
         history.pruneDeleted()
         let due = dueForUpdateCheck()
         guard !due.isEmpty else { return }
-        running = true
+        isRunning = true
         Task { @MainActor in
-            defer { running = false }
+            defer { isRunning = false }
             for rec in due {
                 guard !stopping else { break }
                 _ = await update(rec)
