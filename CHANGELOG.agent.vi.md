@@ -7,13 +7,13 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 **Chiến dịch Lông Thường.** Nam tước Tollgate dựng hẳn một trạm thu phí chắn ngang đường Web Store. Lệnh của Chỉ huy Heron: trông thật bình thường, hàng vẫn phải chạy. Mình vòng qua luôn. Cần macOS 13.5 trở lên.
 
 ### Có gì mới
-- **Giao diện tiêu chuẩn, vỏ bọc của mình.** Mặc định mình chỉ là một chú vịt bình thường, nói năng dễ hiểu. Không ai nghi ngờ gì.
+- **Chế độ Tiêu chuẩn, vỏ bọc của mình.** Mặc định mình chỉ là một chú vịt bình thường, nói năng dễ hiểu. Không ai nghi ngờ gì.
 - **Chế độ Đặc vụ, nghề thật của mình.** Bật công tắc Chế độ Đặc vụ trong Cài đặt → Chung: mình chỉnh lại mũ phớt rồi vào việc, và cả app biến thành chuyến tuồn hàng từ Thành phố Chromium về Căn cứ Tác chiến Safari. Icon trên Dock và thanh menu cũng đổi theo.
 - **Nhận hàng từ Web Store.** Dán liên kết Chrome Web Store bằng ⌘V, thả vào cửa sổ, hoặc chọn Tệp → Tuồn từ Web Store…. Mình tự đi lấy thùng hàng và chuyển đổi. Trạm thu phí của Nam tước coi như dựng cho vui.
 - **Buổi báo cáo một lần cho đặc vụ 1.x.** Lần đầu mở 2.0, màn hình Có gì mới sẽ điểm lại mọi thay đổi. Trợ giúp → Có gì mới trong Vibeduck để xem lại.
 - **Tới thẳng Cài đặt Safari.** Màn hình giao hàng xong có nút đưa bạn tới ngay extension, kèm nhãn cho biết giấy tờ đã được đóng dấu bằng tài khoản Apple miễn phí của bạn hay chưa.
 - **Cẩm nang cho Mac chưa có tài khoản Apple.** Các bước đánh số để Safari chịu chạy thùng hàng chưa đóng dấu, kèm nút Mở Safari. Có ở màn hình giao hàng xong và trong phần thiết lập.
-- **Hiệu ứng âm thanh.** Đoạn nhạc ngắn và tiếng đóng dấu ở Chế độ Đặc vụ, tiếng chuông ở giao diện tiêu chuẩn. Chỉ phát khi macOS đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
+- **Hiệu ứng âm thanh.** Đoạn nhạc ngắn và tiếng đóng dấu ở Chế độ Đặc vụ, tiếng chuông ở Chế độ Tiêu chuẩn. Chỉ phát khi macOS đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
 
 ### Thay đổi
 - **Đồ nghề mới từ đầu tới chân.** Cửa sổ chính, Cài đặt, phần thiết lập, menu và các hộp thoại được thiết kế lại cho cả chế độ sáng lẫn tối. Màn hình tiến độ, giao xong và thất bại đều có chuyển động.

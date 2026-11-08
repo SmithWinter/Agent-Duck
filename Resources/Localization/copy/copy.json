@@ -386,7 +386,7 @@
     },
     "agent": {
       "en": "Agent D persona active. Switch off to return to standard utility UI.",
-      "vi": "Chế độ đặc vụ đang bật. Tắt công tắc để trở lại giao diện tiêu chuẩn."
+      "vi": "Chế độ Đặc vụ đang bật. Tắt công tắc để trở lại Chế độ Tiêu chuẩn."
     }
   },
   "settings.extensions.health.fix_all": {
