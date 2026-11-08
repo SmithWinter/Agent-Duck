@@ -647,10 +647,26 @@ struct RecentConversions: View {
         }
     }
 
+    /// The chips sit in one row when they fit. Narrower than that, they stack so
+    /// no chip text is cut off; each chip keeps its ideal width.
     private var summary: some View {
-        HStack(spacing: Theme.Space.sm) {
-            summaryChip("main.recent.chip.healthy", healthyCount,
-                        symbol: "checkmark.circle.fill", tint: Theme.Colors.accentGreen)
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Space.sm) {
+                summaryChips
+                Spacer(minLength: 0)
+            }
+            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                summaryChips
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    @ViewBuilder
+    private var summaryChips: some View {
+        summaryChip("main.recent.chip.healthy", healthyCount,
+                    symbol: "checkmark.circle.fill", tint: Theme.Colors.accentGreen)
+        if attentionCount > 0 {
             // Opens Settings on the extensions page, where the problem rows come
             // first and Fix All sits above them.
             Button { HealthNotifications.openSettings(.extensions) } label: {
@@ -659,9 +675,7 @@ struct RecentConversions: View {
                             symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellow)
             }
             .buttonStyle(.plain)
-            .disabled(attentionCount == 0)
             .help(copy("main.recent.chip.attention.help", mode: mode))
-            Spacer(minLength: 0)
         }
     }
 
@@ -674,6 +688,7 @@ struct RecentConversions: View {
         }
         .font(Theme.Font.caption())
         .foregroundStyle(Theme.Colors.body)
+        .fixedSize()
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 22)
         .background(Capsule().fill(tint.opacity(0.12)))
