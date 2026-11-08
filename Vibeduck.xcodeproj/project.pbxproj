@@ -148,6 +148,7 @@
 		D60E745A860396E289D7F85B /* ExtensionIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABD98F576576EB3970AA8C7 /* ExtensionIdentity.swift */; };
 		D6E0DCD4C37D308D6830E706 /* UserModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D581957435D5465AE780503 /* UserModeView.swift */; };
 		D88C547F56AC93B72C651179 /* EngineInstallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B83C9EE060FE1239721AB4F /* EngineInstallTests.swift */; };
+		DBCA2FE84FB42F7E61DAFCA3 /* leave-grandchild.sh in Resources */ = {isa = PBXBuildFile; fileRef = CE2034E33BD5D5C7CDED26FB /* leave-grandchild.sh */; };
 		DDFC67A06124945DD39948C4 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 3DB2C7CF34CD1EAF6D1BE925 /* manifest.json */; };
 		DE28EA53A0224E2CCDC85122 /* SafariExtensionReinstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = C49D213BD0D0386B3D715547 /* SafariExtensionReinstaller.swift */; };
 		DE6013E018A772DFB83870DB /* Marks in Resources */ = {isa = PBXBuildFile; fileRef = E76A547D8A90FDE2BA8A41D2 /* Marks */; };
@@ -347,6 +348,7 @@
 		CABD0960AEC716CD0A567213 /* trap-term-sleep.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "trap-term-sleep.sh"; sourceTree = "<group>"; };
 		CAF797D2D7CB478F6E60BFB3 /* BrandMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandMark.swift; sourceTree = "<group>"; };
 		CCCDAFF996BB769150792E4C /* LegacySeedScrub.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LegacySeedScrub.swift; sourceTree = "<group>"; };
+		CE2034E33BD5D5C7CDED26FB /* leave-grandchild.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "leave-grandchild.sh"; sourceTree = "<group>"; };
 		CFCC203A546DBC41F071F258 /* ConversionPipeline.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionPipeline.swift; sourceTree = "<group>"; };
 		D0818AB94FE153042A29FBA5 /* BackgroundHookPatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundHookPatcher.swift; sourceTree = "<group>"; };
 		D16C1CFBF09B2850E11728D5 /* ExtensionResigner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionResigner.swift; sourceTree = "<group>"; };
@@ -421,6 +423,7 @@
 				17B4F0CC83CEE87CC2AFCD73 /* conversion-fail.sh */,
 				F33E3144DA2F46745FF5983B /* conversion-ok.sh */,
 				350819223DB77A76B4399BA1 /* ignore-term-sleep.sh */,
+				CE2034E33BD5D5C7CDED26FB /* leave-grandchild.sh */,
 				5CB11AB94F843F62F6CCF957 /* stderr-first.sh */,
 				CABD0960AEC716CD0A567213 /* trap-term-sleep.sh */,
 			);
@@ -957,6 +960,7 @@
 				294B55EA500CB8611D14469E /* conversion-fail.sh in Resources */,
 				596B87279CF02FBAA2FF4362 /* conversion-ok.sh in Resources */,
 				7CDE802CE739258F769A8FCD /* ignore-term-sleep.sh in Resources */,
+				DBCA2FE84FB42F7E61DAFCA3 /* leave-grandchild.sh in Resources */,
 				0274F63F2164D97A79899D62 /* stderr-first.sh in Resources */,
 				C3A79A27928E24EDF3C65B7E /* trap-term-sleep.sh in Resources */,
 			);
@@ -1402,7 +1406,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
 				MARKETING_VERSION = 2.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -1511,7 +1515,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
 				MARKETING_VERSION = 2.0.0;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
@@ -1630,7 +1634,7 @@
 				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
-				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.5;
 				MARKETING_VERSION = 2.0.0;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;

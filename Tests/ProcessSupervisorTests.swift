@@ -38,12 +38,32 @@ final class ProcessSupervisorTests: XCTestCase {
             onLine: recorder.handleLine, completion: recorder.handleResult)
         XCTAssertTrue(recorder.waitForReady(timeout: 5), "fixture never reached its sleep")
 
+        let cancelledAt = Date()
         run.cancel()
 
         let result = try XCTUnwrap(recorder.waitForResult(timeout: 6))
         XCTAssertEqual(result.outcome, .cancelled)
+        // The shell's trap exits 143 only when SIGTERM reached it. A SIGKILL from the
+        // escalation reports 137 instead.
+        XCTAssertEqual(result.exitCode, 128 + SIGTERM)
+        // Completing inside the kill grace shows the group ended on SIGTERM alone.
+        XCTAssertLessThan(Date().timeIntervalSince(cancelledAt), ProcessSupervisor.killGrace)
         XCTAssertTrue(Self.waitForGroupToEmpty(run.pid, within: 6),
                       "a process from the cancelled group is still running")
+    }
+
+    func testRunCompletesWhenAGrandchildKeepsItsPipesOpenAndTheGroupIsStopped() throws {
+        let recorder = RunRecorder()
+        let run = try ProcessSupervisor.shared.start(
+            shell, args: [fixture("leave-grandchild.sh")],
+            onLine: recorder.handleLine, completion: recorder.handleResult)
+
+        let result = try XCTUnwrap(recorder.waitForResult(timeout: 10))
+        XCTAssertEqual(result.outcome, .exited)
+        XCTAssertEqual(result.exitCode, 0)
+        XCTAssertEqual(result.stdoutText, "done\n")
+        XCTAssertTrue(Self.waitForGroupToEmpty(run.pid, within: 6),
+                      "a grandchild that held the pipes survived the run")
     }
 
     func testCancelEscalatesToSigkillWhenSigtermIsIgnored() throws {

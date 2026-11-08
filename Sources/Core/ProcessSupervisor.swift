@@ -106,9 +106,10 @@ final class ProcessSupervisor {
         serialQueue.async { run.arm() }
         // Waiting blocks, so the wait gets a thread of its own. The arm above is
         // queued first, so the exit can never be handled before the run is armed.
+        // The wait leaves the child unreaped: the run reaps it after its last signal.
         let reaper = Thread {
-            let code = ProcessSupervisor.reapExitCode(spawned.pid)
-            serialQueue.async { run.childExited(code: code) }
+            ProcessSupervisor.awaitExit(spawned.pid)
+            serialQueue.async { run.childExited() }
         }
         reaper.start()
         return run
@@ -214,9 +215,16 @@ final class ProcessSupervisor {
         }
     }
 
-    /// Blocks until `pid` has exited and returns its exit code, or -1 if the wait
-    /// itself failed.
-    private static func reapExitCode(_ pid: pid_t) -> Int32 {
+    /// Blocks until `pid` has exited, without reaping it. The zombie keeps the pid,
+    /// and with it the process-group id, reserved until `reapExitCode` runs.
+    fileprivate static func awaitExit(_ pid: pid_t) {
+        var info = siginfo_t()
+        while waitid(P_PID, id_t(pid), &info, WEXITED | WNOWAIT) == -1, errno == EINTR {}
+    }
+
+    /// Reaps `pid` and returns its exit code, or -1 if the wait itself failed. It
+    /// returns at once for a child that has already exited, so call it after `awaitExit`.
+    fileprivate static func reapExitCode(_ pid: pid_t) -> Int32 {
         var status: Int32 = 0
         while waitpid(pid, &status, 0) == -1 {
             guard errno == EINTR else { return -1 }
@@ -321,7 +329,7 @@ final class ProcessRun: @unchecked Sendable {
     private let stdout: PipeReader
     private let stderr: PipeReader
     private var output = Data()
-    private var exitCode: Int32?
+    private var childHasExited = false
     private var outcome: ProcessOutcome = .exited
     private var stopRequested = false
     /// Set when the grace period ran out with a pipe still open, so the run stopped waiting for it.
@@ -357,10 +365,14 @@ final class ProcessRun: @unchecked Sendable {
         queue.async { [self] in stop(.cancelled) }
     }
 
-    /// Sends SIGKILL to the group at once. Safe from any thread. Used only when the
-    /// app is quitting and the grace period has already passed.
+    /// Sends SIGKILL to the group at once. Safe from any thread, but never from the
+    /// supervisor queue. Used only when the app is quitting and the grace period has
+    /// already passed. The signal runs on the queue, so it cannot land after `finish()`.
     func forceKill() {
-        _ = killpg(pid, SIGKILL)
+        queue.sync { [self] in
+            guard !finished else { return }
+            _ = killpg(pid, SIGKILL)
+        }
     }
 
     // MARK: - Queue-confined
@@ -376,11 +388,12 @@ final class ProcessRun: @unchecked Sendable {
         pending.notify(queue: queue) { [self] in finish() }
     }
 
-    /// Called by the reaper thread once the child has exited.
-    func childExited(code: Int32) {
+    /// Called by the reaper thread once the child has exited. The child stays a
+    /// zombie until `finish()` reaps it, so the group can still be signalled.
+    func childExited() {
         dispatchPrecondition(condition: .onQueue(queue))
-        guard exitCode == nil else { return }
-        exitCode = code
+        guard !childHasExited else { return }
+        childHasExited = true
         pending.leave()
         // A grandchild that inherited the pipes can keep them open after the
         // child is gone. Give them the grace period, then stop waiting.
@@ -465,14 +478,17 @@ final class ProcessRun: @unchecked Sendable {
         timeoutTimer?.cancel()
         killTimer?.cancel()
         graceTimer?.cancel()
-        // A stopped run, or one that stopped waiting for a pipe, must not leave
-        // members of its group behind. Once it completes, nothing is left to wait for.
+        // The child is still an unreaped zombie here, so its pid and group id are
+        // reserved and this signal reaches only this run's group. A stopped run, or
+        // one that stopped waiting for a pipe, must not leave members of its group
+        // behind. The reap comes after the last signal, and the registry entry goes first.
         if stopRequested || abandonedPipes {
             _ = killpg(pid, SIGKILL)
         }
         retire(pid)
+        let code = ProcessSupervisor.reapExitCode(pid)
         completion(ProcessResult(outcome: outcome,
-                                 exitCode: exitCode ?? -1,
+                                 exitCode: code,
                                  stdout: stdout.captured,
                                  stderr: stderr.captured,
                                  output: output))
