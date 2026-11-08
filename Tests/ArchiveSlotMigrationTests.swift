@@ -140,6 +140,41 @@ final class ArchiveSlotMigrationTests: XCTestCase {
         XCTAssertEqual(try contents(records[1].sourcePath), "one")
     }
 
+    /// One record copies the shared flat file and the other can't, so it still names the
+    /// file. The file must not come back as removable, or that record would point at nothing.
+    func testFlatFileStaysListedAsInUseWhileARecordStillNamesIt() throws {
+        let flat = try writeFile("Shared.crx", "one", in: sources)
+        let copied = UUID()
+        let blocked = UUID()
+        // A plain file sits where the second record's folder must go, so its copy fails.
+        try writeFile(blocked.uuidString, "in the way", in: sources)
+        var records = [record(id: copied, sourcePath: flat, appName: "Shared"),
+                       record(id: blocked, sourcePath: flat, appName: "Shared")]
+
+        let removable = ExtensionUpdater.migrateFlatSlots(&records)
+
+        XCTAssertEqual(removable, [])
+        XCTAssertEqual(records[1].sourcePath, flat)
+        XCTAssertEqual(try contents(flat), "one")
+    }
+
+    /// The saved history names the shared flat file from a record whose copy failed. Opening
+    /// the history migrates the other record, and that must not delete the file.
+    func testOpeningHistoryKeepsTheFlatFileAFailedRecordNames() throws {
+        let flat = try writeFile("Shared.crx", "one", in: sources)
+        let copied = UUID()
+        let blocked = UUID()
+        try writeFile(blocked.uuidString, "in the way", in: sources)
+        try HistoryStore(root: historyRoot).write([record(id: copied, sourcePath: flat, appName: "Shared"),
+                                                   record(id: blocked, sourcePath: flat, appName: "Shared")])
+
+        let history = openHistory()
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: flat), "the flat file is still named by a record")
+        let stillNamed = try XCTUnwrap(history.records.first { $0.id == blocked }?.sourcePath)
+        XCTAssertEqual(try contents(stillNamed), "one")
+    }
+
     func testStagingLeftoversAreRemovedWhenSlotsMigrate() throws {
         let leftover = sources.appendingPathComponent(".incoming-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)

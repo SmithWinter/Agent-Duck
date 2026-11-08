@@ -205,8 +205,9 @@ final class ExtensionUpdater {
     /// repoints the record at the copy. The flat files stay where they are. The caller
     /// saves the records first and then calls `removeFlatFiles` with the returned list,
     /// so a crash in between leaves every record on a path that still exists. A record
-    /// whose copy fails keeps its flat path. Returns each flat file that now has a copy
-    /// once, in the order the records named them.
+    /// whose copy fails keeps its flat path. Returns each flat file that was copied and
+    /// that no record still points at, once, in the order the records named them. A flat
+    /// file a failed record still names stays out of the list, so it is never removed.
     static func migrateFlatSlots(_ records: inout [ConversionRecord]) -> [URL] {
         let fm = FileManager.default
         let archive = archiveDir
@@ -241,7 +242,14 @@ final class ExtensionUpdater {
                 }
             }
         }
-        return copied
+        // A record whose copy failed still names its flat file, so that file is still in use.
+        let stillNamed = Set(records.map { Self.resolvedPath($0.sourcePath) })
+        return copied.filter { !stillNamed.contains(Self.resolvedPath($0.path)) }
+    }
+
+    /// The symlink-free, standardized path of a file, so two spellings of one file compare equal.
+    private static func resolvedPath(_ path: String) -> String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
     }
 
     /// Deletes the flat archive files that `migrateFlatSlots` copied. Call it only after
