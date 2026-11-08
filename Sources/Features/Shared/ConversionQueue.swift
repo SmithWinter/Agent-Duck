@@ -212,8 +212,11 @@ final class ConversionQueue: ObservableObject {
         launch(retried, vm: vm, signingAnswered: batchSigningAnswered)
     }
 
+    /// Stops the batch. A delivered run that is still being written to history can't
+    /// be stopped, because its install is already done, so the cancel waits for it.
     func cancel() {
         guard isRunning else { return }
+        if let vm, vm.isRecordingRun { return }
         expectingEnd = false
         if let vm, vm.hasActiveAttempt { vm.cancel() }
         finish(reason: .cancelled)
