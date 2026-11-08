@@ -239,7 +239,7 @@ struct VibeduckApp: App {
                 if headless { NSApp.hide(nil) } else { MainWindow.show() }
                 vm.resetUserFlow()
                 InstallProgressBridge.shared.downloading = true
-                downloadAndConvert(extensionId: id.rawValue, displayName: name, vm: vm)
+                downloadAndConvert(extensionId: id, displayName: name, vm: vm)
             }
         case let .remove(id):
             // Store-page "Remove from Safari": deletes every install for this CWS
@@ -318,13 +318,20 @@ struct VibeduckApp: App {
         }
     }
 
-    private static func downloadAndConvert(extensionId: String, displayName: String?, vm: ConverterViewModel) {
+    /// Downloads a store extension and converts it. Shared by the store page's
+    /// `vibeduck://install` request and the in-app Web Store link. The window's
+    /// download card shows while it runs. A failure is kept on the view model, so
+    /// Try Again downloads the same extension again.
+    @MainActor
+    static func downloadAndConvert(extensionId: ChromeExtensionID, displayName: String?, vm: ConverterViewModel) {
+        WebStoreDownloadState.shared.setDownloading(true)
         Task {
             do {
-                let downloaded = try await ChromeStore.downloadCRX(id: extensionId)
+                let downloaded = try await ChromeStore.downloadCRX(id: extensionId.rawValue)
                 await MainActor.run {
                     // Download over — never leave the flag stuck on a flow that
                     // stops before the convert phases start (e.g. ad-hoc alert).
+                    WebStoreDownloadState.shared.setDownloading(false)
                     InstallProgressBridge.shared.downloading = false
                     vm.resetUserFlow()
                     vm.selectInput(path: downloaded.path)
@@ -334,22 +341,23 @@ struct VibeduckApp: App {
                     }
                     // Stamped onto the history record so auto-update can
                     // re-download this extension by id.
-                    vm.pendingStoreId = extensionId
+                    vm.pendingStoreId = extensionId.rawValue
                     // Settings saved by the same extension in a browser on this Mac
                     // come along.
-                    vm.pendingSettingsCarry = SettingsCarry(chromeId: extensionId, profile: nil,
-                                                            name: displayName ?? extensionId)
+                    vm.pendingSettingsCarry = SettingsCarry(chromeId: extensionId.rawValue, profile: nil,
+                                                            name: displayName ?? extensionId.rawValue)
                     vm.userConvert()
                 }
             } catch {
                 await MainActor.run {
+                    WebStoreDownloadState.shared.setDownloading(false)
                     InstallProgressBridge.shared.downloading = false
                     let summary = (error as? ChromeStore.DownloadError)?.errorDescription
                         ?? T("download.failed", error.localizedDescription)
                     // Lets the progress snapshot report this failure as a network failure.
                     InstallProgressBridge.shared.recordDownloadFailure(summary: summary)
-                    vm.failureSummary = summary
-                    vm.phase = .failed
+                    vm.failStoreDownload(ConverterViewModel.StoreRequest(id: extensionId, name: displayName),
+                                         summary: summary)
                 }
             }
         }
@@ -474,6 +482,15 @@ struct ConvertExtensionCommands: Commands {
                 DispatchQueue.main.async { ConverterViewModel.shared.pickInput(allowBatch: true) }
             }
             .keyboardShortcut("o")
+
+            // File → Convert from Web Store Link…: brings the main window up, then
+            // opens the link sheet on it.
+            Button(copy("menubar.menu.convert_web_store", mode: modes.mode)) {
+                NSApp.setActivationPolicy(.regular)
+                openWindow(id: "main")
+                NSApp.activate(ignoringOtherApps: true)
+                DispatchQueue.main.async { WebStoreLinkSheetState.shared.isPresented = true }
+            }
         }
     }
 }
