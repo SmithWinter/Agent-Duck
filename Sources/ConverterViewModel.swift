@@ -104,10 +104,27 @@ final class ConverterViewModel: ObservableObject {
     @Published var settingsNotice: String?
     /// The seeded settings copy the run in flight converts. Deleted when the run ends.
     private var runStaged: SettingsCarryOver.Staged?
+    /// The history record the current input is being reconverted from, so Try Again
+    /// converts that same record. Cleared when a different input is picked.
+    private var reconvertRecordID: UUID?
 
-    /// Fired when a user-mode conversion that actually started comes to an end,
-    /// with whether it installed. The batch queue advances on it.
-    var userRunEnded: ((Bool) -> Void)?
+    /// How a user-mode attempt ended. Every attempt that starts ends with exactly one
+    /// of these, including one that stops before any engine run, so the batch queue
+    /// counts each item once.
+    enum RunEnd: Equatable {
+        /// The app was installed.
+        case installed
+        /// The attempt failed. `failureSummary` says why.
+        case failed
+        /// The Xcode gate stopped it. A batch can't go on until Xcode is fixed.
+        case needsXcode
+        /// `cancel()` stopped it.
+        case cancelled
+    }
+
+    /// Fired once when a user-mode attempt ends, whether it ran or stopped before a
+    /// run started. The batch queue advances on it.
+    var userRunEnded: ((RunEnd) -> Void)?
 
     /// "Convert Anyway" answered once for a whole batch, so a queue of nine
     /// extensions asks about signing once rather than nine times. The queue
@@ -120,7 +137,7 @@ final class ConverterViewModel: ObservableObject {
     /// handler) has to run even when the app starts with no window open.
     static let shared = ConverterViewModel()
 
-    let history = ConversionHistory()
+    let history: ConversionHistory
 
     /// Every Apple team this Mac can sign with, best first. Cached here because
     /// detecting them shells out to `defaults` and scans the keychain, which is
@@ -140,14 +157,21 @@ final class ConverterViewModel: ObservableObject {
     /// The stored toggle, read through one name by the update paths.
     var autoUpdateEnabled: Bool { autoUpdate }
 
-    private let runner = CLIRunner.shared
-    private let updater = CLIUpdater.shared
+    private let runner: ConversionEngine
+    private let updater: CLIUpdater
+    private let lease: CLILease
+    /// Measures the Xcode and signing answers the checks read. Shared by the app,
+    /// injected by tests.
+    let probe: ToolchainProbe
     private lazy var extensionUpdater = ExtensionUpdater(history: history)
 
     private var updateTimer: Timer?
     private var historyWatch: AnyCancellable?
     /// The Xcode and signing check that runs before a conversion starts.
     private var convertCheck: Task<Void, Never>?
+    /// The record of a delivered run that is still being written. The run isn't over
+    /// until it is, so the next attempt waits for it.
+    private var recording: Task<Void, Never>?
     /// Log lines as they arrive, before they are published to `logLines`.
     private var logBuffer = LogRingBuffer(capacity: ConverterViewModel.logCapacity)
     /// The pending publish of `logBuffer`, when one is scheduled.
@@ -163,11 +187,22 @@ final class ConverterViewModel: ObservableObject {
     /// the main actor, and the phase it reads is the one on screen.
     private lazy var pipeline = ConversionPipeline(
         engine: runner,
-        lease: CLILease.shared,
+        lease: lease,
         currentPhase: { [weak self] in self?.phase ?? .idle },
         onEvent: { [weak self] event in self?.handle(event) })
 
-    private init() {
+    /// The app's view model uses the defaults. Tests pass a temporary history, a
+    /// fake engine, and probe and updater roots under a temporary directory.
+    init(history: ConversionHistory? = nil,
+         engine: ConversionEngine = CLIRunner.shared,
+         updater: CLIUpdater = CLIUpdater.shared,
+         lease: CLILease = CLILease.shared,
+         probe: ToolchainProbe = ToolchainProbe.shared) {
+        self.history = history ?? ConversionHistory()
+        self.runner = engine
+        self.updater = updater
+        self.lease = lease
+        self.probe = probe
         installedVersion = updater.installedVersion ?? String(localized: "not installed")
         // The store-button heartbeat: the appex relays the extension's hello
         // over the distributed bus whenever Safari starts its worker. Stamp it
@@ -182,7 +217,7 @@ final class ConverterViewModel: ObservableObject {
         }
         // Mirror the engine slot for the UI. The stream delivers changes in order.
         Task { @MainActor [weak self] in
-            for await busy in CLILease.shared.holdChanges {
+            for await busy in lease.holdChanges {
                 self?.engineBusy = busy
             }
         }
@@ -228,7 +263,7 @@ final class ConverterViewModel: ObservableObject {
     /// screen is waiting for the answer.
     func refreshSigningTeams() {
         Task {
-            signingTeams = await SigningService.answer().teams
+            signingTeams = await SigningService.answer(probe: probe).teams
         }
     }
 
@@ -253,7 +288,7 @@ final class ConverterViewModel: ObservableObject {
                 // there is one, so give it its pass — unless a conversion is
                 // already queued behind this download, since an update would
                 // take the single CLI slot out from under it.
-                if !isRunning { startAutoUpdate() }
+                if !hasActiveAttempt { startAutoUpdate() }
             } else {
                 let msg = cliInstallError ?? String(localized: "The converter engine could not be installed.")
                 cliInstallError = msg
@@ -282,7 +317,7 @@ final class ConverterViewModel: ObservableObject {
             let finish: @Sendable (String?) -> Void = { [weak self] failure in
                 Task { @MainActor in self?.engineSwapFinished(failure: failure) }
             }
-            await CLILease.shared.requestEngineSwap(CLILease.DeferredSwap(
+            await lease.requestEngineSwap(CLILease.DeferredSwap(
                 apply: {
                     do {
                         try installer.swapInstalledEngine(staged, log: report)
@@ -325,7 +360,7 @@ final class ConverterViewModel: ObservableObject {
         guard updateTimer == nil else { return }
         updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.autoUpdateEnabled, !self.isRunning, !self.batchActive else { return }
+                guard let self, self.autoUpdateEnabled, !self.hasActiveAttempt, !self.batchActive else { return }
                 self.extensionUpdater.updateIfNeeded()
             }
         }
@@ -333,7 +368,7 @@ final class ConverterViewModel: ObservableObject {
 
     /// Something holds the CLI: a user conversion or a background update. The
     /// CLI folder mustn't be swapped and the app mustn't relaunch under either.
-    var isBusy: Bool { isRunning || engineBusy || extensionUpdater.isRunning }
+    var isBusy: Bool { hasActiveAttempt || engineBusy || extensionUpdater.isRunning }
 
     /// Register/unregister the app as a login item for whatever needs it
     /// running. SMAppService.mainApp — no separate helper bundle/plist to maintain.
@@ -358,6 +393,17 @@ final class ConverterViewModel: ObservableObject {
     /// How long a buffered line waits before it is published. Noisy build output
     /// would otherwise republish the whole log for every line.
     private static let logFlushNanos: UInt64 = 100_000_000
+    /// The line an attempt writes first. `logLines` shows only what follows the
+    /// last one, so the log, Copy Log and the failure excerpt are one attempt's.
+    private static let attemptMarker = "$ attempt"
+
+    /// The lines of the attempt the log belongs to: everything after its last marker.
+    /// Without a marker, the whole buffer is one attempt's, because older lines can
+    /// only have dropped off the front.
+    static func attemptLines(of lines: [String]) -> [String] {
+        guard let marker = lines.lastIndex(of: attemptMarker) else { return lines }
+        return Array(lines[(marker + 1)...])
+    }
 
     @discardableResult
     func appendLog(_ line: String) -> String {
@@ -372,29 +418,41 @@ final class ConverterViewModel: ObservableObject {
         return clean
     }
 
-    /// Publishes every buffered line now. Code that reads `logLines` right after
-    /// writing to the log calls this first, so it sees the lines it just wrote.
+    /// Publishes every buffered line now, for the attempt in flight or the last one.
+    /// Code that reads `logLines` right after writing to the log calls this first, so
+    /// it sees the lines it just wrote.
     func publishLog() {
         logFlush?.cancel()
         logFlush = nil
-        logLines = logBuffer.lines
-    }
-
-    private func clearLog() {
-        logBuffer.removeAll()
-        publishLog()
+        logLines = Self.attemptLines(of: logBuffer.lines)
     }
 
     // MARK: - Convert
 
     /// Convert + install + register with Safari. Drives `phase` for the
     /// animated UI instead of exposing the raw log.
+    /// Whether a background extension update is rebuilding an app. It holds the engine
+    /// slot, and quitting now would interrupt the install it is writing.
+    var isUpdatingExtensions: Bool { extensionUpdater.isRunning }
+
+    /// Whether an attempt is starting, running, or ending. The batch queue and every
+    /// guard that would replace the input or the run's settings read this, so the
+    /// window between a click and the engine's first line counts as busy.
+    var hasActiveAttempt: Bool { isRunning || convertCheck != nil || recording != nil }
+
+    /// Starts one attempt. The attempt ends through `userRunEnded` on every path,
+    /// including the ones that stop before a run (missing input, the Xcode gate,
+    /// the signing question), so a batch never waits on an attempt that is gone.
     func userConvert() {
-        guard !isRunning, convertCheck == nil else { return }
+        guard !hasActiveAttempt else { return }
+        // Everything logged from here belongs to this attempt.
+        logBuffer.append(Self.attemptMarker)
+        publishLog()
         guard !options.inputPath.isEmpty,
               FileManager.default.fileExists(atPath: options.inputPath) else {
             failureSummary = String(localized: "Pick an extension first.")
             phase = .failed
+            userRunEnded?(.failed)
             return
         }
         if options.appName.isEmpty {
@@ -406,8 +464,9 @@ final class ConverterViewModel: ObservableObject {
         // card shows "Checking Xcode…" while they are read.
         phase = .checking
         convertCheck = Task { @MainActor [weak self] in
-            let snapshot = await ToolchainProbe.shared.snapshot()
-            guard let self, !Task.isCancelled else { return }
+            guard let self else { return }
+            let snapshot = await self.probe.snapshot()
+            guard !Task.isCancelled else { return }
             let carried = await self.carryPendingSettings()
             // cancel() clears convertCheck while the settings are read. The copy made
             // for the abandoned run goes with it.
@@ -446,6 +505,7 @@ final class ConverterViewModel: ObservableObject {
             failureSummary = Self.xcodeMessage(for: snapshot.xcode)
             phase = .failed
             Feedback.failure()
+            userRunEnded?(.needsXcode)
             return
         }
 
@@ -459,6 +519,15 @@ final class ConverterViewModel: ObservableObject {
         // up front instead of letting the extension quietly vanish later.
         if !adhocAcknowledged, !adhocBypassOnce, !signingWarningAnsweredForBatch, signingTeams.isEmpty {
             carried?.staged?.finish()
+            if batchActive {
+                // A batch settles the signing question when it starts. An item that
+                // reaches the question now fails with the reason, rather than raising
+                // an alert under the batch sheet.
+                failureSummary = T("queue.reason.signing_question")
+                phase = .failed
+                userRunEnded?(.failed)
+                return
+            }
             adhocDespiteAccount = snapshot.xcodeAccountPresent
             phase = .idle
             // Surface the alert even for headless vibeduck:// installs. It lives
@@ -467,8 +536,10 @@ final class ConverterViewModel: ObservableObject {
             showAdhocWarning = true
             return
         }
-        // Past the gate, so the pass has done its job.
+        // Past the gate, so the pass has done its job. The ad-hoc label that the
+        // parked question set describes that question only, so this run starts without it.
         adhocBypassOnce = false
+        adhocDespiteAccount = false
 
         // Sign with the best team this Mac has. The id goes to the CLI explicitly:
         // left to detect a team itself it takes whichever Xcode cached first, which
@@ -493,10 +564,11 @@ final class ConverterViewModel: ObservableObject {
         // Safari) so its window doesn't pop over the converting card, which
         // `completeFinishing()` opens once the run is done. The request only
         // sends the flag to an engine that knows it.
+        // The arguments are built when the run starts, not here: a first install of the
+        // engine happens inside `runCLI`, and the version-gated flags depend on it.
         let request = options.request(inputPath: carried?.input.path, backgroundLaunch: true)
-        let args = request.arguments(cliVersion: updater.installedVersion)
-        runUsedDebug = args.contains("--debug")
-        runCLI(args: args)
+        let engine = self.updater
+        runCLI { request.arguments(cliVersion: engine.installedVersion) }
     }
 
     /// The run in flight has ended, or never started. Deletes its seeded settings
@@ -515,8 +587,11 @@ final class ConverterViewModel: ObservableObject {
         userConvert()
     }
 
-    /// Save the just-finished conversion to history.
-    private func recordConversion() {
+    /// Records a delivered run, then ends it. The reads that inspect the built app
+    /// and unpack the source run off the main actor, so the run ends once its record
+    /// is in. Records therefore land in run order, and a batch's next item starts
+    /// only after its own record.
+    private func recordFinishedRun() {
         // Manifest name unless it's an unresolved __MSG_ i18n key; then the store
         // display name (appName), then the filename — which for store installs is
         // the random-looking extension id, so it's the last resort.
@@ -525,28 +600,46 @@ final class ConverterViewModel: ObservableObject {
             : (!options.appName.isEmpty
                 ? options.appName
                 : URL(fileURLWithPath: options.inputPath).deletingPathExtension().lastPathComponent)
-        // Read the artifact, because a run can succeed and still have come out
-        // ad-hoc.
-        let build = SigningAccount.inspectBuild(installedAppPath: installedAppPath)
-        lastBuildAdHoc = build.adHoc
         // The source is the unseeded input: the history archives it, so the settings
         // copy the run converted never reaches the archive or a migration export.
-        history.add(name: name, sourcePath: options.inputPath,
-                    appName: options.appName,
-                    installedPath: installedAppPath,
-                    build: build,
-                    iconData: extInfo?.icon?.pngData(),
-                    storeId: pendingStoreId,
-                    chromeId: pendingChromeId ?? pendingStoreId
-                        ?? ExtensionIdentity.chromeId(forSource: options.inputPath),
-                    version: extInfo?.version,
-                    debug: runUsedDebug)
+        let run = FinishedRun(name: name,
+                              sourcePath: options.inputPath,
+                              appName: options.appName,
+                              installedPath: installedAppPath,
+                              iconData: extInfo?.icon?.pngData(),
+                              storeId: pendingStoreId,
+                              chromeId: pendingChromeId ?? pendingStoreId,
+                              version: extInfo?.version,
+                              debug: runUsedDebug)
         pendingStoreId = nil
         pendingChromeId = nil
         // Delivered, so the settings have been carried; a later conversion of this
         // input must not seed them again. A failed run keeps them for Try Again.
         pendingSettingsCarry = nil
-        ExtensionHealthMonitor.shared.scanSoon()
+        let generation = pipeline.generation
+        recording = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let facts = await RunRecording.measure(run)
+            self.recording = nil
+            // Read the artifact, because a run can succeed and still have come out
+            // ad-hoc.
+            self.lastBuildAdHoc = facts.build.adHoc
+            self.history.add(name: run.name, sourcePath: run.sourcePath,
+                             appName: run.appName,
+                             installedPath: run.installedPath,
+                             build: facts.build,
+                             iconData: run.iconData,
+                             storeId: run.storeId,
+                             chromeId: run.chromeId ?? facts.chromeId,
+                             version: run.version,
+                             debug: run.debug)
+            ExtensionHealthMonitor.shared.scanSoon()
+            // A cancel that landed while the record was being read has already ended
+            // the run, so the screen and the batch are left as the cancel left them.
+            guard self.pipeline.generation == generation else { return }
+            self.finishUserPhase(code: 0, failure: nil)
+            self.userRunEnded?(.installed)
+        }
     }
 
     /// Honest, per-state guidance for the Xcode gate. Each case names exactly
@@ -626,7 +719,7 @@ final class ConverterViewModel: ObservableObject {
     private func applyXcodeFix(_ outcome: CLIRunner.FixOutcome) {
         xcodeFixing = false
         // The fix changed the machine, so the cached toolchain answer is stale.
-        ToolchainProbe.shared.invalidate()
+        probe.invalidate()
         switch outcome {
         case .fixed:
             clearXcodeGateAndRetry()
@@ -659,7 +752,7 @@ final class ConverterViewModel: ObservableObject {
         refreshStoreButton()
         Task { @MainActor [weak self] in
             guard let self else { return }
-            let snapshot = await ToolchainProbe.shared.snapshot()
+            let snapshot = await self.probe.snapshot()
             self.applyToolchainRecheck(snapshot)
         }
     }
@@ -705,8 +798,10 @@ final class ConverterViewModel: ObservableObject {
     /// Does nothing while a conversion, a batch or a finishing card is in flight,
     /// because resetting the flow would rewrite the run that owns it.
     func reconvert(_ record: ConversionRecord) {
-        guard !isBusy, !ConversionQueue.shared.isRunning, !phase.isFinishing else { return }
+        guard !hasActiveAttempt, !ConversionQueue.shared.isRunning, !phase.isFinishing else { return }
         guard FileManager.default.fileExists(atPath: record.sourcePath) else {
+            // Nothing is left to convert, so the input is cleared and Try Again asks for a file.
+            resetUserFlow()
             failureSummary = String(localized: "The original file has moved or been deleted, so it can't be converted again. It was at \(record.sourcePath).")
             phase = .failed
             return
@@ -720,20 +815,56 @@ final class ConverterViewModel: ObservableObject {
         // recognise this extension, so the new run carries them over.
         pendingStoreId = record.storeId
         pendingChromeId = record.chromeId
+        reconvertRecordID = record.id
         userConvert()
     }
 
-    /// Try Again after a failed run. Keeps the picked input, its name and its
-    /// store identity, and starts a fresh run. `resetUserFlow()` would clear the
-    /// file, which is what made the user pick it again.
+    /// What Try Again does for the failure on screen, decided by what failed and
+    /// what the attempt was started from.
+    enum RetryAction: Equatable {
+        /// The input is missing or moved, or the extension can't convert: pick a file.
+        case chooseFile
+        /// A failed reconvert: convert that same history record again.
+        case reconvert(UUID)
+        /// Any other failure: run the picked input again.
+        case rerun
+    }
+
+    /// The action Try Again takes now. A reconvert whose record has since been
+    /// removed falls back to running the picked input again.
+    var retryAction: RetryAction {
+        if compatibility != nil || !inputIsAvailable { return .chooseFile }
+        if let id = reconvertRecordID, history.records.contains(where: { $0.id == id }) {
+            return .reconvert(id)
+        }
+        return .rerun
+    }
+
+    /// Whether the picked input is still on disk.
+    private var inputIsAvailable: Bool {
+        !options.inputPath.isEmpty && FileManager.default.fileExists(atPath: options.inputPath)
+    }
+
+    /// Try Again after a failed run, routed by `retryAction`. A missing or unusable
+    /// input opens the picker. A failed reconvert converts its record again. Any
+    /// other failure runs the picked input again, keeping its name and store identity,
+    /// because `resetUserFlow()` would clear the file the user would then pick again.
     func retry() {
-        guard !isBusy else { return }
-        clearRunOutcome()
-        clearLog()
-        needsXcode = false
-        needsAppleAccount = false
-        xcodeStatus = .ready
-        userConvert()
+        guard !hasActiveAttempt else { return }
+        switch retryAction {
+        case .chooseFile:
+            resetUserFlow()
+            pickInput(allowBatch: true)
+        case let .reconvert(id):
+            guard let record = history.records.first(where: { $0.id == id }) else { return }
+            reconvert(record)
+        case .rerun:
+            clearRunOutcome()
+            needsXcode = false
+            needsAppleAccount = false
+            xcodeStatus = .ready
+            userConvert()
+        }
     }
 
     /// Stops the run in flight and returns to the idle card with the same
@@ -768,6 +899,7 @@ final class ConverterViewModel: ObservableObject {
         needsXcode = false
         needsAppleAccount = false
         lastBuildAdHoc = false
+        reconvertRecordID = nil
         options.inputPath = ""
         compatibilityCheck?.cancel()
         compatibility = nil
@@ -780,12 +912,15 @@ final class ConverterViewModel: ObservableObject {
         settingsNotice = nil
     }
 
-    private func runCLI(args: [String]) {
+    /// Starts the engine run. `makeArgs` runs only once the engine is in place, so the
+    /// flags an engine version gates are chosen for the engine that will convert.
+    private func runCLI(makeArgs: @escaping () -> [String]) {
         if let err = options.validationError() {
             endRun()
             appendLog("✗ \(err)")
             failureSummary = err
             phase = .failed
+            userRunEnded?(.failed)
             return
         }
         // No pinned engine yet (first launch, a different engine on disk, or the
@@ -807,15 +942,17 @@ final class ConverterViewModel: ObservableObject {
                     endRun()
                     failureSummary = cliInstallError ?? String(localized: "The converter engine could not be installed.")
                     phase = .failed
-                    userRunEnded?(false)
+                    userRunEnded?(.failed)
                     return
                 }
-                runCLI(args: args)
+                runCLI(makeArgs: makeArgs)
             }
             return
         }
         isRunning = true
         let generation = pipeline.beginAttempt()
+        let args = makeArgs()
+        runUsedDebug = args.contains("--debug")
         appendLog("$ viaduct \(args.joined(separator: " "))")
         Task { @MainActor [weak self] in
             await self?.pipeline.start(args: args, generation: generation)
@@ -842,7 +979,7 @@ final class ConverterViewModel: ObservableObject {
             appendLog("✗ \(message)")
             failureSummary = message
             phase = .failed
-            userRunEnded?(false)
+            userRunEnded?(.failed)
         }
     }
 
@@ -857,13 +994,16 @@ final class ConverterViewModel: ObservableObject {
            let refused = CompatibilityCheck.refusal(inLog: logLines),
            !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
             // The forced run reads the same seeded copy, so it is kept until that run ends.
-            runCLI(args: exit.args + ["--force"])
+            runCLI(makeArgs: { exit.args + ["--force"] })
             return
         }
         endRun()
-        if exit.code == 0 { recordConversion() }
-        finishUserPhase(code: exit.code, failure: exit.failure)
-        userRunEnded?(exit.code == 0)
+        guard exit.code == 0 else {
+            finishUserPhase(code: exit.code, failure: exit.failure)
+            userRunEnded?(.failed)
+            return
+        }
+        recordFinishedRun()
     }
 
     /// The CLI's own failure text, recognised by the `✗` it prefixes errors with.
@@ -939,6 +1079,7 @@ final class ConverterViewModel: ObservableObject {
     }
 
     func cancel() {
+        let wasActive = hasActiveAttempt
         pipeline.cancel()
         convertCheck?.cancel()
         convertCheck = nil
@@ -946,6 +1087,7 @@ final class ConverterViewModel: ObservableObject {
         appendLog("⚠︎ Cancelled.")
         isRunning = false
         endRun()
+        if wasActive { userRunEnded?(.cancelled) }
     }
 
     // MARK: - Update
@@ -977,6 +1119,7 @@ final class ConverterViewModel: ObservableObject {
         pendingStoreId = nil
         pendingChromeId = nil
         pendingSettingsCarry = nil
+        reconvertRecordID = nil
         options.inputPath = path
         if options.appName.isEmpty {
             options.appName = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent

@@ -15,8 +15,8 @@ enum SigningService {
     }
 
     /// The current answer, measured on first use and then served from the probe's cache.
-    static func answer() async -> Answer {
-        let snapshot = await ToolchainProbe.shared.snapshot()
+    static func answer(probe: ToolchainProbe = .shared) async -> Answer {
+        let snapshot = await probe.snapshot()
         return Answer(teams: snapshot.teams, xcodeAccountPresent: snapshot.xcodeAccountPresent)
     }
 }

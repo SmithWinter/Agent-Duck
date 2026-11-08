@@ -106,6 +106,8 @@
 "main.failed.details.hide" = "Hide Details";
 "main.failed.details.show" = "Show Details";
 "main.failed.retry" = "Smuggle It Again";
+"main.failed.retry.choose" = "Pick Another File…";
+"main.failed.retry.reconvert" = "Convert It Again";
 "main.failed.subtitle" = "Something went wrong. Try again, or open the details to see what failed.";
 "main.failed.title" = "Conversion Failed";
 "main.getting_ready.button" = "Gearing Up…";
@@ -198,6 +200,7 @@
 "queue.action.retry_failed" = "Retry the Failed Crates";
 "queue.action.show_log" = "Check the Log";
 "queue.finish.delivered" = "Every crate delivered";
+"queue.finish.partial" = "%d delivered, %d failed";
 "queue.finish.stopped" = "Stopped";
 "queue.finish.xcode" = "Xcode is needed";
 "queue.header.title" = "Moving Cargo Batch";
@@ -206,6 +209,7 @@
 "queue.reason.failed" = "Conversion failed.";
 "queue.reason.needs_xcode" = "Needs Xcode";
 "queue.reason.not_started" = "The conversion didn't start.";
+"queue.reason.signing_question" = "Xcode has no Apple account to sign with. Sign in there, then send the failed ones again.";
 "queue.reason.xcode_required" = "Xcode is required for this run.";
 "queue.status.done" = "Delivered";
 "queue.status.preparing" = "Loading the crate…";
