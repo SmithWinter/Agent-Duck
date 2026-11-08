@@ -23,11 +23,9 @@
 "Add to Safari is on" = "Nút Add to Safari đã bật";
 "Add to Safari on the Chrome Web Store" = "Add to Safari ngay trên Chrome Web Store";
 "After the drop" = "Sau khi giao hàng";
-"Agent D gets your Chrome extensions out of Chromium City and into the Safari Zone. Quietly." = "Agent D đưa extension Chrome của bạn rời Thành phố Chromium về Vùng Safari. Êm thấm.";
 "Agent D, at your service" = "Agent D, sẵn sàng phục vụ";
 "Agent D, reporting in." = "Agent D đây. Sẵn sàng nhận việc.";
 "Alarms" = "Chuông báo";
-"Already in the Safari Zone" = "Đã ở Vùng Safari";
 "Another batch is already converting. Try again when it's done." = "Một đợt chuyển đổi khác đang chạy. Hãy thử lại khi đợt đó xong.";
 "Answer the signing question in the Vibeduck window" = "Trả lời câu hỏi về việc ký trong cửa sổ Vibeduck";
 "Before we leave, I check whether Safari will play along." = "Trước khi xuất phát, mình xem Safari có chịu hợp tác không.";
@@ -105,7 +103,6 @@
 "Finishing setup, this takes a few minutes" = "Đang hoàn tất, mất vài phút";
 "Fix all" = "Sửa tất cả";
 "Fixing %lld of %lld…" = "Đang sửa %lld/%lld…";
-"From Chromium City to the Safari Zone, no questions asked." = "Từ Thành phố Chromium về Vùng Safari, không hỏi han gì.";
 "Gadget lab" = "Phòng đồ nghề";
 "Gadgets" = "Đồ nghề";
 "General" = "Chung";
@@ -226,7 +223,6 @@
 "Returns the names of the extensions Vibeduck has installed in Safari." = "Trả về tên các extension mà Vibeduck đã cài trong Safari.";
 "Reveal in Finder" = "Hiện trong Finder";
 "Run Setup Again" = "Chạy lại thiết lập";
-"Safari Zone" = "Vùng Safari";
 "Safari can't load it: signature lost its sandbox entitlement" = "Safari không tải được: chữ ký đã mất quyền sandbox";
 "Safari can't load it: the app isn't signed" = "Safari không tải được: ứng dụng chưa được ký";
 "Safari doesn't know about it — Fix to register it again" = "Safari không nhận ra extension này. Hãy Sửa để đăng ký lại";
