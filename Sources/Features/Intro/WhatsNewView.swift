@@ -57,7 +57,9 @@ struct WhatsNewView: View {
 @MainActor
 final class WhatsNewWindow: NSWindowController, NSWindowDelegate {
     private static var shared: WhatsNewWindow?
-    private static let contentSize = NSSize(width: 560, height: 780)
+    /// Fits a 1280 × 800 display below the menu bar. The notes scroll in the list
+    /// when they run taller, and the close button stays in view.
+    private static let contentSize = NSSize(width: 560, height: 680)
 
     static func show() {
         if shared == nil { shared = WhatsNewWindow() }
