@@ -29,6 +29,11 @@ struct UserModeView: View {
     @AppStorage("storeButtonPromptSeen") private var storePromptSeen = false
     @State private var showStorePrompt = false
 
+    /// A Chrome Web Store download in flight: its card shows, and nothing else starts.
+    @ObservedObject private var storeDownload = WebStoreDownloadState.shared
+    /// The Convert from Web Store Link sheet, opened from File or the action row.
+    @ObservedObject private var webStoreSheet = WebStoreLinkSheetState.shared
+
     /// The drop card grows with the window's height from its phase minimum, up to this cap.
     private static let dropCardMaxHeight: CGFloat = 520
 
@@ -61,10 +66,11 @@ struct UserModeView: View {
                 showStorePrompt = true
             }
         }
-        // Web addresses are accepted so a store link gets its own refusal message
-        // instead of the drop being ignored. See `handleDroppedWebURL`.
+        // Web addresses are accepted so a store link starts its install, and any
+        // other address gets a refusal. See `handleDroppedWebURL`.
         .onDrop(of: [.fileURL, .url], isTargeted: $isTargeted.animation(.easeInOut(duration: 0.15)),
                 perform: handleDrop)
+        .background(WebStorePasteCatcher(onPaste: handlePaste))
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.phase)
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.options.inputPath)
         // Each phase change replays its motion once. The first value is skipped,
@@ -108,6 +114,9 @@ struct UserModeView: View {
                 storePromptSeen = true
                 showStorePrompt = false
             }
+        }
+        .sheet(isPresented: $webStoreSheet.isPresented) {
+            WebStoreLinkSheet(vm: vm) { webStoreSheet.isPresented = false }
         }
     }
 
@@ -153,6 +162,13 @@ struct UserModeView: View {
             if (vm.phase == .idle || vm.phase == .done) && ChromeImport.hasBrowsers {
                 Button { ChromeImport.shared.isPresented = true } label: {
                     CopyText("main.import.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.raycastTertiary)
+            }
+            if canReselect {
+                Button { webStoreSheet.isPresented = true } label: {
+                    CopyText("main.webstore.button")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastTertiary)
@@ -232,7 +248,7 @@ struct UserModeView: View {
 
     /// The card reopens the picker only at rest. A run owns the card while it works.
     private var canReselect: Bool {
-        vm.phase == .idle || vm.phase == .done || vm.phase == .failed
+        (vm.phase == .idle || vm.phase == .done || vm.phase == .failed) && !storeDownload.isDownloading
     }
 
     /// The drop highlight. A drag over a card that is busy is refused, so it gets no highlight.
@@ -244,6 +260,8 @@ struct UserModeView: View {
     private var cardContent: some View {
         if vm.cliInstalling {
             PreparingCard()
+        } else if storeDownload.isDownloading {
+            WebStoreDownloadCard()
         } else if let dropRejection, vm.phase == .idle {
             RejectedDropCard(rejection: dropRejection)
         } else {
@@ -295,7 +313,7 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.secondary)
-                .disabled(vm.cliInstalling)
+                .disabled(vm.cliInstalling || storeDownload.isDownloading)
             }
 
         case .done:
@@ -379,7 +397,7 @@ struct UserModeView: View {
         switch vm.retryAction {
         case .chooseFile: return "main.failed.retry.choose"
         case .reconvert: return "main.failed.retry.reconvert"
-        case .rerun: return "main.failed.retry"
+        case .storeDownload, .rerun: return "main.failed.retry"
         }
     }
 
@@ -596,11 +614,36 @@ struct UserModeView: View {
         }
     }
 
-    /// The one place a dropped web address is routed. It is refused for now, with
-    /// the message that says to use Add to Safari. The Chrome Web Store conversion
-    /// feature takes these addresses over from here.
+    /// The one place a dropped web address is routed. A Chrome Web Store link starts
+    /// its install in this window. Any other address, or a store link without a valid
+    /// id, is refused with the message that says where the install belongs. A busy
+    /// app takes nothing, as it does for any other drop.
     private func handleDroppedWebURL(_ url: URL) {
-        refuseDrop(.webAddress)
+        guard WebStoreLinkInstall.canStart(vm) else { return }
+        switch WebStoreLink.parse(url.absoluteString) {
+        case let .success(link):
+            WebStoreLinkInstall.start(extensionId: link.id, name: link.nameHint, vm: vm)
+        case .failure:
+            refuseDrop(.webAddress)
+        }
+    }
+
+    /// ⌘V in the main window, with no text field focused. A Web Store link or a bare
+    /// id starts the install. A pasted address that is not one is refused on the card.
+    /// Any other text is not ours, so it returns false and the paste goes on as usual.
+    private func handlePaste(_ text: String) -> Bool {
+        guard canReselect, WebStoreLinkInstall.canStart(vm) else { return false }
+        switch WebStoreLink.parse(text) {
+        case let .success(link):
+            WebStoreLinkInstall.start(extensionId: link.id, name: link.nameHint, vm: vm)
+            return true
+        case .failure(.empty):
+            return false
+        case .failure:
+            guard text.contains("://") || text.contains("/") else { return false }
+            refuseDrop(.webAddress)
+            return true
+        }
     }
 
     /// Clears the picked input and shows why the drop was refused. Each refusal

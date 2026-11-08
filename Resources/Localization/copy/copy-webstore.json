@@ -1,0 +1,102 @@
+{
+  "main.webstore.button": {
+    "standard": {
+      "en": "Paste Web Store Link",
+      "vi": "Dán liên kết Web Store"
+    },
+    "agent": {
+      "en": "Paste a store link, I'll fetch it",
+      "vi": "Dán link cửa hàng, mình sẽ lấy về"
+    }
+  },
+  "menubar.menu.convert_web_store": {
+    "standard": {
+      "en": "Convert from Web Store Link…",
+      "vi": "Chuyển đổi từ liên kết Web Store…"
+    },
+    "agent": {
+      "en": "Fetch from the Web Store…",
+      "vi": "Tuồn từ Web Store…"
+    }
+  },
+  "webstore.sheet.title": {
+    "standard": {
+      "en": "Convert from Web Store Link",
+      "vi": "Chuyển đổi từ liên kết Web Store"
+    },
+    "agent": {
+      "en": "Fetch from the Web Store",
+      "vi": "Lấy từ Web Store về"
+    }
+  },
+  "webstore.sheet.message": {
+    "standard": {
+      "en": "Paste a Chrome Web Store link or the extension's 32-character ID.",
+      "vi": "Dán liên kết Chrome Web Store hoặc mã ID 32 ký tự của extension."
+    },
+    "agent": {
+      "en": "Paste a store link or a 32-character ID. I'll take it from there.",
+      "vi": "Dán link store hoặc mã ID 32 ký tự. Để mình lo."
+    }
+  },
+  "webstore.sheet.placeholder": {
+    "standard": {
+      "en": "Store link or extension ID",
+      "vi": "Liên kết store hoặc mã ID extension"
+    },
+    "agent": {
+      "en": "Store link or extension ID",
+      "vi": "Liên kết store hoặc mã ID extension"
+    }
+  },
+  "webstore.sheet.convert": {
+    "standard": {
+      "en": "Convert",
+      "vi": "Chuyển đổi"
+    },
+    "agent": {
+      "en": "Fetch and convert",
+      "vi": "Lấy về và chuyển đổi"
+    }
+  },
+  "webstore.error.invalid": {
+    "standard": {
+      "en": "That isn't a Chrome Web Store link or extension ID.",
+      "vi": "Đây không phải liên kết Chrome Web Store hoặc mã ID extension."
+    },
+    "agent": {
+      "en": "That isn't a Chrome Web Store link or extension ID.",
+      "vi": "Đây không phải liên kết Chrome Web Store hoặc mã ID extension."
+    }
+  },
+  "webstore.error.busy": {
+    "standard": {
+      "en": "Finish the conversion that's running first.",
+      "vi": "Hãy đợi lượt chuyển đổi đang chạy xong trước."
+    },
+    "agent": {
+      "en": "Finish the conversion that's running first.",
+      "vi": "Hãy đợi lượt chuyển đổi đang chạy xong trước."
+    }
+  },
+  "webstore.download.title": {
+    "standard": {
+      "en": "Getting it from the Chrome Web Store…",
+      "vi": "Đang tải từ Chrome Web Store…"
+    },
+    "agent": {
+      "en": "Fetching it from the Web Store…",
+      "vi": "Đang lấy về từ Web Store…"
+    }
+  },
+  "webstore.download.subtitle": {
+    "standard": {
+      "en": "This usually takes a few seconds",
+      "vi": "Thường chỉ mất vài giây"
+    },
+    "agent": {
+      "en": "Usually a few seconds. Hang tight.",
+      "vi": "Thường chỉ vài giây. Chờ chút nhé."
+    }
+  }
+}
