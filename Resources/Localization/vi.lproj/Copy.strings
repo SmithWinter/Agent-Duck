@@ -200,6 +200,7 @@
 "queue.action.retry_failed" = "Thử lại mục lỗi";
 "queue.action.show_log" = "Xem nhật ký";
 "queue.finish.delivered" = "Đã chuyển đổi xong tất cả extension";
+"queue.finish.partial" = "%d đã xong, %d lỗi";
 "queue.finish.stopped" = "Đã dừng";
 "queue.finish.xcode" = "Cần có Xcode";
 "queue.header.title" = "Đang chuyển đổi theo lô";
