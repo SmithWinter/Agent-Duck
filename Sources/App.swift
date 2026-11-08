@@ -48,7 +48,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func confirmQuitIfRunning() -> Bool {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
-        guard vm.isRunning || queue.isRunning else { return true }
+        guard vm.hasActiveAttempt || queue.isRunning else { return true }
 
         let alert = NSAlert()
         alert.messageText = T("quit.running.message")
@@ -58,7 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         guard alert.runModal() == .alertFirstButtonReturn else { return false }
 
         queue.cancel()
-        if vm.isRunning { vm.cancel() }
+        if vm.hasActiveAttempt { vm.cancel() }
         return true
     }
 
@@ -214,7 +214,7 @@ struct VibeduckApp: App {
             // Starting a store install resets the flow, which would wipe the
             // conversion or batch already running (and record its app under
             // this one's name). Show what's running instead.
-            guard !vm.isRunning, !ConversionQueue.shared.isRunning,
+            guard !vm.hasActiveAttempt, !ConversionQueue.shared.isRunning,
                   !InstallProgressBridge.shared.downloading,
                   OfficialVersionPrompt.shared.question == nil else {
                 MainWindow.show()
