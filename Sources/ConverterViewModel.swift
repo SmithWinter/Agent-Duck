@@ -953,7 +953,9 @@ final class ConverterViewModel: ObservableObject {
 
     /// Starts the engine run. `makeArgs` runs only once the engine is in place, so the
     /// flags an engine version gates are chosen for the engine that will convert.
-    private func runCLI(makeArgs: @escaping () -> [String]) {
+    /// `installAttempted` is set once this attempt has already tried the pinned install,
+    /// so the run that follows that try never installs again.
+    private func runCLI(makeArgs: @escaping () -> [String], installAttempted: Bool = false) {
         if let err = options.validationError() {
             endRun()
             appendLog("✗ \(err)")
@@ -963,12 +965,13 @@ final class ConverterViewModel: ObservableObject {
             return
         }
         // No pinned engine yet (first launch, a different engine on disk, or the
-        // launch install hasn't landed): install it, then start the run.
+        // launch install hasn't landed): install it once, then start the run.
         // `isRunning` covers the install too, so a second click can't queue a
         // second conversion behind the same install, and Sparkle won't relaunch
-        // us mid-install. If the install fails but an engine is on disk, the run
-        // goes ahead on that engine.
-        if !updater.isPinnedInstalled {
+        // us mid-install. A failed install, or a swap deferred behind a rebuild, runs the
+        // conversion on the engine already on disk. The run never reinstalls, so a missing
+        // pin can't loop back into a download.
+        if !installAttempted, !updater.isPinnedInstalled {
             isRunning = true
             let generation = pipeline.beginAttempt()
             Task {
@@ -984,7 +987,7 @@ final class ConverterViewModel: ObservableObject {
                     userRunEnded?(.failed)
                     return
                 }
-                runCLI(makeArgs: makeArgs)
+                runCLI(makeArgs: makeArgs, installAttempted: true)
             }
             return
         }
@@ -1033,7 +1036,8 @@ final class ConverterViewModel: ObservableObject {
            let refused = CompatibilityCheck.refusal(inLog: logLines),
            !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
             // The forced run reads the same seeded copy, so it is kept until that run ends.
-            runCLI(makeArgs: { exit.args + ["--force"] })
+            // It is the same attempt, so it never installs the engine again.
+            runCLI(makeArgs: { exit.args + ["--force"] }, installAttempted: true)
             return
         }
         endRun()
