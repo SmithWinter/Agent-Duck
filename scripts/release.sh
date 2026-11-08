@@ -9,11 +9,23 @@
 # committed, tagged or pushed. A run that fails before that point changed nothing
 # any feed points at, so it can simply be run again.
 #
-# Usage: scripts/release.sh <version> [--dry-run] [--skip-github]
+# A real run starts only from main, at origin/main after a fetch. It also needs
+# push access to the public releases repo and the gist scope with access to the
+# legacy Gist, which the preflight checks before anything is built.
+#
+# Usage: scripts/release.sh <version> [--dry-run] [--skip-github] [--resume]
 #   --dry-run      build, sign and package everything and print what would be
-#                  published. No commit, tag, push, Gist or GitHub changes.
+#                  published. No commit, tag, push, Gist or GitHub changes. Any
+#                  branch is allowed, and the working tree may be dirty.
 #   --skip-github  publish the public release and feeds, but skip the release
 #                  entry in the private source repo.
+#   --resume       finish a release that failed after its appcast commit. HEAD must
+#                  be the "chore(release): publish <version> appcast" commit, and
+#                  tag v<version> must be absent or point at it. The run then pushes
+#                  main and the tag, publishes the feeds and creates or updates the
+#                  source release. It does not rebuild or re-upload the DMG, which
+#                  the earlier run already published and verified. Every step is
+#                  safe to repeat.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -45,23 +57,28 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 usage() {
   cat <<'EOF'
-Usage: scripts/release.sh <version> [--dry-run] [--skip-github]
+Usage: scripts/release.sh <version> [--dry-run] [--skip-github] [--resume]
 
   <version>      release version, e.g. 1.6.0 (must equal MARKETING_VERSION in project.yml)
   --dry-run      build, sign and package everything and print what would be published;
-                 appcast.xml is restored afterwards; no commit, tag, push, Gist or GitHub changes
+                 appcast.xml is restored afterwards; no commit, tag, push, Gist or GitHub
+                 changes; any branch is allowed
   --skip-github  publish the public release and feeds, but skip the release entry in the
                  private source repo
+  --resume       finish a release whose appcast commit is HEAD: push, publish the feeds and
+                 the source release, without rebuilding or re-uploading the DMG
 EOF
 }
 
 VERSION=""
 DRY_RUN=0
 SKIP_GITHUB=0
+RESUME=0
 for arg in "$@"; do
   case "$arg" in
     --dry-run) DRY_RUN=1 ;;
     --skip-github) SKIP_GITHUB=1 ;;
+    --resume) RESUME=1 ;;
     -h|--help) usage; exit 0 ;;
     -*) die "unknown option: $arg (see --help)" ;;
     *) [ -z "$VERSION" ] || die "more than one version given"; VERSION="$arg" ;;
@@ -124,6 +141,57 @@ changelog_html() {
   '
 }
 
+# Read-only GitHub checks: push access to the public releases repo, read access to
+# the legacy Gist, and the gist scope on the active gh account (the Gist is written
+# through the API on a real run).
+check_github_access() {
+  local push scopes
+  push="$(gh api "repos/$PUBLIC_REPO" --jq .permissions.push 2>/dev/null)" \
+    || die "could not read $PUBLIC_REPO on GitHub (check gh auth and the network)"
+  [ "$push" = true ] || die "the active gh account has no push access to $PUBLIC_REPO"
+  gh api "gists/$LEGACY_GIST_ID" --jq .id >/dev/null 2>&1 \
+    || die "could not read the legacy Gist $LEGACY_GIST_ID with the active gh account"
+  scopes="$(gh auth status --active 2>&1 | sed -n 's/.*Token scopes: //p' | tr -d "'" | tr ',' '\n' \
+    | sed 's/^ *//; s/ *$//')"
+  grep -qx gist <<<"$scopes" || die "the active gh token lacks the gist scope (fix: gh auth refresh -s gist)"
+  echo "github: push access to $PUBLIC_REPO, gist access ok"
+}
+
+# A real run publishes origin/main as it is. Resume may start one commit ahead of it,
+# because the appcast commit is the one the earlier run did not push.
+check_origin_main() {
+  git fetch --quiet origin || die "git fetch origin failed"
+  local head origin
+  head="$(git rev-parse HEAD)"
+  origin="$(git rev-parse origin/main)"
+  if [ "$head" = "$origin" ]; then return 0; fi
+  if [ "$RESUME" = 1 ] && [ "$(git rev-parse HEAD~1 2>/dev/null)" = "$origin" ]; then return 0; fi
+  die "HEAD ($(git rev-parse --short HEAD)) is not origin/main ($(git rev-parse --short origin/main)); push or pull first"
+}
+
+# True when HEAD is the appcast commit of $VERSION, and the tag is absent or on it.
+resume_state() {
+  [ "$(git log -1 --format=%s)" = "chore(release): publish $VERSION appcast" ] || return 1
+  git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null || return 0
+  [ "$(git rev-list -n 1 "v$VERSION")" = "$(git rev-parse HEAD)" ]
+}
+
+# The EdDSA signature that the committed appcast item for $VERSION carries.
+committed_signature() {
+  awk -v v="$VERSION" '
+    /<sparkle:shortVersionString>/ {
+      inside = index($0, "<sparkle:shortVersionString>" v "</sparkle:shortVersionString>") > 0
+    }
+    inside && match($0, /sparkle:edSignature="[^"]+"/) {
+      signature = substr($0, RSTART, RLENGTH)
+      sub(/^sparkle:edSignature="/, "", signature)
+      sub(/"$/, "", signature)
+      print signature
+      exit
+    }
+  ' "$APPCAST"
+}
+
 preflight() {
   step "1. Preflight"
   # A real release is never ad-hoc: an ad-hoc designated requirement is a cdhash,
@@ -142,11 +210,12 @@ preflight() {
   fi
 
   local tool
-  for tool in git gh xcodegen xcodebuild xmllint codesign ditto lipo otool swift curl; do
+  for tool in git gh xcodegen xcodebuild xmllint codesign ditto lipo otool swift curl python3 hdiutil; do
     command -v "$tool" >/dev/null 2>&1 || die "missing tool: $tool"
   done
   # The DMG release is created on the public repo on every run, --skip-github or not.
   gh auth status >/dev/null 2>&1 || die "gh is not authenticated (run: gh auth login)"
+  check_github_access
   [ -f "$KEY_FILE" ] || die "missing $KEY_FILE (Sparkle EdDSA private key)"
   local key_mode
   key_mode="$(stat -f %Lp "$KEY_FILE")"
@@ -165,7 +234,12 @@ preflight() {
 
   local branch
   branch="$(git rev-parse --abbrev-ref HEAD)"
-  [ "$branch" = main ] || die "release from main (current branch: $branch)"
+  if [ "$DRY_RUN" = 0 ] && [ "$branch" != main ]; then
+    die "release from main (current branch: $branch); a dry run may use any branch"
+  fi
+  if [ "$DRY_RUN" = 0 ]; then
+    check_origin_main
+  fi
 
   if [ -n "$(git status --porcelain)" ]; then
     if [ "$DRY_RUN" = 1 ]; then
@@ -176,8 +250,15 @@ preflight() {
     fi
   fi
 
+  if [ "$RESUME" = 1 ]; then
+    resume_state || die "--resume needs HEAD to be the 'chore(release): publish $VERSION appcast' commit, with tag v$VERSION absent or on it"
+    grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST" \
+      || die "appcast.xml has no item for $VERSION, so there is nothing to resume"
   # A published item is never replaced: users on that version would not receive a rebuild.
-  if grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST"; then
+  elif grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST"; then
+    if resume_state; then
+      die "appcast.xml already has an item for $VERSION and its commit is HEAD; finish that release with --resume"
+    fi
     die "appcast.xml already has an item for $VERSION; bump MARKETING_VERSION to ship a new build"
   fi
 
@@ -231,6 +312,51 @@ check_node_minos() {
   echo "node minos: $minos (app minimum $minimum)"
 }
 
+# True when the app's designated requirement names an Apple anchor, which means a
+# certificate signed it. The ad-hoc form is "designated => cdhash H\"...\"" with no anchor.
+has_anchored_requirement() {
+  local designated
+  designated="$(codesign -d -r- "$1" 2>&1 | grep 'designated =>' || true)"
+  [[ "$designated" == *"anchor apple"* ]]
+}
+
+# Mounts the DMG read-only and checks the app at its root: a valid signature, the
+# release version and a certificate-anchored designated requirement (a dry run may
+# be ad-hoc). The image is detached before anything is uploaded.
+verify_dmg() {
+  step "3b. Verify the DMG contents"
+  local mount="$TMP/dmg-mount" status=0
+  mkdir -p "$mount"
+  hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mount" "$DMG" >"$TMP/hdiutil.log" 2>&1 \
+    || { tail -5 "$TMP/hdiutil.log" >&2; die "could not mount $DMG read-only"; }
+  check_mounted_app "$mount/Vibeduck.app" || status=$?
+  if ! hdiutil detach -quiet "$mount" >/dev/null 2>&1; then
+    hdiutil detach -force -quiet "$mount" >/dev/null 2>&1 \
+      || die "could not detach $mount; detach it by hand before retrying"
+  fi
+  [ "$status" = 0 ] || die "the app inside $DMG failed verification"
+  echo "dmg contents: signed, version $VERSION"
+}
+
+check_mounted_app() {
+  local app="$1" version
+  [ -d "$app" ] || { echo "no Vibeduck.app at the root of the image" >&2; return 1; }
+  codesign --verify --deep --strict "$app" 2>/dev/null \
+    || { echo "codesign --verify --deep --strict failed for the app in the image" >&2; return 1; }
+  version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" \
+    || return 1
+  [ "$version" = "$VERSION" ] \
+    || { echo "the app in the image is version $version, expected $VERSION" >&2; return 1; }
+  if ! has_anchored_requirement "$app"; then
+    if [ "$DRY_RUN" = 1 ]; then
+      warn "the app in the image is ad-hoc signed; a real release would stop here"
+    else
+      echo "the app in the image has an ad-hoc designated requirement (cdhash only)" >&2
+      return 1
+    fi
+  fi
+}
+
 sign_app() {
   local app="$1"
   local sparkle="$app/Contents/Frameworks/Sparkle.framework"
@@ -248,11 +374,7 @@ sign_app() {
   codesign --verify --deep --strict "$app"
   echo "verify: ok"
 
-  # An Apple-anchored requirement means the app is signed by a certificate. The
-  # ad-hoc form is "designated => cdhash H\"...\"" with no anchor.
-  local designated
-  designated="$(codesign -d -r- "$app" 2>&1 | grep 'designated =>' || true)"
-  if [[ "$designated" == *"anchor apple"* ]]; then
+  if has_anchored_requirement "$app"; then
     echo "designated requirement: certificate-anchored"
   elif [ "$DRY_RUN" = 1 ]; then
     warn "designated requirement is ad-hoc (cdhash); a real release would stop here"
@@ -299,6 +421,7 @@ build_app() {
     || { tail -20 "$REL/make-dmg.log" >&2; die "make-dmg.sh failed (full log: $REL/make-dmg.log)"; }
   cp "$ROOT/Vibeduck.dmg" "$DMG"
   echo "dmg: $DMG ($(stat -f%z "$DMG") bytes)"
+  verify_dmg
 }
 
 sign_dmg() {
@@ -429,17 +552,17 @@ write_release_notes() {
   fi
 }
 
-# True when the public repo already has a release for this version. Any other gh
-# failure stops the run rather than being read as "no release".
+# True when repo $1 already has the release for tag $2. Any other gh failure stops
+# the run rather than being read as "no release".
 release_exists() {
-  local out
-  if out="$(gh release view "v$VERSION" -R "$PUBLIC_REPO" --json tagName 2>&1)"; then
+  local repo="$1" tag="$2" out
+  if out="$(gh release view "$tag" -R "$repo" --json tagName 2>&1)"; then
     return 0
   fi
   if [[ "$out" == *"release not found"* ]]; then
     return 1
   fi
-  die "could not query release v$VERSION on $PUBLIC_REPO: $out"
+  die "could not query release $tag on $repo: $out"
 }
 
 # Creates the DMG release on the public repo, or replaces the DMG of a release an
@@ -449,7 +572,7 @@ publish_dmg() {
   step "6. Publish the DMG as a release of $PUBLIC_REPO"
   local notes="$TMP/release-notes.md"
   write_release_notes "$notes"
-  if release_exists; then
+  if release_exists "$PUBLIC_REPO" "v$VERSION"; then
     warn "release v$VERSION already exists on $PUBLIC_REPO (left by an earlier run); replacing its DMG"
     gh release upload "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --clobber
     gh release edit "v$VERSION" -R "$PUBLIC_REPO" --title "Vibeduck $VERSION" --notes-file "$notes" --latest
@@ -462,12 +585,17 @@ publish_dmg() {
   echo "dmg: 200 and identical to $DMG"
 }
 
-# Tags the release, commits the appcast and pushes both to the source repo.
+# Commits the appcast, tags that commit and pushes both to the source repo. The
+# tag sits on the appcast commit, which is what --resume recognises.
 publish_source() {
   step "7. Commit appcast, tag, push the source repo"
-  tag_release
   git commit -q -m "chore(release): publish $VERSION appcast" -- appcast.xml
   APPCAST_PENDING=0
+  tag_release
+  push_source
+}
+
+push_source() {
   git push origin main
   git push origin "refs/tags/v$VERSION"
 }
@@ -477,6 +605,7 @@ publish_source() {
 publish_feeds() {
   step "8. Publish appcast.xml to $PUBLIC_REPO and the legacy Gist feed"
   local pub="$RELEASE_ROOT/public-repo"
+  mkdir -p "$RELEASE_ROOT"
   rm -rf "$pub"
   git clone -q "$PUBLIC_GIT" "$pub"
   cp "$APPCAST" "$pub/appcast.xml"
@@ -511,7 +640,26 @@ publish() {
   publish_dmg
   publish_source
   publish_feeds
+  source_release
+}
 
+# Finishes a release whose appcast commit exists: the commit, the DMG and the verified
+# download are all from the earlier run, so only the pushes, the feeds and the source
+# release remain. Each step repeats safely.
+publish_resume() {
+  step "Resume: finishing the release of $VERSION"
+  [ -z "$(git status --porcelain)" ] || die "uncommitted changes; --resume needs a clean tree"
+  SIG="$(committed_signature)"
+  [[ "$SIG" =~ ^[A-Za-z0-9+/=]+$ ]] || die "the appcast item for $VERSION has no usable edSignature"
+  tag_release
+  push_source
+  publish_feeds
+  source_release
+}
+
+# Creates the source repo release, or brings an existing one up to date. Its DMG asset
+# is replaced when the local DMG is present.
+source_release() {
   if [ "$SKIP_GITHUB" = 1 ]; then
     echo "source repo release skipped (--skip-github)"
     return
@@ -519,11 +667,28 @@ publish() {
   step "10. Create the source repo release v$VERSION"
   local notes="$TMP/release-notes.md"
   write_release_notes "$notes"
-  gh release create "v$VERSION" -R "$REPO" "$DMG" \
-    --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+  if release_exists "$REPO" "v$VERSION"; then
+    warn "release v$VERSION already exists on $REPO (left by an earlier run); updating it"
+    if [ -f "$DMG" ]; then
+      gh release upload "v$VERSION" -R "$REPO" "$DMG" --clobber
+    else
+      warn "local DMG $DMG is absent; the release keeps the asset from the earlier run"
+    fi
+    gh release edit "v$VERSION" -R "$REPO" --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+  else
+    [ -f "$DMG" ] || die "release v$VERSION is missing on $REPO and the local DMG $DMG is gone; run the full release"
+    gh release create "v$VERSION" -R "$REPO" "$DMG" \
+      --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+  fi
 }
 
 preflight
+if [ "$RESUME" = 1 ]; then
+  publish_resume
+  step "Released Vibeduck $VERSION"
+  exit 0
+fi
+
 build_app
 sign_dmg
 write_appcast
