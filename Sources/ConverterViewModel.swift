@@ -670,10 +670,11 @@ final class ConverterViewModel: ObservableObject {
         // Delivered, so the settings have been carried; a later conversion of this
         // input must not seed them again. A failed run keeps them for Try Again.
         pendingSettingsCarry = nil
-        let generation = pipeline.generation
+        // The install is done and nothing can supersede the run while it is recorded:
+        // cancel is refused until the record is in, so the result below always stands.
         recording = Task { @MainActor [weak self] in
             guard let self else { return }
-            let facts = await RunRecording.measure(run)
+            let facts = await self.measureRun(run)
             self.recording = nil
             // Read the artifact, because a run can succeed and still have come out
             // ad-hoc.
@@ -688,9 +689,6 @@ final class ConverterViewModel: ObservableObject {
                              version: run.version,
                              debug: run.debug)
             ExtensionHealthMonitor.shared.scanSoon()
-            // A cancel that landed while the record was being read has already ended
-            // the run, so the screen and the batch are left as the cancel left them.
-            guard self.pipeline.generation == generation else { return }
             self.finishUserPhase(code: 0, failure: nil)
             self.userRunEnded?(.installed)
         }
@@ -939,6 +937,7 @@ final class ConverterViewModel: ObservableObject {
     /// Stops the run in flight and returns to the idle card with the same
     /// extension still picked, so Convert can be pressed again without picking it.
     func cancelKeepingSelection() {
+        guard !isRecordingRun else { return }
         cancel()
         clearRunOutcome()
     }
@@ -1152,7 +1151,10 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
+    /// Stops the attempt in flight. Refused while a delivered run is being recorded:
+    /// its app is already installed, so it is reported as installed, not cancelled.
     func cancel() {
+        guard !isRecordingRun else { return }
         let wasActive = hasActiveAttempt
         pipeline.cancel()
         convertCheck?.cancel()
