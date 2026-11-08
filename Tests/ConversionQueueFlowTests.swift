@@ -39,7 +39,8 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.queue.items.map(\.status), [.done, .done, .done])
         XCTAssertNil(harness.queue.stopReason)
         XCTAssertEqual(harness.queue.closingTitle, T("queue.finish.delivered"))
-        XCTAssertEqual(harness.history.records.count, 3)
+        // History lists the newest record first, so the batch's order reads back reversed.
+        XCTAssertEqual(harness.history.records.map(\.name), ["Gamma", "Beta", "Alpha"])
     }
 
     func testItemThatStopsAtTheXcodeGateEndsTheBatchOnce() async throws {
