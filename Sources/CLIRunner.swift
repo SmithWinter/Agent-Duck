@@ -3,7 +3,8 @@ import Foundation
 
 /// Locates node + the installed viaduct CLI and runs it,
 /// streaming combined stdout/stderr line-by-line.
-final class CLIRunner {
+// Invariant: the only mutable state, `activeRun`, is read and written under `lock`.
+final class CLIRunner: @unchecked Sendable {
     static let shared = CLIRunner()
 
     /// Runs that `CLILease` callers start take the engine slot, so at most one is

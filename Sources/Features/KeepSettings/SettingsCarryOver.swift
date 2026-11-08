@@ -20,7 +20,7 @@ enum SettingsCarryOver {
 
     /// A seeded copy of an input, made for one run. `finish()` deletes it, and the
     /// run calls it once the run has ended, whatever the outcome.
-    final class Staged {
+    final class Staged: Sendable {
         let folder: URL
 
         init(folder: URL) { self.folder = folder }
@@ -37,7 +37,7 @@ enum SettingsCarryOver {
     }
 
     /// What a run converts, and what to say about the settings.
-    struct Outcome {
+    struct Outcome: Sendable {
         /// What the engine converts: the seeded copy, or the source when nothing was seeded.
         let input: URL
         /// The copy to delete when the run ends. Nil when nothing was seeded.

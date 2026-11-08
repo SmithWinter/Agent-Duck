@@ -66,9 +66,11 @@ final class ConversionPipelineTests: XCTestCase {
 
 /// Stands in for the engine: runs a fixture script through the same supervisor
 /// `CLIRunner` uses, and fulfils `exited` once the pipeline has seen the exit.
-private final class ScriptEngine: ConversionEngine {
+// Invariant: `process` is read and written only under `lock`, since cancel() comes from the lease.
+private final class ScriptEngine: ConversionEngine, @unchecked Sendable {
     private let script: URL
     private let exited: XCTestExpectation?
+    private let lock = NSLock()
     private var process: ProcessRun?
 
     init(script: URL, exited: XCTestExpectation? = nil) {
@@ -79,7 +81,7 @@ private final class ScriptEngine: ConversionEngine {
     func run(args: [String],
              onLine: @escaping (String) -> Void,
              onExit: @escaping (Int32) -> Void) throws {
-        process = try ProcessSupervisor.shared.start(
+        let started = try ProcessSupervisor.shared.start(
             URL(fileURLWithPath: "/bin/sh"),
             args: [script.path] + args,
             onLine: { _, line in DispatchQueue.main.async { onLine(line) } }
@@ -89,10 +91,16 @@ private final class ScriptEngine: ConversionEngine {
                 exited?.fulfill()
             }
         }
+        lock.lock()
+        process = started
+        lock.unlock()
     }
 
     func cancel() {
-        process?.cancel()
+        lock.lock()
+        let current = process
+        lock.unlock()
+        current?.cancel()
     }
 }
 

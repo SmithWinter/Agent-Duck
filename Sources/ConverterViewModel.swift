@@ -311,9 +311,9 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Engine log lines are delivered on the main queue.
-    private var logLine: (String) -> Void {
-        { [weak self] line in self?.appendLog(line) }
+    /// Engine log lines are delivered on the main queue, so the main actor is the executor here.
+    private var logLine: @Sendable (String) -> Void {
+        { [weak self] line in MainActor.assumeIsolated { self?.appendLog(line); return } }
     }
 
     /// Start store auto-update at launch and re-check daily. Idempotent. The
