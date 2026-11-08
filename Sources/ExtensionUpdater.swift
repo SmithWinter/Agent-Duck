@@ -55,12 +55,34 @@ enum ChromeStore {
 /// the same CLI path a conversion uses.
 @MainActor
 final class ExtensionUpdater {
+    /// Every updater alive, so quit can stop whichever one is rebuilding an app.
+    private static let live = NSHashTable<ExtensionUpdater>.weakObjects()
+
     private let history: ConversionHistory
-    private let runner = CLIRunner.shared
+    private let runner: ConversionEngine
+    private let lease: CLILease
+    private let probe: ToolchainProbe
+    private let notifyFailure: @MainActor (ConversionRecord) -> Void
     private var running = false
+    /// Set by `cancelRunningUpdate`. Quitting is final, so once set this updater starts
+    /// no further rebuild and the poll loop stops.
+    private var stopping = false
+    /// The engine-slot token of the rebuild in flight, so a cancel can reach its run.
+    private var rebuildToken: CLILease.Token?
     var isRunning: Bool { running }
 
-    init(history: ConversionHistory) { self.history = history }
+    init(history: ConversionHistory,
+         engine: ConversionEngine = CLIRunner.shared,
+         lease: CLILease = .shared,
+         probe: ToolchainProbe = .shared,
+         notifyFailure: @escaping @MainActor (ConversionRecord) -> Void = ExtensionUpdater.postFailureNotice) {
+        self.history = history
+        self.runner = engine
+        self.lease = lease
+        self.probe = probe
+        self.notifyFailure = notifyFailure
+        Self.live.add(self)
+    }
 
     /// Replaces the archive folder. Set only by tests, which point it at a
     /// temporary directory so they never touch the real archive.
@@ -258,7 +280,10 @@ final class ExtensionUpdater {
         running = true
         Task { @MainActor in
             defer { running = false }
-            for rec in due { _ = await update(rec) }
+            for rec in due {
+                guard !stopping else { break }
+                _ = await update(rec)
+            }
         }
     }
 
@@ -269,7 +294,9 @@ final class ExtensionUpdater {
         /// A newer version was downloaded and the app was rebuilt from it.
         case updated(version: String)
         /// The store's version could not be read, or the rebuild failed. The
-        /// installed version keeps working.
+        /// installed version keeps working. A rebuild that quit cancelled reports
+        /// this too: nothing is marked or announced, and no result is shown once the
+        /// app is quitting.
         case failed
         /// The Chrome Web Store could not be reached.
         case unreachable
@@ -305,59 +332,104 @@ final class ExtensionUpdater {
             return .upToDate
         }
         // New version — archive the fresh source and rebuild from it.
-        let sourcePath = Self.archiveSource(crx.path, recordID: rec.id, appName: rec.resolvedAppName) ?? crx.path
+        return await rebuildRecord(rec, crxPath: crx.path, version: latest)
+    }
+
+    /// Archives a freshly downloaded package and rebuilds the record's app from it.
+    /// A rebuild that quit cancels is not a failure: the record is left unmarked and
+    /// unannounced, so the next launch checks again.
+    func rebuildRecord(_ rec: ConversionRecord, crxPath: String, version latest: String) async -> StoreCheck {
+        // Quit already asked for updates to stop, so nothing is archived or started.
+        guard !stopping else { return .failed }
+        let sourcePath = Self.archiveSource(crxPath, recordID: rec.id, appName: rec.resolvedAppName) ?? crxPath
         history.updateSource(id: rec.id, path: sourcePath)
-        let rebuilt = await rebuild(sourcePath: sourcePath, appName: rec.resolvedAppName)
-        if rebuilt.code == 0 {
+        switch await rebuild(sourcePath: sourcePath, appName: rec.resolvedAppName) {
+        case let .installed(reportedPath):
             // The engine reports where it installed the app. That is the path to keep.
-            let installed = rebuilt.installedPath ?? rec.installedPath
+            let installed = reportedPath ?? rec.installedPath
             history.markUpdated(id: rec.id, version: latest,
                                 installedPath: installed,
                                 build: SigningAccount.inspectBuild(installedAppPath: installed))
             return .updated(version: latest)
+        case .cancelled:
+            return .failed
+        case .failed:
+            // Build failed: stamp the poll so we don't hammer it, and surface it.
+            history.stampUpdateCheck(id: rec.id)
+            history.markUpdateFailed(id: rec.id)
+            notifyFailure(rec)
+            return .failed
         }
-        // Build failed: stamp the poll so we don't hammer it, and surface it.
-        history.stampUpdateCheck(id: rec.id)
-        history.markUpdateFailed(id: rec.id)
-        notifyFailure(rec)
-        return .failed
+    }
+
+    /// How a rebuild ended.
+    private enum RebuildOutcome: Equatable {
+        /// The engine exited cleanly. `installedPath` is where it said it put the app.
+        case installed(installedPath: String?)
+        case failed
+        /// Quit stopped the engine before it installed anything.
+        case cancelled
     }
 
     /// Run a full convert+install from source via the CLI, signing with the same
-    /// Apple team a conversion would use. Returns the CLI exit code and the install
-    /// path the engine reported, when it reported one.
-    private func rebuild(sourcePath: String, appName: String) async -> (code: Int32, installedPath: String?) {
-        let teams = await ToolchainProbe.shared.snapshot().teams
+    /// Apple team a conversion would use. The rebuild holds the engine slot from the
+    /// moment the lease grants it until the engine exits. Its lease token carries the
+    /// cancel that reaches the engine's process group.
+    private func rebuild(sourcePath: String, appName: String) async -> RebuildOutcome {
+        let teams = await probe.snapshot().teams
         let request = ConversionRequest.rebuild(sourcePath: sourcePath, appName: appName,
                                                 teamID: SigningAccount.signingTeam(from: teams)?.id,
                                                 advanced: AdvancedConversionSettings.current)
 
         // A conversion the user started holds the engine slot. The lease queues this
         // rebuild behind it, so the update waits for the slot instead of polling it.
-        let lease = CLILease.shared
         let token = await lease.acquire(owner: .autoUpdate)
+        rebuildToken = token
+        let attached = await lease.attach(token) { [runner] in runner.cancel() }
         var installedPath: String?
-        let code: Int32 = await withCheckedContinuation { cont in
-            do {
-                try runner.run(args: request.arguments(cliVersion: CLIRunner.cliVersion),
-                               onLine: { line in
-                                   if let path = ConversionOutput.installedPath(from: line) {
-                                       installedPath = path
-                                   }
-                               }) { c in
-                    cont.resume(returning: c)
+        var code: Int32 = -1
+        // A cancel that arrived while the rebuild waited for the slot starts nothing.
+        if attached && !stopping {
+            code = await withCheckedContinuation { cont in
+                do {
+                    try runner.run(args: request.arguments(cliVersion: CLIRunner.cliVersion),
+                                   onLine: { line in
+                                       if let path = ConversionOutput.installedPath(from: line) {
+                                           installedPath = path
+                                       }
+                                   }) { c in
+                        cont.resume(returning: c)
+                    }
+                    // A cancel that came before the engine had a run to stop reached nothing.
+                    if stopping { runner.cancel() }
+                } catch {
+                    cont.resume(returning: -1)
                 }
-            } catch {
-                cont.resume(returning: -1)
             }
         }
+        rebuildToken = nil
         await lease.release(token)
-        return (code, installedPath)
+        if code == 0 { return .installed(installedPath: installedPath) }
+        return stopping ? .cancelled : .failed
+    }
+
+    /// Stops the rebuild in flight, if there is one, and starts no further rebuild.
+    /// Quit calls it after the user confirms, so the rebuild ends as a cancellation
+    /// and not a failure. The lease token carries the stop to the engine's process group.
+    func cancelRunningUpdate() {
+        stopping = true
+        guard let token = rebuildToken else { return }
+        Task { await lease.cancel(token) }
+    }
+
+    /// Cancels the rebuild of every live updater. Quit calls this.
+    static func cancelAllRunningUpdates() {
+        for updater in live.allObjects { updater.cancelRunningUpdate() }
     }
 
     /// Tell the user an update didn't go through; the installed version keeps
     /// working, so this is a heads-up rather than an alarm.
-    private func notifyFailure(_ rec: ConversionRecord) {
+    private static func postFailureNotice(_ rec: ConversionRecord) {
         let center = UNUserNotificationCenter.current()
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }

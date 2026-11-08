@@ -59,6 +59,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         queue.cancel()
         if vm.hasActiveAttempt { vm.cancel() }
+        ExtensionUpdater.cancelAllRunningUpdates()
         return true
     }
 
