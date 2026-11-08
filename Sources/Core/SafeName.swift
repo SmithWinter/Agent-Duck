@@ -11,7 +11,8 @@ enum SafeName {
     static let maxBytes = 120
 
     /// A single path component: no separators, no leading dots (so no "." or
-    /// ".." and no hidden files), single spaces between words, at most
+    /// ".." and no hidden files) or leading hyphens (so no value that a CLI
+    /// parser reads as a flag), single spaces between words, at most
     /// `maxBytes` of UTF-8, and never empty.
     static func fileName(_ raw: String) -> String {
         var scalars = String.UnicodeScalarView()
@@ -33,7 +34,7 @@ enum SafeName {
         var name = String(scalars)
             .split(separator: " ")
             .joined(separator: " ")
-        while name.hasPrefix(".") || name.hasPrefix(" ") {
+        while name.hasPrefix(".") || name.hasPrefix("-") || name.hasPrefix(" ") {
             name.removeFirst()
         }
 
