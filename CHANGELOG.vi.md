@@ -18,6 +18,8 @@ Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
 - **Lô chỉ hỏi một lần.** Trước khi lô bắt đầu, mình hỏi câu về chữ ký đúng một lần. Các mục lỗi có nút Thử lại mục lỗi, và log của từng mục chỉ cách một cú bấm.
 - **Thông báo lỗi rõ hơn.** Lỗi được nói bằng lời dễ hiểu. Cần xem kỹ thì bấm Xem chi tiết để thấy toàn bộ log.
 - **Dễ dùng hơn với bàn phím và VoiceOver.** Mỗi công tắc trong Cài đặt đều có tên và bật tắt được bằng phím Space. Khi trạng thái đổi, lúc hoàn tất hay tiến độ lô chạy, VoiceOver sẽ đọc lên, và chữ trạng thái ở chế độ sáng cũng dễ đọc hơn.
+- **Chuyển đổi thẳng từ Web Store.** Dán liên kết Chrome Web Store bằng ⌘V, thả liên kết vào cửa sổ, hoặc chọn Tệp → Chuyển đổi từ liên kết Web Store…, rồi mình sẽ tải extension và chuyển đổi cho bạn.
+- **Có gì mới, chỉ một lần.** Nâng cấp từ 1.x? Lần đầu mở 2.0, mình sẽ điểm lại những thay đổi. Trợ giúp → Có gì mới trong Vibeduck sẽ mở lại bất cứ lúc nào bạn muốn.
 
 ### Thay đổi
 - **Cần macOS 13.5 trở lên.** Node 26 đi kèm cần macOS 13.5, nên máy chạy macOS 13.0 đến 13.4 sẽ không được đề nghị bản 2.0.
