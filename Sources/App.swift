@@ -13,6 +13,36 @@ enum TestHost {
     }
 }
 
+/// Keeps the test host's window frames and restoration state out of the app's
+/// persistent defaults. AppKit writes frame autosave entries into the bundle's
+/// preferences, which under tests are the user's real ones, so a window that the
+/// host shows must not autosave or restore.
+struct TestHostWindowGuard: ViewModifier {
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if TestHost.isRunning {
+            content.background(WindowPersistenceGuard())
+        } else {
+            content
+        }
+    }
+}
+
+private struct WindowPersistenceGuard: NSViewRepresentable {
+    func makeNSView(context: Context) -> GuardView { GuardView() }
+
+    func updateNSView(_ view: GuardView, context: Context) {}
+
+    final class GuardView: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            guard let window else { return }
+            window.isRestorable = false
+            window.setFrameAutosaveName("")
+        }
+    }
+}
+
 /// Turns on macOS native window tabbing so Cmd+T / the tab bar work. SwiftUI
 /// leaves `allowsAutomaticWindowTabbing` off by default, which disables Cmd+T.
 /// Also owns the quit policy: Quit (⌘Q, the Dock, the menu bar) quits, and closing
@@ -21,6 +51,10 @@ enum TestHost {
 final class AppDelegate: NSObject, NSApplicationDelegate {
     func applicationWillFinishLaunching(_ notification: Notification) {
         NSWindow.allowsAutomaticWindowTabbing = true
+        if TestHost.isRunning {
+            // Registered defaults live in memory only: quitting keeps no windows to restore.
+            UserDefaults.standard.register(defaults: ["NSQuitAlwaysKeepsWindows": false])
+        }
     }
 
     /// Launch work lives here, not on the window: the app often starts with no
@@ -156,6 +190,7 @@ struct VibeduckApp: App {
             .withAppMode()
             // Follow the system appearance (light OR dark). Chrome is neutral and
             // adaptive; the brand teal accent reads on both — the Apple model.
+            .modifier(TestHostWindowGuard())
         }
         .windowResizability(.contentMinSize)
         .defaultSize(width: 880, height: 600)

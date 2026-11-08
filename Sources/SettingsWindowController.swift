@@ -34,7 +34,12 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
             window.title = settingsWindowTitle(for: mode)
         }
         window.toolbarStyle = .automatic
-        window.setFrameAutosaveName("SettingsWindow")
+        // The test host keeps no frame or restoration state: it would reach the real preferences.
+        if TestHost.isRunning {
+            window.isRestorable = false
+        } else {
+            window.setFrameAutosaveName("SettingsWindow")
+        }
         window.minSize = NSSize(width: 680, height: 520)
         window.center()
         window.delegate = self
