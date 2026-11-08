@@ -140,6 +140,7 @@
 "main.subtitle" = "Convert Chrome extensions to Safari Web Extensions with Viaduct-CLI.";
 "main.title" = "Vibeduck";
 "main.version.caption" = "Version %@";
+"main.webstore.button" = "Paste Web Store Link";
 "main.xcode.developer_downloads.button" = "Get Xcode from Apple Instead";
 "main.xcode.finish.busy" = "Finishing setup, this takes a few minutes";
 "main.xcode.finish.button" = "Finish Xcode Setup";
@@ -162,6 +163,7 @@
 "menubar.menu.briefing" = "Welcome Tour…";
 "menubar.menu.check_updates" = "Check for Updates…";
 "menubar.menu.convert_action" = "Convert Extension…";
+"menubar.menu.convert_web_store" = "Convert from Web Store Link…";
 "menubar.menu.deliveries" = "Converted Extensions";
 "menubar.menu.import_action" = "Import from Browsers…";
 "menubar.menu.open_app" = "Open Vibeduck";
@@ -395,3 +397,11 @@
 "updates.dev_off.body" = "Test builds don't check the release feed. Install a release build to get updates.";
 "updates.dev_off.ok" = "OK";
 "updates.dev_off.title" = "Updates are off in Vibeduck Dev";
+"webstore.download.subtitle" = "This usually takes a few seconds";
+"webstore.download.title" = "Getting it from the Chrome Web Store…";
+"webstore.error.busy" = "Finish the conversion that's running first.";
+"webstore.error.invalid" = "That isn't a Chrome Web Store link or extension ID.";
+"webstore.sheet.convert" = "Convert";
+"webstore.sheet.message" = "Paste a Chrome Web Store link or the extension's 32-character ID.";
+"webstore.sheet.placeholder" = "Store link or extension ID";
+"webstore.sheet.title" = "Convert from Web Store Link";
