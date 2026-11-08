@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-13%2B-1d252a" alt="macOS 13+">
+  <img src="https://img.shields.io/badge/macOS-13.5%2B-1d252a" alt="macOS 13.5+">
   <img src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-Universal-1d252a" alt="Universal">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-21AF9F" alt="SwiftUI">
   <img src="https://img.shields.io/badge/Auto--update-Sparkle%202-21AF9F" alt="Sparkle 2">
@@ -52,7 +52,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 ## Cài đặt 🪺
 
-1. Tải `Vibeduck.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M.
+1. Tải `Vibeduck.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 13.5 trở lên.
 2. Mở DMG, kéo **Vibeduck** vào **Applications**.
 3. Mở Vibeduck và thả extension đầu tiên vào.
 
@@ -64,14 +64,14 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 Vibeduck hiện được ký bằng chứng chỉ Apple Development miễn phí và chưa được Apple notarize, nên Gatekeeper sẽ chặn lần mở đầu tiên sau khi tải DMG. Làm một lần là xong:
 
-- **macOS 14 (Sonoma):** trong **Applications**, bấm chuột phải (hoặc Control-click) vào **Vibeduck**, chọn **Open**, rồi bấm **Open** lần nữa trong hộp thoại.
+- **macOS 13.5 đến 13.x và macOS 14 (Sonoma):** trong **Applications**, bấm chuột phải (hoặc Control-click) vào **Vibeduck**, chọn **Open**, rồi bấm **Open** lần nữa trong hộp thoại.
 - **macOS 15 trở lên:** bấm đúp Vibeduck. Khi bị chặn, vào **System Settings → Privacy & Security**, kéo xuống mục bảo mật, bấm **Open Anyway** và xác nhận bằng mật khẩu hoặc Touch ID. Nút này chỉ hiện sau lần thử mở bị chặn.
 
 ---
 
 ## Build từ source 🛠️
 
-Cần macOS 13+, Xcode đầy đủ và [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Cần macOS 13.5+, Xcode đầy đủ và [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 brew install xcodegen
