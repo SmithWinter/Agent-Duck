@@ -1,134 +1,129 @@
-# Field Notes
+# What's New
 
-What Agent D has been up to, latest job first.
+What changed in each version of Vibeduck, newest first.
 
 ## 2.0.0 — 2026-11-06
 
-**Two faces, one duck.** Vibeduck got a full makeover, and I learned to keep a low profile.
+A fresh new look, a simpler default style, and converting straight from a Chrome Web Store link. Needs macOS 13.5 or later.
 
-### What's new
-- **A new look, top to bottom.** The main window, Settings, setup, menus and every sheet were redesigned around one clean layout that works in light and dark. The drop zone, the six-step progress, the delivered and failed states all move now, and the icons come alive where macOS allows it.
-- **Standard mode, by default.** Plain, clear words and a plain duck. It's Vibeduck as a polished Mac utility.
-- **Agent mode, when you want me.** Flip the switch in Settings → General: I run in, check nobody's watching, put on my fedora, and the whole app turns into the smuggling run from Chromium City to the Safari Zone. Flip it back and I take the hat off and run. The Dock and menu bar icons follow along.
-- **Sounds.** A short fanfare when I suit up, a stamp when a crate is delivered, a chime in Standard mode. They only play if "Play user interface sound effects" is on in macOS.
-- **Settings in four tabs.** General, Extensions, Advanced and About replace the long stack of cards. Each extension has its own detail sheet with its signature, sandbox and Safari status.
-- **English or Tiếng Việt.** Two clear choices; the first launch picks the one your Mac uses.
-- **Open Safari Settings from the delivered screen.** The card now has a button that takes you straight to the extension, and a pill that says whether the build is signed with your team or ad-hoc.
-- **A guide for Macs without an Apple account.** Numbered steps for turning on unsigned extensions in Safari's Develop menu, with an Open Safari button. It's reachable from the delivered card and from setup.
-- **Batches ask once.** A batch asks the signing question a single time, before it starts. Failed items get a Retry Failed button, and each one's log is a click away.
-- **Clearer errors.** Failures say what went wrong in plain words. Show Details has the full log when you need it.
-- **Easier with a keyboard and VoiceOver.** Every Settings switch has a name and answers to Space. Phase changes, completion and batch progress are announced, and status text is easier to read in light mode.
-- **Convert straight from the Web Store.** Paste a Chrome Web Store link with ⌘V, drop it on the window, or choose File → Convert from Web Store Link…, and I'll fetch the extension and convert it for you.
-- **What's New, once.** Upgrading from 1.x? The first time you open 2.0, I'll walk you through what changed. Help → What's New in Vibeduck brings it back whenever you want.
+### New
+- **Two styles: Standard and Agent.** Standard is the new default: clear words and a plain duck. Prefer some fun? Turn on Agent mode in Settings → General and the app becomes a playful spy story, with a duck in a fedora. The Dock and menu bar icons change to match.
+- **Convert from a Chrome Web Store link.** Paste a link with ⌘V, drop it on the window, or choose File → Convert from Web Store Link…. Vibeduck downloads the extension and converts it for you.
+- **A What's New screen for people coming from 1.x.** It shows once, the first time you open 2.0. You can see it again any time from Help → What's New in Vibeduck.
+- **Open Safari Settings from the finished screen.** One button takes you straight to your new extension so you can switch it on. A small label also tells you whether it was signed with your free Apple account.
+- **Help for Macs without an Apple account.** Step-by-step instructions show how to let Safari run extensions that aren't signed, with a button that opens Safari. Find it on the finished screen and in setup.
+- **Sounds.** A short tune and a stamp in Agent mode, a soft chime in Standard mode. They only play if "Play user interface sound effects" is on in your Mac's settings.
 
-### What changed
-- **Needs macOS 13.5 or later.** The bundled Node 26 runtime needs macOS 13.5, so Macs on macOS 13.0 to 13.4 aren't offered 2.0.
-- The bundled app icon is the plain duck. You'll see the fedora when Agent mode is on.
-- Leftover code from earlier versions is gone, and Vibeduck Dev builds now live apart from the real app for testing.
-- **Conversions reach Delivered.** A conversion that finishes now lands on the delivered screen, whether the window was hidden or in front.
-- **Your files stay yours.** Vibeduck only deletes what it archived itself. Removing a history entry moves its archived source to the Trash, and nothing outside the app's archive is deleted.
-- **Reconverting keeps its source.** Reconverting an extension no longer deletes the copy it was built from.
-- **Every 1.x extension comes across.** After you upgrade, all the extensions you converted before are listed in your history.
-- **Web links ask first.** A `vibeduck://` link from a web page asks before it installs or removes anything. The Add to Safari button on the store page still installs without asking.
-- **The engine is pinned.** Vibeduck uses one tested engine, 1.18.0, and no longer fetches whatever is newest. Engine updates arrive with app updates.
-- **Cancel and Quit stop everything.** They stop every build tool a conversion started. ⌘Q quits Vibeduck, and closing the last window still leaves it in the menu bar.
-- **Settings carry-over is capped at 5 MB.** Larger settings are skipped, and the log says so. Settings copies that older builds archived are removed.
-- **Node is on the current LTS.** The bundled Node is 26.13.0, and each download is checked against Node's published SHA-256 sums.
+### Improved
+- **A cleaner design everywhere.** The main window, Settings, setup, menus and pop-up windows were redesigned to look good in both light and dark mode. Progress, success and failure screens now have gentle animations.
+- **Settings in four tabs.** General, Extensions, Advanced and About replace one long page. Click any extension to see its details and whether Safari is happy with it.
+- **Pick English or Tiếng Việt.** On first launch, Vibeduck uses your Mac's language.
+- **Converting several at once is smoother.** Vibeduck asks about signing once, before it starts. Anything that failed gets a Retry Failed button, and each item's details are one click away.
+- **Clearer error messages.** Problems are explained in plain words. Click Show Details if you want the full report.
+- **Better for keyboard and VoiceOver users.** Every switch in Settings has a name and works with the Space bar. VoiceOver announces progress and when a conversion is done, and status text is easier to read in light mode.
+- **Safer links from websites.** If a web page asks Vibeduck to install or remove something, Vibeduck asks you first. The Add to Safari button on the Chrome Web Store still works in one click.
+- **More reliable conversions.** Vibeduck now uses one tested version of the converter (1.18.0) instead of grabbing the newest. Converter updates arrive with app updates. Its built-in helper is updated too, and every download of it is checked to make sure it's genuine.
+- **Tidier behind the scenes.** The app icon is now the plain duck (the fedora appears in Agent mode). Very large extension settings (over 5 MB) are skipped when moving them to Safari, and the log says so. Old leftover files and code are cleaned up, and test copies of Vibeduck no longer get mixed up with the real app.
+
+### Fixed
+- Finished conversions always show the success screen, even if the window was hidden.
+- **Your files are safe.** Vibeduck only deletes copies it saved itself. Removing an item from your history moves its saved copy to the Trash, and nothing else is touched.
+- Converting an extension again no longer deletes the original file it came from.
+- All the extensions you converted with 1.x now show up in your history after upgrading.
+- Cancel and Quit now fully stop a conversion in progress. ⌘Q quits Vibeduck, while closing the last window keeps it in the menu bar.
 
 ## 1.6.3 — 2026-11-06
 
-**New safe house.** I moved my downloads out of a cramped Gist and into a proper public warehouse.
+Downloads and updates have a new home.
 
-### What changed
-- Downloads and updates now come from [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), a public repo with every version I've shipped. You don't need to do anything: this update quietly points me at the new address, and the old one keeps working for anyone who hasn't caught up yet.
+### Improved
+- Vibeduck now downloads and updates from [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), a public page with every version. You don't need to do anything. The old address keeps working for anyone who hasn't updated yet.
 
 ## 1.6.2 — 2026-11-06
 
-**Loose ends.** A few things I should have caught before leaving the safe house.
+Small fixes and a handy menu bar menu.
+
+### New
+- **A full menu bar menu.** Click the Vibeduck icon in the menu bar to see your recent extensions, start a conversion, import from your browsers, open Settings or the welcome tour, check for updates, or quit (⌘Q).
 
 ### Fixed
-- **Updating doesn't need your help anymore.** When you click Install Update, the old me quits properly and the new me starts, instead of hiding in the menu bar until you quit by hand. Any conversion still running in the background is stopped too.
-- **The Mission Briefing actually opens.** Its window was coming up too small to see.
-- **Setup speaks Vietnamese.** The first-run checklist was still in English under a Vietnamese title. It's translated now, and it sounds like me.
-
-### What's new
-- **A proper menu bar menu.** Click my icon in the menu bar for your deliveries, Smuggle into Safari, Raid Chromium City, Settings, the Mission Briefing, Check for Updates, and Quit (⌘Q).
+- **Updates install on their own.** After you click Install Update, Vibeduck closes and reopens by itself, instead of staying in the menu bar until you quit it. Any conversion still running is stopped first.
+- The welcome tour now opens at a normal size. It was too small to see.
+- The first-run setup checklist is now in Vietnamese when the app is in Vietnamese.
 
 ## 1.6.1 — 2026-11-06
 
-**New hat, same duck.** I got tired of looking like a bath toy, so I bought a fedora.
+A new look, animations, and simpler updates.
 
-### What's new
-- **A proper disguise.** The logo now has me in a spy hat. You'll see it in the Dock, the menu bar, the Safari extension and the installer.
-- **Things move now.** You can watch the crate travel from Chromium City to the Safari Zone while I work. It gets a stamp when it arrives, and the screen gives a little shake when a run doesn't make it. If Reduce Motion is on, I keep still.
-- **The installer is a mission file.** Open the DMG and you get a map with a TOP SECRET stamp and a dashed route from the pick-up to the safe house. Drag me across the line into Applications.
-- **One file for everything.** Updates arrive as the same DMG you'd download by hand, so no more installer package and no admin password. If you're still on Viaduct OpenGUI 1.4.0, Sparkle shows you the update with a link to download it yourself.
-- **Release notes in your language.** The update window shows these notes in Vietnamese when the app runs in Vietnamese.
-- **I talk like a person now.** The app, the briefing, the notifications and these notes were rewritten so they sound less like a manual and more like me. I go by Agent D for short.
+### New
+- **A new logo.** The duck now wears a spy hat, in the Dock, the menu bar, the Safari extension and the installer.
+- **Animations.** Watch your extension travel into Safari while it converts. It gets a stamp when it arrives, and the screen gives a small shake if something fails. If Reduce Motion is on in your Mac's settings, everything stays still.
+- **A nicer installer.** Opening the download shows a little map. Drag Vibeduck along the route into Applications.
+- **Release notes in your language.** The update window shows these notes in Vietnamese when the app is in Vietnamese.
+
+### Improved
+- **Simpler updates.** Updates now use the same file you would download yourself, so you no longer need to type your Mac's password. If you still have Viaduct OpenGUI 1.4.0, you'll see a link to download the update yourself.
+- **Friendlier words.** The app, the welcome tour, notifications and these notes were rewritten to sound more like a person and less like a manual.
 
 ## 1.6.0 — 2026-11-06
 
-**I moved to the Safari Zone.** I learned Vietnamese, I keep an eye on what I've delivered, and I'll warn you before your papers run out.
+Vietnamese, automatic health checks, and reminders before your Apple account's signing permission runs out.
 
-### What's new
-- **Tiếng Việt.** Every screen, menu and notification comes in Vietnamese. Switch between System, English and Tiếng Việt in Settings → General. The Add to Safari button follows Safari's language.
-- **I check on my deliveries.** I look over your converted extensions when the app opens, after every job or re-sign, and every 6 hours. If an extension lost its sandbox entitlement, got signed ad-hoc, has a broken signature, or Safari forgot about it, you'll get a notification and a red dot on the menu bar icon. **Fix all** in Settings → Extensions sorts them all out.
-- **A heads-up before your papers expire.** I'll tell you 30 days before your Apple Development certificate runs out, and again if it does, with the steps to renew it in Xcode. When the new one shows up, I offer to re-sign everything.
-- **Mission Briefing.** A short tour of what I can do. It opens once after an update, and any time from Help → Mission Briefing or Settings → About.
+### New
+- **Vietnamese.** Every screen, menu and notification is available in Vietnamese. Choose System, English or Tiếng Việt in Settings → General. The Add to Safari button follows Safari's language.
+- **Automatic health checks.** Vibeduck checks your converted extensions when it opens, after each conversion, and every 6 hours. If one is set up wrong or Safari stops seeing it, you get a notification and a red dot on the menu bar icon. **Fix all** in Settings → Extensions repairs them in one click.
+- **Reminders before signing runs out.** Your free Apple account lets you sign extensions for a limited time. Vibeduck reminds you 30 days before that ends, and again when it does, with steps to renew it in Xcode. Once renewed, it offers to sign everything again.
+- **A welcome tour.** A short tour of what Vibeduck can do. It opens once after an update, and any time from Help or Settings → About.
 
-### What changed
-- The main screen works like a smuggling run now: drop the goods, hit Smuggle into Safari, and find them later under Recent deliveries. Importing from your browsers is called **Raid Chromium City**.
-- The drop zone shows a crate instead of a puzzle piece.
-- About shows who I am, Agent Duck, and no longer links to the repository.
-- I threw out the leftover screens from the old paid plan. Nobody could reach them anyway.
-- Releases go out with one command, `scripts/release.sh`. It makes sure the update downloads without a login before anything goes live.
+### Improved
+- The main screen is simpler: drop an extension, click the big button, and find it later under recent conversions. Importing from your other browsers has its own button.
+- The drop area shows a box instead of a puzzle piece.
+- Settings → About has a new look, and old screens left over from a paid plan are gone.
+- New versions are checked to make sure they download without problems before they're released.
 
 ## 1.5.1 — 2026-11-06
 
-**Touching up the disguise.**
+Small fixes, plus release notes inside the app.
+
+### New
+- Read these release notes in Settings → About.
+- **Reinstall Safari Extension** in Settings → Extensions. Use it if the Add to Safari button disappears. It sets the button up again and opens Safari's settings so you can switch it on.
 
 ### Fixed
-- The Dock icon looks like the logo now: my own teal on dark charcoal, no glassy tint washing me out.
-- Settings → About shows the real version instead of a stuck "1.0.0".
-- Update checks always go to the official feed, even if an old address was left lying around in the settings.
+- The Dock icon now matches the logo colors.
+- Settings → About shows the correct version instead of "1.0.0".
+- Update checks always go to the official address.
 
-### What's new
-- What's New in Settings → About, so you can read these notes in the app.
-- **Reinstall Safari Extension** in Settings → Extensions. Use it if the Add to Safari button goes missing. It registers my Safari extension again and opens Safari's settings so you can switch it on.
+## 1.5.0 — 2026-11-06
 
-## 1.5.0 — 2026-11-06 (my first job as Vibeduck)
+Viaduct OpenGUI is now called Vibeduck, with a new look, new tools and the latest converter (1.18).
 
-**New name, new face.** Viaduct OpenGUI went undercover as **Vibeduck**, and picked up everything Viaduct-CLI learned up to 1.18.
+### New
+- **New name and icon.** Vibeduck has a new name and a duck icon everywhere: the app, its Safari extension, menus, windows and installer.
+- **Your stuff moves over.** The first time you open Vibeduck, it brings your settings, history and converter over from Viaduct OpenGUI, then moves the old app to the Trash.
+- **Sign again.** In Settings → Extensions, sign one or all extensions again with your free Apple account, so Safari keeps loading them. If your Mac has no Apple account set up, Vibeduck uses a basic signature instead.
+- A warning when Safari won't load an extension because of a signing problem.
+- **Advanced options for developers:** test builds with a log viewer, a side panel option, and custom scripts that run on web pages.
+- The Safari extension now has sharp icons at every size.
 
-### What changed
-- New name everywhere: the app, its Safari extension, the menus, the windows and the installer.
-- New face: a duck with an arch-shaped door, on the app icon, the menu bar, the Safari extension and the installer.
-- New bundle id `com.smithwinter.vibeduck` and URL scheme `vibeduck://`.
-- The first time you open me, I bring your settings, conversion history and converter engine over from Viaduct OpenGUI, then put the old app in the Trash.
-- Removing an extension goes through the engine's `--uninstall`, which also cleans up the login item older engines left behind for native-messaging host apps.
-
-### What's new
-- **Re-sign** in Settings → Extensions, for one extension or all of them. I sign with your Apple Development certificate, and only fall back to ad-hoc when the Mac doesn't have one. The sandbox entitlement stays, so Safari keeps loading them.
-- A warning on extensions Safari won't load because their signature lost the sandbox entitlement.
-- **Advanced conversion** settings:
-  - Debug builds (`--debug`), with a View debug log button for them.
-  - A side-panel query override (`--panel-query`).
-  - A page script for every page of an extension (`--page-script`).
-  - A shortcut to the `~/.viaduct/page-scripts` folder.
-- The Safari extension has icons from 16 to 128 px.
+### Improved
+- Removing an extension now cleans up everything it left behind, including background items older versions added at login.
 
 ### Fixed
-- `scripts/re-sign.sh` keeps each extension's entitlements, and puts the Safari set back when they're missing. It used to strip them, and Safari stopped loading whatever it re-signed.
+- Signing extensions again no longer breaks them in Safari.
 
 ### Coming from 1.4.0
-- Sparkle installs 1.5.0 as an installer package, because the bundle id changed. macOS asks for your password once.
-- Safari treats my extension as new. Switch it on once in Safari → Settings → Extensions.
+- Because the app changed its name, this update installs with a regular installer. Your Mac asks for your password once.
+- Safari sees Vibeduck's extension as new. Switch it on once in Safari → Settings → Extensions.
 
-## 1.4.0 — 2026-10-27 (back when I was Viaduct OpenGUI)
+## 1.4.0 — 2026-10-27
 
-- A free native GUI for Viaduct-CLI.
-- No paywall, no 7-day limit.
-- Import extensions from Chromium browsers.
-- Bring extension settings over to Safari.
-- Automatic updates through Sparkle, with a GitHub Gist appcast.
-- A DMG installer with a background that stays sharp on Retina.
+The first release, as Viaduct OpenGUI.
+
+### New
+- A free Mac app for turning Chrome extensions into Safari extensions.
+- No paywall and no 7-day limit.
+- Import extensions from Chrome and similar browsers.
+- Bring your extension settings over to Safari.
+- Automatic updates.
+- An installer that looks sharp on Retina screens.

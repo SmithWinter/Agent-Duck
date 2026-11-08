@@ -181,8 +181,12 @@ preflight() {
     die "appcast.xml already has an item for $VERSION; bump MARKETING_VERSION to ship a new build"
   fi
 
-  awk -v v="$VERSION" '/^## / { if ($2 == v) found = 1 } END { exit !found }' "$ROOT/CHANGELOG.md" \
-    || die "CHANGELOG.md has no '## $VERSION' section"
+  # Every app mode and language ships its own notes, so each file must cover the version.
+  local notes_file
+  for notes_file in CHANGELOG.md CHANGELOG.vi.md CHANGELOG.agent.md CHANGELOG.agent.vi.md; do
+    awk -v v="$VERSION" '/^## / { if ($2 == v) found = 1 } END { exit !found }' "$ROOT/$notes_file" \
+      || die "$notes_file has no '## $VERSION' section (all changelogs must cover the same versions)"
+  done
   [ -n "$(changelog_section | tr -d '[:space:]')" ] || die "CHANGELOG.md section for $VERSION is empty"
 
   if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then

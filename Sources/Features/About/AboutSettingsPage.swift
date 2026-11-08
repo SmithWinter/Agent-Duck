@@ -38,7 +38,7 @@ struct AboutSettingsPage: View {
                 .padding(.vertical, Theme.Space.xl)
             }
 
-            if let releases = Changelog.bundled {
+            if Changelog.releases(mode: mode) != nil {
                 SettingsCard {
                     VStack(alignment: .leading, spacing: Theme.Space.md) {
                         HStack(spacing: Theme.Space.sm) {
@@ -50,7 +50,7 @@ struct AboutSettingsPage: View {
                                 .font(Theme.Font.headingSM())
                                 .foregroundStyle(Theme.Colors.ink)
                         }
-                        ChangelogView(releases: releases)
+                        ChangelogView()
                     }
                     .padding(Theme.Space.lg)
                     .frame(maxWidth: .infinity, alignment: .leading)

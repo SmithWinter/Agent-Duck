@@ -1,0 +1,130 @@
+# Field Notes
+
+Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
+
+## 2.0.0 — 2026-11-06
+
+**Operation Plain Feathers.** Baron Tollgate bolted a toll booth across the Web Store road. Commander Heron's orders: look ordinary, keep the crates moving. I drove right around it. Needs macOS 13.5 or later.
+
+### What's new
+- **Standard mode, my cover.** By default I'm a plain duck who uses plain words. Nobody suspects a thing.
+- **Agent mode, my real job.** Flip the switch in Settings → General. I check that nobody's watching, put on the fedora, and the app becomes the smuggling run from Chromium City to the Safari Zone. The Dock and menu bar icons change with me.
+- **Web Store pick-ups.** Paste a Chrome Web Store link with ⌘V, drop it on the window, or use File → Convert from Web Store Link…. I fetch the crate and convert it. So much for the toll booth.
+- **A one-time debrief for 1.x agents.** The first time you open 2.0, a What's New screen walks you through the changes. Help → What's New in Vibeduck plays it again.
+- **Straight to Safari Settings.** The delivered screen has a button that goes right to the extension, plus a label saying whether the papers were stamped with your free Apple account.
+- **A field guide for Macs without an Apple account.** Numbered steps to let Safari run unstamped crates, with an Open Safari button. It's on the delivered screen and in setup.
+- **Sound effects.** A short fanfare and a stamp in Agent mode, a chime in Standard mode. They only play if "Play user interface sound effects" is on in macOS.
+
+### What changed
+- **New gear, top to bottom.** The main window, Settings, setup, menus and sheets were redesigned for light and dark. Progress, delivered and failed screens are animated now.
+- **Settings in four tabs:** General, Extensions, Advanced, About. Every extension gets its own dossier, showing whether Safari is happy with it.
+- **English or Tiếng Việt.** On first launch I pick your Mac's language.
+- **Batches get briefed once.** I ask the signing question a single time, before the run. Failed crates get Retry Failed, and each crate's log is a click away.
+- **Error reports in plain words.** Show Details has the full log.
+- **Ready for keyboard and VoiceOver.** Every Settings switch has a name and works with Space. Progress and completion are read out, and status text is easier to read in light mode.
+- **Strangers at the door get asked first.** If a web page asks me to install or remove something, I check with you. The Add to Safari button on the Web Store still works in one click.
+- **One trusted converter.** I carry the tested converter 1.18.0 instead of whatever's newest, and converter updates arrive with app updates. My built-in helper got an upgrade too, and every download of it is checked for tampering.
+- **Housekeeping.** The app icon is the plain duck; the fedora shows up in Agent mode. Settings over 5 MB stay behind when crates move to Safari, and the log says so. Old leftovers are gone, and test copies of Vibeduck no longer mix with the real me.
+
+### Fixed
+- Every finished run lands on the delivered screen, even with the window hidden.
+- **Your files stay yours.** I only shred copies I archived myself. Removing a history entry sends its copy to the Trash, and nothing else gets touched.
+- Reconverting no longer destroys the original crate.
+- Every extension you delivered with 1.x shows up in your history after the upgrade.
+- Cancel and Quit stop the whole run. ⌘Q quits; closing the last window leaves me on watch in the menu bar.
+
+## 1.6.3 — 2026-11-06
+
+**Operation New Warehouse.** Baron Tollgate staked out my old drop point. Commander Heron signed off on a move.
+
+### What changed
+- Downloads and updates now come from [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), a public warehouse with every version I've shipped. You don't need to do a thing. The old address keeps working for agents who haven't caught up yet.
+
+## 1.6.2 — 2026-11-06
+
+**Operation Loose Ends.** The Baron jammed the exit so I couldn't slip out for updates. I picked the lock.
+
+### What's new
+- **A proper menu bar menu.** Click my icon for recent deliveries, Smuggle into Safari, Raid Chromium City, Settings, the Mission Briefing, Check for Updates and Quit (⌘Q).
+
+### Fixed
+- **Updates install themselves.** After Install Update, the old me leaves and the new me walks in, instead of hiding in the menu bar until you quit by hand. Any run still going is stopped first.
+- The Mission Briefing opens at a normal size. It was too small to see.
+- The setup checklist speaks Vietnamese when the app does.
+
+## 1.6.1 — 2026-11-06
+
+**Operation Fedora.** The Baron told everyone I was a bath toy. I bought a hat.
+
+### What's new
+- **A proper disguise.** The logo has me in a spy hat: Dock, menu bar, Safari extension and installer.
+- **Things move.** Watch the crate travel from Chromium City to the Safari Zone. It gets a stamp on arrival, and the screen gives a little shake if a run fails. With Reduce Motion on, I keep still.
+- **The installer is a mission map.** TOP SECRET stamp, dashed route, and you drag me along it into Applications.
+- **Notes in your language.** The update window shows these notes in Vietnamese when the app runs in Vietnamese.
+
+### What changed
+- **One file for everything.** Updates are the same file you'd download by hand, so no more admin password. Still on Viaduct OpenGUI 1.4.0? You get a link to download it yourself.
+- **I talk like a person now.** The app, the briefing, notifications and these notes were rewritten in my voice. Agent D for short.
+
+## 1.6.0 — 2026-11-06
+
+**Operation Watchtower.** The Baron planned to let your papers quietly expire. I set up a lookout.
+
+### What's new
+- **Tiếng Việt.** Every screen, menu and notification. Pick System, English or Tiếng Việt in Settings → General. The Add to Safari button follows Safari's language.
+- **I check on my deliveries.** When the app opens, after every job, and every 6 hours. If a crate is set up wrong or Safari forgets it, you get a notification and a red dot on my menu bar icon. **Fix all** in Settings → Extensions sorts everything out.
+- **A heads-up before your papers expire.** Your free Apple account only stamps papers for so long. I warn you 30 days ahead and again when they run out, with renewal steps in Xcode, then offer to re-stamp everything.
+- **Mission Briefing.** A short tour of my skills. It opens once after an update, and any time from Help or Settings → About.
+
+### What changed
+- The main screen is a smuggling run: drop the goods, hit Smuggle into Safari, find them later under Recent deliveries. Importing from your browsers is **Raid Chromium City**.
+- The drop zone shows a crate instead of a puzzle piece.
+- About has a new look, and the leftover screens from an old paid plan are gone.
+- Every release is checked to download cleanly before it goes out.
+
+## 1.5.1 — 2026-11-06
+
+**Operation Touch-Up.** Someone smeared my portrait in the Dock. I have my suspicions.
+
+### What's new
+- Read these notes in Settings → About.
+- **Reinstall Safari Extension** in Settings → Extensions. If the Add to Safari button goes missing, this puts it back and opens Safari's settings so you can switch it on.
+
+### Fixed
+- The Dock icon matches the logo colours again.
+- Settings → About shows the real version instead of "1.0.0".
+- Update checks always report to the official address.
+
+## 1.5.0 — 2026-11-06 (my first job as Vibeduck)
+
+**Operation New Identity.** Viaduct OpenGUI went undercover as Vibeduck, carrying the latest converter (1.18). The Baron never saw the new face coming.
+
+### What's new
+- **New name, new face.** Vibeduck and its duck icon everywhere: the app, its Safari extension, menus, windows and installer.
+- **I bring your things.** First time you open me, I move your settings, history and converter over from Viaduct OpenGUI, then put the old app in the Trash.
+- **Re-stamping.** In Settings → Extensions, re-sign one crate or all of them with your free Apple account so Safari keeps loading them. No Apple account on the Mac? I use a basic stamp instead.
+- A warning when Safari turns a crate away because of a stamping problem.
+- **Gadgets for technical agents:** test builds with a log viewer, a side panel option, and custom scripts that run on web pages.
+- The Safari extension has sharp icons at every size.
+
+### What changed
+- Removing an extension cleans up everything it left behind, including background items older versions added at login.
+
+### Fixed
+- Re-stamping crates no longer breaks them in Safari.
+
+### Coming from 1.4.0
+- Because I changed my name, this update installs with a regular installer. Your Mac asks for your password once.
+- Safari sees my extension as new. Switch it on once in Safari → Settings → Extensions.
+
+## 1.4.0 — 2026-10-27 (back when I was Viaduct OpenGUI)
+
+**Origin story.** Baron Tollgate ran the only road: pay up, or your crates self-destruct in 7 days. I opened a free one.
+
+### What's new
+- A free Mac app that turns Chrome extensions into Safari extensions.
+- No paywall, no 7-day limit.
+- Import extensions from Chrome and similar browsers.
+- Extension settings come along to Safari.
+- Automatic updates.
+- An installer that looks sharp on Retina screens.

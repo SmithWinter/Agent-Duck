@@ -64,6 +64,11 @@ targets:
         buildPhase: resources
       - path: CHANGELOG.vi.md
         buildPhase: resources
+      # Agent mode reads its own notes, with CHANGELOG*.md as the fallback.
+      - path: CHANGELOG.agent.md
+        buildPhase: resources
+      - path: CHANGELOG.agent.vi.md
+        buildPhase: resources
       # en.lproj and vi.lproj become variant groups, so macOS picks the
       # language's strings and InfoPlist.strings at launch.
       - path: Resources/Localization

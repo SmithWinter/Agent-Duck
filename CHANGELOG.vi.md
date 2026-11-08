@@ -1,134 +1,129 @@
-# Sổ tay hiện trường
+# Có gì mới
 
-Agent D dạo này làm gì, phi vụ mới nhất ở trên cùng.
+Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở trên cùng.
 
 ## 2.0.0 — 2026-11-06
 
-**Hai gương mặt, một con vịt.** Vibeduck được lột xác toàn bộ, còn mình học cách ẩn mình.
+Giao diện mới toanh, kiểu hiển thị mặc định đơn giản hơn, và chuyển đổi thẳng từ liên kết Chrome Web Store. Cần macOS 13.5 trở lên.
 
-### Có gì mới
-- **Diện mạo mới từ đầu tới chân.** Cửa sổ chính, Cài đặt, phần thiết lập, menu và mọi hộp thoại được thiết kế lại theo một bố cục gọn gàng, đẹp cả ở chế độ sáng lẫn tối. Ô thả file, thanh 6 bước, lúc giao xong hay gặp lỗi đều có chuyển động, và icon biết cử động ở những chỗ macOS cho phép.
-- **Chế độ chính quy, mặc định.** Chữ rõ ràng, chú vịt không mũ. Vibeduck như một app tiện ích Mac chỉn chu.
-- **Agent mode, khi bạn cần mình.** Bật công tắc trong Cài đặt → Chung: mình chạy vào, ngó quanh xem có ai không, đội mũ phớt, và cả app biến thành chuyến tuồn hàng từ Thành phố Chromium về Vùng Safari. Tắt đi thì mình bỏ mũ rồi chạy mất. Icon trên Dock và thanh menu cũng đổi theo.
-- **Âm thanh.** Một đoạn nhạc ngắn khi mình đội mũ, tiếng đóng dấu khi giao hàng, tiếng chuông ở chế độ chính quy. Chỉ phát khi macOS đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
-- **Cài đặt gọn trong 4 tab.** Chung, Extensions, Nâng cao và Giới thiệu thay cho chồng card dài. Mỗi extension có hồ sơ chi tiết riêng: chữ ký, sandbox và trạng thái trong Safari.
-- **English hoặc Tiếng Việt.** Hai lựa chọn rõ ràng; lần mở đầu tiên tự chọn theo ngôn ngữ của máy.
-- **Mở Cài đặt Safari ngay từ màn hình giao xong.** Thẻ Chuyển đổi hoàn tất có nút đưa bạn thẳng tới extension, cùng một nhãn cho biết bản build được ký bằng team của bạn hay ký ad-hoc.
-- **Hướng dẫn cho Mac chưa có tài khoản Apple.** Các bước đánh số để bật extension chưa ký trong menu Phát triển của Safari, kèm nút Mở Safari. Bạn mở được từ thẻ chuyển đổi xong hoặc trong phần thiết lập.
-- **Lô chỉ hỏi một lần.** Trước khi lô bắt đầu, mình hỏi câu về chữ ký đúng một lần. Các mục lỗi có nút Thử lại mục lỗi, và log của từng mục chỉ cách một cú bấm.
-- **Thông báo lỗi rõ hơn.** Lỗi được nói bằng lời dễ hiểu. Cần xem kỹ thì bấm Xem chi tiết để thấy toàn bộ log.
-- **Dễ dùng hơn với bàn phím và VoiceOver.** Mỗi công tắc trong Cài đặt đều có tên và bật tắt được bằng phím Space. Khi trạng thái đổi, lúc hoàn tất hay tiến độ lô chạy, VoiceOver sẽ đọc lên, và chữ trạng thái ở chế độ sáng cũng dễ đọc hơn.
-- **Chuyển đổi thẳng từ Web Store.** Dán liên kết Chrome Web Store bằng ⌘V, thả liên kết vào cửa sổ, hoặc chọn Tệp → Chuyển đổi từ liên kết Web Store…, rồi mình sẽ tải extension và chuyển đổi cho bạn.
-- **Có gì mới, chỉ một lần.** Nâng cấp từ 1.x? Lần đầu mở 2.0, mình sẽ điểm lại những thay đổi. Trợ giúp → Có gì mới trong Vibeduck sẽ mở lại bất cứ lúc nào bạn muốn.
+### Mới
+- **Hai chế độ: Standard và Chế độ Đặc vụ.** Standard là chế độ mặc định mới: chữ rõ ràng, chú vịt đơn giản. Thích vui hơn? Bật Chế độ Đặc vụ trong Cài đặt → Chung, app sẽ biến thành một câu chuyện điệp viên dí dỏm với chú vịt đội mũ phớt. Icon trên Dock và thanh menu cũng đổi theo.
+- **Chuyển đổi từ liên kết Chrome Web Store.** Dán liên kết bằng ⌘V, thả liên kết vào cửa sổ, hoặc chọn Tệp → Chuyển đổi từ liên kết Web Store…. Vibeduck sẽ tự tải extension về và chuyển đổi giúp bạn.
+- **Màn hình Có gì mới cho người lên từ 1.x.** Màn hình này hiện một lần, khi bạn mở 2.0 lần đầu. Muốn xem lại thì vào Trợ giúp → Có gì mới trong Vibeduck.
+- **Mở Cài đặt Safari ngay từ màn hình hoàn tất.** Một nút bấm đưa bạn thẳng tới extension vừa chuyển đổi để bật lên. Bên cạnh còn có nhãn nhỏ cho biết extension đã được ký bằng tài khoản Apple miễn phí của bạn hay chưa.
+- **Hướng dẫn cho máy chưa có tài khoản Apple.** Các bước cụ thể giúp bạn cho phép Safari chạy extension chưa được ký, kèm nút mở Safari. Bạn tìm thấy hướng dẫn này ở màn hình hoàn tất và trong phần thiết lập.
+- **Âm thanh.** Một đoạn nhạc ngắn và tiếng đóng dấu ở Chế độ Đặc vụ, tiếng chuông nhẹ ở chế độ Standard. Chỉ phát khi máy Mac đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
 
-### Thay đổi
-- **Cần macOS 13.5 trở lên.** Node 26 đi kèm cần macOS 13.5, nên máy chạy macOS 13.0 đến 13.4 sẽ không được đề nghị bản 2.0.
-- Icon gốc của app giờ là chú vịt không mũ. Mũ phớt chỉ xuất hiện khi bật Agent mode.
-- Code cũ không còn dùng đã được dọn, và bản Vibeduck Dev giờ tách hẳn khỏi app thật để thử nghiệm.
-- **Chuyển đổi xong là hiện Chuyển đổi hoàn tất.** Lần nào chuyển đổi thành công cũng dẫn tới màn hình này, dù cửa sổ đang ẩn hay đang mở.
-- **File của bạn vẫn là của bạn.** Vibeduck chỉ xóa những gì chính nó đã lưu trữ. Xóa một mục lịch sử sẽ chuyển bản gốc đã lưu trữ vào Thùng rác, và không có gì ngoài kho lưu trữ của app bị xóa.
-- **Chuyển đổi lại không làm mất bản gốc.** Chuyển đổi lại một extension không còn xóa bản gốc mà nó được build từ.
-- **Đủ mọi extension từ 1.x.** Sau khi nâng cấp, mọi extension bạn từng chuyển đổi đều có trong lịch sử, không bị sót.
-- **Link từ web sẽ hỏi trước.** Link `vibeduck://` từ một trang web sẽ hỏi bạn trước khi cài hoặc gỡ bất cứ thứ gì. Nút Add to Safari trên trang store vẫn cài như trước, không hỏi.
-- **Engine được ghim phiên bản.** Vibeduck dùng đúng một engine đã được kiểm thử, 1.18.0, thay vì tự lấy bản mới nhất. Engine chỉ được cập nhật cùng với các bản cập nhật app.
-- **Hủy và Thoát dừng hết.** Hủy hay Thoát đều dừng mọi công cụ build mà chuyến chuyển đổi đã khởi chạy. ⌘Q giờ thoát hẳn Vibeduck; đóng cửa sổ cuối cùng thì app vẫn nằm trên thanh menu.
-- **Mang cài đặt Chrome sang tối đa 5 MB.** Cài đặt lớn hơn sẽ bị bỏ qua và log sẽ ghi lại. Các bản sao cài đặt mà bản cũ đã lưu trữ cũng được dọn đi.
-- **Node lên LTS hiện tại.** Node đi kèm là 26.13.0, và mọi bản tải về đều được đối chiếu với mã SHA-256 mà Node công bố.
+### Cải thiện
+- **Thiết kế gọn gàng hơn ở mọi nơi.** Cửa sổ chính, Cài đặt, phần thiết lập, menu và các cửa sổ bật lên đều được thiết kế lại, đẹp ở cả chế độ sáng lẫn tối. Màn hình tiến độ, hoàn tất và báo lỗi giờ có hiệu ứng chuyển động nhẹ nhàng.
+- **Cài đặt chia thành 4 tab.** Chung, Extensions, Nâng cao và Giới thiệu thay cho một trang dài. Bấm vào extension bất kỳ để xem chi tiết và biết Safari có chạy ổn với nó không.
+- **Chọn English hoặc Tiếng Việt.** Lần mở đầu tiên, Vibeduck dùng ngôn ngữ của máy Mac.
+- **Chuyển đổi nhiều extension cùng lúc mượt hơn.** Vibeduck chỉ hỏi về việc ký một lần, trước khi bắt đầu. Mục nào lỗi sẽ có nút Thử lại mục lỗi, và chi tiết của từng mục chỉ cách một cú bấm.
+- **Thông báo lỗi dễ hiểu hơn.** Lỗi được giải thích bằng lời thường. Muốn xem đầy đủ thì bấm Xem chi tiết.
+- **Dễ dùng hơn với bàn phím và VoiceOver.** Mọi công tắc trong Cài đặt đều có tên và bật tắt được bằng phím Space. VoiceOver đọc tiến độ và báo khi chuyển đổi xong, chữ trạng thái ở chế độ sáng cũng dễ đọc hơn.
+- **An toàn hơn với liên kết từ trang web.** Khi một trang web nhờ Vibeduck cài hoặc gỡ thứ gì đó, Vibeduck sẽ hỏi bạn trước. Nút Add to Safari trên Chrome Web Store vẫn chỉ cần một cú bấm như cũ.
+- **Chuyển đổi ổn định hơn.** Vibeduck giờ dùng đúng một phiên bản bộ chuyển đổi đã được kiểm tra kỹ (1.18.0), thay vì tự lấy bản mới nhất. Bộ chuyển đổi chỉ được cập nhật cùng với app. Công cụ hỗ trợ đi kèm cũng được nâng cấp, và mỗi lần tải về đều được kiểm tra để chắc chắn là hàng chính chủ.
+- **Dọn dẹp bên trong.** Icon app giờ là chú vịt đơn giản (mũ phớt chỉ xuất hiện ở Chế độ Đặc vụ). Cài đặt của extension quá lớn (trên 5 MB) sẽ được bỏ qua khi chuyển sang Safari, và nhật ký sẽ ghi lại điều đó. File và code cũ còn sót được dọn sạch, bản thử nghiệm của Vibeduck cũng không còn lẫn với app thật.
+
+### Đã sửa
+- Chuyển đổi xong là luôn hiện màn hình hoàn tất, kể cả khi cửa sổ đang bị ẩn.
+- **File của bạn được an toàn.** Vibeduck chỉ xóa những bản sao do chính nó lưu. Xóa một mục trong lịch sử sẽ chuyển bản sao đó vào Thùng rác, ngoài ra không đụng tới gì khác.
+- Chuyển đổi lại một extension không còn xóa mất file gốc của nó.
+- Mọi extension bạn từng chuyển đổi bằng bản 1.x giờ đều hiện đủ trong lịch sử sau khi nâng cấp.
+- Hủy và Thoát giờ dừng hẳn chuyến chuyển đổi đang chạy. ⌘Q thoát hẳn Vibeduck, còn đóng cửa sổ cuối cùng thì app vẫn nằm trên thanh menu.
 
 ## 1.6.3 — 2026-11-06
 
-**Nhà an toàn mới.** Mình dọn chỗ để hàng ra khỏi cái Gist chật chội, chuyển về một kho public rộng rãi.
+Bản tải về và bản cập nhật có địa chỉ mới.
 
-### Thay đổi
-- Bản tải về và bản cập nhật giờ lấy từ [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), repo public chứa mọi phiên bản mình từng phát hành. Bạn không cần làm gì cả: bản cập nhật này tự chỉ mình sang địa chỉ mới, còn địa chỉ cũ vẫn chạy cho những ai chưa kịp cập nhật.
+### Cải thiện
+- Vibeduck giờ tải về và cập nhật từ [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), trang công khai chứa mọi phiên bản. Bạn không cần làm gì cả. Địa chỉ cũ vẫn chạy cho những ai chưa kịp cập nhật.
 
 ## 1.6.2 — 2026-11-06
 
-**Gỡ nốt mấy nút thắt.** Vài thứ đáng lẽ mình phải phát hiện trước khi rời nhà an toàn.
+Vài bản sửa nhỏ và menu tiện lợi trên thanh menu.
 
-### Sửa lỗi
-- **Cập nhật không cần bạn ra tay nữa.** Bấm Cài đặt cập nhật là bản cũ của mình thoát hẳn và bản mới tự chạy, thay vì trốn trên thanh menu cho tới khi bạn tự tắt. Chuyến chuyển đổi nào còn chạy ngầm cũng được dừng luôn.
-- **Hồ sơ nhiệm vụ mở được rồi.** Cửa sổ của nó trước đây hiện ra bé tới mức không nhìn thấy.
-- **Phần thiết lập đã nói tiếng Việt.** Danh sách các bước lần đầu vẫn là tiếng Anh dưới một tiêu đề tiếng Việt. Giờ đã được dịch, và nghe giống giọng mình.
+### Mới
+- **Menu đầy đủ trên thanh menu.** Bấm icon Vibeduck trên thanh menu để xem các extension gần đây, bắt đầu chuyển đổi, nhập từ trình duyệt, mở Cài đặt hoặc phần giới thiệu, kiểm tra cập nhật hay thoát (⌘Q).
 
-### Có gì mới
-- **Menu thanh menu cho đàng hoàng.** Bấm vào icon của mình trên thanh menu để xem hàng đã giao, Tuồn vào Safari, Đột kích Thành phố Chromium, Cài đặt, Hồ sơ nhiệm vụ, Kiểm tra cập nhật và Thoát (⌘Q).
+### Đã sửa
+- **Cập nhật tự cài xong xuôi.** Bấm Cài đặt cập nhật là Vibeduck tự đóng rồi tự mở lại, thay vì nằm im trên thanh menu cho tới khi bạn tự tắt. Chuyến chuyển đổi nào còn chạy cũng được dừng trước.
+- Phần giới thiệu giờ mở ra với kích thước bình thường. Trước đây cửa sổ bé tới mức không nhìn thấy.
+- Danh sách thiết lập lần đầu giờ đã có tiếng Việt khi app chạy tiếng Việt.
 
 ## 1.6.1 — 2026-11-06
 
-**Mũ mới, vẫn con vịt đó.** Nhìn mình giống vịt cao su thả bồn tắm mãi cũng chán, nên mình sắm một cái mũ phớt.
+Logo mới, hiệu ứng chuyển động và cập nhật đơn giản hơn.
 
-### Có gì mới
-- **Ngụy trang cho ra dáng.** Logo giờ là mình đội mũ điệp viên. Bạn sẽ thấy nó trên Dock, thanh menu, extension Safari và bộ cài.
-- **Mọi thứ biết chuyển động.** Trong lúc mình làm việc, bạn sẽ thấy thùng hàng chạy từ Thành phố Chromium về Vùng Safari. Tới nơi thì được đóng dấu, còn chuyến nào không qua được thì màn hình khẽ lắc một cái. Nếu bạn bật Giảm chuyển động, mình sẽ đứng yên.
-- **Bộ cài là một hồ sơ mật.** Mở DMG ra là thấy tấm bản đồ có dấu TOP SECRET và một lộ trình nét đứt từ điểm nhận hàng tới nhà an toàn. Kéo mình qua vạch để vào Applications.
-- **Một file cho tất cả.** Bản cập nhật giờ chính là file DMG bạn tải về cài tay, không còn gói cài đặt và không phải nhập mật khẩu admin. Nếu bạn vẫn đang dùng Viaduct OpenGUI 1.4.0, Sparkle sẽ báo có bản mới kèm link để bạn tự tải về.
-- **Ghi chú cập nhật theo ngôn ngữ của bạn.** Khi app chạy tiếng Việt, cửa sổ cập nhật hiện sổ tay này bằng tiếng Việt.
-- **Mình nói chuyện như người rồi.** Chữ trong app, hồ sơ nhiệm vụ, thông báo và cả sổ tay này đều được viết lại, đọc giống mình đang kể chuyện hơn là đọc hướng dẫn sử dụng. Gọi tắt mình là Agent D cũng được.
+### Mới
+- **Logo mới.** Chú vịt giờ đội mũ điệp viên, trên Dock, thanh menu, extension Safari và bộ cài.
+- **Hiệu ứng chuyển động.** Trong lúc chuyển đổi, bạn sẽ thấy extension "di chuyển" vào Safari. Tới nơi thì được đóng dấu, còn nếu có lỗi thì màn hình khẽ lắc một cái. Nếu máy Mac đang bật Giảm chuyển động, mọi thứ sẽ đứng yên.
+- **Bộ cài đẹp hơn.** Mở file tải về là thấy một tấm bản đồ nhỏ. Kéo Vibeduck theo đường kẻ vào Applications.
+- **Ghi chú cập nhật theo ngôn ngữ của bạn.** Khi app chạy tiếng Việt, cửa sổ cập nhật hiện ghi chú này bằng tiếng Việt.
+
+### Cải thiện
+- **Cập nhật đơn giản hơn.** Bản cập nhật giờ chính là file bạn tự tải về, nên không phải nhập mật khẩu máy Mac nữa. Nếu bạn vẫn đang dùng Viaduct OpenGUI 1.4.0, bạn sẽ thấy liên kết để tự tải bản cập nhật.
+- **Lời lẽ thân thiện hơn.** Chữ trong app, phần giới thiệu, thông báo và cả ghi chú này đều được viết lại, nghe như người thật nói chuyện chứ không giống sách hướng dẫn.
 
 ## 1.6.0 — 2026-11-06
 
-**Mình chuyển về Vùng Safari.** Mình học tiếng Việt, để mắt tới hàng đã giao, và nhắc bạn trước khi giấy tờ hết hạn.
+Có tiếng Việt, tự kiểm tra extension, và nhắc trước khi quyền ký từ tài khoản Apple của bạn hết hạn.
 
-### Có gì mới
-- **Tiếng Việt.** Mọi màn hình, menu và thông báo đều có tiếng Việt. Đổi giữa Theo hệ thống, English và Tiếng Việt trong Cài đặt → Chung. Nút Add to Safari theo ngôn ngữ của Safari.
-- **Mình đi kiểm tra hàng đã giao.** Mình xem lại các extension đã chuyển đổi khi app mở, sau mỗi phi vụ hoặc lần ký lại, và cứ 6 tiếng một lần. Extension nào mất quyền sandbox, bị ký ad-hoc, hỏng chữ ký hay bị Safari quên mất, bạn sẽ nhận được thông báo và thấy chấm đỏ trên icon thanh menu. Bấm **Sửa tất cả** trong Cài đặt → Extensions là xong hết.
-- **Báo trước khi giấy tờ hết hạn.** Mình nhắc bạn trước 30 ngày khi chứng chỉ Apple Development sắp hết hạn, và nhắc lần nữa nếu nó hết hạn thật, kèm các bước gia hạn trong Xcode. Khi có chứng chỉ mới, mình đề nghị ký lại toàn bộ.
-- **Hồ sơ nhiệm vụ.** Một vòng giới thiệu ngắn những gì mình làm được. Tự mở một lần sau khi cập nhật, và mở lại lúc nào cũng được từ Trợ giúp → Hồ sơ nhiệm vụ hoặc Cài đặt → Giới thiệu.
+### Mới
+- **Tiếng Việt.** Mọi màn hình, menu và thông báo đều có tiếng Việt. Chọn Theo hệ thống, English hoặc Tiếng Việt trong Cài đặt → Chung. Nút Add to Safari theo ngôn ngữ của Safari.
+- **Tự kiểm tra extension.** Vibeduck kiểm tra các extension đã chuyển đổi khi app mở, sau mỗi lần chuyển đổi, và cứ 6 tiếng một lần. Nếu extension nào bị cài sai hoặc Safari không còn nhận ra nó, bạn sẽ nhận được thông báo và thấy chấm đỏ trên icon thanh menu. Bấm **Sửa tất cả** trong Cài đặt → Extensions để sửa hết một lượt.
+- **Nhắc trước khi quyền ký hết hạn.** Tài khoản Apple miễn phí chỉ cho phép ký extension trong một thời gian nhất định. Vibeduck nhắc bạn trước 30 ngày, nhắc lần nữa khi hết hạn thật, kèm các bước gia hạn trong Xcode. Gia hạn xong, app đề nghị ký lại toàn bộ.
+- **Phần giới thiệu.** Một vòng giới thiệu ngắn những gì Vibeduck làm được. Tự mở một lần sau khi cập nhật, và mở lại lúc nào cũng được từ menu Trợ giúp hoặc Cài đặt → Giới thiệu.
 
-### Thay đổi
-- Màn hình chính giờ như một chuyến tuồn hàng: thả hàng vào, bấm Tuồn vào Safari, rồi xem lại ở Chuyến hàng gần đây. Nhập extension từ trình duyệt giờ gọi là **Đột kích Thành phố Chromium**.
-- Ô thả file có thùng hàng thay cho mảnh ghép.
-- Mục Giới thiệu cho biết mình là ai, Agent Duck, và không còn liên kết tới repository.
-- Mình dọn bỏ mấy màn hình còn sót của gói trả phí cũ. Đằng nào cũng chẳng ai mở được.
-- Phát hành chỉ cần một lệnh `scripts/release.sh`. Script kiểm tra bản cập nhật tải được mà không cần đăng nhập rồi mới công bố.
+### Cải thiện
+- Màn hình chính đơn giản hơn: thả extension vào, bấm nút lớn, rồi xem lại ở mục chuyển đổi gần đây. Nhập extension từ trình duyệt khác có nút riêng.
+- Ô thả file giờ là hình chiếc hộp thay cho mảnh ghép.
+- Cài đặt → Giới thiệu có giao diện mới, và mấy màn hình còn sót của gói trả phí cũ đã được dọn đi.
+- Mỗi phiên bản mới đều được kiểm tra để chắc chắn tải về suôn sẻ rồi mới phát hành.
 
 ## 1.5.1 — 2026-11-06
 
-**Chỉnh lại lớp ngụy trang.**
+Vài bản sửa nhỏ, và đọc ghi chú cập nhật ngay trong app.
 
-### Sửa lỗi
-- Icon trên Dock giờ giống logo: màu xanh ngọc của mình trên nền than, không còn lớp kính làm nhạt màu.
+### Mới
+- Đọc ghi chú cập nhật này trong Cài đặt → Giới thiệu.
+- **Cài lại extension Safari** trong Cài đặt → Extensions. Dùng khi nút Add to Safari biến mất: app cài lại nút này và mở cài đặt Safari để bạn bật lên.
+
+### Đã sửa
+- Icon trên Dock giờ đúng màu logo.
 - Cài đặt → Giới thiệu hiện đúng phiên bản thay vì cứ đứng ở "1.0.0".
-- Kiểm tra cập nhật luôn đi đúng feed chính thức, kể cả khi settings còn sót một địa chỉ cũ.
+- Kiểm tra cập nhật luôn đi đúng địa chỉ chính thức.
 
-### Có gì mới
-- Mục Có gì mới trong Cài đặt → Giới thiệu, để bạn đọc sổ tay này ngay trong app.
-- **Cài lại extension Safari** trong Cài đặt → Extensions. Dùng khi nút Add to Safari biến mất: nó đăng ký lại extension Safari của mình và mở cài đặt Safari để bạn bật lên.
+## 1.5.0 — 2026-11-06
 
-## 1.5.0 — 2026-11-06 (phi vụ đầu tiên dưới tên Vibeduck)
+Viaduct OpenGUI đổi tên thành Vibeduck, kèm giao diện mới, công cụ mới và bộ chuyển đổi mới nhất (1.18).
 
-**Tên mới, mặt mới.** Viaduct OpenGUI nằm vùng dưới cái tên **Vibeduck**, và học hết những gì Viaduct-CLI biết tới bản 1.18.
+### Mới
+- **Tên mới, icon mới.** Vibeduck có tên mới và icon chú vịt ở khắp nơi: app, extension Safari, menu, cửa sổ và bộ cài.
+- **Dữ liệu cũ được mang sang.** Lần đầu mở Vibeduck, app chuyển cài đặt, lịch sử và bộ chuyển đổi từ Viaduct OpenGUI sang, rồi cho app cũ vào Thùng rác.
+- **Ký lại.** Trong Cài đặt → Extensions, ký lại một hoặc tất cả extension bằng tài khoản Apple miễn phí của bạn để Safari tiếp tục chạy chúng. Nếu máy chưa có tài khoản Apple, Vibeduck dùng chữ ký cơ bản thay thế.
+- Cảnh báo khi Safari không chịu chạy một extension vì lỗi chữ ký.
+- **Tùy chọn nâng cao cho lập trình viên:** bản thử nghiệm kèm trình xem nhật ký, tùy chọn cho thanh bên (side panel), và script tùy chỉnh chạy trên trang web.
+- Extension Safari giờ có icon sắc nét ở mọi kích thước.
 
-### Thay đổi
-- Tên mới ở khắp nơi: app, extension Safari, menu, cửa sổ và bộ cài.
-- Mặt mới: chú vịt có ô cửa hình vòm, trên icon app, thanh menu, extension Safari và bộ cài.
-- Bundle id mới `com.smithwinter.vibeduck` và URL scheme `vibeduck://`.
-- Lần đầu bạn mở, mình chuyển settings, lịch sử chuyển đổi và engine từ Viaduct OpenGUI sang, rồi cho app cũ vào Thùng rác.
-- Gỡ extension giờ đi qua `--uninstall` của engine, nên dọn luôn login item mà engine cũ để lại cho các host app dùng native messaging.
+### Cải thiện
+- Gỡ extension giờ dọn sạch mọi thứ nó để lại, kể cả mục chạy nền mà bản cũ thêm vào lúc khởi động máy.
 
-### Có gì mới
-- **Ký lại (Re-sign)** trong Cài đặt → Extensions, cho từng extension hoặc tất cả. Mình ký bằng chứng chỉ Apple Development của bạn, chỉ ký ad-hoc khi máy không có chứng chỉ. Quyền sandbox được giữ nguyên nên Safari vẫn tải được.
-- Cảnh báo với extension mà Safari không chịu tải vì chữ ký mất quyền sandbox.
-- Mục **Chuyển đổi nâng cao**:
-  - Bản debug (`--debug`), kèm nút Xem log debug.
-  - Đổi query của side panel (`--panel-query`).
-  - Page script chạy trên mọi trang của extension (`--page-script`).
-  - Lối tắt mở thư mục `~/.viaduct/page-scripts`.
-- Extension Safari có đủ icon từ 16 đến 128 px.
-
-### Sửa lỗi
-- `scripts/re-sign.sh` giữ nguyên entitlements của từng extension, và trả lại bộ quyền Safari khi bị thiếu. Trước đây script làm mất chúng, nên Safari không tải những gì nó đã ký lại.
+### Đã sửa
+- Ký lại extension không còn làm Safari ngừng chạy chúng.
 
 ### Nếu bạn lên từ 1.4.0
-- Sparkle cài 1.5.0 dưới dạng gói cài đặt vì bundle id đã đổi. macOS hỏi mật khẩu một lần.
-- Safari coi extension của mình là extension mới. Bật nó một lần trong Safari → Cài đặt → Extensions.
+- Vì app đã đổi tên, bản cập nhật này cài bằng bộ cài thông thường. Máy Mac sẽ hỏi mật khẩu một lần.
+- Safari coi extension của Vibeduck là extension mới. Bật nó một lần trong Safari → Cài đặt → Extensions.
 
-## 1.4.0 — 2026-10-27 (hồi mình còn tên Viaduct OpenGUI)
+## 1.4.0 — 2026-10-27
 
-- Giao diện native miễn phí cho Viaduct-CLI.
+Bản phát hành đầu tiên, dưới tên Viaduct OpenGUI.
+
+### Mới
+- App Mac miễn phí để biến Chrome extension thành Safari extension.
 - Không paywall, không giới hạn 7 ngày.
-- Nhập extension từ các trình duyệt Chromium.
-- Chuyển settings của extension sang Safari.
-- Tự động cập nhật qua Sparkle, feed appcast trên GitHub Gist.
-- Bộ cài DMG có hình nền sắc nét trên màn hình Retina.
+- Nhập extension từ Chrome và các trình duyệt tương tự.
+- Mang cài đặt của extension sang Safari.
+- Tự động cập nhật.
+- Bộ cài sắc nét trên màn hình Retina.

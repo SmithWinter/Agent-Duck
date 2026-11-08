@@ -1,0 +1,130 @@
+# Nhật ký hiện trường
+
+Sổ phi vụ của Đặc vụ Duck, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
+
+## 2.0.0 — 2026-11-06
+
+**Chiến dịch Lông Thường.** Nam tước Tollgate dựng hẳn một trạm thu phí chắn ngang đường Web Store. Lệnh của Chỉ huy Heron: trông thật bình thường, hàng vẫn phải chạy. Mình vòng qua luôn. Cần macOS 13.5 trở lên.
+
+### Có gì mới
+- **Chế độ Standard, vỏ bọc của mình.** Mặc định mình chỉ là một chú vịt bình thường, nói năng dễ hiểu. Không ai nghi ngờ gì.
+- **Chế độ Đặc vụ, nghề thật của mình.** Bật công tắc trong Cài đặt → Chung: mình ngó quanh xem có ai không, đội mũ phớt, và cả app biến thành chuyến tuồn hàng từ Thành phố Chromium về Vùng hoạt động Safari. Icon trên Dock và thanh menu cũng đổi theo.
+- **Nhận hàng từ Web Store.** Dán liên kết Chrome Web Store bằng ⌘V, thả vào cửa sổ, hoặc chọn Tệp → Chuyển đổi từ liên kết Web Store…. Mình tự đi lấy thùng hàng và chuyển đổi. Trạm thu phí của Nam tước coi như dựng cho vui.
+- **Buổi báo cáo một lần cho đặc vụ 1.x.** Lần đầu mở 2.0, màn hình Có gì mới sẽ điểm lại mọi thay đổi. Trợ giúp → Có gì mới trong Vibeduck để xem lại.
+- **Tới thẳng Cài đặt Safari.** Màn hình giao hàng xong có nút đưa bạn tới ngay extension, kèm nhãn cho biết giấy tờ đã được đóng dấu bằng tài khoản Apple miễn phí của bạn hay chưa.
+- **Cẩm nang cho Mac chưa có tài khoản Apple.** Các bước đánh số để Safari chịu chạy thùng hàng chưa đóng dấu, kèm nút Mở Safari. Có ở màn hình giao hàng xong và trong phần thiết lập.
+- **Hiệu ứng âm thanh.** Đoạn nhạc ngắn và tiếng đóng dấu ở Chế độ Đặc vụ, tiếng chuông ở chế độ Standard. Chỉ phát khi macOS đang bật "Phát hiệu ứng âm thanh giao diện người dùng".
+
+### Thay đổi
+- **Đồ nghề mới từ đầu tới chân.** Cửa sổ chính, Cài đặt, phần thiết lập, menu và các hộp thoại được thiết kế lại cho cả chế độ sáng lẫn tối. Màn hình tiến độ, giao xong và thất bại đều có chuyển động.
+- **Cài đặt chia 4 tab:** Chung, Extensions, Nâng cao, Giới thiệu. Mỗi extension có hồ sơ riêng, cho biết Safari có ưng nó không.
+- **English hoặc Tiếng Việt.** Lần mở đầu, mình chọn theo ngôn ngữ của máy.
+- **Lô hàng chỉ dặn một lần.** Mình hỏi câu về chữ ký đúng một lần, trước khi xuất phát. Thùng nào hỏng có nút Thử lại mục lỗi, và log của từng thùng chỉ cách một cú bấm.
+- **Báo cáo lỗi bằng lời dễ hiểu.** Bấm Xem chi tiết để đọc toàn bộ log.
+- **Sẵn sàng cho bàn phím và VoiceOver.** Mọi công tắc trong Cài đặt đều có tên và bật tắt bằng phím Space. Tiến độ và lúc hoàn tất đều được đọc lên, chữ trạng thái ở chế độ sáng cũng dễ đọc hơn.
+- **Người lạ gõ cửa thì phải hỏi trước.** Trang web nào nhờ mình cài hay gỡ thứ gì, mình sẽ hỏi bạn đã. Nút Add to Safari trên Web Store vẫn chỉ cần một cú bấm.
+- **Một bộ chuyển đổi đáng tin.** Mình mang theo bộ chuyển đổi 1.18.0 đã được kiểm tra kỹ thay vì vớ bản mới nhất, và bộ chuyển đổi chỉ được cập nhật cùng app. Công cụ hỗ trợ đi kèm cũng được nâng cấp, mỗi lần tải về đều được soát xem có bị đánh tráo không.
+- **Dọn dẹp căn cứ.** Icon app là chú vịt không mũ, mũ phớt chỉ xuất hiện ở Chế độ Đặc vụ. Cài đặt nặng hơn 5 MB sẽ được để lại khi chuyển hàng sang Safari, và log có ghi chú. Đồ cũ còn sót đã được dọn, bản thử nghiệm của Vibeduck cũng không còn lẫn với mình thật.
+
+### Sửa lỗi
+- Chuyến nào xong cũng về tới màn hình giao hàng, kể cả khi cửa sổ đang ẩn.
+- **File của bạn vẫn là của bạn.** Mình chỉ hủy những bản sao do chính mình lưu trữ. Xóa một mục lịch sử sẽ đưa bản sao đó vào Thùng rác, ngoài ra không đụng gì khác.
+- Chuyển đổi lại không còn phá mất thùng hàng gốc.
+- Mọi extension bạn giao bằng bản 1.x đều có mặt trong lịch sử sau khi nâng cấp.
+- Hủy và Thoát dừng cả chuyến. ⌘Q thoát hẳn; đóng cửa sổ cuối cùng thì mình vẫn canh gác trên thanh menu.
+
+## 1.6.3 — 2026-11-06
+
+**Chiến dịch Kho Mới.** Nam tước Tollgate cho người rình điểm giao hàng cũ của mình. Chỉ huy Heron duyệt lệnh dời kho.
+
+### Thay đổi
+- Bản tải về và bản cập nhật giờ lấy từ [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), kho công khai chứa mọi phiên bản mình từng giao. Bạn không cần làm gì cả. Địa chỉ cũ vẫn chạy cho những đặc vụ chưa kịp cập nhật.
+
+## 1.6.2 — 2026-11-06
+
+**Chiến dịch Gỡ Nút Thắt.** Nam tước chặn cửa sau để mình không lẻn ra cập nhật được. Mình cạy khóa.
+
+### Có gì mới
+- **Menu thanh menu cho đàng hoàng.** Bấm icon của mình để xem hàng đã giao, Tuồn vào Safari, Đột kích Thành phố Chromium, Cài đặt, Hồ sơ nhiệm vụ, Kiểm tra cập nhật và Thoát (⌘Q).
+
+### Sửa lỗi
+- **Cập nhật tự cài.** Bấm Cài đặt cập nhật là mình bản cũ rút lui, mình bản mới bước vào, thay vì trốn trên thanh menu cho tới khi bạn tự tắt. Chuyến nào còn chạy cũng được dừng trước.
+- Hồ sơ nhiệm vụ mở ra đúng kích thước. Trước đây bé tới mức không thấy đâu.
+- Danh sách thiết lập đã nói tiếng Việt khi app chạy tiếng Việt.
+
+## 1.6.1 — 2026-11-06
+
+**Chiến dịch Mũ Phớt.** Nam tước đi rêu rao mình là vịt cao su thả bồn tắm. Mình sắm mũ.
+
+### Có gì mới
+- **Ngụy trang cho ra dáng.** Logo giờ là mình đội mũ điệp viên: Dock, thanh menu, extension Safari và bộ cài.
+- **Mọi thứ biết chuyển động.** Xem thùng hàng chạy từ Thành phố Chromium về Vùng hoạt động Safari. Tới nơi thì được đóng dấu, chuyến nào hỏng thì màn hình khẽ lắc. Bật Giảm chuyển động thì mình đứng yên.
+- **Bộ cài là bản đồ nhiệm vụ.** Có dấu TOP SECRET, lộ trình nét đứt, và bạn kéo mình theo đó vào Applications.
+- **Ghi chú theo ngôn ngữ của bạn.** Khi app chạy tiếng Việt, cửa sổ cập nhật hiện nhật ký này bằng tiếng Việt.
+
+### Thay đổi
+- **Một file cho tất cả.** Bản cập nhật chính là file bạn tải tay, nên không phải nhập mật khẩu admin nữa. Vẫn dùng Viaduct OpenGUI 1.4.0? Bạn sẽ nhận được link để tự tải.
+- **Mình nói chuyện như người rồi.** Chữ trong app, hồ sơ nhiệm vụ, thông báo và cả nhật ký này đều viết lại bằng giọng của mình. Gọi tắt là Agent D.
+
+## 1.6.0 — 2026-11-06
+
+**Chiến dịch Tháp Canh.** Nam tước định để giấy tờ của bạn lặng lẽ hết hạn. Mình dựng chòi canh.
+
+### Có gì mới
+- **Tiếng Việt.** Mọi màn hình, menu và thông báo. Chọn Theo hệ thống, English hoặc Tiếng Việt trong Cài đặt → Chung. Nút Add to Safari theo ngôn ngữ của Safari.
+- **Mình đi kiểm tra hàng đã giao.** Khi app mở, sau mỗi phi vụ, và cứ 6 tiếng một lần. Thùng nào bị lắp sai hoặc Safari quên mất, bạn sẽ nhận thông báo và thấy chấm đỏ trên icon thanh menu. Bấm **Sửa tất cả** trong Cài đặt → Extensions là xong hết.
+- **Báo trước khi giấy tờ hết hạn.** Tài khoản Apple miễn phí chỉ đóng dấu được trong một thời gian. Mình nhắc trước 30 ngày và nhắc lần nữa khi hết hạn, kèm các bước gia hạn trong Xcode, rồi đề nghị đóng dấu lại toàn bộ.
+- **Hồ sơ nhiệm vụ.** Một vòng giới thiệu ngắn tài nghệ của mình. Tự mở một lần sau khi cập nhật, và mở lại lúc nào cũng được từ Trợ giúp hoặc Cài đặt → Giới thiệu.
+
+### Thay đổi
+- Màn hình chính là một chuyến tuồn hàng: thả hàng vào, bấm Tuồn vào Safari, xem lại ở Chuyến hàng gần đây. Nhập từ trình duyệt giờ gọi là **Đột kích Thành phố Chromium**.
+- Ô thả file có thùng hàng thay cho mảnh ghép.
+- Mục Giới thiệu có diện mạo mới, mấy màn hình còn sót của gói trả phí cũ đã bị dọn.
+- Mỗi bản phát hành đều được kiểm tra tải về suôn sẻ rồi mới xuất kho.
+
+## 1.5.1 — 2026-11-06
+
+**Chiến dịch Dặm Phấn.** Có kẻ bôi nhòe chân dung của mình trên Dock. Mình có nghi phạm rồi.
+
+### Có gì mới
+- Đọc nhật ký này ngay trong Cài đặt → Giới thiệu.
+- **Cài lại Extension Safari** trong Cài đặt → Extensions. Nút Add to Safari biến mất thì bấm cái này: nó gắn lại nút và mở cài đặt Safari để bạn bật lên.
+
+### Sửa lỗi
+- Icon trên Dock đã đúng màu logo.
+- Cài đặt → Giới thiệu hiện đúng phiên bản thay vì "1.0.0".
+- Kiểm tra cập nhật luôn báo cáo về đúng địa chỉ chính thức.
+
+## 1.5.0 — 2026-11-06 (phi vụ đầu tiên dưới tên Vibeduck)
+
+**Chiến dịch Danh Tính Mới.** Viaduct OpenGUI nằm vùng dưới cái tên Vibeduck, mang theo bộ chuyển đổi mới nhất (1.18). Nam tước không kịp nhận ra gương mặt mới.
+
+### Có gì mới
+- **Tên mới, mặt mới.** Vibeduck và icon chú vịt có mặt khắp nơi: app, extension Safari, menu, cửa sổ và bộ cài.
+- **Mình mang đồ đạc sang giúp.** Lần đầu mở, mình chuyển cài đặt, lịch sử và bộ chuyển đổi từ Viaduct OpenGUI sang, rồi cho app cũ vào Thùng rác.
+- **Đóng dấu lại.** Trong Cài đặt → Extensions, ký lại một hoặc tất cả thùng hàng bằng tài khoản Apple miễn phí của bạn để Safari tiếp tục nhận. Máy chưa có tài khoản Apple? Mình dùng con dấu cơ bản thay thế.
+- Cảnh báo khi Safari trả hàng về vì con dấu có vấn đề.
+- **Đồ chơi cho đặc vụ rành kỹ thuật:** bản thử nghiệm kèm trình xem log, tùy chọn cho thanh bên (side panel), và script tùy chỉnh chạy trên trang web.
+- Extension Safari có icon sắc nét ở mọi kích thước.
+
+### Thay đổi
+- Gỡ extension giờ dọn sạch mọi thứ nó để lại, kể cả mục chạy nền mà bản cũ gắn vào lúc khởi động máy.
+
+### Sửa lỗi
+- Đóng dấu lại không còn làm hỏng hàng trong Safari.
+
+### Nếu bạn lên từ 1.4.0
+- Vì mình đổi tên, bản cập nhật này cài bằng bộ cài thông thường. Máy Mac hỏi mật khẩu một lần.
+- Safari coi extension của mình là extension mới. Bật nó một lần trong Safari → Cài đặt → Extensions.
+
+## 1.4.0 — 2026-10-27 (hồi mình còn tên Viaduct OpenGUI)
+
+**Ngày đầu nhận việc.** Nam tước Tollgate nắm con đường duy nhất: nộp tiền, không thì thùng hàng tự hủy sau 7 ngày. Mình mở một con đường miễn phí.
+
+### Có gì mới
+- App Mac miễn phí biến Chrome extension thành Safari extension.
+- Không paywall, không giới hạn 7 ngày.
+- Nhập extension từ Chrome và các trình duyệt tương tự.
+- Cài đặt của extension đi theo sang Safari.
+- Tự động cập nhật.
+- Bộ cài sắc nét trên màn hình Retina.
