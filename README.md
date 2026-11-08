@@ -5,7 +5,7 @@
 <h1 align="center">Vibeduck 🦆</h1>
 
 <p align="center">
-  <strong>Đặc vụ Duck tuồn extension Chrome từ Thành phố Chromium về Vùng hoạt động Safari.</strong><br>
+  <strong>Đặc vụ D tuồn extension Chrome từ Thành phố Chromium về Căn cứ Tác chiến Safari.</strong><br>
   App macOS native để chuyển Google Chrome extension thành Safari Web Extension, chạy bằng engine <a href="https://github.com/magicelk235/Viaduct-CLI">Viaduct-CLI</a>.
 </p>
 
@@ -22,7 +22,7 @@
 
 ## Hồ sơ nhiệm vụ 🕶️
 
-Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn dọn về sống ở Vùng hoạt động Safari. Đặc vụ Duck nhận hàng, đi qua Viaduct-CLI, đóng dấu bằng chứng chỉ Apple của bạn rồi giao thẳng vào Safari. Không trạm thu phí, không giới hạn số chuyến, không tự huỷ sau 7 ngày.
+Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn dọn về sống ở Căn cứ Tác chiến Safari. Đặc vụ D nhận hàng, đi qua Viaduct-CLI, đóng dấu bằng chứng chỉ Apple của bạn rồi giao thẳng vào Safari. Không trạm thu phí, không giới hạn số chuyến, không tự huỷ sau 7 ngày.
 
 ## Đặc vụ làm được gì 🦆
 
@@ -31,10 +31,10 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 - 🌊 **Đột kích Thành phố Chromium**: Chrome, Brave, Arc, Edge, Vivaldi, Opera. Quét và tuồn hàng loạt.
 - 🧳 **Mang theo settings**: `chrome.storage.local` / `storage.sync` được chuyển sang Safari.
 - 🧩 **Nút "Add to Safari" ngay trên Chrome Web Store**, nhờ extension Safari đi kèm app.
-- 🔬 **Kiểm tra tương thích** trước khi convert, và gợi ý bản Safari chính chủ nếu extension đã có sẵn.
+- 🔬 **Kiểm tra tương thích** trước khi convert, và gợi ý bản Safari chính thức nếu extension đã có sẵn.
 
 **An ninh hiện trường**
-- 🩺 **Tự khám sức khoẻ extension**: phát hiện extension mất sandbox, bị ký ad-hoc, hỏng chữ ký hoặc Safari "quên" mất. Báo bằng thông báo và chấm đỏ trên thanh menu, sửa hết bằng một nút **Fix all**.
+- 🩺 **Tự khám sức khoẻ extension**: phát hiện extension mất sandbox, bị ký ad-hoc, hỏng chữ ký hoặc Safari "quên" mất. Báo bằng thông báo và chấm đỏ trên thanh menu, sửa hết bằng một nút **Fix All**.
 - ✍️ **Ký lại (Re-sign)** bằng chứng chỉ Apple Development, chỉ ký ad-hoc khi máy không có chứng chỉ. Entitlements được giữ nguyên để Safari vẫn tải extension.
 - ⏰ **Nhắc chứng chỉ sắp hết hạn** trước 30 ngày. Gia hạn xong, Vibeduck đề nghị ký lại toàn bộ.
 - 🔁 **Cài lại extension Vibeduck cho Safari** khi nút "Add to Safari" biến mất.
@@ -92,7 +92,7 @@ Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render 
 
 Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, release public, appcast và release trong repo nguồn.
 
-1. Thêm mục `## <version> — <ngày>` vào `CHANGELOG.md` (và `CHANGELOG.vi.md`), đổi `MARKETING_VERSION` trong `project.yml`, rồi commit trên `main`.
+1. Thêm mục `## <version> — <ngày>` vào cả bốn file `CHANGELOG.md`, `CHANGELOG.vi.md`, `CHANGELOG.agent.md` và `CHANGELOG.agent.vi.md`, đổi `MARKETING_VERSION` trong `project.yml`, rồi commit trên `main`.
 2. Chạy thử, chưa đăng gì:
    ```bash
    scripts/release.sh <version> --dry-run
@@ -113,7 +113,7 @@ Vibeduck/
 ├── Sources/
 │   ├── App.swift                 # Điểm vào app, thanh menu, migration từ bản cũ
 │   ├── ConverterViewModel.swift  # Luồng convert, gọi Viaduct-CLI
-│   ├── SettingsView.swift        # Settings: General, Extensions, About
+│   ├── SettingsView.swift        # Settings: General, Extensions, Advanced, About
 │   └── Features/                 # Health, Resign, ChromeImport, KeepSettings, About, …
 ├── Extension/                    # Extension Safari đi kèm ("Add to Safari")
 ├── Resources/                    # Node đi kèm, icon thanh menu, bản dịch

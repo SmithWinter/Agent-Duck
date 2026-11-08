@@ -7,7 +7,7 @@ What changed in each version of Vibeduck, newest first.
 A fresh new look, a simpler default style, and converting straight from a Chrome Web Store link. Needs macOS 13.5 or later.
 
 ### New
-- **Two styles: Standard and Agent.** Standard is the new default: clear words and a plain duck. Prefer some fun? Turn on Agent mode in Settings → General and the app becomes a playful spy story, with a duck in a fedora. The Dock and menu bar icons change to match.
+- **Two styles: Standard and Agent.** Standard is the new default: clear words and a plain duck. Prefer some fun? Turn on Agent Mode in Settings → General and the app becomes a playful spy story, with a duck in a fedora. The Dock and menu bar icons change to match.
 - **Convert from a Chrome Web Store link.** Paste a link with ⌘V, drop it on the window, or choose File → Convert from Web Store Link…. Vibeduck downloads the extension and converts it for you.
 - **A What's New screen for people coming from 1.x.** It shows once, the first time you open 2.0. You can see it again any time from Help → What's New in Vibeduck.
 - **Open Safari Settings from the finished screen.** One button takes you straight to your new extension so you can switch it on. A small label also tells you whether it was signed with your free Apple account.
