@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The crate's trip along the route: a dashed track under the Chromium City →
-/// Safari Zone chip, with the crate riding it from the start to the end.
+/// Safari Operation Base chip, with the crate riding it from the start to the end.
 ///
 /// The crate's position is the conversion's progress, not a loop, so it can
 /// only move when the run does. It is hidden at rest and fades in when a run
@@ -9,7 +9,7 @@ import SwiftUI
 /// Motion the crate and trail jump to their new position, and only the fade
 /// animates.
 struct RouteRun: View {
-    /// 0 at the Chromium City end, 1 at the Safari Zone end.
+    /// 0 at the Chromium City end, 1 at the Safari Operation Base end.
     var progress: Double
     var visible: Bool
 
