@@ -103,6 +103,32 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.vm.phase, .idle)
     }
 
+    /// A batch with no signing team asks its question once, before it starts. Retry
+    /// Failed runs under that answer, so the question does not come back under the sheet.
+    func testRetryFailedKeepsTheBatchSigningAnswer() async throws {
+        let engine = FakeEngine(exits: [1, 0, 0])
+        let harness = try makeHarness(engine: engine, signedIn: false)
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+
+        let parked = await waitUntil { harness.queue.isAwaitingSigningAnswer }
+        XCTAssertTrue(parked, "the batch never asked the signing question")
+        harness.queue.confirmParkedBatch()
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertTrue(harness.queue.items[0].status.isFailed)
+        XCTAssertEqual(harness.queue.items[1].status, .done)
+
+        harness.queue.retryFailed()
+        let retried = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(retried)
+        XCTAssertEqual(harness.queue.items.map(\.status), [.done, .done])
+        XCTAssertFalse(harness.queue.isAwaitingSigningAnswer, "Retry Failed asked the question again")
+        XCTAssertFalse(harness.vm.showAdhocWarning)
+        XCTAssertEqual(engine.runs.count, 3)
+    }
+
     // MARK: - Try Again
 
     func testTryAgainRerunsTheCurrentInputAfterAnEngineFailure() async throws {
@@ -167,17 +193,18 @@ final class ConversionQueueFlowTests: XCTestCase {
         let history: ConversionHistory
     }
 
-    /// A view model wired to fakes. The toolchain answer is `xcode` with one signing
-    /// team, unless `gate` holds the measurement until it is signalled.
+    /// A view model wired to fakes. The toolchain answer is `xcode`, with one signing
+    /// team unless `signedIn` is false. `gate` holds the measurement until it is signalled.
     private func makeHarness(engine: FakeEngine,
                              xcode: CLIRunner.XcodeStatus = .ready,
+                             signedIn: Bool = true,
                              gate: DispatchSemaphore? = nil) throws -> Harness {
         let store = HistoryStore(root: root.appendingPathComponent("history", isDirectory: true))
         let history = ConversionHistory(store: store, defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)))
-        let team = SigningAccount.Team(id: "TEAMTEST01", account: nil)
+        let teams = signedIn ? [SigningAccount.Team(id: "TEAMTEST01", account: nil)] : []
         let probe = ToolchainProbe(measure: {
             gate?.wait()
-            return ToolchainProbe.Snapshot(xcode: xcode, teams: [team], xcodeAccountPresent: true)
+            return ToolchainProbe.Snapshot(xcode: xcode, teams: teams, xcodeAccountPresent: true)
         })
         let vm = ConverterViewModel(history: history,
                                     engine: engine,

@@ -101,6 +101,9 @@ final class ConversionQueue: ObservableObject {
     /// it checks this before touching `items`.
     private var batchID = UUID()
     private var parkedBatch: ParkedBatch?
+    /// The signing answer the current batch was started with. Kept after the batch
+    /// ends, so Retry Failed runs under the same answer and never asks again.
+    private var batchSigningAnswered = false
 
     var doneCount: Int { items.filter { $0.status == .done }.count }
     var failedCount: Int { items.filter { $0.status.isFailed }.count }
@@ -162,7 +165,8 @@ final class ConversionQueue: ObservableObject {
     }
 
     /// Runs the failed items again, in order. Finished items keep their results,
-    /// and skipped items stay skipped.
+    /// and skipped items stay skipped. The batch's signing answer carries over, so
+    /// the question is not asked again under the batch sheet.
     func retryFailed() {
         guard !isRunning, let vm, failedCount > 0 else { return }
         var retried = items
@@ -171,7 +175,7 @@ final class ConversionQueue: ObservableObject {
             retried[index].note = nil
             retried[index].log = []
         }
-        start(retried, vm: vm)
+        launch(retried, vm: vm, signingAnswered: batchSigningAnswered)
     }
 
     func cancel() {
@@ -198,6 +202,7 @@ final class ConversionQueue: ObservableObject {
         isRunning = true
         isPresented = true
         vm.batchActive = true
+        batchSigningAnswered = signingAnswered
         vm.signingWarningAnsweredForBatch = signingAnswered
         vm.userRunEnded = { [weak self] end in self?.runEnded(end) }
         runNext()
