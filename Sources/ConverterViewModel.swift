@@ -282,7 +282,7 @@ final class ConverterViewModel: ObservableObject {
                 // there is one, so give it its pass — unless a conversion is
                 // already queued behind this download, since an update would
                 // take the single CLI slot out from under it.
-                if !isRunning { startAutoUpdate() }
+                if !hasActiveAttempt { startAutoUpdate() }
             } else {
                 let msg = cliInstallError ?? String(localized: "The converter engine could not be installed.")
                 cliInstallError = msg
@@ -354,7 +354,7 @@ final class ConverterViewModel: ObservableObject {
         guard updateTimer == nil else { return }
         updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
             Task { @MainActor in
-                guard let self, self.autoUpdateEnabled, !self.isRunning, !self.batchActive else { return }
+                guard let self, self.autoUpdateEnabled, !self.hasActiveAttempt, !self.batchActive else { return }
                 self.extensionUpdater.updateIfNeeded()
             }
         }
@@ -362,7 +362,7 @@ final class ConverterViewModel: ObservableObject {
 
     /// Something holds the CLI: a user conversion or a background update. The
     /// CLI folder mustn't be swapped and the app mustn't relaunch under either.
-    var isBusy: Bool { isRunning || engineBusy || extensionUpdater.isRunning }
+    var isBusy: Bool { hasActiveAttempt || engineBusy || extensionUpdater.isRunning }
 
     /// Register/unregister the app as a login item for whatever needs it
     /// running. SMAppService.mainApp — no separate helper bundle/plist to maintain.
