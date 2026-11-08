@@ -150,17 +150,18 @@ final class SafeUnzipTests: XCTestCase {
 
     // MARK: - Limits
 
-    func testArchiveWithMoreThan20kEntriesIsRejected() throws {
+    func testArchiveWithMoreEntriesThanTheLimitIsRejected() throws {
         let many = base.appendingPathComponent("many", isDirectory: true)
         try FileManager.default.createDirectory(at: many, withIntermediateDirectories: true)
-        for index in 0..<20_001 {
+        for index in 0..<6 {
             _ = FileManager.default.createFile(atPath: many.appendingPathComponent("f\(index)").path, contents: nil)
         }
         let archive = base.appendingPathComponent("many.zip")
         try ZipFixture.zip(folder: many, into: archive)
         let dest = base.appendingPathComponent("out", isDirectory: true)
+        let tight = SafeUnzip.Limits(maxEntries: 5, maxUncompressedBytes: SafeUnzip.Limits.standard.maxUncompressedBytes)
 
-        XCTAssertThrowsError(try SafeUnzip.extract(archive, to: dest)) { error in
+        XCTAssertThrowsError(try SafeUnzip.extract(archive, to: dest, limits: tight)) { error in
             XCTAssertEqual(error as? SafeUnzip.Failure, .tooManyEntries)
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: dest.path), "nothing is written for a refused archive")

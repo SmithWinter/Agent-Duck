@@ -152,11 +152,18 @@ final class InputValidationTests: XCTestCase {
 
     // MARK: - Migration manifests
 
+    /// A scratch folder that is removed when the test ends.
+    private func makeScratchDirectory() throws -> URL {
+        let url = try ZipFixture.makeScratchDirectory()
+        addTeardownBlock { try? FileManager.default.removeItem(at: url) }
+        return url
+    }
+
     /// Builds an export the way `MigrationArchive.export` lays one out, with the
     /// manifest entries given as raw JSON, then zips it. A `sources/link` symlink
     /// to /etc/hosts is included to check that such a source never reaches the queue.
     private func makeExport(entries: String) throws -> URL {
-        let work = try ZipFixture.makeScratchDirectory()
+        let work = try makeScratchDirectory()
         let root = work.appendingPathComponent("Vibeduck extensions", isDirectory: true)
         let sources = root.appendingPathComponent("sources", isDirectory: true)
         try FileManager.default.createDirectory(at: sources, withIntermediateDirectories: true)
@@ -187,7 +194,7 @@ final class InputValidationTests: XCTestCase {
             #"{"name":"Link","appName":"Link","source":"sources/link"}"#,
         ].joined(separator: ",")
         let archive = try makeExport(entries: entries)
-        let folder = try ZipFixture.makeScratchDirectory()
+        let folder = try makeScratchDirectory()
 
         let unpacked = try MigrationArchive.unpack(archive, into: folder)
 
@@ -199,7 +206,7 @@ final class InputValidationTests: XCTestCase {
     func testMigrationEntryWithUnsafeSourceNeverCarriesAStoreIdThrough() throws {
         let entries = #"{"name":"Escape","appName":"Escape","storeId":"\#(validId)","source":"../../x"}"#
         let archive = try makeExport(entries: entries)
-        let folder = try ZipFixture.makeScratchDirectory()
+        let folder = try makeScratchDirectory()
 
         let unpacked = try MigrationArchive.unpack(archive, into: folder)
 
