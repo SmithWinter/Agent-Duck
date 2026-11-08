@@ -67,6 +67,7 @@
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
 "help.menu.troubleshooting" = "Vibeduck Help";
+"help.menu.whats_new" = "What's New in Vibeduck";
 "import.action.cancel" = "Cancel";
 "import.action.convert" = "Convert Selected";
 "import.action.convert_count" = "Convert Selected (%d)";
@@ -405,3 +406,18 @@
 "webstore.sheet.message" = "Paste a Chrome Web Store link or the extension's 32-character ID.";
 "webstore.sheet.placeholder" = "Store link or extension ID";
 "webstore.sheet.title" = "Convert from Web Store Link";
+"whatsnew.action.changelog" = "See All Changes";
+"whatsnew.action.cta" = "Got It";
+"whatsnew.header.subtitle" = "Vibeduck 2.0 is a big update. Here's what changed since 1.x.";
+"whatsnew.header.title" = "What's new in 2.0";
+"whatsnew.item1.desc" = "Every screen is redesigned for light and dark. Choose Standard or Agent mode in Settings → General.";
+"whatsnew.item1.title" = "A new look, and two modes";
+"whatsnew.item2.desc" = "The finished card has an Open Safari Settings button. Macs without an Apple account get a step-by-step guide.";
+"whatsnew.item2.title" = "Open Safari Settings after each conversion";
+"whatsnew.item3.desc" = "Paste or drop a Chrome Web Store link, and Vibeduck fetches and converts the extension.";
+"whatsnew.item3.title" = "Convert from a Chrome Web Store link";
+"whatsnew.item4.desc" = "Every extension you converted in 1.x is still in your history. Removing an entry moves its archive to the Trash.";
+"whatsnew.item4.title" = "Safer history";
+"whatsnew.item5.desc" = "General, Extensions, Advanced and About replace one long page of cards.";
+"whatsnew.item5.title" = "Settings in four tabs";
+"whatsnew.window.title" = "What's New in Vibeduck";

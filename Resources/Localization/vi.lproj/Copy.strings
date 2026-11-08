@@ -67,6 +67,7 @@
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
 "help.menu.troubleshooting" = "Trợ giúp Vibeduck";
+"help.menu.whats_new" = "Có gì mới trong Vibeduck";
 "import.action.cancel" = "Hủy";
 "import.action.convert" = "Chuyển đổi mục đã chọn";
 "import.action.convert_count" = "Chuyển đổi mục đã chọn (%d)";
@@ -405,3 +406,18 @@
 "webstore.sheet.message" = "Dán liên kết Chrome Web Store hoặc mã ID 32 ký tự của extension.";
 "webstore.sheet.placeholder" = "Liên kết store hoặc mã ID extension";
 "webstore.sheet.title" = "Chuyển đổi từ liên kết Web Store";
+"whatsnew.action.changelog" = "Xem mọi thay đổi";
+"whatsnew.action.cta" = "Đã hiểu";
+"whatsnew.header.subtitle" = "Vibeduck 2.0 là bản cập nhật lớn. Đây là những thay đổi kể từ 1.x.";
+"whatsnew.header.title" = "Có gì mới trong 2.0";
+"whatsnew.item1.desc" = "Mọi màn hình được thiết kế lại cho cả chế độ sáng và tối. Chọn Standard hoặc Chế độ Đặc vụ trong Cài đặt → Chung.";
+"whatsnew.item1.title" = "Diện mạo mới và hai chế độ";
+"whatsnew.item2.desc" = "Thẻ chuyển đổi xong có nút Mở Cài đặt Safari. Mac chưa có tài khoản Apple sẽ có hướng dẫn từng bước.";
+"whatsnew.item2.title" = "Mở Cài đặt Safari ngay sau mỗi lần chuyển đổi";
+"whatsnew.item3.desc" = "Dán hoặc kéo link Chrome Web Store vào, Vibeduck sẽ tải và chuyển đổi extension.";
+"whatsnew.item3.title" = "Chuyển đổi từ link Chrome Web Store";
+"whatsnew.item4.desc" = "Mọi extension bạn đã chuyển đổi ở 1.x vẫn còn trong lịch sử. Xóa một mục sẽ chuyển bản lưu trữ vào Thùng rác.";
+"whatsnew.item4.title" = "Lịch sử an toàn hơn";
+"whatsnew.item5.desc" = "Chung, Extensions, Nâng cao và Giới thiệu thay cho một trang dài đầy thẻ.";
+"whatsnew.item5.title" = "Cài đặt gồm bốn tab";
+"whatsnew.window.title" = "Có gì mới trong Vibeduck";

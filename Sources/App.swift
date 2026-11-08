@@ -456,10 +456,11 @@ private struct AppMenuCommands: Commands {
             Button(copy("menubar.menu.settings", mode: modes.mode)) { SettingsWindowController.show(vm: vm) }
                 .keyboardShortcut(",", modifiers: .command)
         }
-        // The default Help menu is replaced by the entries the app has: the intro,
-        // which is also how someone finds it again later, and the troubleshooting page.
+        // The default Help menu is replaced by the entries the app has: the intro and
+        // What's New, which are how someone finds them again later, and the troubleshooting page.
         CommandGroup(replacing: .help) {
             Button(copy("menubar.menu.briefing", mode: modes.mode)) { IntroWindow.show() }
+            Button(copy("help.menu.whats_new", mode: modes.mode)) { WhatsNewWindow.show() }
             Button(copy("help.menu.troubleshooting", mode: modes.mode)) {
                 NSWorkspace.shared.open(VibeduckLinks.troubleshooting)
             }
@@ -675,9 +676,12 @@ struct RootView: View {
         .onAppear {
             MainWindow.openAction = openWindow
             guard !TestHost.isRunning else { return }
+            // Before setup runs: setup marks an existing install done, which would hide
+            // that this launch is an upgrade. Only the first launch of this build records it.
+            IntroWindow.recordLaunchLineage(hasHistory: !vm.history.records.isEmpty)
             setup.startIfFreshInstall(history: vm.history)
-            // After setup has been settled: an update lands here already marked
-            // done, so it sees the intro now, while a fresh install waits for setup.
+            // After setup has been settled: an upgrade lands here already marked
+            // done, so it sees What's New now, while a fresh install waits for setup.
             IntroWindow.showIfDue()
             vm.checkForUpdates()
         }

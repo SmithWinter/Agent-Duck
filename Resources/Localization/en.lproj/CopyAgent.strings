@@ -67,6 +67,7 @@
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
 "help.menu.troubleshooting" = "Vibeduck Help";
+"help.menu.whats_new" = "What's New in Vibeduck";
 "import.action.cancel" = "Cancel";
 "import.action.convert" = "Smuggle Selected";
 "import.action.convert_count" = "Smuggle Selected (%d)";
@@ -405,3 +406,18 @@
 "webstore.sheet.message" = "Paste a store link or a 32-character ID. I'll take it from there.";
 "webstore.sheet.placeholder" = "Store link or extension ID";
 "webstore.sheet.title" = "Fetch from the Web Store";
+"whatsnew.action.changelog" = "See All Changes";
+"whatsnew.action.cta" = "Roger that";
+"whatsnew.header.subtitle" = "I got a makeover and learned to keep a low profile.";
+"whatsnew.header.title" = "Two faces, one duck";
+"whatsnew.item1.desc" = "Clean new layout in light or dark. Switch Agent mode on in Settings → General and I put on the fedora.";
+"whatsnew.item1.title" = "New paint, two faces";
+"whatsnew.item2.desc" = "The delivered crate has an Open Safari Settings button. No Apple account? Follow my step-by-step guide.";
+"whatsnew.item2.title" = "Straight to Safari's switches";
+"whatsnew.item3.desc" = "Paste or drop a Chrome Web Store link. I'll fetch the crate and convert it.";
+"whatsnew.item3.title" = "Hand me a store link";
+"whatsnew.item4.desc" = "Every 1.x crate is still on the list. Remove one and its archive goes to the Trash, not into thin air.";
+"whatsnew.item4.title" = "Nothing vanishes";
+"whatsnew.item5.desc" = "General, Extensions, Gadgets and Cover Story. Everything has its own drawer now.";
+"whatsnew.item5.title" = "Four drawers, not one heap";
+"whatsnew.window.title" = "Field Notes";
