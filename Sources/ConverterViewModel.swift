@@ -169,6 +169,9 @@ final class ConverterViewModel: ObservableObject {
     private var historyWatch: AnyCancellable?
     /// The Xcode and signing check that runs before a conversion starts.
     private var convertCheck: Task<Void, Never>?
+    /// The record of a delivered run that is still being written. The run isn't over
+    /// until it is, so the next attempt waits for it.
+    private var recording: Task<Void, Never>?
     /// Log lines as they arrive, before they are published to `logLines`.
     private var logBuffer = LogRingBuffer(capacity: ConverterViewModel.logCapacity)
     /// The pending publish of `logBuffer`, when one is scheduled.
@@ -435,7 +438,7 @@ final class ConverterViewModel: ObservableObject {
     /// Whether an attempt is starting, running, or ending. The batch queue and every
     /// guard that would replace the input or the run's settings read this, so the
     /// window between a click and the engine's first line counts as busy.
-    var hasActiveAttempt: Bool { isRunning || convertCheck != nil }
+    var hasActiveAttempt: Bool { isRunning || convertCheck != nil || recording != nil }
 
     /// Starts one attempt. The attempt ends through `userRunEnded` on every path,
     /// including the ones that stop before a run (missing input, the Xcode gate,
@@ -584,8 +587,11 @@ final class ConverterViewModel: ObservableObject {
         userConvert()
     }
 
-    /// Save the just-finished conversion to history.
-    private func recordConversion() {
+    /// Records a delivered run, then ends it. The reads that inspect the built app
+    /// and unpack the source run off the main actor, so the run ends once its record
+    /// is in. Records therefore land in run order, and a batch's next item starts
+    /// only after its own record.
+    private func recordFinishedRun() {
         // Manifest name unless it's an unresolved __MSG_ i18n key; then the store
         // display name (appName), then the filename — which for store installs is
         // the random-looking extension id, so it's the last resort.
@@ -594,28 +600,46 @@ final class ConverterViewModel: ObservableObject {
             : (!options.appName.isEmpty
                 ? options.appName
                 : URL(fileURLWithPath: options.inputPath).deletingPathExtension().lastPathComponent)
-        // Read the artifact, because a run can succeed and still have come out
-        // ad-hoc.
-        let build = SigningAccount.inspectBuild(installedAppPath: installedAppPath)
-        lastBuildAdHoc = build.adHoc
         // The source is the unseeded input: the history archives it, so the settings
         // copy the run converted never reaches the archive or a migration export.
-        history.add(name: name, sourcePath: options.inputPath,
-                    appName: options.appName,
-                    installedPath: installedAppPath,
-                    build: build,
-                    iconData: extInfo?.icon?.pngData(),
-                    storeId: pendingStoreId,
-                    chromeId: pendingChromeId ?? pendingStoreId
-                        ?? ExtensionIdentity.chromeId(forSource: options.inputPath),
-                    version: extInfo?.version,
-                    debug: runUsedDebug)
+        let run = FinishedRun(name: name,
+                              sourcePath: options.inputPath,
+                              appName: options.appName,
+                              installedPath: installedAppPath,
+                              iconData: extInfo?.icon?.pngData(),
+                              storeId: pendingStoreId,
+                              chromeId: pendingChromeId ?? pendingStoreId,
+                              version: extInfo?.version,
+                              debug: runUsedDebug)
         pendingStoreId = nil
         pendingChromeId = nil
         // Delivered, so the settings have been carried; a later conversion of this
         // input must not seed them again. A failed run keeps them for Try Again.
         pendingSettingsCarry = nil
-        ExtensionHealthMonitor.shared.scanSoon()
+        let generation = pipeline.generation
+        recording = Task { @MainActor [weak self] in
+            guard let self else { return }
+            let facts = await RunRecording.measure(run)
+            self.recording = nil
+            // Read the artifact, because a run can succeed and still have come out
+            // ad-hoc.
+            self.lastBuildAdHoc = facts.build.adHoc
+            self.history.add(name: run.name, sourcePath: run.sourcePath,
+                             appName: run.appName,
+                             installedPath: run.installedPath,
+                             build: facts.build,
+                             iconData: run.iconData,
+                             storeId: run.storeId,
+                             chromeId: run.chromeId ?? facts.chromeId,
+                             version: run.version,
+                             debug: run.debug)
+            ExtensionHealthMonitor.shared.scanSoon()
+            // A cancel that landed while the record was being read has already ended
+            // the run, so the screen and the batch are left as the cancel left them.
+            guard self.pipeline.generation == generation else { return }
+            self.finishUserPhase(code: 0, failure: nil)
+            self.userRunEnded?(.installed)
+        }
     }
 
     /// Honest, per-state guidance for the Xcode gate. Each case names exactly
@@ -974,9 +998,12 @@ final class ConverterViewModel: ObservableObject {
             return
         }
         endRun()
-        if exit.code == 0 { recordConversion() }
-        finishUserPhase(code: exit.code, failure: exit.failure)
-        userRunEnded?(exit.code == 0 ? .installed : .failed)
+        guard exit.code == 0 else {
+            finishUserPhase(code: exit.code, failure: exit.failure)
+            userRunEnded?(.failed)
+            return
+        }
+        recordFinishedRun()
     }
 
     /// The CLI's own failure text, recognised by the `✗` it prefixes errors with.

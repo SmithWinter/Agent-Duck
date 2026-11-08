@@ -23,6 +23,7 @@
 		11355969F02063B52215AE72 /* DuckScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = 283FD312E68627427928F61C /* DuckScene.swift */; };
 		13B0D80B1E29421CE5CF3B65 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = F6F1811F9CCA4FB7890FB682 /* SafariWebExtensionHandler.swift */; };
 		1630A51CC72B5C4E6B61AD05 /* StoreSnapshotReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF71C5A75EC0719ABDE949E3 /* StoreSnapshotReader.swift */; };
+		16644F2D34AD98F57BAD3811 /* RunRecording.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E86F5E42284A614D2B7B751 /* RunRecording.swift */; };
 		1CA20C539D9DCB836CBA3F3A /* BatchConvert.swift in Sources */ = {isa = PBXBuildFile; fileRef = 561965E0605F1250D2FFCB5E /* BatchConvert.swift */; };
 		1E8029FC95A66488C5220D97 /* ConvertPhaseDetectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A67323B4E6E55514EBF5D54 /* ConvertPhaseDetectTests.swift */; };
 		23509A08D4188A88C3D17E36 /* ConversionRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 527BA1ABC945F4D6AE7700BB /* ConversionRequest.swift */; };
@@ -255,6 +256,7 @@
 		3DB2C7CF34CD1EAF6D1BE925 /* manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = manifest.json; sourceTree = "<group>"; };
 		3DF4B0539411C1ACF74DCFB3 /* CLIRunner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CLIRunner.swift; sourceTree = "<group>"; };
 		3E646ABDAC29B4D7C3EFF6FD /* SoundCue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SoundCue.swift; sourceTree = "<group>"; };
+		3E86F5E42284A614D2B7B751 /* RunRecording.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunRecording.swift; sourceTree = "<group>"; };
 		3F9FB4B5ECF5B2F00AEBBE2D /* ExternalRequestDialog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExternalRequestDialog.swift; sourceTree = "<group>"; };
 		3FC1F37135863ADD90D32923 /* bin */ = {isa = PBXFileReference; lastKnownFileType = folder; name = bin; path = Resources/bin; sourceTree = SOURCE_ROOT; };
 		43B9FDA66E14C641A08E6D9A /* MainCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainCards.swift; sourceTree = "<group>"; };
@@ -698,6 +700,7 @@
 			children = (
 				CFCC203A546DBC41F071F258 /* ConversionPipeline.swift */,
 				EED49C78E2B52C32CEE841C1 /* LogRingBuffer.swift */,
+				3E86F5E42284A614D2B7B751 /* RunRecording.swift */,
 				960CB214A3F29D4527D1E198 /* SigningService.swift */,
 			);
 			path = Conversion;
@@ -1206,6 +1209,7 @@
 				004D3980A89E3CBD2CCEE3D0 /* PhaseStepper.swift in Sources */,
 				C16A5602FF1411F625861EC5 /* ProcessSupervisor.swift in Sources */,
 				4AC4C8D392183EA9C9D3F119 /* RouteRun.swift in Sources */,
+				16644F2D34AD98F57BAD3811 /* RunRecording.swift in Sources */,
 				83229273245927FAE56468FA /* SafariAlternatives.swift in Sources */,
 				DE28EA53A0224E2CCDC85122 /* SafariExtensionReinstaller.swift in Sources */,
 				72A65DA98E02C3086DC277F9 /* SafariSettings.swift in Sources */,
