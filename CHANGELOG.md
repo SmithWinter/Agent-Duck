@@ -18,6 +18,8 @@ What Agent D has been up to, latest job first.
 - **Batches ask once.** A batch asks the signing question a single time, before it starts. Failed items get a Retry Failed button, and each one's log is a click away.
 - **Clearer errors.** Failures say what went wrong in plain words. Show Details has the full log when you need it.
 - **Easier with a keyboard and VoiceOver.** Every Settings switch has a name and answers to Space. Phase changes, completion and batch progress are announced, and status text is easier to read in light mode.
+- **Convert straight from the Web Store.** Paste a Chrome Web Store link with ⌘V, drop it on the window, or choose File → Convert from Web Store Link…, and I'll fetch the extension and convert it for you.
+- **What's New, once.** Upgrading from 1.x? The first time you open 2.0, I'll walk you through what changed. Help → What's New in Vibeduck brings it back whenever you want.
 
 ### What changed
 - **Needs macOS 13.5 or later.** The bundled Node 26 runtime needs macOS 13.5, so Macs on macOS 13.0 to 13.4 aren't offered 2.0.
