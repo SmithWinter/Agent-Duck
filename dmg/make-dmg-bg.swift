@@ -1,179 +1,182 @@
-// DMG background: a mission map. Agent D's file on a dark charcoal table, a faint
-// map grid, a TOP SECRET stamp, and a dashed smuggling route from the pick-up
-// (Vibeduck.app) to the safe house (Applications), with a crate halfway across.
+// DMG background for the Standard-mode install window: calm charcoal with a soft
+// top-to-bottom gradient, a headline and one-line subtitle, a dashed teal route from
+// the app icon to the Applications alias, and the plain duck mark as a faint watermark.
+// Run from the repo root: it reads project.yml and Resources/Marks/mark-plain.pdf.
 // Icon centres come from make-dmg.sh: x 150 and 470, y 240 from the top, which is
-// y 180 here (AppKit draws bottom-up). Labels sit above the icons because Finder
-// draws the file names below them.
+// y 180 here (AppKit draws bottom-up). Finder draws the file names below the icons,
+// so the band around AppKit y 110-140 stays empty.
 // Baseline is dmg-bg@1x (620x420 at 72 DPI); the 2x rep is the same layout at
-// 144 DPI (1240x840).
+// 144 DPI (1240x840). The TIFF carries both reps.
 import AppKit
 import ImageIO
 
-func renderMissionRep(scale: Double) -> NSBitmapImageRep {
-    let W = 620.0, H = 420.0
-    let TEAL = NSColor(calibratedRed: 0.17, green: 0.84, blue: 0.77, alpha: 1)   // #2CD5C4
-    let MINT = NSColor(calibratedRed: 0.42, green: 0.78, blue: 0.76, alpha: 1)
-    let INK  = NSColor(calibratedRed: 0.62, green: 0.67, blue: 0.72, alpha: 1)
-    let STAMP = NSColor(calibratedRed: 0.90, green: 0.38, blue: 0.35, alpha: 1)
-    let iconY = 180.0, leftX = 150.0, rightX = 470.0
+let W = 620.0, H = 420.0
+let iconY = 180.0, leftX = 150.0, rightX = 470.0
+let projectFile = "project.yml"
+let markFile = "Resources/Marks/mark-plain.pdf"
 
-    let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
-                               pixelsWide: Int(W * scale),
-                               pixelsHigh: Int(H * scale),
-                               bitsPerSample: 8,
-                               samplesPerPixel: 4,
-                               hasAlpha: true,
-                               isPlanar: false,
-                               colorSpaceName: .deviceRGB,
-                               bytesPerRow: 0,
-                               bitsPerPixel: 0)!
-    rep.size = NSSize(width: W, height: H)
-    let ctx = NSGraphicsContext(bitmapImageRep: rep)!
-    NSGraphicsContext.current = ctx
-    // AppKit scales the CTM from rep.size to pixelsWide; don't scale again here.
+func fail(_ message: String) -> Never {
+    FileHandle.standardError.write(Data("error: \(message)\n".utf8))
+    exit(1)
+}
 
-    func symbol(_ name: String, _ size: Double, _ weight: NSFont.Weight, _ color: NSColor) -> NSImage {
-        let cfg = NSImage.SymbolConfiguration(pointSize: size, weight: weight)
-        let img = NSImage(systemSymbolName: name, accessibilityDescription: nil)!
-            .withSymbolConfiguration(cfg)!
-        return NSImage(size: img.size, flipped: false) { r in
-            img.draw(in: r); color.set(); r.fill(using: .sourceAtop); return true
-        }
+// Reads the major.minor pair from the base MARKETING_VERSION (e.g. "2.0.0" -> "2.0").
+// Returns nil when the file or the key is missing so the eyebrow falls back to no version.
+func readMajorMinor() -> String? {
+    guard let yaml = try? String(contentsOfFile: projectFile, encoding: .utf8) else {
+        print("warning: \(projectFile) not readable; eyebrow will omit the version")
+        return nil
     }
+    let pattern = #"MARKETING_VERSION:\s*"(\d+)\.(\d+)(?:\.\d+)?""#
+    let range = NSRange(yaml.startIndex..., in: yaml)
+    guard let regex = try? NSRegularExpression(pattern: pattern),
+          let match = regex.firstMatch(in: yaml, range: range),
+          let major = Range(match.range(at: 1), in: yaml),
+          let minor = Range(match.range(at: 2), in: yaml) else {
+        print("warning: MARKETING_VERSION not found in \(projectFile); eyebrow will omit the version")
+        return nil
+    }
+    return "\(yaml[major]).\(yaml[minor])"
+}
+
+let versionLabel = readMajorMinor()
+
+guard let mark = NSImage(contentsOfFile: markFile), mark.size.width > 0, mark.size.height > 0 else {
+    fail("could not load \(markFile)")
+}
+
+func renderRep(scale: Double) -> NSBitmapImageRep {
+    let TEAL = NSColor(calibratedRed: 0.17, green: 0.84, blue: 0.77, alpha: 1)    // #2CD5C4
+    let BODY = NSColor(white: 0.93, alpha: 0.95)
+    let MUTED = NSColor(calibratedRed: 0.62, green: 0.67, blue: 0.72, alpha: 1)
+
+    guard let rep = NSBitmapImageRep(bitmapDataPlanes: nil,
+                                     pixelsWide: Int(W * scale),
+                                     pixelsHigh: Int(H * scale),
+                                     bitsPerSample: 8,
+                                     samplesPerPixel: 4,
+                                     hasAlpha: true,
+                                     isPlanar: false,
+                                     colorSpaceName: .deviceRGB,
+                                     bytesPerRow: 0,
+                                     bitsPerPixel: 0) else {
+        fail("could not create bitmap at scale \(scale)")
+    }
+    // rep.size must be set before the context is created so AppKit scales the
+    // drawing CTM from points to pixels; the drawing code below works in points.
+    rep.size = NSSize(width: W, height: H)
+    guard let ctx = NSGraphicsContext(bitmapImageRep: rep) else {
+        fail("could not create graphics context at scale \(scale)")
+    }
+    NSGraphicsContext.current = ctx
 
     func text(_ s: String, _ font: NSFont, _ color: NSColor, kern: Double = 0) -> NSAttributedString {
         NSAttributedString(string: s, attributes: [.font: font, .foregroundColor: color, .kern: kern])
     }
 
-    // Table: dark charcoal, slightly lighter at the top, like a desk lamp overhead.
-    let top = NSColor(calibratedRed: 0.12, green: 0.15, blue: 0.17, alpha: 1)
-    let bottom = NSColor(calibratedRed: 0.07, green: 0.09, blue: 0.11, alpha: 1)
-    NSGradient(starting: bottom, ending: top)!.draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: 90)
-
-    // Map grid: fine lines every 20 pt, a stronger line every 100 pt.
-    for i in stride(from: 0.0, through: W, by: 20) {
-        NSColor(white: 1, alpha: i.truncatingRemainder(dividingBy: 100) == 0 ? 0.045 : 0.018).setFill()
-        NSBezierPath(rect: NSRect(x: i, y: 0, width: 1, height: H)).fill()
-    }
-    for j in stride(from: 0.0, through: H, by: 20) {
-        NSColor(white: 1, alpha: j.truncatingRemainder(dividingBy: 100) == 0 ? 0.045 : 0.018).setFill()
-        NSBezierPath(rect: NSRect(x: 0, y: j, width: W, height: 1)).fill()
+    func drawCentered(_ s: NSAttributedString, y: Double) {
+        s.draw(at: NSPoint(x: (W - s.size().width) / 2, y: y))
     }
 
-    // Soft light pooled on the route.
-    let glow = NSGradient(colors: [TEAL.withAlphaComponent(0.11), .clear])!
-    glow.draw(fromCenter: NSPoint(x: W/2, y: iconY), radius: 0,
-              toCenter: NSPoint(x: W/2, y: iconY), radius: 260, options: [])
+    // Background: charcoal #1d252a in the middle, a little lighter at the top and darker at the bottom.
+    let topColor = NSColor(calibratedRed: 0.137, green: 0.173, blue: 0.196, alpha: 1)
+    let bottomColor = NSColor(calibratedRed: 0.086, green: 0.110, blue: 0.125, alpha: 1)
+    NSGradient(starting: bottomColor, ending: topColor)!
+        .draw(in: NSRect(x: 0, y: 0, width: W, height: H), angle: 90)
 
-    // Agent D watermark, bottom right, barely there.
-    if let mark = NSImage(contentsOfFile: "icon.png") {
-        let s = 230.0
-        mark.draw(in: NSRect(x: W - s + 30, y: -34, width: s, height: s),
-                  from: .zero, operation: .sourceOver, fraction: 0.05)
-    }
+    // Very soft teal light pooled behind the route.
+    let glow = NSGradient(colors: [TEAL.withAlphaComponent(0.09), .clear])!
+    glow.draw(fromCenter: NSPoint(x: W / 2, y: iconY), radius: 0,
+              toCenter: NSPoint(x: W / 2, y: iconY), radius: 240, options: [])
 
-    // TOP SECRET stamp, top left, tilted like it was slammed on in a hurry.
-    if let c = NSGraphicsContext.current?.cgContext {
-        c.saveGState()
-        c.translateBy(x: 92, y: H - 46)
-        c.rotate(by: 8 * .pi / 180)
-        let label = text("TOP SECRET", .systemFont(ofSize: 13, weight: .heavy), STAMP.withAlphaComponent(0.75), kern: 2.2)
-        let box = NSRect(x: -label.size().width/2 - 10, y: -12, width: label.size().width + 20, height: 24)
-        let border = NSBezierPath(roundedRect: box, xRadius: 4, yRadius: 4)
-        border.lineWidth = 2
-        STAMP.withAlphaComponent(0.6).setStroke()
-        border.stroke()
-        label.draw(at: NSPoint(x: -label.size().width/2, y: -label.size().height/2))
-        c.restoreGState()
-    }
+    // Plain duck watermark, bottom right, fitted to a 180 pt box with its top edge at AppKit y 100
+    // so it stays clear of the icon labels.
+    let box = 180.0
+    let fit = min(box / mark.size.width, box / mark.size.height)
+    let markW = mark.size.width * fit, markH = mark.size.height * fit
+    mark.draw(in: NSRect(x: W - markW + 10, y: 100 - markH, width: markW, height: markH),
+              from: .zero, operation: .sourceOver, fraction: 0.06)
 
-    // Eyebrow + headline + one line of instructions.
-    let eyebrow = text("MISSION FILE  ·  VIBEDUCK", .systemFont(ofSize: 11, weight: .semibold), INK.withAlphaComponent(0.8), kern: 2.0)
-    eyebrow.draw(at: NSPoint(x: (W - eyebrow.size().width)/2, y: H - 84))
+    // Eyebrow, headline, subtitle, stacked from the top.
+    let eyebrowText = versionLabel.map { "VIBEDUCK \($0)" } ?? "VIBEDUCK"
+    drawCentered(text(eyebrowText, .systemFont(ofSize: 11, weight: .semibold),
+                      TEAL.withAlphaComponent(0.9), kern: 2.0),
+                 y: H - 58)
 
-    let hl = NSFont.systemFont(ofSize: 25, weight: .bold)
-    let h1 = text("Smuggle Vibeduck ", hl, NSColor(white: 0.93, alpha: 0.95))
-    let h2 = text("into Applications.", hl, TEAL)
-    let hw = h1.size().width + h2.size().width
-    let hx = (W - hw)/2, hy = H - 122
-    h1.draw(at: NSPoint(x: hx, y: hy))
-    h2.draw(at: NSPoint(x: hx + h1.size().width, y: hy))
+    let headlineFont = NSFont.systemFont(ofSize: 26, weight: .bold)
+    let headlineLead = text("Drag Vibeduck to ", headlineFont, BODY)
+    let headlineAccent = text("Applications", headlineFont, TEAL)
+    let headlineWidth = headlineLead.size().width + headlineAccent.size().width
+    let headlineX = (W - headlineWidth) / 2, headlineY = H - 94
+    headlineLead.draw(at: NSPoint(x: headlineX, y: headlineY))
+    headlineAccent.draw(at: NSPoint(x: headlineX + headlineLead.size().width, y: headlineY))
 
-    let sub = text("Drag the duck across the line. Agent D takes it from there.",
-                   .systemFont(ofSize: 13, weight: .regular), INK)
-    sub.draw(at: NSPoint(x: (W - sub.size().width)/2, y: hy - 24))
+    drawCentered(text("Then open it and drop in your first Chrome extension.",
+                      .systemFont(ofSize: 13, weight: .regular), MUTED),
+                 y: H - 126)
 
-    // Zone tags above each icon.
-    func tag(_ s: String, centerX: Double, symbolName: String) {
-        let t = text(s, .systemFont(ofSize: 10, weight: .bold), MINT, kern: 1.6)
-        let icon = symbol(symbolName, 10, .bold, MINT)
-        let w = icon.size.width + 6 + t.size().width + 20
-        let r = NSRect(x: centerX - w/2, y: iconY + 56, width: w, height: 20)
-        NSColor(white: 1, alpha: 0.06).setFill()
-        NSBezierPath(roundedRect: r, xRadius: 10, yRadius: 10).fill()
-        MINT.withAlphaComponent(0.35).setStroke()
-        let outline = NSBezierPath(roundedRect: r.insetBy(dx: 0.5, dy: 0.5), xRadius: 10, yRadius: 10)
-        outline.lineWidth = 1
-        outline.stroke()
-        icon.draw(at: NSPoint(x: r.minX + 10, y: r.midY - icon.size.height/2), from: .zero, operation: .sourceOver, fraction: 1)
-        t.draw(at: NSPoint(x: r.minX + 10 + icon.size.width + 6, y: r.midY - t.size().height/2))
-    }
-    tag("PICK-UP", centerX: leftX, symbolName: "mappin.and.ellipse")
-    tag("SAFE HOUSE", centerX: rightX, symbolName: "house.fill")
-
-    // The route: dashed, from the pick-up to the safe house, ending in an arrow.
-    let startX = leftX + 66, endX = rightX - 72
+    // Route: a dashed teal line from the app icon to the Applications icon, ending in an arrowhead.
+    // Gaps of about 10 pt keep the line clear of the 96 pt icon artwork.
+    let startX = leftX + 58, tipX = rightX - 58, baseX = tipX - 14
     let route = NSBezierPath()
     route.move(to: NSPoint(x: startX, y: iconY))
-    route.line(to: NSPoint(x: endX, y: iconY))
-    route.lineWidth = 4
+    route.line(to: NSPoint(x: baseX, y: iconY))
+    route.lineWidth = 3
     route.lineCapStyle = .round
-    route.setLineDash([2, 11], count: 2, phase: 0)
-    MINT.withAlphaComponent(0.85).setStroke()
+    route.setLineDash([8, 7], count: 2, phase: 0)
+    TEAL.withAlphaComponent(0.85).setStroke()
     route.stroke()
 
     let head = NSBezierPath()
-    head.move(to: NSPoint(x: endX + 16, y: iconY))
-    head.line(to: NSPoint(x: endX - 2, y: iconY + 11))
-    head.line(to: NSPoint(x: endX - 2, y: iconY - 11))
+    head.move(to: NSPoint(x: tipX, y: iconY))
+    head.line(to: NSPoint(x: baseX, y: iconY + 9))
+    head.line(to: NSPoint(x: baseX, y: iconY - 9))
     head.close()
-    head.lineWidth = 5
-    head.lineJoinStyle = .round
-    MINT.setFill()
-    MINT.setStroke()
+    TEAL.setFill()
     head.fill()
-    head.stroke()
 
-    // The crate, mid-route, on a small dark plate so the dashes don't run through it.
-    let crate = symbol("shippingbox.fill", 22, .regular, TEAL)
-    let cx = (startX + endX)/2
-    let plate = NSRect(x: cx - 22, y: iconY - 20, width: 44, height: 40)
-    top.setFill()
-    NSBezierPath(roundedRect: plate, xRadius: 12, yRadius: 12).fill()
-    crate.draw(at: NSPoint(x: cx - crate.size.width/2, y: iconY - crate.size.height/2), from: .zero, operation: .sourceOver, fraction: 1)
+    // Low-contrast nod at the bottom edge, well below the icon labels.
+    drawCentered(text("Psst \u{2014} Agent mode is in Settings.",
+                      .systemFont(ofSize: 11, weight: .regular),
+                      NSColor(white: 1, alpha: 0.32)),
+                 y: 18)
 
     return rep
 }
 
-print("==> Rendering mission-map DMG background (baseline: 1x @ 620x420)...")
-let rep1x = renderMissionRep(scale: 1.0)
-let rep2x = renderMissionRep(scale: 2.0)
+print("==> Rendering Standard-mode DMG background (baseline: 1x @ 620x420)...")
+let rep1x = renderRep(scale: 1.0)
+let rep2x = renderRep(scale: 2.0)
 
-let data1x = rep1x.representation(using: .png, properties: [:])!
-try! data1x.write(to: URL(fileURLWithPath: "dmg/dmg-bg@1x.png"))
-print("wrote dmg/dmg-bg@1x.png (620x420 @ 72 DPI) - BASELINE")
-
-let data2x = rep2x.representation(using: .png, properties: [:])!
-try! data2x.write(to: URL(fileURLWithPath: "dmg/dmg-bg@2x.png"))
-try! data2x.write(to: URL(fileURLWithPath: "dmg/dmg-bg.png"))
-print("wrote dmg/dmg-bg@2x.png & dmg/dmg-bg.png (1240x840 @ 144 DPI) - SYNCHRONIZED")
-
-// Multi-resolution TIFF with both 1x (72 DPI) and 2x (144 DPI) representations
-let tiffURL = URL(fileURLWithPath: "dmg/dmg-bg.tiff") as CFURL
-if let dest = CGImageDestinationCreateWithURL(tiffURL, "public.tiff" as CFString, 2, nil) {
-    CGImageDestinationAddImage(dest, rep1x.cgImage!, [kCGImagePropertyDPIWidth as String: 72, kCGImagePropertyDPIHeight as String: 72] as CFDictionary)
-    CGImageDestinationAddImage(dest, rep2x.cgImage!, [kCGImagePropertyDPIWidth as String: 144, kCGImagePropertyDPIHeight as String: 144] as CFDictionary)
-    if CGImageDestinationFinalize(dest) {
-        print("wrote dmg/dmg-bg.tiff (multi-resolution 1x + 2x)")
-    }
+guard let data1x = rep1x.representation(using: .png, properties: [:]),
+      let data2x = rep2x.representation(using: .png, properties: [:]) else {
+    fail("could not encode PNG representations")
 }
+
+do {
+    try data1x.write(to: URL(fileURLWithPath: "dmg/dmg-bg@1x.png"))
+    print("wrote dmg/dmg-bg@1x.png (620x420 @ 72 DPI) - BASELINE")
+
+    try data2x.write(to: URL(fileURLWithPath: "dmg/dmg-bg@2x.png"))
+    try data2x.write(to: URL(fileURLWithPath: "dmg/dmg-bg.png"))
+    print("wrote dmg/dmg-bg@2x.png & dmg/dmg-bg.png (1240x840 @ 144 DPI) - SYNCHRONIZED")
+} catch {
+    fail("could not write PNG outputs: \(error.localizedDescription)")
+}
+
+// Multi-resolution TIFF with both 1x (72 DPI) and 2x (144 DPI) representations.
+guard let cg1x = rep1x.cgImage, let cg2x = rep2x.cgImage else {
+    fail("could not obtain CGImage for TIFF output")
+}
+let tiffURL = URL(fileURLWithPath: "dmg/dmg-bg.tiff") as CFURL
+guard let dest = CGImageDestinationCreateWithURL(tiffURL, "public.tiff" as CFString, 2, nil) else {
+    fail("could not create TIFF destination dmg/dmg-bg.tiff")
+}
+CGImageDestinationAddImage(dest, cg1x,
+                           [kCGImagePropertyDPIWidth as String: 72, kCGImagePropertyDPIHeight as String: 72] as CFDictionary)
+CGImageDestinationAddImage(dest, cg2x,
+                           [kCGImagePropertyDPIWidth as String: 144, kCGImagePropertyDPIHeight as String: 144] as CFDictionary)
+guard CGImageDestinationFinalize(dest) else {
+    fail("could not finalize dmg/dmg-bg.tiff")
+}
+print("wrote dmg/dmg-bg.tiff (multi-resolution 1x + 2x)")
