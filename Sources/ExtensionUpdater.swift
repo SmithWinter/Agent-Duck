@@ -436,6 +436,12 @@ final class ExtensionUpdater {
         for updater in live.allObjects { updater.cancelRunningUpdate() }
     }
 
+    /// Lets every live updater start rebuilds again. A relaunch calls it when the
+    /// new copy never started, because the stop it asked for has to be undone.
+    static func resumeAllUpdates() {
+        for updater in live.allObjects { updater.stopping = false }
+    }
+
     /// Tell the user an update didn't go through; the installed version keeps
     /// working, so this is a heads-up rather than an alarm.
     private static func postFailureNotice(_ rec: ConversionRecord) {

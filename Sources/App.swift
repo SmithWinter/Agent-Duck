@@ -37,7 +37,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// whole logout.
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
         if Self.isSystemEnding { return .terminateNow }
+        if Self.takeRelaunchConfirmation() { return .terminateNow }
         return Self.confirmQuitIfRunning() ? .terminateNow : .terminateCancel
+    }
+
+    /// Set by a relaunch that has already asked about the running work, and cancelled it.
+    /// The quit that relaunch starts reads it once and skips the question, so the same
+    /// work is never confirmed twice.
+    static var relaunchConfirmed = false
+
+    /// Reads and clears the relaunch's one-shot confirmation. True only once per relaunch.
+    static func takeRelaunchConfirmation() -> Bool {
+        defer { relaunchConfirmed = false }
+        return relaunchConfirmed
     }
 
     /// Whether the app may quit now. Nothing running means yes at once. Otherwise

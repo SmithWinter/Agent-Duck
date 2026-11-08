@@ -99,6 +99,33 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(history.records.first).lastUpdateFailed)
     }
 
+    /// A relaunch that never started its new copy resumes the updates its confirmation
+    /// stopped, so the next rebuild runs instead of returning as cancelled.
+    func testResumingAfterAFailedRelaunchLetsTheNextRebuildRun() async throws {
+        let engine = ShellEngine(script: fixture("conversion-fail.sh"))
+        defer { engine.cancel() }
+        let notices = Counter()
+        let updater = makeUpdater(engine: engine, lease: CLILease(), notices: notices)
+        let record = try makeRecord()
+        let fresh = try makePackage(named: "Sample-2.crx")
+
+        updater.cancelRunningUpdate()
+        let stopped = await updater.rebuildRecord(record, crxPath: fresh.path, version: "2.0")
+        XCTAssertEqual(stopped, .cancelled)
+
+        ExtensionUpdater.resumeAllUpdates()
+        let resumed = await updater.rebuildRecord(record, crxPath: fresh.path, version: "2.0")
+        XCTAssertEqual(resumed, .failed, "the rebuild was still stopped after the resume")
+        XCTAssertEqual(engine.runCount, 1)
+    }
+
+    /// The quit a confirmed relaunch starts reads its confirmation once, so a second quit asks again.
+    func testRelaunchConfirmationIsReadOnce() {
+        AppDelegate.relaunchConfirmed = true
+        XCTAssertTrue(AppDelegate.takeRelaunchConfirmation())
+        XCTAssertFalse(AppDelegate.takeRelaunchConfirmation(), "a later quit skipped its question")
+    }
+
     // MARK: - Helpers
 
     private func fixture(_ name: String) -> URL {
