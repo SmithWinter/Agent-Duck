@@ -85,7 +85,8 @@ final class ConversionQueueFlowTests: XCTestCase {
     func testCancelDuringTheXcodeCheckStartsNoRunAndEndsOnce() async throws {
         let release = DispatchSemaphore(value: 0)
         defer { release.signal() }
-        let harness = try makeHarness(engine: FakeEngine(), gate: release)
+        let measured = Latch()
+        let harness = try makeHarness(engine: FakeEngine(), gate: release, measured: measured)
         let folder = try makeExtension("Alpha")
         var ends: [ConverterViewModel.RunEnd] = []
         harness.vm.userRunEnded = { ends.append($0) }
@@ -97,7 +98,11 @@ final class ConversionQueueFlowTests: XCTestCase {
 
         harness.vm.cancel()
         release.signal()
-        try await Task.sleep(nanoseconds: 300_000_000)
+        let returned = await waitUntil { measured.isOpen }
+        XCTAssertTrue(returned, "the toolchain measurement never returned")
+        // The cancelled check resumes on the main actor once the measurement has returned.
+        // Yielding lets that resume run before the assertions below.
+        for _ in 0..<50 { await Task.yield() }
 
         XCTAssertTrue(harness.engine.runs.isEmpty, "a cancelled check started a run")
         XCTAssertEqual(ends, [.cancelled])
@@ -435,19 +440,23 @@ final class ConversionQueueFlowTests: XCTestCase {
     /// A view model wired to fakes. The toolchain answer is `xcode`, with one signing
     /// team unless `signedIn` is false. `gate` holds the measurement until it is signalled.
     /// The engine folder holds `engineVersion`, and its install downloads through `downloader`.
+    /// `measured` opens once the measurement has returned.
     private func makeHarness(engine: FakeEngine,
                              xcode: CLIRunner.XcodeStatus = .ready,
                              signedIn: Bool = true,
                              gate: DispatchSemaphore? = nil,
                              engineVersion: String = CLIUpdater.EngineRelease.pinned.version,
                              downloader: @escaping CLIUpdater.Downloader = CLIUpdater.networkDownloader,
-                             measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure) throws -> Harness {
+                             measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure,
+                             measured: Latch? = nil) throws -> Harness {
         let store = HistoryStore(root: root.appendingPathComponent("history", isDirectory: true))
         let history = ConversionHistory(store: store, defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)))
         let teams = signedIn ? [SigningAccount.Team(id: "TEAMTEST01", account: nil)] : []
         let probe = ToolchainProbe(measure: {
             gate?.wait()
-            return ToolchainProbe.Snapshot(xcode: xcode, teams: teams, xcodeAccountPresent: true)
+            let snapshot = ToolchainProbe.Snapshot(xcode: xcode, teams: teams, xcodeAccountPresent: true)
+            measured?.open()
+            return snapshot
         })
         let lease = CLILease()
         let vm = ConverterViewModel(history: history,
@@ -532,6 +541,24 @@ private actor RecordingGate {
     private func wait() async {
         guard !opened else { return }
         await withCheckedContinuation { waiting = $0 }
+    }
+}
+
+/// Opens once, from any thread, so a test can wait for work that runs off the main actor.
+private final class Latch: @unchecked Sendable {
+    private let lock = NSLock()
+    private var opened = false
+
+    var isOpen: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return opened
+    }
+
+    func open() {
+        lock.lock()
+        defer { lock.unlock() }
+        opened = true
     }
 }
 
