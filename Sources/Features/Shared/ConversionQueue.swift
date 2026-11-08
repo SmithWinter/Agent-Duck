@@ -91,20 +91,38 @@ final class ConversionQueue: ObservableObject {
     /// The signing answer a batch is waiting for before it can start or park.
     private var pendingStart: Task<Void, Never>?
     private var currentIndex: Int?
-    /// Set right before a conversion starts, cleared by whichever of the
-    /// run-ended callback or the synchronous check after `userConvert()` sees
-    /// the outcome first, so one run is never counted twice.
+    /// Set right before an item's attempt starts and cleared by the single
+    /// `runEnded` call that ends it. An attempt counts as started from the moment
+    /// `userConvert()` accepts it, through its Xcode check, so an item is never
+    /// marked before its attempt has ended.
     private var expectingEnd = false
     /// New per batch. The prepare step awaits (store downloads take seconds),
     /// so a task from a stopped batch can resume after the next one started;
     /// it checks this before touching `items`.
     private var batchID = UUID()
     private var parkedBatch: ParkedBatch?
+    /// The signing answer the current batch was started with. Kept after the batch
+    /// ends, so Retry Failed runs under the same answer and never asks again.
+    private var batchSigningAnswered = false
 
     var doneCount: Int { items.filter { $0.status == .done }.count }
     var failedCount: Int { items.filter { $0.status.isFailed }.count }
     var finishedCount: Int { items.filter { $0.status.isFinished }.count }
     var isFinished: Bool { !isRunning && !items.isEmpty }
+
+    /// The batch's closing line, once it has stopped. A batch that ran to the end
+    /// with failures counts what was delivered and what failed, so it never reads as
+    /// a clean finish.
+    var closingTitle: String {
+        switch stopReason {
+        case .needsXcode: return T("queue.finish.xcode")
+        case .cancelled: return T("queue.finish.stopped")
+        case nil:
+            return failedCount > 0
+                ? T("queue.finish.partial", doneCount, failedCount)
+                : T("queue.finish.delivered")
+        }
+    }
 
     /// True while the batch waits on the signing question in the main window.
     var isAwaitingSigningAnswer: Bool { parkedBatch != nil }
@@ -125,7 +143,7 @@ final class ConversionQueue: ObservableObject {
             return
         }
         pendingStart = Task { @MainActor [weak self] in
-            let answer = await SigningService.answer()
+            let answer = await SigningService.answer(probe: vm.probe)
             guard let self else { return }
             self.pendingStart = nil
             guard self.asksSigningQuestion(vm), answer.teams.isEmpty else {
@@ -161,7 +179,8 @@ final class ConversionQueue: ObservableObject {
     }
 
     /// Runs the failed items again, in order. Finished items keep their results,
-    /// and skipped items stay skipped.
+    /// and skipped items stay skipped. The batch's signing answer carries over, so
+    /// the question is not asked again under the batch sheet.
     func retryFailed() {
         guard !isRunning, let vm, failedCount > 0 else { return }
         var retried = items
@@ -170,13 +189,13 @@ final class ConversionQueue: ObservableObject {
             retried[index].note = nil
             retried[index].log = []
         }
-        start(retried, vm: vm)
+        launch(retried, vm: vm, signingAnswered: batchSigningAnswered)
     }
 
     func cancel() {
         guard isRunning else { return }
         expectingEnd = false
-        if let vm, vm.isRunning { vm.cancel() }
+        if let vm, vm.hasActiveAttempt { vm.cancel() }
         finish(reason: .cancelled)
     }
 
@@ -189,7 +208,7 @@ final class ConversionQueue: ObservableObject {
     }
 
     private func launch(_ newItems: [QueueItem], vm: ConverterViewModel, signingAnswered: Bool) {
-        if vm.isRunning { vm.cancel() }
+        if vm.hasActiveAttempt { vm.cancel() }
         self.vm = vm
         items = newItems
         stopReason = nil
@@ -197,8 +216,9 @@ final class ConversionQueue: ObservableObject {
         isRunning = true
         isPresented = true
         vm.batchActive = true
+        batchSigningAnswered = signingAnswered
         vm.signingWarningAnsweredForBatch = signingAnswered
-        vm.userRunEnded = { [weak self] ok in self?.runEnded(ok) }
+        vm.userRunEnded = { [weak self] end in self?.runEnded(end) }
         runNext()
     }
 
@@ -232,6 +252,13 @@ final class ConversionQueue: ObservableObject {
 
     private func convert(index: Int, path: String) {
         guard let vm else { return }
+        // Another attempt owns the view model. `userConvert()` would ignore this item
+        // and no run-ended callback would come, so the item fails here instead.
+        guard !vm.hasActiveAttempt else {
+            markFailed(index, T("queue.reason.not_started"), log: [])
+            runNext()
+            return
+        }
         vm.resetUserFlow()
         vm.selectInput(path: path)
         // A folder copied out of a browser profile is named after the
@@ -247,20 +274,9 @@ final class ConversionQueue: ObservableObject {
         }
         items[index].status = .converting
         expectingEnd = true
+        // Every attempt reports its end through `runEnded`, whether that happens inside
+        // this call (a gate or an unusable input) or later (a check and a run).
         vm.userConvert()
-        guard expectingEnd else { return }   // ended synchronously, already handled
-
-        if vm.isRunning { return }           // running; runEnded() takes it from here
-        expectingEnd = false
-        if vm.needsXcode {
-            let reason = vm.failureSummary ?? T("queue.reason.xcode_required")
-            markFailed(index, reason, log: ["✗ \(reason)"])
-            finish(reason: .needsXcode)
-        } else {
-            let reason = vm.failureSummary ?? T("queue.reason.not_started")
-            markFailed(index, reason, log: ["✗ \(reason)"])
-            runNext()
-        }
     }
 
     /// Records why an item failed, with the log that explains it.
@@ -269,23 +285,26 @@ final class ConversionQueue: ObservableObject {
         items[index].log = log
     }
 
-    /// The lines of the run that just ended, from its `$ viaduct` command line on.
-    /// The log holds every run's lines, so a row shows only its own.
-    private static func currentRunLog(_ lines: [String]) -> [String] {
-        guard let start = lines.lastIndex(where: { $0.hasPrefix("$ viaduct") }) else { return lines }
-        return Array(lines[start...])
-    }
-
-    private func runEnded(_ ok: Bool) {
+    /// The one place an item's attempt ends. The item is marked, and the batch moves
+    /// on, except for an Xcode stop, which ends the batch.
+    private func runEnded(_ end: ConverterViewModel.RunEnd) {
         guard expectingEnd, let index = currentIndex, let vm else { return }
         expectingEnd = false
-        if ok {
+        vm.publishLog()
+        switch end {
+        case .installed:
             items[index].status = .done
             items[index].installedPath = vm.installedAppPath
-        } else {
-            vm.publishLog()
-            markFailed(index, vm.failureSummary ?? T("queue.reason.failed"),
-                       log: Self.currentRunLog(vm.logLines))
+        case .failed:
+            markFailed(index, vm.failureSummary ?? T("queue.reason.failed"), log: vm.logLines)
+        case .needsXcode:
+            let reason = vm.failureSummary ?? T("queue.reason.xcode_required")
+            markFailed(index, reason, log: vm.logLines)
+            finish(reason: .needsXcode)
+            return
+        case .cancelled:
+            finish(reason: .cancelled)
+            return
         }
         // Let the run's own bookkeeping (history, the CLI update it may have
         // queued) finish on this turn before the next one resets the flow.
@@ -305,7 +324,7 @@ final class ConversionQueue: ObservableObject {
             items[i].status = .skipped(leftover)
         }
         isRunning = false
-        Announcer.say(T(finishKey(reason)))
+        Announcer.say(closingTitle)
         if let vm {
             vm.batchActive = false
             vm.signingWarningAnsweredForBatch = false
@@ -322,14 +341,6 @@ final class ConversionQueue: ObservableObject {
     private func announceProgress() {
         let position = min(finishedCount + 1, items.count)
         Announcer.say("\(T("queue.header.title")) \(T("queue.progress.count", position, items.count))")
-    }
-
-    private func finishKey(_ reason: StopReason?) -> String {
-        switch reason {
-        case .needsXcode: return "queue.finish.xcode"
-        case .cancelled:  return "queue.finish.stopped"
-        case nil:         return "queue.finish.delivered"
-        }
     }
 
     // MARK: - After the batch

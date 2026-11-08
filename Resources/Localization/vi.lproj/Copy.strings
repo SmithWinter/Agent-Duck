@@ -106,6 +106,8 @@
 "main.failed.details.hide" = "Ẩn chi tiết";
 "main.failed.details.show" = "Xem chi tiết";
 "main.failed.retry" = "Thử lại";
+"main.failed.retry.choose" = "Chọn tệp…";
+"main.failed.retry.reconvert" = "Chuyển đổi lại";
 "main.failed.subtitle" = "Đã có lỗi. Thử lại, hoặc mở chi tiết để xem lỗi ở đâu.";
 "main.failed.title" = "Chuyển đổi thất bại";
 "main.getting_ready.button" = "Đang chuẩn bị…";
@@ -198,6 +200,7 @@
 "queue.action.retry_failed" = "Thử lại mục lỗi";
 "queue.action.show_log" = "Xem nhật ký";
 "queue.finish.delivered" = "Đã chuyển đổi xong tất cả extension";
+"queue.finish.partial" = "%d đã xong, %d lỗi";
 "queue.finish.stopped" = "Đã dừng";
 "queue.finish.xcode" = "Cần có Xcode";
 "queue.header.title" = "Đang chuyển đổi theo lô";
@@ -206,6 +209,7 @@
 "queue.reason.failed" = "Chuyển đổi thất bại.";
 "queue.reason.needs_xcode" = "Cần Xcode";
 "queue.reason.not_started" = "Không thể bắt đầu chuyển đổi.";
+"queue.reason.signing_question" = "Xcode chưa có tài khoản Apple để ký. Hãy đăng nhập Xcode rồi bấm Thử lại phần lỗi.";
 "queue.reason.xcode_required" = "Cần có Xcode.";
 "queue.status.done" = "Đã xong";
 "queue.status.preparing" = "Đang chuẩn bị…";

@@ -1,0 +1,360 @@
+import XCTest
+@testable import Vibeduck
+
+/// Runs the batch queue against a view model whose engine, toolchain answer, history
+/// and engine folder are all fakes under a temporary directory. No run reaches the
+/// real engine, Xcode, the keychain or Application Support.
+@MainActor
+final class ConversionQueueFlowTests: XCTestCase {
+    private var root: URL!
+    private var suiteName: String!
+
+    override func setUpWithError() throws {
+        root = FileManager.default.temporaryDirectory
+            .appendingPathComponent("conversion-queue-flow-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        suiteName = "conversion-queue-flow-\(UUID().uuidString)"
+    }
+
+    override func tearDownWithError() throws {
+        UserDefaults.standard.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: root)
+    }
+
+    // MARK: - Batches
+
+    func testBatchOfThreeRunsEachItemOnceInOrder() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let names = ["Alpha", "Beta", "Gamma"]
+        let folders = try names.map(makeExtension)
+
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+        let finished = await waitUntil { harness.queue.isFinished }
+
+        XCTAssertTrue(finished, "the batch never finished")
+        XCTAssertEqual(harness.engine.runs.count, 3, "each item must run exactly once")
+        for (run, folder) in zip(harness.engine.runs, folders) {
+            XCTAssertTrue(run.contains(folder.path), "a run converted the wrong input")
+        }
+        XCTAssertEqual(harness.queue.items.map(\.status), [.done, .done, .done])
+        XCTAssertNil(harness.queue.stopReason)
+        XCTAssertEqual(harness.queue.closingTitle, T("queue.finish.delivered"))
+        // History lists the newest record first, so the batch's order reads back reversed.
+        XCTAssertEqual(harness.history.records.map(\.name), ["Gamma", "Beta", "Alpha"])
+    }
+
+    func testItemThatStopsAtTheXcodeGateEndsTheBatchOnce() async throws {
+        let harness = try makeHarness(engine: FakeEngine(), xcode: .notInstalled)
+        let folders = try ["Alpha", "Beta", "Gamma"].map(makeExtension)
+
+        harness.queue.start(zip(folders, ["Alpha", "Beta", "Gamma"]).map { item($0.0, named: $0.1) },
+                            vm: harness.vm)
+        let finished = await waitUntil { harness.queue.isFinished }
+
+        XCTAssertTrue(finished)
+        XCTAssertTrue(harness.engine.runs.isEmpty, "no item may run past the Xcode gate")
+        XCTAssertEqual(harness.queue.stopReason, .needsXcode)
+        XCTAssertTrue(harness.vm.needsXcode)
+        XCTAssertTrue(harness.queue.items[0].status.isFailed)
+        XCTAssertEqual(harness.queue.items[1].status, .skipped(T("queue.reason.needs_xcode")))
+        XCTAssertEqual(harness.queue.items[2].status, .skipped(T("queue.reason.needs_xcode")))
+    }
+
+    func testItemWithMissingInputFailsAndTheBatchMovesOn() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let alpha = try makeExtension("Alpha")
+        let gamma = try makeExtension("Gamma")
+        let missing = root.appendingPathComponent("Moved", isDirectory: true)
+
+        harness.queue.start([item(alpha, named: "Alpha"),
+                             item(missing, named: "Moved"),
+                             item(gamma, named: "Gamma")],
+                            vm: harness.vm)
+        let finished = await waitUntil { harness.queue.isFinished }
+
+        XCTAssertTrue(finished)
+        XCTAssertEqual(harness.engine.runs.count, 2)
+        XCTAssertEqual(harness.queue.items[0].status, .done)
+        XCTAssertTrue(harness.queue.items[1].status.isFailed)
+        XCTAssertEqual(harness.queue.items[2].status, .done)
+        XCTAssertNil(harness.queue.stopReason)
+    }
+
+    /// The attempt is still in its Xcode check when it is cancelled. The check resumes
+    /// afterwards, and it must not start a run or report the attempt a second time.
+    func testCancelDuringTheXcodeCheckStartsNoRunAndEndsOnce() async throws {
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let harness = try makeHarness(engine: FakeEngine(), gate: release)
+        let folder = try makeExtension("Alpha")
+        var ends: [ConverterViewModel.RunEnd] = []
+        harness.vm.userRunEnded = { ends.append($0) }
+        harness.vm.selectInput(path: folder.path)
+
+        harness.vm.userConvert()
+        XCTAssertEqual(harness.vm.phase, .checking)
+        XCTAssertTrue(harness.vm.hasActiveAttempt, "a check in flight must count as busy")
+
+        harness.vm.cancel()
+        release.signal()
+        try await Task.sleep(nanoseconds: 300_000_000)
+
+        XCTAssertTrue(harness.engine.runs.isEmpty, "a cancelled check started a run")
+        XCTAssertEqual(ends, [.cancelled])
+        XCTAssertFalse(harness.vm.hasActiveAttempt)
+        XCTAssertEqual(harness.vm.phase, .idle)
+    }
+
+    /// A batch with no signing team asks its question once, before it starts. Retry
+    /// Failed runs under that answer, so the question does not come back under the sheet.
+    func testRetryFailedKeepsTheBatchSigningAnswer() async throws {
+        let engine = FakeEngine(exits: [1, 0, 0])
+        let harness = try makeHarness(engine: engine, signedIn: false)
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+
+        let parked = await waitUntil { harness.queue.isAwaitingSigningAnswer }
+        XCTAssertTrue(parked, "the batch never asked the signing question")
+        harness.queue.confirmParkedBatch()
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertTrue(harness.queue.items[0].status.isFailed)
+        XCTAssertEqual(harness.queue.items[1].status, .done)
+
+        harness.queue.retryFailed()
+        let retried = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(retried)
+        XCTAssertEqual(harness.queue.items.map(\.status), [.done, .done])
+        XCTAssertFalse(harness.queue.isAwaitingSigningAnswer, "Retry Failed asked the question again")
+        XCTAssertFalse(harness.vm.showAdhocWarning)
+        XCTAssertEqual(engine.runs.count, 3)
+    }
+
+    // MARK: - Try Again
+
+    func testTryAgainRerunsTheCurrentInputAfterAnEngineFailure() async throws {
+        let engine = FakeEngine(exits: [1, 0])
+        let harness = try makeHarness(engine: engine)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+
+        let failed = await waitUntil { harness.vm.phase == .failed }
+        XCTAssertTrue(failed)
+        XCTAssertEqual(harness.vm.retryAction, .rerun)
+
+        harness.vm.retry()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+        XCTAssertEqual(engine.runs.count, 2)
+        XCTAssertTrue(engine.runs.allSatisfy { $0.contains(folder.path) })
+    }
+
+    func testTryAgainAsksForAFileWhenTheInputIsGone() throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        try FileManager.default.removeItem(at: folder)
+
+        harness.vm.userConvert()
+
+        XCTAssertEqual(harness.vm.phase, .failed)
+        XCTAssertEqual(harness.vm.retryAction, .chooseFile)
+        XCTAssertTrue(harness.engine.runs.isEmpty)
+    }
+
+    func testTryAgainReconvertsTheSameRecordAfterAFailedReconvert() async throws {
+        let engine = FakeEngine(exits: [0, 1, 0])
+        let harness = try makeHarness(engine: engine)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let installed = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(installed)
+        let record = try XCTUnwrap(harness.history.records.first)
+
+        harness.vm.reconvert(record)
+        let failed = await waitUntil { harness.vm.phase == .failed }
+        XCTAssertTrue(failed)
+        XCTAssertEqual(harness.vm.retryAction, .reconvert(record.id))
+
+        harness.vm.retry()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+        XCTAssertEqual(engine.runs.count, 3)
+        XCTAssertEqual(harness.history.records.count, 1, "the reconvert replaces its own record")
+    }
+
+    // MARK: - Signing label
+
+    /// The account warning sets the "no certificate yet" label for the question it
+    /// asks. Once an attempt gets past that question, the label is cleared, so the
+    /// converting card does not describe the wrong signing state.
+    func testAdhocLabelClearsOnceAttemptPassesTheSigningGate() async throws {
+        let harness = try makeHarness(engine: FakeEngine(), signedIn: false)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let parked = await waitUntil { harness.vm.showAdhocWarning }
+        XCTAssertTrue(parked)
+        XCTAssertTrue(harness.vm.adhocDespiteAccount)
+
+        harness.vm.convertIgnoringSigning()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+        XCTAssertFalse(harness.vm.adhocDespiteAccount)
+    }
+
+    // MARK: - Logs
+
+    func testLogShowsOnlyTheCurrentAttempt() {
+        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["old", "$ attempt", "new 1", "new 2"]),
+                       ["new 1", "new 2"])
+        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["old", "$ attempt"]), [])
+        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["only", "lines"]), ["only", "lines"])
+    }
+
+    /// A failed attempt's log holds its own lines and none of the attempt before it.
+    func testFailedAttemptLogShowsOnlyItsOwnLines() async throws {
+        let engine = FakeEngine(exits: [0, 1], output: [["first run line"], ["second run line"]])
+        let harness = try makeHarness(engine: engine)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+
+        harness.vm.resetUserFlow()
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let failed = await waitUntil { harness.vm.phase == .failed }
+        XCTAssertTrue(failed)
+        XCTAssertTrue(harness.vm.logLines.contains("second run line"))
+        XCTAssertFalse(harness.vm.logLines.contains("first run line"))
+        XCTAssertFalse(harness.vm.logLines.contains("✓ Done."))
+        XCTAssertFalse(harness.vm.logLines.contains("$ attempt"))
+    }
+
+    /// An attempt that stops before any run has no log, so there is nothing to show.
+    func testAttemptThatNeverRunsHasNoLog() throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        harness.vm.userConvert()
+        XCTAssertEqual(harness.vm.phase, .failed)
+        XCTAssertEqual(harness.vm.logLines, [])
+    }
+
+    /// A batch that ran to the end with a failure says how many were delivered and failed.
+    func testBatchEndCountsDeliveredAndFailed() async throws {
+        let harness = try makeHarness(engine: FakeEngine(exits: [1, 0]))
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertEqual(harness.queue.closingTitle, T("queue.finish.partial", 1, 1))
+    }
+
+    // MARK: - Helpers
+
+    private struct Harness {
+        let vm: ConverterViewModel
+        let queue: ConversionQueue
+        let engine: FakeEngine
+        let history: ConversionHistory
+    }
+
+    /// A view model wired to fakes. The toolchain answer is `xcode`, with one signing
+    /// team unless `signedIn` is false. `gate` holds the measurement until it is signalled.
+    private func makeHarness(engine: FakeEngine,
+                             xcode: CLIRunner.XcodeStatus = .ready,
+                             signedIn: Bool = true,
+                             gate: DispatchSemaphore? = nil) throws -> Harness {
+        let store = HistoryStore(root: root.appendingPathComponent("history", isDirectory: true))
+        let history = ConversionHistory(store: store, defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)))
+        let teams = signedIn ? [SigningAccount.Team(id: "TEAMTEST01", account: nil)] : []
+        let probe = ToolchainProbe(measure: {
+            gate?.wait()
+            return ToolchainProbe.Snapshot(xcode: xcode, teams: teams, xcodeAccountPresent: true)
+        })
+        let vm = ConverterViewModel(history: history,
+                                    engine: engine,
+                                    updater: try makeUpdater(),
+                                    lease: CLILease(),
+                                    probe: probe)
+        return Harness(vm: vm, queue: ConversionQueue(), engine: engine, history: history)
+    }
+
+    /// An engine folder that counts as installed at the pinned version, so a run
+    /// starts at once.
+    private func makeUpdater() throws -> CLIUpdater {
+        let cli = root.appendingPathComponent("cli", isDirectory: true)
+        let dist = cli.appendingPathComponent("dist", isDirectory: true)
+        try FileManager.default.createDirectory(at: dist, withIntermediateDirectories: true)
+        try "".write(to: dist.appendingPathComponent("cli.js"), atomically: true, encoding: .utf8)
+        try CLIUpdater.EngineRelease.pinned.version.write(to: cli.appendingPathComponent("version.txt"),
+                                                          atomically: true, encoding: .utf8)
+        return CLIUpdater(cliDir: cli)
+    }
+
+    /// An unpacked extension folder with a manifest the inspector can read.
+    private func makeExtension(_ name: String) throws -> URL {
+        let dir = root.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let manifest = #"{"manifest_version":3,"name":"\#(name)","version":"1.0"}"#
+        try manifest.write(to: dir.appendingPathComponent("manifest.json"), atomically: true, encoding: .utf8)
+        return dir
+    }
+
+    private func item(_ folder: URL, named name: String) -> QueueItem {
+        QueueItem(name: name) { folder }
+    }
+
+    /// Polls on the main actor until `condition` holds or the timeout passes.
+    private func waitUntil(timeout: TimeInterval = 15, _ condition: () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() > deadline { return false }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        return true
+    }
+}
+
+/// Stands in for the engine. It records the arguments of every run, prints the
+/// output scripted for that run, and exits with the next scripted code. A run with
+/// no script prints nothing and exits 0.
+// Invariant: `recorded` and `exits` are read and written only under `lock`.
+private final class FakeEngine: ConversionEngine, @unchecked Sendable {
+    private let lock = NSLock()
+    private var exits: [Int32]
+    private let output: [[String]]
+    private var recorded: [[String]] = []
+
+    init(exits: [Int32] = [], output: [[String]] = []) {
+        self.exits = exits
+        self.output = output
+    }
+
+    var runs: [[String]] {
+        lock.lock()
+        defer { lock.unlock() }
+        return recorded
+    }
+
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void) throws {
+        lock.lock()
+        let index = recorded.count
+        recorded.append(args)
+        let code: Int32 = exits.isEmpty ? 0 : exits.removeFirst()
+        let lines = index < output.count ? output[index] : []
+        lock.unlock()
+        for line in lines { onLine(line) }
+        DispatchQueue.main.async { onExit(code) }
+    }
+
+    func cancel() {}
+}
