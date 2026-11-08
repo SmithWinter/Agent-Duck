@@ -1,0 +1,231 @@
+import XCTest
+@testable import Vibeduck
+
+/// Cancelling a store rebuild that holds the engine slot. The engine is a shell
+/// fixture run through the supervisor the app uses, so a cancel reaches the same
+/// process group it would in the app. The lease and the toolchain answer are fresh
+/// fakes, and the archive and history live under a temporary directory. No test
+/// touches Xcode, the keychain, Application Support or the user's Trash.
+@MainActor
+final class ExtensionUpdaterCancelTests: XCTestCase {
+    private static let fixtures = URL(fileURLWithPath: #filePath)
+        .deletingLastPathComponent()
+        .appendingPathComponent("Fixtures/fake-cli", isDirectory: true)
+
+    private var base: URL!
+    private var suiteName: String!
+    private var defaults: UserDefaults!
+    private var history: ConversionHistory!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("extension-updater-cancel-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+        ExtensionUpdater.root = base.appendingPathComponent("sources", isDirectory: true)
+        suiteName = "extension-updater-cancel-\(UUID().uuidString)"
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        history = ConversionHistory(store: HistoryStore(root: base.appendingPathComponent("history", isDirectory: true)),
+                                    defaults: defaults)
+    }
+
+    override func tearDownWithError() throws {
+        ExtensionUpdater.root = nil
+        defaults.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: base)
+        try super.tearDownWithError()
+    }
+
+    func testCancelStopsALeasedRebuildReleasesTheSlotAndReportsNoFailure() async throws {
+        let engine = ShellEngine(script: fixture("trap-term-sleep.sh"))
+        defer { engine.cancel() }
+        let lease = CLILease()
+        let notices = Counter()
+        let updater = makeUpdater(engine: engine, lease: lease, notices: notices)
+        let record = try makeRecord()
+        let fresh = try makePackage(named: "Sample-2.crx")
+
+        let result = Box<ExtensionUpdater.StoreCheck>()
+        let job = Task { result.set(await updater.rebuildRecord(record, crxPath: fresh.path, version: "2.0")) }
+
+        let engineReady = await waitFor { engine.sawReady }
+        XCTAssertTrue(engineReady, "the fixture never reached its sleep")
+        let holder = await lease.currentOwner
+        XCTAssertEqual(holder, .autoUpdate, "the rebuild must hold the engine slot while it runs")
+
+        updater.cancelRunningUpdate()
+        let ended = await waitFor { result.value != nil }
+        XCTAssertTrue(ended, "the cancelled rebuild never ended")
+        await job.value
+
+        XCTAssertEqual(result.value, .failed)
+        XCTAssertEqual(engine.exitCodes, [143], "the engine process must be stopped by the cancel")
+        let owner = await lease.currentOwner
+        XCTAssertNil(owner, "the cancelled rebuild still holds the engine slot")
+        XCTAssertEqual(notices.count, 0, "a cancelled rebuild must not post the failure notice")
+        let stored = try XCTUnwrap(history.records.first)
+        XCTAssertNil(stored.lastUpdateFailed, "a cancelled rebuild must not mark the record failed")
+        XCTAssertNil(stored.lastUpdateCheck, "a cancelled rebuild must leave the poll unstamped, so the next launch retries")
+    }
+
+    func testCancelWhileWaitingForTheSlotStartsNoEngine() async throws {
+        let engine = ShellEngine(script: fixture("trap-term-sleep.sh"))
+        let lease = CLILease()
+        let notices = Counter()
+        let measured = Counter()
+        let updater = makeUpdater(engine: engine, lease: lease, notices: notices,
+                                  onMeasure: { measured.add() })
+        let record = try makeRecord()
+        let fresh = try makePackage(named: "Sample-2.crx")
+        // A conversion holds the slot, so the rebuild queues behind it.
+        let conversion = await lease.acquire(owner: .conversion)
+
+        let result = Box<ExtensionUpdater.StoreCheck>()
+        let job = Task { result.set(await updater.rebuildRecord(record, crxPath: fresh.path, version: "2.0")) }
+        let queued = await waitFor { measured.count > 0 }
+        XCTAssertTrue(queued, "the rebuild never reached the engine slot")
+
+        updater.cancelRunningUpdate()
+        await lease.release(conversion)
+        let ended = await waitFor { result.value != nil }
+        XCTAssertTrue(ended, "the rebuild never ended after the slot was released")
+        await job.value
+
+        XCTAssertEqual(result.value, .failed)
+        XCTAssertEqual(engine.runCount, 0, "a rebuild cancelled before it held the slot must not start the engine")
+        let owner = await lease.currentOwner
+        XCTAssertNil(owner, "the slot must be free once the cancelled rebuild has given it back")
+        XCTAssertEqual(notices.count, 0)
+        XCTAssertNil(try XCTUnwrap(history.records.first).lastUpdateFailed)
+    }
+
+    // MARK: - Helpers
+
+    private func fixture(_ name: String) -> URL {
+        Self.fixtures.appendingPathComponent(name)
+    }
+
+    private func makeUpdater(engine: ConversionEngine, lease: CLILease, notices: Counter,
+                             onMeasure: @escaping @Sendable () -> Void = {}) -> ExtensionUpdater {
+        let probe = ToolchainProbe(measure: {
+            onMeasure()
+            return ToolchainProbe.Snapshot(xcode: .ready,
+                                           teams: [SigningAccount.Team(id: "TEAMTEST01", account: nil)],
+                                           xcodeAccountPresent: true)
+        })
+        return ExtensionUpdater(history: history, engine: engine, lease: lease, probe: probe,
+                                notifyFailure: { _ in notices.add() })
+    }
+
+    /// An installed store record whose archived source is the first package.
+    private func makeRecord() throws -> ConversionRecord {
+        let first = try makePackage(named: "Sample.crx")
+        history.add(name: "Sample", sourcePath: first.path, appName: "Sample", installedPath: nil,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil,
+                    storeId: "abcdefghijklmnopabcdefghijklmnop", version: "1.0")
+        return try XCTUnwrap(history.records.first)
+    }
+
+    private func makePackage(named name: String) throws -> URL {
+        let home = base.appendingPathComponent("home", isDirectory: true)
+        try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
+        let file = home.appendingPathComponent(name)
+        try Data("Cr24 fixture".utf8).write(to: file)
+        return file
+    }
+
+    private func waitFor(timeout: TimeInterval = 10, _ condition: () -> Bool) async -> Bool {
+        let deadline = Date().addingTimeInterval(timeout)
+        while !condition() {
+            if Date() > deadline { return false }
+            try? await Task.sleep(nanoseconds: 10_000_000)
+        }
+        return true
+    }
+}
+
+/// Stands in for the engine. It runs a fixture through the same supervisor the app
+/// uses, so `cancel()` stops the fixture's process group, as it does in the app.
+// Invariant: every field is read and written only under `lock`, since cancel() comes from the lease.
+private final class ShellEngine: ConversionEngine, @unchecked Sendable {
+    private let script: URL
+    private let lock = NSLock()
+    private var process: ProcessRun?
+    private var starts = 0
+    private var exits: [Int32] = []
+    private var ready = false
+
+    init(script: URL) {
+        self.script = script
+    }
+
+    var runCount: Int { locked { starts } }
+    var exitCodes: [Int32] { locked { exits } }
+    /// Whether the fixture printed its ready line, which it does once its trap is set.
+    var sawReady: Bool { locked { ready } }
+
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void) throws {
+        locked { starts += 1 }
+        let started = try ProcessSupervisor.shared.start(
+            URL(fileURLWithPath: "/bin/sh"),
+            args: [script.path] + args,
+            onLine: { [weak self] _, line in
+                if line == "ready" { self?.locked { self?.ready = true } }
+                DispatchQueue.main.async { onLine(line) }
+            }
+        ) { [weak self] result in
+            self?.locked { self?.exits.append(result.exitCode) }
+            DispatchQueue.main.async { onExit(result.exitCode) }
+        }
+        locked { process = started }
+    }
+
+    func cancel() {
+        let current = locked { process }
+        current?.cancel()
+    }
+
+    private func locked<T>(_ body: () -> T) -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return body()
+    }
+}
+
+/// A thread-safe count, for callbacks that run off the main actor.
+private final class Counter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = 0
+
+    var count: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return value
+    }
+
+    func add() {
+        lock.lock()
+        defer { lock.unlock() }
+        value += 1
+    }
+}
+
+/// A thread-safe slot for a result that a task fills in.
+private final class Box<Value>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var stored: Value?
+
+    var value: Value? {
+        lock.lock()
+        defer { lock.unlock() }
+        return stored
+    }
+
+    func set(_ newValue: Value) {
+        lock.lock()
+        defer { lock.unlock() }
+        stored = newValue
+    }
+}
