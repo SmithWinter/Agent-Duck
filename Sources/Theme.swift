@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 /// Central design tokens. DARK mode, lit by the app icon's teal-slate palette:
 /// a deep teal-black canvas with a 4-step surface ladder, and the icon teal
@@ -354,7 +355,11 @@ struct GlassToggleStyle: ToggleStyle {
 
     func makeBody(configuration: Configuration) -> some View {
         Button {
-            withAnimation(.spring(response: 0.25, dampingFraction: 0.75)) {
+            // A style is not a View, so it cannot read the environment. The setting is
+            // read when the switch is flipped, which is the only moment the spring runs.
+            let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+            withAnimation(Theme.Motion.pick(.spring(response: 0.25, dampingFraction: 0.75),
+                                            reduceMotion: reduced)) {
                 configuration.isOn.toggle()
             }
         } label: {
