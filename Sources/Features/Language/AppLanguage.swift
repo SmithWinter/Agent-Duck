@@ -89,11 +89,16 @@ enum AppRelaunch {
                                            configuration: configuration) { _, error in
             Task { @MainActor in
                 guard error == nil else {
+                    // The new copy never started, so this copy keeps running and the
+                    // background updates the confirmation stopped may run again.
+                    ExtensionUpdater.resumeAllUpdates()
                     let alert = NSAlert()
                     alert.messageText = String(localized: "Couldn't relaunch Vibeduck. Quit it and open it again to switch languages.")
                     alert.runModal()
                     return
                 }
+                // The running work was confirmed above, so the quit that follows must not ask again.
+                AppDelegate.relaunchConfirmed = true
                 NSApp.terminate(nil)
             }
         }

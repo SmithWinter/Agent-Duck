@@ -175,15 +175,25 @@ final class ConverterViewModel: ObservableObject {
     /// Measures the Xcode and signing answers the checks read. Shared by the app,
     /// injected by tests.
     let probe: ToolchainProbe
-    private lazy var extensionUpdater = ExtensionUpdater(history: history)
+    private let extensionUpdater: ExtensionUpdater
+    /// Reads what a delivered run's record needs from disk. Injected by tests so they
+    /// can hold a run in its recording step.
+    private let measureRun: (FinishedRun) async -> RunRecording.Facts
 
     private var updateTimer: Timer?
     private var historyWatch: AnyCancellable?
+    /// Forwards the background updater's changes, so views that read the busy state refresh.
+    private var updaterWatch: AnyCancellable?
     /// The Xcode and signing check that runs before a conversion starts.
     private var convertCheck: Task<Void, Never>?
     /// The record of a delivered run that is still being written. The run isn't over
     /// until it is, so the next attempt waits for it.
-    private var recording: Task<Void, Never>?
+    private var recording: Task<Void, Never>? {
+        didSet { isRecordingRun = recording != nil }
+    }
+    /// True while a delivered run is being written to history. Its install is already
+    /// done, so cancel is refused until the record is in.
+    @Published private(set) var isRecordingRun = false
     /// Log lines as they arrive, before they are published to `logLines`.
     private var logBuffer = LogRingBuffer(capacity: ConverterViewModel.logCapacity)
     /// The pending publish of `logBuffer`, when one is scheduled.
@@ -209,12 +219,19 @@ final class ConverterViewModel: ObservableObject {
          engine: ConversionEngine = CLIRunner.shared,
          updater: CLIUpdater = CLIUpdater.shared,
          lease: CLILease = CLILease.shared,
-         probe: ToolchainProbe = ToolchainProbe.shared) {
+         probe: ToolchainProbe = ToolchainProbe.shared,
+         measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure) {
         self.history = history ?? ConversionHistory()
         self.runner = engine
         self.updater = updater
         self.lease = lease
         self.probe = probe
+        self.measureRun = measure
+        self.extensionUpdater = ExtensionUpdater(history: self.history, engine: engine,
+                                                 lease: lease, probe: probe)
+        updaterWatch = extensionUpdater.objectWillChange.sink { [weak self] _ in
+            self?.objectWillChange.send()
+        }
         installedVersion = updater.installedVersion ?? String(localized: "not installed")
         // The store-button heartbeat: the appex relays the extension's hello
         // over the distributed bus whenever Safari starts its worker. Stamp it
@@ -378,19 +395,33 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Something holds the CLI, the input or the app's relaunch: a user conversion,
-    /// a background update, or a Chrome Web Store download. The CLI folder mustn't
-    /// be swapped and the app mustn't relaunch under any of them. A download's
-    /// completion also picks up the input, so nothing may pick one while it runs.
+    /// Something holds the CLI or the app's relaunch: a user conversion, a background
+    /// update, an engine query, or a Chrome Web Store download. Sparkle and the engine
+    /// repair wait for this to clear, so the CLI folder isn't swapped and the app isn't
+    /// relaunched under any of them.
     var isBusy: Bool {
         hasActiveAttempt || engineBusy || extensionUpdater.isRunning || WebStoreDownloadState.shared.isDownloading
     }
 
-    /// Whether the picker, its File menu item and drops may choose a new input. A
-    /// store install waiting on its official-version question counts as busy too,
-    /// because its convert step picks up the input once the question is answered.
+    /// Whether the picker, its File menu item and drops may choose a new input. Only
+    /// work that the new input would collide with blocks it: an attempt in flight, a
+    /// batch, a store download (its completion picks up the input), an engine install
+    /// in progress, or a store install waiting on its official-version question. A
+    /// background update and a one-off engine query don't block: the pipeline queues
+    /// behind them.
     var canPickInput: Bool {
-        !isBusy && !cliInstalling && OfficialVersionPrompt.shared.question == nil
+        !hasActiveAttempt
+            && !ConversionQueue.shared.isRunning
+            && !WebStoreDownloadState.shared.isDownloading
+            && !cliInstalling
+            && OfficialVersionPrompt.shared.question == nil
+    }
+
+    /// Whether a new flow may start or replace the one on screen: a batch, a reconvert,
+    /// an import, a store install or a Retry. It is `canPickInput` plus the signing
+    /// alert that is still up for a parked run, which a new flow would silently answer.
+    var canStartNewFlow: Bool {
+        canPickInput && !showAdhocWarning
     }
 
     /// Register/unregister the app as a login item for whatever needs it
@@ -639,10 +670,11 @@ final class ConverterViewModel: ObservableObject {
         // Delivered, so the settings have been carried; a later conversion of this
         // input must not seed them again. A failed run keeps them for Try Again.
         pendingSettingsCarry = nil
-        let generation = pipeline.generation
+        // The install is done and nothing can supersede the run while it is recorded:
+        // cancel is refused until the record is in, so the result below always stands.
         recording = Task { @MainActor [weak self] in
             guard let self else { return }
-            let facts = await RunRecording.measure(run)
+            let facts = await self.measureRun(run)
             self.recording = nil
             // Read the artifact, because a run can succeed and still have come out
             // ad-hoc.
@@ -657,9 +689,6 @@ final class ConverterViewModel: ObservableObject {
                              version: run.version,
                              debug: run.debug)
             ExtensionHealthMonitor.shared.scanSoon()
-            // A cancel that landed while the record was being read has already ended
-            // the run, so the screen and the batch are left as the cancel left them.
-            guard self.pipeline.generation == generation else { return }
             self.finishUserPhase(code: 0, failure: nil)
             self.userRunEnded?(.installed)
         }
@@ -818,10 +847,10 @@ final class ConverterViewModel: ObservableObject {
     }
 
     /// Re-run a past conversion: reload its source and kick off the one-tap flow.
-    /// Does nothing while a conversion, a batch or a finishing card is in flight,
-    /// because resetting the flow would rewrite the run that owns it.
+    /// Does nothing while a conversion, a batch, a store download or a finishing card
+    /// is in flight, because resetting the flow would rewrite the run that owns it.
     func reconvert(_ record: ConversionRecord) {
-        guard !hasActiveAttempt, !ConversionQueue.shared.isRunning, !phase.isFinishing else { return }
+        guard canStartNewFlow, !phase.isFinishing else { return }
         guard FileManager.default.fileExists(atPath: record.sourcePath) else {
             // Nothing is left to convert, so the input is cleared and Try Again asks for a file.
             resetUserFlow()
@@ -886,7 +915,7 @@ final class ConverterViewModel: ObservableObject {
     /// the picked input again, keeping its name and store identity, because
     /// `resetUserFlow()` would clear the file the user would then pick again.
     func retry() {
-        guard !hasActiveAttempt else { return }
+        guard canStartNewFlow else { return }
         switch retryAction {
         case let .storeDownload(request):
             WebStoreLinkInstall.start(extensionId: request.id, name: request.name, vm: self)
@@ -908,6 +937,7 @@ final class ConverterViewModel: ObservableObject {
     /// Stops the run in flight and returns to the idle card with the same
     /// extension still picked, so Convert can be pressed again without picking it.
     func cancelKeepingSelection() {
+        guard !isRecordingRun else { return }
         cancel()
         clearRunOutcome()
     }
@@ -953,7 +983,9 @@ final class ConverterViewModel: ObservableObject {
 
     /// Starts the engine run. `makeArgs` runs only once the engine is in place, so the
     /// flags an engine version gates are chosen for the engine that will convert.
-    private func runCLI(makeArgs: @escaping () -> [String]) {
+    /// `installAttempted` is set once this attempt has already tried the pinned install,
+    /// so the run that follows that try never installs again.
+    private func runCLI(makeArgs: @escaping () -> [String], installAttempted: Bool = false) {
         if let err = options.validationError() {
             endRun()
             appendLog("✗ \(err)")
@@ -963,12 +995,13 @@ final class ConverterViewModel: ObservableObject {
             return
         }
         // No pinned engine yet (first launch, a different engine on disk, or the
-        // launch install hasn't landed): install it, then start the run.
+        // launch install hasn't landed): install it once, then start the run.
         // `isRunning` covers the install too, so a second click can't queue a
         // second conversion behind the same install, and Sparkle won't relaunch
-        // us mid-install. If the install fails but an engine is on disk, the run
-        // goes ahead on that engine.
-        if !updater.isPinnedInstalled {
+        // us mid-install. A failed install, or a swap deferred behind a rebuild, runs the
+        // conversion on the engine already on disk. The run never reinstalls, so a missing
+        // pin can't loop back into a download.
+        if !installAttempted, !updater.isPinnedInstalled {
             isRunning = true
             let generation = pipeline.beginAttempt()
             Task {
@@ -984,7 +1017,7 @@ final class ConverterViewModel: ObservableObject {
                     userRunEnded?(.failed)
                     return
                 }
-                runCLI(makeArgs: makeArgs)
+                runCLI(makeArgs: makeArgs, installAttempted: true)
             }
             return
         }
@@ -1033,7 +1066,8 @@ final class ConverterViewModel: ObservableObject {
            let refused = CompatibilityCheck.refusal(inLog: logLines),
            !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
             // The forced run reads the same seeded copy, so it is kept until that run ends.
-            runCLI(makeArgs: { exit.args + ["--force"] })
+            // It is the same attempt, so it never installs the engine again.
+            runCLI(makeArgs: { exit.args + ["--force"] }, installAttempted: true)
             return
         }
         endRun()
@@ -1117,7 +1151,10 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
+    /// Stops the attempt in flight. Refused while a delivered run is being recorded:
+    /// its app is already installed, so it is reported as installed, not cancelled.
     func cancel() {
+        guard !isRecordingRun else { return }
         let wasActive = hasActiveAttempt
         pipeline.cancel()
         convertCheck?.cancel()
