@@ -106,6 +106,8 @@
 "main.failed.details.hide" = "Ẩn chi tiết";
 "main.failed.details.show" = "Xem chi tiết";
 "main.failed.retry" = "Thử lại";
+"main.failed.retry.choose" = "Chọn tệp…";
+"main.failed.retry.reconvert" = "Chuyển đổi lại";
 "main.failed.subtitle" = "Đã có lỗi. Thử lại, hoặc mở chi tiết để xem lỗi ở đâu.";
 "main.failed.title" = "Chuyển đổi thất bại";
 "main.getting_ready.button" = "Đang chuẩn bị…";

@@ -106,6 +106,8 @@
 "main.failed.details.hide" = "Hide Details";
 "main.failed.details.show" = "Show Details";
 "main.failed.retry" = "Smuggle It Again";
+"main.failed.retry.choose" = "Pick Another File…";
+"main.failed.retry.reconvert" = "Convert It Again";
 "main.failed.subtitle" = "Something went wrong. Try again, or open the details to see what failed.";
 "main.failed.title" = "Conversion Failed";
 "main.getting_ready.button" = "Gearing Up…";

@@ -1,4 +1,24 @@
 {
+  "main.failed.retry.choose": {
+    "standard": {
+      "en": "Choose File…",
+      "vi": "Chọn tệp…"
+    },
+    "agent": {
+      "en": "Pick Another File…",
+      "vi": "Chọn tệp khác…"
+    }
+  },
+  "main.failed.retry.reconvert": {
+    "standard": {
+      "en": "Reconvert",
+      "vi": "Chuyển đổi lại"
+    },
+    "agent": {
+      "en": "Convert It Again",
+      "vi": "Chuyển lại chuyến này"
+    }
+  },
   "queue.reason.signing_question": {
     "standard": {
       "en": "Xcode has no Apple account to sign with. Sign in to Xcode, then Retry Failed.",

@@ -339,7 +339,7 @@ struct UserModeView: View {
         case .failed:
             VStack(spacing: Theme.Space.sm) {
                 Button { vm.retry() } label: {
-                    CopyText("main.failed.retry")
+                    CopyText(retryLabelKey)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.primary)
@@ -374,6 +374,15 @@ struct UserModeView: View {
             }
             .buttonStyle(.secondary)
             .disabled(vm.phase.isFinishing)
+        }
+    }
+
+    /// The Try Again label names what the button will do for this failure.
+    private var retryLabelKey: String {
+        switch vm.retryAction {
+        case .chooseFile: return "main.failed.retry.choose"
+        case .reconvert: return "main.failed.retry.reconvert"
+        case .rerun: return "main.failed.retry"
         }
     }
 

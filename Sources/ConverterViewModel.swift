@@ -104,6 +104,9 @@ final class ConverterViewModel: ObservableObject {
     @Published var settingsNotice: String?
     /// The seeded settings copy the run in flight converts. Deleted when the run ends.
     private var runStaged: SettingsCarryOver.Staged?
+    /// The history record the current input is being reconverted from, so Try Again
+    /// converts that same record. Cleared when a different input is picked.
+    private var reconvertRecordID: UUID?
 
     /// How a user-mode attempt ended. Every attempt that starts ends with exactly one
     /// of these, including one that stops before any engine run, so the batch queue
@@ -407,11 +410,6 @@ final class ConverterViewModel: ObservableObject {
         logFlush?.cancel()
         logFlush = nil
         logLines = logBuffer.lines
-    }
-
-    private func clearLog() {
-        logBuffer.removeAll()
-        publishLog()
     }
 
     // MARK: - Convert
@@ -754,8 +752,10 @@ final class ConverterViewModel: ObservableObject {
     /// Does nothing while a conversion, a batch or a finishing card is in flight,
     /// because resetting the flow would rewrite the run that owns it.
     func reconvert(_ record: ConversionRecord) {
-        guard !isBusy, !ConversionQueue.shared.isRunning, !phase.isFinishing else { return }
+        guard !hasActiveAttempt, !ConversionQueue.shared.isRunning, !phase.isFinishing else { return }
         guard FileManager.default.fileExists(atPath: record.sourcePath) else {
+            // Nothing is left to convert, so the input is cleared and Try Again asks for a file.
+            resetUserFlow()
             failureSummary = String(localized: "The original file has moved or been deleted, so it can't be converted again. It was at \(record.sourcePath).")
             phase = .failed
             return
@@ -769,20 +769,56 @@ final class ConverterViewModel: ObservableObject {
         // recognise this extension, so the new run carries them over.
         pendingStoreId = record.storeId
         pendingChromeId = record.chromeId
+        reconvertRecordID = record.id
         userConvert()
     }
 
-    /// Try Again after a failed run. Keeps the picked input, its name and its
-    /// store identity, and starts a fresh run. `resetUserFlow()` would clear the
-    /// file, which is what made the user pick it again.
+    /// What Try Again does for the failure on screen, decided by what failed and
+    /// what the attempt was started from.
+    enum RetryAction: Equatable {
+        /// The input is missing or moved, or the extension can't convert: pick a file.
+        case chooseFile
+        /// A failed reconvert: convert that same history record again.
+        case reconvert(UUID)
+        /// Any other failure: run the picked input again.
+        case rerun
+    }
+
+    /// The action Try Again takes now. A reconvert whose record has since been
+    /// removed falls back to running the picked input again.
+    var retryAction: RetryAction {
+        if compatibility != nil || !inputIsAvailable { return .chooseFile }
+        if let id = reconvertRecordID, history.records.contains(where: { $0.id == id }) {
+            return .reconvert(id)
+        }
+        return .rerun
+    }
+
+    /// Whether the picked input is still on disk.
+    private var inputIsAvailable: Bool {
+        !options.inputPath.isEmpty && FileManager.default.fileExists(atPath: options.inputPath)
+    }
+
+    /// Try Again after a failed run, routed by `retryAction`. A missing or unusable
+    /// input opens the picker. A failed reconvert converts its record again. Any
+    /// other failure runs the picked input again, keeping its name and store identity,
+    /// because `resetUserFlow()` would clear the file the user would then pick again.
     func retry() {
-        guard !isBusy else { return }
-        clearRunOutcome()
-        clearLog()
-        needsXcode = false
-        needsAppleAccount = false
-        xcodeStatus = .ready
-        userConvert()
+        guard !hasActiveAttempt else { return }
+        switch retryAction {
+        case .chooseFile:
+            resetUserFlow()
+            pickInput(allowBatch: true)
+        case let .reconvert(id):
+            guard let record = history.records.first(where: { $0.id == id }) else { return }
+            reconvert(record)
+        case .rerun:
+            clearRunOutcome()
+            needsXcode = false
+            needsAppleAccount = false
+            xcodeStatus = .ready
+            userConvert()
+        }
     }
 
     /// Stops the run in flight and returns to the idle card with the same
@@ -817,6 +853,7 @@ final class ConverterViewModel: ObservableObject {
         needsXcode = false
         needsAppleAccount = false
         lastBuildAdHoc = false
+        reconvertRecordID = nil
         options.inputPath = ""
         compatibilityCheck?.cancel()
         compatibility = nil
@@ -1029,6 +1066,7 @@ final class ConverterViewModel: ObservableObject {
         pendingStoreId = nil
         pendingChromeId = nil
         pendingSettingsCarry = nil
+        reconvertRecordID = nil
         options.inputPath = path
         if options.appName.isEmpty {
             options.appName = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
