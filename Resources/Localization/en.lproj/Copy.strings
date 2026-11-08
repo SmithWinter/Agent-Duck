@@ -38,7 +38,7 @@
 "drop.rejected.not_extension" = "This isn't a Chrome extension (.crx, .zip, .xpi or an unpacked folder)";
 "drop.rejected.title" = "Can't convert this";
 "drop.rejected.unreadable" = "Vibeduck couldn't read that item. Try dropping it again.";
-"drop.rejected.web_url" = "To install from the Chrome Web Store, use Add to Safari on the store page.";
+"drop.rejected.web_url" = "Only Chrome Web Store links can be converted (chromewebstore.google.com/detail/…).";
 "extension.detail.action.done" = "Done";
 "extension.detail.action.resign" = "Re-sign Extension";
 "extension.detail.label.app_path" = "App Bundle Path:";
@@ -130,7 +130,7 @@
 "main.recent.reconvert" = "Convert Again";
 "main.recent.title" = "Recent Extensions";
 "main.route.from" = "Chromium City";
-"main.route.to" = "Safari Zone";
+"main.route.to" = "Safari Operation Base";
 "main.settings.help" = "Settings";
 "main.status.adhoc" = "No Apple account";
 "main.status.engine" = "Engine %@";
@@ -203,7 +203,7 @@
 "queue.action.retry_failed" = "Retry Failed";
 "queue.action.show_log" = "Show Log";
 "queue.finish.delivered" = "All extensions converted";
-"queue.finish.partial" = "%d delivered, %d failed";
+"queue.finish.partial" = "%d converted, %d failed";
 "queue.finish.stopped" = "Stopped";
 "queue.finish.xcode" = "Xcode is needed";
 "queue.header.title" = "Converting Batch";
@@ -219,7 +219,7 @@
 "queue.status.queued" = "Queued";
 "queue.status.starting" = "Starting…";
 "queue.subtitle.converting" = "Converting %@…";
-"queue.summary.delivered" = "%d delivered";
+"queue.summary.delivered" = "%d converted";
 "queue.summary.failed" = "%d failed";
 "queue.summary.turn_on" = "Turn them on in Safari's Extensions settings.";
 "queue.summary.xcode" = "install Xcode, then run the rest again";
@@ -229,7 +229,7 @@
 "reveal.greeting.afternoon" = "Good afternoon, Agent D.";
 "reveal.greeting.evening" = "Good evening, Agent D.";
 "reveal.greeting.morning" = "Good morning, Agent D.";
-"reveal.greeting.speech" = "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Zone. Nobody suspects a duck.";
+"reveal.greeting.speech" = "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Operation Base. Nobody suspects a duck.";
 "reveal.off.line" = "Mission accomplished, Agent D. Back to being a regular duck.";
 "reveal.stamp.text" = "AGENT MODE ACTIVE";
 "settings.about.app_name" = "Vibeduck";
@@ -411,7 +411,7 @@
 "whatsnew.action.cta" = "Got It";
 "whatsnew.header.subtitle" = "Vibeduck 2.0 is a big update. Here's what changed since 1.x.";
 "whatsnew.header.title" = "What's new in 2.0";
-"whatsnew.item1.desc" = "Every screen is redesigned for light and dark. Choose Standard or Agent mode in Settings → General.";
+"whatsnew.item1.desc" = "Every screen is redesigned for light and dark. Turn on Agent Mode in Settings → General for a playful spy theme.";
 "whatsnew.item1.title" = "A new look, and two modes";
 "whatsnew.item2.desc" = "The finished card has an Open Safari Settings button. Macs without an Apple account get a step-by-step guide.";
 "whatsnew.item2.title" = "Open Safari Settings after each conversion";

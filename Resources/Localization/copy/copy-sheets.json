@@ -65,8 +65,8 @@
       "vi": "Đã có trong Safari"
     },
     "agent": {
-      "en": "Already in the Safari Zone",
-      "vi": "Đã có trong Vùng Safari"
+      "en": "Already in the Safari Operation Base",
+      "vi": "Đã có trong Căn cứ Tác chiến Safari"
     }
   },
   "import.status.off": {
@@ -201,8 +201,8 @@
   },
   "queue.summary.delivered": {
     "standard": {
-      "en": "%d delivered",
-      "vi": "%d đã xong"
+      "en": "%d converted",
+      "vi": "%d đã chuyển đổi"
     },
     "agent": {
       "en": "%d delivered",
@@ -232,11 +232,11 @@
   "queue.summary.turn_on": {
     "standard": {
       "en": "Turn them on in Safari's Extensions settings.",
-      "vi": "Bật chúng trong phần Extension của cài đặt Safari."
+      "vi": "Bật chúng trong mục Phần mở rộng của Cài đặt Safari."
     },
     "agent": {
       "en": "Switch them on in Safari's Extensions settings.",
-      "vi": "Bật chúng trong mục Extension của Cài đặt Safari."
+      "vi": "Bật chúng trong mục Phần mở rộng của Cài đặt Safari."
     }
   },
   "queue.finish.delivered": {

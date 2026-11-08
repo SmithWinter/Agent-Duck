@@ -152,7 +152,7 @@
   "settings.extensions.row.update_failed": {
     "standard": {
       "en": "The new store version wouldn't come across. The one you have still works.",
-      "vi": "Phiên bản mới từ store chưa cập nhật được. Bản đang dùng vẫn hoạt động."
+      "vi": "Phiên bản mới từ Chrome Web Store chưa cập nhật được. Bản đang dùng vẫn hoạt động."
     },
     "agent": {
       "en": "The new store version didn't clear customs. The one you have still works.",
@@ -622,7 +622,7 @@
   "settings.extensions.row.check_store": {
     "standard": {
       "en": "Check Store Update",
-      "vi": "Kiểm tra cập nhật trên store"
+      "vi": "Kiểm tra cập nhật từ Chrome Web Store"
     },
     "agent": {
       "en": "Check the Store for a New Version",

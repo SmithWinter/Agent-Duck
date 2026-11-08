@@ -8,7 +8,7 @@
 "adhoc.guide.subtitle" = "Thùng hàng này không có chữ ký Apple, nên Safari cần bật hai công tắc trước.";
 "adhoc.guide.title" = "Mở chốt kiểm tra cho thùng hàng này";
 "briefing.action.cta" = "Vào việc thôi";
-"briefing.header.subtitle" = "Từ Thành phố Chromium về Vùng Safari, không hỏi han gì.";
+"briefing.header.subtitle" = "Từ Thành phố Chromium về Căn cứ Tác chiến Safari, không hỏi han gì.";
 "briefing.header.title" = "Phổ biến nhiệm vụ";
 "briefing.item1.desc" = "Ném vào .crx, .zip hoặc thư mục. Mình đóng gói nguyên vẹn thành Safari Web Extension chuẩn chỉ.";
 "briefing.item1.title" = "Hàng gì cũng nhận";
@@ -38,7 +38,7 @@
 "drop.rejected.not_extension" = "Đây không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)";
 "drop.rejected.title" = "Không chuyển đổi được mục này";
 "drop.rejected.unreadable" = "Vibeduck không đọc được mục này. Hãy thử kéo thả lại.";
-"drop.rejected.web_url" = "Để cài từ Chrome Web Store, hãy bấm Add to Safari trên trang store.";
+"drop.rejected.web_url" = "Mình chỉ chuyển đổi liên kết Chrome Web Store (chromewebstore.google.com/detail/…).";
 "extension.detail.action.done" = "Đóng hồ sơ";
 "extension.detail.action.resign" = "Ký lại chuyến hàng";
 "extension.detail.label.app_path" = "Vị trí thùng hàng:";
@@ -79,7 +79,7 @@
 "import.row.safari_version" = "Bản Safari chính chủ";
 "import.row.settings_found" = "Kèm dữ liệu cài đặt";
 "import.scouting" = "Đang do thám Thành phố Chromium…";
-"import.status.in_safari" = "Đã có trong Vùng Safari";
+"import.status.in_safari" = "Đã có trong Căn cứ Tác chiến Safari";
 "import.status.off" = "Đang tắt trong %@";
 "import.status.unpacked" = "Thư mục chưa đóng gói, không từ store";
 "import.subtitle" = "Có cả bộ sưu tập trong Thành phố Chromium? Mình chở hết qua trong một chuyến.";
@@ -95,7 +95,7 @@
 "main.delivered.open_app" = "Mở thùng hàng";
 "main.delivered.pill.adhoc" = "Đã ký ad-hoc";
 "main.delivered.pill.team" = "Thùng hàng đã được team của bạn ký";
-"main.delivered.subtitle" = "Hãy bật nó trong mục Extensions của Cài đặt Safari.";
+"main.delivered.subtitle" = "Hãy bật nó trong mục Phần mở rộng của Cài đặt Safari.";
 "main.delivered.title" = "Giao xong. Safari đã nhận hàng.";
 "main.drop.hover.title" = "Thả tay ra, mình nhận rồi.";
 "main.drop.idle.subtitle" = "Ném cho mình tệp .crx, .zip, .xpi hoặc một thùng hàng. Để mình lo.";
@@ -115,7 +115,7 @@
 "main.import.button" = "Đột kích thành phố Chromium…";
 "main.inspecting.title" = "Đang kiểm tra hàng…";
 "main.phases.inspecting" = "Đang đọc bảng kê hàng…";
-"main.phases.installing" = "Đang vượt biên vào Vùng Safari…";
+"main.phases.installing" = "Đang vượt biên vào Căn cứ Tác chiến Safari…";
 "main.phases.packaging" = "Đang chuẩn bị giấy tờ Safari…";
 "main.phases.signing.adhoc" = "Đóng dấu ad-hoc, không có thẻ…";
 "main.phases.signing.team" = "Đang làm và đóng dấu giấy tờ…";
@@ -130,7 +130,7 @@
 "main.recent.reconvert" = "Tuồn lại chuyến này";
 "main.recent.title" = "Chuyến hàng gần đây";
 "main.route.from" = "Thành phố Chromium";
-"main.route.to" = "Vùng Safari";
+"main.route.to" = "Căn cứ Tác chiến Safari";
 "main.settings.help" = "Văn phòng hậu cần";
 "main.status.adhoc" = "Chưa có tài khoản Apple";
 "main.status.engine" = "Đồ nghề %@";
@@ -138,7 +138,7 @@
 "main.status.team" = "Đã có team Apple";
 "main.status.xcode_attention" = "Xcode cần chú ý";
 "main.status.xcode_ready" = "Xcode sẵn sàng";
-"main.subtitle" = "Từ Thành phố Chromium về Vùng Safari, không hỏi han gì.";
+"main.subtitle" = "Từ Thành phố Chromium về Căn cứ Tác chiến Safari, không hỏi han gì.";
 "main.title" = "Vibeduck";
 "main.version.caption" = "Phiên bản %@";
 "main.webstore.button" = "Dán link cửa hàng, mình sẽ lấy về";
@@ -221,7 +221,7 @@
 "queue.subtitle.converting" = "Đang tuồn %@ qua biên giới…";
 "queue.summary.delivered" = "%d đã giao";
 "queue.summary.failed" = "%d lỗi";
-"queue.summary.turn_on" = "Bật chúng trong mục Extension của Cài đặt Safari.";
+"queue.summary.turn_on" = "Bật chúng trong mục Phần mở rộng của Cài đặt Safari.";
 "queue.summary.xcode" = "cài Xcode rồi gửi lại phần còn lại";
 "quit.running.confirm" = "Vẫn thoát";
 "quit.running.informative" = "Thoát sẽ hủy phi vụ đang chạy. Các thùng hàng đã giao vẫn được giữ lại.";
@@ -229,7 +229,7 @@
 "reveal.greeting.afternoon" = "Chào buổi chiều, Đặc vụ D.";
 "reveal.greeting.evening" = "Chào buổi tối, Đặc vụ D.";
 "reveal.greeting.morning" = "Chào buổi sáng, Đặc vụ D.";
-"reveal.greeting.speech" = "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Vùng Safari. Chẳng ai nghi ngờ một con vịt đâu.";
+"reveal.greeting.speech" = "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Căn cứ Tác chiến Safari. Chẳng ai nghi ngờ một con vịt đâu.";
 "reveal.off.line" = "Nhiệm vụ hoàn thành, Đặc vụ D. Về lại làm vịt thường thôi.";
 "reveal.stamp.text" = "TUYỆT MẬT / CLASSIFIED";
 "settings.about.app_name" = "Vibeduck";
@@ -391,7 +391,7 @@
 "store.prompt.body" = "Để cắm nút 'Add to Safari' lên trang Chrome Web Store, hãy bật extension trong Cài đặt Safari.";
 "store.prompt.headline" = "Cắm chốt nút lấy hàng vào Safari";
 "store.prompt.step1" = "Mở Cài đặt Safari (⌘,)";
-"store.prompt.step2" = "Vào mục Extensions";
+"store.prompt.step2" = "Vào mục Phần mở rộng";
 "store.prompt.step3" = "Tích chọn ô Vibeduck Extension";
 "uninstall.confirm.action.cancel" = "Giữ lại";
 "uninstall.confirm.action.delete" = "Tiêu hủy sạch sẽ";

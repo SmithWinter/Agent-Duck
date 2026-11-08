@@ -15,8 +15,8 @@
       "vi": "Chuyển đổi extension Chrome thành Safari Web Extension bằng Viaduct-CLI."
     },
     "agent": {
-      "en": "From Chromium City to the Safari Zone, no questions asked.",
-      "vi": "Từ Thành phố Chromium về Vùng Safari, không hỏi han gì."
+      "en": "From Chromium City to the Safari Operation Base, no questions asked.",
+      "vi": "Từ Thành phố Chromium về Căn cứ Tác chiến Safari, không hỏi han gì."
     }
   },
   "main.route.from": {
@@ -31,12 +31,12 @@
   },
   "main.route.to": {
     "standard": {
-      "en": "Safari Zone",
-      "vi": "Vùng Safari"
+      "en": "Safari Operation Base",
+      "vi": "Căn cứ Tác chiến Safari"
     },
     "agent": {
-      "en": "Safari Zone",
-      "vi": "Vùng Safari"
+      "en": "Safari Operation Base",
+      "vi": "Căn cứ Tác chiến Safari"
     }
   },
   "main.drop.idle.title": {
@@ -155,8 +155,8 @@
       "vi": "Đang cài đặt extension vào Safari…"
     },
     "agent": {
-      "en": "Crossing into the Safari Zone…",
-      "vi": "Đang vượt biên vào Vùng Safari…"
+      "en": "Crossing into the Safari Operation Base…",
+      "vi": "Đang vượt biên vào Căn cứ Tác chiến Safari…"
     }
   },
   "main.delivered.title": {
@@ -176,7 +176,7 @@
     },
     "agent": {
       "en": "Turn it on in Safari's Extensions settings.",
-      "vi": "Hãy bật nó trong mục Extensions của Cài đặt Safari."
+      "vi": "Hãy bật nó trong mục Phần mở rộng của Cài đặt Safari."
     }
   },
   "main.delivered.convert_another": {
@@ -1045,8 +1045,8 @@
       "vi": "Chuyển đổi extension Chrome sang Safari Web Extension với Viaduct-CLI."
     },
     "agent": {
-      "en": "From Chromium City to the Safari Zone, no questions asked.",
-      "vi": "Từ Thành phố Chromium về Vùng Safari, không hỏi han gì."
+      "en": "From Chromium City to the Safari Operation Base, no questions asked.",
+      "vi": "Từ Thành phố Chromium về Căn cứ Tác chiến Safari, không hỏi han gì."
     }
   },
   "briefing.item1.title": {
@@ -1151,12 +1151,12 @@
   },
   "reveal.greeting.speech": {
     "standard": {
-      "en": "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Zone. Nobody suspects a duck.",
-      "vi": "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Vùng Safari. Chẳng ai nghi ngờ một con vịt đâu."
+      "en": "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Operation Base. Nobody suspects a duck.",
+      "vi": "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Căn cứ Tác chiến Safari. Chẳng ai nghi ngờ một con vịt đâu."
     },
     "agent": {
-      "en": "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Zone. Nobody suspects a duck.",
-      "vi": "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Vùng Safari. Chẳng ai nghi ngờ một con vịt đâu."
+      "en": "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Operation Base. Nobody suspects a duck.",
+      "vi": "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Căn cứ Tác chiến Safari. Chẳng ai nghi ngờ một con vịt đâu."
     }
   },
   "reveal.stamp.text": {
@@ -1282,11 +1282,11 @@
   "store.prompt.step2": {
     "standard": {
       "en": "Click the Extensions tab",
-      "vi": "Chọn thẻ Extensions"
+      "vi": "Chọn thẻ Phần mở rộng"
     },
     "agent": {
       "en": "Head to the Extensions tab",
-      "vi": "Vào mục Extensions"
+      "vi": "Vào mục Phần mở rộng"
     }
   },
   "store.prompt.step3": {
