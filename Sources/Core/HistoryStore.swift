@@ -49,8 +49,7 @@ struct HistoryStore {
     /// The app-support folder for the history, icons, backups and the archive.
     static var applicationRoot: URL {
         if TestHost.isRunning {
-            return FileManager.default.temporaryDirectory
-                .appendingPathComponent("vibeduck-test-host", isDirectory: true)
+            return testHostState.root
         }
         return AppPaths.supportRoot
     }
@@ -59,13 +58,27 @@ struct HistoryStore {
     /// suite, so it never reads the app's real preferences.
     static var legacyDefaults: UserDefaults {
         if TestHost.isRunning {
-            guard let suite = UserDefaults(suiteName: "com.smithwinter.vibeduck.test-host") else {
-                preconditionFailure("the test-host defaults suite must exist")
-            }
-            return suite
+            return testHostState.defaults
         }
         return .standard
     }
+
+    /// The test host's folder and defaults suite. The first use in a process empties
+    /// both, so a run never starts from what an earlier run left behind.
+    private static let testHostState: (root: URL, defaults: UserDefaults) = {
+        let fileManager = FileManager.default
+        let root = fileManager.temporaryDirectory
+            .appendingPathComponent("vibeduck-test-host", isDirectory: true)
+        // A folder that cannot be removed is reported by the first test that writes into it.
+        try? fileManager.removeItem(at: root)
+        guard let suite = UserDefaults(suiteName: "com.smithwinter.vibeduck.test-host") else {
+            preconditionFailure("the test-host defaults suite must exist")
+        }
+        for key in suite.dictionaryRepresentation().keys {
+            suite.removeObject(forKey: key)
+        }
+        return (root, suite)
+    }()
 
     var fileURL: URL { root.appendingPathComponent("history.json") }
     var iconsURL: URL { root.appendingPathComponent("icons", isDirectory: true) }
