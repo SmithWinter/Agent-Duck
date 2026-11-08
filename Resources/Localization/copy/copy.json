@@ -51,12 +51,12 @@
   },
   "main.drop.idle.subtitle": {
     "standard": {
-      "en": "Accepts .crx, .zip, or an unpacked extension folder",
-      "vi": "Hỗ trợ tệp .crx, .zip hoặc thư mục đã giải nén"
+      "en": "Accepts .crx, .zip, .xpi, or an unpacked extension folder",
+      "vi": "Hỗ trợ tệp .crx, .zip, .xpi hoặc thư mục đã giải nén"
     },
     "agent": {
-      "en": "Toss me a .crx, .zip or an unpacked crate. I'll take it from there.",
-      "vi": "Ném cho mình tệp .crx, .zip hoặc một thùng hàng. Để mình lo."
+      "en": "Toss me a .crx, .zip, .xpi or an unpacked crate. I'll take it from there.",
+      "vi": "Ném cho mình tệp .crx, .zip, .xpi hoặc một thùng hàng. Để mình lo."
     }
   },
   "main.drop.hover.title": {
