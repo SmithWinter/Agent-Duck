@@ -186,6 +186,172 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.history.records.count, 1, "the reconvert replaces its own record")
     }
 
+    // MARK: - Engine install
+
+    /// The pinned install fails offline while an older engine is on disk. It is tried once,
+    /// and the run goes ahead on the engine that is there.
+    func testOfflineInstallWithAnOlderEngineTriesOnceThenRunsOnIt() async throws {
+        let attempts = CallCounter()
+        let engine = FakeEngine()
+        let harness = try makeHarness(engine: engine, engineVersion: "0.0.1", downloader: { _, _ in
+            attempts.increment()
+            throw URLError(.notConnectedToInternet)
+        })
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+
+        harness.vm.userConvert()
+        let done = await waitUntil { harness.vm.phase == .done }
+
+        XCTAssertTrue(done, "the run never went ahead on the older engine")
+        XCTAssertEqual(attempts.value, 1, "the pinned install must be tried once per attempt")
+        XCTAssertEqual(engine.runs.count, 1)
+        XCTAssertFalse(harness.vm.cliInstalling)
+    }
+
+    // MARK: - Busy gates
+
+    /// A batch or a second conversion can't replace an attempt that is still checking.
+    /// The refused batch leaves the attempt and its run alone.
+    func testStartIsRefusedWhileAnAttemptIsActive() async throws {
+        let release = DispatchSemaphore(value: 0)
+        defer { release.signal() }
+        let harness = try makeHarness(engine: FakeEngine(), gate: release)
+        let folder = try makeExtension("Alpha")
+        let other = try makeExtension("Beta")
+        var ends: [ConverterViewModel.RunEnd] = []
+        harness.vm.userRunEnded = { ends.append($0) }
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        XCTAssertTrue(harness.vm.hasActiveAttempt)
+        XCTAssertFalse(harness.vm.canStartNewFlow)
+
+        let started = harness.queue.start([item(other, named: "Beta")], vm: harness.vm)
+
+        XCTAssertFalse(started)
+        XCTAssertFalse(harness.queue.isRunning)
+        XCTAssertTrue(harness.queue.items.isEmpty)
+        XCTAssertTrue(ends.isEmpty, "a refused batch ended the attempt in flight")
+        XCTAssertTrue(harness.vm.hasActiveAttempt)
+
+        release.signal()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+        XCTAssertEqual(ends, [.installed])
+        XCTAssertEqual(harness.engine.runs.count, 1, "the refused batch ran a conversion")
+    }
+
+    /// A one-off engine query holds the engine slot. The input stays open for the user,
+    /// while the updater-and-Sparkle busy check still reports the engine as busy.
+    func testEngineQueryKeepsTheInputOpen() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let query = await harness.lease.acquire(owner: .query)
+        defer { Task { await harness.lease.release(query) } }
+
+        let held = await waitUntil { harness.vm.isBusy }
+
+        XCTAssertTrue(held)
+        XCTAssertTrue(harness.vm.canPickInput)
+        XCTAssertTrue(harness.vm.canStartNewFlow)
+    }
+
+    // MARK: - Retry Failed
+
+    /// A refused drop can never succeed, so Retry Failed runs only the failure that can.
+    func testRetryFailedSkipsRefusedItems() async throws {
+        let engine = FakeEngine(exits: [1, 0])
+        let harness = try makeHarness(engine: engine)
+        let good = try makeExtension("Alpha")
+        let notes = root.appendingPathComponent("Notes", isDirectory: true)
+        try FileManager.default.createDirectory(at: notes, withIntermediateDirectories: true)
+        let refused = DropRejection.queueItems(for: [notes], messages: [.notExtension: "Not an extension"])
+
+        harness.queue.start(refused + [item(good, named: "Alpha")], vm: harness.vm)
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertTrue(harness.queue.items[0].status.isFailed)
+        XCTAssertFalse(harness.queue.items[0].retryable)
+        XCTAssertEqual(harness.queue.retryableFailedCount, 1)
+
+        harness.queue.retryFailed()
+        let retried = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(retried)
+        XCTAssertTrue(harness.queue.items[0].status.isFailed, "a refused item was run again")
+        XCTAssertEqual(harness.queue.items[1].status, .done)
+        XCTAssertEqual(engine.runs.count, 2, "only the failed conversion runs again")
+    }
+
+    // MARK: - Cancel while recording
+
+    /// A delivered run is installed before its record is written. Cancel must not report
+    /// that attempt as cancelled while the record is pending.
+    func testCancelIsRefusedWhileADeliveredRunIsRecorded() async throws {
+        let gate = RecordingGate()
+        let harness = try makeHarness(engine: FakeEngine(), measure: gate.measure)
+        let folder = try makeExtension("Alpha")
+        var ends: [ConverterViewModel.RunEnd] = []
+        harness.vm.userRunEnded = { ends.append($0) }
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+
+        let recording = await waitUntil { harness.vm.isRecordingRun }
+        XCTAssertTrue(recording)
+        harness.vm.cancel()
+        harness.vm.cancelKeepingSelection()
+        XCTAssertTrue(harness.vm.isRecordingRun, "cancel stopped a run that was already installed")
+        XCTAssertEqual(ends, [])
+
+        await gate.open()
+        let recorded = await waitUntil { ends == [.installed] }
+        XCTAssertTrue(recorded)
+        XCTAssertEqual(harness.history.records.count, 1)
+        XCTAssertFalse(harness.vm.isRecordingRun)
+    }
+
+    /// The batch's cancel waits for the same recording, and the batch finishes as delivered.
+    func testBatchCancelWaitsForARecordedRun() async throws {
+        let gate = RecordingGate()
+        let harness = try makeHarness(engine: FakeEngine(), measure: gate.measure)
+        let folder = try makeExtension("Alpha")
+        harness.queue.start([item(folder, named: "Alpha")], vm: harness.vm)
+
+        let recording = await waitUntil { harness.vm.isRecordingRun }
+        XCTAssertTrue(recording)
+        harness.queue.cancel()
+        XCTAssertTrue(harness.queue.isRunning, "the batch was cancelled while its run was being recorded")
+
+        await gate.open()
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertEqual(harness.queue.items.map(\.status), [.done])
+        XCTAssertNil(harness.queue.stopReason)
+    }
+
+    // MARK: - Relaunch log
+
+    /// A refused run is run again with the forced flag. That is the same attempt, so the
+    /// log never reports a wait for a background update.
+    func testForcedRerunDoesNotReportAWaitForItsOwnRun() async throws {
+        let refusal = [
+            "ERROR (1):",
+            "  • [content-blocker] a.js",
+            "    chrome.webRequest.onBeforeRequest",
+            "✗ 1 blocking error(s). Refusing to convert.",
+        ]
+        let engine = FakeEngine(exits: [1, 0], output: [refusal, []])
+        let harness = try makeHarness(engine: engine)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+
+        harness.vm.userConvert()
+        let done = await waitUntil { harness.vm.phase == .done }
+
+        XCTAssertTrue(done)
+        XCTAssertEqual(engine.runs.count, 2)
+        XCTAssertTrue(engine.runs[1].contains("--force"))
+        XCTAssertFalse(harness.vm.logLines.contains { $0.contains("Waiting for a background update") })
+    }
+
     // MARK: - Signing label
 
     /// The account warning sets the "no certificate yet" label for the question it
@@ -263,14 +429,19 @@ final class ConversionQueueFlowTests: XCTestCase {
         let queue: ConversionQueue
         let engine: FakeEngine
         let history: ConversionHistory
+        let lease: CLILease
     }
 
     /// A view model wired to fakes. The toolchain answer is `xcode`, with one signing
     /// team unless `signedIn` is false. `gate` holds the measurement until it is signalled.
+    /// The engine folder holds `engineVersion`, and its install downloads through `downloader`.
     private func makeHarness(engine: FakeEngine,
                              xcode: CLIRunner.XcodeStatus = .ready,
                              signedIn: Bool = true,
-                             gate: DispatchSemaphore? = nil) throws -> Harness {
+                             gate: DispatchSemaphore? = nil,
+                             engineVersion: String = CLIUpdater.EngineRelease.pinned.version,
+                             downloader: @escaping CLIUpdater.Downloader = CLIUpdater.networkDownloader,
+                             measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure) throws -> Harness {
         let store = HistoryStore(root: root.appendingPathComponent("history", isDirectory: true))
         let history = ConversionHistory(store: store, defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)))
         let teams = signedIn ? [SigningAccount.Team(id: "TEAMTEST01", account: nil)] : []
@@ -278,24 +449,24 @@ final class ConversionQueueFlowTests: XCTestCase {
             gate?.wait()
             return ToolchainProbe.Snapshot(xcode: xcode, teams: teams, xcodeAccountPresent: true)
         })
+        let lease = CLILease()
         let vm = ConverterViewModel(history: history,
                                     engine: engine,
-                                    updater: try makeUpdater(),
-                                    lease: CLILease(),
-                                    probe: probe)
-        return Harness(vm: vm, queue: ConversionQueue(), engine: engine, history: history)
+                                    updater: try makeUpdater(version: engineVersion, downloader: downloader),
+                                    lease: lease,
+                                    probe: probe,
+                                    measure: measure)
+        return Harness(vm: vm, queue: ConversionQueue(), engine: engine, history: history, lease: lease)
     }
 
-    /// An engine folder that counts as installed at the pinned version, so a run
-    /// starts at once.
-    private func makeUpdater() throws -> CLIUpdater {
+    /// An engine folder that holds `version`, so a run starts at once when it is the pin.
+    private func makeUpdater(version: String, downloader: @escaping CLIUpdater.Downloader) throws -> CLIUpdater {
         let cli = root.appendingPathComponent("cli", isDirectory: true)
         let dist = cli.appendingPathComponent("dist", isDirectory: true)
         try FileManager.default.createDirectory(at: dist, withIntermediateDirectories: true)
         try "".write(to: dist.appendingPathComponent("cli.js"), atomically: true, encoding: .utf8)
-        try CLIUpdater.EngineRelease.pinned.version.write(to: cli.appendingPathComponent("version.txt"),
-                                                          atomically: true, encoding: .utf8)
-        return CLIUpdater(cliDir: cli)
+        try version.write(to: cli.appendingPathComponent("version.txt"), atomically: true, encoding: .utf8)
+        return CLIUpdater(cliDir: cli, downloader: downloader)
     }
 
     /// An unpacked extension folder with a manifest the inspector can read.
@@ -319,6 +490,48 @@ final class ConversionQueueFlowTests: XCTestCase {
             try? await Task.sleep(nanoseconds: 10_000_000)
         }
         return true
+    }
+}
+
+/// Counts calls made from any thread.
+// Invariant: `count` is read and written only under `lock`.
+private final class CallCounter: @unchecked Sendable {
+    private let lock = NSLock()
+    private var count = 0
+
+    var value: Int {
+        lock.lock()
+        defer { lock.unlock() }
+        return count
+    }
+
+    func increment() {
+        lock.lock()
+        count += 1
+        lock.unlock()
+    }
+}
+
+/// Holds a delivered run in its recording step until the test opens it. It is the
+/// recorder a test passes in, and once open it reads the run as the app does.
+private actor RecordingGate {
+    private var waiting: CheckedContinuation<Void, Never>?
+    private var opened = false
+
+    nonisolated func measure(_ run: FinishedRun) async -> RunRecording.Facts {
+        await wait()
+        return await RunRecording.measure(run)
+    }
+
+    func open() {
+        opened = true
+        waiting?.resume()
+        waiting = nil
+    }
+
+    private func wait() async {
+        guard !opened else { return }
+        await withCheckedContinuation { waiting = $0 }
     }
 }
 
