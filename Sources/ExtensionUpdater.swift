@@ -79,16 +79,18 @@ final class ExtensionUpdater {
     /// `sources/<record-uuid>/<SafeName>.<ext>`. Returns the archived path, or nil
     /// on failure (the caller then keeps the original path).
     ///
-    /// A source already inside the archive comes back unchanged. The copy is made
-    /// in a staging folder first and swapped in only once it is complete, so a
-    /// failed copy leaves the previous slot in place.
+    /// A source already inside this record's own slot comes back unchanged. Any other
+    /// source, including one in another record's slot, is copied, so two records never
+    /// share a folder. The copy is made in a staging folder first and swapped in only
+    /// once it is complete, so a failed copy leaves the previous slot in place.
     static func archiveSource(_ path: String, recordID: UUID, appName: String) -> String? {
         let fm = FileManager.default
         let source = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
         guard fm.fileExists(atPath: source.path), !appName.isEmpty else { return nil }
         let archive = archiveDir
         let resolvedArchive = archive.resolvingSymlinksInPath().standardizedFileURL
-        if source.path.hasPrefix(resolvedArchive.path + "/") { return path }
+        let ownSlot = resolvedArchive.appendingPathComponent(recordID.uuidString, isDirectory: true)
+        if source.path.hasPrefix(ownSlot.path + "/") { return path }
 
         let rawExt = URL(fileURLWithPath: path).pathExtension
         let fileName = SafeName.fileName(appName) + "." + (rawExt.isEmpty ? "src" : rawExt)
@@ -110,19 +112,25 @@ final class ExtensionUpdater {
         }
     }
 
-    /// The top-level item of the archive that holds `path`: a record's folder, or a
-    /// flat file from before slots were folders. Nil when `path` lies outside the
-    /// archive, which is where records point when archiving failed and the file
-    /// belongs to the user. Symlinks and `..` are resolved first, so a link inside
-    /// the archive that points elsewhere counts as outside.
+    /// The part of the archive that belongs to the record holding `path`, and so the
+    /// only thing that may be removed for it. That is the record's folder
+    /// (`sources/<record-uuid>/`), a flat file from before slots were folders, or, for a
+    /// 1.x app name containing "/", the nested item itself. A parent folder that other
+    /// records may share is never returned. Nil when `path` lies outside the archive,
+    /// which is where records point when archiving failed and the file belongs to the
+    /// user. Symlinks and `..` are resolved first, so a link inside the archive that
+    /// points elsewhere counts as outside.
     static func archivedSlot(containing path: String) -> URL? {
         let archive = archiveDir.resolvingSymlinksInPath().standardizedFileURL
         let archivePrefix = archive.path + "/"
         let target = URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL
-        guard target.path.hasPrefix(archivePrefix),
-              let top = target.path.dropFirst(archivePrefix.count)
-                .split(separator: "/", maxSplits: 1).first else { return nil }
-        return archive.appendingPathComponent(String(top))
+        guard target.path.hasPrefix(archivePrefix) else { return nil }
+        let parts = target.path.dropFirst(archivePrefix.count).split(separator: "/")
+        guard let top = parts.first else { return nil }
+        if parts.count == 1 || UUID(uuidString: String(top)) != nil {
+            return archive.appendingPathComponent(String(top))
+        }
+        return target
     }
 
     /// Moves an archived source's slot to the Trash, but only when it lies inside
@@ -130,24 +138,54 @@ final class ExtensionUpdater {
     /// nothing was moved.
     @discardableResult
     static func discardArchivedSource(_ path: String) -> URL? {
-        guard let slot = archivedSlot(containing: path) else { return nil }
-        var trashed: NSURL?
+        guard let slot = archivedSlot(containing: path),
+              FileManager.default.fileExists(atPath: slot.path) else { return nil }
         do {
-            try FileManager.default.trashItem(at: slot, resultingItemURL: &trashed)
-            return trashed as URL?
+            return try trash(slot)
         } catch {
             logStorageError("couldn't move an archived source to the Trash: \(error.localizedDescription)")
             return nil
         }
     }
 
-    /// Moves archive entries from the flat layout (`sources/<name>.<ext>`, one per
-    /// app name) into their record's folder (`sources/<record-uuid>/<name>.<ext>`),
-    /// and repoints the record. A slot that can't move stays where it is. The
-    /// record keeps its path, which is still inside the archive, so the slot is
-    /// still archive-owned. Returns true when a record changed.
-    @discardableResult
-    static func migrateFlatSlots(_ records: inout [ConversionRecord]) -> Bool {
+    /// Moves an item to the system Trash and returns where it went. `trash` is what
+    /// archive removals call. Tests replace it, so no test writes to the user's Trash.
+    static var trash: (URL) throws -> URL? = ExtensionUpdater.moveToTrash
+
+    /// The system Trash, through `FileManager.trashItem`.
+    static func moveToTrash(_ url: URL) throws -> URL? {
+        var trashed: NSURL?
+        try FileManager.default.trashItem(at: url, resultingItemURL: &trashed)
+        return trashed as URL?
+    }
+
+    /// Deletes an archive item that an earlier copy of a record lived at, once the
+    /// record points at `newPath`. Only a copy under a 1.x app-name folder
+    /// (`sources/<name>/...`) is removed. A flat file at the archive root can be shared
+    /// by records that have not migrated, and a record's own slot is replaced in place
+    /// by `archiveSource`. Nothing is removed unless the new copy is inside the archive.
+    static func removeSupersededSource(_ oldPath: String, replacedBy newPath: String) {
+        let archiveRoot = archiveDir.resolvingSymlinksInPath().standardizedFileURL.path
+        guard let newSlot = archivedSlot(containing: newPath),
+              let oldSlot = archivedSlot(containing: oldPath),
+              oldSlot.path != newSlot.path,
+              oldSlot.deletingLastPathComponent().path != archiveRoot,
+              FileManager.default.fileExists(atPath: oldSlot.path) else { return }
+        do {
+            try FileManager.default.removeItem(at: oldSlot)
+        } catch {
+            logStorageError("couldn't remove an earlier archived copy: \(error.localizedDescription)")
+        }
+    }
+
+    /// Copies archive entries from the flat layout (`sources/<name>.<ext>`, one per
+    /// app name) into their record's folder (`sources/<record-uuid>/<name>.<ext>`) and
+    /// repoints the record at the copy. The flat files stay where they are. The caller
+    /// saves the records first and then calls `removeFlatFiles` with the returned list,
+    /// so a crash in between leaves every record on a path that still exists. A record
+    /// whose copy fails keeps its flat path. Returns each flat file that now has a copy
+    /// once, in the order the records named them.
+    static func migrateFlatSlots(_ records: inout [ConversionRecord]) -> [URL] {
         let fm = FileManager.default
         let archive = archiveDir
         let archivePath = archive.resolvingSymlinksInPath().standardizedFileURL.path
@@ -157,19 +195,11 @@ final class ExtensionUpdater {
             try? fm.removeItem(at: archive.appendingPathComponent(name))
         }
 
-        var changed = false
-        // Where each flat file's content went, so a second record that named the
-        // same file gets its own copy rather than a dangling path.
-        var moved: [String: String] = [:]
+        var copied: [URL] = []
         for index in records.indices {
             let current = URL(fileURLWithPath: records[index].sourcePath).standardizedFileURL
             let parent = current.deletingLastPathComponent().resolvingSymlinksInPath().standardizedFileURL.path
-            guard parent == archivePath else { continue }
-
-            // The file is either still here, or an earlier record took it. Neither
-            // means the record has nothing to move, so it keeps its path.
-            let stillThere = fm.fileExists(atPath: current.path)
-            guard stillThere || moved[current.path] != nil else { continue }
+            guard parent == archivePath, fm.fileExists(atPath: current.path) else { continue }
 
             let rawExt = current.pathExtension
             let folder = archive.appendingPathComponent(records[index].id.uuidString, isDirectory: true)
@@ -177,22 +207,32 @@ final class ExtensionUpdater {
                 .appendingPathExtension(rawExt.isEmpty ? "src" : rawExt)
             do {
                 try fm.createDirectory(at: folder, withIntermediateDirectories: true)
-                if stillThere {
-                    try fm.moveItem(at: current, to: dest)
-                } else if let from = moved[current.path] {
-                    try fm.copyItem(at: URL(fileURLWithPath: from), to: dest)
-                }
-                moved[current.path] = dest.path
+                // A copy left by an interrupted run is replaced by a fresh one.
+                try? fm.removeItem(at: dest)
+                try fm.copyItem(at: current, to: dest)
                 records[index].sourcePath = dest.path
-                changed = true
+                if !copied.contains(current) { copied.append(current) }
             } catch {
-                logStorageError("couldn't move the archived source of \(records[index].resolvedAppName): \(error.localizedDescription)")
+                logStorageError("couldn't copy the archived source of \(records[index].resolvedAppName): \(error.localizedDescription)")
                 if (try? fm.contentsOfDirectory(atPath: folder.path))?.isEmpty == true {
                     try? fm.removeItem(at: folder)
                 }
             }
         }
-        return changed
+        return copied
+    }
+
+    /// Deletes the flat archive files that `migrateFlatSlots` copied. Call it only after
+    /// the records that point at the copies are saved.
+    static func removeFlatFiles(_ files: [URL]) {
+        let fm = FileManager.default
+        for file in files where fm.fileExists(atPath: file.path) {
+            do {
+                try fm.removeItem(at: file)
+            } catch {
+                logStorageError("couldn't remove a migrated archive file: \(error.localizedDescription)")
+            }
+        }
     }
 
     /// Store installs due for a weekly CWS version poll: has a storeId and hasn't
@@ -252,7 +292,9 @@ final class ExtensionUpdater {
             history.stampUpdateCheck(id: rec.id)
             return .unreachable
         }
-        let latest = ExtensionInspector.inspectSync(path: crx.path)?.version
+        // Unpacking and reading the manifest walk the whole package, so they run off the main actor.
+        let crxPath = crx.path
+        let latest = await ToolchainProbe.measureOffMain { ExtensionInspector.inspectSync(path: crxPath)?.version }
         guard let latest else {
             history.stampUpdateCheck(id: rec.id)
             return .failed

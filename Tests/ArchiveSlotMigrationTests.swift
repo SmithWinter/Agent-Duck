@@ -4,65 +4,124 @@ import XCTest
 /// Covers the archive slots (one folder per record), their migration from the flat
 /// layout, the settings copies that carry Chrome settings, the export format and
 /// the one argument builder shared by conversions and rebuilds. Each test works in
-/// its own temporary folder.
+/// its own temporary folder, and removals go to a folder the test owns.
 @MainActor
 final class ArchiveSlotMigrationTests: XCTestCase {
     private var base: URL!
     private var sources: URL!
+    private var historyRoot: URL!
     private var home: URL!
     private var seeded: URL!
-    /// Trash entries created by these tests, removed again in tearDown.
-    private var trashed: [URL] = []
+    private var defaults: UserDefaults!
+    private var suiteName: String!
 
     override func setUpWithError() throws {
         try super.setUpWithError()
         base = FileManager.default.temporaryDirectory
             .appendingPathComponent("vibeduck-slot-tests-\(UUID().uuidString)", isDirectory: true)
         sources = base.appendingPathComponent("Vibeduck/sources", isDirectory: true)
+        historyRoot = base.appendingPathComponent("Vibeduck", isDirectory: true)
         home = base.appendingPathComponent("home", isDirectory: true)
         seeded = base.appendingPathComponent("Caches/Vibeduck/seeded", isDirectory: true)
         for folder in [sources!, home!] {
             try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         }
         ExtensionUpdater.root = sources
+        try FakeTrash.install(in: base.appendingPathComponent("trash", isDirectory: true))
+        suiteName = "vibeduck-slot-tests-\(UUID().uuidString)"
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
     }
 
     override func tearDownWithError() throws {
+        FakeTrash.restore()
         ExtensionUpdater.root = nil
-        for url in trashed { try? FileManager.default.removeItem(at: url) }
+        defaults.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: base)
         try super.tearDownWithError()
     }
 
     // MARK: - Flat slots migrate into record folders
 
-    func testFlatSlotMovesIntoTheRecordFolder() throws {
+    func testFlatSlotIsCopiedIntoTheRecordFolderAndRemovedOnceSaved() throws {
         let id = UUID()
         let flat = try writeFile("Sample.crx", "body", in: sources)
         var records = [record(id: id, sourcePath: flat, appName: "Sample")]
 
-        XCTAssertTrue(ExtensionUpdater.migrateFlatSlots(&records))
+        let copied = ExtensionUpdater.migrateFlatSlots(&records)
 
+        XCTAssertEqual(copied, [URL(fileURLWithPath: flat).standardizedFileURL])
         let expected = sources.appendingPathComponent(id.uuidString).appendingPathComponent("Sample.crx")
         XCTAssertEqual(records[0].sourcePath, expected.path)
         XCTAssertEqual(try contents(records[0].sourcePath), "body")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: flat), "the flat file waits until the records are saved")
+
+        ExtensionUpdater.removeFlatFiles(copied)
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: flat))
+        XCTAssertEqual(try contents(records[0].sourcePath), "body")
+    }
+
+    func testLaunchMovesFlatSlotsIntoRecordFoldersAndSavesThePaths() throws {
+        let id = UUID()
+        let flat = try writeFile("Sample.crx", "body", in: sources)
+        try HistoryStore(root: historyRoot).write([record(id: id, sourcePath: flat, appName: "Sample")])
+
+        let history = openHistory()
+
+        let expected = sources.appendingPathComponent(id.uuidString).appendingPathComponent("Sample.crx").path
+        XCTAssertEqual(history.records.first?.sourcePath, expected)
+        XCTAssertEqual(try contents(expected), "body")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: flat))
+        let saved = try XCTUnwrap(HistoryStore(root: historyRoot).read()).first
+        XCTAssertEqual(saved?.sourcePath, expected, "the saved history points at the copy")
+    }
+
+    /// The launch copies the slot and dies before the records are saved. The next
+    /// launch still finds the flat file, because nothing was removed.
+    func testCrashBeforeTheRecordsAreSavedLeavesEveryRecordReachable() throws {
+        let id = UUID()
+        let flat = try writeFile("Sample.crx", "body", in: sources)
+        try HistoryStore(root: historyRoot).write([record(id: id, sourcePath: flat, appName: "Sample")])
+        var inMemory = try XCTUnwrap(HistoryStore(root: historyRoot).read())
+        _ = ExtensionUpdater.migrateFlatSlots(&inMemory)
+
+        let history = openHistory()
+
+        let path = try XCTUnwrap(history.records.first?.sourcePath)
+        XCTAssertEqual(try contents(path), "body")
         XCTAssertFalse(FileManager.default.fileExists(atPath: flat))
     }
 
-    func testFailedMoveKeepsTheRecordValidAndStillArchiveOwned() throws {
+    /// The launch saves the new paths and dies before removing the flat file. The saved
+    /// record points at the copy, so nothing is lost and the copy is what is listed.
+    func testCrashAfterTheRecordsAreSavedLeavesTheRecordOnTheCopy() throws {
+        let id = UUID()
+        let flat = try writeFile("Sample.crx", "body", in: sources)
+        try HistoryStore(root: historyRoot).write([record(id: id, sourcePath: flat, appName: "Sample")])
+        var inMemory = try XCTUnwrap(HistoryStore(root: historyRoot).read())
+        _ = ExtensionUpdater.migrateFlatSlots(&inMemory)
+        try HistoryStore(root: historyRoot).write(inMemory)
+
+        let history = openHistory()
+
+        let path = try XCTUnwrap(history.records.first?.sourcePath)
+        XCTAssertTrue(path.hasPrefix(sources.appendingPathComponent(id.uuidString).path + "/"))
+        XCTAssertEqual(try contents(path), "body")
+    }
+
+    func testFailedCopyKeepsTheRecordValidAndStillArchiveOwned() throws {
         let id = UUID()
         let flat = try writeFile("Blocked.crx", "keep", in: sources)
-        // A plain file sits where the record's folder must go, so nothing can move.
+        // A plain file sits where the record's folder must go, so nothing can be copied.
         try writeFile(id.uuidString, "in the way", in: sources)
         var records = [record(id: id, sourcePath: flat, appName: "Blocked")]
 
-        XCTAssertFalse(ExtensionUpdater.migrateFlatSlots(&records))
+        XCTAssertTrue(ExtensionUpdater.migrateFlatSlots(&records).isEmpty)
 
         XCTAssertEqual(records[0].sourcePath, flat)
         XCTAssertEqual(try contents(flat), "keep")
         // Still archive-owned: discarding it trashes it instead of refusing it.
-        let trashedURL = try XCTUnwrap(ExtensionUpdater.discardArchivedSource(records[0].sourcePath))
-        trashed.append(trashedURL)
+        XCTAssertNotNil(ExtensionUpdater.discardArchivedSource(records[0].sourcePath))
         XCTAssertFalse(FileManager.default.fileExists(atPath: flat))
     }
 
@@ -73,8 +132,9 @@ final class ArchiveSlotMigrationTests: XCTestCase {
         var records = [record(id: first, sourcePath: flat, appName: "Shared"),
                        record(id: second, sourcePath: flat, appName: "Shared")]
 
-        XCTAssertTrue(ExtensionUpdater.migrateFlatSlots(&records))
+        let copied = ExtensionUpdater.migrateFlatSlots(&records)
 
+        XCTAssertEqual(copied.count, 1, "the flat file is listed once for removal")
         XCTAssertNotEqual(records[0].sourcePath, records[1].sourcePath)
         XCTAssertEqual(try contents(records[0].sourcePath), "one")
         XCTAssertEqual(try contents(records[1].sourcePath), "one")
@@ -85,7 +145,7 @@ final class ArchiveSlotMigrationTests: XCTestCase {
         try FileManager.default.createDirectory(at: leftover, withIntermediateDirectories: true)
         var records: [ConversionRecord] = []
 
-        XCTAssertFalse(ExtensionUpdater.migrateFlatSlots(&records))
+        XCTAssertTrue(ExtensionUpdater.migrateFlatSlots(&records).isEmpty)
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: leftover.path))
     }
@@ -108,7 +168,6 @@ final class ArchiveSlotMigrationTests: XCTestCase {
         let archived = try XCTUnwrap(ExtensionUpdater.archiveSource(source, recordID: id, appName: "Sample"))
 
         let trashedURL = try XCTUnwrap(ExtensionUpdater.discardArchivedSource(archived))
-        trashed.append(trashedURL)
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: sources.appendingPathComponent(id.uuidString).path))
         XCTAssertEqual(try contents(trashedURL.appendingPathComponent("Sample.crx").path), "archived")
@@ -361,5 +420,10 @@ final class ArchiveSlotMigrationTests: XCTestCase {
 
     private func contents(_ path: String) throws -> String {
         try String(contentsOfFile: path, encoding: .utf8)
+    }
+
+    /// The history as the app opens it: the records on disk, migrated and saved.
+    private func openHistory() -> ConversionHistory {
+        ConversionHistory(store: HistoryStore(root: historyRoot), defaults: defaults)
     }
 }

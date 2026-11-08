@@ -3,14 +3,13 @@ import XCTest
 
 /// Covers the archive slots that back reconvert, auto-update and history
 /// removal. Each test gets a fresh temporary tree: `sources/` is the archive
-/// and `home/` stands in for the user's folders outside it.
+/// and `home/` stands in for the user's folders outside it. Removals go to a
+/// folder the test owns, never the user's Trash.
 @MainActor
 final class ArchiveLifecycleTests: XCTestCase {
     private var base: URL!
     private var archive: URL!
     private var home: URL!
-    /// Trash entries created by these tests, removed again in tearDown.
-    private var trashed: [URL] = []
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -21,24 +20,52 @@ final class ArchiveLifecycleTests: XCTestCase {
         try FileManager.default.createDirectory(at: archive, withIntermediateDirectories: true)
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         ExtensionUpdater.root = archive
+        try FakeTrash.install(in: base.appendingPathComponent("trash", isDirectory: true))
     }
 
     override func tearDownWithError() throws {
+        FakeTrash.restore()
         ExtensionUpdater.root = nil
-        for url in trashed { try? FileManager.default.removeItem(at: url) }
         try? FileManager.default.removeItem(at: base)
         try super.tearDownWithError()
     }
 
     // MARK: - archiveSource
 
-    func testArchivingTheSlotItselfReturnsItAndKeepsTheFile() throws {
-        let source = try write("Sample.crx", "v1", in: archive)
+    func testArchivingIntoTheRecordsOwnSlotReusesIt() throws {
+        let id = UUID()
+        let original = try write("Sample.crx", "v1", in: home)
+        let slot = try XCTUnwrap(ExtensionUpdater.archiveSource(original, recordID: id, appName: "Sample"))
 
-        let returned = ExtensionUpdater.archiveSource(source, recordID: UUID(), appName: "Sample")
+        let again = ExtensionUpdater.archiveSource(slot, recordID: id, appName: "Sample")
 
-        XCTAssertEqual(returned, source)
-        XCTAssertEqual(try contents(source), "v1")
+        XCTAssertEqual(again, slot)
+        XCTAssertEqual(try contents(slot), "v1")
+    }
+
+    func testSourceInAnotherRecordsSlotIsCopiedIntoThisRecordsSlot() throws {
+        let firstID = UUID()
+        let secondID = UUID()
+        let original = try write("Sample.crx", "v1", in: home)
+        let firstSlot = try XCTUnwrap(ExtensionUpdater.archiveSource(original, recordID: firstID, appName: "Sample"))
+
+        let secondSlot = try XCTUnwrap(ExtensionUpdater.archiveSource(firstSlot, recordID: secondID, appName: "Sample"))
+
+        XCTAssertNotEqual(secondSlot, firstSlot)
+        XCTAssertTrue(isInSlot(secondSlot, secondID))
+        XCTAssertEqual(try contents(secondSlot), "v1")
+        XCTAssertEqual(try contents(firstSlot), "v1", "the first record keeps its own copy")
+    }
+
+    func testFlatArchiveFileIsCopiedIntoTheRecordsSlot() throws {
+        let id = UUID()
+        let flat = try write("Sample.crx", "flat", in: archive)
+
+        let returned = try XCTUnwrap(ExtensionUpdater.archiveSource(flat, recordID: id, appName: "Sample"))
+
+        XCTAssertTrue(isInSlot(returned, id))
+        XCTAssertEqual(try contents(returned), "flat")
+        XCTAssertEqual(try contents(flat), "flat", "the flat file stays until the migration removes it")
     }
 
     func testArchivingAnExistingSourceReplacesTheSlot() throws {
@@ -91,6 +118,27 @@ final class ArchiveLifecycleTests: XCTestCase {
         XCTAssertEqual(URL(fileURLWithPath: returned).lastPathComponent, "DesktopReport.crx")
     }
 
+    // MARK: - archivedSlot
+
+    func testRecordFileBelongsToItsFolderSlot() throws {
+        let id = UUID()
+        let source = try write("Sample.crx", "body", in: home)
+        let archived = try XCTUnwrap(ExtensionUpdater.archiveSource(source, recordID: id, appName: "Sample"))
+
+        let slot = try XCTUnwrap(ExtensionUpdater.archivedSlot(containing: archived))
+
+        XCTAssertEqual(slot.resolvingSymlinksInPath().path, slotFolder(id).resolvingSymlinksInPath().path)
+    }
+
+    func testNestedLegacyNameIsItsOwnSlotAndNeverItsParent() throws {
+        let bar = try write("Bar.src", "bar", in: try folder("Foo"))
+        try write("Baz.src", "baz", in: try folder("Foo"))
+
+        let slot = try XCTUnwrap(ExtensionUpdater.archivedSlot(containing: bar))
+
+        XCTAssertEqual(slot.resolvingSymlinksInPath().path, URL(fileURLWithPath: bar).resolvingSymlinksInPath().path)
+    }
+
     // MARK: - discardArchivedSource
 
     func testDiscardOutsideTheArchiveLeavesTheFile() throws {
@@ -134,10 +182,20 @@ final class ArchiveLifecycleTests: XCTestCase {
         let slot = try write("Sample.crx", "archived", in: archive)
 
         let trashedURL = try XCTUnwrap(ExtensionUpdater.discardArchivedSource(slot))
-        trashed.append(trashedURL)
 
         XCTAssertFalse(FileManager.default.fileExists(atPath: slot))
         XCTAssertEqual(try contents(trashedURL.path), "archived")
+    }
+
+    func testDiscardOfANestedLegacyItemLeavesItsSiblingsInTheSharedFolder() throws {
+        let bar = try write("Bar.src", "bar", in: try folder("Foo"))
+        let baz = try write("Baz.src", "baz", in: try folder("Foo"))
+
+        XCTAssertNotNil(ExtensionUpdater.discardArchivedSource(bar))
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: bar))
+        XCTAssertEqual(try contents(baz), "baz", "a sibling record's copy in the same folder is not the record's to remove")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: archive.appendingPathComponent("Foo").path))
     }
 
     // MARK: - Helpers
@@ -149,11 +207,24 @@ final class ArchiveLifecycleTests: XCTestCase {
         return url.path
     }
 
+    /// A folder inside the archive, created if needed.
+    private func folder(_ name: String) throws -> URL {
+        let url = archive.appendingPathComponent(name, isDirectory: true)
+        try FileManager.default.createDirectory(at: url, withIntermediateDirectories: true)
+        return url
+    }
+
     private func contents(_ path: String) throws -> String {
         try String(contentsOfFile: path, encoding: .utf8)
     }
 
     private func slotFolder(_ id: UUID) -> URL {
         archive.appendingPathComponent(id.uuidString, isDirectory: true)
+    }
+
+    /// True when `path` (as archiving returned it) lies directly inside the record's folder.
+    private func isInSlot(_ path: String, _ id: UUID) -> Bool {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().deletingLastPathComponent().path
+            == slotFolder(id).resolvingSymlinksInPath().path
     }
 }

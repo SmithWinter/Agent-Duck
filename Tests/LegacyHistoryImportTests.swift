@@ -23,9 +23,11 @@ final class LegacyHistoryImportTests: XCTestCase {
         suiteName = "vibeduck-legacy-tests-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         ExtensionUpdater.root = sources
+        try FakeTrash.install(in: base.appendingPathComponent("trash", isDirectory: true))
     }
 
     override func tearDownWithError() throws {
+        FakeTrash.restore()
         ExtensionUpdater.root = nil
         defaults.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: base)
@@ -113,7 +115,7 @@ final class LegacyHistoryImportTests: XCTestCase {
 
     // MARK: - Identity after import
 
-    func testAddReplacesTheFirstOfTwoImportedDuplicatesAndKeepsTheOther() throws {
+    func testAddOfAnotherAppWithTheSameStoreIdKeepsEveryImportedDuplicate() throws {
         let storeId = "eifflpmocdbdmepbjaopkkhbfmdgijcc"
         let first = makeEntry(name: "One", storeId: storeId, installedPath: "/Applications/One.app")
         let second = makeEntry(name: "Two", storeId: storeId, installedPath: "/Applications/Two.app")
@@ -126,7 +128,24 @@ final class LegacyHistoryImportTests: XCTestCase {
                     installedPath: "/Applications/Three.app", build: SigningAccount.Build(adHoc: false),
                     iconData: nil, storeId: storeId)
 
-        XCTAssertEqual(history.records.map(\.name), ["Three", "Two"])
+        XCTAssertEqual(history.records.map(\.name), ["Three", "One", "Two"])
+        XCTAssertEqual(Array(history.records.map(\.id).dropFirst()), [first.id, second.id])
+    }
+
+    func testAddOfTheSameAppReplacesTheFirstOfTwoImportedDuplicates() throws {
+        let storeId = "eifflpmocdbdmepbjaopkkhbfmdgijcc"
+        let first = makeEntry(name: "One", storeId: storeId, installedPath: "/Applications/One.app")
+        let second = makeEntry(name: "Two", storeId: storeId, installedPath: "/Applications/Two.app")
+        defaults.set(try JSONEncoder().encode([first, second]), forKey: HistoryStore.legacyDefaultsKey)
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        let source = base.appendingPathComponent("One.crx")
+        try "one again".write(to: source, atomically: true, encoding: .utf8)
+
+        history.add(name: "One", sourcePath: source.path, appName: "One",
+                    installedPath: "/Applications/One.app", build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, storeId: storeId)
+
+        XCTAssertEqual(history.records.map(\.name), ["One", "Two"])
         XCTAssertEqual(history.records.map(\.id), [first.id, second.id])
     }
 

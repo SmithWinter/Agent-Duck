@@ -81,30 +81,37 @@ final class ConversionHistory: ObservableObject {
     init(store: HistoryStore = .application, defaults: UserDefaults = HistoryStore.legacyDefaults) {
         self.store = store
         var loaded = store.open(defaults: defaults, sourcesDir: ExtensionUpdater.archiveDir)
-        if ExtensionUpdater.migrateFlatSlots(&loaded) {
-            do {
-                try store.write(loaded)
-            } catch {
-                logStorageError("couldn't save the archive migration: \(error.localizedDescription)")
-            }
-        }
+        let copiedFlatFiles = ExtensionUpdater.migrateFlatSlots(&loaded)
         records = loaded
+        // The flat files go only once history.json points at their copies. Until then a
+        // crash or a failed save leaves each record on a path that still exists.
+        if !copiedFlatFiles.isEmpty, persist() {
+            ExtensionUpdater.removeFlatFiles(copiedFlatFiles)
+        }
     }
 
-    /// Adds a conversion, replacing the first record that has the same identity.
-    /// Other records with that identity (imported 1.x duplicates) are kept. The
-    /// source is archived into the record's own slot first, so the record points
-    /// at the archive whenever archiving works.
+    /// Adds a conversion. A record that targets the same installed app is replaced in
+    /// place, keeping its id: same identity and the same app name after sanitizing, or
+    /// the same installed path. Any other record with that identity is kept, because a
+    /// second app installed from the same listing is a second install. The source is
+    /// archived into the record's own slot first, so the record points at the archive
+    /// whenever archiving works.
     func add(name: String, sourcePath: String, appName: String,
              installedPath: String?, build: SigningAccount.Build,
              iconData: Data?, storeId: String? = nil, chromeId: String? = nil,
              version: String? = nil, debug: Bool = false) {
         let chrome = chromeId ?? storeId
         let key = ConversionRecord.identityKey(storeId: storeId, chromeId: chrome, appName: appName)
-        let replaced = records.firstIndex { $0.identityKey == key }
+        let appKey = SafeName.fileName(appName)
+        let replaced = records.firstIndex { rec in
+            rec.identityKey == key
+                && (SafeName.fileName(rec.resolvedAppName) == appKey
+                    || (installedPath != nil && rec.installedPath == installedPath))
+        }
         // A replaced record keeps its id, so its slot is overwritten in place and
         // the record can't be left pointing at a folder that was deleted.
         let id = replaced.map { records[$0].id } ?? UUID()
+        let previousSource = replaced.map { records[$0].sourcePath }
         let archived = ExtensionUpdater.archiveSource(sourcePath, recordID: id, appName: appName)
 
         var record = ConversionRecord(id: id, name: name, sourcePath: archived ?? sourcePath,
@@ -131,7 +138,9 @@ final class ConversionHistory: ObservableObject {
             store.removeIcon(id: dropped.id)
         }
         records = Array(records.prefix(Self.capacity))
-        persist()
+        if persist(), let previousSource {
+            ExtensionUpdater.removeSupersededSource(previousSource, replacedBy: record.sourcePath)
+        }
     }
 
     /// Stamp a record after a successful auto-update: new upstream version built.
@@ -181,13 +190,22 @@ final class ConversionHistory: ObservableObject {
     /// Point a record at a fresh source copy (an update re-downloaded it).
     func updateSource(id: ConversionRecord.ID, path: String) {
         guard let i = records.firstIndex(where: { $0.id == id }) else { return }
+        let previous = records[i].sourcePath
         records[i].sourcePath = path
-        persist()
+        guard persist() else { return }
+        ExtensionUpdater.removeSupersededSource(previous, replacedBy: path)
     }
 
+    /// Drops every record, with its archived source and icon. The records leave
+    /// history.json first, so a failed save leaves the files where the saved records expect them.
     func clear() {
+        let dropped = records
         records.removeAll()
-        persist()
+        guard persist() else { return }
+        for record in dropped {
+            ExtensionUpdater.discardArchivedSource(record.sourcePath)
+            store.removeIcon(id: record.id)
+        }
     }
 
     /// Drop records whose installed .app the user deleted from Finder, and clean
@@ -270,11 +288,15 @@ final class ConversionHistory: ObservableObject {
         return !matches.isEmpty
     }
 
-    private func persist() {
+    /// Writes the records. Returns false when the write failed, which is logged.
+    @discardableResult
+    private func persist() -> Bool {
         do {
             try store.write(records)
+            return true
         } catch {
             logStorageError("couldn't save the history: \(error.localizedDescription)")
+            return false
         }
     }
 }
