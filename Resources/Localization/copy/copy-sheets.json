@@ -431,12 +431,12 @@
   },
   "signing.alert.cert.message": {
     "standard": {
-      "en": "Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again.",
-      "vi": "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại từ menu Phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại."
+      "en": "Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again.",
+      "vi": "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại."
     },
     "agent": {
-      "en": "Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again.",
-      "vi": "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại từ menu Phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại."
+      "en": "Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again.",
+      "vi": "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại."
     }
   },
   "signing.alert.account.title": {
@@ -451,12 +451,12 @@
   },
   "signing.alert.account.message": {
     "standard": {
-      "en": "Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
-      "vi": "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại từ menu Phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
+      "en": "Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
+      "vi": "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
     },
     "agent": {
-      "en": "Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
-      "vi": "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại từ menu Phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
+      "en": "Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
+      "vi": "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
     }
   },
   "signing.alert.convert_anyway": {
@@ -582,41 +582,41 @@
   "adhoc.guide.step1": {
     "standard": {
       "en": "In Safari, open Settings → Advanced and turn on Show features for web developers.",
-      "vi": "Trong Safari, mở Cài đặt → Nâng cao và bật Hiển thị tính năng cho nhà phát triển web."
+      "vi": "Trong Safari, mở Cài đặt → Nâng cao và bật Hiển thị các tính năng cho nhà phát triển web."
     },
     "agent": {
       "en": "Open Safari Settings → Advanced and switch on Show features for web developers.",
-      "vi": "Mở Cài đặt Safari → Nâng cao và bật Hiển thị tính năng cho nhà phát triển web."
+      "vi": "Mở Cài đặt Safari → Nâng cao và bật Hiển thị các tính năng cho nhà phát triển web."
     }
   },
   "adhoc.guide.step2": {
     "standard": {
-      "en": "In the menu bar, choose Develop → Allow Unsigned Extensions.",
-      "vi": "Trên thanh menu, chọn Phát triển → Cho phép tiện ích mở rộng chưa ký."
+      "en": "In Safari, open Settings → Developer and turn on Allow unsigned extensions.",
+      "vi": "Trong Safari, mở Cài đặt → Nhà phát triển và bật Cho phép phần mở rộng chưa xác thực."
     },
     "agent": {
-      "en": "Menu bar: Develop → Allow Unsigned Extensions.",
-      "vi": "Thanh menu: Phát triển → Cho phép tiện ích mở rộng chưa ký."
+      "en": "Open Safari Settings → Developer and switch on Allow unsigned extensions.",
+      "vi": "Mở Cài đặt Safari → Nhà phát triển và bật Cho phép phần mở rộng chưa xác thực."
     }
   },
   "adhoc.guide.step3": {
     "standard": {
       "en": "Turn on the extension in Settings → Extensions.",
-      "vi": "Bật extension trong Cài đặt → Tiện ích mở rộng."
+      "vi": "Bật extension trong Cài đặt → Phần mở rộng."
     },
     "agent": {
       "en": "Switch the extension on in Settings → Extensions.",
-      "vi": "Bật extension trong Cài đặt → Tiện ích mở rộng."
+      "vi": "Bật extension trong Cài đặt → Phần mở rộng."
     }
   },
   "adhoc.guide.note": {
     "standard": {
-      "en": "Safari turns Allow Unsigned Extensions off every time it quits. If the extension stops working after a restart, turn it on again.",
-      "vi": "Safari tắt Cho phép tiện ích mở rộng chưa ký mỗi lần thoát. Nếu extension ngừng hoạt động sau khi khởi động lại, hãy bật lại."
+      "en": "Safari turns Allow unsigned extensions off every time it quits. If the extension stops working after a restart, turn it on again.",
+      "vi": "Safari tắt Cho phép phần mở rộng chưa xác thực mỗi lần thoát. Nếu extension ngừng hoạt động sau khi khởi động lại, hãy bật lại."
     },
     "agent": {
-      "en": "Safari forgets Allow Unsigned Extensions on every quit. After a restart, switch it on again.",
-      "vi": "Safari quên Cho phép tiện ích mở rộng chưa ký mỗi lần thoát. Sau khi khởi động lại, hãy bật lại."
+      "en": "Safari forgets Allow unsigned extensions on every quit. After a restart, switch it on again.",
+      "vi": "Safari quên Cho phép phần mở rộng chưa xác thực mỗi lần thoát. Sau khi khởi động lại, hãy bật lại."
     }
   },
   "adhoc.guide.open_safari": {

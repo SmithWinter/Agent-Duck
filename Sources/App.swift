@@ -355,6 +355,23 @@ struct VibeduckApp: App {
     }
 }
 
+/// Records that the user picked Cancel on the signing alert. The main window reads
+/// it on the next phase change, so the failure that Cancel ends is not played as an
+/// error. Reading it clears it, so the choice applies to that one failure only.
+@MainActor
+enum SigningAlertChoice {
+    private static var cancelledByUser = false
+
+    static func recordCancel() {
+        cancelledByUser = true
+    }
+
+    static func takeCancelled() -> Bool {
+        defer { cancelledByUser = false }
+        return cancelledByUser
+    }
+}
+
 /// Pre-convert warning: no Apple account in Xcode means ad-hoc signing, which
 /// Safari disables on every quit. "Convert Anyway" is a one-time pass, so the
 /// next conversion asks again; silencing it for good is a deliberate trip to
@@ -400,6 +417,7 @@ private struct SigningWarningAlert: ViewModifier {
             Button(copy("import.action.cancel", mode: mode), role: .cancel) {
                 ConversionQueue.shared.discardParkedBatch()
                 vm.failureSummary = copy("signing.cancelled", mode: mode)
+                SigningAlertChoice.recordCancel()
                 vm.phase = .failed
             }
         } message: {

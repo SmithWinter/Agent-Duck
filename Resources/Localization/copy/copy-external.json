@@ -2,11 +2,11 @@
   "confirm.install.title": {
     "standard": {
       "en": "Install %@ from the Chrome Web Store?",
-      "vi": "Cài %@ từ Cửa hàng Chrome Web Store?"
+      "vi": "Cài %@ từ Chrome Web Store?"
     },
     "agent": {
       "en": "Bring %@ in from the Chrome Web Store?",
-      "vi": "Đưa %@ từ Cửa hàng Chrome Web Store vào?"
+      "vi": "Đưa %@ từ Chrome Web Store vào?"
     }
   },
   "confirm.install.message": {
