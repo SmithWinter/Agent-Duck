@@ -131,16 +131,25 @@ final class ConversionQueue: ObservableObject {
     /// question is asked once here, before the sheet locks the window, and its
     /// answer applies to every item. The team check is read off the main actor, so
     /// a batch that asks the question starts once that answer lands.
-    func start(_ newItems: [QueueItem], vm: ConverterViewModel) {
-        guard !isRunning, !newItems.isEmpty, pendingStart == nil else { return }
+    ///
+    /// A flow already on screen is never replaced. While one is busy the batch is
+    /// refused: the window comes forward, and nothing is cancelled. Returns false
+    /// when the batch was refused, so the caller can keep its own selection.
+    @discardableResult
+    func start(_ newItems: [QueueItem], vm: ConverterViewModel) -> Bool {
+        guard !newItems.isEmpty else { return false }
+        guard !isRunning, pendingStart == nil, vm.canStartNewFlow else {
+            MainWindow.show()
+            return false
+        }
         // An alert that went away without one of its buttons leaves no answer
         // coming, so the batch it was holding is dropped rather than blocking the next.
         if parkedBatch != nil, !vm.showAdhocWarning { parkedBatch = nil }
-        guard parkedBatch == nil else { return }
+        guard parkedBatch == nil else { return false }
         // Without the question in play there is nothing to read, so the batch starts now.
         guard asksSigningQuestion(vm) else {
             launch(newItems, vm: vm, signingAnswered: false)
-            return
+            return true
         }
         pendingStart = Task { @MainActor [weak self] in
             let answer = await SigningService.answer(probe: vm.probe)
@@ -157,6 +166,7 @@ final class ConversionQueue: ObservableObject {
             MainWindow.show()
             vm.showAdhocWarning = true
         }
+        return true
     }
 
     /// Whether the signing question can still apply to a batch started on `vm`.
@@ -208,7 +218,12 @@ final class ConversionQueue: ObservableObject {
     }
 
     private func launch(_ newItems: [QueueItem], vm: ConverterViewModel, signingAnswered: Bool) {
-        if vm.hasActiveAttempt { vm.cancel() }
+        // A batch never cancels an attempt in flight. The signing alert that "Convert
+        // Anyway" answers is still up at this point, so only a running attempt counts here.
+        guard !vm.hasActiveAttempt else {
+            MainWindow.show()
+            return
+        }
         self.vm = vm
         items = newItems
         stopReason = nil
