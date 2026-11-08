@@ -21,12 +21,12 @@
   },
   "main.delivered.adhoc": {
     "standard": {
-      "en": "This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and it forgets that setting every time it quits.",
-      "vi": "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi Cho phép tiện ích mở rộng chưa ký được bật trong menu Phát triển, và Safari quên cài đặt này mỗi lần thoát."
+      "en": "This build has no Apple signature. Safari only loads it while Allow unsigned extensions is on in Settings → Developer, and it forgets that setting every time it quits.",
+      "vi": "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi Cho phép phần mở rộng chưa xác thực được bật trong Cài đặt → Nhà phát triển, và Safari quên cài đặt này mỗi lần thoát."
     },
     "agent": {
-      "en": "No Apple signature on this crate. Safari only lets it in while Allow Unsigned Extensions is on in the Develop menu, and it forgets that every time it quits.",
-      "vi": "Thùng hàng này không có chữ ký Apple. Safari chỉ cho qua khi Cho phép tiện ích mở rộng chưa ký được bật trong menu Phát triển, và nó quên cài đặt đó mỗi lần thoát."
+      "en": "No Apple signature on this crate. Safari only lets it in while Allow unsigned extensions is on in Settings → Developer, and it forgets that every time it quits.",
+      "vi": "Thùng hàng này không có chữ ký Apple. Safari chỉ cho qua khi Cho phép phần mở rộng chưa xác thực được bật trong Cài đặt → Nhà phát triển, và nó quên cài đặt đó mỗi lần thoát."
     }
   },
   "main.delivered.open_app": {
@@ -546,7 +546,7 @@
     },
     "agent": {
       "en": "Can't convert this",
-      "vi": "Không convert được mục này"
+      "vi": "Không chuyển đổi được mục này"
     }
   },
   "drop.rejected.not_extension": {
