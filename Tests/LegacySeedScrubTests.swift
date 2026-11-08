@@ -23,11 +23,13 @@ final class LegacySeedScrubTests: XCTestCase {
         home = base.appendingPathComponent("home", isDirectory: true)
         try FileManager.default.createDirectory(at: home, withIntermediateDirectories: true)
         ExtensionUpdater.root = sources
+        try FakeTrash.install(in: base.appendingPathComponent("trash", isDirectory: true))
         suiteName = "vibeduck-scrub-tests-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
     }
 
     override func tearDownWithError() throws {
+        FakeTrash.restore()
         ExtensionUpdater.root = nil
         defaults.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: base)
@@ -120,6 +122,44 @@ final class LegacySeedScrubTests: XCTestCase {
         XCTAssertEqual(history.records.first?.sourcePath, outside.path)
     }
 
+    // MARK: - Shared 1.x folders
+
+    func testNestedLocalCopyIsDeletedAloneBesideItsSiblings() async throws {
+        let id = UUID()
+        let seeded = try nestedSeededCopy(name: "Bar.src")
+        let sibling = try nestedSibling(name: "Baz.src")
+        let history = try makeHistory([record(id: id, name: "Foo/Bar", sourcePath: seeded)])
+
+        let report = await LegacySeedScrub.runOnce(history: history, defaults: defaults) { _ in
+            XCTFail("a local record is never downloaded")
+            throw URLError(.badURL)
+        }
+
+        XCTAssertEqual(report, LegacySeedScrub.Report(deleted: 1))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: seeded))
+        XCTAssertEqual(try String(contentsOfFile: sibling, encoding: .utf8), "sibling",
+                       "another record's copy in the same 1.x folder is not this record's to delete")
+        XCTAssertTrue(FileManager.default.fileExists(atPath: sources.appendingPathComponent("Foo").path))
+    }
+
+    func testNestedStoreCopyIsReplacedAndItsOldNestedCopyIsRemoved() async throws {
+        let id = UUID()
+        let seeded = try nestedSeededCopy(name: "Bar.src")
+        let sibling = try nestedSibling(name: "Baz.src")
+        let history = try makeHistory([record(id: id, name: "Foo/Bar", sourcePath: seeded,
+                                              storeId: Self.storeId)])
+        let crx = try cleanCRX()
+
+        let report = await LegacySeedScrub.runOnce(history: history, defaults: defaults) { _ in crx }
+
+        XCTAssertEqual(report, LegacySeedScrub.Report(replaced: 1))
+        let replaced = try XCTUnwrap(history.records.first?.sourcePath)
+        XCTAssertTrue(replaced.hasPrefix(sources.appendingPathComponent(id.uuidString).path + "/"))
+        XCTAssertEqual(try String(contentsOfFile: replaced, encoding: .utf8), "clean")
+        XCTAssertFalse(FileManager.default.fileExists(atPath: seeded), "the seeded copy is removed, not just unreferenced")
+        XCTAssertEqual(try String(contentsOfFile: sibling, encoding: .utf8), "sibling")
+    }
+
     // MARK: - Once only
 
     func testTheFlagStopsLaterLaunchesFromScrubbingAgain() async throws {
@@ -153,6 +193,25 @@ final class LegacySeedScrubTests: XCTestCase {
     private func archiveSeededCopy(recordID: UUID, appName: String) throws -> String {
         let staged = try seededFolder(appName: appName)
         return try XCTUnwrap(ExtensionUpdater.archiveSource(staged.path, recordID: recordID, appName: appName))
+    }
+
+    /// A seeded copy stored the way 1.x stored an app name containing "/": `sources/Foo/<name>`.
+    private func nestedSeededCopy(name: String) throws -> String {
+        let folder = sources.appendingPathComponent("Foo", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let destination = folder.appendingPathComponent(name)
+        try FileManager.default.copyItem(at: try seededFolder(appName: "Bar"), to: destination)
+        XCTAssertTrue(ExtensionSettingsTransfer.holdsSeed(destination), "the nested copy carries the seed")
+        return destination.path
+    }
+
+    /// Another record's file in the same shared 1.x folder.
+    private func nestedSibling(name: String) throws -> String {
+        let folder = sources.appendingPathComponent("Foo", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let url = folder.appendingPathComponent(name)
+        try "sibling".write(to: url, atomically: true, encoding: .utf8)
+        return url.path
     }
 
     /// A staged copy of a minimal extension with a stored token, written the way a conversion writes it.

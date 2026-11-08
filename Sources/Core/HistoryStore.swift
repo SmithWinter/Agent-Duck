@@ -76,26 +76,44 @@ struct HistoryStore {
     /// The records in history.json, or nil when the file doesn't exist yet. Throws
     /// when the file can't be decoded or is from a schema this build doesn't read.
     func read() throws -> [ConversionRecord]? {
-        try readFile()?.records
+        try readFile()?.file.records
     }
 
-    /// The file as stored, or nil when it doesn't exist yet. Throws when the file
-    /// can't be decoded or is from a schema this build doesn't read.
-    private func readFile() throws -> HistoryFile? {
+    /// A history.json as read. `skipped` counts the record entries that didn't decode;
+    /// they are left out of `file.records`.
+    private struct StoredFile {
+        let file: HistoryFile
+        let skipped: Int
+    }
+
+    /// The file as stored, or nil when it doesn't exist yet. Each record decodes on its
+    /// own, so one malformed entry is counted in `skipped` instead of failing the file.
+    /// Throws when the top level can't be decoded or the schema is one this build doesn't read.
+    private func readFile() throws -> StoredFile? {
         guard FileManager.default.fileExists(atPath: fileURL.path) else { return nil }
-        let file = try JSONDecoder().decode(HistoryFile.self, from: Data(contentsOf: fileURL))
-        guard file.schemaVersion == Self.schemaVersion else {
-            throw StoreError.unsupportedVersion(file.schemaVersion)
+        let lossy = try JSONDecoder().decode(LossyHistoryFile.self, from: Data(contentsOf: fileURL))
+        guard lossy.schemaVersion == Self.schemaVersion else {
+            throw StoreError.unsupportedVersion(lossy.schemaVersion)
         }
-        return file
+        let file = HistoryFile(schemaVersion: lossy.schemaVersion, records: lossy.records,
+                               legacyImported: lossy.legacyImported)
+        return StoredFile(file: file, skipped: lossy.skipped)
     }
 
     /// Writes `records` to history.json atomically. The 1.x import state already on
     /// disk is kept: a missing or unreadable file counts as not settled, so a change
-    /// made before the import runs doesn't settle it. Throws on an encode or write
-    /// failure, so the caller can report it instead of losing the change silently.
+    /// made before the import runs doesn't settle it. A file from a newer schema is
+    /// never written over; the error is thrown and the file is left as it is. Throws on
+    /// an encode or write failure, so the caller can report it instead of losing the change silently.
     func write(_ records: [ConversionRecord]) throws {
-        let settled = (try? readFile())?.legacyImported ?? false
+        let settled: Bool
+        do {
+            settled = try readFile()?.file.legacyImported ?? false
+        } catch let error as StoreError {
+            throw error
+        } catch {
+            settled = false
+        }
         try writeFile(HistoryFile(schemaVersion: Self.schemaVersion, records: records, legacyImported: settled))
     }
 
@@ -141,20 +159,25 @@ struct HistoryStore {
     /// The history to show at launch. A history.json whose 1.x import is settled is
     /// loaded as it is. Otherwise the 1.x defaults blob and the archive listing are
     /// backed up, and the blob is merged in: a record already stored wins over the
-    /// blob's record with the same id. A file that can't be read is moved aside,
-    /// never overwritten.
+    /// blob's record with the same id. A file whose top level can't be read, or that
+    /// is from a newer schema, is moved aside, never overwritten. A single malformed
+    /// record costs only itself: the rest load, and the file is copied into backup/
+    /// before anything can rewrite it without that entry.
     func open(defaults: UserDefaults, sourcesDir: URL, now: Date = Date()) -> [ConversionRecord] {
-        var stored: HistoryFile? = nil
+        var stored: StoredFile? = nil
         do {
             stored = try readFile()
         } catch {
             moveAside(reason: error)
         }
-        if let stored, stored.legacyImported == true {
-            return withIcons(stored.records)
+        if let stored, stored.skipped > 0 {
+            keepRawCopy(now: now, skipped: stored.skipped)
+        }
+        if let stored, stored.file.legacyImported == true {
+            return withIcons(stored.file.records)
         }
         backUp(defaults: defaults, sourcesDir: sourcesDir, now: now)
-        return importLegacy(defaults: defaults, existing: withIcons(stored?.records ?? []))
+        return importLegacy(defaults: defaults, existing: withIcons(stored?.file.records ?? []))
     }
 
     /// Merges the 1.x blob into `existing`, the records already in history.json, and
@@ -228,7 +251,7 @@ struct HistoryStore {
     /// True when history.json reads back to exactly `file`, compared in its stored
     /// form (icons are files, so they are not part of it).
     private func readBackMatches(_ file: HistoryFile) -> Bool {
-        guard let readBack = try? readFile(),
+        guard let readBack = try? readFile()?.file,
               let stored = try? Self.encode(readBack),
               let expected = try? Self.encode(file) else { return false }
         return stored == expected
@@ -274,6 +297,21 @@ struct HistoryStore {
             try FileManager.default.moveItem(at: fileURL, to: target)
         } catch {
             logStorageError("history.json couldn't be moved aside: \(error.localizedDescription)")
+        }
+    }
+
+    /// Copies history.json, as it was read, into backup/ when some of its entries
+    /// didn't decode. The copy is kept because the next write drops those entries.
+    /// The file itself stays where it is.
+    private func keepRawCopy(now: Date, skipped: Int) {
+        let target = backupURL.appendingPathComponent(
+            "history-skipped-\(Self.dayStamp(now))-\(UUID().uuidString.prefix(8)).json")
+        do {
+            try FileManager.default.createDirectory(at: backupURL, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: fileURL, to: target)
+            logStorageError("\(skipped) history entries couldn't be read and are left out of history.json; the file was copied to backup/\(target.lastPathComponent).")
+        } catch {
+            logStorageError("\(skipped) history entries couldn't be read, and history.json couldn't be copied to backup/: \(error.localizedDescription)")
         }
     }
 
@@ -355,5 +393,37 @@ private struct LossyLegacyElement: Decodable {
 
     init(from decoder: Decoder) throws {
         record = try? LegacyRecord(from: decoder)
+    }
+}
+
+/// history.json as read. Every record entry decodes on its own, so a malformed one is
+/// counted in `skipped` and left out, and the rest of the file still loads.
+private struct LossyHistoryFile: Decodable {
+    let schemaVersion: Int
+    let records: [ConversionRecord]
+    let skipped: Int
+    let legacyImported: Bool?
+
+    private enum CodingKeys: String, CodingKey {
+        case schemaVersion, records, legacyImported
+    }
+
+    init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        schemaVersion = try container.decode(Int.self, forKey: .schemaVersion)
+        legacyImported = try container.decodeIfPresent(Bool.self, forKey: .legacyImported)
+        let elements = try container.decode([LossyHistoryElement].self, forKey: .records)
+        records = elements.compactMap(\.record)
+        skipped = elements.count - records.count
+    }
+}
+
+/// One element of the history's record array. It never throws, so a malformed record
+/// becomes nil instead of failing the whole array.
+private struct LossyHistoryElement: Decodable {
+    let record: ConversionRecord?
+
+    init(from decoder: Decoder) throws {
+        record = try? ConversionRecord(from: decoder)
     }
 }

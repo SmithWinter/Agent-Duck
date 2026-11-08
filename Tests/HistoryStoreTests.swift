@@ -3,7 +3,8 @@ import XCTest
 
 /// Covers the history file: the 1.x defaults import, icons as files, backups,
 /// record identity and the failure paths. Every test works in its own temporary
-/// folder and its own UserDefaults suite, so the user's data is never touched.
+/// folder and its own UserDefaults suite, so the user's data is never touched, and
+/// archive removals go to a folder the test owns.
 @MainActor
 final class HistoryStoreTests: XCTestCase {
     private var base: URL!
@@ -11,8 +12,6 @@ final class HistoryStoreTests: XCTestCase {
     private var sources: URL!
     private var suiteName: String!
     private var defaults: UserDefaults!
-    /// Trash entries created by these tests, removed again in tearDown.
-    private var trashed: [URL] = []
 
     override func setUpWithError() throws {
         try super.setUpWithError()
@@ -24,12 +23,13 @@ final class HistoryStoreTests: XCTestCase {
         suiteName = "vibeduck-history-tests-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         ExtensionUpdater.root = sources
+        try FakeTrash.install(in: base.appendingPathComponent("trash", isDirectory: true))
     }
 
     override func tearDownWithError() throws {
+        FakeTrash.restore()
         ExtensionUpdater.root = nil
         defaults.removePersistentDomain(forName: suiteName)
-        for url in trashed { try? FileManager.default.removeItem(at: url) }
         try? FileManager.default.removeItem(at: base)
         try super.tearDownWithError()
     }
@@ -159,6 +159,98 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertTrue(kept.sourcePath.hasPrefix(sources.appendingPathComponent(originalID.uuidString).path + "/"))
     }
 
+    func testSameChromeIdForAnotherAppAddsARecordAndKeepsTheFirstInstall() throws {
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        let chrome = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        history.add(name: "Dark Reader", sourcePath: try writeSource("one.crx", in: base), appName: "Dark Reader",
+                    installedPath: "/Applications/Dark Reader.app", build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, chromeId: chrome)
+        let firstID = try XCTUnwrap(history.records.first?.id)
+
+        history.add(name: "Dark Reader", sourcePath: try writeSource("two.crx", in: base, body: "two"),
+                    appName: "Dark Reader 2", installedPath: "/Applications/Dark Reader 2.app",
+                    build: SigningAccount.Build(adHoc: false), iconData: nil, chromeId: chrome)
+
+        XCTAssertEqual(history.records.map(\.resolvedAppName), ["Dark Reader 2", "Dark Reader"])
+        XCTAssertEqual(history.records.map(\.installedPath),
+                       ["/Applications/Dark Reader 2.app", "/Applications/Dark Reader.app"])
+        XCTAssertTrue(history.records.contains { $0.id == firstID }, "the first install stays listed")
+    }
+
+    func testSameInstalledPathReplacesTheRecordEvenWhenTheNameChanges() throws {
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        let store = "eifflpmocdbdmepbjaopkkhbfmdgijcc"
+        history.add(name: "Old", sourcePath: try writeSource("old.crx", in: base), appName: "Old",
+                    installedPath: "/Applications/Shared.app", build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, storeId: store)
+        let originalID = try XCTUnwrap(history.records.first?.id)
+
+        history.add(name: "New", sourcePath: try writeSource("new.crx", in: base, body: "new"), appName: "New",
+                    installedPath: "/Applications/Shared.app", build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, storeId: store)
+
+        XCTAssertEqual(history.records.map(\.id), [originalID])
+        XCTAssertEqual(history.records.first?.resolvedAppName, "New")
+    }
+
+    func testInstallsByStoreIdListsEveryBuildOfTheStore() throws {
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        let store = "eifflpmocdbdmepbjaopkkhbfmdgijcc"
+        history.add(name: "Dark Reader", sourcePath: try writeSource("one.crx", in: base), appName: "Dark Reader",
+                    installedPath: "/Applications/Dark Reader.app", build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, storeId: store)
+        history.add(name: "Dark Reader", sourcePath: try writeSource("two.crx", in: base, body: "two"),
+                    appName: "Dark Reader 2", installedPath: "/Applications/Dark Reader 2.app",
+                    build: SigningAccount.Build(adHoc: false), iconData: nil, storeId: store)
+
+        let id = try XCTUnwrap(ChromeExtensionID(store))
+
+        XCTAssertEqual(history.installs(storeId: id).count, 2, "auto-update and store removal see both builds")
+    }
+
+    func testReconvertingAnArchivedSourceOfAnotherRecordCopiesIt() throws {
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        history.add(name: "Alpha", sourcePath: try writeSource("alpha.crx", in: base, body: "alpha"),
+                    appName: "Alpha", installedPath: nil, build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, chromeId: "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa")
+        let alpha = try XCTUnwrap(history.records.first)
+
+        history.add(name: "Beta", sourcePath: alpha.sourcePath, appName: "Beta", installedPath: nil,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil,
+                    chromeId: "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb")
+
+        let beta = try XCTUnwrap(history.records.first)
+        XCTAssertTrue(beta.sourcePath.hasPrefix(sources.appendingPathComponent(beta.id.uuidString).path + "/"))
+        XCTAssertEqual(try String(contentsOfFile: beta.sourcePath, encoding: .utf8), "alpha")
+        XCTAssertEqual(try String(contentsOfFile: alpha.sourcePath, encoding: .utf8), "alpha",
+                       "removing Beta later must not take Alpha's copy with it")
+    }
+
+    // MARK: - Clearing
+
+    func testClearRemovesArchivedSourcesAndIconsButNotFilesOutsideTheArchive() throws {
+        let archivedID = UUID()
+        let archivedPath = sources.appendingPathComponent(archivedID.uuidString).appendingPathComponent("Archived.crx").path
+        try FileManager.default.createDirectory(at: URL(fileURLWithPath: archivedPath).deletingLastPathComponent(),
+                                                withIntermediateDirectories: true)
+        try "archived".write(toFile: archivedPath, atomically: true, encoding: .utf8)
+        let outside = try writeSource("mine.crx", in: base, body: "mine")
+        let store = HistoryStore(root: root)
+        try store.write([record(id: archivedID, name: "Archived", sourcePath: archivedPath),
+                         record(id: UUID(), name: "Outside", sourcePath: outside)])
+        try store.writeIcon(Data([1, 2, 3]), id: archivedID)
+        let history = ConversionHistory(store: store, defaults: defaults)
+        XCTAssertEqual(history.records.count, 2)
+
+        history.clear()
+
+        XCTAssertTrue(history.records.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: sources.appendingPathComponent(archivedID.uuidString).path))
+        XCTAssertFalse(FileManager.default.fileExists(atPath: root.appendingPathComponent("icons/\(archivedID.uuidString).png").path))
+        XCTAssertEqual(try String(contentsOfFile: outside, encoding: .utf8), "mine")
+        XCTAssertTrue(try store.read()?.isEmpty ?? false, "the cleared list is saved")
+    }
+
     // MARK: - Files that can't be read or written
 
     func testUnreadableHistoryFileIsMovedAsideNotOverwritten() throws {
@@ -168,22 +260,56 @@ final class HistoryStoreTests: XCTestCase {
         let loaded = HistoryStore(root: root).open(defaults: defaults, sourcesDir: sources)
 
         XCTAssertTrue(loaded.isEmpty)
-        let moved = try FileManager.default.contentsOfDirectory(atPath: root.path)
-            .filter { $0.hasPrefix("history-unreadable-") }
+        let moved = try movedAside()
         XCTAssertEqual(moved.count, 1)
         XCTAssertEqual(try String(contentsOf: root.appendingPathComponent(moved[0]), encoding: .utf8), "not json")
     }
 
     func testNewerSchemaIsMovedAsideSoItIsNotDowngradedOver() throws {
-        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
-        try Data(#"{"schemaVersion": 2, "records": []}"#.utf8)
-            .write(to: root.appendingPathComponent("history.json"))
+        try writeRawHistory(#"{"schemaVersion": 2, "records": []}"#)
 
         _ = HistoryStore(root: root).open(defaults: defaults, sourcesDir: sources)
 
-        let moved = try FileManager.default.contentsOfDirectory(atPath: root.path)
-            .filter { $0.hasPrefix("history-unreadable-") }
-        XCTAssertEqual(moved.count, 1)
+        XCTAssertEqual(try movedAside().count, 1)
+    }
+
+    func testWriteNeverReplacesAFileFromANewerSchema() throws {
+        let newer = #"{"schemaVersion": 2, "records": []}"#
+        try writeRawHistory(newer)
+
+        XCTAssertThrowsError(try HistoryStore(root: root).write([record(name: "Mine")]))
+
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("history.json"), encoding: .utf8), newer)
+    }
+
+    func testOneMalformedRecordKeepsTheOthersAndTheFileIsNotMovedAside() throws {
+        let malformed: [String: Any] = ["id": "not-a-uuid", "name": 42]
+        try writeHistoryFile(records: [try jsonObject(record(name: "First")), malformed,
+                                       try jsonObject(record(name: "Second"))])
+        let raw = try Data(contentsOf: root.appendingPathComponent("history.json"))
+
+        let loaded = HistoryStore(root: root).open(defaults: defaults, sourcesDir: sources)
+
+        XCTAssertEqual(loaded.map(\.name), ["First", "Second"])
+        XCTAssertEqual(try movedAside(), [])
+        XCTAssertTrue(FileManager.default.fileExists(atPath: root.appendingPathComponent("history.json").path))
+        let kept = try XCTUnwrap(try backedUpSkipped().first)
+        XCTAssertEqual(try Data(contentsOf: backupURL.appendingPathComponent(kept)), raw,
+                       "the raw file is copied to backup/ byte for byte")
+    }
+
+    func testMalformedRecordIsDroppedFromTheFileOnTheNextSaveAndTheBackupKeepsIt() throws {
+        let malformed: [String: Any] = ["name": 42]
+        try writeHistoryFile(records: [try jsonObject(record(name: "First")), malformed])
+
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        XCTAssertEqual(history.records.map(\.name), ["First"])
+        history.add(name: "Second", sourcePath: try writeSource("second.crx", in: base, body: "second"),
+                    appName: "Second", installedPath: nil, build: SigningAccount.Build(adHoc: false), iconData: nil)
+
+        let reopened = try HistoryStore(root: root).read()
+        XCTAssertEqual(reopened?.map(\.name), ["Second", "First"])
+        XCTAssertEqual(try backedUpSkipped().count, 1, "the backup from the first launch survives the rewrite")
     }
 
     func testFailedSaveKeepsTheChangeInMemoryAndLeavesTheFileAlone() throws {
@@ -222,12 +348,50 @@ final class HistoryStoreTests: XCTestCase {
 
     // MARK: - Helpers
 
+    private var backupURL: URL { root.appendingPathComponent("backup", isDirectory: true) }
+
+    private func movedAside() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: root.path)
+            .filter { $0.hasPrefix("history-unreadable-") }
+    }
+
+    private func backedUpSkipped() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: backupURL.path)
+            .filter { $0.hasPrefix("history-skipped-") }
+    }
+
+    private func writeRawHistory(_ json: String) throws {
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try Data(json.utf8).write(to: root.appendingPathComponent("history.json"))
+    }
+
+    /// Writes a history.json whose records are `records` as raw JSON objects, so a test can put a malformed entry among good ones.
+    private func writeHistoryFile(records: [Any]) throws {
+        let object: [String: Any] = ["schemaVersion": 1, "records": records, "legacyImported": true]
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        try JSONSerialization.data(withJSONObject: object)
+            .write(to: root.appendingPathComponent("history.json"))
+    }
+
+    private func jsonObject(_ record: ConversionRecord) throws -> Any {
+        try JSONSerialization.jsonObject(with: JSONEncoder().encode(record))
+    }
+
     private func record(name: String, storeId: String? = nil, chromeId: String? = nil,
                         version: String? = nil) -> ConversionRecord {
         ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: name,
                          installedPath: nil, date: Date(timeIntervalSince1970: 1_730_000_000),
                          adHoc: nil, iconData: nil, storeId: storeId, chromeId: chromeId,
                          version: version)
+    }
+
+    /// A record with a fixed id and source path, for tests that need to find its files.
+    private func record(id: UUID, name: String, sourcePath: String) -> ConversionRecord {
+        var record = ConversionRecord(name: name, sourcePath: sourcePath, appName: name,
+                                      installedPath: nil, date: Date(timeIntervalSince1970: 1_730_000_000),
+                                      adHoc: nil, iconData: nil, storeId: nil, chromeId: nil)
+        record.id = id
+        return record
     }
 
     /// The 1.x defaults blob for `records`: the stored JSON plus each icon as base64,

@@ -100,8 +100,9 @@ enum LegacySeedScrub {
         }
     }
 
-    /// Deletes the record's archived slot. Only a copy inside the archive is removed;
-    /// a path outside it belongs to the user and is left alone.
+    /// Deletes the record's own archived copy: its folder, or for a 1.x app name with
+    /// "/" its nested item, never the shared parent folder. A path outside the archive
+    /// belongs to the user and is left alone.
     private static func delete(_ record: ConversionRecord) -> Outcome {
         guard let slot = ExtensionUpdater.archivedSlot(containing: record.sourcePath),
               FileManager.default.fileExists(atPath: slot.path) else { return .skipped }
