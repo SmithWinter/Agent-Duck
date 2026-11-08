@@ -2,7 +2,7 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
-## 2.0.0 — 2026-11-06
+## 2.0.0 — 2026-11-08
 
 **Chiến dịch Lông Thường.** Nam tước Tollgate dựng hẳn một trạm thu phí chắn ngang đường Web Store. Lệnh của Chỉ huy Heron: trông thật bình thường, hàng vẫn phải chạy. Mình vòng qua luôn. Cần macOS 13.5 trở lên.
 

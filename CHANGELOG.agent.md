@@ -2,7 +2,7 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
-## 2.0.0 — 2026-11-06
+## 2.0.0 — 2026-11-08
 
 **Operation Plain Feathers.** Baron Tollgate bolted a toll booth across the Web Store road. Commander Heron's orders: look ordinary, keep the crates moving. I drove right around it. Needs macOS 13.5 or later.
 
