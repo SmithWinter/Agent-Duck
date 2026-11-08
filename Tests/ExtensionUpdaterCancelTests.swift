@@ -99,6 +99,35 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
         XCTAssertNil(try XCTUnwrap(history.records.first).lastUpdateFailed)
     }
 
+    /// Quit stops updates before any rebuild begins. A rebuild that arrives after that
+    /// archives nothing, starts nothing and reports the cancellation, so the next launch
+    /// checks the record again.
+    func testRebuildAfterQuitStartsNothingAndArchivesNothing() async throws {
+        let engine = ShellEngine(script: fixture("trap-term-sleep.sh"))
+        let lease = CLILease()
+        let notices = Counter()
+        let measured = Counter()
+        let updater = makeUpdater(engine: engine, lease: lease, notices: notices,
+                                  onMeasure: { measured.add() })
+        let record = try makeRecord()
+        let sourceBefore = record.sourcePath
+        let fresh = try makePackage(named: "Sample-2.crx")
+
+        updater.cancelRunningUpdate()
+        let result = await updater.rebuildRecord(record, crxPath: fresh.path, version: "2.0")
+
+        XCTAssertEqual(result, .cancelled)
+        XCTAssertEqual(engine.runCount, 0, "a rebuild after quit must not start the engine")
+        XCTAssertEqual(measured.count, 0, "a rebuild after quit must not read the toolchain")
+        let owner = await lease.currentOwner
+        XCTAssertNil(owner, "a rebuild after quit must not take the engine slot")
+        XCTAssertEqual(notices.count, 0)
+        let stored = try XCTUnwrap(history.records.first)
+        XCTAssertEqual(stored.sourcePath, sourceBefore, "a rebuild after quit must not archive the new package")
+        XCTAssertNil(stored.lastUpdateFailed)
+        XCTAssertNil(stored.lastUpdateCheck, "a rebuild after quit must leave the poll unstamped")
+    }
+
     // MARK: - Helpers
 
     private func fixture(_ name: String) -> URL {
