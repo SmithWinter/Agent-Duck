@@ -561,12 +561,12 @@
   },
   "drop.rejected.web_url": {
     "standard": {
-      "en": "To install from the Chrome Web Store, use Add to Safari on the store page.",
-      "vi": "Để cài từ Chrome Web Store, hãy dùng nút Add to Safari trên trang store."
+      "en": "Only Chrome Web Store links can be converted (chromewebstore.google.com/detail/…).",
+      "vi": "Chỉ có thể chuyển đổi liên kết Chrome Web Store (chromewebstore.google.com/detail/…)."
     },
     "agent": {
-      "en": "To install from the Chrome Web Store, press Add to Safari on the store page.",
-      "vi": "Để cài từ Chrome Web Store, hãy bấm Add to Safari trên trang store."
+      "en": "I only convert Chrome Web Store links (chromewebstore.google.com/detail/…).",
+      "vi": "Mình chỉ chuyển đổi liên kết Chrome Web Store (chromewebstore.google.com/detail/…)."
     }
   },
   "drop.rejected.unreadable": {

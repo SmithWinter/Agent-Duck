@@ -28,13 +28,13 @@ struct AgentGridTexture: View {
 }
 
 /// The route row under the header, shown in agent mode only. The Chromium City →
-/// Safari Zone chip and the crate track are drawn into its 26 pt height and below
-/// it, inside the gap to the card. Standard mode does not place the row at all.
+/// Safari Operation Base chip and the crate track are drawn into its 26 pt height
+/// and below it, inside the gap to the card. Standard mode does not place the row at all.
 struct RouteRow: View {
-    /// 0 at the Chromium City end, 1 at the Safari Zone end.
+    /// 0 at the Chromium City end, 1 at the Safari Operation Base end.
     var progress: Double
     var crateVisible: Bool
-    /// Replay counter that bumps the Safari Zone glyph when a crate lands.
+    /// Replay counter that bumps the Safari Operation Base glyph when a crate lands.
     var bump: Double
 
     var body: some View {
@@ -51,7 +51,7 @@ struct RouteRow: View {
     }
 }
 
-/// The smuggling route as a capsule: Chromium City, an arrow and Safari Zone.
+/// The smuggling route as a capsule: Chromium City, an arrow and Safari Operation Base.
 private struct RouteChip: View {
     var bump: Double
 

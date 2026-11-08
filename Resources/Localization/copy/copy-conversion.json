@@ -21,8 +21,8 @@
   },
   "queue.finish.partial": {
     "standard": {
-      "en": "%d delivered, %d failed",
-      "vi": "%d đã xong, %d lỗi"
+      "en": "%d converted, %d failed",
+      "vi": "%d đã chuyển đổi, %d lỗi"
     },
     "agent": {
       "en": "%d delivered, %d failed",
@@ -32,7 +32,7 @@
   "queue.reason.signing_question": {
     "standard": {
       "en": "Xcode has no Apple account to sign with. Sign in to Xcode, then Retry Failed.",
-      "vi": "Xcode chưa có tài khoản Apple để ký. Hãy đăng nhập Xcode rồi bấm Thử lại phần lỗi."
+      "vi": "Xcode chưa có tài khoản Apple để ký. Hãy đăng nhập Xcode rồi bấm Thử lại mục lỗi."
     },
     "agent": {
       "en": "Xcode has no Apple account to sign with. Sign in there, then send the failed ones again.",

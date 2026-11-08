@@ -41,11 +41,11 @@
   },
   "whatsnew.item1.desc": {
     "standard": {
-      "en": "Every screen is redesigned for light and dark. Choose Standard or Agent mode in Settings → General.",
-      "vi": "Mọi màn hình được thiết kế lại cho cả chế độ sáng và tối. Chọn Standard hoặc Chế độ Đặc vụ trong Cài đặt → Chung."
+      "en": "Every screen is redesigned for light and dark. Turn on Agent Mode in Settings → General for a playful spy theme.",
+      "vi": "Mọi màn hình được thiết kế lại cho cả chế độ sáng và tối. Bật Chế độ Đặc vụ trong Cài đặt → Chung để có giao diện điệp viên vui nhộn."
     },
     "agent": {
-      "en": "Clean new layout in light or dark. Switch Agent mode on in Settings → General and I put on the fedora.",
+      "en": "Clean new layout in light or dark. Turn on Agent Mode in Settings → General and I put on the fedora.",
       "vi": "Bố cục mới gọn gàng, sáng hoặc tối. Bật Chế độ Đặc vụ trong Cài đặt → Chung là mình đội mũ fedora ngay."
     }
   },
@@ -72,7 +72,7 @@
   "whatsnew.item3.title": {
     "standard": {
       "en": "Convert from a Chrome Web Store link",
-      "vi": "Chuyển đổi từ link Chrome Web Store"
+      "vi": "Chuyển đổi từ liên kết Chrome Web Store"
     },
     "agent": {
       "en": "Hand me a store link",
@@ -82,7 +82,7 @@
   "whatsnew.item3.desc": {
     "standard": {
       "en": "Paste or drop a Chrome Web Store link, and Vibeduck fetches and converts the extension.",
-      "vi": "Dán hoặc kéo link Chrome Web Store vào, Vibeduck sẽ tải và chuyển đổi extension."
+      "vi": "Dán hoặc kéo liên kết Chrome Web Store vào, Vibeduck sẽ tải và chuyển đổi extension."
     },
     "agent": {
       "en": "Paste or drop a Chrome Web Store link. I'll fetch the crate and convert it.",
