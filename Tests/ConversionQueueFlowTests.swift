@@ -184,6 +184,44 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.history.records.count, 1, "the reconvert replaces its own record")
     }
 
+    // MARK: - Logs
+
+    func testLogShowsOnlyTheCurrentAttempt() {
+        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["old", "$ attempt", "new 1", "new 2"]),
+                       ["new 1", "new 2"])
+        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["old", "$ attempt"]), [])
+        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["only", "lines"]), ["only", "lines"])
+    }
+
+    /// A failed attempt's log holds its own lines and none of the attempt before it.
+    func testFailedAttemptLogShowsOnlyItsOwnLines() async throws {
+        let engine = FakeEngine(exits: [0, 1], output: [["first run line"], ["second run line"]])
+        let harness = try makeHarness(engine: engine)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+
+        harness.vm.resetUserFlow()
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let failed = await waitUntil { harness.vm.phase == .failed }
+        XCTAssertTrue(failed)
+        XCTAssertTrue(harness.vm.logLines.contains("second run line"))
+        XCTAssertFalse(harness.vm.logLines.contains("first run line"))
+        XCTAssertFalse(harness.vm.logLines.contains("✓ Done."))
+        XCTAssertFalse(harness.vm.logLines.contains("$ attempt"))
+    }
+
+    /// An attempt that stops before any run has no log, so there is nothing to show.
+    func testAttemptThatNeverRunsHasNoLog() throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        harness.vm.userConvert()
+        XCTAssertEqual(harness.vm.phase, .failed)
+        XCTAssertEqual(harness.vm.logLines, [])
+    }
+
     // MARK: - Helpers
 
     private struct Harness {
@@ -250,16 +288,19 @@ final class ConversionQueueFlowTests: XCTestCase {
     }
 }
 
-/// Stands in for the engine. It records the arguments of every run and exits with
-/// the next scripted code, or 0 once the script is spent.
+/// Stands in for the engine. It records the arguments of every run, prints the
+/// output scripted for that run, and exits with the next scripted code. A run with
+/// no script prints nothing and exits 0.
 // Invariant: `recorded` and `exits` are read and written only under `lock`.
 private final class FakeEngine: ConversionEngine, @unchecked Sendable {
     private let lock = NSLock()
     private var exits: [Int32]
+    private let output: [[String]]
     private var recorded: [[String]] = []
 
-    init(exits: [Int32] = []) {
+    init(exits: [Int32] = [], output: [[String]] = []) {
         self.exits = exits
+        self.output = output
     }
 
     var runs: [[String]] {
@@ -272,9 +313,12 @@ private final class FakeEngine: ConversionEngine, @unchecked Sendable {
              onLine: @escaping (String) -> Void,
              onExit: @escaping (Int32) -> Void) throws {
         lock.lock()
+        let index = recorded.count
         recorded.append(args)
         let code: Int32 = exits.isEmpty ? 0 : exits.removeFirst()
+        let lines = index < output.count ? output[index] : []
         lock.unlock()
+        for line in lines { onLine(line) }
         DispatchQueue.main.async { onExit(code) }
     }
 

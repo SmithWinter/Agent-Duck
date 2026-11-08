@@ -390,6 +390,17 @@ final class ConverterViewModel: ObservableObject {
     /// How long a buffered line waits before it is published. Noisy build output
     /// would otherwise republish the whole log for every line.
     private static let logFlushNanos: UInt64 = 100_000_000
+    /// The line an attempt writes first. `logLines` shows only what follows the
+    /// last one, so the log, Copy Log and the failure excerpt are one attempt's.
+    private static let attemptMarker = "$ attempt"
+
+    /// The lines of the attempt the log belongs to: everything after its last marker.
+    /// Without a marker, the whole buffer is one attempt's, because older lines can
+    /// only have dropped off the front.
+    static func attemptLines(of lines: [String]) -> [String] {
+        guard let marker = lines.lastIndex(of: attemptMarker) else { return lines }
+        return Array(lines[(marker + 1)...])
+    }
 
     @discardableResult
     func appendLog(_ line: String) -> String {
@@ -404,12 +415,13 @@ final class ConverterViewModel: ObservableObject {
         return clean
     }
 
-    /// Publishes every buffered line now. Code that reads `logLines` right after
-    /// writing to the log calls this first, so it sees the lines it just wrote.
+    /// Publishes every buffered line now, for the attempt in flight or the last one.
+    /// Code that reads `logLines` right after writing to the log calls this first, so
+    /// it sees the lines it just wrote.
     func publishLog() {
         logFlush?.cancel()
         logFlush = nil
-        logLines = logBuffer.lines
+        logLines = Self.attemptLines(of: logBuffer.lines)
     }
 
     // MARK: - Convert
@@ -426,6 +438,9 @@ final class ConverterViewModel: ObservableObject {
     /// the signing question), so a batch never waits on an attempt that is gone.
     func userConvert() {
         guard !hasActiveAttempt else { return }
+        // Everything logged from here belongs to this attempt.
+        logBuffer.append(Self.attemptMarker)
+        publishLog()
         guard !options.inputPath.isEmpty,
               FileManager.default.fileExists(atPath: options.inputPath) else {
             failureSummary = String(localized: "Pick an extension first.")

@@ -100,7 +100,7 @@ struct ConversionQueueView: View {
                 .truncationMode(.middle)
             Spacer(minLength: Theme.Space.sm)
             statusLabel(item)
-            if item.status.isFailed {
+            if item.status.isFailed, !item.log.isEmpty {
                 Button { logRowID = item.id } label: {
                     Text(verbatim: t("queue.action.show_log"))
                         .font(Theme.Font.caption())
