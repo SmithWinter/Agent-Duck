@@ -6,6 +6,9 @@ Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở t
 
 Bản sửa nhanh cho một lỗi làm máy Mac của bạn chạy chậm.
 
+### Thay đổi
+- **Engine chuyển đổi giờ nằm sẵn trong app.** Lần chuyển đổi đầu tiên bắt đầu ngay, không cần tải gì, và chạy được cả khi không có mạng.
+
 ### Đã sửa
 - **Vibeduck không còn chiếm hết sức xử lý của máy.** Trong lúc chuyển đổi extension, chú vịt trên thanh menu có thể vẽ lại liên tục không ngừng. Việc này chiếm trọn một nhân xử lý, khiến bộ nhớ tăng lên tới hàng GB, và làm quá trình chuyển đổi bị kẹt. Giờ chú vịt chỉ nhấp nháy nhẹ khi Vibeduck đang làm việc, và mọi thứ khác chạy bình thường.
 

@@ -9,17 +9,6 @@ final class ConverterViewModel: ObservableObject {
     @Published var logLines: [String] = []
     @Published var isRunning = false
 
-    @Published var installedVersion: String = String(localized: "not installed")
-
-    /// True while the pinned engine is being installed: on first launch, after
-    /// someone clears Application Support, or when the installed engine differs
-    /// from the pin. The engine isn't shipped in the .app, so this wait has to be
-    /// visible instead of looking like a dead button.
-    @Published var cliInstalling = false
-
-    /// Why the first install failed, if it did — almost always no network.
-    @Published var cliInstallError: String?
-
     // User-mode flow
     @Published var phase: ConvertPhase = .idle
     @Published var installedAppPath: String? = nil
@@ -170,7 +159,6 @@ final class ConverterViewModel: ObservableObject {
     var autoUpdateEnabled: Bool { autoUpdate }
 
     private let runner: ConversionEngine
-    private let updater: CLIUpdater
     private let lease: CLILease
     /// Measures the Xcode and signing answers the checks read. Shared by the app,
     /// injected by tests.
@@ -200,8 +188,6 @@ final class ConverterViewModel: ObservableObject {
     private var logFlush: Task<Void, Never>?
     /// Whether the engine slot is held by anything, mirrored from `CLILease`.
     @Published private(set) var engineBusy = false
-    /// The first-install download in flight, so concurrent callers share it.
-    private var cliInstallTask: Task<Bool, Never>?
     /// Whether the run in flight passed `--debug`, so its history record can say so.
     private var runUsedDebug = false
 
@@ -214,16 +200,14 @@ final class ConverterViewModel: ObservableObject {
         onEvent: { [weak self] event in self?.handle(event) })
 
     /// The app's view model uses the defaults. Tests pass a temporary history, a
-    /// fake engine, and probe and updater roots under a temporary directory.
+    /// fake engine, and a probe.
     init(history: ConversionHistory? = nil,
          engine: ConversionEngine = CLIRunner.shared,
-         updater: CLIUpdater = CLIUpdater.shared,
          lease: CLILease = CLILease.shared,
          probe: ToolchainProbe = ToolchainProbe.shared,
          measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure) {
         self.history = history ?? ConversionHistory()
         self.runner = engine
-        self.updater = updater
         self.lease = lease
         self.probe = probe
         self.measureRun = measure
@@ -232,7 +216,6 @@ final class ConverterViewModel: ObservableObject {
         updaterWatch = extensionUpdater.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
         }
-        installedVersion = updater.installedVersion ?? String(localized: "not installed")
         // The store-button heartbeat: the appex relays the extension's hello
         // over the distributed bus whenever Safari starts its worker. Stamp it
         // and flip the flag, so an open "turn it on" popup stands down live.
@@ -252,19 +235,9 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Launch hook: make sure the CLI exists (first launch downloads it), keep it
-    /// current, and start store auto-update. Idempotent.
+    /// Launch hook: start store auto-update and the other background work. The
+    /// engine is bundled with the app, so there is nothing to install here. Idempotent.
     func onLaunch() {
-        // Undo what an install interrupted by a crash left behind. This runs
-        // before the update check, so no staging can be in flight yet.
-        do {
-            try updater.recoverInterruptedInstall()
-        } catch {
-            appendLog("✗ \(error.localizedDescription)")
-        }
-        // Install or repair the pinned engine now, so it is there before the
-        // user drops anything on the window. A matching engine costs nothing.
-        checkForUpdates()
         // Forget extensions the user deleted from Finder.
         history.pruneDeleted()
         // Settings copies left by a run that never finished. No run exists yet.
@@ -296,90 +269,6 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Install the pinned engine unless it is already in place, and report
-    /// whether a usable engine is on disk afterwards. Several callers can race
-    /// here (launch, a conversion started from the store page, a click on Convert,
-    /// Repair), so they all join one install instead of each starting their own.
-    /// `force` reinstalls the pin even when it is already present.
-    @discardableResult
-    func ensureCLIInstalled(force: Bool = false) async -> Bool {
-        if !force && updater.isPinnedInstalled { return true }
-        if let inFlight = cliInstallTask { return await inFlight.value }
-        let task = Task { @MainActor () -> Bool in
-            cliInstalling = true
-            cliInstallError = nil
-            let ok = await installPinnedEngine(force: force)
-            cliInstalling = false
-            cliInstallTask = nil
-            installedVersion = updater.installedVersion ?? String(localized: "not installed")
-            if ok {
-                // Auto-update was skipped at launch for want of an engine; now
-                // there is one, so give it its pass — unless a conversion is
-                // already queued behind this download, since an update would
-                // take the single CLI slot out from under it.
-                if !hasActiveAttempt { startAutoUpdate() }
-            } else {
-                let msg = cliInstallError ?? String(localized: "The converter engine could not be installed.")
-                cliInstallError = msg
-            }
-            return ok
-        }
-        cliInstallTask = task
-        return await task.value
-    }
-
-    /// Stage the pin, then swap it in through the engine lease. The swap runs at
-    /// once when the engine is idle, or when the current run releases it, so a
-    /// run never loses its engine underneath it. Returns whether a usable engine
-    /// is installed afterwards. A failed or deferred install keeps the engine that
-    /// was there, so a conversion can still run on it when the network is down.
-    private func installPinnedEngine(force: Bool) async -> Bool {
-        do {
-            guard let staged = try await updater.stagePinnedEngine(force: force, log: logLine) else {
-                return true
-            }
-            let installer = updater
-            // The swap runs off the main actor, so its log lines and outcome hop back here.
-            let report: @Sendable (String) -> Void = { [weak self] line in
-                Task { @MainActor in self?.appendLog(line) }
-            }
-            let finish: @Sendable (String?) -> Void = { [weak self] failure in
-                Task { @MainActor in self?.engineSwapFinished(failure: failure) }
-            }
-            await lease.requestEngineSwap(CLILease.DeferredSwap(
-                apply: {
-                    do {
-                        try installer.swapInstalledEngine(staged, log: report)
-                        finish(nil)
-                    } catch {
-                        finish(error.localizedDescription)
-                    }
-                },
-                discard: { installer.discard(staged) }))
-            return updater.isInstalled
-        } catch {
-            cliInstallError = error.localizedDescription
-            appendLog("✗ \(error.localizedDescription)")
-            return updater.isInstalled
-        }
-    }
-
-    /// Runs after every engine swap, whichever thread it ran on. A deferred swap
-    /// finishes long after the install call returned, so this is where the version
-    /// shown in the UI and any failure reach the user.
-    private func engineSwapFinished(failure: String?) {
-        installedVersion = updater.installedVersion ?? String(localized: "not installed")
-        if let failure {
-            cliInstallError = failure
-            appendLog("✗ \(failure)")
-        }
-    }
-
-    /// Engine log lines are delivered on the main queue, so the main actor is the executor here.
-    private var logLine: @Sendable (String) -> Void {
-        { [weak self] line in MainActor.assumeIsolated { self?.appendLog(line); return } }
-    }
-
     /// Start store auto-update at launch and re-check daily. Idempotent. The
     /// per-record weekly gate keeps CWS polling to at most once a week.
     func startAutoUpdate() {
@@ -396,24 +285,21 @@ final class ConverterViewModel: ObservableObject {
     }
 
     /// Something holds the CLI or the app's relaunch: a user conversion, a background
-    /// update, an engine query, or a Chrome Web Store download. Sparkle and the engine
-    /// repair wait for this to clear, so the CLI folder isn't swapped and the app isn't
-    /// relaunched under any of them.
+    /// update, an engine query, or a Chrome Web Store download. Sparkle waits for this
+    /// to clear, so the app isn't relaunched under any of them.
     var isBusy: Bool {
         hasActiveAttempt || engineBusy || extensionUpdater.isRunning || WebStoreDownloadState.shared.isDownloading
     }
 
     /// Whether the picker, its File menu item and drops may choose a new input. Only
     /// work that the new input would collide with blocks it: an attempt in flight, a
-    /// batch, a store download (its completion picks up the input), an engine install
-    /// in progress, or a store install waiting on its official-version question. A
-    /// background update and a one-off engine query don't block: the pipeline queues
-    /// behind them.
+    /// batch, a store download (its completion picks up the input), or a store install
+    /// waiting on its official-version question. A background update and a one-off
+    /// engine query don't block: the pipeline queues behind them.
     var canPickInput: Bool {
         !hasActiveAttempt
             && !ConversionQueue.shared.isRunning
             && !WebStoreDownloadState.shared.isDownloading
-            && !cliInstalling
             && OfficialVersionPrompt.shared.question == nil
     }
 
@@ -624,11 +510,8 @@ final class ConverterViewModel: ObservableObject {
         // Safari) so its window doesn't pop over the converting card, which
         // `completeFinishing()` opens once the run is done. The request only
         // sends the flag to an engine that knows it.
-        // The arguments are built when the run starts, not here: a first install of the
-        // engine happens inside `runCLI`, and the version-gated flags depend on it.
         let request = options.request(inputPath: carried?.input.path, backgroundLaunch: true)
-        let engine = self.updater
-        runCLI { request.arguments(cliVersion: engine.installedVersion) }
+        runCLI { request.arguments(cliVersion: CLIRunner.cliVersion) }
     }
 
     /// The run in flight has ended, or never started. Deletes its seeded settings
@@ -987,44 +870,15 @@ final class ConverterViewModel: ObservableObject {
         settingsNotice = nil
     }
 
-    /// Starts the engine run. `makeArgs` runs only once the engine is in place, so the
-    /// flags an engine version gates are chosen for the engine that will convert.
-    /// `installAttempted` is set once this attempt has already tried the pinned install,
-    /// so the run that follows that try never installs again.
-    private func runCLI(makeArgs: @escaping () -> [String], installAttempted: Bool = false) {
+    /// Starts the engine run. `makeArgs` builds the arguments, so the flags an engine
+    /// version gates are chosen for the bundled engine that will convert.
+    private func runCLI(makeArgs: @escaping () -> [String]) {
         if let err = options.validationError() {
             endRun()
             appendLog("✗ \(err)")
             failureSummary = err
             phase = .failed
             userRunEnded?(.failed)
-            return
-        }
-        // No pinned engine yet (first launch, a different engine on disk, or the
-        // launch install hasn't landed): install it once, then start the run.
-        // `isRunning` covers the install too, so a second click can't queue a
-        // second conversion behind the same install, and Sparkle won't relaunch
-        // us mid-install. A failed install, or a swap deferred behind a rebuild, runs the
-        // conversion on the engine already on disk. The run never reinstalls, so a missing
-        // pin can't loop back into a download.
-        if !installAttempted, !updater.isPinnedInstalled {
-            isRunning = true
-            let generation = pipeline.beginAttempt()
-            Task {
-                let ok = await ensureCLIInstalled()
-                // Cancelled while the download ran (cancel() bumps the
-                // generation), or a newer run took over.
-                guard isRunning, pipeline.generation == generation else { return }
-                isRunning = false
-                guard ok else {
-                    endRun()
-                    failureSummary = cliInstallError ?? String(localized: "The converter engine could not be installed.")
-                    phase = .failed
-                    userRunEnded?(.failed)
-                    return
-                }
-                runCLI(makeArgs: makeArgs, installAttempted: true)
-            }
             return
         }
         isRunning = true
@@ -1072,8 +926,7 @@ final class ConverterViewModel: ObservableObject {
            let refused = CompatibilityCheck.refusal(inLog: logLines),
            !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
             // The forced run reads the same seeded copy, so it is kept until that run ends.
-            // It is the same attempt, so it never installs the engine again.
-            runCLI(makeArgs: { exit.args + ["--force"] }, installAttempted: true)
+            runCLI(makeArgs: { exit.args + ["--force"] })
             return
         }
         endRun()
@@ -1170,25 +1023,6 @@ final class ConverterViewModel: ObservableObject {
         isRunning = false
         endRun()
         if wasActive { userRunEnded?(.cancelled) }
-    }
-
-    // MARK: - Update
-
-    /// Bring the engine to the pinned version: install it when it is missing or
-    /// differs from the pin, which covers both upgrades and downgrades. Runs at
-    /// launch and whenever the main window appears. A matching engine returns
-    /// without network access, and a busy engine defers the swap to the end of
-    /// the run in progress.
-    func checkForUpdates() {
-        Task { await ensureCLIInstalled() }
-    }
-
-    /// Reinstall the pinned engine even when it is already in place. Refused
-    /// while a run is using the engine, because the swap would pull it out from
-    /// under that run.
-    func repairEngine() {
-        guard !isBusy, !cliInstalling else { return }
-        Task { await ensureCLIInstalled(force: true) }
     }
 
     // MARK: - File pickers

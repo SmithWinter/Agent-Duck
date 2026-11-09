@@ -100,8 +100,6 @@
 "main.drop.hover.title" = "Thả tay ra, mình nhận rồi.";
 "main.drop.idle.subtitle" = "Ném cho mình tệp .crx, .zip, .xpi hoặc một thùng hàng. Để mình lo.";
 "main.drop.idle.title" = "Thả hàng vào đây";
-"main.drop.preparing.subtitle" = "Đang tải engine chuyển đổi. Chỉ lần đầu thôi.";
-"main.drop.preparing.title" = "Agent D đang chuẩn bị đồ nghề…";
 "main.failed.copied" = "Đã chép nhật ký";
 "main.failed.copy_log" = "Chép nhật ký nhiệm vụ";
 "main.failed.details.hide" = "Ẩn chi tiết";
@@ -111,7 +109,6 @@
 "main.failed.retry.reconvert" = "Chuyển lại chuyến này";
 "main.failed.subtitle" = "Đã có lỗi. Thử lại, hoặc mở chi tiết để xem lỗi ở đâu.";
 "main.failed.title" = "Chuyển đổi thất bại";
-"main.getting_ready.button" = "Đang chuẩn bị đồ nghề…";
 "main.import.button" = "Đột kích thành phố Chromium…";
 "main.inspecting.title" = "Đang kiểm tra hàng…";
 "main.phases.inspecting" = "Đang đọc bảng kê hàng…";
@@ -141,7 +138,7 @@
 "main.subtitle" = "Từ Thành phố Chromium về Căn cứ Tác chiến Safari, không hỏi han gì.";
 "main.title" = "Vibeduck";
 "main.version.caption" = "Phiên bản %@";
-"main.webstore.button" = "Dán liên kết cửa hàng, mình sẽ lấy về…";
+"main.webstore.button" = "Tuồn từ Web Store…";
 "main.xcode.developer_downloads.button" = "Tải Xcode từ Apple";
 "main.xcode.finish.busy" = "Đang hoàn tất thiết lập, mất vài phút";
 "main.xcode.finish.button" = "Hoàn tất thiết lập Xcode";
@@ -197,7 +194,6 @@
 "progress.phase.reading.title" = "Đang đọc bảng kê hàng";
 "progress.phase.staging.subtitle" = "Đang thay linh kiện Chromium bằng đồ Safari";
 "progress.phase.staging.title" = "Đang đóng gói lại để vượt biên";
-"progress.store.preparing.title" = "Agent D đang chuẩn bị đồ nghề";
 "queue.action.cancel" = "Hủy lô hàng";
 "queue.action.close" = "Đóng";
 "queue.action.retry_failed" = "Thử lại các thùng lỗi";
@@ -235,16 +231,14 @@
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "bởi Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";
-"settings.about.engine_credit" = "Vận hành bởi engine Viaduct-CLI";
+"settings.about.engine_credit" = "Vận hành bởi Vibeduck Engine";
 "settings.about.version_line" = "Phiên bản %@ (Bản Đặc vụ, dựng %@)";
 "settings.about.whats_new" = "Ghi chép hiện trường";
 "settings.advanced.debug.read_failed" = "Không đọc được nhật ký debug";
 "settings.advanced.debug.subtitle" = "Gắn máy nghe lén vào extension đã chuyển đổi để bạn đọc log. Chỉ dùng khi truy lùng lỗi.";
 "settings.advanced.debug.title" = "Gắn máy nghe lén (Debug)";
-"settings.advanced.engine.installing" = "Đang cài engine…";
-"settings.advanced.engine.mismatch" = "Engine đã cài không phải bản đã ghim %@. Nhấn Cài lại engine để sửa.";
-"settings.advanced.engine.pinned" = "Engine %@ (đã ghim)";
-"settings.advanced.engine.repair" = "Cài lại engine";
+"settings.advanced.engine.bundled" = "Engine %@ (đóng gói sẵn trong app)";
+"settings.advanced.engine.missing" = "Engine chưa có trong app";
 "settings.advanced.engine.subtitle" = "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine cập nhật cùng mỗi bản Vibeduck mới.";
 "settings.advanced.engine.title" = "Phòng máy";
 "settings.advanced.migration.busy" = "Đang có chuyến khác chuyển hàng. Thử lại khi chuyến đó xong nhé.";
@@ -258,7 +252,6 @@
 "settings.advanced.migration.subtitle" = "Chuyển căn cứ và mang toàn bộ hàng họ sang máy Mac mới.";
 "settings.advanced.migration.title" = "Chuyển căn cứ sang Mac khác";
 "settings.advanced.migration.unpacking" = "Đang mở thùng…";
-"settings.advanced.needs_engine" = "Cần engine %@ trở lên";
 "settings.advanced.page_script.choose" = "Chọn script…";
 "settings.advanced.page_script.clear" = "Xóa";
 "settings.advanced.page_script.label" = "Script trang sẽ lén chèn";

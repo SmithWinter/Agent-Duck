@@ -6,6 +6,9 @@ What changed in each version of Vibeduck, newest first.
 
 A quick fix for a problem that made Vibeduck slow down your Mac.
 
+### Changed
+- **The converter now ships inside the app.** The first conversion starts straight away with nothing to download, and it works offline.
+
 ### Fixed
 - **Vibeduck no longer gets stuck using your whole processor.** While it was converting an extension, the little duck in the menu bar could keep redrawing itself without stopping. That used all of one processor core, made memory use climb by gigabytes, and left the conversion stuck. The duck now gently blinks while Vibeduck works, and nothing else slows down.
 

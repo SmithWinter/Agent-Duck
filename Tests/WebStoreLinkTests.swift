@@ -165,13 +165,12 @@ final class WebStoreRetryRoutingTests: XCTestCase {
         try? FileManager.default.removeItem(at: root)
     }
 
-    /// A view model on a temporary history and engine folder. Nothing runs, so
-    /// only the routing state is exercised.
+    /// A view model on a temporary history. Nothing runs, so only the routing state
+    /// is exercised.
     private func makeViewModel() throws -> ConverterViewModel {
         let store = HistoryStore(root: root.appendingPathComponent("history", isDirectory: true))
         let history = ConversionHistory(store: store, defaults: try XCTUnwrap(UserDefaults(suiteName: suiteName)))
-        let updater = CLIUpdater(cliDir: root.appendingPathComponent("cli", isDirectory: true))
-        return ConverterViewModel(history: history, updater: updater)
+        return ConverterViewModel(history: history)
     }
 
     private func storeRequest() throws -> ConverterViewModel.StoreRequest {

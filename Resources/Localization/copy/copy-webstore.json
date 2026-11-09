@@ -5,8 +5,8 @@
       "vi": "Dán liên kết Web Store…"
     },
     "agent": {
-      "en": "Paste a store link, I'll fetch it…",
-      "vi": "Dán liên kết cửa hàng, mình sẽ lấy về…"
+      "en": "Fetch from the Web Store…",
+      "vi": "Tuồn từ Web Store…"
     }
   },
   "menubar.menu.convert_web_store": {

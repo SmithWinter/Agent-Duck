@@ -9,6 +9,9 @@ DerivedData/
 # Bundled node runtime (fetched at build by Resources/bin/fetch-node.sh)
 Resources/bin/node
 
+# Bundled converter engine (fetched at build by Resources/bin/fetch-engine.sh)
+Resources/engine/
+
 # Artifacts
 *.dmg
 Vibeduck.dmg

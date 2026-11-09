@@ -16,7 +16,6 @@
 "%lld signed with Apple Development, %lld signed ad-hoc, %lld failed" = "%lld ký bằng Apple Development, %lld ký ad-hoc, %lld thất bại";
 "A .zip, .crx or an unpacked folder." = "File .zip, .crx hoặc một thư mục đã giải nén.";
 "A month before your certificate runs out, you'll hear from me." = "Chứng chỉ sắp hết hạn thì trước một tháng bạn sẽ nghe mình nhắc.";
-"A native Mac app for converting Chrome extensions into Safari Web Extensions, powered by Viaduct-CLI." = "App Mac native để chuyển extension Chrome thành Safari Web Extension, chạy bằng engine Viaduct-CLI.";
 "A task is already running." = "Đang có tác vụ khác chạy.";
 "About" = "Giới thiệu";
 "Add to Safari button gone missing on the Chrome Web Store, or you just came over from Viaduct OpenGUI? Hit this." = "Nút Add to Safari biến mất trên Chrome Web Store, hay bạn vừa chuyển từ Viaduct OpenGUI sang? Bấm cái này.";

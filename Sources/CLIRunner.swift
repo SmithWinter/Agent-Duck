@@ -1,7 +1,7 @@
 import AppKit
 import Foundation
 
-/// Locates node + the installed viaduct CLI and runs it,
+/// Locates node + the bundled viaduct CLI and runs it,
 /// streaming combined stdout/stderr line-by-line.
 // Invariant: the only mutable state, `activeRun`, is read and written under `lock`.
 final class CLIRunner: @unchecked Sendable {
@@ -18,20 +18,21 @@ final class CLIRunner: @unchecked Sendable {
 
     // MARK: - Paths
 
-    /// Where the CLI lives. Nothing ships inside the .app: the first launch
-    /// installs the pinned npm package here, and each launch brings it back to
-    /// the pin if it differs. A fresh install can therefore never run an engine
-    /// other than the one this app build was tested with.
-    static var cliDir: URL {
-        AppPaths.supportRoot.appendingPathComponent("cli", isDirectory: true)
+    /// The engine package Xcode copies into the app as `Contents/Resources/engine`:
+    /// `package.json`, `dist/cli.js` and the package's LICENSE, unchanged. The
+    /// engine is pinned at build time (`Resources/bin/fetch-engine.sh`) and is
+    /// never downloaded or replaced at runtime.
+    static var bundledEngineDir: URL? {
+        Bundle.main.resourceURL?.appendingPathComponent("engine", isDirectory: true)
     }
 
-    /// Version marker `CLIUpdater` writes next to the installed copy.
-    static var cliVersion: String? { CLIUpdater.installedVersion(in: cliDir) }
+    /// The version of the bundled engine, from its package.json. Nil when the app
+    /// has no readable engine.
+    static let cliVersion: String? = bundledEngineDir.flatMap(engineVersion(inEngineDir:))
 
     /// The first engine release that accepts each flag. Older engines reject
-    /// unknown flags outright, so a flag is only passed once the installed
-    /// version is at least this.
+    /// unknown flags outright, so a flag is only passed once the engine version
+    /// is at least this.
     enum Feature {
         static let backgroundLaunch = "1.11.8"
         static let debugBuild = "1.12.0"
@@ -40,21 +41,31 @@ final class CLIRunner: @unchecked Sendable {
         static let pageScript = "1.18.0"
     }
 
-    /// Whether the installed engine is at least `minimum`. An unknown version
-    /// (engine not installed) counts as too old.
+    /// Whether the engine `version` is at least `minimum`. An unknown version
+    /// (no engine) counts as too old.
     static func cliAtLeast(_ minimum: String, version: String?) -> Bool {
         guard let version else { return false }
-        return !CLIUpdater.semverLess(version, minimum)
+        return !Semver.isLess(version, minimum)
     }
 
-    /// The engine's cli.js inside `dir`, or nil when it isn't there.
-    static func cliScript(in dir: URL) -> URL? {
-        let script = dir.appendingPathComponent("dist/cli.js")
+    /// The `version` field of the package.json inside an engine package folder,
+    /// or nil when it is missing or unreadable.
+    static func engineVersion(inEngineDir engineDir: URL) -> String? {
+        guard let data = try? Data(contentsOf: engineDir.appendingPathComponent("package.json")),
+              let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+              let version = json["version"] as? String, !version.isEmpty else { return nil }
+        return version
+    }
+
+    /// The entry script `dist/cli.js` inside an engine package folder, or nil when
+    /// the folder has none.
+    static func cliScript(inEngineDir engineDir: URL) -> URL? {
+        let script = engineDir.appendingPathComponent("dist/cli.js")
         return FileManager.default.fileExists(atPath: script.path) ? script : nil
     }
 
-    /// cli.js, or nil while the engine hasn't been installed yet.
-    static func resolveCLIScript() -> URL? { cliScript(in: cliDir) }
+    /// The bundled cli.js, or nil when the app is missing its engine.
+    static func resolveCLIScript() -> URL? { bundledEngineDir.flatMap(cliScript(inEngineDir:)) }
 
     /// The self-contained node shipped inside the .app (Resources/bin/node).
     /// Present in release builds; absent only if a dev build skipped fetch-node.sh.
@@ -355,7 +366,7 @@ final class CLIRunner: @unchecked Sendable {
             case .nodeNotFound:
                 return String(localized: "Node.js not found. Install Node 18+ (e.g. `brew install node`).")
             case .cliNotFound:
-                return String(localized: "The converter engine isn't installed yet. Check your internet connection and try again.")
+                return String(localized: "Engine missing from the app bundle — reinstall Vibeduck.")
             case .alreadyRunning:
                 return String(localized: "A task is already running.")
             }
