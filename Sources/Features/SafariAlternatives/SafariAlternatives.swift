@@ -16,13 +16,20 @@ enum SafariAlternatives {
 
     /// Chrome Web Store id -> official Safari version of the same product.
     ///
-    /// Maintained by hand. Every row was checked against the live Chrome Web
-    /// Store listing and the Mac App Store record (same developer, Mac build
-    /// that is or contains the Safari extension) before it went in. Pointing a
-    /// user at the wrong app, or at a look-alike from another developer, is
-    /// worse than saying nothing, so don't add rows from memory: verify both
-    /// ids first, and drop rows whose Safari version disappears.
-    private static let table: [String: SafariAlternative] = [
+    /// Maintained by hand, and internal only so the upkeep test can walk every
+    /// row. Every row was checked against the live Chrome Web Store listing
+    /// and the Mac App Store record (same developer, Mac build that is or
+    /// contains the Safari extension) before it went in. Pointing a user at
+    /// the wrong app, or at a look-alike from another developer, is worse than
+    /// saying nothing, so don't add rows from memory: verify both ids first.
+    ///
+    /// Upkeep: add rows only with both ids verified the same sitting, naming
+    /// the product in the row comment. Prune on each major release by opening
+    /// every App Store id and vendor url and dropping rows whose Safari
+    /// version has disappeared, recording the prune in the plan ledger. Never
+    /// automate row discovery from a name-search API: matching by name is how
+    /// look-alikes get in.
+    static let table: [String: SafariAlternative] = [
         "aeblfdkhhhdcdjpifhhbdiojplfjncoa": .appStore("1Password", id: 1569813296),            // 1Password
         "gighmmpiobklfepjocnamgkkbiglidom": .appStore("AdBlock", id: 1402042596),              // AdBlock
         "cfhdojbkjhnklbpkdaibdccddilifddb": .appStore("Adblock Plus", id: 1432731683),         // Adblock Plus
