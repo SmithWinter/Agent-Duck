@@ -11,6 +11,7 @@ Bản sửa nhanh cho một lỗi làm máy Mac của bạn chạy chậm.
 
 ### Đã sửa
 - **Vibeduck không còn chiếm hết sức xử lý của máy.** Trong lúc chuyển đổi extension, chú vịt trên thanh menu có thể vẽ lại liên tục không ngừng. Việc này chiếm trọn một nhân xử lý, khiến bộ nhớ tăng lên tới hàng GB, và làm quá trình chuyển đổi bị kẹt. Giờ chú vịt chỉ nhấp nháy nhẹ khi Vibeduck đang làm việc, và mọi thứ khác chạy bình thường.
+- **Mũ của chú vịt ở Chế độ Đặc vụ giờ đội đúng chiều.** Chiếc mũ phớt hếch lên về phía chú vịt đang nhìn, trong app, trên Dock và trên thanh menu.
 
 ## 2.0.0 — 2026-11-08
 

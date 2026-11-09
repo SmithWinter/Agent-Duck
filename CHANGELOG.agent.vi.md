@@ -11,6 +11,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ### Sửa lỗi
 - **Chú vịt trên thanh menu đã bình tĩnh lại.** Giờ mình chỉ chớp mắt nhẹ nhàng khi làm việc, và chuyến hàng xong đúng giờ. Máy Mac của bạn lấy lại sức xử lý và bộ nhớ.
+- **Đội mũ cho đúng.** Hoá ra mình đội ngược mũ phớt suốt. Giờ vành mũ hếch về phía mình đang nhìn, đúng chuẩn đặc vụ.
 
 ## 2.0.0 — 2026-11-08
 
