@@ -2,6 +2,13 @@
 
 Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở trên cùng.
 
+## 2.0.1 — 2026-11-09
+
+Bản sửa nhanh cho một lỗi làm máy Mac của bạn chạy chậm.
+
+### Đã sửa
+- **Vibeduck không còn chiếm hết sức xử lý của máy.** Trong lúc chuyển đổi extension, chú vịt trên thanh menu có thể vẽ lại liên tục không ngừng. Việc này chiếm trọn một nhân xử lý, khiến bộ nhớ tăng lên tới hàng GB, và làm quá trình chuyển đổi bị kẹt. Giờ chú vịt chỉ nhấp nháy nhẹ khi Vibeduck đang làm việc, và mọi thứ khác chạy bình thường.
+
 ## 2.0.0 — 2026-11-08
 
 Giao diện mới toanh, kiểu hiển thị mặc định đơn giản hơn, và chuyển đổi thẳng từ liên kết Chrome Web Store. Cần macOS 13.5 trở lên.

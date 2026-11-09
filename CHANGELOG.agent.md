@@ -2,6 +2,13 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.1 — 2026-11-09
+
+**Operation Still Feathers.** This time the trouble wasn't Baron Tollgate. It was me. While I was on a run, my menu-bar disguise kept twitching nonstop, burning a whole engine and piling up gigabytes of junk until the crates stopped moving. Commander Heron was not amused.
+
+### Fixed
+- **The menu-bar duck keeps its cool.** I now blink calmly while I work, once in a while, and the run finishes on time. Your Mac gets its processor and memory back.
+
 ## 2.0.0 — 2026-11-08
 
 **Operation Plain Feathers.** Baron Tollgate bolted a toll booth across the Web Store road. Commander Heron's orders: look ordinary, keep the crates moving. I drove right around it. Needs macOS 13.5 or later.

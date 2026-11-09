@@ -2,6 +2,13 @@
 
 What changed in each version of Vibeduck, newest first.
 
+## 2.0.1 — 2026-11-09
+
+A quick fix for a problem that made Vibeduck slow down your Mac.
+
+### Fixed
+- **Vibeduck no longer gets stuck using your whole processor.** While it was converting an extension, the little duck in the menu bar could keep redrawing itself without stopping. That used all of one processor core, made memory use climb by gigabytes, and left the conversion stuck. The duck now gently blinks while Vibeduck works, and nothing else slows down.
+
 ## 2.0.0 — 2026-11-08
 
 A fresh new look, a simpler default style, and converting straight from a Chrome Web Store link. Needs macOS 13.5 or later.
