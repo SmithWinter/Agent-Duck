@@ -2,6 +2,13 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.1 — 2026-11-09
+
+**Chiến dịch Lông Bình Tĩnh.** Lần này rắc rối không đến từ Nam tước Tollgate, mà từ chính mình. Trong lúc chạy hàng, lớp ngụy trang trên thanh menu của mình cứ giật liên tục không ngừng, đốt trọn một động cơ và chất đống hàng GB rác cho tới khi thùng hàng đứng im. Chỉ huy Heron không vui chút nào.
+
+### Sửa lỗi
+- **Chú vịt trên thanh menu đã bình tĩnh lại.** Giờ mình chỉ chớp mắt nhẹ nhàng khi làm việc, và chuyến hàng xong đúng giờ. Máy Mac của bạn lấy lại sức xử lý và bộ nhớ.
+
 ## 2.0.0 — 2026-11-08
 
 **Chiến dịch Lông Thường.** Nam tước Tollgate dựng hẳn một trạm thu phí chắn ngang đường Web Store. Lệnh của Chỉ huy Heron: trông thật bình thường, hàng vẫn phải chạy. Mình vòng qua luôn. Cần macOS 13.5 trở lên.
