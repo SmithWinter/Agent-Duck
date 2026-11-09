@@ -11,6 +11,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ### Fixed
 - **The menu-bar duck keeps its cool.** I now blink calmly while I work, once in a while, and the run finishes on time. Your Mac gets its processor and memory back.
+- **Fedora on straight.** I'd been wearing it backwards. Now it tips up toward where I'm looking, like a proper agent.
 
 ## 2.0.0 — 2026-11-08
 
