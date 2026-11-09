@@ -139,6 +139,7 @@
 		AAE06EF92652E73B7F9580A0 /* InputValidationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C70626C8F4FB68455E612D6F /* InputValidationTests.swift */; };
 		ACD0A018DC4AECCA0A14CD50 /* ExtensionInfo.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1AFD03180501045274CAAB0 /* ExtensionInfo.swift */; };
 		AFA3EF5972E037D31D924334 /* Copy.strings in Resources */ = {isa = PBXBuildFile; fileRef = A1B7781F08444A4A0BD3EDA7 /* Copy.strings */; };
+		AFF26ABF9A83133CABA79C7F /* MenuBarIconStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 80F1A3C07B77F35B028E31BB /* MenuBarIconStateTests.swift */; };
 		B0E511F82CECB7F5202B0C97 /* ConversionArgumentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8C80EDE9B760BBC28C054C75 /* ConversionArgumentsTests.swift */; };
 		B0FB76565519721951BF961E /* SigningAccountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B68DE1201E8C0511D21CF33 /* SigningAccountTests.swift */; };
 		B15032173AD0D49C4F7C667F /* WebStoreLinkPaste.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A96B82AE55E43DD67064EC4 /* WebStoreLinkPaste.swift */; };
@@ -171,6 +172,7 @@
 		D60E745A860396E289D7F85B /* ExtensionIdentity.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ABD98F576576EB3970AA8C7 /* ExtensionIdentity.swift */; };
 		D6E0DCD4C37D308D6830E706 /* UserModeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D581957435D5465AE780503 /* UserModeView.swift */; };
 		D88C547F56AC93B72C651179 /* EngineInstallTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4B83C9EE060FE1239721AB4F /* EngineInstallTests.swift */; };
+		D9FDD2292CED8A1C9F1141CD /* MenuBarIconState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 98F86AEA82CD5CCFFBADBF8C /* MenuBarIconState.swift */; };
 		DBCA2FE84FB42F7E61DAFCA3 /* leave-grandchild.sh in Resources */ = {isa = PBXBuildFile; fileRef = CE2034E33BD5D5C7CDED26FB /* leave-grandchild.sh */; };
 		DDFC67A06124945DD39948C4 /* manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = 3DB2C7CF34CD1EAF6D1BE925 /* manifest.json */; };
 		DE28EA53A0224E2CCDC85122 /* SafariExtensionReinstaller.swift in Sources */ = {isa = PBXBuildFile; fileRef = C49D213BD0D0386B3D715547 /* SafariExtensionReinstaller.swift */; };
@@ -337,6 +339,7 @@
 		7DCE835F27713C1D091F330F /* LevelDBFixtureWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelDBFixtureWriter.swift; sourceTree = "<group>"; };
 		8009B02E80F581C9CB335FC3 /* SetupFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupFlow.swift; sourceTree = "<group>"; };
 		804B73E3A218EE4FF595D6B0 /* Copy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Copy.swift; sourceTree = "<group>"; };
+		80F1A3C07B77F35B028E31BB /* MenuBarIconStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconStateTests.swift; sourceTree = "<group>"; };
 		82BBB08715170D208EFEEDFC /* HistoryStoreTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryStoreTests.swift; sourceTree = "<group>"; };
 		83B1A1AD37FB3B005AA66ECA /* SafariSettingsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariSettingsTests.swift; sourceTree = "<group>"; };
 		83D2BC24ECF37AD3F64593B5 /* WhatsNewView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WhatsNewView.swift; sourceTree = "<group>"; };
@@ -354,6 +357,7 @@
 		9441A3AE7ACD668BD703EAAB /* ChromeImportView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChromeImportView.swift; sourceTree = "<group>"; };
 		958BD2236EFFC708F560541C /* StoreButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreButton.swift; sourceTree = "<group>"; };
 		960CB214A3F29D4527D1E198 /* SigningService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SigningService.swift; sourceTree = "<group>"; };
+		98F86AEA82CD5CCFFBADBF8C /* MenuBarIconState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarIconState.swift; sourceTree = "<group>"; };
 		9B0EEF2AC0693E65C8611B86 /* CompatibilityCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityCheck.swift; sourceTree = "<group>"; };
 		9B206A3FE61BC3669BE1EE80 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		9C932D5A8731487E92AFB7B5 /* BackgroundHookPatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundHookPatcherTests.swift; sourceTree = "<group>"; };
@@ -611,6 +615,7 @@
 				A717C410031F9D6D4F051202 /* LegacySeedScrubTests.swift */,
 				7DCE835F27713C1D091F330F /* LevelDBFixtureWriter.swift */,
 				D3B26E3F3C2757CAB5E16107 /* LevelDBReaderTests.swift */,
+				80F1A3C07B77F35B028E31BB /* MenuBarIconStateTests.swift */,
 				3C7546338A1264CB2F6165DA /* OfficialVersionPromptTests.swift */,
 				60373E5D81886D8F67DAF3D8 /* ProcessSupervisorTests.swift */,
 				0D3CA00ECE03EE684BDE6A33 /* RevealMotionTests.swift */,
@@ -899,6 +904,7 @@
 				0ABD98F576576EB3970AA8C7 /* ExtensionIdentity.swift */,
 				3F9FB4B5ECF5B2F00AEBBE2D /* ExternalRequestDialog.swift */,
 				71F68F52D5A2C0EC65A075A3 /* LogExcerpt.swift */,
+				98F86AEA82CD5CCFFBADBF8C /* MenuBarIconState.swift */,
 				4E6F001A059067EC720A90D3 /* MenuBarMark.swift */,
 				1134B16B7F44A66F978DCABD /* ModeCopy.swift */,
 				90E62156C6F09F7A0A4E04F8 /* StagedFolder.swift */,
@@ -1188,6 +1194,7 @@
 				947407F5864411C7127F8649 /* LegacySeedScrubTests.swift in Sources */,
 				8F9D522E158A667856EE3EDD /* LevelDBFixtureWriter.swift in Sources */,
 				DFA77BF65F0DBA55A347135E /* LevelDBReaderTests.swift in Sources */,
+				AFF26ABF9A83133CABA79C7F /* MenuBarIconStateTests.swift in Sources */,
 				3753F1A14D29E28BA3609BBB /* OfficialVersionPromptTests.swift in Sources */,
 				EDF14F7DDC4CF4664CCCAFE0 /* ProcessSupervisorTests.swift in Sources */,
 				E393EAB3326CAE0456AC4578 /* RevealMotionTests.swift in Sources */,
@@ -1283,6 +1290,7 @@
 				8068F935F7E4B8D308E12050 /* MainCards.swift in Sources */,
 				69A2F603131025DBBF2180C9 /* MainDashboard.swift in Sources */,
 				37FF5EE5100960A7358753A0 /* MainMotion.swift in Sources */,
+				D9FDD2292CED8A1C9F1141CD /* MenuBarIconState.swift in Sources */,
 				5B7775682E0C43D63F02D074 /* MenuBarMark.swift in Sources */,
 				5538A1A7D4DD60312B32F4A9 /* MigrationArchive.swift in Sources */,
 				84E829A705E19EE7B57AFCA2 /* ModeCopy.swift in Sources */,
