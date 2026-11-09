@@ -353,7 +353,7 @@ struct UserModeView: View {
 
         case .idle:
             HStack(spacing: Theme.Space.md) {
-                Button { vm.userConvert() } label: {
+                Button { vm.userConvertWithOfficialCheck() } label: {
                     CopyText("main.convert.cta")
                         .frame(maxWidth: .infinity)
                 }
