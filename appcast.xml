@@ -15,7 +15,7 @@
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
-            <description><![CDATA[
+            <description xml:lang="en"><![CDATA[
 <p>A quick fix for a problem that made Vibeduck slow down your Mac.</p>
 <h3>Changed</h3>
 <ul>
@@ -55,7 +55,7 @@
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
-            <description><![CDATA[
+            <description xml:lang="en"><![CDATA[
 <p>A fresh new look, a simpler default style, and converting straight from a Chrome Web Store link. Needs macOS 13.5 or later.</p>
 <h3>New</h3>
 <ul>
@@ -135,7 +135,7 @@
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
-            <description><![CDATA[
+            <description xml:lang="en"><![CDATA[
 <p><strong>New safe house.</strong> I moved my downloads out of a cramped Gist and into a proper public warehouse.</p>
 <h3>What changed</h3>
 <ul>
@@ -165,7 +165,7 @@
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
-            <description><![CDATA[
+            <description xml:lang="en"><![CDATA[
 <p><strong>Loose ends.</strong> A few things I should have caught before leaving the safe house.</p>
 <h3>Fixed</h3>
 <ul>
@@ -207,7 +207,7 @@
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
-            <description><![CDATA[
+            <description xml:lang="en"><![CDATA[
 <p><strong>New hat, same duck.</strong> I got tired of looking like a bath toy, so I bought a fedora.</p>
 <h3>What's new</h3>
 <ul>
