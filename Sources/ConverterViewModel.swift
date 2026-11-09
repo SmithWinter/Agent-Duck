@@ -286,6 +286,27 @@ final class ConverterViewModel: ObservableObject {
     var hasActiveAttempt: Bool { isRunning || convertCheck != nil || recording != nil }
 
 
+    /// The main Convert button: a locally picked input gets the official-version
+    /// question here first, once per session per extension. The plain
+    /// `userConvert()` stays the internal path for the queue, the Xcode-fix
+    /// resumes and the store flow, which confirmed with the user already.
+    func userConvertWithOfficialCheck() {
+        let path = options.inputPath
+        guard !path.isEmpty else { userConvert(); return }
+        let storeId = pendingStoreId
+        Task { @MainActor [weak self] in
+            // Reading the picked extension's manifest is file IO; keep the
+            // click off the main thread, the same way the banner does it.
+            let chromeId = await Task.detached(priority: .userInitiated) {
+                storeId ?? ExtensionIdentity.chromeId(forSource: path)
+            }.value
+            guard let self else { return }
+            OfficialVersionPrompt.shared.checkBeforeLocalConvert(chromeId: chromeId) { [weak self] in
+                self?.userConvert()
+            }
+        }
+    }
+
     /// Starts one attempt. The attempt ends through `userRunEnded` on every path,
     /// including the ones that stop before a run (missing input, the Xcode gate,
     /// the signing question), so a batch never waits on an attempt that is gone.

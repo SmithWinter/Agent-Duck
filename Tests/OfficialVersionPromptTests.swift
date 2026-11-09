@@ -9,6 +9,10 @@ import XCTest
 final class OfficialVersionPromptTests: XCTestCase {
     /// A Chrome id with a row in the official-version table.
     private let officialId = "aeblfdkhhhdcdjpifhhbdiojplfjncoa"
+    /// Another row, so a second ask can be told apart.
+    private let adBlock = "gighmmpiobklfepjocnamgkkbiglidom"
+    /// A syntactically valid Chrome id with no row.
+    private let unknownId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
 
     override func tearDown() {
         OfficialVersionPrompt.shared.question = nil
@@ -50,5 +54,81 @@ final class OfficialVersionPromptTests: XCTestCase {
         }
         XCTAssertTrue(converted)
         XCTAssertNil(OfficialVersionPrompt.shared.question)
+    }
+
+    // MARK: - The local Convert button's gate
+
+    /// A fresh instance per local test: the asked-set is per session, and the
+    /// shared singleton's asked-set is the real app's, not a fixture.
+    private func localAsk(prompt: OfficialVersionPrompt, chromeId: String?,
+                           file: StaticString = #filePath, line: UInt = #line) -> (asked: Bool, converted: Bool) {
+        var converted = false
+        prompt.checkBeforeLocalConvert(chromeId: chromeId) { converted = true }
+        let asked = prompt.question != nil
+        if asked {
+            XCTAssertFalse(converted, "a question means the conversion is still waiting", file: file, line: line)
+        } else {
+            XCTAssertTrue(converted, "without a question the conversion runs at once", file: file, line: line)
+        }
+        return (asked, converted)
+    }
+
+    func testLocalUnknownChromeIdConvertsStraightAway() {
+        let prompt = OfficialVersionPrompt()
+        let result = localAsk(prompt: prompt, chromeId: unknownId)
+        XCTAssertFalse(result.asked)
+        XCTAssertTrue(result.converted)
+        XCTAssertNil(prompt.question)
+    }
+
+    func testLocalNilChromeIdConvertsStraightAway() {
+        let prompt = OfficialVersionPrompt()
+        let result = localAsk(prompt: prompt, chromeId: nil)
+        XCTAssertFalse(result.asked)
+        XCTAssertTrue(result.converted)
+        XCTAssertNil(prompt.question)
+    }
+
+    func testLocalKnownChromeIdAsksBeforeConverting() {
+        let prompt = OfficialVersionPrompt()
+        let first = localAsk(prompt: prompt, chromeId: officialId)
+        XCTAssertTrue(first.asked)
+        XCTAssertFalse(first.converted)
+        // Answering "convert anyway" is what carries the flow forward.
+        prompt.question?.convert()
+        // The sheet's close drops the question; the conversion already ran.
+        prompt.question = nil
+    }
+
+    func testLocalAnsweredExtensionConvertsWithoutAskingAgain() {
+        let prompt = OfficialVersionPrompt()
+        _ = localAsk(prompt: prompt, chromeId: officialId)
+        prompt.question?.convert()
+        prompt.question = nil
+        let second = localAsk(prompt: prompt, chromeId: officialId)
+        XCTAssertFalse(second.asked)
+        XCTAssertTrue(second.converted)
+    }
+
+    func testLocalAnotherExtensionStillAsks() {
+        let prompt = OfficialVersionPrompt()
+        _ = localAsk(prompt: prompt, chromeId: officialId)
+        prompt.question?.convert()
+        prompt.question = nil
+        let second = localAsk(prompt: prompt, chromeId: adBlock)
+        XCTAssertTrue(second.asked)
+        XCTAssertFalse(second.converted)
+    }
+
+    func testLocalPendingQuestionSwallowsSecondClick() {
+        let prompt = OfficialVersionPrompt()
+        _ = localAsk(prompt: prompt, chromeId: officialId)
+        let before = prompt.question?.id
+        // A click while an ask is up neither converts nor replaces it.
+        let second = localAsk(prompt: prompt, chromeId: adBlock)
+        XCTAssertFalse(second.converted)
+        XCTAssertEqual(prompt.question?.id, before)
+        // Tidiness: retire the ask so the deadline task has nothing to find.
+        prompt.question = nil
     }
 }
