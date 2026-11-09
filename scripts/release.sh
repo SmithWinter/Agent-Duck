@@ -487,7 +487,7 @@ $desc_vi
             <sparkle:informationalUpdate>
                 <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
             </sparkle:informationalUpdate>
-            <description><![CDATA[
+            <description xml:lang="en"><![CDATA[
 $desc
             ]]></description>
 $vi_block
