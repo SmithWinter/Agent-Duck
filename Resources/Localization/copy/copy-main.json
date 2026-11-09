@@ -49,16 +49,6 @@
       "vi": "Chọn thùng hàng khác"
     }
   },
-  "main.getting_ready.button": {
-    "standard": {
-      "en": "Getting Ready…",
-      "vi": "Đang chuẩn bị…"
-    },
-    "agent": {
-      "en": "Gearing Up…",
-      "vi": "Đang chuẩn bị đồ nghề…"
-    }
-  },
   "main.failed.copied": {
     "standard": {
       "en": "Copied",
@@ -487,16 +477,6 @@
     "agent": {
       "en": "Almost across the border",
       "vi": "Sắp qua biên giới rồi"
-    }
-  },
-  "progress.store.preparing.title": {
-    "standard": {
-      "en": "Preparing the converter engine",
-      "vi": "Đang chuẩn bị engine chuyển đổi"
-    },
-    "agent": {
-      "en": "Agent D is gearing up",
-      "vi": "Agent D đang chuẩn bị đồ nghề"
     }
   },
   "main.recent.reconvert": {

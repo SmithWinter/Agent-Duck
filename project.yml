@@ -50,6 +50,11 @@ targets:
       - path: Resources/bin
         type: folder
         buildPhase: resources
+      # The pinned converter engine, fetched at build by Resources/bin/fetch-engine.sh.
+      # A folder reference keeps its dist/ layout, so the app finds Contents/Resources/engine/dist/cli.js.
+      - path: Resources/engine
+        type: folder
+        buildPhase: resources
       # Folder reference so the bundle keeps the Sounds/ subdirectory that
       # SoundCue looks the files up in.
       - path: Resources/Sounds
@@ -128,6 +133,12 @@ targets:
         # shipped .app carries its own runtime on either chip — the user never
         # installs Node. Idempotent.
         script: "\"$SRCROOT/Resources/bin/fetch-node.sh\""
+        basedOnDependencyAnalysis: false
+      - name: Fetch Engine
+        # Download the pinned converter engine from its private release and bundle it,
+        # so the first conversion needs no network. Verified against the pin; idempotent.
+        # Run through bash, so the script needs no execute bit in the checkout.
+        script: "/bin/bash \"$SRCROOT/Resources/bin/fetch-engine.sh\""
         basedOnDependencyAnalysis: false
     postBuildScripts:
       # Menu-bar template PNGs (1x and @2x) go in as plain files. Listed as

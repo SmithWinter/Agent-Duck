@@ -56,7 +56,7 @@ enum IntroDecision {
     static func decide(lineage: InstallLineage, appVersion: String, setupReady: Bool,
                        welcomeSeen: String?, whatsNewSeenMajor: String?) -> IntroPresentation {
         guard setupReady else { return .none }
-        if lineage == .fresh, CLIUpdater.semverLess(welcomeSeen ?? "0", welcomeVersion) {
+        if lineage == .fresh, Semver.isLess(welcomeSeen ?? "0", welcomeVersion) {
             return .welcome
         }
         return whatsNewIsDue(lineage: lineage, appVersion: appVersion,

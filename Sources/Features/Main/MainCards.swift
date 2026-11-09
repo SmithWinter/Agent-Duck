@@ -38,26 +38,6 @@ struct EmptyDropCard: View {
     }
 }
 
-/// First launch: the converter engine is downloaded at its pinned version and
-/// checked against its integrity hash. One short wait, said out loud instead of
-/// hidden behind a button that looks like it did nothing.
-struct PreparingCard: View {
-    var body: some View {
-        VStack(spacing: Theme.Space.md) {
-            ProgressView().controlSize(.small)
-            VStack(spacing: Theme.Space.xxs) {
-                CopyText("main.drop.preparing.title")
-                    .font(Theme.Font.headingSM())
-                    .foregroundStyle(Theme.Colors.ink)
-                CopyText("main.drop.preparing.subtitle")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .multilineTextAlignment(.center)
-            }
-        }
-    }
-}
-
 /// A picked extension, while it is being inspected and once it is known.
 struct ReadyCard: View {
     @ObservedObject var vm: ConverterViewModel

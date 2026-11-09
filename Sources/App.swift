@@ -171,7 +171,7 @@ struct VibeduckApp: App {
 
     init() {
         // Before anything reads defaults or Application Support: the data of
-        // the pre-rename build (com.magicelk235.viaduct) is carried over here.
+        // the pre-rename build (see LegacyMigration.legacyBundleID) is carried over here.
         if !TestHost.isRunning { LegacyMigration.run() }
         // Read the language before the Settings picker can change the saved one.
         _ = AppLanguage.launchedWith
@@ -345,14 +345,6 @@ struct VibeduckApp: App {
             // `.finishing` reaches `.done` on its own timer, shown or hidden.
             return ["state": "done"]
         case .idle:
-            // The engine downloads on first launch, and a store-page install can
-            // land in the middle of it. Say so, otherwise the page's bar drops
-            // back to idle and the install looks like it never started.
-            if vm.cliInstalling {
-                return ["state": "active", "fraction": 0.03,
-                        "title": T("progress.store.preparing.title"),
-                        "subtitle": String(localized: "Installing the converter engine")]
-            }
             if InstallProgressBridge.shared.downloading {
                 return ["state": "active", "fraction": 0.06,
                         "title": String(localized: "Picking up from the Chrome Web Store"),
@@ -735,7 +727,6 @@ struct RootView: View {
             // After setup has been settled: an upgrade lands here already marked
             // done, so it sees What's New now, while a fresh install waits for setup.
             IntroWindow.showIfDue()
-            vm.checkForUpdates()
         }
         .sheet(isPresented: $queue.isPresented) {
             ConversionQueueView(queue: queue, vm: vm)

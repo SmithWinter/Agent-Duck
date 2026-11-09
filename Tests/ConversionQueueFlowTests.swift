@@ -191,29 +191,6 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.history.records.count, 1, "the reconvert replaces its own record")
     }
 
-    // MARK: - Engine install
-
-    /// The pinned install fails offline while an older engine is on disk. It is tried once,
-    /// and the run goes ahead on the engine that is there.
-    func testOfflineInstallWithAnOlderEngineTriesOnceThenRunsOnIt() async throws {
-        let attempts = CallCounter()
-        let engine = FakeEngine()
-        let harness = try makeHarness(engine: engine, engineVersion: "0.0.1", downloader: { _, _ in
-            attempts.increment()
-            throw URLError(.notConnectedToInternet)
-        })
-        let folder = try makeExtension("Alpha")
-        harness.vm.selectInput(path: folder.path)
-
-        harness.vm.userConvert()
-        let done = await waitUntil { harness.vm.phase == .done }
-
-        XCTAssertTrue(done, "the run never went ahead on the older engine")
-        XCTAssertEqual(attempts.value, 1, "the pinned install must be tried once per attempt")
-        XCTAssertEqual(engine.runs.count, 1)
-        XCTAssertFalse(harness.vm.cliInstalling)
-    }
-
     // MARK: - Busy gates
 
     /// A batch or a second conversion can't replace an attempt that is still checking.
@@ -439,14 +416,11 @@ final class ConversionQueueFlowTests: XCTestCase {
 
     /// A view model wired to fakes. The toolchain answer is `xcode`, with one signing
     /// team unless `signedIn` is false. `gate` holds the measurement until it is signalled.
-    /// The engine folder holds `engineVersion`, and its install downloads through `downloader`.
     /// `measured` opens once the measurement has returned.
     private func makeHarness(engine: FakeEngine,
                              xcode: CLIRunner.XcodeStatus = .ready,
                              signedIn: Bool = true,
                              gate: DispatchSemaphore? = nil,
-                             engineVersion: String = CLIUpdater.EngineRelease.pinned.version,
-                             downloader: @escaping CLIUpdater.Downloader = CLIUpdater.networkDownloader,
                              measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure,
                              measured: Latch? = nil) throws -> Harness {
         let store = HistoryStore(root: root.appendingPathComponent("history", isDirectory: true))
@@ -461,21 +435,10 @@ final class ConversionQueueFlowTests: XCTestCase {
         let lease = CLILease()
         let vm = ConverterViewModel(history: history,
                                     engine: engine,
-                                    updater: try makeUpdater(version: engineVersion, downloader: downloader),
                                     lease: lease,
                                     probe: probe,
                                     measure: measure)
         return Harness(vm: vm, queue: ConversionQueue(), engine: engine, history: history, lease: lease)
-    }
-
-    /// An engine folder that holds `version`, so a run starts at once when it is the pin.
-    private func makeUpdater(version: String, downloader: @escaping CLIUpdater.Downloader) throws -> CLIUpdater {
-        let cli = root.appendingPathComponent("cli", isDirectory: true)
-        let dist = cli.appendingPathComponent("dist", isDirectory: true)
-        try FileManager.default.createDirectory(at: dist, withIntermediateDirectories: true)
-        try "".write(to: dist.appendingPathComponent("cli.js"), atomically: true, encoding: .utf8)
-        try version.write(to: cli.appendingPathComponent("version.txt"), atomically: true, encoding: .utf8)
-        return CLIUpdater(cliDir: cli, downloader: downloader)
     }
 
     /// An unpacked extension folder with a manifest the inspector can read.

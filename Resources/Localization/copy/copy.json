@@ -11,8 +11,8 @@
   },
   "main.subtitle": {
     "standard": {
-      "en": "Convert Chrome extensions to Safari Web Extensions with Viaduct-CLI.",
-      "vi": "Chuyển đổi extension Chrome thành Safari Web Extension bằng Viaduct-CLI."
+      "en": "Convert Chrome extensions to Safari Web Extensions with Vibeduck Engine.",
+      "vi": "Chuyển đổi extension Chrome thành Safari Web Extension bằng Vibeduck Engine."
     },
     "agent": {
       "en": "From Chromium City to the Safari Operation Base, no questions asked.",
@@ -67,26 +67,6 @@
     "agent": {
       "en": "Let go. I've got it.",
       "vi": "Thả tay ra, mình nhận rồi."
-    }
-  },
-  "main.drop.preparing.title": {
-    "standard": {
-      "en": "Preparing converter engine…",
-      "vi": "Đang chuẩn bị engine chuyển đổi…"
-    },
-    "agent": {
-      "en": "Agent D is gearing up…",
-      "vi": "Agent D đang chuẩn bị đồ nghề…"
-    }
-  },
-  "main.drop.preparing.subtitle": {
-    "standard": {
-      "en": "Fetching Viaduct-CLI. Only required on first launch.",
-      "vi": "Đang tải Viaduct-CLI. Chỉ thực hiện ở lần chạy đầu tiên."
-    },
-    "agent": {
-      "en": "Fetching the converter engine. Only the first time.",
-      "vi": "Đang tải engine chuyển đổi. Chỉ lần đầu thôi."
     }
   },
   "main.convert.cta": {
@@ -541,8 +521,8 @@
   },
   "settings.advanced.engine.subtitle": {
     "standard": {
-      "en": "Powered by Viaduct-CLI with bundled Node runtime.",
-      "vi": "Chạy bằng Viaduct-CLI với môi trường Node tích hợp sẵn."
+      "en": "Powered by Vibeduck Engine with a bundled Node runtime.",
+      "vi": "Chạy bằng Vibeduck Engine với môi trường Node tích hợp sẵn."
     },
     "agent": {
       "en": "Brings its own Node, so there's nothing for you to install. Updates arrive with each Vibeduck release.",
@@ -661,12 +641,12 @@
   },
   "settings.about.engine_credit": {
     "standard": {
-      "en": "Powered by Viaduct-CLI engine",
-      "vi": "Vận hành bởi engine Viaduct-CLI"
+      "en": "Powered by Vibeduck Engine",
+      "vi": "Vận hành bởi Vibeduck Engine"
     },
     "agent": {
-      "en": "Engineered with Viaduct-CLI",
-      "vi": "Vận hành bởi engine Viaduct-CLI"
+      "en": "Running on Vibeduck Engine",
+      "vi": "Vận hành bởi Vibeduck Engine"
     }
   },
   "settings.about.whats_new": {
@@ -1041,8 +1021,8 @@
   },
   "briefing.header.subtitle": {
     "standard": {
-      "en": "Convert Chrome extensions to Safari Web Extensions with Viaduct-CLI.",
-      "vi": "Chuyển đổi extension Chrome sang Safari Web Extension với Viaduct-CLI."
+      "en": "Convert Chrome extensions to Safari Web Extensions with Vibeduck Engine.",
+      "vi": "Chuyển đổi extension Chrome sang Safari Web Extension với Vibeduck Engine."
     },
     "agent": {
       "en": "From Chromium City to the Safari Operation Base, no questions asked.",

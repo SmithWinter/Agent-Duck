@@ -15,7 +15,8 @@ DEST="/Applications/Vibeduck.app"
 VERSION="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([^"]+)"?.*/\1/p' "$ROOT/project.yml" | head -1)"
 [ -n "$VERSION" ] || { echo "error: MARKETING_VERSION not found in $ROOT/project.yml" >&2; exit 1; }
 
-echo "==> 1. Generating Xcode project via XcodeGen..."
+echo "==> 1. Fetching the pinned engine, then generating the Xcode project..."
+/bin/bash "$ROOT/Resources/bin/fetch-engine.sh"
 xcodegen generate
 
 echo "==> 2. Building Vibeduck v$VERSION (Universal arm64 + x86_64)..."

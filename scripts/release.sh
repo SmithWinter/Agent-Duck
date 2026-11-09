@@ -338,6 +338,26 @@ verify_dmg() {
   echo "dmg contents: signed, version $VERSION"
 }
 
+# The engine version EnginePin.swift pins: the one every built app must carry.
+pinned_engine_version() {
+  sed -nE 's/^[[:space:]]*static let version = "([^"]+)".*/\1/p' "$ROOT/Sources/Core/EnginePin.swift" | head -1
+}
+
+# Fails unless the app bundles the pinned engine (dist/cli.js and a package.json of that version).
+check_bundled_engine() {
+  local app="$1" pinned found
+  pinned="$(pinned_engine_version)"
+  [ -n "$pinned" ] || { echo "no engine version in Sources/Core/EnginePin.swift" >&2; return 1; }
+  [ -f "$app/Contents/Resources/engine/dist/cli.js" ] \
+    || { echo "the app has no bundled engine at Contents/Resources/engine/dist/cli.js" >&2; return 1; }
+  found="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' \
+    "$app/Contents/Resources/engine/package.json")" \
+    || { echo "the bundled engine has no readable package.json" >&2; return 1; }
+  [ "$found" = "$pinned" ] \
+    || { echo "the bundled engine is $found, expected the pinned $pinned" >&2; return 1; }
+  echo "bundled engine: $found"
+}
+
 check_mounted_app() {
   local app="$1" version
   [ -d "$app" ] || { echo "no Vibeduck.app at the root of the image" >&2; return 1; }
@@ -347,6 +367,7 @@ check_mounted_app() {
     || return 1
   [ "$version" = "$VERSION" ] \
     || { echo "the app in the image is version $version, expected $VERSION" >&2; return 1; }
+  check_bundled_engine "$app" || return 1
   if ! has_anchored_requirement "$app"; then
     if [ "$DRY_RUN" = 1 ]; then
       warn "the app in the image is ad-hoc signed; a real release would stop here"
@@ -388,6 +409,7 @@ sign_app() {
   version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
   [ "$version" = "$VERSION" ] || die "bundle version is $version, expected $VERSION"
   [ -x "$app/Contents/Resources/bin/node" ] || die "bundled node runtime is missing"
+  check_bundled_engine "$app" || die "the built app does not carry the pinned engine"
   MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")"
   check_node_minos "$app/Contents/Resources/bin/node" "$MIN_OS"
   entitlements="$(codesign -d --entitlements :- "$appex" 2>/dev/null || true)"
@@ -403,6 +425,8 @@ build_app() {
   rm -rf "$REL" "$DD"
   mkdir -p "$REL/stage"
 
+  # The engine folder must exist before XcodeGen adds it to the project.
+  /bin/bash "$ROOT/Resources/bin/fetch-engine.sh" || die "could not fetch the pinned engine"
   xcodegen generate >/dev/null
   # Fresh derived data: the repo's cache points at a stale path and fails.
   xcodebuild -project Vibeduck.xcodeproj -scheme Vibeduck -configuration Release \
