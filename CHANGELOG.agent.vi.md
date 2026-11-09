@@ -2,6 +2,17 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.1 — 2026-11-09
+
+**Nhiệm vụ Lông Bình Tĩnh.** Lần này rắc rối không đến từ Nam tước Tollgate, mà từ chính mình. Trong lúc chạy hàng, lớp ngụy trang trên thanh menu của mình cứ giật liên tục không ngừng, đốt trọn một động cơ và chất đống hàng GB rác cho tới khi thùng hàng đứng im. Chỉ huy Heron không vui chút nào.
+
+### Thay đổi
+- **Đồ nghề giờ nằm sẵn trong mũ phớt.** Đặc vụ D mang theo bộ chuyển đổi ngay trong app, nên phi vụ đầu tiên khỏi phải ghé kho, kể cả khi không có mạng.
+
+### Sửa lỗi
+- **Chú vịt trên thanh menu đã bình tĩnh lại.** Giờ mình chỉ chớp mắt nhẹ nhàng khi làm việc, và chuyến hàng xong đúng giờ. Máy Mac của bạn lấy lại sức xử lý và bộ nhớ.
+- **Đội mũ cho đúng.** Hoá ra mình đội ngược mũ phớt suốt. Giờ vành mũ hếch về phía mình đang nhìn, đúng chuẩn đặc vụ.
+
 ## 2.0.0 — 2026-11-08
 
 **Chiến dịch Lông Thường.** Nam tước Tollgate dựng hẳn một trạm thu phí chắn ngang đường Web Store. Lệnh của Chỉ huy Heron: trông thật bình thường, hàng vẫn phải chạy. Mình vòng qua luôn. Cần macOS 13.5 trở lên.
@@ -35,14 +46,14 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 1.6.3 — 2026-11-06
 
-**Chiến dịch Kho Mới.** Nam tước Tollgate cho người rình điểm giao hàng cũ của mình. Chỉ huy Heron duyệt lệnh dời kho.
+**Nhiệm vụ Kho Mới.** Nam tước Tollgate cho người rình điểm giao hàng cũ của mình. Chỉ huy Heron duyệt lệnh dời kho.
 
 ### Thay đổi
 - Bản tải về và bản cập nhật giờ lấy từ [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), kho công khai chứa mọi phiên bản mình từng giao. Bạn không cần làm gì cả. Địa chỉ cũ vẫn chạy cho những đặc vụ chưa kịp cập nhật.
 
 ## 1.6.2 — 2026-11-06
 
-**Chiến dịch Gỡ Nút Thắt.** Nam tước chặn cửa sau để mình không lẻn ra cập nhật được. Mình cạy khóa.
+**Nhiệm vụ Gỡ Nút Thắt.** Nam tước chặn cửa sau để mình không lẻn ra cập nhật được. Mình cạy khóa.
 
 ### Có gì mới
 - **Menu thanh menu cho đàng hoàng.** Bấm icon của mình để xem Hàng đã giao, Tuồn vào Safari, Đột kích Thành phố Chromium, Cài đặt, Hồ sơ nhiệm vụ, Kiểm tra cập nhật và Thoát Vibeduck (⌘Q).
@@ -54,7 +65,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 1.6.1 — 2026-11-06
 
-**Chiến dịch Mũ Phớt.** Nam tước đi rêu rao mình là vịt cao su thả bồn tắm. Mình sắm mũ.
+**Nhiệm vụ Mũ Phớt.** Nam tước đi rêu rao mình là vịt cao su thả bồn tắm. Mình sắm mũ.
 
 ### Có gì mới
 - **Ngụy trang cho ra dáng.** Logo giờ là mình đội mũ điệp viên: Dock, thanh menu, extension Safari và bộ cài.
@@ -68,7 +79,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 1.6.0 — 2026-11-06
 
-**Chiến dịch Tháp Canh.** Nam tước định để giấy tờ của bạn lặng lẽ hết hạn. Mình dựng chòi canh.
+**Nhiệm vụ Tháp Canh.** Nam tước định để giấy tờ của bạn lặng lẽ hết hạn. Mình dựng chòi canh.
 
 ### Có gì mới
 - **Tiếng Việt.** Mọi màn hình, menu và thông báo. Chọn Theo hệ thống, English hoặc Tiếng Việt trong Cài đặt → Chung. Nút Add to Safari theo ngôn ngữ của Safari.
@@ -84,7 +95,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 1.5.1 — 2026-11-06
 
-**Chiến dịch Dặm Phấn.** Có kẻ bôi nhòe chân dung của mình trên Dock. Mình có nghi phạm rồi.
+**Nhiệm vụ Dặm Phấn.** Có kẻ bôi nhòe chân dung của mình trên Dock. Mình có nghi phạm rồi.
 
 ### Có gì mới
 - Đọc nhật ký này ngay trong Cài đặt → Vỏ bọc.
@@ -97,7 +108,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 1.5.0 — 2026-11-06 (phi vụ đầu tiên dưới tên Vibeduck)
 
-**Chiến dịch Danh Tính Mới.** Viaduct OpenGUI nằm vùng dưới cái tên Vibeduck, mang theo bộ chuyển đổi mới nhất (1.18). Nam tước không kịp nhận ra gương mặt mới.
+**Nhiệm vụ Danh Tính Mới.** Viaduct OpenGUI nằm vùng dưới cái tên Vibeduck, mang theo bộ chuyển đổi mới nhất (1.18). Nam tước không kịp nhận ra gương mặt mới.
 
 ### Có gì mới
 - **Tên mới, mặt mới.** Vibeduck và icon chú vịt có mặt khắp nơi: app, extension Safari, menu, cửa sổ và bộ cài.

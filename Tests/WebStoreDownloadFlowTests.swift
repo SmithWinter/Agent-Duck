@@ -192,21 +192,9 @@ final class WebStoreDownloadFlowTests: XCTestCase {
         })
         let vm = ConverterViewModel(history: history,
                                     engine: engine,
-                                    updater: try makeUpdater(),
                                     lease: CLILease(),
                                     probe: probe)
         return Harness(vm: vm, history: history)
-    }
-
-    /// An engine folder that counts as installed at the pinned version, so a run starts at once.
-    private func makeUpdater() throws -> CLIUpdater {
-        let cli = root.appendingPathComponent("cli", isDirectory: true)
-        let dist = cli.appendingPathComponent("dist", isDirectory: true)
-        try FileManager.default.createDirectory(at: dist, withIntermediateDirectories: true)
-        try "".write(to: dist.appendingPathComponent("cli.js"), atomically: true, encoding: .utf8)
-        try CLIUpdater.EngineRelease.pinned.version.write(to: cli.appendingPathComponent("version.txt"),
-                                                          atomically: true, encoding: .utf8)
-        return CLIUpdater(cliDir: cli)
     }
 
     /// An unpacked extension folder with a manifest the inspector can read.

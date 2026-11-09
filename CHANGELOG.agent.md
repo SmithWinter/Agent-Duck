@@ -2,6 +2,17 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.1 — 2026-11-09
+
+**Mission Still Feathers.** This time the trouble wasn't Baron Tollgate. It was me. While I was on a run, my menu-bar disguise kept twitching nonstop, burning a whole engine and piling up gigabytes of junk until the crates stopped moving. Commander Heron was not amused.
+
+### Changed
+- **The gear is in the fedora now.** Agent D carries the converter inside the app, so the first job starts with no trip to the depot, even offline.
+
+### Fixed
+- **The menu-bar duck keeps its cool.** I now blink calmly while I work, once in a while, and the run finishes on time. Your Mac gets its processor and memory back.
+- **Fedora on straight.** I'd been wearing it backwards. Now it tips up toward where I'm looking, like a proper agent.
+
 ## 2.0.0 — 2026-11-08
 
 **Operation Plain Feathers.** Baron Tollgate bolted a toll booth across the Web Store road. Commander Heron's orders: look ordinary, keep the crates moving. I drove right around it. Needs macOS 13.5 or later.
@@ -35,14 +46,14 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 1.6.3 — 2026-11-06
 
-**Operation New Warehouse.** Baron Tollgate staked out my old drop point. Commander Heron signed off on a move.
+**Mission New Warehouse.** Baron Tollgate staked out my old drop point. Commander Heron signed off on a move.
 
 ### What changed
 - Downloads and updates now come from [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases), a public warehouse with every version I've shipped. You don't need to do a thing. The old address keeps working for agents who haven't caught up yet.
 
 ## 1.6.2 — 2026-11-06
 
-**Operation Loose Ends.** The Baron jammed the exit so I couldn't slip out for updates. I picked the lock.
+**Mission Loose Ends.** The Baron jammed the exit so I couldn't slip out for updates. I picked the lock.
 
 ### What's new
 - **A proper menu bar menu.** Click my icon for Delivered Extensions, Smuggle into Safari, Raid Chromium City, Settings, Mission Briefing, Check for Updates and Quit Vibeduck (⌘Q).
@@ -54,7 +65,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 1.6.1 — 2026-11-06
 
-**Operation Fedora.** The Baron told everyone I was a bath toy. I bought a hat.
+**Mission Fedora.** The Baron told everyone I was a bath toy. I bought a hat.
 
 ### What's new
 - **A proper disguise.** The logo has me in a spy hat: Dock, menu bar, Safari extension and installer.
@@ -68,7 +79,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 1.6.0 — 2026-11-06
 
-**Operation Watchtower.** The Baron planned to let your papers quietly expire. I set up a lookout.
+**Mission Watchtower.** The Baron planned to let your papers quietly expire. I set up a lookout.
 
 ### What's new
 - **Tiếng Việt.** Every screen, menu and notification. Pick System, English or Tiếng Việt in Settings → General. The Add to Safari button follows Safari's language.
@@ -84,7 +95,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 1.5.1 — 2026-11-06
 
-**Operation Touch-Up.** Someone smeared my portrait in the Dock. I have my suspicions.
+**Mission Touch-Up.** Someone smeared my portrait in the Dock. I have my suspicions.
 
 ### What's new
 - Read these notes in Settings → Cover Story.
@@ -97,7 +108,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 1.5.0 — 2026-11-06 (my first job as Vibeduck)
 
-**Operation New Identity.** Viaduct OpenGUI went undercover as Vibeduck, carrying the latest converter (1.18). The Baron never saw the new face coming.
+**Mission New Identity.** Viaduct OpenGUI went undercover as Vibeduck, carrying the latest converter (1.18). The Baron never saw the new face coming.
 
 ### What's new
 - **New name, new face.** Vibeduck and its duck icon everywhere: the app, its Safari extension, menus, windows and installer.

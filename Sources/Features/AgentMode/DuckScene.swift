@@ -18,10 +18,9 @@ enum DuckScene {
     /// The hat lands here. AgentModeCoordinator starts the reveal sound early enough
     /// that the thunk inside that file falls on this moment.
     static let landing: Double = 2.16
-    /// Degrees the brim settles at once the hat is on. Negative tips the front
-    /// of the brim up, the jaunty angle of a worn fedora; the drawn brim already
-    /// slopes down toward the beak, so this lifts it past level.
-    static let brimTip: Double = -12
+    /// Degrees the brim rests at once the hat is on. The drawn brim is the resting
+    /// angle (icon-layered.svg), so zero keeps the mark identical to the static artwork.
+    static let brimTip: Double = 0
     /// The CLASSIFIED stamp: 0.75 s after the landing, as in spec.md.
     static let stamp: Double = landing + 0.75
     /// The greeting comes in this long before the stamp.

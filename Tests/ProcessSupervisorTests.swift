@@ -342,60 +342,6 @@ final class CLILeaseTests: XCTestCase {
         let attached = await lease.attach(stale) {}
         XCTAssertFalse(attached)
     }
-
-    func testDeferredEngineSwapRunsOnReleaseBeforeWaitersGetTheSlot() async {
-        let lease = CLILease()
-        let events = EventLog()
-
-        let holder = await lease.acquire(owner: .conversion)
-        await lease.requestEngineSwap(CLILease.DeferredSwap(
-            apply: { events.record("swap") },
-            discard: { events.record("discard") }))
-        XCTAssertEqual(events.entries, [], "a swap must wait while the slot is held")
-
-        let waiter = Task { () -> Void in
-            let token = await lease.acquire(owner: .query)
-            events.record("query")
-            await lease.release(token)
-        }
-        await lease.release(holder)
-        await waiter.value
-
-        XCTAssertEqual(events.entries, ["swap", "query"])
-    }
-
-    func testEngineSwapRunsAtOnceWhenTheSlotIsFree() async {
-        let lease = CLILease()
-        let events = EventLog()
-
-        await lease.requestEngineSwap(CLILease.DeferredSwap(
-            apply: { events.record("swap") },
-            discard: { events.record("discard") }))
-
-        XCTAssertEqual(events.entries, ["swap"])
-        let owner = await lease.currentOwner
-        XCTAssertNil(owner, "the slot must be released after an immediate swap")
-    }
-
-    func testReplacedDeferredSwapIsDiscarded() async {
-        let lease = CLILease()
-        let events = EventLog()
-
-        let holder = await lease.acquire(owner: .conversion)
-        await lease.requestEngineSwap(CLILease.DeferredSwap(
-            apply: { events.record("old") },
-            discard: { events.record("discard old") }))
-        await lease.requestEngineSwap(CLILease.DeferredSwap(
-            apply: { events.record("new") },
-            discard: { events.record("discard new") }))
-        await lease.release(holder)
-
-        // The release runs the swap on a detached task, so wait for the slot to free up.
-        let next = await lease.acquire(owner: .query)
-        await lease.release(next)
-
-        XCTAssertEqual(events.entries, ["discard old", "new"])
-    }
 }
 
 // MARK: - Toolchain probe

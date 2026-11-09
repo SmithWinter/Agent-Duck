@@ -8,7 +8,7 @@
 "adhoc.guide.subtitle" = "Bản build này chưa được ký bằng tài khoản Apple, nên Safari cần đổi hai cài đặt trước.";
 "adhoc.guide.title" = "Cho phép Safari tải extension này";
 "briefing.action.cta" = "Bắt đầu ngay";
-"briefing.header.subtitle" = "Chuyển đổi extension Chrome sang Safari Web Extension với Viaduct-CLI.";
+"briefing.header.subtitle" = "Chuyển đổi extension Chrome sang Safari Web Extension với Vibeduck Engine.";
 "briefing.header.title" = "Chào mừng đến với Vibeduck";
 "briefing.item1.desc" = "Thả file .crx, .zip hoặc thư mục. Vibeduck sẽ đóng gói thành Safari Web Extension hoàn chỉnh.";
 "briefing.item1.title" = "Chuyển đổi mọi định dạng";
@@ -100,8 +100,6 @@
 "main.drop.hover.title" = "Thả ra để chuyển đổi";
 "main.drop.idle.subtitle" = "Hỗ trợ tệp .crx, .zip, .xpi hoặc thư mục đã giải nén";
 "main.drop.idle.title" = "Chọn hoặc kéo thả extension";
-"main.drop.preparing.subtitle" = "Đang tải Viaduct-CLI. Chỉ thực hiện ở lần chạy đầu tiên.";
-"main.drop.preparing.title" = "Đang chuẩn bị engine chuyển đổi…";
 "main.failed.copied" = "Đã sao chép";
 "main.failed.copy_log" = "Sao chép nhật ký";
 "main.failed.details.hide" = "Ẩn chi tiết";
@@ -111,7 +109,6 @@
 "main.failed.retry.reconvert" = "Chuyển đổi lại";
 "main.failed.subtitle" = "Đã có lỗi. Thử lại, hoặc mở chi tiết để xem lỗi ở đâu.";
 "main.failed.title" = "Chuyển đổi thất bại";
-"main.getting_ready.button" = "Đang chuẩn bị…";
 "main.import.button" = "Nhập từ trình duyệt…";
 "main.inspecting.title" = "Đang đọc extension…";
 "main.phases.inspecting" = "Đang kiểm tra manifest và tài nguyên…";
@@ -138,7 +135,7 @@
 "main.status.team" = "Đã có team Apple";
 "main.status.xcode_attention" = "Xcode cần chú ý";
 "main.status.xcode_ready" = "Xcode sẵn sàng";
-"main.subtitle" = "Chuyển đổi extension Chrome thành Safari Web Extension bằng Viaduct-CLI.";
+"main.subtitle" = "Chuyển đổi extension Chrome thành Safari Web Extension bằng Vibeduck Engine.";
 "main.title" = "Vibeduck";
 "main.version.caption" = "Phiên bản %@";
 "main.webstore.button" = "Dán liên kết Web Store…";
@@ -197,7 +194,6 @@
 "progress.phase.reading.title" = "Đang đọc manifest";
 "progress.phase.staging.subtitle" = "Đang thay các API Chromium bằng API của Safari";
 "progress.phase.staging.title" = "Đang điều chỉnh cho Safari";
-"progress.store.preparing.title" = "Đang chuẩn bị engine chuyển đổi";
 "queue.action.cancel" = "Hủy hàng đợi";
 "queue.action.close" = "Đóng";
 "queue.action.retry_failed" = "Thử lại mục lỗi";
@@ -235,17 +231,15 @@
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "phát triển bởi Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";
-"settings.about.engine_credit" = "Vận hành bởi engine Viaduct-CLI";
+"settings.about.engine_credit" = "Vận hành bởi Vibeduck Engine";
 "settings.about.version_line" = "Phiên bản %@ (Bản dựng %@)";
 "settings.about.whats_new" = "Có gì mới";
 "settings.advanced.debug.read_failed" = "Không đọc được nhật ký gỡ lỗi";
 "settings.advanced.debug.subtitle" = "Chèn log gỡ lỗi chi tiết vào extension đã chuyển đổi để kiểm tra lỗi.";
 "settings.advanced.debug.title" = "Bản dựng gỡ lỗi (Debug)";
-"settings.advanced.engine.installing" = "Đang cài đặt…";
-"settings.advanced.engine.mismatch" = "Engine đang cài không phải bản ghim %@. Nhấn Sửa engine để khắc phục.";
-"settings.advanced.engine.pinned" = "Engine %@ (đã ghim)";
-"settings.advanced.engine.repair" = "Sửa engine";
-"settings.advanced.engine.subtitle" = "Chạy bằng Viaduct-CLI với môi trường Node tích hợp sẵn.";
+"settings.advanced.engine.bundled" = "Engine %@ (đi kèm app)";
+"settings.advanced.engine.missing" = "Thiếu engine trong app";
+"settings.advanced.engine.subtitle" = "Chạy bằng Vibeduck Engine với môi trường Node tích hợp sẵn.";
 "settings.advanced.engine.title" = "Engine chuyển đổi";
 "settings.advanced.migration.busy" = "Đang có một lô khác được chuyển đổi. Hãy thử lại khi lô đó xong.";
 "settings.advanced.migration.choose_export" = "Chọn một bản xuất extension của Vibeduck.";
@@ -258,7 +252,6 @@
 "settings.advanced.migration.subtitle" = "Chuyển giao các extension đã chuyển đổi và cài đặt sang máy Mac khác.";
 "settings.advanced.migration.title" = "Chuyển sang máy Mac khác";
 "settings.advanced.migration.unpacking" = "Đang giải nén…";
-"settings.advanced.needs_engine" = "Cần engine %@ trở lên";
 "settings.advanced.page_script.choose" = "Chọn…";
 "settings.advanced.page_script.clear" = "Xóa";
 "settings.advanced.page_script.label" = "Script trang của extension";

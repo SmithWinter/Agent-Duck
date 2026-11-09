@@ -8,7 +8,7 @@
 "adhoc.guide.subtitle" = "This build isn't signed with an Apple account, so Safari needs two settings changed first.";
 "adhoc.guide.title" = "Let Safari load this extension";
 "briefing.action.cta" = "Let's Get Started";
-"briefing.header.subtitle" = "Convert Chrome extensions to Safari Web Extensions with Viaduct-CLI.";
+"briefing.header.subtitle" = "Convert Chrome extensions to Safari Web Extensions with Vibeduck Engine.";
 "briefing.header.title" = "Welcome to Vibeduck";
 "briefing.item1.desc" = "Drop .crx, .zip, or folders. Vibeduck packs them into valid native Safari Web Extensions.";
 "briefing.item1.title" = "Convert Anything";
@@ -100,8 +100,6 @@
 "main.drop.hover.title" = "Release to convert";
 "main.drop.idle.subtitle" = "Accepts .crx, .zip, .xpi, or an unpacked extension folder";
 "main.drop.idle.title" = "Choose or drop an extension";
-"main.drop.preparing.subtitle" = "Fetching Viaduct-CLI. Only required on first launch.";
-"main.drop.preparing.title" = "Preparing converter engine…";
 "main.failed.copied" = "Copied";
 "main.failed.copy_log" = "Copy Log";
 "main.failed.details.hide" = "Hide Details";
@@ -111,7 +109,6 @@
 "main.failed.retry.reconvert" = "Reconvert";
 "main.failed.subtitle" = "Something went wrong. Try again, or open the details to see what failed.";
 "main.failed.title" = "Conversion Failed";
-"main.getting_ready.button" = "Getting Ready…";
 "main.import.button" = "Import from Browsers…";
 "main.inspecting.title" = "Reading the extension…";
 "main.phases.inspecting" = "Inspecting manifest and resources…";
@@ -138,7 +135,7 @@
 "main.status.team" = "Apple team ready";
 "main.status.xcode_attention" = "Xcode needs attention";
 "main.status.xcode_ready" = "Xcode ready";
-"main.subtitle" = "Convert Chrome extensions to Safari Web Extensions with Viaduct-CLI.";
+"main.subtitle" = "Convert Chrome extensions to Safari Web Extensions with Vibeduck Engine.";
 "main.title" = "Vibeduck";
 "main.version.caption" = "Version %@";
 "main.webstore.button" = "Paste Web Store Link…";
@@ -197,7 +194,6 @@
 "progress.phase.reading.title" = "Reading the manifest";
 "progress.phase.staging.subtitle" = "Swapping Chromium APIs for Safari ones";
 "progress.phase.staging.title" = "Adapting for Safari";
-"progress.store.preparing.title" = "Preparing the converter engine";
 "queue.action.cancel" = "Cancel Batch";
 "queue.action.close" = "Close";
 "queue.action.retry_failed" = "Retry Failed";
@@ -235,17 +231,15 @@
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "by Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";
-"settings.about.engine_credit" = "Powered by Viaduct-CLI engine";
+"settings.about.engine_credit" = "Powered by Vibeduck Engine";
 "settings.about.version_line" = "Version %@ (Build %@)";
 "settings.about.whats_new" = "What's New";
 "settings.advanced.debug.read_failed" = "Couldn't read the debug log";
 "settings.advanced.debug.subtitle" = "Injects readable console logs into converted extensions for troubleshooting.";
 "settings.advanced.debug.title" = "Debug Builds";
-"settings.advanced.engine.installing" = "Installing…";
-"settings.advanced.engine.mismatch" = "The installed engine isn't the pinned %@. Repair Engine fixes it.";
-"settings.advanced.engine.pinned" = "Engine %@ (pinned)";
-"settings.advanced.engine.repair" = "Repair Engine";
-"settings.advanced.engine.subtitle" = "Powered by Viaduct-CLI with bundled Node runtime.";
+"settings.advanced.engine.bundled" = "Engine %@ (bundled)";
+"settings.advanced.engine.missing" = "Engine missing from the app";
+"settings.advanced.engine.subtitle" = "Powered by Vibeduck Engine with a bundled Node runtime.";
 "settings.advanced.engine.title" = "Converter Engine";
 "settings.advanced.migration.busy" = "Another batch is already converting. Try again when it's done.";
 "settings.advanced.migration.choose_export" = "Choose a Vibeduck extensions export.";
@@ -258,7 +252,6 @@
 "settings.advanced.migration.subtitle" = "Transfer converted extensions and preferences to another Mac.";
 "settings.advanced.migration.title" = "Mac Migration";
 "settings.advanced.migration.unpacking" = "Unpacking…";
-"settings.advanced.needs_engine" = "Needs engine %@ or later";
 "settings.advanced.page_script.choose" = "Choose…";
 "settings.advanced.page_script.clear" = "Clear";
 "settings.advanced.page_script.label" = "Extension Page Script";

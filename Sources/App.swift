@@ -171,17 +171,17 @@ struct VibeduckApp: App {
 
     init() {
         // Before anything reads defaults or Application Support: the data of
-        // the pre-rename build (com.magicelk235.viaduct) is carried over here.
+        // the pre-rename build (see LegacyMigration.legacyBundleID) is carried over here.
         if !TestHost.isRunning { LegacyMigration.run() }
         // Read the language before the Settings picker can change the saved one.
         _ = AppLanguage.launchedWith
     }
 
-    /// The plain menu-bar silhouette. The status item itself is built by
-    /// `MenuBarMark.image(mode:needsAttention:)`; this stays for callers that
-    /// want the base mark without health state.
+    /// The plain menu-bar silhouette. The status item itself is driven by
+    /// `MenuBarIconState`; this stays for callers that want the base mark
+    /// without health state.
     static var menubarIcon: NSImage {
-        MenuBarMark.image(mode: .standard, needsAttention: false)
+        MenuBarMark.image(for: MenuBarMark.Look(mode: .standard, badge: .none, dimmed: false))
     }
 
     var body: some Scene {
@@ -222,7 +222,7 @@ struct VibeduckApp: App {
             if TestHost.isRunning {
                 Image(systemName: "circle")
             } else {
-                MenuBarLabel().withAppMode()
+                MenuBarLabel()
             }
         }
     }
@@ -345,14 +345,6 @@ struct VibeduckApp: App {
             // `.finishing` reaches `.done` on its own timer, shown or hidden.
             return ["state": "done"]
         case .idle:
-            // The engine downloads on first launch, and a store-page install can
-            // land in the middle of it. Say so, otherwise the page's bar drops
-            // back to idle and the install looks like it never started.
-            if vm.cliInstalling {
-                return ["state": "active", "fraction": 0.03,
-                        "title": T("progress.store.preparing.title"),
-                        "subtitle": String(localized: "Installing the converter engine")]
-            }
             if InstallProgressBridge.shared.downloading {
                 return ["state": "active", "fraction": 0.06,
                         "title": String(localized: "Picking up from the Chrome Web Store"),
@@ -586,45 +578,15 @@ enum VibeduckLinks {
 
 /// The menu-bar icon. Also where `MainWindow` gets its way to open the main
 /// window when the app launched without one: the status item is on screen
-/// from launch, the window may never have been.
+/// from launch, the window may never have been. The label observes only
+/// `MenuBarIconState`, so SwiftUI never re-renders it for unrelated app state.
 private struct MenuBarLabel: View {
     @Environment(\.openWindow) private var openWindow
-    @Environment(\.appMode) private var mode
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @ObservedObject private var health = ExtensionHealthMonitor.shared
-    @ObservedObject private var updater = Updater.shared
-    @ObservedObject private var vm = ConverterViewModel.shared
-
-    private var needsAttention: Bool { !health.issues.isEmpty }
+    @ObservedObject private var icon = MenuBarIconState.shared
 
     var body: some View {
-        icon
+        Image(nsImage: icon.image)
             .onAppear { MainWindow.openAction = openWindow }
-    }
-
-    /// Working, needs attention and update available each get their own state:
-    /// - working: the duck breathes between two opacities, once every 0.6 s. The
-    ///   timeline runs only while a conversion is going, so the bar is still at
-    ///   idle, and Reduce Motion holds it steady.
-    /// - needs attention: the red dot is part of the mark itself.
-    /// - update available: a small teal dot, unless the red dot is already up.
-    @ViewBuilder
-    private var icon: some View {
-        let image = Image(nsImage: MenuBarMark.image(mode: mode, needsAttention: needsAttention))
-        if vm.isRunning && !reduceMotion {
-            TimelineView(.periodic(from: .now, by: 0.6)) { context in
-                let phase = Int(context.date.timeIntervalSinceReferenceDate / 0.6) % 2
-                image.opacity(phase == 0 ? 1 : 0.35)
-            }
-        } else if updater.updateAvailable && !needsAttention {
-            image.overlay(alignment: .topTrailing) {
-                Circle()
-                    .fill(Theme.Colors.primary)
-                    .frame(width: 6, height: 6)
-            }
-        } else {
-            image
-        }
     }
 }
 
@@ -765,7 +727,6 @@ struct RootView: View {
             // After setup has been settled: an upgrade lands here already marked
             // done, so it sees What's New now, while a fresh install waits for setup.
             IntroWindow.showIfDue()
-            vm.checkForUpdates()
         }
         .sheet(isPresented: $queue.isPresented) {
             ConversionQueueView(queue: queue, vm: vm)
