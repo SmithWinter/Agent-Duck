@@ -259,54 +259,24 @@
       "vi": "Ký lại extension để chúng tiếp tục tải sau khi chứng chỉ cũ hết hạn."
     }
   },
-  "settings.advanced.engine.installing": {
+  "settings.advanced.engine.bundled": {
     "standard": {
-      "en": "Installing…",
-      "vi": "Đang cài đặt…"
+      "en": "Engine %@ (bundled)",
+      "vi": "Engine %@ (đi kèm app)"
     },
     "agent": {
-      "en": "Installing the engine…",
-      "vi": "Đang cài engine…"
+      "en": "Engine %@ (packed in the app)",
+      "vi": "Engine %@ (đóng gói sẵn trong app)"
     }
   },
-  "settings.advanced.engine.mismatch": {
+  "settings.advanced.engine.missing": {
     "standard": {
-      "en": "The installed engine isn't the pinned %@. Repair Engine fixes it.",
-      "vi": "Engine đang cài không phải bản ghim %@. Nhấn Sửa engine để khắc phục."
+      "en": "Engine missing from the app",
+      "vi": "Thiếu engine trong app"
     },
     "agent": {
-      "en": "The installed engine isn't the pinned %@. Reinstall the Engine fixes it.",
-      "vi": "Engine đã cài không phải bản đã ghim %@. Nhấn Cài lại engine để sửa."
-    }
-  },
-  "settings.advanced.engine.pinned": {
-    "standard": {
-      "en": "Engine %@ (pinned)",
-      "vi": "Engine %@ (đã ghim)"
-    },
-    "agent": {
-      "en": "Engine %@ (pinned)",
-      "vi": "Engine %@ (đã ghim)"
-    }
-  },
-  "settings.advanced.engine.repair": {
-    "standard": {
-      "en": "Repair Engine",
-      "vi": "Sửa engine"
-    },
-    "agent": {
-      "en": "Reinstall the Engine",
-      "vi": "Cài lại engine"
-    }
-  },
-  "settings.advanced.needs_engine": {
-    "standard": {
-      "en": "Needs engine %@ or later",
-      "vi": "Cần engine %@ trở lên"
-    },
-    "agent": {
-      "en": "Needs engine %@ or newer",
-      "vi": "Cần engine %@ trở lên"
+      "en": "The engine didn't make it into the app",
+      "vi": "Engine chưa có trong app"
     }
   },
   "settings.advanced.panel_query.subtitle": {

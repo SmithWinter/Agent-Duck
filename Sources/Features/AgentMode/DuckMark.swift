@@ -110,15 +110,19 @@ struct DuckArt: View {
         .frame(width: DuckGeometry.canvas, height: DuckGeometry.canvas, alignment: .topLeading)
     }
 
-    /// The fedora: crown, band and brim, moved as one group around the head apex.
+    /// The fedora: crown, band and brim, tilted 5 degrees, then moved as one group around the head apex.
     private var hat: some View {
         ZStack(alignment: .topLeading) {
-            DuckCrownShape().fill(DuckGeometry.teal)
-            DuckBandShape().fill(DuckGeometry.ink)
-            DuckBrimShape()
-                .fill(DuckGeometry.teal)
-                .shadow(color: DuckGeometry.shadow.opacity(0.65), radius: 6, x: 0, y: 8)
-                .rotationEffect(.degrees(pose.brimRotation), anchor: DuckGeometry.brimPivot)
+            ZStack(alignment: .topLeading) {
+                DuckCrownShape().fill(DuckGeometry.teal)
+                DuckBandShape().fill(DuckGeometry.hatband)
+                DuckBrimShape()
+                    .fill(DuckGeometry.teal)
+                    .shadow(color: DuckGeometry.shadow.opacity(0.65), radius: 6, x: 0, y: 8)
+                    .rotationEffect(.degrees(pose.brimRotation), anchor: DuckGeometry.brimPivot)
+            }
+            .frame(width: DuckGeometry.canvas, height: DuckGeometry.canvas, alignment: .topLeading)
+            .rotationEffect(.degrees(DuckGeometry.hatTilt), anchor: DuckGeometry.hatPivot)
         }
         .frame(width: DuckGeometry.canvas, height: DuckGeometry.canvas, alignment: .topLeading)
         .opacity(pose.hatOpacity)
@@ -155,8 +159,12 @@ struct DuckArt: View {
         .mask {
             ZStack(alignment: .topLeading) {
                 DuckBodyShape().fill(Color.white, style: FillStyle(eoFill: true))
-                DuckCrownShape().fill(Color.white)
-                DuckBrimShape().fill(Color.white)
+                ZStack(alignment: .topLeading) {
+                    DuckCrownShape().fill(Color.white)
+                    DuckBrimShape().fill(Color.white)
+                }
+                .frame(width: DuckGeometry.canvas, height: DuckGeometry.canvas, alignment: .topLeading)
+                .rotationEffect(.degrees(DuckGeometry.hatTilt), anchor: DuckGeometry.hatPivot)
             }
             .frame(width: DuckGeometry.canvas, height: DuckGeometry.canvas, alignment: .topLeading)
         }

@@ -100,8 +100,6 @@
 "main.drop.hover.title" = "Let go. I've got it.";
 "main.drop.idle.subtitle" = "Toss me a .crx, .zip, .xpi or an unpacked crate. I'll take it from there.";
 "main.drop.idle.title" = "Drop the goods here";
-"main.drop.preparing.subtitle" = "Fetching the converter engine. Only the first time.";
-"main.drop.preparing.title" = "Agent D is gearing up…";
 "main.failed.copied" = "Log copied";
 "main.failed.copy_log" = "Copy Mission Log";
 "main.failed.details.hide" = "Hide Details";
@@ -111,7 +109,6 @@
 "main.failed.retry.reconvert" = "Convert It Again";
 "main.failed.subtitle" = "Something went wrong. Try again, or open the details to see what failed.";
 "main.failed.title" = "Conversion Failed";
-"main.getting_ready.button" = "Gearing Up…";
 "main.import.button" = "Raid Chromium City…";
 "main.inspecting.title" = "Inspecting the goods…";
 "main.phases.inspecting" = "Reading the manifest…";
@@ -141,7 +138,7 @@
 "main.subtitle" = "From Chromium City to the Safari Operation Base, no questions asked.";
 "main.title" = "Vibeduck";
 "main.version.caption" = "Version %@";
-"main.webstore.button" = "Paste a store link, I'll fetch it…";
+"main.webstore.button" = "Fetch from the Web Store…";
 "main.xcode.developer_downloads.button" = "Get Xcode from Apple Instead";
 "main.xcode.finish.busy" = "Finishing setup, this takes a few minutes";
 "main.xcode.finish.button" = "Finish Xcode Setup";
@@ -197,7 +194,6 @@
 "progress.phase.reading.title" = "Reading the shipping manifest";
 "progress.phase.staging.subtitle" = "Swapping Chromium parts for Safari ones";
 "progress.phase.staging.title" = "Repacking for the border";
-"progress.store.preparing.title" = "Agent D is gearing up";
 "queue.action.cancel" = "Abort Batch";
 "queue.action.close" = "Close";
 "queue.action.retry_failed" = "Retry the Failed Crates";
@@ -235,16 +231,14 @@
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "by Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";
-"settings.about.engine_credit" = "Engineered with Viaduct-CLI";
+"settings.about.engine_credit" = "Running on Vibeduck Engine";
 "settings.about.version_line" = "Version %@ (Agent Edition, build %@)";
 "settings.about.whats_new" = "Field Notes";
 "settings.advanced.debug.read_failed" = "Couldn't read the debug log";
 "settings.advanced.debug.subtitle" = "Plants a wiretap in converted extensions so you can read their logs. For hunting bugs only.";
 "settings.advanced.debug.title" = "Debug Build Wiretap";
-"settings.advanced.engine.installing" = "Installing the engine…";
-"settings.advanced.engine.mismatch" = "The installed engine isn't the pinned %@. Reinstall the Engine fixes it.";
-"settings.advanced.engine.pinned" = "Engine %@ (pinned)";
-"settings.advanced.engine.repair" = "Reinstall the Engine";
+"settings.advanced.engine.bundled" = "Engine %@ (packed in the app)";
+"settings.advanced.engine.missing" = "The engine didn't make it into the app";
 "settings.advanced.engine.subtitle" = "Brings its own Node, so there's nothing for you to install. Updates arrive with each Vibeduck release.";
 "settings.advanced.engine.title" = "Engine Room";
 "settings.advanced.migration.busy" = "Another run is already moving crates. Try again when it's done.";
@@ -258,7 +252,6 @@
 "settings.advanced.migration.subtitle" = "Pack up your cargo and move operations to a new Mac.";
 "settings.advanced.migration.title" = "Relocate to Another Mac";
 "settings.advanced.migration.unpacking" = "Opening the crates…";
-"settings.advanced.needs_engine" = "Needs engine %@ or newer";
 "settings.advanced.page_script.choose" = "Pick a Script…";
 "settings.advanced.page_script.clear" = "Clear";
 "settings.advanced.page_script.label" = "Page Script to Slip In";

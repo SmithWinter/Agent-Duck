@@ -205,6 +205,8 @@ struct UserModeView: View {
             if ChromeImport.hasBrowsers {
                 Button { ChromeImport.shared.isPresented = true } label: {
                     CopyText("main.import.button")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.raycastTertiary)
@@ -212,6 +214,8 @@ struct UserModeView: View {
             }
             Button { webStoreSheet.isPresented = true } label: {
                 CopyText("main.webstore.button")
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                     .frame(maxWidth: .infinity)
             }
             .buttonStyle(.raycastTertiary)
@@ -309,9 +313,7 @@ struct UserModeView: View {
 
     @ViewBuilder
     private var cardContent: some View {
-        if vm.cliInstalling {
-            PreparingCard()
-        } else if storeDownload.isDownloading {
+        if storeDownload.isDownloading {
             WebStoreDownloadCard()
         } else if let dropRejection, vm.phase == .idle {
             RejectedDropCard(rejection: dropRejection)
@@ -352,12 +354,12 @@ struct UserModeView: View {
         case .idle:
             HStack(spacing: Theme.Space.md) {
                 Button { vm.userConvert() } label: {
-                    CopyText(vm.cliInstalling ? "main.getting_ready.button" : "main.convert.cta")
+                    CopyText("main.convert.cta")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.primary)
                 .keyboardShortcut(.defaultAction)
-                .disabled(vm.inspecting || vm.cliInstalling || vm.options.inputPath.isEmpty)
+                .disabled(vm.inspecting || vm.options.inputPath.isEmpty)
 
                 Button { vm.pickInput(allowBatch: true) } label: {
                     CopyText("main.browse.button")

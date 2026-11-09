@@ -6,7 +6,7 @@
 
 <p align="center">
   <strong>Đặc vụ D tuồn extension Chrome từ Thành phố Chromium về Căn cứ Tác chiến Safari.</strong><br>
-  App macOS native để chuyển Google Chrome extension thành Safari Web Extension, chạy bằng engine <a href="https://github.com/magicelk235/Viaduct-CLI">Viaduct-CLI</a>.
+  App macOS native để chuyển Google Chrome extension thành Safari Web Extension, chạy bằng Vibeduck Engine.
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@
 
 ## Hồ sơ nhiệm vụ 🕶️
 
-Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn dọn về sống ở Căn cứ Tác chiến Safari. Đặc vụ D nhận hàng, đi qua Viaduct-CLI, đóng dấu bằng chứng chỉ Apple của bạn rồi giao thẳng vào Safari. Không trạm thu phí, không giới hạn số chuyến, không tự huỷ sau 7 ngày.
+Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn dọn về sống ở Căn cứ Tác chiến Safari. Đặc vụ D nhận hàng, đi qua Vibeduck Engine, đóng dấu bằng chứng chỉ Apple của bạn rồi giao thẳng vào Safari. Không trạm thu phí, không giới hạn số chuyến, không tự huỷ sau 7 ngày.
 
 ## Đặc vụ làm được gì 🦆
 
@@ -45,7 +45,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 **Tiện nghi**
 - 🇻🇳 Giao diện tiếng Việt và tiếng Anh, đổi ngay trong Settings.
-- 📦 Mang sẵn Node, không cần cài Node.js. Engine Viaduct-CLI được ghim ở một phiên bản cố định, cập nhật đi kèm các bản Vibeduck mới.
+- 📦 Mang sẵn Node và Vibeduck Engine, không cần cài Node.js hay tải thêm gì khi chuyển đổi lần đầu. Engine được ghim ở một phiên bản cố định trong mỗi bản phát hành, và chạy được cả khi không có mạng.
 - 🔄 App tự cập nhật qua Sparkle 2, chữ ký Ed25519.
 
 ---
@@ -80,7 +80,7 @@ cd Vibeduck
 ./build.sh
 ```
 
-`build.sh` sinh project bằng XcodeGen, tải Node universal, build Release universal (Apple Silicon + Intel), ký inside-out, cài vào `/Applications/Vibeduck.app` rồi mở app.
+`build.sh` sinh project bằng XcodeGen, tải Node universal và engine đã ghim từ release riêng của Vibeduck Engine (cần `gh` đã đăng nhập), build Release universal (Apple Silicon + Intel), ký inside-out, cài vào `/Applications/Vibeduck.app` rồi mở app.
 
 Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render ở cả @1x và @2x nên sắc nét trên mọi màn hình.
 
@@ -112,7 +112,7 @@ Repo này private, nên bản build và feed cập nhật nằm ở repo public 
 Vibeduck/
 ├── Sources/
 │   ├── App.swift                 # Điểm vào app, thanh menu, migration từ bản cũ
-│   ├── ConverterViewModel.swift  # Luồng convert, gọi Viaduct-CLI
+│   ├── ConverterViewModel.swift  # Luồng convert, gọi Vibeduck Engine
 │   ├── SettingsView.swift        # Settings: General, Extensions, Advanced, About
 │   └── Features/                 # Health, Resign, ChromeImport, KeepSettings, About, …
 ├── Extension/                    # Extension Safari đi kèm ("Add to Safari")
@@ -128,7 +128,6 @@ Vibeduck/
 
 ## Cảm ơn 🙏
 
-- Engine chuyển đổi: [magicelk235/Viaduct-CLI](https://github.com/magicelk235/Viaduct-CLI). Vibeduck là đặc vụ chở nó qua biên giới.
 - Vibeduck © 2026 Agent Duck.
 
 <p align="center"><sub>Tài liệu này sẽ tự huỷ sau khi đọc. Đùa thôi. 🦆🕶️</sub></p>

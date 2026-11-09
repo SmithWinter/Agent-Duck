@@ -9,6 +9,8 @@ enum DuckGeometry {
     static let ink = Color(hex: 0x1D252A)
     static let shadow = Color(hex: 0x081014)
     static let tealSolid = Color(hex: 0x2CD5C4)
+    /// The hatband: the dark stop of the teal gradient.
+    static let hatband = Color(hex: 0x0C625B)
 
     /// The body and hat fill, with the SVG's three teal stops.
     static let teal = LinearGradient(
@@ -23,8 +25,12 @@ enum DuckGeometry {
     /// Transform origins from the SVG layer table, as fractions of the canvas.
     static let bodyPivot = UnitPoint(x: 395 / canvas, y: 681 / canvas)
     static let eyePivot = UnitPoint(x: 500.2 / canvas, y: 294 / canvas)
-    static let hatPivot = UnitPoint(x: 500 / canvas, y: 225 / canvas)
-    static let brimPivot = UnitPoint(x: 500 / canvas, y: 224 / canvas)
+    /// The head apex: the hat's pivot for its drop, squash, tip and its 5 degree tilt.
+    static let hatPivot = UnitPoint(x: 505 / canvas, y: 215 / canvas)
+    static let brimPivot = UnitPoint(x: 507 / canvas, y: 215 / canvas)
+    /// Tilt of the whole fedora, as the rotate(-5 505 215) group in icon-layered.svg.
+    /// Negative turns it counterclockwise on screen, so the front (right) side rides high.
+    static let hatTilt: Double = -5
 }
 
 /// The path data of the mark, copied from icon-layered.svg. Only the absolute
@@ -32,11 +38,12 @@ enum DuckGeometry {
 enum DuckPaths {
     static let body = SVGPath.path("M 575.8 326.7 L 643.0 326.7 C 673.2 326.7 691.7 348.6 688.4 377.1 C 683.3 405.7 658.1 425.0 617.8 425.0 L 552.3 425.0 C 574.1 467.0 588.4 517.4 588.4 572.0 C 588.4 639.2 542.2 681.2 458.2 681.2 L 197.8 681.2 C 147.4 681.2 112.1 639.2 109.6 588.8 C 105.4 530.0 101.2 475.4 101.2 458.6 C 101.2 439.3 118.0 429.2 134.8 441.8 C 164.2 462.8 218.8 496.4 269.2 500.6 C 319.6 504.8 357.4 475.4 382.6 429.2 C 407.8 387.2 424.6 341.0 424.6 294.8 C 424.6 245.0 455.0 198.0 500.2 198.0 C 545.0 198.0 582.0 250.0 582.0 285.0 C 582.0 305.0 578.0 320.0 575.8 326.7 Z M 354.0 630.8 L 461.6 630.8 Q 475.0 630.8 475.0 617.4 L 475.0 546.8 C 475.0 509.0 445.6 479.6 407.8 479.6 C 370.0 479.6 340.6 509.0 340.6 546.8 L 340.6 617.4 Q 340.6 630.8 354.0 630.8 Z")
 
-    static let crown = SVGPath.path("M 424.0 176.0 C 434.0 144.0 450.0 106.0 474.0 98.0 C 494.0 92.0 514.0 114.0 536.0 114.0 C 552.0 114.0 568.0 102.0 584.0 118.0 C 596.0 134.0 604.0 166.0 600.0 194.0 C 538.0 186.0 475.0 186.0 424.0 176.0 Z")
+    /// The fedora crown, before the hat's tilt. The dip in its top is the crease.
+    static let crown = SVGPath.path("M 602 206 C 608 170 604 130 590 108 C 574 96 546 98 524 110 C 502 118 474 106 446 110 C 432 114 428 132 428 150 C 428 170 424 190 422 206 C 482 200 550 200 602 206 Z")
 
-    static let band = SVGPath.path("M 424.0 176.0 C 475.0 186.0 538.0 186.0 600.0 194.0 L 602.0 214.0 C 538.0 212.0 475.0 206.0 422.0 196.0 Z")
+    static let band = SVGPath.path("M 604 182 C 552 176 476 178 424 184 L 422 206 C 482 200 550 200 602 206 Z")
 
-    static let brim = SVGPath.path("M 326.0 214.0 C 310.0 190.0 328.0 178.0 352.0 178.0 C 380.0 178.0 406.0 186.0 428.0 192.0 L 422.0 196.0 C 475.0 206.0 538.0 212.0 602.0 214.0 L 662.0 214.0 C 684.0 220.0 690.0 236.0 678.0 248.0 C 662.0 260.0 640.0 256.0 612.0 248.0 C 552.0 232.0 482.0 224.0 405.0 224.0 C 365.0 224.0 334.0 224.0 326.0 214.0 Z")
+    static let brim = SVGPath.path("M 682 202 C 686 192 674 188 658 192 C 610 198 552 204 502 206 C 440 208 380 210 332 222 C 316 226 316 242 332 242 C 382 238 442 230 502 228 C 562 226 622 222 664 216 C 678 214 684 210 682 202 Z")
 
     static let slyEye = SVGPath.path("M 473.0 292.0 C 485.0 288.0 515.0 292.0 528.0 297.0 C 522.0 312.0 495.0 316.0 473.0 292.0 Z")
 
@@ -64,12 +71,12 @@ struct DuckSlyEyeShape: Shape {
     func path(in rect: CGRect) -> Path { DuckPaths.scaled(DuckPaths.slyEye, to: rect) }
 }
 
-/// The creased fedora crown.
+/// The fedora crown.
 struct DuckCrownShape: Shape {
     func path(in rect: CGRect) -> Path { DuckPaths.scaled(DuckPaths.crown, to: rect) }
 }
 
-/// The charcoal ribbon band.
+/// The hatband.
 struct DuckBandShape: Shape {
     func path(in rect: CGRect) -> Path { DuckPaths.scaled(DuckPaths.band, to: rect) }
 }
