@@ -164,12 +164,16 @@ final class ConverterViewModel: ObservableObject {
     /// injected by tests.
     let probe: ToolchainProbe
     private let extensionUpdater: ExtensionUpdater
+    /// The launch and daily-update state lives here, private to the lifecycle
+    /// file; the view model reaches it only through narrow methods.
+    let lifecycleWatches = LifecycleWatches()
+    /// The rolling log's content and publish scheduling; the view model's log
+    /// methods only forward to it.
+    let log = ConversionLog()
     /// Reads what a delivered run's record needs from disk. Injected by tests so they
     /// can hold a run in its recording step.
     private let measureRun: (FinishedRun) async -> RunRecording.Facts
 
-    private var updateTimer: Timer?
-    private var historyWatch: AnyCancellable?
     /// Forwards the background updater's changes, so views that read the busy state refresh.
     private var updaterWatch: AnyCancellable?
     /// The Xcode and signing check that runs before a conversion starts.
@@ -182,10 +186,6 @@ final class ConverterViewModel: ObservableObject {
     /// True while a delivered run is being written to history. Its install is already
     /// done, so cancel is refused until the record is in.
     @Published private(set) var isRecordingRun = false
-    /// Log lines as they arrive, before they are published to `logLines`.
-    private var logBuffer = LogRingBuffer(capacity: ConverterViewModel.logCapacity)
-    /// The pending publish of `logBuffer`, when one is scheduled.
-    private var logFlush: Task<Void, Never>?
     /// Whether the engine slot is held by anything, mirrored from `CLILease`.
     @Published private(set) var engineBusy = false
     /// Whether the run in flight passed `--debug`, so its history record can say so.
@@ -216,6 +216,12 @@ final class ConverterViewModel: ObservableObject {
         updaterWatch = extensionUpdater.objectWillChange.sink { [weak self] _ in
             self?.objectWillChange.send()
         }
+        // The log publishes through its debounced flush; this is where the
+        // published lines catch up.
+        log.onPublish = { [weak self] in
+            guard let self else { return }
+            logLines = self.log.attemptLines
+        }
         // The store-button heartbeat: the appex relays the extension's hello
         // over the distributed bus whenever Safari starts its worker. Stamp it
         // and flip the flag, so an open "turn it on" popup stands down live.
@@ -231,55 +237,6 @@ final class ConverterViewModel: ObservableObject {
         Task { @MainActor [weak self] in
             for await busy in lease.holdChanges {
                 self?.engineBusy = busy
-            }
-        }
-    }
-
-    /// Launch hook: start store auto-update and the other background work. The
-    /// engine is bundled with the app, so there is nothing to install here. Idempotent.
-    func onLaunch() {
-        // Forget extensions the user deleted from Finder.
-        history.pruneDeleted()
-        // Settings copies left by a run that never finished. No run exists yet.
-        ExtensionSettingsTransfer.removeLeftoverSeeds()
-        refreshSigningTeams()
-        refreshStoreButton()
-        startAutoUpdate()
-        historyWatch = history.$records
-            .dropFirst()
-            .receive(on: RunLoop.main)
-            .sink { [weak self] _ in
-                self?.syncLoginItem()
-            }
-    }
-
-    /// Re-read the store-button heartbeat (live changes arrive via the
-    /// observer in init).
-    func refreshStoreButton() {
-        storeButtonEnabled = StoreButton.isEnabled
-    }
-
-    /// Work out which Apple teams this Mac can sign with, and whether it can
-    /// team-sign at all. Off the main thread: it's four `defaults` reads, a
-    /// keychain scan and the provisioning profiles on disk, and nothing on
-    /// screen is waiting for the answer.
-    func refreshSigningTeams() {
-        Task {
-            signingTeams = await SigningService.answer(probe: probe).teams
-        }
-    }
-
-    /// Start store auto-update at launch and re-check daily. Idempotent. The
-    /// per-record weekly gate keeps CWS polling to at most once a week.
-    func startAutoUpdate() {
-        syncLoginItem()
-        guard autoUpdateEnabled else { return }
-        extensionUpdater.updateIfNeeded()
-        guard updateTimer == nil else { return }
-        updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { [weak self] _ in
-            Task { @MainActor in
-                guard let self, self.autoUpdateEnabled, !self.hasActiveAttempt, !self.batchActive else { return }
-                self.extensionUpdater.updateIfNeeded()
             }
         }
     }
@@ -310,83 +267,24 @@ final class ConverterViewModel: ObservableObject {
         canPickInput && !showAdhocWarning
     }
 
-    /// Register/unregister the app as a login item for whatever needs it
-    /// running. SMAppService.mainApp — no separate helper bundle/plist to maintain.
-    func syncLoginItem() {
-        do {
-            // Background features need the app relaunched at login so their
-            // timers survive reboots: the weekly store update.
-            if autoUpdateEnabled {
-                if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
-            } else {
-                if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
-            }
-        } catch {
-            appendLog("⚠︎ Login-item update failed: \(error.localizedDescription)")
-        }
-    }
-
-    // MARK: - Logging
-
-    /// Lines the log keeps. Older lines drop off the front as new ones arrive.
-    private static let logCapacity = 5_000
-    /// How long a buffered line waits before it is published. Noisy build output
-    /// would otherwise republish the whole log for every line.
-    private static let logFlushNanos: UInt64 = 100_000_000
-    /// The line an attempt writes first. `logLines` shows only what follows the
-    /// last one, so the log, Copy Log and the failure excerpt are one attempt's.
-    private static let attemptMarker = "$ attempt"
-
-    /// The lines of the attempt the log belongs to: everything after its last marker.
-    /// Without a marker, the whole buffer is one attempt's, because older lines can
-    /// only have dropped off the front.
-    static func attemptLines(of lines: [String]) -> [String] {
-        guard let marker = lines.lastIndex(of: attemptMarker) else { return lines }
-        return Array(lines[(marker + 1)...])
-    }
-
-    @discardableResult
-    func appendLog(_ line: String) -> String {
-        let clean = ConversionOutput.stripANSI(line)
-        logBuffer.append(clean)
-        if logFlush == nil {
-            logFlush = Task { @MainActor [weak self] in
-                do { try await Task.sleep(nanoseconds: Self.logFlushNanos) } catch { return }
-                self?.publishLog()
-            }
-        }
-        return clean
-    }
-
-    /// Publishes every buffered line now, for the attempt in flight or the last one.
-    /// Code that reads `logLines` right after writing to the log calls this first, so
-    /// it sees the lines it just wrote.
-    func publishLog() {
-        logFlush?.cancel()
-        logFlush = nil
-        logLines = Self.attemptLines(of: logBuffer.lines)
-    }
-
     // MARK: - Convert
 
-    /// Convert + install + register with Safari. Drives `phase` for the
-    /// animated UI instead of exposing the raw log.
-    /// Whether a background extension update is rebuilding an app. It holds the engine
-    /// slot, and quitting now would interrupt the install it is writing.
+    /// Whether a background extension update is rebuilding an app. It holds the
+    /// engine slot, and quitting now would interrupt the install it is writing.
     var isUpdatingExtensions: Bool { extensionUpdater.isRunning }
+
+    /// Polls the extension store for updates now. The launch hook and the
+    /// daily timer in the lifecycle file go through this; the weekly
+    /// per-record gate inside keeps CWS polling rare.
+    func updateStoreExtensionsIfNeeded() {
+        extensionUpdater.updateIfNeeded()
+    }
 
     /// Whether an attempt is starting, running, or ending. The batch queue and every
     /// guard that would replace the input or the run's settings read this, so the
     /// window between a click and the engine's first line counts as busy.
     var hasActiveAttempt: Bool { isRunning || convertCheck != nil || recording != nil }
 
-    /// Starts a log attempt. Lines written from here on are its own, and `logLines`
-    /// drops the ones before it. Work that writes to the log before its attempt
-    /// starts (a store download) calls this first, so a failure never shows an older run.
-    func beginLogAttempt() {
-        logBuffer.append(Self.attemptMarker)
-        publishLog()
-    }
 
     /// Starts one attempt. The attempt ends through `userRunEnded` on every path,
     /// including the ones that stop before a run (missing input, the Xcode gate,
@@ -583,152 +481,7 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Honest, per-state guidance for the Xcode gate. Each case names exactly
-    /// what's wrong and what the button will do, so a user who already has Xcode
-    /// never hits the same dead-end "install Xcode" text again.
-    static func xcodeMessage(for status: CLIRunner.XcodeStatus) -> String {
-        switch status {
-        case .ready:
-            return ""
-        case .notInstalled:
-            return String(localized: "Building a Safari extension needs Apple's Xcode, so Vibeduck can't bundle it. It's free on the App Store.")
-        case let .notSelected(dev):
-            // Name the copy: with an Xcode beta beside a release, "point macOS at
-            // Xcode" is otherwise a blind switch between two different Xcodes.
-            return String(localized: "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Vibeduck can point macOS at it for you; you'll be asked for your password.")
-        case .setupIncomplete:
-            return String(localized: "Xcode hasn't finished its first-launch setup, so nothing can build yet. Vibeduck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes.")
-        case .installIncomplete:
-            return String(localized: "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out.")
-        }
-    }
 
-    /// Display name of the Xcode behind a developer dir ("Xcode", "Xcode-beta"),
-    /// falling back to "Xcode" for a path that isn't inside an app bundle.
-    private static func appName(developerDir: String) -> String {
-        let app = URL(fileURLWithPath: developerDir)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        return app.pathExtension == "app"
-            ? app.deletingPathExtension().lastPathComponent
-            : "Xcode"
-    }
-
-    /// Open Xcode's App Store page so the user can install it in one click.
-    func openXcodeInstall() {
-        // Apple\u{2019}s Xcode App Store product page.
-        if let url = URL(string: "macappstore://apps.apple.com/app/xcode/id497799835") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    /// Apple's developer downloads, filtered to Xcode. The route for anyone the
-    /// App Store can't serve: a macOS beta (where the released Xcode won't run)
-    /// or a Mac that needs an older Xcode. Free Apple ID, same as signing.
-    func openXcodeDeveloperDownloads() {
-        if let url = URL(string: "https://developer.apple.com/download/all/?q=xcode") {
-            NSWorkspace.shared.open(url)
-        }
-    }
-
-    /// One-click recovery for the "Xcode installed but not selected" trap: point
-    /// macOS at Xcode (admin prompt), then, if that clears the gate, resume the
-    /// conversion the user was trying to run.
-    func fixXcodeSelection() {
-        guard case let .notSelected(dev) = xcodeStatus else { return }
-        runXcodeFix { CLIRunner.selectXcode(developerDir: dev) }
-    }
-
-    /// One-click recovery for a fresh Xcode that hasn't finished first-launch.
-    func finishXcodeSetup() {
-        runXcodeFix { CLIRunner.finishXcodeFirstLaunch() }
-    }
-
-    /// Run a privileged fix off the main thread, then act on what actually
-    /// happened. Reporting the command's own output matters: a fix that cannot
-    /// work otherwise looks exactly like one the user cancelled, which is how a
-    /// stuck machine ends up clicking the same button forever.
-    private func runXcodeFix(_ fix: @escaping () -> CLIRunner.FixOutcome) {
-        guard !xcodeFixing else { return }
-        xcodeFixing = true
-        Task.detached(priority: .userInitiated) {
-            let outcome = fix()
-            await MainActor.run { self.applyXcodeFix(outcome) }
-        }
-    }
-
-    private func applyXcodeFix(_ outcome: CLIRunner.FixOutcome) {
-        xcodeFixing = false
-        // The fix changed the machine, so the cached toolchain answer is stale.
-        probe.invalidate()
-        switch outcome {
-        case .fixed:
-            clearXcodeGateAndRetry()
-        case .cancelled:
-            recheckXcode()
-        case let .failed(detail):
-            recheckXcode()
-            let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
-            guard !trimmed.isEmpty else { return }
-            appendLog("\u{2717} " + trimmed)
-            // The card stays readable; the untruncated text is in the log the
-            // failure view can copy.
-            let short = trimmed.count > 300
-                ? String(trimmed.prefix(300)) + "\u{2026}"
-                : trimmed
-            failureSummary = (failureSummary.map { $0 + "\n\n" } ?? "") + String(localized: "Xcode said: ") + short
-        }
-    }
-
-    /// Re-diagnose Xcode; drop the gate if it's now clear. Called when the app
-    /// regains focus so a finished download/install/switch clears the card
-    /// without the user hunting for a "try again" button. Keeps the picked
-    /// extension so the CTA falls back to "Convert & Install".
-    func recheckXcode() {
-        // Someone who joined the Developer Program in another window shouldn't
-        // have to relaunch to see the year they now sign for.
-        refreshSigningTeams()
-        // Same trip: the focus regain after "Turn On in Safari" is when the
-        // store-button nudge learns it can stand down.
-        refreshStoreButton()
-        Task { @MainActor [weak self] in
-            guard let self else { return }
-            let snapshot = await self.probe.snapshot()
-            self.applyToolchainRecheck(snapshot)
-        }
-    }
-
-    private func applyToolchainRecheck(_ snapshot: ToolchainProbe.Snapshot) {
-        // Signing into Xcode and switching back should be enough. Resume the
-        // parked conversion the same way the Xcode gate's one-click fixes do.
-        if needsAppleAccount, !snapshot.teams.isEmpty {
-            needsAppleAccount = false
-            failureSummary = nil
-            phase = .idle
-            if !options.inputPath.isEmpty { userConvert() }
-            return
-        }
-        guard needsXcode else { return }
-        let status = snapshot.xcode
-        xcodeStatus = status
-        if status == .ready {
-            needsXcode = false
-            failureSummary = nil
-            if phase == .failed { phase = .idle }
-        } else {
-            failureSummary = Self.xcodeMessage(for: status)
-        }
-    }
-
-    /// Gate is clear after a one-click fix: resume the conversion in flight, or
-    /// just drop the card if there's nothing queued.
-    private func clearXcodeGateAndRetry() {
-        needsXcode = false
-        xcodeStatus = .ready
-        failureSummary = nil
-        if options.inputPath.isEmpty { phase = .idle }
-        else { phase = .idle; userConvert() }
-    }
 
     /// Reveal a previously-installed extension app in Finder (used by history).
     func reveal(path: String) {
@@ -841,12 +594,6 @@ final class ConverterViewModel: ObservableObject {
         lastBuildAdHoc = false
     }
 
-    /// Put the whole log on the pasteboard (used by the failure card).
-    func copyLog() {
-        publishLog()
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString(logLines.joined(separator: "\n"), forType: .string)
-    }
 
     func resetUserFlow() {
         phase = .idle

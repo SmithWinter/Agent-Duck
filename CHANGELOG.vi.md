@@ -2,6 +2,17 @@
 
 Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở trên cùng.
 
+## 2.0.2 — 2026-11-09
+
+Sửa lỗi khi dùng app toàn màn hình, tinh chỉnh icon mũ, và làm mới cửa sổ cài đặt.
+
+### Thay đổi
+- **Cửa sổ cài đặt gọn hơn.** Cửa sổ kéo Vibeduck vào thư mục Applications giờ mang diện mạo Tiêu chuẩn của app — nền than xám trầm với một mũi tên rõ ràng duy nhất — thay cho tấm bản đồ nhiệm vụ kiểu 1.x.
+
+### Đã sửa
+- **Menu trên thanh menu hoạt động khi app khác toàn màn hình.** Bấm vào icon Vibeduck trên thanh menu giờ mở bình thường ngay cả khi bạn đang mở app khác ở chế độ toàn màn hình (full screen).
+- **Mũ phớt chúc về phía trước.** Chiếc mũ phớt của Đặc vụ D giờ chúc nhẹ vành đen về phía trước đúng chuẩn điệp viên (kiểu Agent P), trên cả thanh menu và trong app.
+
 ## 2.0.1 — 2026-11-09
 
 Bản sửa nhanh cho một lỗi làm máy Mac của bạn chạy chậm.

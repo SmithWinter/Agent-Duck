@@ -2,6 +2,17 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.2 — 2026-11-09
+
+**Chiến dịch Vành Mũ Điệp Viên.** Hoạt động bí mật không dừng lại chỉ vì một cửa sổ khác chiếm trọn toàn màn hình, một điệp viên luôn phải kéo vành mũ che bớt ánh mắt, và nhà an toàn thì vừa bỏ mấy tấm tranh ồn ào.
+
+### Thay đổi
+- **Nhà an toàn được sơn lại.** Cửa sổ lần chạy đầu bỏ tấm bản đồ nhiệm vụ cũ, đổi thành nền hồ sơ phẳng phẳng — chỉ một mũi tên nét đứt duy nhất chỉ tới nhà an toàn Applications, mã hồ sơ chạy dọc mép trên, kèm lời thì thầm rằng Chế độ Đặc vụ vẫn nằm trong Cài đặt.
+
+### Sửa lỗi
+- **Menu thanh menu luôn sẵn sàng.** Menu thả xuống giờ mở bình thường ngay cả khi app khác đang chạy toàn màn hình. Không rào cản màn hình nào chặn được Đặc vụ D.
+- **Vành mũ chuẩn Agent P.** Chỉnh mũ phớt chúc về phía trước để vành mũ hạ thấp qua chân mày trên thanh menu và trong app. Chuẩn phong thái cho phi vụ kế tiếp.
+
 ## 2.0.1 — 2026-11-09
 
 **Nhiệm vụ Lông Bình Tĩnh.** Lần này rắc rối không đến từ Nam tước Tollgate, mà từ chính mình. Trong lúc chạy hàng, lớp ngụy trang trên thanh menu của mình cứ giật liên tục không ngừng, đốt trọn một động cơ và chất đống hàng GB rác cho tới khi thùng hàng đứng im. Chỉ huy Heron không vui chút nào.
