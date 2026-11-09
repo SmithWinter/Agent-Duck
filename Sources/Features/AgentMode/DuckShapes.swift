@@ -25,12 +25,12 @@ enum DuckGeometry {
     /// Transform origins from the SVG layer table, as fractions of the canvas.
     static let bodyPivot = UnitPoint(x: 395 / canvas, y: 681 / canvas)
     static let eyePivot = UnitPoint(x: 500.2 / canvas, y: 294 / canvas)
-    /// The head apex: the hat's pivot for its drop, squash, tip and its 5 degree tilt.
+    /// The head apex: the hat's pivot for its drop, squash, tip and its 10 degree forward tilt.
     static let hatPivot = UnitPoint(x: 505 / canvas, y: 215 / canvas)
     static let brimPivot = UnitPoint(x: 507 / canvas, y: 215 / canvas)
-    /// Tilt of the whole fedora, as the rotate(-5 505 215) group in icon-layered.svg.
-    /// Negative turns it counterclockwise on screen, so the front (right) side rides high.
-    static let hatTilt: Double = -5
+    /// Tilt of the whole fedora. Positive turns it clockwise on screen, so the front (right) brim
+    /// dips down — the spy look (Agent P style). Matches the +10 rotation in the menubar SVG.
+    static let hatTilt: Double = 10
 }
 
 /// The path data of the mark, copied from icon-layered.svg. Only the absolute

@@ -2,6 +2,17 @@
 
 What changed in each version of Vibeduck, newest first.
 
+## 2.0.2 — 2026-11-09
+
+Fixes for full-screen mode and icon styling, plus a restyled install window.
+
+### Changed
+- **A calmer install window.** The window you drag Vibeduck into Applications from now matches the app's Standard style — a plain charcoal backdrop with one clear arrow to Applications — instead of the 1.x mission-map look.
+
+### Fixed
+- **Menu bar menu works in full-screen apps.** Clicking the Vibeduck icon in the menu bar now opens reliably even when another app is taking up the full screen.
+- **Fedora tilted forward.** Agent D's fedora now dips down in front like a classic secret agent hat, on both the menu bar and inside the app.
+
 ## 2.0.1 — 2026-11-09
 
 A quick fix for a problem that made Vibeduck slow down your Mac.

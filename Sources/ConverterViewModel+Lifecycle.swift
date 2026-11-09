@@ -1,0 +1,92 @@
+import Combine
+import ServiceManagement
+
+extension ConverterViewModel {
+    // MARK: - Launch & Background Service Lifecycle
+
+    /// Launch hook: start store auto-update and the other background work. The
+    /// engine is bundled with the app, so there is nothing to install here. Idempotent.
+    func onLaunch() {
+        // Forget extensions the user deleted from Finder.
+        history.pruneDeleted()
+        // Settings copies left by a run that never finished. No run exists yet.
+        ExtensionSettingsTransfer.removeLeftoverSeeds()
+        refreshSigningTeams()
+        refreshStoreButton()
+        startAutoUpdate()
+        lifecycleWatches.watch(history.$records.dropFirst()) { [weak self] in
+            self?.syncLoginItem()
+        }
+    }
+
+    /// Re-read the store-button heartbeat (live changes arrive via the
+    /// observer in init).
+    func refreshStoreButton() {
+        storeButtonEnabled = StoreButton.isEnabled
+    }
+
+    /// Work out which Apple teams this Mac can sign with, and whether it can
+    /// team-sign at all. Off the main thread: it's four `defaults` reads, a
+    /// keychain scan and the provisioning profiles on disk, and nothing on
+    /// screen is waiting for the answer.
+    func refreshSigningTeams() {
+        Task {
+            signingTeams = await SigningService.answer(probe: probe).teams
+        }
+    }
+
+    /// Start store auto-update at launch and re-check daily. Idempotent. The
+    /// per-record weekly gate keeps CWS polling to at most once a week.
+    func startAutoUpdate() {
+        syncLoginItem()
+        guard autoUpdateEnabled else { return }
+        updateStoreExtensionsIfNeeded()
+        lifecycleWatches.scheduleDailyUpdate { [weak self] in
+            guard let self, self.autoUpdateEnabled, !self.hasActiveAttempt, !self.batchActive else { return }
+            self.updateStoreExtensionsIfNeeded()
+        }
+    }
+
+    /// Register/unregister the app as a login item for whatever needs it
+    /// running. SMAppService.mainApp — no separate helper bundle/plist to maintain.
+    func syncLoginItem() {
+        do {
+            // Background features need the app relaunched at login so their
+            // timers survive reboots: the weekly store update.
+            if autoUpdateEnabled {
+                if SMAppService.mainApp.status != .enabled { try SMAppService.mainApp.register() }
+            } else {
+                if SMAppService.mainApp.status == .enabled { try SMAppService.mainApp.unregister() }
+            }
+        } catch {
+            appendLog("⚠︎ Login-item update failed: \(error.localizedDescription)")
+        }
+    }
+}
+
+/// The view model's background-lifecycle state: the daily update timer and the
+/// history watch. Kept out of the view model so this mutable state is private
+/// here instead of sitting exposed on the view model for the whole module.
+@MainActor
+final class LifecycleWatches {
+    /// Re-checks the extension store once a day.
+    private var updateTimer: Timer?
+    /// Forwards history-record changes to the login-item sync.
+    private var historyWatch: AnyCancellable?
+
+    /// Starts the daily store-update timer; a second call is a no-op.
+    func scheduleDailyUpdate(fire: @escaping @MainActor () -> Void) {
+        guard updateTimer == nil else { return }
+        updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { _ in
+            Task { @MainActor in fire() }
+        }
+    }
+
+    /// Forwards changes of `publisher` to `onChange`, delivered on the main run
+    /// loop. Replaces any previous watch.
+    func watch<P: Publisher>(_ publisher: P, onChange: @escaping () -> Void) where P.Failure == Never {
+        historyWatch = publisher
+            .receive(on: RunLoop.main)
+            .sink { _ in onChange() }
+    }
+}

@@ -225,6 +225,7 @@ struct VibeduckApp: App {
                 MenuBarLabel()
             }
         }
+        .menuBarExtraStyle(.menu)
     }
 
     /// Everything the app needs running whether or not a window is open.
