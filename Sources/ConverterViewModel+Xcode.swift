@@ -1,0 +1,152 @@
+import AppKit
+import Foundation
+
+extension ConverterViewModel {
+    // MARK: - Xcode gate & diagnostic guidance
+
+    /// Honest, per-state guidance for the Xcode gate. Each case names exactly
+    /// what's wrong and what the button will do, so a user who already has Xcode
+    /// never hits the same dead-end "install Xcode" text again.
+    static func xcodeMessage(for status: CLIRunner.XcodeStatus) -> String {
+        switch status {
+        case .ready:
+            return ""
+        case .notInstalled:
+            return String(localized: "Building a Safari extension needs Apple's Xcode, so Vibeduck can't bundle it. It's free on the App Store.")
+        case let .notSelected(dev):
+            // Name the copy: with an Xcode beta beside a release, "point macOS at
+            // Xcode" is otherwise a blind switch between two different Xcodes.
+            return String(localized: "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Vibeduck can point macOS at it for you; you'll be asked for your password.")
+        case .setupIncomplete:
+            return String(localized: "Xcode hasn't finished its first-launch setup, so nothing can build yet. Vibeduck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes.")
+        case .installIncomplete:
+            return String(localized: "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out.")
+        }
+    }
+
+    /// Display name of the Xcode behind a developer dir ("Xcode", "Xcode-beta"),
+    /// falling back to "Xcode" for a path that isn't inside an app bundle.
+    private static func appName(developerDir: String) -> String {
+        let app = URL(fileURLWithPath: developerDir)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+        return app.pathExtension == "app"
+            ? app.deletingPathExtension().lastPathComponent
+            : "Xcode"
+    }
+
+    /// Open Xcode's App Store page so the user can install it in one click.
+    func openXcodeInstall() {
+        if let url = URL(string: "macappstore://apps.apple.com/app/xcode/id497799835") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// Apple's developer downloads, filtered to Xcode. The route for anyone the
+    /// App Store can't serve: a macOS beta (where the released Xcode won't run)
+    /// or a Mac that needs an older Xcode. Free Apple ID, same as signing.
+    func openXcodeDeveloperDownloads() {
+        if let url = URL(string: "https://developer.apple.com/download/all/?q=xcode") {
+            NSWorkspace.shared.open(url)
+        }
+    }
+
+    /// One-click recovery for the "Xcode installed but not selected" trap: point
+    /// macOS at Xcode (admin prompt), then, if that clears the gate, resume the
+    /// conversion the user was trying to run.
+    func fixXcodeSelection() {
+        guard case let .notSelected(dev) = xcodeStatus else { return }
+        runXcodeFix { CLIRunner.selectXcode(developerDir: dev) }
+    }
+
+    /// One-click recovery for a fresh Xcode that hasn't finished first-launch.
+    func finishXcodeSetup() {
+        runXcodeFix { CLIRunner.finishXcodeFirstLaunch() }
+    }
+
+    /// Run a privileged fix off the main thread, then act on what actually
+    /// happened. Reporting the command's own output matters: a fix that cannot
+    /// work otherwise looks exactly like one the user cancelled, which is how a
+    /// stuck machine ends up clicking the same button forever.
+    private func runXcodeFix(_ fix: @escaping () -> CLIRunner.FixOutcome) {
+        guard !xcodeFixing else { return }
+        xcodeFixing = true
+        Task.detached(priority: .userInitiated) {
+            let outcome = fix()
+            await MainActor.run { self.applyXcodeFix(outcome) }
+        }
+    }
+
+    private func applyXcodeFix(_ outcome: CLIRunner.FixOutcome) {
+        xcodeFixing = false
+        // The fix changed the machine, so the cached toolchain answer is stale.
+        probe.invalidate()
+        switch outcome {
+        case .fixed:
+            clearXcodeGateAndRetry()
+        case .cancelled:
+            recheckXcode()
+        case let .failed(detail):
+            recheckXcode()
+            let trimmed = detail.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty else { return }
+            appendLog("\u{2717} " + trimmed)
+            // The card stays readable; the untruncated text is in the log the
+            // failure view can copy.
+            let short = trimmed.count > 300
+                ? String(trimmed.prefix(300)) + "\u{2026}"
+                : trimmed
+            failureSummary = (failureSummary.map { $0 + "\n\n" } ?? "") + String(localized: "Xcode said: ") + short
+        }
+    }
+
+    /// Re-diagnose Xcode; drop the gate if it's now clear. Called when the app
+    /// regains focus so a finished download/install/switch clears the card
+    /// without the user hunting for a "try again" button. Keeps the picked
+    /// extension so the CTA falls back to "Convert & Install".
+    func recheckXcode() {
+        // Someone who joined the Developer Program in another window shouldn't
+        // have to relaunch to see the year they now sign for.
+        refreshSigningTeams()
+        // Same trip: the focus regain after "Turn On in Safari" is when the
+        // store-button nudge learns it can stand down.
+        refreshStoreButton()
+        Task { @MainActor [weak self] in
+            guard let self else { return }
+            let snapshot = await self.probe.snapshot()
+            self.applyToolchainRecheck(snapshot)
+        }
+    }
+
+    private func applyToolchainRecheck(_ snapshot: ToolchainProbe.Snapshot) {
+        // Signing into Xcode and switching back should be enough. Resume the
+        // parked conversion the same way the Xcode gate's one-click fixes do.
+        if needsAppleAccount, !snapshot.teams.isEmpty {
+            needsAppleAccount = false
+            failureSummary = nil
+            phase = .idle
+            if !options.inputPath.isEmpty { userConvert() }
+            return
+        }
+        guard needsXcode else { return }
+        let status = snapshot.xcode
+        xcodeStatus = status
+        if status == .ready {
+            needsXcode = false
+            failureSummary = nil
+            if phase == .failed { phase = .idle }
+        } else {
+            failureSummary = Self.xcodeMessage(for: status)
+        }
+    }
+
+    /// Gate is clear after a one-click fix: resume the conversion in flight, or
+    /// just drop the card if there's nothing queued.
+    private func clearXcodeGateAndRetry() {
+        needsXcode = false
+        xcodeStatus = .ready
+        failureSummary = nil
+        if options.inputPath.isEmpty { phase = .idle }
+        else { phase = .idle; userConvert() }
+    }
+}

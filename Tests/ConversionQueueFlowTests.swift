@@ -357,10 +357,10 @@ final class ConversionQueueFlowTests: XCTestCase {
     // MARK: - Logs
 
     func testLogShowsOnlyTheCurrentAttempt() {
-        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["old", "$ attempt", "new 1", "new 2"]),
+        XCTAssertEqual(ConversionLog.attemptLines(of: ["old", "$ attempt", "new 1", "new 2"]),
                        ["new 1", "new 2"])
-        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["old", "$ attempt"]), [])
-        XCTAssertEqual(ConverterViewModel.attemptLines(of: ["only", "lines"]), ["only", "lines"])
+        XCTAssertEqual(ConversionLog.attemptLines(of: ["old", "$ attempt"]), [])
+        XCTAssertEqual(ConversionLog.attemptLines(of: ["only", "lines"]), ["only", "lines"])
     }
 
     /// A failed attempt's log holds its own lines and none of the attempt before it.
