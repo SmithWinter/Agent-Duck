@@ -4,7 +4,10 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 2.0.2 — 2026-11-09
 
-**Operation Wide Brim.** Undercover work doesn't stop when another window takes over the whole screen, and an agent always keeps their hat brim tipped over their eyes.
+**Operation Wide Brim.** Undercover work doesn't stop when another window takes over the whole screen, an agent always keeps their hat brim tipped over their eyes, and the safe house itself lost its loud wallpaper.
+
+### Changed
+- **The safe house got redecorated.** The first-run window sheds the old mission-map props for a clean dossier-style backdrop — one dashed arrow to the Applications safe house, the case number along the top, and a whispered nod that Agent mode is still in Settings.
 
 ### Fixed
 - **Unstoppable menu-bar drop.** The drop menu now opens even when another app occupies full-screen space. No screen boundary stops Agent D.

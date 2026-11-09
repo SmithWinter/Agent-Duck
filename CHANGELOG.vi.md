@@ -4,7 +4,10 @@ Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở t
 
 ## 2.0.2 — 2026-11-09
 
-Sửa lỗi khi dùng app toàn màn hình và tinh chỉnh icon mũ.
+Sửa lỗi khi dùng app toàn màn hình, tinh chỉnh icon mũ, và làm mới cửa sổ cài đặt.
+
+### Thay đổi
+- **Cửa sổ cài đặt gọn hơn.** Cửa sổ kéo Vibeduck vào thư mục Applications giờ mang diện mạo Tiêu chuẩn của app — nền than xám trầm với một mũi tên rõ ràng duy nhất — thay cho tấm bản đồ nhiệm vụ kiểu 1.x.
 
 ### Đã sửa
 - **Menu trên thanh menu hoạt động khi app khác toàn màn hình.** Bấm vào icon Vibeduck trên thanh menu giờ mở bình thường ngay cả khi bạn đang mở app khác ở chế độ toàn màn hình (full screen).
