@@ -63,6 +63,7 @@
 		48ACA52D6B6AA02FF4AE9F97 /* CertificateExpiryStatusTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DA07270ABF5C1B04370C953 /* CertificateExpiryStatusTests.swift */; };
 		4A979F7C4BC87EE4D3AC925F /* VibeduckExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 546AB7200BABB39DAB4AAA61 /* VibeduckExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		4AC4C8D392183EA9C9D3F119 /* RouteRun.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF2C2066CF8E9798ABAD2AE7 /* RouteRun.swift */; };
+		4B60AF911312817665174836 /* SafariAlternativesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EDD3C1FEBD8B8AF7557B294 /* SafariAlternativesTests.swift */; };
 		4E6B55B614D9FC0A20A59181 /* UninstallConfirmSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B5521644026641C72DB2347 /* UninstallConfirmSheet.swift */; };
 		4FF262057E279C83C8FF0337 /* ExtensionUpdater.swift in Sources */ = {isa = PBXBuildFile; fileRef = 893A806C2A592570B4C4B9B3 /* ExtensionUpdater.swift */; };
 		51F6C52DD348872F978F1422 /* BrowserExtensionScannerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 883F92C0DF7770F19093C2E4 /* BrowserExtensionScannerTests.swift */; };
@@ -371,6 +372,7 @@
 		9B206A3FE61BC3669BE1EE80 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		9C932D5A8731487E92AFB7B5 /* BackgroundHookPatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundHookPatcherTests.swift; sourceTree = "<group>"; };
 		9CD02314C9E157472AD66D30 /* CompatibilityRefusalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityRefusalTests.swift; sourceTree = "<group>"; };
+		9EDD3C1FEBD8B8AF7557B294 /* SafariAlternativesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariAlternativesTests.swift; sourceTree = "<group>"; };
 		9F2754EEF12BD5EC621EDC59 /* content.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = content.js; sourceTree = "<group>"; };
 		A1466C5693C9923BE0944364 /* icon-32.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-32.png"; sourceTree = "<group>"; };
 		A1AFD03180501045274CAAB0 /* ExtensionInfo.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionInfo.swift; sourceTree = "<group>"; };
@@ -628,6 +630,7 @@
 				3C7546338A1264CB2F6165DA /* OfficialVersionPromptTests.swift */,
 				60373E5D81886D8F67DAF3D8 /* ProcessSupervisorTests.swift */,
 				0D3CA00ECE03EE684BDE6A33 /* RevealMotionTests.swift */,
+				9EDD3C1FEBD8B8AF7557B294 /* SafariAlternativesTests.swift */,
 				83B1A1AD37FB3B005AA66ECA /* SafariSettingsTests.swift */,
 				7579BFE55ABE8A2E374D7752 /* SafeNameTests.swift */,
 				D8E34371A57FBE405D056669 /* SafeUnzipTests.swift */,
@@ -1233,6 +1236,7 @@
 				3753F1A14D29E28BA3609BBB /* OfficialVersionPromptTests.swift in Sources */,
 				EDF14F7DDC4CF4664CCCAFE0 /* ProcessSupervisorTests.swift in Sources */,
 				E393EAB3326CAE0456AC4578 /* RevealMotionTests.swift in Sources */,
+				4B60AF911312817665174836 /* SafariAlternativesTests.swift in Sources */,
 				8C6573B09FFACE858D23EE3D /* SafariSettingsTests.swift in Sources */,
 				3C7FCE614E92D6EE57996834 /* SafeNameTests.swift in Sources */,
 				A436705DB1B55A0CD5EC12DF /* SafeUnzipTests.swift in Sources */,
