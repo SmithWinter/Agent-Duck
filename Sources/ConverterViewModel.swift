@@ -295,11 +295,16 @@ final class ConverterViewModel: ObservableObject {
         guard !path.isEmpty else { userConvert(); return }
         let storeId = pendingStoreId
         Task { @MainActor [weak self] in
-            // Reading the picked extension's manifest is file IO; keep the
-            // click off the main thread, the same way the banner does it.
-            let chromeId = await Task.detached(priority: .userInitiated) {
-                storeId ?? ExtensionIdentity.chromeId(forSource: path)
-            }.value
+            // A store download already knows its id; only a local pick reads
+            // the manifest, off the main thread like the banner does it.
+            let chromeId: String?
+            if let storeId {
+                chromeId = storeId
+            } else {
+                chromeId = await Task.detached(priority: .userInitiated) {
+                    ExtensionIdentity.chromeId(forSource: path)
+                }.value
+            }
             guard let self else { return }
             OfficialVersionPrompt.shared.checkBeforeLocalConvert(chromeId: chromeId) { [weak self] in
                 self?.userConvert()
