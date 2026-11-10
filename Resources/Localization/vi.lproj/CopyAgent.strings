@@ -346,7 +346,8 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Chọn Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.subtitle" = "Trước khi xuất phát, mình xem Safari có chịu hợp tác không.";
+"setup.header.cost" = "Chặng đầu là cú thả 10 GB: Xcode, 30–60 phút. Bắt đầu tải rồi quay lại.";
+"setup.header.subtitle" = "Đặc vụ D đưa extension Chrome về Safari, đóng dấu bằng Apple ID của bạn.";
 "setup.header.title" = "Trước khi lên đường";
 "setup.row.optional" = "Tùy chọn";
 "setup.row.ready" = "Sẵn sàng";
@@ -356,7 +357,7 @@
 "setup.step.disk.title" = "Cho mình vào Thành phố Chromium";
 "setup.step.store.desc" = "Gắn một nút lên các trang Chrome Web Store, để bạn lấy extension thẳng từ store.";
 "setup.step.store.title" = "Cài nút Add to Safari";
-"setup.step.xcode.desc" = "Để build extension cho Safari cần Xcode của Apple. Mình dùng nó để build và ký từng thùng hàng.";
+"setup.step.xcode.desc" = "Bộ Xcode của Apple — đường duy nhất để build và ký extension Safari. Miễn phí, 10 GB, 30–60 phút.";
 "setup.step.xcode.title" = "Đồ nghề Xcode";
 "setup.welcome.action.import" = "Đột kích Thành phố Chromium";
 "setup.welcome.action.start" = "Bắt tay vào việc";

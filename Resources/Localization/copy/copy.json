@@ -671,12 +671,22 @@
   },
   "setup.header.subtitle": {
     "standard": {
-      "en": "Complete these quick steps to get your Mac ready for Safari extensions.",
-      "vi": "Hoàn tất các bước nhanh sau để máy Mac sẵn sàng chuyển đổi extension."
+      "en": "Vibeduck turns Chrome extensions into Safari ones, signed with your own Apple ID.",
+      "vi": "Vibeduck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn."
     },
     "agent": {
-      "en": "Before we leave, I check whether Safari will play along.",
-      "vi": "Trước khi xuất phát, mình xem Safari có chịu hợp tác không."
+      "en": "Agent D brings Chrome extensions across to Safari, stamped with your own Apple ID.",
+      "vi": "Đặc vụ D đưa extension Chrome về Safari, đóng dấu bằng Apple ID của bạn."
+    }
+  },
+  "setup.header.cost": {
+    "standard": {
+      "en": "The first step downloads Xcode: about 10 GB, 30–60 minutes. Start it now and come back.",
+      "vi": "Bước đầu tải Xcode: khoảng 10 GB, 30–60 phút. Cứ bắt đầu tải rồi quay lại."
+    },
+    "agent": {
+      "en": "First step is a 10 GB drop: Xcode, 30–60 minutes. Start the download and come back.",
+      "vi": "Chặng đầu là cú thả 10 GB: Xcode, 30–60 phút. Bắt đầu tải rồi quay lại."
     }
   },
   "setup.step.xcode.title": {
@@ -691,12 +701,12 @@
   },
   "setup.step.xcode.desc": {
     "standard": {
-      "en": "Building a Safari extension requires Apple's Xcode tools. Free on the App Store.",
-      "vi": "Để build extension cho Safari cần công cụ Xcode của Apple. Miễn phí trên App Store."
+      "en": "Apple's Xcode tools, required to build and sign Safari extensions. Free, about 10 GB, 30–60 minutes to download.",
+      "vi": "Bộ công cụ Xcode của Apple, cần để build và ký extension Safari. Miễn phí, khoảng 10 GB, tải mất 30–60 phút."
     },
     "agent": {
-      "en": "Building a Safari extension needs Apple's Xcode. I use it to build and sign every crate.",
-      "vi": "Để build extension cho Safari cần Xcode của Apple. Mình dùng nó để build và ký từng thùng hàng."
+      "en": "Apple's Xcode tools — the only way to build and sign a Safari extension. Free, 10 GB, 30–60 minutes.",
+      "vi": "Bộ Xcode của Apple — đường duy nhất để build và ký extension Safari. Miễn phí, 10 GB, 30–60 phút."
     }
   },
   "setup.step.account.title": {
