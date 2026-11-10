@@ -68,10 +68,17 @@
 "failure.fix.input_missing" = "Pick the extension again.";
 "failure.fix.packager" = "Check that Xcode is installed and selected, then try again.";
 "failure.fix.retry_or_report" = "Try again. If it keeps failing, copy the log and report it.";
+"feedback.sheet.body_placeholder" = "What happened?";
+"feedback.sheet.message" = "Write it here. Submitting opens a GitHub issue with your words and the most recent runs already in it — you press Submit there.";
+"feedback.sheet.stats_caption" = "These runs go with it. Nothing here names you or your Mac.";
+"feedback.sheet.submit" = "Open on GitHub";
+"feedback.sheet.title" = "File a report";
+"feedback.sheet.title_placeholder" = "Title";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
 "help.menu.export_diagnostics" = "Export the Report…";
 "help.menu.export_stats" = "Export the Ledger…";
+"help.menu.report_problem" = "File a Report…";
 "help.menu.troubleshooting" = "Agent Duck Help";
 "help.menu.whats_new" = "What's New in Agent Duck";
 "import.action.cancel" = "Cancel";
@@ -326,9 +333,6 @@
 "settings.general.setup.rerun" = "Run Setup Again…";
 "settings.general.setup.subtitle" = "Xcode, Apple ID, Full Disk Access and the Safari extension";
 "settings.general.setup.title" = "Mission Preparation";
-"settings.general.stats.caption_off" = "Off. Nothing leaves this Mac. Turn it on to help fix the ones that break.";
-"settings.general.stats.caption_on" = "On. Each run files the extension's Chrome id, whether it held, and what broke. No paths, no names, no account.";
-"settings.general.stats.title" = "Share the Ledger";
 "settings.general.updates.auto" = "New versions turn up quietly, through Sparkle.";
 "settings.general.updates.beta.caption_off" = "Early builds, straight off the bench. Turn it off and only official releases come through.";
 "settings.general.updates.beta.caption_on" = "Beta builds are coming through. Turn it off and they stop at once; the next official release takes the beta's place.";
@@ -400,6 +404,7 @@
 "stats.export.failed.title" = "Couldn't write the file";
 "stats.export.saved.body" = "Filed %d entries at %@.";
 "stats.export.saved.title" = "Ledger filed";
+"stats.report.title" = "Conversion trouble";
 "store.prompt.action.dismiss" = "Understood";
 "store.prompt.action.open_safari" = "Open Safari Settings";
 "store.prompt.body" = "To plant the 'Add to Safari' button on Chrome Web Store pages, switch the extension on in Safari Settings.";

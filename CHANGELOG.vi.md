@@ -4,10 +4,11 @@ Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở t
 
 ## 2.0.6-beta — 2026-11-10
 
-Mỗi lần chuyển đổi giờ ghi lại nó đã làm gì, để tìm ra và sửa những extension đang lỗi.
+Mỗi lần chuyển đổi giờ ghi lại nó đã làm gì, và báo cáo lỗi mang theo bản ghi đó.
 
 ### Mới
-- **Thống kê chuyển đổi.** Mỗi lần chuyển đổi ghi lại: extension nào (theo id Chrome công khai), thành công hay không, lỗi gì, và mất bao lâu. Không có gì nhận ra máy bạn hay bạn — không đường dẫn, không tên extension, không tài khoản — và ngày là mốc thời gian chi tiết nhất được giữ. Help → Xuất thống kê chuyển đổi… ghi ra tệp, để bạn đọc đúng những gì có trong đó trước khi bất kỳ ai khác đọc.
+- **Thống kê chuyển đổi.** Mỗi lần chuyển đổi ghi lại: extension nào (theo id Chrome công khai), thành công hay không, lỗi gì, và mất bao lâu. Không có gì nhận ra máy bạn hay bạn — không đường dẫn, không tên extension, không tài khoản — và ngày là mốc thời gian chi tiết nhất được giữ.
+- **Báo lỗi kèm bản ghi.** Help → Báo lỗi… mở một biểu mẫu trong app: viết chuyện gì đã xảy ra, xem những lần chuyển đổi đi kèm, rồi gửi. Gửi xong sẽ mở một issue GitHub với cả hai đã điền sẵn, và bạn bấm gửi ở đó. App không tự gửi gì. Help → Xuất thống kê chuyển đổi… ghi ra toàn bộ tệp nếu bạn muốn tự đính kèm.
 
 ## 2.0.5-beta — 2026-11-10
 

@@ -68,10 +68,17 @@
 "failure.fix.input_missing" = "Chọn lại extension.";
 "failure.fix.packager" = "Kiểm tra Xcode đã được cài và chọn đúng, rồi thử lại.";
 "failure.fix.retry_or_report" = "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi.";
+"feedback.sheet.body_placeholder" = "Đã xảy ra chuyện gì?";
+"feedback.sheet.message" = "Viết ở đây. Gửi xong sẽ mở một issue GitHub với lời của bạn và những lượt gần nhất đã nằm trong đó — bạn bấm gửi ở đó.";
+"feedback.sheet.stats_caption" = "Mấy lượt này đi kèm. Không gì ở đây gọi tên bạn hay máy bạn.";
+"feedback.sheet.submit" = "Mở trên GitHub";
+"feedback.sheet.title" = "Nộp báo cáo";
+"feedback.sheet.title_placeholder" = "Tiêu đề";
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
 "help.menu.export_diagnostics" = "Xuất biên bản…";
 "help.menu.export_stats" = "Xuất sổ ghi…";
+"help.menu.report_problem" = "Nộp báo cáo…";
 "help.menu.troubleshooting" = "Trợ giúp Agent Duck";
 "help.menu.whats_new" = "Có gì mới trong Agent Duck";
 "import.action.cancel" = "Hủy";
@@ -326,9 +333,6 @@
 "settings.general.setup.rerun" = "Chạy lại thiết lập…";
 "settings.general.setup.subtitle" = "Xcode, Apple ID, Quyền truy cập toàn bộ ổ đĩa và extension Safari";
 "settings.general.setup.title" = "Chuẩn bị nhiệm vụ";
-"settings.general.stats.caption_off" = "Đang tắt. Không gì rời máy này. Bật lên để giúp sửa những cái đang hỏng.";
-"settings.general.stats.caption_on" = "Đang bật. Mỗi lượt ghi id Chrome của extension, giữ được hay không, và hỏng ở đâu. Không đường dẫn, không tên, không tài khoản.";
-"settings.general.stats.title" = "Chia sẻ sổ ghi";
 "settings.general.updates.auto" = "Bản mới tự lặng lẽ tới, qua Sparkle.";
 "settings.general.updates.beta.caption_off" = "Bản dựng sớm, lấy thẳng từ xưởng. Tắt đi thì chỉ còn bản chính thức.";
 "settings.general.updates.beta.caption_on" = "Bản thử nghiệm đang về. Tắt đi là dừng ngay; bản chính thức kế tiếp sẽ thế chỗ bản thử nghiệm.";
@@ -400,6 +404,7 @@
 "stats.export.failed.title" = "Không ghi được tệp";
 "stats.export.saved.body" = "Đã cất %d mục tại %@.";
 "stats.export.saved.title" = "Đã cất sổ ghi";
+"stats.report.title" = "Trục trặc chuyển đổi";
 "store.prompt.action.dismiss" = "Rõ rồi";
 "store.prompt.action.open_safari" = "Mở Cài đặt Safari";
 "store.prompt.body" = "Để cắm nút 'Add to Safari' lên trang Chrome Web Store, hãy bật extension trong Cài đặt Safari.";

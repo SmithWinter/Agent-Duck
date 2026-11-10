@@ -4,10 +4,11 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 2.0.6-beta — 2026-11-10
 
-**Phi vụ Sổ Ghi.** Mỗi lượt giờ ghi lại nó đã làm gì, để tìm ra và sửa những cái đang hỏng.
+**Phi vụ Sổ Ghi.** Mỗi lượt giờ ghi lại nó đã làm gì, và báo cáo mang theo bản ghi đó.
 
 ### Có gì mới
-- **Sổ ghi.** Mỗi lượt ghi lại: extension nào (theo id Chrome công khai), giữ được hay không, hỏng ở đâu, và mất bao lâu. Không gì gọi tên máy bạn hay bạn — không đường dẫn, không tên extension, không tài khoản — và ngày là mốc thời gian chi tiết nhất được giữ. Help → Xuất sổ ghi… ghi ra tệp, để bạn đọc trước khi ai khác đọc.
+- **Sổ ghi.** Mỗi lượt ghi lại: extension nào (theo id Chrome công khai), giữ được hay không, hỏng ở đâu, và mất bao lâu. Không gì gọi tên máy bạn hay bạn — không đường dẫn, không tên extension, không tài khoản — và ngày là mốc thời gian chi tiết nhất được giữ.
+- **Nộp báo cáo kèm bản ghi.** Help → Nộp báo cáo… mở một biểu mẫu trong app: viết chuyện gì đã xảy ra, xem những lượt đi kèm, rồi gửi. Gửi xong sẽ mở một issue GitHub với cả hai đã điền sẵn, và bạn bấm gửi ở đó. App không tự gửi gì. Help → Xuất sổ ghi… ghi ra toàn bộ tệp nếu bạn muốn tự đính kèm.
 
 ## 2.0.5-beta — 2026-11-10
 

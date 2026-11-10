@@ -515,8 +515,8 @@ final class ConverterViewModel: ObservableObject {
     }
 
     /// Records what this attempt did, for the compatibility table. Nothing here
-    /// reaches the user: a stats write that fails is logged and forgotten, and the
-    /// upload only happens when the user turned sharing on.
+    /// reaches the user: a stats write that fails is logged and forgotten, and
+    /// nothing is sent anywhere — the report form opens the issue in the browser.
     private func recordStat(outcome: ConversionStat.Outcome,
                             chromeId: String?,
                             extensionVersion: String?,
@@ -542,7 +542,7 @@ final class ConverterViewModel: ObservableObject {
             debug: runUsedDebug,
             seconds: runStartedAt.map { Int(Date().timeIntervalSince($0).rounded()) })
         runStartedAt = nil
-        StatsUploader.shared.record(stat)
+        ConversionStatsStore.application.append(stat)
     }
 
 
