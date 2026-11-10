@@ -2,6 +2,22 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.5 — 2026-11-10
+
+**Mission Two Channels.** A second supply line, a menu that opens on occupied ground, and a new cover name.
+
+### What's new
+- **Beta supply line.** General settings has a switch that reroutes updates to a separate beta feed. Flip it and crates arrive before the public drop; flip it back and only official shipments come through. A beta already in the safe house is not recalled — the next official drop replaces it.
+
+### What changed
+- **The cover name is Agent Duck.** Everywhere it is read — window title, menu bar, Dock, dialogs, the Safari extension and the black-box report. Nothing underneath moved: same bundle, same settings, same files.
+- **One button at debrief.** The finished card used to offer both Open Safari Settings and Open App. Now it offers only Open Safari Settings, the one that closes the job.
+- **New crates carry a Vibeduck bundle id.** Fresh conversions are stamped `com.vibeduck.<extension>` instead of `com.viaduct.<extension>`. Crates already on the shelf keep the stamp they arrived with.
+
+### Fixed
+- **The menu opens on occupied ground.** macOS refuses to present a regular app's status menu on another app's full-screen Space: the click lands, the menu is built, and no menu window ever appears. The app now stays in accessory mode whenever it has no window up, which macOS does present there. Dock icon and Cmd-Tab slot return the moment a window opens.
+- **A rebuild no longer sweeps in Safari's own extensions.** Walking the shelves used to log crates that were never converted — Apple's own, or ones from the App Store. Now it reads only the ones this outfit built.
+
 ## 2.0.4 — 2026-11-10
 
 **Mission Long Fuse.** Three things were still costing an agent time: scrolling a whole manifest to find the one crate flying a flag, losing a crate to a twitchy trigger finger before the recall button could be reached, and coming back from a long absence to find the ledger blank while the crates were still stacked in the safe house. All three are handled. The disguise also got its proper name back.

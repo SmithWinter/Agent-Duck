@@ -2,6 +2,22 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.5 — 2026-11-10
+
+**Nhiệm vụ Hai Đường Tiếp Vận.** Thêm một tuyến hàng, menu mở được trên vùng địch, và tên vỏ mới.
+
+### Có gì mới
+- **Tuyến hàng beta.** Cài đặt Chung có công tắc chuyển việc cập nhật sang một feed beta riêng. Bật lên thì hàng về trước đợt phát công khai; tắt đi thì chỉ còn hàng chính thức. Hàng beta đã nằm trong kho không bị thu hồi — đợt chính thức kế tiếp sẽ thay chỗ nó.
+
+### Thay đổi
+- **Tên vỏ giờ là Agent Duck.** Ở mọi nơi người ta đọc — tiêu đề cửa sổ, thanh menu, Dock, hộp thoại, extension trong Safari và biên bản hộp đen. Giấy tờ bên dưới không đổi: cùng bundle, cùng cài đặt, cùng đường dẫn.
+- **Biên bản chỉ còn một nút.** Thẻ hoàn tất trước đây đưa cả Mở Safari Settings lẫn Mở app. Giờ chỉ còn Mở Safari Settings, nút chốt việc.
+- **Hàng mới mang bundle id Vibeduck.** Bản chuyển mới đóng dấu `com.vibeduck.<extension>` thay cho `com.viaduct.<extension>`. Hàng đã nằm trên kệ giữ nguyên dấu lúc nhập kho.
+
+### Đã sửa
+- **Menu mở được trên vùng địch.** macOS không chịu hiện menu của một app regular trên Space toàn màn hình của app khác: cú click vẫn tới, menu vẫn được dựng, nhưng không có cửa sổ menu nào hiện ra. Giờ app giữ chế độ accessory mỗi khi không có cửa sổ nào, và macOS hiện menu bình thường ở đó. Icon Dock và chỗ trong Cmd-Tab trở lại ngay khi mở cửa sổ.
+- **Dựng lại kho không còn quét cả extension của Safari.** Việc đi lại các kệ từng ghi sổ cả những thùng chưa hề qua chuyển đổi — của Apple, hoặc lấy từ App Store. Giờ chỉ đọc những thùng do xưởng này đóng.
+
 ## 2.0.4 — 2026-11-10
 
 **Nhiệm vụ Ngòi Dài.** Ba thứ vẫn làm một điệp viên mất thời gian: cuộn cả bản kê để tìm đúng cái thùng đang bị gắn cờ, làm rơi một thùng vì ngón tay run trước khi kịp với tới nút lấy lại, và đi xa một chuyến về thì thấy sổ trắng trơn trong khi thùng hàng vẫn xếp đầy nhà an toàn. Cả ba đã xong. Lớp hoá trang cũng lấy lại đúng tên của mình.
