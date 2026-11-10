@@ -21,6 +21,11 @@ struct CompatibilityVerdict: Equatable {
     /// issue report so a wrong verdict can be checked.
     let details: [String]
 
+    /// The analyzer's categories for the blocking errors, e.g. `["icons", "api"]`.
+    /// The stats keep these and not `details`, because a message names a file
+    /// inside the extension while a category is a fixed word.
+    let categories: [String]
+
     var title: String { String(localized: "This extension won't work in Safari") }
     var message: String {
         String(localized: "It has mistakes Safari won't accept, like a missing file. They're in the extension itself, so converting can't fix them.")
@@ -31,6 +36,7 @@ struct CompatibilityVerdict: Equatable {
         let broken = blockingErrors.filter { !$0.isContentBlocker }
         guard !broken.isEmpty else { return nil }
         details = broken.map(\.message)
+        categories = broken.map(\.category)
     }
 }
 

@@ -2,6 +2,13 @@
 
 What changed in each version of Vibeduck, newest first.
 
+## 2.0.6-beta — 2026-11-10
+
+Every conversion now records what it did, so the extensions that fail can be found and fixed.
+
+### New
+- **Conversion stats.** Each conversion records what happened: which extension (by its public Chrome id), whether it worked, what failed, and how long it took. Nothing identifies your Mac or you — no paths, no extension names, no account — and the day is the finest time it keeps. Help → Export Conversion Stats… writes the file, so you can read exactly what is in there before anyone else does.
+
 ## 2.0.5-beta — 2026-11-10
 
 A beta channel you can switch on, a menu bar menu that opens over a full-screen app, and the app now calls itself Agent Duck.

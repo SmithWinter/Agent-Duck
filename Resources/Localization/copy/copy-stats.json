@@ -1,0 +1,82 @@
+{
+  "help.menu.export_stats": {
+    "standard": {
+      "en": "Export Conversion Stats…",
+      "vi": "Xuất thống kê chuyển đổi…"
+    },
+    "agent": {
+      "en": "Export the Ledger…",
+      "vi": "Xuất sổ ghi…"
+    }
+  },
+  "settings.general.stats.title": {
+    "standard": {
+      "en": "Share conversion stats",
+      "vi": "Chia sẻ thống kê chuyển đổi"
+    },
+    "agent": {
+      "en": "Share the Ledger",
+      "vi": "Chia sẻ sổ ghi"
+    }
+  },
+  "settings.general.stats.caption_on": {
+    "standard": {
+      "en": "On. Each conversion sends the extension's Chrome id, whether it worked, and what failed. No paths, no names, no account.",
+      "vi": "Đang bật. Mỗi lần chuyển đổi gửi id Chrome của extension, thành công hay không, và lỗi gì. Không đường dẫn, không tên, không tài khoản."
+    },
+    "agent": {
+      "en": "On. Each run files the extension's Chrome id, whether it held, and what broke. No paths, no names, no account.",
+      "vi": "Đang bật. Mỗi lượt ghi id Chrome của extension, giữ được hay không, và hỏng ở đâu. Không đường dẫn, không tên, không tài khoản."
+    }
+  },
+  "settings.general.stats.caption_off": {
+    "standard": {
+      "en": "Off. Nothing leaves this Mac. Turn it on to help fix the extensions that fail.",
+      "vi": "Đang tắt. Không có gì rời khỏi máy này. Bật lên để giúp sửa những extension đang lỗi."
+    },
+    "agent": {
+      "en": "Off. Nothing leaves this Mac. Turn it on to help fix the ones that break.",
+      "vi": "Đang tắt. Không gì rời máy này. Bật lên để giúp sửa những cái đang hỏng."
+    }
+  },
+  "stats.export.saved.title": {
+    "standard": {
+      "en": "Stats saved",
+      "vi": "Đã lưu thống kê"
+    },
+    "agent": {
+      "en": "Ledger filed",
+      "vi": "Đã cất sổ ghi"
+    }
+  },
+  "stats.export.saved.body": {
+    "standard": {
+      "en": "Saved %d entries to %@.",
+      "vi": "Đã lưu %d mục tại %@."
+    },
+    "agent": {
+      "en": "Filed %d entries at %@.",
+      "vi": "Đã cất %d mục tại %@."
+    }
+  },
+  "stats.export.failed.title": {
+    "standard": {
+      "en": "Couldn't write the file",
+      "vi": "Không ghi được tệp"
+    },
+    "agent": {
+      "en": "Couldn't write the file",
+      "vi": "Không ghi được tệp"
+    }
+  },
+  "stats.export.failed.body": {
+    "standard": {
+      "en": "The stats file could not be written.",
+      "vi": "Không ghi được tệp thống kê."
+    },
+    "agent": {
+      "en": "The ledger could not be written.",
+      "vi": "Không ghi được sổ ghi."
+    }
+  }
+}

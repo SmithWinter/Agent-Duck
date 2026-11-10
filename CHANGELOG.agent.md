@@ -2,6 +2,13 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.6-beta — 2026-11-10
+
+**Mission Ledger.** Every run now files what it did, so the ones that break can be found and fixed.
+
+### What's new
+- **The ledger.** Each run files what happened: which extension (by its public Chrome id), whether it held, what broke, and how long it took. Nothing names your Mac or you — no paths, no extension names, no account — and the day is the finest time it keeps. Help → Export the Ledger… writes the file, so you read it before anyone else does.
+
 ## 2.0.5-beta — 2026-11-10
 
 **Mission Two Channels.** A second supply line, a menu that opens on occupied ground, and a new cover name.
