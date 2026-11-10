@@ -100,6 +100,10 @@ struct SetupView: View {
                 .font(Theme.Font.body())
                 .foregroundStyle(Theme.Colors.mute)
                 .multilineTextAlignment(.center)
+            CopyText("setup.header.cost")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .multilineTextAlignment(.center)
         }
     }
 

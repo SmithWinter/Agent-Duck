@@ -34,6 +34,10 @@
 "confirm.remove.action" = "Take It Out";
 "confirm.remove.message" = "This takes the Safari app and its entry in Vibeduck away. A web page asked for it.";
 "confirm.remove.title" = "Take %@ out of Safari?";
+"diagnostics.failed.body" = "Pick another spot and try again.";
+"diagnostics.failed.title" = "Couldn't write the file";
+"diagnostics.saved.body" = "Filed at %@. Attach it when you report a problem.";
+"diagnostics.saved.title" = "Diagnostics filed";
 "download.failed" = "Failed to download extension: %@";
 "drop.rejected.not_extension" = "This isn't a Chrome extension (.crx, .zip, .xpi or an unpacked folder)";
 "drop.rejected.title" = "Can't convert this";
@@ -66,6 +70,7 @@
 "failure.fix.retry_or_report" = "Try again. If it keeps failing, copy the log and report it.";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
+"help.menu.export_diagnostics" = "Export the Report…";
 "help.menu.troubleshooting" = "Vibeduck Help";
 "help.menu.whats_new" = "What's New in Vibeduck";
 "import.action.cancel" = "Cancel";
@@ -228,6 +233,11 @@
 "reveal.greeting.speech" = "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Operation Base. Nobody suspects a duck.";
 "reveal.off.line" = "Mission accomplished, Agent D. Back to being a regular duck.";
 "reveal.stamp.text" = "TUYỆT MẬT / CLASSIFIED";
+"search.extensions.empty" = "No crate answers to “%@”.";
+"search.extensions.none_flagged" = "Nothing's flagged.";
+"search.extensions.placeholder" = "Search the crates";
+"search.extensions.problems" = "Flagged";
+"search.recent.placeholder" = "Search";
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "by Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";
@@ -346,7 +356,8 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Select your Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.subtitle" = "Before we leave, I check whether Safari will play along.";
+"setup.header.cost" = "First step is a 4 GB drop: Xcode, 30–60 minutes. Start it, then knock out the steps below that don't need Xcode.";
+"setup.header.subtitle" = "Agent D brings Chrome extensions across to Safari, stamped with your own Apple ID.";
 "setup.header.title" = "Before we roll";
 "setup.row.optional" = "Optional";
 "setup.row.ready" = "Good to go";
@@ -356,7 +367,7 @@
 "setup.step.disk.title" = "Let me into Chromium City";
 "setup.step.store.desc" = "Puts a button on Chrome Web Store pages, so you can grab extensions straight from the store.";
 "setup.step.store.title" = "Plant the Add to Safari button";
-"setup.step.xcode.desc" = "Building a Safari extension needs Apple's Xcode. I use it to build and sign every crate.";
+"setup.step.xcode.desc" = "Apple's Xcode tools — the only way to build and sign a Safari extension. Free, 4 GB, 30–60 minutes.";
 "setup.step.xcode.title" = "Xcode";
 "setup.welcome.action.import" = "Raid Chromium City";
 "setup.welcome.action.start" = "Let's Get to Work";
@@ -386,9 +397,13 @@
 "store.prompt.step1" = "Open Safari Settings (⌘,)";
 "store.prompt.step2" = "Head to the Extensions tab";
 "store.prompt.step3" = "Check the box next to Vibeduck Extension";
+"undo.removal.action" = "Take It Back";
+"undo.removal.hint" = "The app and its Safari clearance go in 5 seconds.";
+"undo.removal.title" = "%@ taken out";
 "uninstall.confirm.action.cancel" = "Keep It";
 "uninstall.confirm.action.delete" = "Purge All Traces";
 "uninstall.confirm.description" = "This deletes the app bundle, unregisters it from Safari and removes its stored settings. This can't be undone.";
+"uninstall.confirm.description_undoable" = "This takes the app, its Safari clearance and the archived source away. Five seconds to change your mind.";
 "updates.dev_off.body" = "Test builds stay off the release feed. Use the real build to get updates.";
 "updates.dev_off.ok" = "Roger";
 "updates.dev_off.title" = "Updates are off in Vibeduck Dev";

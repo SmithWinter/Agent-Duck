@@ -43,6 +43,12 @@ final class OfficialVersionPrompt: ObservableObject {
 
     @Published var question: Question?
 
+    /// Chrome ids this session has already asked about, whether the ask came
+    /// from the store flow or the local Convert button. Keeps the button from
+    /// re-asking about an extension the user just answered; the store flow
+    /// still asks on every store click, as it always has.
+    private var askedChromeIds: Set<String> = []
+
     /// The question whose sheet has appeared. The sheet reports it, so a question
     /// that never shows can be told apart from one that is waiting for an answer.
     private(set) var presentedQuestionID: UUID?
@@ -61,6 +67,40 @@ final class OfficialVersionPrompt: ObservableObject {
         // The question is a sheet on the main window, which is usually closed
         // when a store click arrives.
         MainWindow.show()
+        askedChromeIds.insert(chromeId)
+        let asked = Question(alternative: alt, convert: convert)
+        question = asked
+        Task { @MainActor [weak self] in
+            do {
+                try await Task.sleep(for: Self.presentationDeadline)
+            } catch {
+                return
+            }
+            _ = self?.dropIfUnshown(asked.id)
+        }
+    }
+
+    /// The main Convert button's gate, for an input the user picked and is
+    /// about to convert. Asks once per session per extension; an unknown or
+    /// already-answered extension goes straight through, and a question that
+    /// is up already stays the only thing waiting for an answer. Never blocks
+    /// a conversion on missing identity: a nil chrome id converts at once.
+    func checkBeforeLocalConvert(chromeId: String?, convert: @escaping () -> Void) {
+        // An ask is already up (or waiting to show). Answering it is the only
+        // way forward, the same way a pending question already blocks every
+        // pick and store install.
+        guard question == nil else { return }
+        guard let chromeId, let alt = SafariAlternatives.lookup(chromeId: chromeId) else {
+            convert()
+            return
+        }
+        // Asked once this session: the user's answer stands.
+        guard !askedChromeIds.contains(chromeId) else {
+            convert()
+            return
+        }
+        askedChromeIds.insert(chromeId)
+        // The user just clicked in the visible window; no need to bring it forward.
         let asked = Question(alternative: alt, convert: convert)
         question = asked
         Task { @MainActor [weak self] in

@@ -34,6 +34,10 @@
 "confirm.remove.action" = "Gỡ";
 "confirm.remove.message" = "Thao tác này xóa app Safari và bản ghi của nó trong Vibeduck. Một trang web đã yêu cầu thao tác này.";
 "confirm.remove.title" = "Gỡ %@ khỏi Safari?";
+"diagnostics.failed.body" = "Chọn vị trí khác rồi thử lại.";
+"diagnostics.failed.title" = "Không ghi được tệp";
+"diagnostics.saved.body" = "Đã lưu tại %@. Gửi kèm khi bạn báo lỗi.";
+"diagnostics.saved.title" = "Đã lưu chẩn đoán";
 "download.failed" = "Không tải được extension: %@";
 "drop.rejected.not_extension" = "Đây không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)";
 "drop.rejected.title" = "Không thể chuyển đổi mục này";
@@ -66,6 +70,7 @@
 "failure.fix.retry_or_report" = "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi.";
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
+"help.menu.export_diagnostics" = "Xuất chẩn đoán…";
 "help.menu.troubleshooting" = "Trợ giúp Vibeduck";
 "help.menu.whats_new" = "Có gì mới trong Vibeduck";
 "import.action.cancel" = "Hủy";
@@ -228,6 +233,11 @@
 "reveal.greeting.speech" = "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Căn cứ Tác chiến Safari. Chẳng ai nghi ngờ một con vịt đâu.";
 "reveal.off.line" = "Nhiệm vụ hoàn thành, Đặc vụ D. Về lại làm vịt thường thôi.";
 "reveal.stamp.text" = "ĐÃ KÍCH HOẠT CHẾ ĐỘ ĐẶC VỤ";
+"search.extensions.empty" = "Không có extension nào khớp “%@”.";
+"search.extensions.none_flagged" = "Không có gì cần chú ý.";
+"search.extensions.placeholder" = "Tìm extension";
+"search.extensions.problems" = "Cần chú ý";
+"search.recent.placeholder" = "Tìm";
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "phát triển bởi Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";
@@ -346,7 +356,8 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Chọn Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.subtitle" = "Hoàn tất các bước nhanh sau để máy Mac sẵn sàng chuyển đổi extension.";
+"setup.header.cost" = "Bước đầu tải Xcode: khoảng 4 GB, 30–60 phút. Cứ bắt đầu tải, rồi làm những bước bên dưới không cần Xcode trong lúc chờ.";
+"setup.header.subtitle" = "Vibeduck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn.";
 "setup.header.title" = "Chào mừng đến với Vibeduck";
 "setup.row.optional" = "Tùy chọn";
 "setup.row.ready" = "Sẵn sàng";
@@ -356,7 +367,7 @@
 "setup.step.disk.title" = "Quyền truy cập toàn bộ ổ đĩa";
 "setup.step.store.desc" = "Bật nút 'Add to Safari' trực tiếp trên các trang Chrome Web Store.";
 "setup.step.store.title" = "Extension cho Safari";
-"setup.step.xcode.desc" = "Để build extension cho Safari cần công cụ Xcode của Apple. Miễn phí trên App Store.";
+"setup.step.xcode.desc" = "Bộ công cụ Xcode của Apple, cần để build và ký extension Safari. Miễn phí, khoảng 4 GB, tải mất 30–60 phút.";
 "setup.step.xcode.title" = "Công cụ lập trình Xcode";
 "setup.welcome.action.import" = "Nhập từ trình duyệt";
 "setup.welcome.action.start" = "Bắt đầu";
@@ -386,9 +397,13 @@
 "store.prompt.step1" = "Mở Cài đặt Safari (⌘,)";
 "store.prompt.step2" = "Chọn thẻ Phần mở rộng";
 "store.prompt.step3" = "Tích vào ô bên cạnh Vibeduck Extension";
+"undo.removal.action" = "Hoàn tác";
+"undo.removal.hint" = "App và đăng ký Safari sẽ bị xoá sau 5 giây.";
+"undo.removal.title" = "Đã gỡ %@";
 "uninstall.confirm.action.cancel" = "Hủy";
 "uninstall.confirm.action.delete" = "Gỡ bỏ extension";
 "uninstall.confirm.description" = "Thao tác này sẽ xóa ứng dụng khỏi ~/Applications/Vibeduck, hủy đăng ký trong Safari và xóa cài đặt đã lưu. Không thể hoàn tác.";
+"uninstall.confirm.description_undoable" = "Thao tác này xoá app, đăng ký Safari và bản lưu nguồn. Bạn có 5 giây để hoàn tác.";
 "updates.dev_off.body" = "Bản thử nghiệm không kiểm tra kênh phát hành. Hãy cài bản phát hành để nhận cập nhật.";
 "updates.dev_off.ok" = "OK";
 "updates.dev_off.title" = "Đã tắt cập nhật trong Vibeduck Dev";

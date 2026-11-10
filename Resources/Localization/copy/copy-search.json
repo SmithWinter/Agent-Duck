@@ -1,0 +1,52 @@
+{
+  "search.extensions.placeholder": {
+    "standard": {
+      "en": "Search extensions",
+      "vi": "Tìm extension"
+    },
+    "agent": {
+      "en": "Search the crates",
+      "vi": "Tìm thùng hàng"
+    }
+  },
+  "search.extensions.problems": {
+    "standard": {
+      "en": "Needs attention",
+      "vi": "Cần chú ý"
+    },
+    "agent": {
+      "en": "Flagged",
+      "vi": "Bị gắn cờ"
+    }
+  },
+  "search.extensions.empty": {
+    "standard": {
+      "en": "No extension matches “%@”.",
+      "vi": "Không có extension nào khớp “%@”."
+    },
+    "agent": {
+      "en": "No crate answers to “%@”.",
+      "vi": "Không có thùng nào tên “%@”."
+    }
+  },
+  "search.extensions.none_flagged": {
+    "standard": {
+      "en": "Nothing needs attention.",
+      "vi": "Không có gì cần chú ý."
+    },
+    "agent": {
+      "en": "Nothing's flagged.",
+      "vi": "Không có gì bị gắn cờ."
+    }
+  },
+  "search.recent.placeholder": {
+    "standard": {
+      "en": "Search",
+      "vi": "Tìm"
+    },
+    "agent": {
+      "en": "Search",
+      "vi": "Tìm"
+    }
+  }
+}

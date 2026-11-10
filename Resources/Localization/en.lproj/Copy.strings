@@ -34,6 +34,10 @@
 "confirm.remove.action" = "Remove";
 "confirm.remove.message" = "This deletes the Safari app and its record in Vibeduck. A web page asked for it.";
 "confirm.remove.title" = "Remove %@ from Safari?";
+"diagnostics.failed.body" = "Pick another location and try again.";
+"diagnostics.failed.title" = "Couldn't write the file";
+"diagnostics.saved.body" = "Saved to %@. Attach it when you report a problem.";
+"diagnostics.saved.title" = "Diagnostics saved";
 "download.failed" = "Failed to download extension: %@";
 "drop.rejected.not_extension" = "This isn't a Chrome extension (.crx, .zip, .xpi or an unpacked folder)";
 "drop.rejected.title" = "Can't convert this";
@@ -66,6 +70,7 @@
 "failure.fix.retry_or_report" = "Try again. If it keeps failing, copy the log and report it.";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
+"help.menu.export_diagnostics" = "Export Diagnostics…";
 "help.menu.troubleshooting" = "Vibeduck Help";
 "help.menu.whats_new" = "What's New in Vibeduck";
 "import.action.cancel" = "Cancel";
@@ -228,6 +233,11 @@
 "reveal.greeting.speech" = "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Operation Base. Nobody suspects a duck.";
 "reveal.off.line" = "Mission accomplished, Agent D. Back to being a regular duck.";
 "reveal.stamp.text" = "AGENT MODE ACTIVE";
+"search.extensions.empty" = "No extension matches “%@”.";
+"search.extensions.none_flagged" = "Nothing needs attention.";
+"search.extensions.placeholder" = "Search extensions";
+"search.extensions.problems" = "Needs attention";
+"search.recent.placeholder" = "Search";
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "by Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";
@@ -346,7 +356,8 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Select your Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.subtitle" = "Complete these quick steps to get your Mac ready for Safari extensions.";
+"setup.header.cost" = "The first step downloads Xcode: about 4 GB, 30–60 minutes. Start it now, then do the steps below that don't need Xcode while it downloads.";
+"setup.header.subtitle" = "Vibeduck turns Chrome extensions into Safari ones, signed with your own Apple ID.";
 "setup.header.title" = "Welcome to Vibeduck";
 "setup.row.optional" = "Optional";
 "setup.row.ready" = "Ready";
@@ -356,7 +367,7 @@
 "setup.step.disk.title" = "Full Disk Access";
 "setup.step.store.desc" = "Enables the 'Add to Safari' button on Chrome Web Store pages.";
 "setup.step.store.title" = "Safari Extension";
-"setup.step.xcode.desc" = "Building a Safari extension requires Apple's Xcode tools. Free on the App Store.";
+"setup.step.xcode.desc" = "Apple's Xcode tools, required to build and sign Safari extensions. Free, about 4 GB, 30–60 minutes to download.";
 "setup.step.xcode.title" = "Xcode Developer Tools";
 "setup.welcome.action.import" = "Import from Browsers";
 "setup.welcome.action.start" = "Get Started";
@@ -386,9 +397,13 @@
 "store.prompt.step1" = "Open Safari Settings (⌘,)";
 "store.prompt.step2" = "Click the Extensions tab";
 "store.prompt.step3" = "Check the box next to Vibeduck Extension";
+"undo.removal.action" = "Undo";
+"undo.removal.hint" = "The app and its Safari registration go in 5 seconds.";
+"undo.removal.title" = "%@ removed";
 "uninstall.confirm.action.cancel" = "Cancel";
 "uninstall.confirm.action.delete" = "Remove Extension";
 "uninstall.confirm.description" = "This will delete the app bundle from ~/Applications/Vibeduck, unregister it from Safari, and remove stored preferences. This action cannot be undone.";
+"uninstall.confirm.description_undoable" = "This removes the app, its Safari registration and its archived source. You get 5 seconds to undo.";
 "updates.dev_off.body" = "Test builds don't check the release feed. Install a release build to get updates.";
 "updates.dev_off.ok" = "OK";
 "updates.dev_off.title" = "Updates are off in Vibeduck Dev";

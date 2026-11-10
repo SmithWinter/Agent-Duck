@@ -233,6 +233,8 @@ struct VibeduckApp: App {
     @MainActor
     static func bootstrap() {
         let vm = ConverterViewModel.shared
+        // Before anything else, so a click that lands during launch is recorded.
+        MenuBarDiagnostics.start()
         // Set before launch finishes, so a click on a notification that
         // launched the app still gets routed.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -531,6 +533,9 @@ private struct AppMenuCommands: Commands {
             Button(copy("help.menu.troubleshooting", mode: modes.mode)) {
                 NSWorkspace.shared.open(VibeduckLinks.troubleshooting)
             }
+            Button(copy("help.menu.export_diagnostics", mode: modes.mode)) {
+                DiagnosticsExport.save()
+            }
         }
     }
 }
@@ -548,9 +553,7 @@ struct ConvertExtensionCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .newItem) {
             Button(copy("menubar.menu.convert_action", mode: modes.mode)) {
-                NSApp.setActivationPolicy(.regular)
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
+                MainWindow.show(using: openWindow)
                 // Off this menu's own pass, so the window is up before the open panel appears over it.
                 DispatchQueue.main.async { ConverterViewModel.shared.pickInput(allowBatch: true) }
             }
@@ -560,9 +563,7 @@ struct ConvertExtensionCommands: Commands {
             // File → Convert from Web Store Link…: brings the main window up, then
             // opens the link sheet on it.
             Button(copy("menubar.menu.convert_web_store", mode: modes.mode)) {
-                NSApp.setActivationPolicy(.regular)
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
+                MainWindow.show(using: openWindow)
                 DispatchQueue.main.async { WebStoreLinkSheetState.shared.isPresented = true }
             }
             // Same gate as the picker: no link while a run, a download or setup owns the window.
@@ -673,9 +674,7 @@ struct StatusMenu: View {
     }
 
     private func openMainWindow() {
-        NSApp.setActivationPolicy(.regular)
-        openWindow(id: "main")
-        NSApp.activate(ignoringOtherApps: true)
+        MainWindow.show(using: openWindow)
     }
 }
 

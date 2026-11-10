@@ -1,0 +1,42 @@
+{
+  "undo.removal.title": {
+    "standard": {
+      "en": "%@ removed",
+      "vi": "Đã gỡ %@"
+    },
+    "agent": {
+      "en": "%@ taken out",
+      "vi": "Đã đưa %@ ra"
+    }
+  },
+  "undo.removal.action": {
+    "standard": {
+      "en": "Undo",
+      "vi": "Hoàn tác"
+    },
+    "agent": {
+      "en": "Take It Back",
+      "vi": "Lấy lại"
+    }
+  },
+  "undo.removal.hint": {
+    "standard": {
+      "en": "The app and its Safari registration go in 5 seconds.",
+      "vi": "App và đăng ký Safari sẽ bị xoá sau 5 giây."
+    },
+    "agent": {
+      "en": "The app and its Safari clearance go in 5 seconds.",
+      "vi": "App và giấy phép Safari sẽ bị xoá sau 5 giây."
+    }
+  },
+  "uninstall.confirm.description_undoable": {
+    "standard": {
+      "en": "This removes the app, its Safari registration and its archived source. You get 5 seconds to undo.",
+      "vi": "Thao tác này xoá app, đăng ký Safari và bản lưu nguồn. Bạn có 5 giây để hoàn tác."
+    },
+    "agent": {
+      "en": "This takes the app, its Safari clearance and the archived source away. Five seconds to change your mind.",
+      "vi": "Thao tác này gỡ app, giấy phép Safari và bản lưu nguồn. Năm giây để đổi ý."
+    }
+  }
+}
