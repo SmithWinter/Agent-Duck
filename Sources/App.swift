@@ -233,6 +233,8 @@ struct VibeduckApp: App {
     @MainActor
     static func bootstrap() {
         let vm = ConverterViewModel.shared
+        // Before anything else, so a click that lands during launch is recorded.
+        MenuBarDiagnostics.start()
         // Set before launch finishes, so a click on a notification that
         // launched the app still gets routed.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared

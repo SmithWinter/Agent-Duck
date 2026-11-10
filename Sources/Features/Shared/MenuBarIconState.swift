@@ -70,6 +70,15 @@ final class MenuBarIconState: ObservableObject {
             }
             .removeDuplicates()
             .assign(to: &$look)
+
+        // Recorded for the diagnostics export: a report of "the menu does not
+        // open" needs to know whether the icon was being re-set at the time.
+        $look
+            .dropFirst()
+            .sink { look in
+                MenuBarDiagnostics.shared.record("icon \(look.mode) \(look.badge) dimmed=\(look.dimmed)")
+            }
+            .store(in: &cancellables)
     }
 
     /// The look for the given inputs. `pulsing` means a conversion is running

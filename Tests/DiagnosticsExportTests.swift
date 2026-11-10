@@ -49,6 +49,27 @@ final class DiagnosticsExportTests: XCTestCase {
         XCTAssertTrue(text.contains("log line 249"), text)
     }
 
+    func testMenuBarEventsAreListedOldestFirst() {
+        let text = DiagnosticsExport.report(input(menuBar: ["0.4s ago  menu began tracking",
+                                                            "0.1s ago  menu ended tracking"]))
+
+        XCTAssertTrue(text.contains("Menu bar (last 2 events)"), text)
+        let began = text.range(of: "menu began tracking")
+        let ended = text.range(of: "menu ended tracking")
+        XCTAssertNotNil(began, text)
+        XCTAssertNotNil(ended, text)
+        if let began, let ended {
+            XCTAssertLessThan(began.lowerBound, ended.lowerBound, text)
+        }
+    }
+
+    func testEmptyMenuBarSaysSo() {
+        let text = DiagnosticsExport.report(input(menuBar: []))
+
+        XCTAssertTrue(text.contains("Menu bar (last 0 events)"), text)
+        XCTAssertTrue(text.contains("  (empty)"), text)
+    }
+
     // MARK: - Fixtures
 
     private func input(appVersion: String = "2.0.2",
@@ -60,10 +81,12 @@ final class DiagnosticsExportTests: XCTestCase {
                        signingTeam: String? = "ABCDE12345",
                        records: [ConversionRecord] = [],
                        issues: [ConversionRecord.ID: ExtensionResigner.Health] = [:],
-                       log: [String] = ["converting Dark Reader"]) -> DiagnosticsExport.Input {
+                       log: [String] = ["converting Dark Reader"],
+                       menuBar: [String] = []) -> DiagnosticsExport.Input {
         DiagnosticsExport.Input(appVersion: appVersion, build: build, macOS: macOS, arch: arch,
                                 engineVersion: engineVersion, xcodeStatus: xcodeStatus,
-                                signingTeam: signingTeam, records: records, issues: issues, log: log)
+                                signingTeam: signingTeam, records: records, issues: issues, log: log,
+                                menuBar: menuBar)
     }
 
     private func record(_ name: String) -> ConversionRecord {
