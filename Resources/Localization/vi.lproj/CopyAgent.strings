@@ -228,6 +228,11 @@
 "reveal.greeting.speech" = "Chào buổi sáng, Đặc vụ D. Nguồn tin cho biết Thành phố Chromium lại đang ôm khư khư đám extension. Nhiệm vụ của anh: tuồn từng cái một về Căn cứ Tác chiến Safari. Chẳng ai nghi ngờ một con vịt đâu.";
 "reveal.off.line" = "Nhiệm vụ hoàn thành, Đặc vụ D. Về lại làm vịt thường thôi.";
 "reveal.stamp.text" = "TUYỆT MẬT / CLASSIFIED";
+"search.extensions.empty" = "Không có thùng nào tên “%@”.";
+"search.extensions.none_flagged" = "Không có gì bị gắn cờ.";
+"search.extensions.placeholder" = "Tìm thùng hàng";
+"search.extensions.problems" = "Bị gắn cờ";
+"search.recent.placeholder" = "Tìm";
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "bởi Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";

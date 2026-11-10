@@ -76,6 +76,7 @@
 		5836E3B559D2FAB2A10A6E3C /* ConversionPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9321589A8AD738D09864785B /* ConversionPipelineTests.swift */; };
 		58FFFD965AA09D2893902FB9 /* bin in Resources */ = {isa = PBXBuildFile; fileRef = 3FC1F37135863ADD90D32923 /* bin */; };
 		596B87279CF02FBAA2FF4362 /* conversion-ok.sh in Resources */ = {isa = PBXBuildFile; fileRef = F33E3144DA2F46745FF5983B /* conversion-ok.sh */; };
+		5A97F53827E3A16563FA0A15 /* ExtensionListFilter.swift in Sources */ = {isa = PBXBuildFile; fileRef = F81FB8FBD36D763DF4008ABE /* ExtensionListFilter.swift */; };
 		5AD1D08245552CCA1EDA517F /* ConversionQueue.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3CAAF1E3DDDBA613AF620D3 /* ConversionQueue.swift */; };
 		5B7775682E0C43D63F02D074 /* MenuBarMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4E6F001A059067EC720A90D3 /* MenuBarMark.swift */; };
 		5BCB173496D110DF0A5C4C25 /* ConvertOptions.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C6FD706B99235A7A37B9D8 /* ConvertOptions.swift */; };
@@ -202,6 +203,7 @@
 		F81FC6FEE1F2F25EEC5C2CE6 /* ExtensionHealthMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = F61EF5D835050D1897B0E780 /* ExtensionHealthMonitor.swift */; };
 		F8A12802C2F97E716DA5EC71 /* BackgroundHookPatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C932D5A8731487E92AFB7B5 /* BackgroundHookPatcherTests.swift */; };
 		FB962D55DD4DDAC04F59B18B /* HistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82BBB08715170D208EFEEDFC /* HistoryStoreTests.swift */; };
+		FC8D77B4A4232B399B446466 /* ExtensionListFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42E4FDA76301C82BC86F0CE /* ExtensionListFilterTests.swift */; };
 		FE16A539C22D8DDD8A5AE556 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD022A2F67DA2DD951DF7E99 /* SettingsWindowController.swift */; };
 /* End PBXBuildFile section */
 
@@ -418,6 +420,7 @@
 		DC9E2B77B36634BB341F8771 /* SafeName.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafeName.swift; sourceTree = "<group>"; };
 		DD416514581648B464560666 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
 		E30153250DB0729987D8CAD9 /* CHANGELOG.agent.vi.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.agent.vi.md; sourceTree = "<group>"; };
+		E42E4FDA76301C82BC86F0CE /* ExtensionListFilterTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionListFilterTests.swift; sourceTree = "<group>"; };
 		E637AB2E3A78252CF8A83FCD /* CHANGELOG.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.md; sourceTree = "<group>"; };
 		E6C6FD706B99235A7A37B9D8 /* ConvertOptions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertOptions.swift; sourceTree = "<group>"; };
 		E76A547D8A90FDE2BA8A41D2 /* Marks */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Marks; path = Resources/Marks; sourceTree = SOURCE_ROOT; };
@@ -437,6 +440,7 @@
 		F6F1811F9CCA4FB7890FB682 /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
 		F7460738BB6550AF30BEF35B /* ConversionQueueView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionQueueView.swift; sourceTree = "<group>"; };
 		F754535B2359FDF67AFF8800 /* Semver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Semver.swift; sourceTree = "<group>"; };
+		F81FB8FBD36D763DF4008ABE /* ExtensionListFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionListFilter.swift; sourceTree = "<group>"; };
 		F9FC86B88382C736258D03A0 /* AdvancedConversionSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvancedConversionSettings.swift; sourceTree = "<group>"; };
 		FE21A6383F16BB079696F885 /* ArchiveSlotMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveSlotMigrationTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -616,6 +620,7 @@
 				B86BAF4C54D9C69FEE8EE673 /* DropRejectionTests.swift */,
 				2A5C87CE61339DE9AAB9E599 /* ErrorMappingTests.swift */,
 				91F72F76E385B7AEAD1DDE9F /* ExtensionInfoTests.swift */,
+				E42E4FDA76301C82BC86F0CE /* ExtensionListFilterTests.swift */,
 				5DA676384B0A7C4537245052 /* ExtensionUpdaterCancelTests.swift */,
 				EF22B44F3A7C307022422398 /* FakeTrash.swift */,
 				82BBB08715170D208EFEEDFC /* HistoryStoreTests.swift */,
@@ -920,6 +925,7 @@
 				F7460738BB6550AF30BEF35B /* ConversionQueueView.swift */,
 				7DBA7DF4E403D3A5009F34F1 /* ExtensionGlyph.swift */,
 				0ABD98F576576EB3970AA8C7 /* ExtensionIdentity.swift */,
+				F81FB8FBD36D763DF4008ABE /* ExtensionListFilter.swift */,
 				3F9FB4B5ECF5B2F00AEBBE2D /* ExternalRequestDialog.swift */,
 				71F68F52D5A2C0EC65A075A3 /* LogExcerpt.swift */,
 				98F86AEA82CD5CCFFBADBF8C /* MenuBarIconState.swift */,
@@ -1222,6 +1228,7 @@
 				4619106F792B84846D18A60D /* DropRejectionTests.swift in Sources */,
 				E738543C1B303D29AF34C578 /* ErrorMappingTests.swift in Sources */,
 				7E76D6936BA33F9371BB3770 /* ExtensionInfoTests.swift in Sources */,
+				FC8D77B4A4232B399B446466 /* ExtensionListFilterTests.swift in Sources */,
 				993C477B6EFAE6D83AD63750 /* ExtensionUpdaterCancelTests.swift in Sources */,
 				1FDA066124E445E4D78CDF1F /* FakeTrash.swift in Sources */,
 				FB962D55DD4DDAC04F59B18B /* HistoryStoreTests.swift in Sources */,
@@ -1313,6 +1320,7 @@
 				F81FC6FEE1F2F25EEC5C2CE6 /* ExtensionHealthMonitor.swift in Sources */,
 				D60E745A860396E289D7F85B /* ExtensionIdentity.swift in Sources */,
 				ACD0A018DC4AECCA0A14CD50 /* ExtensionInfo.swift in Sources */,
+				5A97F53827E3A16563FA0A15 /* ExtensionListFilter.swift in Sources */,
 				6F84461BF92266940F9D851A /* ExtensionResigner.swift in Sources */,
 				E939462287CB25B4EC3F3AF2 /* ExtensionSettingsTransfer.swift in Sources */,
 				4FF262057E279C83C8FF0337 /* ExtensionUpdater.swift in Sources */,
