@@ -75,11 +75,24 @@ private func settingsWindowTitle(for mode: AppMode) -> String {
 enum MainWindow {
     static var openAction: OpenWindowAction?
 
-    static func show() {
+    /// Brings the main window up, whether it is closed, minimized or buried.
+    /// `openWindow` does nothing for a window that already exists, and
+    /// activating the app does not un-minimize one, so a minimized window is
+    /// restored here. The action is optional because the menu-bar label is the
+    /// only place that can supply it, and it may not have appeared yet.
+    static func show(using openWindow: OpenWindowAction?) {
         NSApp.setActivationPolicy(.regular)
-        openAction?(id: "main")
+        openWindow?(id: "main")
         NSApp.activate(ignoringOtherApps: true)
+        // Off this pass, so a window the scene still has to create is included.
+        DispatchQueue.main.async {
+            for window in NSApp.windows where window.isMiniaturized {
+                window.deminiaturize(nil)
+            }
+        }
     }
+
+    static func show() { show(using: openAction) }
 }
 
 extension View {
