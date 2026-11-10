@@ -1,6 +1,6 @@
 # What's New
 
-What changed in each version of Vibeduck, newest first.
+What changed in each version of Agent Duck, newest first.
 
 ## 2.0.6-beta — 2026-11-10
 
@@ -8,7 +8,10 @@ Every conversion now records what it did, and a problem report carries that reco
 
 ### New
 - **Conversion stats.** Each conversion records what happened: which extension (by its public Chrome id), whether it worked, what failed, and how long it took. Nothing identifies your Mac or you — no paths, no extension names, no account — and the day is the finest time it keeps.
-- **Report a problem with the record attached.** Help → Report a Problem… opens a form in the app: write what happened, see the conversions that go with it, and submit. That opens a GitHub issue with both already filled in, and you press Submit there. The app sends nothing on its own. Help → Export Conversion Stats… writes the whole file if you would rather attach it yourself.
+- **Report a problem with the record attached.** Help → Report a Problem… opens a form in the app: write what happened, see the conversions that go with it, and submit. That opens a GitHub issue with both already filled in, and you press Submit there. The app sends nothing on its own. Help → Export Conversion Stats… writes the whole file if you would rather attach it yourself. Settings → General has the same button.
+
+### Changed
+- **The app file is called Agent Duck.** The bundle, the download and the disk image now carry the name you read everywhere else, so Finder and the menu bar tooltip stop saying Vibeduck. Nothing underneath moved: same bundle identifier, same settings, same files.
 
 ## 2.0.5-beta — 2026-11-10
 
