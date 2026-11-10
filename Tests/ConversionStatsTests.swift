@@ -1,9 +1,10 @@
 import XCTest
 @testable import Vibeduck
 
-/// Covers the stats file: the round trip, the rolling window, the upload marks,
-/// the payload the uploader posts, and the failure paths. Every test works in its
-/// own temporary folder, so the user's data is never touched.
+/// Covers the stats file and the issue form built from it: the round trip, the
+/// rolling window, the payload, the link's shape and its length guard, and the
+/// failure paths. Every test works in its own temporary folder, so the user's data
+/// is never touched.
 final class ConversionStatsTests: XCTestCase {
     private var root: URL!
 
@@ -66,37 +67,6 @@ final class ConversionStatsTests: XCTestCase {
         XCTAssertEqual(read.last?.seconds, ConversionStatsStore.capacity + 4)
     }
 
-    // MARK: - Upload marks
-
-    func testPendingSkipsTheEntriesAlreadySent() {
-        let sent = ok()
-        let waiting = ok()
-        store.append(sent)
-        store.append(waiting)
-
-        store.markUploaded([sent.id])
-
-        XCTAssertEqual(store.pending().map(\.id), [waiting.id])
-        XCTAssertEqual(store.read().count, 2, "marking must not drop the entry")
-    }
-
-    func testMarkUploadedWithNoIdsLeavesTheFileAlone() {
-        store.append(ok())
-
-        store.markUploaded([])
-
-        XCTAssertEqual(store.pending().count, 1)
-    }
-
-    func testClearEmptiesTheFile() {
-        store.append(ok())
-        store.append(ok())
-
-        store.clear()
-
-        XCTAssertTrue(store.read().isEmpty)
-    }
-
     // MARK: - The payload
 
     func testPayloadCarriesTheSchemaAndEveryEntry() throws {
@@ -123,11 +93,88 @@ final class ConversionStatsTests: XCTestCase {
         XCTAssertTrue(file.entries.isEmpty)
     }
 
+    // MARK: - The issue form
+
+    func testIssueURLPointsAtThePublicRepository() throws {
+        let url = try XCTUnwrap(issueURL([ok()]))
+
+        XCTAssertEqual(url.host, "github.com")
+        XCTAssertEqual(url.path, "/SmithWinter/Vibeduck-releases/issues/new")
+    }
+
+    func testIssueURLCarriesTheStatsAndTheTitle() throws {
+        let url = try XCTUnwrap(issueURL([ok()]))
+        let query = self.query(url)
+
+        XCTAssertEqual(query["title"], "Conversion problem")
+        let body = try XCTUnwrap(query["body"])
+        XCTAssertTrue(body.contains("eifflpmocdbdmepbjaopkkhbfmdgijcc"), body)
+        XCTAssertTrue(body.contains("```json"), body)
+    }
+
+    func testIssueURLKeepsTheNewestEntries() throws {
+        let many = (0..<25).map { index -> ConversionStat in
+            var stat = ok()
+            stat.chromeId = "id-\(index)"
+            return stat
+        }
+
+        let body = try XCTUnwrap(query(try XCTUnwrap(issueURL(many)))["body"])
+
+        XCTAssertTrue(body.contains("id-24\""), "the newest entry must be there")
+        XCTAssertFalse(body.contains("id-0\""), "the oldest entry must not be there")
+        // The length guard may trim further, so the count is a ceiling, not a promise.
+        let kept = (0..<25).filter { body.contains("id-\($0)\"") }.count
+        XCTAssertLessThanOrEqual(kept, StatsReport.entryLimit)
+        XCTAssertGreaterThan(kept, 0)
+    }
+
+    func testIssueURLDropsEntriesUntilTheLinkFits() throws {
+        let long = String(repeating: "a", count: 2000)
+        let entries = (0..<10).map { index -> ConversionStat in
+            var stat = ok()
+            stat.chromeId = "\(index)-\(long)"
+            return stat
+        }
+
+        let url = try XCTUnwrap(issueURL(entries))
+
+        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
+        XCTAssertTrue(try XCTUnwrap(query(url)["body"]).contains("9-"), "the newest entry must survive the trim")
+    }
+
+    func testEmptyHistoryStillProducesAForm() throws {
+        let body = try XCTUnwrap(query(try XCTUnwrap(issueURL([])))["body"])
+
+        XCTAssertTrue(body.contains("```json"), body)
+    }
+
+    func testBodyPutsTheStatsInAFencedBlock() {
+        let body = StatsReport.body(whatHappened: "It stopped at signing.", stats: #"{"a":1}"#,
+                                    appVersion: "2.0.6-beta", macOS: "26.1")
+
+        XCTAssertTrue(body.contains("```json\n{\"a\":1}\n```"), body)
+        XCTAssertTrue(body.contains("It stopped at signing."), body)
+        XCTAssertTrue(body.contains("Agent Duck 2.0.6-beta on macOS 26.1"), body)
+    }
+
+    func testEmptyReportKeepsThePromptComment() {
+        let body = StatsReport.body(whatHappened: "   ", stats: "[]",
+                                    appVersion: "2.0.6-beta", macOS: "26.1")
+
+        XCTAssertTrue(body.contains("<!-- What were you doing when it went wrong? -->"), body)
+    }
+
+    func testIssueURLCarriesWhatTheUserWrote() throws {
+        let url = try XCTUnwrap(issueURL([ok()], whatHappened: "It stopped at signing."))
+        let body = try XCTUnwrap(query(url)["body"])
+
+        XCTAssertTrue(body.contains("It stopped at signing."), body)
+    }
+
     // MARK: - The environment
 
     func testDayIsUtcAndSortsAsText() {
-        // 23:30 in UTC-2 is already the next day in UTC, which is the point of
-        // pinning the zone: two Macs in different zones agree on the day.
         let late = Date(timeIntervalSince1970: 1_700_000_000)
         let day = StatsEnvironment.day(late)
 
@@ -144,6 +191,16 @@ final class ConversionStatsTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    private func issueURL(_ entries: [ConversionStat], whatHappened: String = "") -> URL? {
+        StatsReport.issueURL(entries: entries, title: "Conversion problem",
+                             whatHappened: whatHappened, appVersion: "2.0.6-beta", macOS: "26.1")
+    }
+
+    private func query(_ url: URL) -> [String: String] {
+        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
+        return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
+    }
 
     private func ok() -> ConversionStat {
         ConversionStat(day: "2026-11-10",

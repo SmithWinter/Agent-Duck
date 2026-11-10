@@ -54,8 +54,6 @@ struct ConversionStat: Codable, Identifiable, Equatable {
     var debug: Bool
     /// How long the engine ran, in whole seconds.
     var seconds: Int?
-    /// True once the uploader has delivered this entry. Nil reads as not sent.
-    var uploaded: Bool?
 }
 
 /// The machine facts every entry carries, read once per run.
@@ -146,30 +144,6 @@ struct ConversionStatsStore {
         write(entries)
     }
 
-    /// Marks the entries the uploader delivered, so the next flush skips them.
-    func markUploaded(_ ids: Set<UUID>) {
-        guard !ids.isEmpty else { return }
-        var entries = read()
-        var changed = false
-        for index in entries.indices where ids.contains(entries[index].id) {
-            entries[index].uploaded = true
-            changed = true
-        }
-        guard changed else { return }
-        write(entries)
-    }
-
-    /// The entries the uploader has not delivered yet, oldest first.
-    func pending() -> [ConversionStat] {
-        read().filter { $0.uploaded != true }
-    }
-
-    /// Empties the file. Used by the Settings switch when the user turns sharing
-    /// off, so nothing collected under the old choice is sent later.
-    func clear() {
-        write([])
-    }
-
     private func write(_ entries: [ConversionStat]) {
         let file = ConversionStatsFile(schemaVersion: Self.schemaVersion, entries: entries)
         let encoder = JSONEncoder()
@@ -183,9 +157,9 @@ struct ConversionStatsStore {
     }
 }
 
-/// The JSON the uploader posts and the export writes.
+/// The JSON the export writes and the issue report carries.
 enum ConversionStatsPayload {
-    /// `pretty` is for the file the user reads; the upload sends the compact form.
+    /// `pretty` is for the file the user reads; the issue body takes the compact form.
     static func encode(_ entries: [ConversionStat], pretty: Bool) -> Data? {
         let file = ConversionStatsFile(schemaVersion: ConversionStatsStore.schemaVersion, entries: entries)
         let encoder = JSONEncoder()

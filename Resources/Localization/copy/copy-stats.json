@@ -9,34 +9,84 @@
       "vi": "Xuất sổ ghi…"
     }
   },
-  "settings.general.stats.title": {
+  "help.menu.report_problem": {
     "standard": {
-      "en": "Share conversion stats",
-      "vi": "Chia sẻ thống kê chuyển đổi"
+      "en": "Report a Problem…",
+      "vi": "Báo lỗi…"
     },
     "agent": {
-      "en": "Share the Ledger",
-      "vi": "Chia sẻ sổ ghi"
+      "en": "File a Report…",
+      "vi": "Nộp báo cáo…"
     }
   },
-  "settings.general.stats.caption_on": {
+  "feedback.sheet.title": {
     "standard": {
-      "en": "On. Each conversion sends the extension's Chrome id, whether it worked, and what failed. No paths, no names, no account.",
-      "vi": "Đang bật. Mỗi lần chuyển đổi gửi id Chrome của extension, thành công hay không, và lỗi gì. Không đường dẫn, không tên, không tài khoản."
+      "en": "Report a problem",
+      "vi": "Báo lỗi"
     },
     "agent": {
-      "en": "On. Each run files the extension's Chrome id, whether it held, and what broke. No paths, no names, no account.",
-      "vi": "Đang bật. Mỗi lượt ghi id Chrome của extension, giữ được hay không, và hỏng ở đâu. Không đường dẫn, không tên, không tài khoản."
+      "en": "File a report",
+      "vi": "Nộp báo cáo"
     }
   },
-  "settings.general.stats.caption_off": {
+  "feedback.sheet.message": {
     "standard": {
-      "en": "Off. Nothing leaves this Mac. Turn it on to help fix the extensions that fail.",
-      "vi": "Đang tắt. Không có gì rời khỏi máy này. Bật lên để giúp sửa những extension đang lỗi."
+      "en": "Write it here. Submitting opens a GitHub issue with your words and the most recent conversions already in it — you press Submit there.",
+      "vi": "Viết ở đây. Gửi xong sẽ mở một issue GitHub với lời của bạn và những lần chuyển đổi gần nhất đã nằm trong đó — bạn bấm gửi ở đó."
     },
     "agent": {
-      "en": "Off. Nothing leaves this Mac. Turn it on to help fix the ones that break.",
-      "vi": "Đang tắt. Không gì rời máy này. Bật lên để giúp sửa những cái đang hỏng."
+      "en": "Write it here. Submitting opens a GitHub issue with your words and the most recent runs already in it — you press Submit there.",
+      "vi": "Viết ở đây. Gửi xong sẽ mở một issue GitHub với lời của bạn và những lượt gần nhất đã nằm trong đó — bạn bấm gửi ở đó."
+    }
+  },
+  "feedback.sheet.title_placeholder": {
+    "standard": {
+      "en": "Title",
+      "vi": "Tiêu đề"
+    },
+    "agent": {
+      "en": "Title",
+      "vi": "Tiêu đề"
+    }
+  },
+  "feedback.sheet.body_placeholder": {
+    "standard": {
+      "en": "What happened?",
+      "vi": "Đã xảy ra chuyện gì?"
+    },
+    "agent": {
+      "en": "What happened?",
+      "vi": "Đã xảy ra chuyện gì?"
+    }
+  },
+  "feedback.sheet.stats_caption": {
+    "standard": {
+      "en": "These conversions go with it. Nothing here names you or your Mac.",
+      "vi": "Mấy lần chuyển đổi này đi kèm. Không gì ở đây gọi tên bạn hay máy bạn."
+    },
+    "agent": {
+      "en": "These runs go with it. Nothing here names you or your Mac.",
+      "vi": "Mấy lượt này đi kèm. Không gì ở đây gọi tên bạn hay máy bạn."
+    }
+  },
+  "feedback.sheet.submit": {
+    "standard": {
+      "en": "Open on GitHub",
+      "vi": "Mở trên GitHub"
+    },
+    "agent": {
+      "en": "Open on GitHub",
+      "vi": "Mở trên GitHub"
+    }
+  },
+  "stats.report.title": {
+    "standard": {
+      "en": "Conversion problem",
+      "vi": "Lỗi chuyển đổi"
+    },
+    "agent": {
+      "en": "Conversion trouble",
+      "vi": "Trục trặc chuyển đổi"
     }
   },
   "stats.export.saved.title": {

@@ -531,6 +531,11 @@ private struct AppMenuCommands: Commands {
             Button(copy("help.menu.export_stats", mode: modes.mode)) {
                 StatsExport.save()
             }
+            Button(copy("help.menu.report_problem", mode: modes.mode)) {
+                MainWindow.show()
+                // Off this pass, so the window is up before the sheet opens over it.
+                DispatchQueue.main.async { FeedbackSheetState.shared.isPresented = true }
+            }
         }
     }
 }
