@@ -2,7 +2,7 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
-## 2.0.5 — 2026-11-10
+## 2.0.5-beta — 2026-11-10
 
 **Mission Two Channels.** A second supply line, a menu that opens on occupied ground, and a new cover name.
 

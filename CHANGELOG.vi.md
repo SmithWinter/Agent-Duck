@@ -2,7 +2,7 @@
 
 Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở trên cùng.
 
-## 2.0.5 — 2026-11-10
+## 2.0.5-beta — 2026-11-10
 
 Có kênh thử nghiệm để bật, menu thanh menu mở được trên app đang toàn màn hình, và app mang tên Agent Duck.
 

@@ -2,7 +2,7 @@
 
 What changed in each version of Vibeduck, newest first.
 
-## 2.0.5 — 2026-11-10
+## 2.0.5-beta — 2026-11-10
 
 A beta channel you can switch on, a menu bar menu that opens over a full-screen app, and the app now calls itself Agent Duck.
 
