@@ -52,7 +52,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 ## Cài đặt 🪺
 
-1. Tải `Vibeduck.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 13.5 trở lên.
+1. Tải `Vibeduck-<phiên bản>.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 13.5 trở lên.
 2. Mở DMG, kéo **Vibeduck** vào **Applications**.
 3. Mở Vibeduck và thả extension đầu tiên vào.
 

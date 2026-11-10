@@ -89,9 +89,11 @@ done
 
 REL="$RELEASE_ROOT/$VERSION"
 APP="$REL/stage/Vibeduck.app"
-DMG="$REL/Vibeduck.dmg"
+# The version is in the file name, so a folder of downloaded DMGs says which
+# build each one is without opening it.
+DMG="$REL/Vibeduck-$VERSION.dmg"
 # Sparkle downloads the same DMG people install by hand, from the public repo.
-DMG_URL="https://github.com/$PUBLIC_REPO/releases/download/v$VERSION/Vibeduck.dmg"
+DMG_URL="https://github.com/$PUBLIC_REPO/releases/download/v$VERSION/Vibeduck-$VERSION.dmg"
 ITEM="$REL/appcast-item.xml"
 SIG=""
 LEN=""
@@ -441,9 +443,9 @@ build_app() {
   sign_app "$APP"
 
   step "3. Build DMG"
-  "$ROOT/dmg/make-dmg.sh" "$APP" >"$REL/make-dmg.log" 2>&1 \
+  "$ROOT/dmg/make-dmg.sh" "$APP" "$VERSION" >"$REL/make-dmg.log" 2>&1 \
     || { tail -20 "$REL/make-dmg.log" >&2; die "make-dmg.sh failed (full log: $REL/make-dmg.log)"; }
-  cp "$ROOT/Vibeduck.dmg" "$DMG"
+  cp "$ROOT/Vibeduck-$VERSION.dmg" "$DMG"
   echo "dmg: $DMG ($(stat -f%z "$DMG") bytes)"
   verify_dmg
 }
