@@ -122,11 +122,11 @@ targets:
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        APP_DISPLAY_NAME: Vibeduck
+        APP_DISPLAY_NAME: "Vibe Duck"
       configs:
         Dev:
           PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev
-          APP_DISPLAY_NAME: "Vibeduck Dev"
+          APP_DISPLAY_NAME: "Vibe Duck Dev"
     preBuildScripts:
       - name: Fetch Node
         # Download a self-contained universal node into Resources/bin/node so the
@@ -183,11 +183,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.Extension
         ENABLE_HARDENED_RUNTIME: false
         OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_OBJC_CLASS_$_SafariWebExtensionHandler"]
-        APP_DISPLAY_NAME: Vibeduck
+        APP_DISPLAY_NAME: "Vibe Duck"
       configs:
         Dev:
           PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev.Extension
-          APP_DISPLAY_NAME: "Vibeduck Dev"
+          APP_DISPLAY_NAME: "Vibe Duck Dev"
     postBuildScripts:
       # Safari caches a web extension by the version in its manifest, so a
       # manifest stuck at one number lets an updated app keep serving the old

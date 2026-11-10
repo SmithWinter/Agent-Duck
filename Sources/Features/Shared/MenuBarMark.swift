@@ -68,13 +68,13 @@ enum MenuBarMark {
     private static func template(hat: Bool) -> NSImage {
         let source = AgentMarks.silhouette(hat: hat)
             ?? Bundle.main.image(forResource: "menubar-icon")
-            ?? NSImage(systemSymbolName: "shippingbox", accessibilityDescription: "Vibeduck")!
+            ?? NSImage(systemSymbolName: "shippingbox", accessibilityDescription: "Vibe Duck")!
         let image = source.copy() as! NSImage
         let height: CGFloat = 18
         image.size = NSSize(width: height * (image.size.width / max(image.size.height, 1)),
                             height: height)
         image.isTemplate = true
-        image.accessibilityDescription = "Vibeduck"
+        image.accessibilityDescription = "Vibe Duck"
         return image
     }
 
@@ -82,7 +82,7 @@ enum MenuBarMark {
         let duck = look.mode == .agent ? hatDuck : plainDuck
         let mark = look.badge == .none ? duck : badged(duck, look.badge)
         let image = look.dimmed ? faded(mark) : mark
-        image.accessibilityDescription = "Vibeduck"
+        image.accessibilityDescription = "Vibe Duck"
         return image
     }
 

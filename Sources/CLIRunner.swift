@@ -366,7 +366,7 @@ final class CLIRunner: @unchecked Sendable {
             case .nodeNotFound:
                 return String(localized: "Node.js not found. Install Node 18+ (e.g. `brew install node`).")
             case .cliNotFound:
-                return String(localized: "Engine missing from the app bundle — reinstall Vibeduck.")
+                return String(localized: "Engine missing from the app bundle — reinstall Vibe Duck.")
             case .alreadyRunning:
                 return String(localized: "A task is already running.")
             }

@@ -1464,7 +1464,7 @@
 		050DE61F63EAAFC137CCDAF1 /* Dev */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_DISPLAY_NAME = "Vibeduck Dev";
+				APP_DISPLAY_NAME = "Vibe Duck Dev";
 				CODE_SIGN_ENTITLEMENTS = Extension/VibeduckExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -1506,7 +1506,7 @@
 		79F9CAD53519C9CB37A2F910 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_DISPLAY_NAME = Vibeduck;
+				APP_DISPLAY_NAME = "Vibe Duck";
 				CODE_SIGN_ENTITLEMENTS = Extension/VibeduckExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = NO;
@@ -1599,7 +1599,7 @@
 		B226BBAE47663B370A1CB0D9 /* Dev */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_DISPLAY_NAME = "Vibeduck Dev";
+				APP_DISPLAY_NAME = "Vibe Duck Dev";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Vibeduck.entitlements;
@@ -1619,7 +1619,7 @@
 		BED64232FDC1AB3D24A1EB4B /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_DISPLAY_NAME = Vibeduck;
+				APP_DISPLAY_NAME = "Vibe Duck";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Vibeduck.entitlements;
@@ -1744,7 +1744,7 @@
 		DFFD2E4C0FD33907618458A8 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_DISPLAY_NAME = Vibeduck;
+				APP_DISPLAY_NAME = "Vibe Duck";
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Vibeduck.entitlements;
@@ -1826,7 +1826,7 @@
 		E446AB88039B9B4B57CCD4BE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				APP_DISPLAY_NAME = Vibeduck;
+				APP_DISPLAY_NAME = "Vibe Duck";
 				CODE_SIGN_ENTITLEMENTS = Extension/VibeduckExtension.entitlements;
 				COMBINE_HIDPI_IMAGES = YES;
 				ENABLE_HARDENED_RUNTIME = NO;

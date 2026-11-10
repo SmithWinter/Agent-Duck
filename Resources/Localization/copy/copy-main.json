@@ -551,12 +551,12 @@
   },
   "drop.rejected.unreadable": {
     "standard": {
-      "en": "Vibeduck couldn't read that item. Try dropping it again.",
-      "vi": "Vibeduck không đọc được mục này. Hãy thử kéo thả lại."
+      "en": "Vibe Duck couldn't read that item. Try dropping it again.",
+      "vi": "Vibe Duck không đọc được mục này. Hãy thử kéo thả lại."
     },
     "agent": {
-      "en": "Vibeduck couldn't read that item. Try dropping it again.",
-      "vi": "Vibeduck không đọc được mục này. Hãy thử kéo thả lại."
+      "en": "Vibe Duck couldn't read that item. Try dropping it again.",
+      "vi": "Vibe Duck không đọc được mục này. Hãy thử kéo thả lại."
     }
   },
   "main.recent.chip.attention.help": {

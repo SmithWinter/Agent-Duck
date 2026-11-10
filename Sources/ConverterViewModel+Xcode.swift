@@ -12,13 +12,13 @@ extension ConverterViewModel {
         case .ready:
             return ""
         case .notInstalled:
-            return String(localized: "Building a Safari extension needs Apple's Xcode, so Vibeduck can't bundle it. It's free on the App Store.")
+            return String(localized: "Building a Safari extension needs Apple's Xcode, so Vibe Duck can't bundle it. It's free on the App Store.")
         case let .notSelected(dev):
             // Name the copy: with an Xcode beta beside a release, "point macOS at
             // Xcode" is otherwise a blind switch between two different Xcodes.
-            return String(localized: "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Vibeduck can point macOS at it for you; you'll be asked for your password.")
+            return String(localized: "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Vibe Duck can point macOS at it for you; you'll be asked for your password.")
         case .setupIncomplete:
-            return String(localized: "Xcode hasn't finished its first-launch setup, so nothing can build yet. Vibeduck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes.")
+            return String(localized: "Xcode hasn't finished its first-launch setup, so nothing can build yet. Vibe Duck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes.")
         case .installIncomplete:
             return String(localized: "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out.")
         }

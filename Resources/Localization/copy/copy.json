@@ -1,18 +1,18 @@
 {
   "main.title": {
     "standard": {
-      "en": "Vibeduck",
-      "vi": "Vibeduck"
+      "en": "Vibe Duck",
+      "vi": "Vibe Duck"
     },
     "agent": {
-      "en": "Vibeduck",
-      "vi": "Vibeduck"
+      "en": "Vibe Duck",
+      "vi": "Vibe Duck"
     }
   },
   "main.subtitle": {
     "standard": {
-      "en": "Convert Chrome extensions to Safari Web Extensions with Vibeduck Engine.",
-      "vi": "Chuyển đổi extension Chrome thành Safari Web Extension bằng Vibeduck Engine."
+      "en": "Convert Chrome extensions to Safari Web Extensions with Vibe Duck Engine.",
+      "vi": "Chuyển đổi extension Chrome thành Safari Web Extension bằng Vibe Duck Engine."
     },
     "agent": {
       "en": "From Chromium City to the Safari Operation Base, no questions asked.",
@@ -521,12 +521,12 @@
   },
   "settings.advanced.engine.subtitle": {
     "standard": {
-      "en": "Powered by Vibeduck Engine with a bundled Node runtime.",
-      "vi": "Chạy bằng Vibeduck Engine với môi trường Node tích hợp sẵn."
+      "en": "Powered by Vibe Duck Engine with a bundled Node runtime.",
+      "vi": "Chạy bằng Vibe Duck Engine với môi trường Node tích hợp sẵn."
     },
     "agent": {
-      "en": "Brings its own Node, so there's nothing for you to install. Updates arrive with each Vibeduck release.",
-      "vi": "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine cập nhật cùng mỗi bản Vibeduck mới."
+      "en": "Brings its own Node, so there's nothing for you to install. Updates arrive with each Vibe Duck release.",
+      "vi": "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine cập nhật cùng mỗi bản Vibe Duck mới."
     }
   },
   "settings.advanced.debug.title": {
@@ -621,12 +621,12 @@
   },
   "settings.about.app_name": {
     "standard": {
-      "en": "Vibeduck",
-      "vi": "Vibeduck"
+      "en": "Vibe Duck",
+      "vi": "Vibe Duck"
     },
     "agent": {
-      "en": "Vibeduck",
-      "vi": "Vibeduck"
+      "en": "Vibe Duck",
+      "vi": "Vibe Duck"
     }
   },
   "settings.about.author": {
@@ -641,12 +641,12 @@
   },
   "settings.about.engine_credit": {
     "standard": {
-      "en": "Powered by Vibeduck Engine",
-      "vi": "Vận hành bởi Vibeduck Engine"
+      "en": "Powered by Vibe Duck Engine",
+      "vi": "Vận hành bởi Vibe Duck Engine"
     },
     "agent": {
-      "en": "Running on Vibeduck Engine",
-      "vi": "Vận hành bởi Vibeduck Engine"
+      "en": "Running on Vibe Duck Engine",
+      "vi": "Vận hành bởi Vibe Duck Engine"
     }
   },
   "settings.about.whats_new": {
@@ -661,8 +661,8 @@
   },
   "setup.header.title": {
     "standard": {
-      "en": "Welcome to Vibeduck",
-      "vi": "Chào mừng đến với Vibeduck"
+      "en": "Welcome to Vibe Duck",
+      "vi": "Chào mừng đến với Vibe Duck"
     },
     "agent": {
       "en": "Before we roll",
@@ -671,8 +671,8 @@
   },
   "setup.header.subtitle": {
     "standard": {
-      "en": "Vibeduck turns Chrome extensions into Safari ones, signed with your own Apple ID.",
-      "vi": "Vibeduck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn."
+      "en": "Vibe Duck turns Chrome extensions into Safari ones, signed with your own Apple ID.",
+      "vi": "Vibe Duck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn."
     },
     "agent": {
       "en": "Agent D brings Chrome extensions across to Safari, stamped with your own Apple ID.",
@@ -741,8 +741,8 @@
   },
   "setup.step.disk.desc": {
     "standard": {
-      "en": "Allows Vibeduck to scan installed extensions and bring their settings over.",
-      "vi": "Cho phép Vibeduck quét extension đã cài và chuyển theo cài đặt đã lưu."
+      "en": "Allows Vibe Duck to scan installed extensions and bring their settings over.",
+      "vi": "Cho phép Vibe Duck quét extension đã cài và chuyển theo cài đặt đã lưu."
     },
     "agent": {
       "en": "So I can see the extensions in Chrome and your other browsers, and bring their settings along.",
@@ -861,12 +861,12 @@
   },
   "menubar.menu.open_app": {
     "standard": {
-      "en": "Open Vibeduck",
-      "vi": "Mở Vibeduck"
+      "en": "Open Vibe Duck",
+      "vi": "Mở Vibe Duck"
     },
     "agent": {
-      "en": "Open Vibeduck",
-      "vi": "Mở Vibeduck"
+      "en": "Open Vibe Duck",
+      "vi": "Mở Vibe Duck"
     }
   },
   "menubar.menu.convert_action": {
@@ -931,12 +931,12 @@
   },
   "menubar.menu.quit": {
     "standard": {
-      "en": "Quit Vibeduck",
-      "vi": "Thoát Vibeduck"
+      "en": "Quit Vibe Duck",
+      "vi": "Thoát Vibe Duck"
     },
     "agent": {
-      "en": "Quit Vibeduck",
-      "vi": "Thoát Vibeduck"
+      "en": "Quit Vibe Duck",
+      "vi": "Thoát Vibe Duck"
     }
   },
   "settings.extensions.store_button.status_on": {
@@ -1011,8 +1011,8 @@
   },
   "briefing.window.title": {
     "standard": {
-      "en": "Welcome to Vibeduck",
-      "vi": "Chào mừng đến với Vibeduck"
+      "en": "Welcome to Vibe Duck",
+      "vi": "Chào mừng đến với Vibe Duck"
     },
     "agent": {
       "en": "Mission Briefing",
@@ -1021,8 +1021,8 @@
   },
   "briefing.header.title": {
     "standard": {
-      "en": "Welcome to Vibeduck",
-      "vi": "Chào mừng đến với Vibeduck"
+      "en": "Welcome to Vibe Duck",
+      "vi": "Chào mừng đến với Vibe Duck"
     },
     "agent": {
       "en": "Mission Briefing",
@@ -1031,8 +1031,8 @@
   },
   "briefing.header.subtitle": {
     "standard": {
-      "en": "Convert Chrome extensions to Safari Web Extensions with Vibeduck Engine.",
-      "vi": "Chuyển đổi extension Chrome sang Safari Web Extension với Vibeduck Engine."
+      "en": "Convert Chrome extensions to Safari Web Extensions with Vibe Duck Engine.",
+      "vi": "Chuyển đổi extension Chrome sang Safari Web Extension với Vibe Duck Engine."
     },
     "agent": {
       "en": "From Chromium City to the Safari Operation Base, no questions asked.",
@@ -1051,8 +1051,8 @@
   },
   "briefing.item1.desc": {
     "standard": {
-      "en": "Drop .crx, .zip, or folders. Vibeduck packs them into valid native Safari Web Extensions.",
-      "vi": "Thả file .crx, .zip hoặc thư mục. Vibeduck sẽ đóng gói thành Safari Web Extension hoàn chỉnh."
+      "en": "Drop .crx, .zip, or folders. Vibe Duck packs them into valid native Safari Web Extensions.",
+      "vi": "Thả file .crx, .zip hoặc thư mục. Vibe Duck sẽ đóng gói thành Safari Web Extension hoàn chỉnh."
     },
     "agent": {
       "en": "Toss in .crx, .zip or folders. I'll pack them intact into clean Safari Web Extensions.",
@@ -1251,8 +1251,8 @@
   },
   "store.prompt.headline": {
     "standard": {
-      "en": "Enable Vibeduck in Safari Extensions",
-      "vi": "Kích hoạt Vibeduck trong extension Safari"
+      "en": "Enable Vibe Duck in Safari Extensions",
+      "vi": "Kích hoạt Vibe Duck trong extension Safari"
     },
     "agent": {
       "en": "Plant the covert button into Safari",
@@ -1281,12 +1281,12 @@
   },
   "store.prompt.step3": {
     "standard": {
-      "en": "Check the box next to Vibeduck Extension",
-      "vi": "Tích vào ô bên cạnh Vibeduck Extension"
+      "en": "Check the box next to Vibe Duck Extension",
+      "vi": "Tích vào ô bên cạnh Vibe Duck Extension"
     },
     "agent": {
-      "en": "Check the box next to Vibeduck Extension",
-      "vi": "Tích chọn ô Vibeduck Extension"
+      "en": "Check the box next to Vibe Duck Extension",
+      "vi": "Tích chọn ô Vibe Duck Extension"
     }
   },
   "store.prompt.action.open_safari": {
@@ -1381,12 +1381,12 @@
   },
   "help.menu.troubleshooting": {
     "standard": {
-      "en": "Vibeduck Help",
-      "vi": "Trợ giúp Vibeduck"
+      "en": "Vibe Duck Help",
+      "vi": "Trợ giúp Vibe Duck"
     },
     "agent": {
-      "en": "Vibeduck Help",
-      "vi": "Trợ giúp Vibeduck"
+      "en": "Vibe Duck Help",
+      "vi": "Trợ giúp Vibe Duck"
     }
   }
 }

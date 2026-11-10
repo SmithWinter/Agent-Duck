@@ -186,7 +186,7 @@ struct VibeduckApp: App {
 
     var body: some Scene {
         // Single window (not WindowGroup) — one app window, no Cmd+N duplicates.
-        Window("Vibeduck", id: "main") {
+        Window("Vibe Duck", id: "main") {
             RootView(vm: vm)
             // If the Xcode gate is up, a finished download / component install /
             // toolchain switch usually happens while the user is away in the App
@@ -331,7 +331,7 @@ struct VibeduckApp: App {
         if vm.showAdhocWarning || OfficialVersionPrompt.shared.question != nil {
             return ["state": "active", "fraction": 0.04,
                     "title": String(localized: "Needs your answer"),
-                    "subtitle": String(localized: "Open Vibeduck to continue")]
+                    "subtitle": String(localized: "Open Vibe Duck to continue")]
         }
         switch vm.phase {
         case .failed:
