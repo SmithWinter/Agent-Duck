@@ -228,6 +228,11 @@
 "reveal.greeting.speech" = "Good morning, Agent D. Our sources say Chromium City is hoarding extensions again. Your mission: smuggle every last one into the Safari Operation Base. Nobody suspects a duck.";
 "reveal.off.line" = "Mission accomplished, Agent D. Back to being a regular duck.";
 "reveal.stamp.text" = "TUYỆT MẬT / CLASSIFIED";
+"search.extensions.empty" = "No crate answers to “%@”.";
+"search.extensions.none_flagged" = "Nothing's flagged.";
+"search.extensions.placeholder" = "Search the crates";
+"search.extensions.problems" = "Flagged";
+"search.recent.placeholder" = "Search";
 "settings.about.app_name" = "Vibeduck";
 "settings.about.author" = "by Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";

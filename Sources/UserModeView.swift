@@ -752,6 +752,8 @@ struct RecentConversions: View {
     @State private var resigningID: UUID?
     /// The record waiting on the remove confirmation, the same sheet Settings uses.
     @State private var pendingRemoval: ConversionRecord?
+    /// The panel's search text.
+    @State private var query = ""
 
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
@@ -761,9 +763,17 @@ struct RecentConversions: View {
                     emptyState
                 } else {
                     summary
-                    ScrollView {
-                        LazyVStack(spacing: 2) {
-                            ForEach(history.records) { row($0) }
+                    if filtered.isEmpty {
+                        Text(verbatim: copy("search.extensions.empty", mode: mode, args: [query]))
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+                    } else {
+                        ScrollView {
+                            LazyVStack(spacing: 2) {
+                                ForEach(filtered) { row($0) }
+                            }
                         }
                     }
                 }
@@ -816,7 +826,19 @@ struct RecentConversions: View {
                 .frame(height: 18)
                 .background(Capsule().fill(Theme.Colors.surfaceElevated))
             Spacer(minLength: 0)
+            TextField(copy("search.recent.placeholder", mode: mode), text: $query)
+                .textFieldStyle(.plain)
+                .font(Theme.Font.caption())
+                .multilineTextAlignment(.trailing)
+                .frame(width: 96)
         }
+    }
+
+    /// The records the search keeps. The panel never filters by health: its chips
+    /// already count the ones that need attention.
+    private var filtered: [ConversionRecord] {
+        ExtensionListFilter.apply(history.records, query: query, onlyProblems: false,
+                                  issues: healthMonitor.issues)
     }
 
     /// The chips sit in one row when they fit. Narrower than that, they stack so
