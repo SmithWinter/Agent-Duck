@@ -531,6 +531,9 @@ private struct AppMenuCommands: Commands {
             Button(copy("help.menu.troubleshooting", mode: modes.mode)) {
                 NSWorkspace.shared.open(VibeduckLinks.troubleshooting)
             }
+            Button(copy("help.menu.export_diagnostics", mode: modes.mode)) {
+                DiagnosticsExport.save()
+            }
         }
     }
 }
