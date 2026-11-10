@@ -681,12 +681,12 @@
   },
   "setup.header.cost": {
     "standard": {
-      "en": "The first step downloads Xcode: about 4 GB, 30–60 minutes. Start it now and come back.",
-      "vi": "Bước đầu tải Xcode: khoảng 4 GB, 30–60 phút. Cứ bắt đầu tải rồi quay lại."
+      "en": "The first step downloads Xcode: about 4 GB, 30–60 minutes. Start it now, then do the steps below that don't need Xcode while it downloads.",
+      "vi": "Bước đầu tải Xcode: khoảng 4 GB, 30–60 phút. Cứ bắt đầu tải, rồi làm những bước bên dưới không cần Xcode trong lúc chờ."
     },
     "agent": {
-      "en": "First step is a 4 GB drop: Xcode, 30–60 minutes. Start the download and come back.",
-      "vi": "Chặng đầu là cú thả 4 GB: Xcode, 30–60 phút. Bắt đầu tải rồi quay lại."
+      "en": "First step is a 4 GB drop: Xcode, 30–60 minutes. Start it, then knock out the steps below that don't need Xcode.",
+      "vi": "Chặng đầu là cú thả 4 GB: Xcode, 30–60 phút. Bắt đầu tải, rồi xử luôn mấy bước bên dưới không cần Xcode."
     }
   },
   "setup.step.xcode.title": {

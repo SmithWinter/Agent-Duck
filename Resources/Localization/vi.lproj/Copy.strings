@@ -356,7 +356,7 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Chọn Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.cost" = "Bước đầu tải Xcode: khoảng 4 GB, 30–60 phút. Cứ bắt đầu tải rồi quay lại.";
+"setup.header.cost" = "Bước đầu tải Xcode: khoảng 4 GB, 30–60 phút. Cứ bắt đầu tải, rồi làm những bước bên dưới không cần Xcode trong lúc chờ.";
 "setup.header.subtitle" = "Vibeduck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn.";
 "setup.header.title" = "Chào mừng đến với Vibeduck";
 "setup.row.optional" = "Tùy chọn";
