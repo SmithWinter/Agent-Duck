@@ -1,8 +1,8 @@
 {
   "whatsnew.window.title": {
     "standard": {
-      "en": "What's New in Vibe Duck",
-      "vi": "Có gì mới trong Vibe Duck"
+      "en": "What's New in Agent Duck",
+      "vi": "Có gì mới trong Agent Duck"
     },
     "agent": {
       "en": "Field Notes",
@@ -21,8 +21,8 @@
   },
   "whatsnew.header.subtitle": {
     "standard": {
-      "en": "Vibe Duck 2.0 is a big update. Here's what changed since 1.x.",
-      "vi": "Vibe Duck 2.0 là bản cập nhật lớn. Đây là những thay đổi kể từ 1.x."
+      "en": "Agent Duck 2.0 is a big update. Here's what changed since 1.x.",
+      "vi": "Agent Duck 2.0 là bản cập nhật lớn. Đây là những thay đổi kể từ 1.x."
     },
     "agent": {
       "en": "I got a makeover and learned to keep a low profile.",
@@ -81,8 +81,8 @@
   },
   "whatsnew.item3.desc": {
     "standard": {
-      "en": "Paste or drop a Chrome Web Store link, and Vibe Duck fetches and converts the extension.",
-      "vi": "Dán hoặc kéo liên kết Chrome Web Store vào, Vibe Duck sẽ tải và chuyển đổi extension."
+      "en": "Paste or drop a Chrome Web Store link, and Agent Duck fetches and converts the extension.",
+      "vi": "Dán hoặc kéo liên kết Chrome Web Store vào, Agent Duck sẽ tải và chuyển đổi extension."
     },
     "agent": {
       "en": "Paste or drop a Chrome Web Store link. I'll fetch the crate and convert it.",
@@ -151,12 +151,12 @@
   },
   "help.menu.whats_new": {
     "standard": {
-      "en": "What's New in Vibe Duck",
-      "vi": "Có gì mới trong Vibe Duck"
+      "en": "What's New in Agent Duck",
+      "vi": "Có gì mới trong Agent Duck"
     },
     "agent": {
-      "en": "What's New in Vibe Duck",
-      "vi": "Có gì mới trong Vibe Duck"
+      "en": "What's New in Agent Duck",
+      "vi": "Có gì mới trong Agent Duck"
     }
   }
 }

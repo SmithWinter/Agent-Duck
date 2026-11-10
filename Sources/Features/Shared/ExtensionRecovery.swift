@@ -22,6 +22,11 @@ enum ExtensionRecovery {
         let date: Date
     }
 
+    /// The bundle id prefixes a converted app can carry: this app's, and the
+    /// engine's own, which is what every app converted before the prefix changed
+    /// still has. A native extension has neither.
+    static let convertedBundleIDPrefixes = [ConversionRequest.bundleIDPrefix, "com.viaduct."]
+
     /// The folders a converted extension is installed into: the engine's own
     /// `~/Applications`, and `/Applications` for one the user moved there.
     static var installFolders: [URL] {
@@ -60,15 +65,18 @@ enum ExtensionRecovery {
     /// Reads one app bundle, or nil when it is not a converted extension.
     ///
     /// A converted extension is a host app carrying a Safari web-extension
-    /// appex, which is what Safari loads. The converter's own marker keeps a
-    /// hand-built Xcode project with the same shape out of the list.
+    /// appex, which is what Safari loads. The bundle id is what separates it
+    /// from a native extension: this app names every app it builds
+    /// `com.vibeduck.<name>`, and builds before that used the engine's
+    /// `com.viaduct.<name>`. An App Store extension carries its own developer's
+    /// id instead — and may carry the converter's version key too, because its
+    /// developer ran the same Apple tool, so that key proves nothing.
     static func read(appAt url: URL) -> Found? {
         let contents = url.appendingPathComponent("Contents", isDirectory: true)
         guard let info = NSDictionary(contentsOf: contents.appendingPathComponent("Info.plist")) else { return nil }
         let bundleID = info["CFBundleIdentifier"] as? String ?? ""
-        let converted = info["SFSafariWebExtensionConverterVersion"] != nil
-            || bundleID.hasPrefix("com.viaduct.")
-        guard converted, let appex = safariAppex(in: contents) else { return nil }
+        guard convertedBundleIDPrefixes.contains(where: bundleID.hasPrefix),
+              let appex = safariAppex(in: contents) else { return nil }
 
         let name = (info["CFBundleDisplayName"] as? String)
             ?? (info["CFBundleName"] as? String)

@@ -32,28 +32,73 @@ final class ConversionArgumentsTests: XCTestCase {
     }
 
     func testAppNameAndForceAreAddedOnlyWhenSet() {
-        XCTAssertEqual(request(appName: "Dark Reader", force: true).arguments(cliVersion: "1.0.0"), [
-            "/src/Ext.crx", "--install", "--team", "auto", "--app-name", "Dark Reader", "--force",
+        XCTAssertEqual(request(appName: "Dark Reader", force: true).arguments(cliVersion: "1.18.0"), [
+            "/src/Ext.crx", "--install", "--team", "auto", "--app-name", "Dark Reader",
+            "--bundle-id", "com.vibeduck.DarkReaderef0fb140", "--force",
         ])
     }
 
     func testNamedTeamIsPassedThrough() {
-        XCTAssertEqual(request(team: "ABCDE12345").arguments(cliVersion: "1.0.0"),
-                       ["/src/Ext.crx", "--install", "--team", "ABCDE12345", "--app-name", "Ext"])
+        XCTAssertEqual(request(team: "ABCDE12345").arguments(cliVersion: "1.18.0"),
+                       ["/src/Ext.crx", "--install", "--team", "ABCDE12345",
+                        "--app-name", "Ext", "--bundle-id", "com.vibeduck.Ext"])
     }
 
     func testAppNameReachesTheEngineSanitized() {
         // Separators and the leading dots of a path are dropped, so the engine
         // only ever receives one plain file-name component.
-        XCTAssertEqual(request(appName: "../evil/Name: x").arguments(cliVersion: "1.0.0"), [
+        XCTAssertEqual(request(appName: "../evil/Name: x").arguments(cliVersion: "1.18.0"), [
             "/src/Ext.crx", "--install", "--team", "auto", "--app-name", "evilName x",
+            "--bundle-id", "com.vibeduck.evilNamex9b14451c",
         ])
     }
 
     func testSanitizedAppNameIsUsedEvenWhenItIsOnlyDots() {
-        XCTAssertEqual(request(appName: "...").arguments(cliVersion: "1.0.0"), [
+        XCTAssertEqual(request(appName: "...").arguments(cliVersion: "1.18.0"), [
             "/src/Ext.crx", "--install", "--team", "auto", "--app-name", SafeName.fallback,
+            "--bundle-id", "com.vibeduck.extension",
         ])
+    }
+
+    // MARK: - The bundle id the converted app gets
+
+    /// A name that is already a valid id segment is used as it is, so the app
+    /// Safari already has keeps its identity across a re-convert.
+    func testAPlainNameBecomesTheBundleIdUnchanged() {
+        XCTAssertEqual(ConversionRequest.bundleID(for: "OneTab"), "com.vibeduck.OneTab")
+    }
+
+    /// Two distinct names can reduce to the same slug, and LaunchServices would
+    /// let one app shadow the other, so a lossy name carries a digest.
+    func testALossyNameCarriesADigestSoTwoNamesStayDistinct() {
+        XCTAssertEqual(ConversionRequest.bundleID(for: "Dark Reader"),
+                       "com.vibeduck.DarkReaderef0fb140")
+        XCTAssertNotEqual(ConversionRequest.bundleID(for: "Café"),
+                          ConversionRequest.bundleID(for: "Cafe"))
+    }
+
+    /// Apple rejects a segment that starts with a digit.
+    func testALeadingDigitIsDroppedFromTheSegment() {
+        let id = ConversionRequest.bundleID(for: "123App")
+        XCTAssertTrue(id.hasPrefix("com.vibeduck.App"), id)
+    }
+
+    /// A name with nothing ASCII left still gets a usable id.
+    func testANameWithNoAsciiLeftStillGetsAnId() {
+        let id = ConversionRequest.bundleID(for: "日本語")
+        XCTAssertTrue(id.hasPrefix("com.vibeduck.ext"), id)
+        XCTAssertGreaterThan(id.count, "com.vibeduck.ext".count)
+    }
+
+    func testTheSameNameAlwaysGetsTheSameId() {
+        XCTAssertEqual(ConversionRequest.bundleID(for: "Voz Next"),
+                       ConversionRequest.bundleID(for: "Voz Next"))
+    }
+
+    func testBundleIDStartsAtItsRelease() {
+        let req = request(appName: "Ext")
+        XCTAssertFalse(req.arguments(cliVersion: "1.17.9").contains("--bundle-id"))
+        XCTAssertTrue(req.arguments(cliVersion: "1.18.0").contains("--bundle-id"))
     }
 
     // MARK: - Version gates at their exact release
@@ -142,7 +187,8 @@ final class ConversionArgumentsTests: XCTestCase {
         let args = request(team: "TEAM", force: true, advanced: advanced, backgroundLaunch: true)
             .arguments(cliVersion: "1.18.0")
         XCTAssertEqual(args, [
-            "/src/Ext.crx", "--install", "--team", "TEAM", "--app-name", "Ext", "--force",
+            "/src/Ext.crx", "--install", "--team", "TEAM", "--app-name", "Ext",
+            "--bundle-id", "com.vibeduck.Ext", "--force",
             "--debug", "--panel-query", "q", "--page-script", script.path, "--background-launch",
         ])
     }

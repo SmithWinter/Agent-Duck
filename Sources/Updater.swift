@@ -15,6 +15,27 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         (Bundle.main.bundleIdentifier ?? "").hasSuffix(".dev")
     }
 
+    /// Where the opt-in lives. Sparkle keeps its own settings in user defaults
+    /// under the bundle id; this one is ours, so a Sparkle reset cannot lose it.
+    static let betaChannelKey = "updates.betaChannel"
+
+    /// The beta feed, next to SUFeedURL in Info.plist. It carries only beta
+    /// builds, so an official release never reaches a beta user through it.
+    static let betaFeedURLKey = "SUBetaFeedURL"
+
+    /// True when the user asked for beta builds. Turning it off stops beta
+    /// delivery at once. The beta already installed is not downgraded — Sparkle
+    /// never installs an older version — so the next official release replaces it.
+    @Published var betaChannel: Bool {
+        didSet {
+            guard betaChannel != oldValue else { return }
+            UserDefaults.standard.set(betaChannel, forKey: Self.betaChannelKey)
+            // Sparkle reads the feed URL on every check, so the change takes
+            // effect now instead of on the next launch.
+            controller.updater.checkForUpdatesInBackground()
+        }
+    }
+
     private lazy var controller = SPUStandardUpdaterController(
         startingUpdater: !Updater.isDevBuild, updaterDelegate: self, userDriverDelegate: nil)
 
@@ -27,6 +48,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     @Published private(set) var updateAvailable = false
 
     private override init() {
+        betaChannel = UserDefaults.standard.bool(forKey: Self.betaChannelKey)
         super.init()
         _ = controller   // starts the updater and its background checks (release builds)
     }
@@ -37,11 +59,22 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         Updater.isDevBuild || canCheckForUpdates
     }
 
-    /// Always the production feed from Info.plist. Sparkle otherwise prefers a
+    /// The feed for the current opt-in state. Sparkle otherwise prefers a
     /// SUFeedURL left in user defaults (a test override, or one carried over from
     /// the previous bundle id), which would leave the app checking a dead feed.
     func feedURLString(for updater: SPUUpdater) -> String? {
-        Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String
+        Self.feedURL(beta: betaChannel,
+                     official: Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String,
+                     betaFeed: Bundle.main.object(forInfoDictionaryKey: Self.betaFeedURLKey) as? String)
+    }
+
+    /// The beta feed when the user opted in and the build carries one, the
+    /// production feed otherwise. A build without SUBetaFeedURL (a test build, or
+    /// one older than the beta feed) keeps checking the production feed rather
+    /// than checking nothing.
+    static func feedURL(beta: Bool, official: String?, betaFeed: String?) -> String? {
+        guard beta, let betaFeed, !betaFeed.isEmpty else { return official }
+        return betaFeed
     }
 
     /// Sparkle persists this in user defaults; we mirror it for the SwiftUI toggle.

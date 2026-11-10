@@ -29,16 +29,6 @@
       "vi": "Thùng hàng này không có chữ ký Apple. Safari chỉ cho qua khi Cho phép phần mở rộng chưa xác thực được bật trong Cài đặt → Nhà phát triển, và nó quên cài đặt đó mỗi lần thoát."
     }
   },
-  "main.delivered.open_app": {
-    "standard": {
-      "en": "Open Extension",
-      "vi": "Mở extension"
-    },
-    "agent": {
-      "en": "Open the Crate",
-      "vi": "Mở thùng hàng"
-    }
-  },
   "main.pick_another.button": {
     "standard": {
       "en": "Pick Another Extension",
@@ -551,12 +541,12 @@
   },
   "drop.rejected.unreadable": {
     "standard": {
-      "en": "Vibe Duck couldn't read that item. Try dropping it again.",
-      "vi": "Vibe Duck không đọc được mục này. Hãy thử kéo thả lại."
+      "en": "Agent Duck couldn't read that item. Try dropping it again.",
+      "vi": "Agent Duck không đọc được mục này. Hãy thử kéo thả lại."
     },
     "agent": {
-      "en": "Vibe Duck couldn't read that item. Try dropping it again.",
-      "vi": "Vibe Duck không đọc được mục này. Hãy thử kéo thả lại."
+      "en": "Agent Duck couldn't read that item. Try dropping it again.",
+      "vi": "Agent Duck không đọc được mục này. Hãy thử kéo thả lại."
     }
   },
   "main.recent.chip.attention.help": {

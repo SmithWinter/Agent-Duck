@@ -1,18 +1,18 @@
 {
   "main.title": {
     "standard": {
-      "en": "Vibe Duck",
-      "vi": "Vibe Duck"
+      "en": "Agent Duck",
+      "vi": "Agent Duck"
     },
     "agent": {
-      "en": "Vibe Duck",
-      "vi": "Vibe Duck"
+      "en": "Agent Duck",
+      "vi": "Agent Duck"
     }
   },
   "main.subtitle": {
     "standard": {
-      "en": "Convert Chrome extensions to Safari Web Extensions with Vibe Duck Engine.",
-      "vi": "Chuyển đổi extension Chrome thành Safari Web Extension bằng Vibe Duck Engine."
+      "en": "Convert Chrome extensions to Safari Web Extensions with Agent Duck Engine.",
+      "vi": "Chuyển đổi extension Chrome thành Safari Web Extension bằng Agent Duck Engine."
     },
     "agent": {
       "en": "From Chromium City to the Safari Operation Base, no questions asked.",
@@ -319,6 +319,36 @@
       "vi": "Bản mới tự lặng lẽ tới, qua Sparkle."
     }
   },
+  "settings.general.updates.beta.title": {
+    "standard": {
+      "en": "Beta Channel",
+      "vi": "Kênh thử nghiệm"
+    },
+    "agent": {
+      "en": "Beta Channel",
+      "vi": "Kênh thử nghiệm"
+    }
+  },
+  "settings.general.updates.beta.caption_off": {
+    "standard": {
+      "en": "Get builds before they are released. Turn it off to go back to official releases only.",
+      "vi": "Nhận bản dựng trước khi phát hành. Tắt để chỉ còn nhận bản chính thức."
+    },
+    "agent": {
+      "en": "Early builds, straight off the bench. Turn it off and only official releases come through.",
+      "vi": "Bản dựng sớm, lấy thẳng từ xưởng. Tắt đi thì chỉ còn bản chính thức."
+    }
+  },
+  "settings.general.updates.beta.caption_on": {
+    "standard": {
+      "en": "You get beta builds. Turning this off stops them at once; the next official release replaces the beta you are running.",
+      "vi": "Bạn đang nhận bản thử nghiệm. Tắt đi là dừng ngay; bản chính thức kế tiếp sẽ thay thế bản thử nghiệm đang chạy."
+    },
+    "agent": {
+      "en": "Beta builds are coming through. Turn it off and they stop at once; the next official release takes the beta's place.",
+      "vi": "Bản thử nghiệm đang về. Tắt đi là dừng ngay; bản chính thức kế tiếp sẽ thế chỗ bản thử nghiệm."
+    }
+  },
   "settings.general.updates.check_now": {
     "standard": {
       "en": "Check for Updates…",
@@ -521,12 +551,12 @@
   },
   "settings.advanced.engine.subtitle": {
     "standard": {
-      "en": "Powered by Vibe Duck Engine with a bundled Node runtime.",
-      "vi": "Chạy bằng Vibe Duck Engine với môi trường Node tích hợp sẵn."
+      "en": "Powered by Agent Duck Engine with a bundled Node runtime.",
+      "vi": "Chạy bằng Agent Duck Engine với môi trường Node tích hợp sẵn."
     },
     "agent": {
-      "en": "Brings its own Node, so there's nothing for you to install. Updates arrive with each Vibe Duck release.",
-      "vi": "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine cập nhật cùng mỗi bản Vibe Duck mới."
+      "en": "Brings its own Node, so there's nothing for you to install. Updates arrive with each Agent Duck release.",
+      "vi": "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine cập nhật cùng mỗi bản Agent Duck mới."
     }
   },
   "settings.advanced.debug.title": {
@@ -621,12 +651,12 @@
   },
   "settings.about.app_name": {
     "standard": {
-      "en": "Vibe Duck",
-      "vi": "Vibe Duck"
+      "en": "Agent Duck",
+      "vi": "Agent Duck"
     },
     "agent": {
-      "en": "Vibe Duck",
-      "vi": "Vibe Duck"
+      "en": "Agent Duck",
+      "vi": "Agent Duck"
     }
   },
   "settings.about.author": {
@@ -641,12 +671,12 @@
   },
   "settings.about.engine_credit": {
     "standard": {
-      "en": "Powered by Vibe Duck Engine",
-      "vi": "Vận hành bởi Vibe Duck Engine"
+      "en": "Powered by Agent Duck Engine",
+      "vi": "Vận hành bởi Agent Duck Engine"
     },
     "agent": {
-      "en": "Running on Vibe Duck Engine",
-      "vi": "Vận hành bởi Vibe Duck Engine"
+      "en": "Running on Agent Duck Engine",
+      "vi": "Vận hành bởi Agent Duck Engine"
     }
   },
   "settings.about.whats_new": {
@@ -661,8 +691,8 @@
   },
   "setup.header.title": {
     "standard": {
-      "en": "Welcome to Vibe Duck",
-      "vi": "Chào mừng đến với Vibe Duck"
+      "en": "Welcome to Agent Duck",
+      "vi": "Chào mừng đến với Agent Duck"
     },
     "agent": {
       "en": "Before we roll",
@@ -671,8 +701,8 @@
   },
   "setup.header.subtitle": {
     "standard": {
-      "en": "Vibe Duck turns Chrome extensions into Safari ones, signed with your own Apple ID.",
-      "vi": "Vibe Duck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn."
+      "en": "Agent Duck turns Chrome extensions into Safari ones, signed with your own Apple ID.",
+      "vi": "Agent Duck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn."
     },
     "agent": {
       "en": "Agent D brings Chrome extensions across to Safari, stamped with your own Apple ID.",
@@ -741,8 +771,8 @@
   },
   "setup.step.disk.desc": {
     "standard": {
-      "en": "Allows Vibe Duck to scan installed extensions and bring their settings over.",
-      "vi": "Cho phép Vibe Duck quét extension đã cài và chuyển theo cài đặt đã lưu."
+      "en": "Allows Agent Duck to scan installed extensions and bring their settings over.",
+      "vi": "Cho phép Agent Duck quét extension đã cài và chuyển theo cài đặt đã lưu."
     },
     "agent": {
       "en": "So I can see the extensions in Chrome and your other browsers, and bring their settings along.",
@@ -861,12 +891,12 @@
   },
   "menubar.menu.open_app": {
     "standard": {
-      "en": "Open Vibe Duck",
-      "vi": "Mở Vibe Duck"
+      "en": "Open Agent Duck",
+      "vi": "Mở Agent Duck"
     },
     "agent": {
-      "en": "Open Vibe Duck",
-      "vi": "Mở Vibe Duck"
+      "en": "Open Agent Duck",
+      "vi": "Mở Agent Duck"
     }
   },
   "menubar.menu.convert_action": {
@@ -931,12 +961,12 @@
   },
   "menubar.menu.quit": {
     "standard": {
-      "en": "Quit Vibe Duck",
-      "vi": "Thoát Vibe Duck"
+      "en": "Quit Agent Duck",
+      "vi": "Thoát Agent Duck"
     },
     "agent": {
-      "en": "Quit Vibe Duck",
-      "vi": "Thoát Vibe Duck"
+      "en": "Quit Agent Duck",
+      "vi": "Thoát Agent Duck"
     }
   },
   "settings.extensions.store_button.status_on": {
@@ -1011,8 +1041,8 @@
   },
   "briefing.window.title": {
     "standard": {
-      "en": "Welcome to Vibe Duck",
-      "vi": "Chào mừng đến với Vibe Duck"
+      "en": "Welcome to Agent Duck",
+      "vi": "Chào mừng đến với Agent Duck"
     },
     "agent": {
       "en": "Mission Briefing",
@@ -1021,8 +1051,8 @@
   },
   "briefing.header.title": {
     "standard": {
-      "en": "Welcome to Vibe Duck",
-      "vi": "Chào mừng đến với Vibe Duck"
+      "en": "Welcome to Agent Duck",
+      "vi": "Chào mừng đến với Agent Duck"
     },
     "agent": {
       "en": "Mission Briefing",
@@ -1031,8 +1061,8 @@
   },
   "briefing.header.subtitle": {
     "standard": {
-      "en": "Convert Chrome extensions to Safari Web Extensions with Vibe Duck Engine.",
-      "vi": "Chuyển đổi extension Chrome sang Safari Web Extension với Vibe Duck Engine."
+      "en": "Convert Chrome extensions to Safari Web Extensions with Agent Duck Engine.",
+      "vi": "Chuyển đổi extension Chrome sang Safari Web Extension với Agent Duck Engine."
     },
     "agent": {
       "en": "From Chromium City to the Safari Operation Base, no questions asked.",
@@ -1051,8 +1081,8 @@
   },
   "briefing.item1.desc": {
     "standard": {
-      "en": "Drop .crx, .zip, or folders. Vibe Duck packs them into valid native Safari Web Extensions.",
-      "vi": "Thả file .crx, .zip hoặc thư mục. Vibe Duck sẽ đóng gói thành Safari Web Extension hoàn chỉnh."
+      "en": "Drop .crx, .zip, or folders. Agent Duck packs them into valid native Safari Web Extensions.",
+      "vi": "Thả file .crx, .zip hoặc thư mục. Agent Duck sẽ đóng gói thành Safari Web Extension hoàn chỉnh."
     },
     "agent": {
       "en": "Toss in .crx, .zip or folders. I'll pack them intact into clean Safari Web Extensions.",
@@ -1251,8 +1281,8 @@
   },
   "store.prompt.headline": {
     "standard": {
-      "en": "Enable Vibe Duck in Safari Extensions",
-      "vi": "Kích hoạt Vibe Duck trong extension Safari"
+      "en": "Enable Agent Duck in Safari Extensions",
+      "vi": "Kích hoạt Agent Duck trong extension Safari"
     },
     "agent": {
       "en": "Plant the covert button into Safari",
@@ -1281,12 +1311,12 @@
   },
   "store.prompt.step3": {
     "standard": {
-      "en": "Check the box next to Vibe Duck Extension",
-      "vi": "Tích vào ô bên cạnh Vibe Duck Extension"
+      "en": "Check the box next to Agent Duck Extension",
+      "vi": "Tích vào ô bên cạnh Agent Duck Extension"
     },
     "agent": {
-      "en": "Check the box next to Vibe Duck Extension",
-      "vi": "Tích chọn ô Vibe Duck Extension"
+      "en": "Check the box next to Agent Duck Extension",
+      "vi": "Tích chọn ô Agent Duck Extension"
     }
   },
   "store.prompt.action.open_safari": {
@@ -1381,12 +1411,12 @@
   },
   "help.menu.troubleshooting": {
     "standard": {
-      "en": "Vibe Duck Help",
-      "vi": "Trợ giúp Vibe Duck"
+      "en": "Agent Duck Help",
+      "vi": "Trợ giúp Agent Duck"
     },
     "agent": {
-      "en": "Vibe Duck Help",
-      "vi": "Trợ giúp Vibe Duck"
+      "en": "Agent Duck Help",
+      "vi": "Trợ giúp Agent Duck"
     }
   }
 }

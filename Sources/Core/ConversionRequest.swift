@@ -25,6 +25,37 @@ struct ConversionRequest: Equatable {
         return teamID
     }
 
+    /// The reverse-DNS prefix every converted app gets. The engine's own default
+    /// is `com.viaduct.<app>` — the engine's name, not this app's — and a native
+    /// extension built with Apple's converter can carry a `com.viaduct.` id too,
+    /// so the prefix is also what tells a converted app apart on disk.
+    static let bundleIDPrefix = "com.vibeduck."
+
+    /// A stable id for `appName`: the same name always gets the same id, so
+    /// re-converting an extension updates the app Safari already has instead of
+    /// registering a second one. A name that does not survive the slug intact
+    /// gets a digest suffix, because two distinct names can slug to the same
+    /// string and LaunchServices would let one shadow the other.
+    static func bundleID(for appName: String) -> String {
+        let name = SafeName.fileName(appName)
+        var slug = String(name.filter { $0.isASCII && ($0.isLetter || $0.isNumber) })
+        // Apple rejects a segment that starts with a digit.
+        while let first = slug.first, first.isNumber { slug.removeFirst() }
+        guard slug != name else { return bundleIDPrefix + slug }
+        return bundleIDPrefix + (slug.isEmpty ? "ext" : slug) + digest(name)
+    }
+
+    /// A short, stable digest of `name`. FNV-1a: no dependency, and the same
+    /// string gives the same number on every launch.
+    private static func digest(_ name: String) -> String {
+        var hash: UInt32 = 2_166_136_261
+        for byte in name.utf8 {
+            hash ^= UInt32(byte)
+            hash = hash &* 16_777_619
+        }
+        return String(format: "%08x", hash)
+    }
+
     /// The request that rebuilds a record from its archived source. A rebuild keeps
     /// the advanced settings and launches hidden like a conversion does. It never
     /// carries Chrome settings over, so the changes made on the Safari side survive.
@@ -41,7 +72,13 @@ struct ConversionRequest: Equatable {
     /// kept in history is not changed.
     func arguments(cliVersion: String?) -> [String] {
         var args = [inputPath, "--install", "--team", team]
-        if !appName.isEmpty { args += ["--app-name", SafeName.fileName(appName)] }
+        if !appName.isEmpty {
+            args += ["--app-name", SafeName.fileName(appName)]
+            // The engine would name the app after itself; the id is ours.
+            if CLIRunner.cliAtLeast(CLIRunner.Feature.bundleID, version: cliVersion) {
+                args += ["--bundle-id", Self.bundleID(for: appName)]
+            }
+        }
         if force { args.append("--force") }
         args += advancedArguments(cliVersion: cliVersion)
         if backgroundLaunch,

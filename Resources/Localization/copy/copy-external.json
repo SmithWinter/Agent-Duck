@@ -11,8 +11,8 @@
   },
   "confirm.install.message": {
     "standard": {
-      "en": "A web page asked Vibe Duck to install the extension with ID %@. Continue only if you asked for it.",
-      "vi": "Một trang web yêu cầu Vibe Duck cài tiện ích có ID %@. Chỉ tiếp tục nếu chính bạn đã yêu cầu."
+      "en": "A web page asked Agent Duck to install the extension with ID %@. Continue only if you asked for it.",
+      "vi": "Một trang web yêu cầu Agent Duck cài tiện ích có ID %@. Chỉ tiếp tục nếu chính bạn đã yêu cầu."
     },
     "agent": {
       "en": "A web page sent this request for the extension with ID %@. Carry on only if you sent it.",
@@ -41,12 +41,12 @@
   },
   "confirm.remove.message": {
     "standard": {
-      "en": "This deletes the Safari app and its record in Vibe Duck. A web page asked for it.",
-      "vi": "Thao tác này xóa app Safari và bản ghi của nó trong Vibe Duck. Một trang web đã yêu cầu thao tác này."
+      "en": "This deletes the Safari app and its record in Agent Duck. A web page asked for it.",
+      "vi": "Thao tác này xóa app Safari và bản ghi của nó trong Agent Duck. Một trang web đã yêu cầu thao tác này."
     },
     "agent": {
-      "en": "This takes the Safari app and its entry in Vibe Duck away. A web page asked for it.",
-      "vi": "Thao tác này gỡ app Safari và mục của nó trong Vibe Duck. Một trang web đã yêu cầu điều này."
+      "en": "This takes the Safari app and its entry in Agent Duck away. A web page asked for it.",
+      "vi": "Thao tác này gỡ app Safari và mục của nó trong Agent Duck. Một trang web đã yêu cầu điều này."
     }
   },
   "confirm.remove.action": {

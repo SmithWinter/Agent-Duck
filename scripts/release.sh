@@ -5,6 +5,13 @@
 # that builds up to 1.6.2 still read, check the public download and both feeds
 # without credentials, then tag and release the private source repo.
 #
+# A beta release (--beta) writes appcast-beta.xml instead, which only the Beta
+# Channel toggle in Settings reads. It never touches the official feed or the
+# legacy Gist, so nobody on an official build can see it. Sparkle compares
+# versions by number and never installs an older one, so a beta takes a version
+# number of its own and the official release takes the next one: beta 2.0.5 is
+# followed by official 2.0.6, never by official 2.0.5.
+#
 # The DMG release is created and its download verified before the appcast is
 # committed, tagged or pushed. A run that fails before that point changed nothing
 # any feed points at, so it can simply be run again.
@@ -13,7 +20,10 @@
 # push access to the public releases repo and the gist scope with access to the
 # legacy Gist, which the preflight checks before anything is built.
 #
-# Usage: scripts/release.sh <version> [--dry-run] [--skip-github] [--resume]
+# Usage: scripts/release.sh <version> [--beta] [--dry-run] [--skip-github] [--resume]
+#   --beta         publish a beta build: appcast-beta.xml instead of appcast.xml,
+#                  no legacy Gist mirror, and a prerelease on GitHub. Only builds
+#                  with the Beta Channel toggle on read that feed.
 #   --dry-run      build, sign and package everything and print what would be
 #                  published. No commit, tag, push, Gist or GitHub changes. Any
 #                  branch is allowed, and the working tree may be dirty.
@@ -38,12 +48,16 @@ REPO="SmithWinter/Vibeduck"
 PUBLIC_REPO="SmithWinter/Vibeduck-releases"
 PUBLIC_GIT="https://github.com/$PUBLIC_REPO.git"
 FEED_URL="https://raw.githubusercontent.com/$PUBLIC_REPO/main/appcast.xml"
+# The feed the Beta Channel toggle selects. It carries only beta builds, so an
+# official release never reaches a beta user through it.
+BETA_FEED_URL="https://raw.githubusercontent.com/$PUBLIC_REPO/main/appcast-beta.xml"
 # The feed baked into 1.4.0–1.6.2. Kept in sync through the API (its git history
 # is over GitHub's size quota) so those builds still find the next update.
 LEGACY_GIST_ID="a1feb9c09b5c4ef563fed202b451f00f"
 LEGACY_FEED_URL="https://gist.githubusercontent.com/SmithWinter/$LEGACY_GIST_ID/raw/appcast.xml"
 KEY_FILE="$ROOT/sparkle-private-key.txt"
 APPCAST="$ROOT/appcast.xml"
+BETA_APPCAST="$ROOT/appcast-beta.xml"
 RELEASE_ROOT="$ROOT/.release"
 DD="$RELEASE_ROOT/dd"
 SIGN_IDENTITY=""
@@ -57,9 +71,13 @@ die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
 usage() {
   cat <<'EOF'
-Usage: scripts/release.sh <version> [--dry-run] [--skip-github] [--resume]
+Usage: scripts/release.sh <version> [--beta] [--dry-run] [--skip-github] [--resume]
 
   <version>      release version, e.g. 1.6.0 (must equal MARKETING_VERSION in project.yml)
+  --beta         publish a beta build to appcast-beta.xml, which only the Beta Channel
+                 toggle reads; no legacy Gist mirror, and a prerelease on GitHub. A beta
+                 takes a version number of its own, so the official release that follows
+                 it takes the next one (beta 2.0.5, then official 2.0.6)
   --dry-run      build, sign and package everything and print what would be published;
                  appcast.xml is restored afterwards; no commit, tag, push, Gist or GitHub
                  changes; any branch is allowed
@@ -71,11 +89,13 @@ EOF
 }
 
 VERSION=""
+BETA=0
 DRY_RUN=0
 SKIP_GITHUB=0
 RESUME=0
 for arg in "$@"; do
   case "$arg" in
+    --beta) BETA=1 ;;
     --dry-run) DRY_RUN=1 ;;
     --skip-github) SKIP_GITHUB=1 ;;
     --resume) RESUME=1 ;;
@@ -86,6 +106,17 @@ for arg in "$@"; do
 done
 [ -n "$VERSION" ] || { usage >&2; exit 1; }
 [[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version must look like 1.6.0, got: $VERSION"
+
+# A beta writes its own feed and leaves the official one alone. The legacy Gist
+# is read by builds up to 1.6.2, which have no Beta Channel toggle, so a beta
+# must never reach it.
+if [ "$BETA" = 1 ]; then
+  APPCAST="$BETA_APPCAST"
+  FEED_URL="$BETA_FEED_URL"
+  RELEASE_FLAGS=(--prerelease)
+else
+  RELEASE_FLAGS=(--latest)
+fi
 
 REL="$RELEASE_ROOT/$VERSION"
 APP="$REL/stage/Vibeduck.app"
@@ -103,10 +134,10 @@ APPCAST_BACKUP="$TMP/appcast.xml.orig"
 APPCAST_PENDING=0
 cleanup() {
   local status=$?
-  # Until the appcast commit lands, appcast.xml is restored to its original bytes.
+  # Until the appcast commit lands, the feed is restored to its original bytes.
   if [ "$APPCAST_PENDING" = 1 ] && [ -f "$APPCAST_BACKUP" ]; then
     cp "$APPCAST_BACKUP" "$APPCAST"
-    echo "appcast.xml restored to its original content" >&2
+    echo "$(basename "$APPCAST") restored to its original content" >&2
   fi
   rm -rf "$TMP"
   exit "$status"
@@ -255,13 +286,13 @@ preflight() {
   if [ "$RESUME" = 1 ]; then
     resume_state || die "--resume needs HEAD to be the 'chore(release): publish $VERSION appcast' commit, with tag v$VERSION absent or on it"
     grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST" \
-      || die "appcast.xml has no item for $VERSION, so there is nothing to resume"
+      || die "$(basename "$APPCAST") has no item for $VERSION, so there is nothing to resume"
   # A published item is never replaced: users on that version would not receive a rebuild.
   elif grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST"; then
     if resume_state; then
-      die "appcast.xml already has an item for $VERSION and its commit is HEAD; finish that release with --resume"
+      die "$(basename "$APPCAST") already has an item for $VERSION and its commit is HEAD; finish that release with --resume"
     fi
-    die "appcast.xml already has an item for $VERSION; bump MARKETING_VERSION to ship a new build"
+    die "$(basename "$APPCAST") already has an item for $VERSION; bump MARKETING_VERSION to ship a new build"
   fi
 
   # Every app mode and language ships its own notes, so each file must cover the version.
@@ -463,7 +494,7 @@ sign_dmg() {
 }
 
 write_appcast() {
-  step "5. Generate appcast item and update appcast.xml"
+  step "5. Generate appcast item and update $(basename "$APPCAST")"
   local pubdate desc
   pubdate="$(date -R)"
   desc="$(changelog_html)"
@@ -516,7 +547,7 @@ EOF
     { print }
   ' "$APPCAST" >"$updated"
 
-  xmllint --noout "$updated" || die "generated appcast.xml is not well-formed"
+  xmllint --noout "$updated" || die "generated $(basename "$APPCAST") is not well-formed"
   grep -qF "$DMG_URL" "$updated" || die "appcast does not contain the DMG URL"
 
   cp "$APPCAST" "$APPCAST_BACKUP"
@@ -562,11 +593,15 @@ dry_run_summary() {
   echo "would tag:       v$VERSION (not created in a dry run)"
   echo "would push:      main and tag v$VERSION"
   echo "would publish:   $DMG_URL"
-  echo "feeds:           $FEED_URL and $LEGACY_FEED_URL"
+  if [ "$BETA" = 1 ]; then
+    echo "feed:            $FEED_URL (beta; the legacy Gist is left alone)"
+  else
+    echo "feeds:           $FEED_URL and $LEGACY_FEED_URL"
+  fi
   echo "would release:   v$VERSION on $PUBLIC_REPO with $DMG, then v$VERSION on $REPO"
   echo "artifacts:       $DMG"
-    echo "appcast item:    $ITEM"
-  echo "appcast.xml is restored to its original content on exit."
+  echo "appcast item:    $ITEM"
+  echo "$(basename "$APPCAST") is restored to its original content on exit."
 }
 
 # The release notes for a GitHub release: English, then Vietnamese when present.
@@ -601,10 +636,10 @@ publish_dmg() {
   if release_exists "$PUBLIC_REPO" "v$VERSION"; then
     warn "release v$VERSION already exists on $PUBLIC_REPO (left by an earlier run); replacing its DMG"
     gh release upload "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --clobber
-    gh release edit "v$VERSION" -R "$PUBLIC_REPO" --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+    gh release edit "v$VERSION" -R "$PUBLIC_REPO" --title "Vibeduck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
   else
     gh release create "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --target main \
-      --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+      --title "Vibeduck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
   fi
   verify_retry verify_dmg_download \
     || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve $DMG. No feed points at it yet."
@@ -615,7 +650,7 @@ publish_dmg() {
 # tag sits on the appcast commit, which is what --resume recognises.
 publish_source() {
   step "7. Commit appcast, tag, push the source repo"
-  git commit -q -m "chore(release): publish $VERSION appcast" -- appcast.xml
+  git commit -q -m "chore(release): publish $VERSION appcast" -- "$(basename "$APPCAST")"
   APPCAST_PENDING=0
   tag_release
   push_source
@@ -626,16 +661,23 @@ push_source() {
   git push origin "refs/tags/v$VERSION"
 }
 
-# Pushes appcast.xml to the public repo, mirrors it to the legacy Gist and checks
-# both feeds without credentials.
+# Pushes the feed to the public repo, mirrors the official one to the legacy Gist
+# and checks the feeds without credentials. A beta skips the Gist: builds up to
+# 1.6.2 read it and have no Beta Channel toggle.
 publish_feeds() {
-  step "8. Publish appcast.xml to $PUBLIC_REPO and the legacy Gist feed"
+  local feed_name
+  feed_name="$(basename "$APPCAST")"
+  if [ "$BETA" = 1 ]; then
+    step "8. Publish $feed_name to $PUBLIC_REPO"
+  else
+    step "8. Publish $feed_name to $PUBLIC_REPO and the legacy Gist feed"
+  fi
   local pub="$RELEASE_ROOT/public-repo"
   mkdir -p "$RELEASE_ROOT"
   rm -rf "$pub"
   git clone -q "$PUBLIC_GIT" "$pub"
-  cp "$APPCAST" "$pub/appcast.xml"
-  git -C "$pub" add appcast.xml
+  cp "$APPCAST" "$pub/$feed_name"
+  git -C "$pub" add "$feed_name"
   if git -C "$pub" diff --cached --quiet; then
     echo "public appcast already up to date"
   else
@@ -643,25 +685,32 @@ publish_feeds() {
     git -C "$pub" push -q
     echo "public appcast pushed"
   fi
-  python3 -I -c 'import json,sys; json.dump({"files":{"appcast.xml":{"content":open(sys.argv[1]).read()}}}, open(sys.argv[2],"w"))' \
-    "$APPCAST" "$TMP/legacy-patch.json"
-  gh api -X PATCH "gists/$LEGACY_GIST_ID" --input "$TMP/legacy-patch.json" >/dev/null
-  echo "legacy Gist appcast updated"
+  if [ "$BETA" = 1 ]; then
+    echo "legacy Gist appcast left alone (beta)"
+  else
+    python3 -I -c 'import json,sys; json.dump({"files":{"appcast.xml":{"content":open(sys.argv[1]).read()}}}, open(sys.argv[2],"w"))' \
+      "$APPCAST" "$TMP/legacy-patch.json"
+    gh api -X PATCH "gists/$LEGACY_GIST_ID" --input "$TMP/legacy-patch.json" >/dev/null
+    echo "legacy Gist appcast updated"
+  fi
 
-  step "9. Verify both feeds (no credentials)"
+  step "9. Verify the feed (no credentials)"
   # raw.githubusercontent.com caches for up to five minutes.
   local i
   for i in $(seq 1 40); do verify_appcast "$FEED_URL" && break; sleep 15; done
   verify_appcast "$FEED_URL" \
     || die "RELEASE VERIFICATION FAILED: $FEED_URL does not list $VERSION with this signature yet."
   echo "feed: $FEED_URL lists $VERSION"
+  if [ "$BETA" = 1 ]; then
+    return
+  fi
   verify_retry verify_appcast "$LEGACY_FEED_URL" \
     || die "RELEASE VERIFICATION FAILED: $LEGACY_FEED_URL does not list $VERSION with this signature."
   echo "legacy feed: lists $VERSION"
 }
 
 publish() {
-  [ "$(git status --porcelain)" = " M appcast.xml" ] \
+  [ "$(git status --porcelain)" = " M $(basename "$APPCAST")" ] \
     || die "unexpected changes in the working tree after the build; refusing to publish"
   publish_dmg
   publish_source
@@ -700,11 +749,11 @@ source_release() {
     else
       warn "local DMG $DMG is absent; the release keeps the asset from the earlier run"
     fi
-    gh release edit "v$VERSION" -R "$REPO" --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+    gh release edit "v$VERSION" -R "$REPO" --title "Vibeduck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
   else
     [ -f "$DMG" ] || die "release v$VERSION is missing on $REPO and the local DMG $DMG is gone; run the full release"
     gh release create "v$VERSION" -R "$REPO" "$DMG" \
-      --title "Vibeduck $VERSION" --notes-file "$notes" --latest
+      --title "Vibeduck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
   fi
 }
 

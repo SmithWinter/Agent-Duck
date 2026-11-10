@@ -9,10 +9,16 @@ import Combine
 /// *visible* over a full-screen app (`.menuBarExtraStyle(.menu)`); the click
 /// still ran through SwiftUI, so it could still be dropped.
 ///
-/// An `NSStatusItem` with a menu assigned is presented by AppKit itself, on
-/// whichever Space the pointer is on and over whatever is running there,
-/// including a full-screen app. The click never waits on SwiftUI state, on a
-/// window, or on this app being active.
+/// An `NSStatusItem` with a menu assigned is presented by AppKit itself, so the
+/// click never waits on SwiftUI state, on a window, or on this app being active.
+///
+/// AppKit presents that menu over a full-screen app only while this app is
+/// `.accessory`. A `.regular` app's menu is not presented there at all: the
+/// click arrives, `menuNeedsUpdate` and `menuWillOpen` run, and no menu window
+/// is ever created — the click looks dead. That is the report behind "the menu
+/// does not open over a full-screen app, and switching Space or clicking the
+/// Dock makes it work again". `ActivationPolicy` keeps the app `.accessory`
+/// while it has no window, which is what makes the click land.
 ///
 /// The menu is rebuilt on every open, so the status line, the health item and
 /// the deliveries are never stale.
@@ -31,9 +37,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = MenuBarIconState.shared.image
         item.button?.imagePosition = .imageOnly
-        // Assigning the menu is what makes AppKit present it on click, on every
-        // Space and over a full-screen app. Without it the button needs an
-        // action, and the click path runs through this app again.
+        // Assigning the menu is what makes AppKit present it on click. Without
+        // it the button needs an action, and the click path runs through this
+        // app again.
         item.menu = makeMenu()
         item.menu?.delegate = self
         statusItem = item

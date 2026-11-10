@@ -450,7 +450,7 @@ final class ExtensionUpdater: ObservableObject {
             guard granted else { return }
             let content = UNMutableNotificationContent()
             content.title = String(localized: "Couldn't update \(rec.resolvedAppName)")
-            content.body = String(localized: "The Chrome Web Store has a new version, but Vibe Duck couldn't convert it. The version you have still works.")
+            content.body = String(localized: "The Chrome Web Store has a new version, but Agent Duck couldn't convert it. The version you have still works.")
             content.sound = .default
             // Nil trigger = deliver now. No identifier reuse needed; one per failure.
             center.add(UNNotificationRequest(identifier: rec.id.uuidString,

@@ -16,10 +16,10 @@ VERSION="${2:-}"
 
 [ -d "$APP" ] || { echo "FAILED: app not found at $APP (run ./build.sh first)"; exit 1; }
 
-VOL="Install Vibeduck"
+VOL="Install Agent Duck"
 OUT="$ROOT/Vibeduck.dmg"
 if [ -n "$VERSION" ]; then
-  VOL="Install Vibeduck $VERSION"
+  VOL="Install Agent Duck $VERSION"
   OUT="$ROOT/Vibeduck-$VERSION.dmg"
 fi
 
