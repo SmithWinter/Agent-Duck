@@ -211,21 +211,6 @@ struct VibeduckApp: App {
             AppMenuCommands(vm: vm)
             ConvertExtensionCommands()
         }
-
-        // Always present: closing the window leaves the app here (the process
-        // stays alive so its background timers keep firing). Quit is in this
-        // menu too. The test host gets a plain placeholder label: the real one
-        // observes `Updater`, which would start Sparkle.
-        MenuBarExtra {
-            StatusMenu(vm: vm).withAppMode()
-        } label: {
-            if TestHost.isRunning {
-                Image(systemName: "circle")
-            } else {
-                MenuBarLabel()
-            }
-        }
-        .menuBarExtraStyle(.menu)
     }
 
     /// Everything the app needs running whether or not a window is open.
@@ -235,6 +220,10 @@ struct VibeduckApp: App {
         let vm = ConverterViewModel.shared
         // Before anything else, so a click that lands during launch is recorded.
         MenuBarDiagnostics.start()
+        // The status item is AppKit's, not SwiftUI's: see StatusItemController for
+        // why the click has to be AppKit's to open the menu. The test host skips
+        // it, so a test run never puts an icon in the menu bar.
+        if !TestHost.isRunning { StatusItemController.shared.install() }
         // Set before launch finishes, so a click on a notification that
         // launched the app still gets routed.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -576,106 +565,6 @@ struct ConvertExtensionCommands: Commands {
 /// public releases repository carries the README that the help links point at.
 enum VibeduckLinks {
     static let troubleshooting = URL(string: "https://github.com/SmithWinter/Vibeduck-releases")!
-}
-
-/// The menu-bar icon. Also where `MainWindow` gets its way to open the main
-/// window when the app launched without one: the status item is on screen
-/// from launch, the window may never have been. The label observes only
-/// `MenuBarIconState`, so SwiftUI never re-renders it for unrelated app state.
-private struct MenuBarLabel: View {
-    @Environment(\.openWindow) private var openWindow
-    @ObservedObject private var icon = MenuBarIconState.shared
-
-    var body: some View {
-        Image(nsImage: icon.image)
-            .onAppear { MainWindow.openAction = openWindow }
-    }
-}
-
-/// The menu-bar dropdown: installed extensions at a glance + quick actions.
-/// Lives here so the app stays resident (and its background timers keep
-/// firing) after the window is closed.
-struct StatusMenu: View {
-    @ObservedObject var vm: ConverterViewModel
-    @ObservedObject private var history: ConversionHistory
-    @ObservedObject private var health = ExtensionHealthMonitor.shared
-    @ObservedObject private var updater = Updater.shared
-    @Environment(\.openWindow) private var openWindow
-    @Environment(\.appMode) private var mode
-    private var t: ModeCopy { ModeCopy(mode: mode) }
-
-    init(vm: ConverterViewModel) {
-        self.vm = vm
-        _history = ObservedObject(wrappedValue: vm.history)
-    }
-
-    var body: some View {
-        // Status header, then the health item when something needs attention.
-        Text(verbatim: statusLine)
-
-        if !health.issues.isEmpty {
-            Button("\(ExtensionHealthMonitor.headline(count: health.issues.count))…") {
-                HealthNotifications.openSettings(.extensions)
-            }
-        }
-        Divider()
-
-        Button(t("menubar.menu.open_app")) { openMainWindow() }
-        Button(t("menubar.menu.convert_action")) {
-            openMainWindow()
-            // Off the menu's own run-loop pass, so the window is up before the
-            // modal open panel appears over it.
-            DispatchQueue.main.async { vm.pickInput(allowBatch: true) }
-        }
-        .keyboardShortcut("o")
-        Button(t("menubar.menu.import_action")) {
-            ChromeImport.present(openWindow: openWindow)
-        }
-        .keyboardShortcut("i", modifiers: [.command, .shift])
-        Divider()
-
-        Menu(t("menubar.menu.deliveries")) {
-            if history.records.isEmpty {
-                Text(verbatim: t("menubar.deliveries.empty"))
-            } else {
-                ForEach(history.records.prefix(8)) { rec in
-                    if rec.lastUpdateFailed == true {
-                        Text(verbatim: t("menubar.deliveries.update_failed", rec.name))
-                    } else {
-                        Text(verbatim: rec.name)
-                    }
-                }
-                if history.records.count > 8 {
-                    Text(verbatim: t("menubar.deliveries.more", history.records.count - 8))
-                }
-            }
-        }
-        Divider()
-
-        Button(t("menubar.menu.settings")) { SettingsWindowController.show(vm: vm) }
-            .keyboardShortcut(",")
-        Button(t("menubar.menu.briefing")) { IntroWindow.show() }
-        Button(t("menubar.menu.check_updates")) {
-            NSApp.activate(ignoringOtherApps: true)
-            Updater.shared.checkForUpdates()
-        }
-        .disabled(!updater.canOfferUpdateCheck)
-        Divider()
-
-        Button(t("menubar.menu.quit")) { NSApp.terminate(nil) }
-            .keyboardShortcut("q")
-    }
-
-    /// The header line: the state Agent D or the plain utility is in, in capitals.
-    private var statusLine: String {
-        if !health.issues.isEmpty { return t("menubar.status.needs_attention").uppercased() }
-        if vm.isRunning { return t("menubar.status.converting").uppercased() }
-        return t("menubar.status.idle").uppercased()
-    }
-
-    private func openMainWindow() {
-        MainWindow.show(using: openWindow)
-    }
 }
 
 final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
