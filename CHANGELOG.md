@@ -2,6 +2,22 @@
 
 What changed in each version of Vibeduck, newest first.
 
+## 2.0.5 — 2026-11-10
+
+A beta channel you can switch on, a menu bar menu that opens over a full-screen app, and the app now calls itself Agent Duck.
+
+### New
+- **Beta channel.** Settings → General has a switch that points updates at a separate beta feed. Turn it on to get builds before they are released; turn it off and only official releases come through. A beta you already installed is not downgraded — the next official release replaces it.
+
+### Changed
+- **The app is called Agent Duck.** Everywhere you read it — window title, menu bar, Dock, dialogs, the Safari extension and the diagnostics report. Nothing underneath moved: same bundle identifier, same settings, same files.
+- **One button after a conversion.** The finished card used to offer both Open Safari Settings and Open App. It now offers only Open Safari Settings, the one that finishes the job.
+- **New conversions get a Vibeduck bundle identifier.** They are named `com.vibeduck.<extension>` instead of `com.viaduct.<extension>`. Extensions you converted earlier keep the identifier they were installed with.
+
+### Fixed
+- **The menu bar menu opens over a full-screen app.** macOS will not present a regular app's status menu on another app's full-screen Space: the click arrives, the menu is built, and no menu window ever appears. The app now stays in accessory mode whenever it has no window on screen, which macOS does present there. The Dock icon and the Cmd-Tab entry come back as soon as a window is open.
+- **A reinstall no longer picks up Safari's own extensions.** Rebuilding the list from disk used to adopt extensions that were never converted — Apple's own, or ones installed from the App Store. It now reads only the ones this app built.
+
 ## 2.0.4 — 2026-11-10
 
 The menu bar icon opens its menu on any desktop, even over a full-screen app; a reinstall finds the extensions you already converted; and the app calls itself Vibe Duck.

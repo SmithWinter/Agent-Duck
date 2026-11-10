@@ -2,6 +2,22 @@
 
 Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở trên cùng.
 
+## 2.0.5 — 2026-11-10
+
+Có kênh thử nghiệm để bật, menu thanh menu mở được trên app đang toàn màn hình, và app mang tên Agent Duck.
+
+### Mới
+- **Kênh thử nghiệm.** Settings → General có công tắc trỏ việc cập nhật sang một feed beta riêng. Bật lên để nhận bản dựng trước khi phát hành; tắt đi thì chỉ còn bản chính thức. Bản beta đã cài không bị hạ cấp — bản chính thức kế tiếp sẽ thay thế nó.
+
+### Thay đổi
+- **App mang tên Agent Duck.** Ở mọi nơi bạn đọc — tiêu đề cửa sổ, thanh menu, Dock, hộp thoại, extension trong Safari và biên bản chẩn đoán. Bên dưới không đổi: cùng bundle, cùng cài đặt, cùng đường dẫn.
+- **Chuyển xong chỉ còn một nút.** Thẻ hoàn tất trước đây đưa cả Mở Safari Settings lẫn Mở app. Giờ chỉ còn Mở Safari Settings, nút chốt việc.
+- **Bản chuyển mới mang bundle id Vibeduck.** Chúng được đặt tên `com.vibeduck.<extension>` thay cho `com.viaduct.<extension>`. Các extension bạn chuyển trước đó giữ nguyên định danh đã cài.
+
+### Đã sửa
+- **Menu thanh menu mở được trên app đang toàn màn hình.** macOS không chịu hiện menu của một app regular trên Space toàn màn hình của app khác: cú click vẫn tới, menu vẫn được dựng, nhưng không có cửa sổ menu nào hiện ra. Giờ app giữ chế độ accessory mỗi khi không có cửa sổ nào trên màn hình, và macOS hiện menu bình thường ở đó. Icon trên Dock và mục trong Cmd-Tab trở lại ngay khi có cửa sổ mở.
+- **Cài lại không còn nhặt extension của Safari.** Việc dựng lại danh sách từ đĩa từng nhận luôn cả extension chưa hề được chuyển — của Apple, hoặc cài từ App Store. Giờ chỉ đọc những cái do app này tạo ra.
+
 ## 2.0.4 — 2026-11-10
 
 Icon thanh menu mở được trên mọi desktop, kể cả khi đang có app chạy toàn màn hình; cài lại app tìm lại được các extension đã chuyển đổi; và app mang tên Vibe Duck.
