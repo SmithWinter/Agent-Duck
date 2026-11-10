@@ -71,6 +71,7 @@
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
 "help.menu.export_diagnostics" = "Xuất chẩn đoán…";
+"help.menu.export_stats" = "Xuất thống kê chuyển đổi…";
 "help.menu.troubleshooting" = "Trợ giúp Agent Duck";
 "help.menu.whats_new" = "Có gì mới trong Agent Duck";
 "import.action.cancel" = "Hủy";
@@ -325,6 +326,9 @@
 "settings.general.setup.rerun" = "Chạy lại thiết lập…";
 "settings.general.setup.subtitle" = "Xcode, Apple ID, Quyền truy cập toàn bộ ổ đĩa và extension Safari";
 "settings.general.setup.title" = "Thiết lập & Cấu hình";
+"settings.general.stats.caption_off" = "Đang tắt. Không có gì rời khỏi máy này. Bật lên để giúp sửa những extension đang lỗi.";
+"settings.general.stats.caption_on" = "Đang bật. Mỗi lần chuyển đổi gửi id Chrome của extension, thành công hay không, và lỗi gì. Không đường dẫn, không tên, không tài khoản.";
+"settings.general.stats.title" = "Chia sẻ thống kê chuyển đổi";
 "settings.general.updates.auto" = "Tự động kiểm tra bản cập nhật";
 "settings.general.updates.beta.caption_off" = "Nhận bản dựng trước khi phát hành. Tắt để chỉ còn nhận bản chính thức.";
 "settings.general.updates.beta.caption_on" = "Bạn đang nhận bản thử nghiệm. Tắt đi là dừng ngay; bản chính thức kế tiếp sẽ thay thế bản thử nghiệm đang chạy.";
@@ -392,6 +396,10 @@
 "signing.cancelled" = "Đã hủy cài đặt.";
 "signing.instructions.account" = "Đăng nhập Xcode (Settings → Accounts) bằng bất kỳ Apple ID miễn phí nào, rồi cài đặt lại.";
 "signing.instructions.cert" = "Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates, nhấn +, rồi chọn Apple Development. Sau đó cài đặt lại.";
+"stats.export.failed.body" = "Không ghi được tệp thống kê.";
+"stats.export.failed.title" = "Không ghi được tệp";
+"stats.export.saved.body" = "Đã lưu %d mục tại %@.";
+"stats.export.saved.title" = "Đã lưu thống kê";
 "store.prompt.action.dismiss" = "Đã hiểu";
 "store.prompt.action.open_safari" = "Mở Cài đặt Safari";
 "store.prompt.body" = "Để đặt nút 'Add to Safari' lên trang Chrome Web Store, hãy bật extension trong Cài đặt Safari.";

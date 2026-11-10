@@ -2,6 +2,13 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.6-beta — 2026-11-10
+
+**Phi vụ Sổ Ghi.** Mỗi lượt giờ ghi lại nó đã làm gì, để tìm ra và sửa những cái đang hỏng.
+
+### Có gì mới
+- **Sổ ghi.** Mỗi lượt ghi lại: extension nào (theo id Chrome công khai), giữ được hay không, hỏng ở đâu, và mất bao lâu. Không gì gọi tên máy bạn hay bạn — không đường dẫn, không tên extension, không tài khoản — và ngày là mốc thời gian chi tiết nhất được giữ. Help → Xuất sổ ghi… ghi ra tệp, để bạn đọc trước khi ai khác đọc.
+
 ## 2.0.5-beta — 2026-11-10
 
 **Nhiệm vụ Hai Đường Tiếp Vận.** Thêm một tuyến hàng, menu mở được trên vùng địch, và tên vỏ mới.

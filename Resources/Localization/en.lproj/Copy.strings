@@ -71,6 +71,7 @@
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
 "help.menu.export_diagnostics" = "Export Diagnostics…";
+"help.menu.export_stats" = "Export Conversion Stats…";
 "help.menu.troubleshooting" = "Agent Duck Help";
 "help.menu.whats_new" = "What's New in Agent Duck";
 "import.action.cancel" = "Cancel";
@@ -325,6 +326,9 @@
 "settings.general.setup.rerun" = "Run Setup Again…";
 "settings.general.setup.subtitle" = "Xcode, Apple ID, Full Disk Access and the Safari extension";
 "settings.general.setup.title" = "Setup & Configuration";
+"settings.general.stats.caption_off" = "Off. Nothing leaves this Mac. Turn it on to help fix the extensions that fail.";
+"settings.general.stats.caption_on" = "On. Each conversion sends the extension's Chrome id, whether it worked, and what failed. No paths, no names, no account.";
+"settings.general.stats.title" = "Share conversion stats";
 "settings.general.updates.auto" = "Automatically check for updates";
 "settings.general.updates.beta.caption_off" = "Get builds before they are released. Turn it off to go back to official releases only.";
 "settings.general.updates.beta.caption_on" = "You get beta builds. Turning this off stops them at once; the next official release replaces the beta you are running.";
@@ -392,6 +396,10 @@
 "signing.cancelled" = "Install cancelled.";
 "signing.instructions.account" = "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again.";
 "signing.instructions.cert" = "In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates, click +, and choose Apple Development. Then install again.";
+"stats.export.failed.body" = "The stats file could not be written.";
+"stats.export.failed.title" = "Couldn't write the file";
+"stats.export.saved.body" = "Saved %d entries to %@.";
+"stats.export.saved.title" = "Stats saved";
 "store.prompt.action.dismiss" = "Got It";
 "store.prompt.action.open_safari" = "Open Safari Settings";
 "store.prompt.body" = "To place the 'Add to Safari' button on Chrome Web Store pages, enable the extension in Safari Settings.";

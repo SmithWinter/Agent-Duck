@@ -528,6 +528,9 @@ private struct AppMenuCommands: Commands {
             Button(copy("help.menu.export_diagnostics", mode: modes.mode)) {
                 DiagnosticsExport.save()
             }
+            Button(copy("help.menu.export_stats", mode: modes.mode)) {
+                StatsExport.save()
+            }
         }
     }
 }

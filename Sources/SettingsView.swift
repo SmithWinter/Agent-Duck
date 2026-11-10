@@ -33,6 +33,7 @@ struct SettingsView: View {
     @ObservedObject private var navigation = SettingsNavigation.shared
     @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
     @ObservedObject private var certificate = CertificateExpiryMonitor.shared
+    @ObservedObject private var stats = StatsUploader.shared
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -263,7 +264,34 @@ struct SettingsView: View {
             SettingsCard(tint: mode == .agent ? Theme.Colors.primary : nil) {
                 agentModeRow
             }
+            // Only a build that carries an endpoint can send anything, so the
+            // switch does not exist in one that cannot.
+            if StatsUploader.isAvailable {
+                SettingsCard {
+                    statsRow
+                }
+            }
         }
+    }
+
+    /// Sharing what each conversion did, so a compatibility table can be built from
+    /// real runs. Off unless the user turns it on.
+    private var statsRow: some View {
+        let title = t("settings.general.stats.title")
+        return SettingsRow(title: title,
+                           caption: t(stats.optedIn
+                                      ? "settings.general.stats.caption_on"
+                                      : "settings.general.stats.caption_off"),
+                           toggle: statsBinding) {
+            Toggle(isOn: statsBinding) {
+                Text(verbatim: title)
+            }
+            .toggleStyle(GlassToggleStyle(showsLabel: false))
+        }
+    }
+
+    private var statsBinding: Binding<Bool> {
+        Binding(get: { stats.optedIn }, set: { stats.optedIn = $0 })
     }
 
     /// The interface language. A segmented control, so the choice is always visible

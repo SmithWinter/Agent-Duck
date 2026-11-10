@@ -2,6 +2,13 @@
 
 Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở trên cùng.
 
+## 2.0.6-beta — 2026-11-10
+
+Mỗi lần chuyển đổi giờ ghi lại nó đã làm gì, để tìm ra và sửa những extension đang lỗi.
+
+### Mới
+- **Thống kê chuyển đổi.** Mỗi lần chuyển đổi ghi lại: extension nào (theo id Chrome công khai), thành công hay không, lỗi gì, và mất bao lâu. Không có gì nhận ra máy bạn hay bạn — không đường dẫn, không tên extension, không tài khoản — và ngày là mốc thời gian chi tiết nhất được giữ. Help → Xuất thống kê chuyển đổi… ghi ra tệp, để bạn đọc đúng những gì có trong đó trước khi bất kỳ ai khác đọc.
+
 ## 2.0.5-beta — 2026-11-10
 
 Có kênh thử nghiệm để bật, menu thanh menu mở được trên app đang toàn màn hình, và app mang tên Agent Duck.

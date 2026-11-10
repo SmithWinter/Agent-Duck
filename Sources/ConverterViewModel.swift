@@ -190,6 +190,8 @@ final class ConverterViewModel: ObservableObject {
     @Published private(set) var engineBusy = false
     /// Whether the run in flight passed `--debug`, so its history record can say so.
     private var runUsedDebug = false
+    /// When the run in flight started, so its stats entry can say how long it took.
+    private var runStartedAt: Date?
 
     /// Runs the user's CLI conversions. Its events come back to `handle(_:)` on
     /// the main actor, and the phase it reads is the one on screen.
@@ -501,10 +503,46 @@ final class ConverterViewModel: ObservableObject {
                              chromeId: run.chromeId ?? facts.chromeId,
                              version: run.version,
                              debug: run.debug)
+            self.recordStat(outcome: .ok,
+                            chromeId: run.chromeId ?? facts.chromeId,
+                            extensionVersion: run.version,
+                            source: run.storeId == nil ? .file : .store,
+                            adHoc: facts.build.adHoc)
             ExtensionHealthMonitor.shared.scanSoon()
             self.finishUserPhase(code: 0, failure: nil)
             self.userRunEnded?(.installed)
         }
+    }
+
+    /// Records what this attempt did, for the compatibility table. Nothing here
+    /// reaches the user: a stats write that fails is logged and forgotten, and the
+    /// upload only happens when the user turned sharing on.
+    private func recordStat(outcome: ConversionStat.Outcome,
+                            chromeId: String?,
+                            extensionVersion: String?,
+                            source: ConversionStat.Source,
+                            failure: FailureReason? = nil,
+                            compatibility verdict: CompatibilityVerdict? = nil,
+                            adHoc: Bool? = nil) {
+        let stat = ConversionStat(
+            day: StatsEnvironment.day(),
+            appVersion: StatsEnvironment.appVersion,
+            build: StatsEnvironment.build,
+            macOS: StatsEnvironment.macOS,
+            arch: StatsEnvironment.arch,
+            engineVersion: CLIRunner.cliVersion,
+            outcome: outcome,
+            // The key already names the kind; the prefix belongs to the copy table.
+            failureKind: failure?.causeKey?.replacingOccurrences(of: "failure.cause.", with: ""),
+            compatibility: verdict.flatMap { $0.categories.isEmpty ? nil : $0.categories },
+            chromeId: chromeId,
+            extensionVersion: extensionVersion,
+            source: source,
+            adHoc: adHoc,
+            debug: runUsedDebug,
+            seconds: runStartedAt.map { Int(Date().timeIntervalSince($0).rounded()) })
+        runStartedAt = nil
+        StatsUploader.shared.record(stat)
     }
 
 
@@ -655,6 +693,7 @@ final class ConverterViewModel: ObservableObject {
             return
         }
         isRunning = true
+        runStartedAt = Date()
         let generation = pipeline.beginAttempt()
         let args = makeArgs()
         runUsedDebug = args.contains("--debug")
@@ -683,6 +722,10 @@ final class ConverterViewModel: ObservableObject {
             endRun()
             appendLog("✗ \(message)")
             failureSummary = message
+            recordStat(outcome: .launchFailed,
+                       chromeId: pendingChromeId ?? pendingStoreId,
+                       extensionVersion: extInfo?.version,
+                       source: pendingStoreId == nil ? .file : .store)
             phase = .failed
             userRunEnded?(.failed)
         }
@@ -743,13 +786,20 @@ final class ConverterViewModel: ObservableObject {
                 self.completeFinishing()
             }
         } else {
-            if let verdict = CompatibilityCheck.verdict(fromLog: logLines) {
+            let verdict = CompatibilityCheck.verdict(fromLog: logLines)
+            if let verdict {
                 compatibility = verdict
                 failureSummary = verdict.message
             } else {
                 failureSummary = failure.map(Self.failureText(for:))
                     ?? String(localized: "The conversion stopped partway through. Copy the log to see what failed, or report it.")
             }
+            recordStat(outcome: .failed,
+                       chromeId: pendingChromeId ?? pendingStoreId,
+                       extensionVersion: extInfo?.version,
+                       source: pendingStoreId == nil ? .file : .store,
+                       failure: failure,
+                       compatibility: verdict)
             phase = .failed
             Feedback.failure()
         }
