@@ -2,6 +2,21 @@
 
 Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở trên cùng.
 
+## 2.0.4 — 2026-11-10
+
+Danh sách gần đây lọc được về đúng những extension đang cần chú ý, gỡ nhầm có mười lăm giây để hoàn tác, và app mang tên Vibe Duck.
+
+### Mới
+- **Chỉ hiện những gì cần chú ý.** Danh sách gần đây có bộ lọc ẩn đi mọi thứ đang ổn, nên một danh sách dài thu lại chỉ còn những cái đang có vấn đề.
+- **Mười lăm giây để hoàn tác.** Thời gian hoàn tác sau khi gỡ tăng từ năm giây lên mười lăm giây. Nếu bạn gỡ thêm một extension nữa trong lúc cái đầu còn hoàn tác được, thông báo nói rõ bạn sắp mất cái nào.
+
+### Thay đổi
+- **Ô tìm kiếm nằm dưới hai con số.** Ô tìm kiếm rời khỏi phần đầu và xuống hàng riêng bên dưới hai chip ổn định và cần chú ý, nên phần đầu trở lại một hàng và ô nhập có chỗ để gõ.
+- **App mang tên Vibe Duck.** Tên giờ là hai chữ ở mọi nơi bạn đọc — tiêu đề cửa sổ, thanh menu, Dock, hộp thoại và biên bản chẩn đoán. Bên dưới không gì xê dịch: cùng bundle, cùng cài đặt, cùng đường dẫn file.
+
+### Vấn đề còn tồn
+- **Icon thanh menu vẫn có thể lờ đi một cú bấm.** Chúng tôi chưa tìm ra nguyên nhân. Bản này ghi lại mọi cú bấm mà app nhận được, nên biên bản chẩn đoán giờ phân biệt được "cú bấm không tới được app" với "cú bấm tới nơi mà không có gì mở ra". Nếu bạn gặp, hãy mở Trợ giúp → Xuất chẩn đoán… ngay sau đó.
+
 ## 2.0.3 — 2026-11-10
 
 Tìm extension, hoàn tác khi gỡ nhầm, và gửi báo lỗi đều dễ hơn; màn hình thiết lập giờ nói trước cái giá của Xcode.

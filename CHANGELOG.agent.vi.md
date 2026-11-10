@@ -2,6 +2,21 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.4 — 2026-11-10
+
+**Nhiệm vụ Ngòi Dài.** Còn hai thứ vẫn làm một điệp viên mất thời gian: cuộn cả bản kê để tìm đúng cái thùng đang bị gắn cờ, và làm rơi một thùng vì ngón tay run trước khi kịp với tới nút lấy lại. Cả hai đã xong. Lớp hoá trang cũng lấy lại đúng tên của mình.
+
+### Có gì mới
+- **Lọc theo cờ.** Bản kê những thùng gần đây giờ có nút gạt ẩn đi mọi thứ đang ổn, nên danh sách dài thu lại chỉ còn những thùng đang bị gắn cờ.
+- **Lấy lại trong mười lăm giây.** Nút lấy lại sau khi đưa hàng ra giờ chờ mười lăm giây thay vì năm. Lỡ đưa thùng thứ hai ra trong lúc thùng đầu còn cứu được thì thông báo nói rõ bạn sắp mất cái nào.
+
+### Thay đổi
+- **Ô tìm kiếm xuống một hàng.** Giờ nó nằm dưới hai con số ổn định và cần chú ý, nên phần đầu chỉ còn một hàng và ô nhập có chỗ để gõ.
+- **Lớp hoá trang mang tên Vibe Duck.** Hai chữ, ở mọi nơi người ta đọc — tiêu đề cửa sổ, thanh menu, Dock, hộp thoại, biên bản hộp đen. Giấy tờ bên dưới không đổi: cùng bundle, cùng cài đặt, cùng đường dẫn.
+
+### Vẫn còn
+- **Menu thả xuống vẫn có thể lờ đi một cú bấm.** Tôi chưa bắt được nguyên nhân. Đợt này ghi lại mọi cú bấm tới được tôi, nên hộp đen giờ phân biệt được "cú bấm không tới đây" với "cú bấm tới đây mà chẳng có gì mở". Nếu bạn gặp, mở Trợ giúp → Xuất chẩn đoán… ngay sau đó.
+
 ## 2.0.3 — 2026-11-10
 
 **Nhiệm vụ Ngòi Ngắn.** Ba thứ từng làm một điệp viên mất thời gian: dò từng thùng hàng bằng mắt, làm rơi một thùng vì ngón tay run, và chẳng có gì để trình Chỉ huy Heron khi đồ nghề kẹt. Cả ba đã xong. Nhà an toàn cũng lấy lại tấm giấy dán tường cũ.
