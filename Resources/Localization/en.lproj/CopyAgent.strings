@@ -34,6 +34,10 @@
 "confirm.remove.action" = "Take It Out";
 "confirm.remove.message" = "This takes the Safari app and its entry in Vibeduck away. A web page asked for it.";
 "confirm.remove.title" = "Take %@ out of Safari?";
+"diagnostics.failed.body" = "Pick another spot and try again.";
+"diagnostics.failed.title" = "Couldn't write the file";
+"diagnostics.saved.body" = "Filed at %@. Attach it when you report a problem.";
+"diagnostics.saved.title" = "Diagnostics filed";
 "download.failed" = "Failed to download extension: %@";
 "drop.rejected.not_extension" = "This isn't a Chrome extension (.crx, .zip, .xpi or an unpacked folder)";
 "drop.rejected.title" = "Can't convert this";
@@ -66,6 +70,7 @@
 "failure.fix.retry_or_report" = "Try again. If it keeps failing, copy the log and report it.";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
+"help.menu.export_diagnostics" = "Export the Report…";
 "help.menu.troubleshooting" = "Vibeduck Help";
 "help.menu.whats_new" = "What's New in Vibeduck";
 "import.action.cancel" = "Cancel";

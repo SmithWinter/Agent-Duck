@@ -34,6 +34,10 @@
 "confirm.remove.action" = "Gỡ";
 "confirm.remove.message" = "Thao tác này xóa app Safari và bản ghi của nó trong Vibeduck. Một trang web đã yêu cầu thao tác này.";
 "confirm.remove.title" = "Gỡ %@ khỏi Safari?";
+"diagnostics.failed.body" = "Chọn vị trí khác rồi thử lại.";
+"diagnostics.failed.title" = "Không ghi được tệp";
+"diagnostics.saved.body" = "Đã lưu tại %@. Gửi kèm khi bạn báo lỗi.";
+"diagnostics.saved.title" = "Đã lưu chẩn đoán";
 "download.failed" = "Không tải được extension: %@";
 "drop.rejected.not_extension" = "Đây không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)";
 "drop.rejected.title" = "Không thể chuyển đổi mục này";
@@ -66,6 +70,7 @@
 "failure.fix.retry_or_report" = "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi.";
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
+"help.menu.export_diagnostics" = "Xuất chẩn đoán…";
 "help.menu.troubleshooting" = "Trợ giúp Vibeduck";
 "help.menu.whats_new" = "Có gì mới trong Vibeduck";
 "import.action.cancel" = "Hủy";
