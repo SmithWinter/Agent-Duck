@@ -740,7 +740,8 @@ struct UserModeView: View {
 
 /// The recent-extensions panel in the right column. It fills the height it is
 /// given and lists every record, scrolling. Two chips count the extensions that
-/// are healthy and the ones that need attention. A record needs attention when
+/// are healthy and the ones that need attention, and a search field plus a
+/// "needs attention" filter narrow the list. A record needs attention when
 /// the health monitor flagged it or its build fell back to ad-hoc signing.
 struct RecentConversions: View {
     @ObservedObject var history: ConversionHistory
@@ -754,6 +755,8 @@ struct RecentConversions: View {
     @State private var pendingRemoval: ConversionRecord?
     /// The panel's search text.
     @State private var query = ""
+    /// Whether the list keeps only the extensions that need attention.
+    @State private var onlyProblems = false
 
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
@@ -763,8 +766,14 @@ struct RecentConversions: View {
                     emptyState
                 } else {
                     summary
+                    searchRow
                     if filtered.isEmpty {
-                        Text(verbatim: copy("search.extensions.empty", mode: mode, args: [query]))
+                        // An empty query here means the "needs attention" filter
+                        // found nothing, so the message names that instead of
+                        // quoting "".
+                        Text(verbatim: query.isEmpty
+                             ? copy("search.extensions.none_flagged", mode: mode)
+                             : copy("search.extensions.empty", mode: mode, args: [query]))
                             .font(Theme.Font.caption())
                             .foregroundStyle(Theme.Colors.mute)
                             .fixedSize(horizontal: false, vertical: true)
@@ -826,18 +835,25 @@ struct RecentConversions: View {
                 .frame(height: 18)
                 .background(Capsule().fill(Theme.Colors.surfaceElevated))
             Spacer(minLength: 0)
-            TextField(copy("search.recent.placeholder", mode: mode), text: $query)
-                .textFieldStyle(.plain)
-                .font(Theme.Font.caption())
-                .multilineTextAlignment(.trailing)
-                .frame(width: 96)
         }
     }
 
-    /// The records the search keeps. The panel never filters by health: its chips
-    /// already count the ones that need attention.
+    /// The search field and the "needs attention" filter, on their own row under
+    /// the chips. The header has no width left for a field: the title already
+    /// wraps there, and the chips need most of this row.
+    private var searchRow: some View {
+        HStack(spacing: Theme.Space.sm) {
+            TextField(copy("search.recent.placeholder", mode: mode), text: $query)
+                .textFieldStyle(.plain)
+                .font(Theme.Font.caption())
+                .frame(maxWidth: .infinity, alignment: .leading)
+            problemsToggle
+        }
+    }
+
+    /// The records the search and the "needs attention" filter keep.
     private var filtered: [ConversionRecord] {
-        ExtensionListFilter.apply(history.records, query: query, onlyProblems: false,
+        ExtensionListFilter.apply(history.records, query: query, onlyProblems: onlyProblems,
                                   issues: healthMonitor.issues)
     }
 
@@ -854,6 +870,15 @@ struct RecentConversions: View {
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// The "needs attention" filter, the same control Settings puts above its
+    /// rows.
+    private var problemsToggle: some View {
+        Toggle(copy("search.extensions.problems", mode: mode), isOn: $onlyProblems)
+            .toggleStyle(.button)
+            .controlSize(.small)
+            .fixedSize()
     }
 
     @ViewBuilder
