@@ -607,6 +607,9 @@ struct RootView: View {
     @ObservedObject private var queue = ConversionQueue.shared
     @ObservedObject private var chromeImport = ChromeImport.shared
     @ObservedObject private var setup = SetupFlow.shared
+    /// The report form. It hangs off the root, not the main window's content, so the
+    /// Help item and the Settings button both reach it during setup too.
+    @ObservedObject private var feedback = FeedbackSheetState.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -631,6 +634,9 @@ struct RootView: View {
         .sheet(isPresented: $queue.isPresented) {
             ConversionQueueView(queue: queue, vm: vm)
                 .interactiveDismissDisabled(queue.isRunning)
+        }
+        .sheet(isPresented: $feedback.isPresented) {
+            FeedbackSheet { feedback.isPresented = false }
         }
         .background(
             Color.clear.sheet(isPresented: $chromeImport.isPresented) {

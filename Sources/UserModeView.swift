@@ -33,8 +33,6 @@ struct UserModeView: View {
     @ObservedObject private var storeDownload = WebStoreDownloadState.shared
     /// The Convert from Web Store Link sheet, opened from File or the action row.
     @ObservedObject private var webStoreSheet = WebStoreLinkSheetState.shared
-    /// The report form, opened from Help.
-    @ObservedObject private var feedback = FeedbackSheetState.shared
 
     /// The drop card grows with the window's height from its phase minimum, up to this cap.
     private static let dropCardMaxHeight: CGFloat = 520
@@ -132,9 +130,6 @@ struct UserModeView: View {
             } onCancel: {
                 webStoreSheet.confirming = nil
             }
-        }
-        .sheet(isPresented: $feedback.isPresented) {
-            FeedbackSheet { feedback.isPresented = false }
         }
         .alert(storeNotice?.title ?? "", isPresented: storeNoticeShown) {
             Button(copy("webstore.notice.ok", mode: mode)) { storeDownload.notice = nil }

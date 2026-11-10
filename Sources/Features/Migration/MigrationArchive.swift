@@ -76,7 +76,7 @@ enum MigrationArchive {
     static func export(_ records: [ConversionRecord], to destination: URL) throws -> Int {
         let fm = FileManager.default
         let work = fm.temporaryDirectory.appendingPathComponent("vibeduck-export-\(UUID().uuidString)")
-        let root = work.appendingPathComponent("Vibeduck extensions", isDirectory: true)
+        let root = work.appendingPathComponent("Agent Duck extensions", isDirectory: true)
         let sources = root.appendingPathComponent("sources", isDirectory: true)
         try fm.createDirectory(at: sources, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: work) }
@@ -297,7 +297,7 @@ struct MigrationSection: View {
     private func exportAll() {
         guard !work.isBusy else { return }
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Vibeduck extensions.zip"
+        panel.nameFieldStringValue = "Agent Duck extensions.zip"
         panel.allowedContentTypes = [.zip]
         guard panel.runModal() == .OK, let url = panel.url else { return }
         let records = history.records

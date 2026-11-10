@@ -108,7 +108,7 @@ targets:
         # macOS asks before one app reads another's data. Import from Chrome and
         # bringing settings over read the browser's profile folder, and without
         # a reason here the prompt reads like something to deny.
-        NSAppDataUsageDescription: "Vibeduck reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari."
+        NSAppDataUsageDescription: "Agent Duck reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari."
         CFBundleURLTypes:
           - CFBundleURLSchemes:
               - vibeduck
@@ -129,10 +129,19 @@ targets:
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         APP_DISPLAY_NAME: "Agent Duck"
+        # The bundle and its executable carry the name people see: Finder, the menu
+        # bar tooltip and the About panel all read it from here. The bundle id and
+        # the Application Support folder keep `vibeduck`, because changing those
+        # would orphan every install's data and Safari registration.
+        PRODUCT_NAME: "Agent Duck"
+        # The Swift module keeps its own name, so `@testable import Vibeduck` and
+        # every type reference stay put while the product is renamed.
+        PRODUCT_MODULE_NAME: Vibeduck
       configs:
         Dev:
           PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev
           APP_DISPLAY_NAME: "Agent Duck Dev"
+          PRODUCT_NAME: "Agent Duck Dev"
     preBuildScripts:
       - name: Fetch Node
         # Download a self-contained universal node into Resources/bin/node so the
@@ -234,5 +243,5 @@ targets:
         GENERATE_INFOPLIST_FILE: YES
         # Hosted by the app, so tests reach its internal types through
         # @testable import. The host skips its startup work under XCTest.
-        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Vibeduck.app/Contents/MacOS/Vibeduck"
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/Agent Duck.app/Contents/MacOS/Agent Duck"
         BUNDLE_LOADER: "$(TEST_HOST)"

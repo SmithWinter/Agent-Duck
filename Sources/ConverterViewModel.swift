@@ -487,6 +487,9 @@ final class ConverterViewModel: ObservableObject {
         pendingSettingsCarry = nil
         // The install is done and nothing can supersede the run while it is recorded:
         // cancel is refused until the record is in, so the result below always stands.
+        // Read the clock here, not after the artifact inspection, so the recorded
+        // seconds are the engine's run and not the bookkeeping that follows it.
+        let elapsed = runStartedAt.map { Int(Date().timeIntervalSince($0).rounded()) }
         recording = Task { @MainActor [weak self] in
             guard let self else { return }
             let facts = await self.measureRun(run)
@@ -507,7 +510,8 @@ final class ConverterViewModel: ObservableObject {
                             chromeId: run.chromeId ?? facts.chromeId,
                             extensionVersion: run.version,
                             source: run.storeId == nil ? .file : .store,
-                            adHoc: facts.build.adHoc)
+                            adHoc: facts.build.adHoc,
+                            seconds: elapsed)
             ExtensionHealthMonitor.shared.scanSoon()
             self.finishUserPhase(code: 0, failure: nil)
             self.userRunEnded?(.installed)
@@ -523,7 +527,8 @@ final class ConverterViewModel: ObservableObject {
                             source: ConversionStat.Source,
                             failure: FailureReason? = nil,
                             compatibility verdict: CompatibilityVerdict? = nil,
-                            adHoc: Bool? = nil) {
+                            adHoc: Bool? = nil,
+                            seconds: Int? = nil) {
         let stat = ConversionStat(
             day: StatsEnvironment.day(),
             appVersion: StatsEnvironment.appVersion,
@@ -540,7 +545,7 @@ final class ConverterViewModel: ObservableObject {
             source: source,
             adHoc: adHoc,
             debug: runUsedDebug,
-            seconds: runStartedAt.map { Int(Date().timeIntervalSince($0).rounded()) })
+            seconds: seconds ?? runStartedAt.map { Int(Date().timeIntervalSince($0).rounded()) })
         runStartedAt = nil
         ConversionStatsStore.application.append(stat)
     }
@@ -688,6 +693,12 @@ final class ConverterViewModel: ObservableObject {
             endRun()
             appendLog("✗ \(err)")
             failureSummary = err
+            // The engine never started, which is the same shape as a launch that
+            // failed: worth recording, because it is a conversion that did not happen.
+            recordStat(outcome: .launchFailed,
+                       chromeId: pendingChromeId ?? pendingStoreId,
+                       extensionVersion: extInfo?.version,
+                       source: pendingStoreId == nil ? .file : .store)
             phase = .failed
             userRunEnded?(.failed)
             return

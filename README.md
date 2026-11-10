@@ -52,7 +52,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 ## Cài đặt 🪺
 
-1. Tải `Vibeduck-<phiên bản>.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 13.5 trở lên.
+1. Tải `Agent-Duck-<phiên bản>.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 13.5 trở lên.
 2. Mở DMG, kéo **Vibeduck** vào **Applications**.
 3. Mở Vibeduck và thả extension đầu tiên vào.
 
@@ -80,7 +80,7 @@ cd Vibeduck
 ./build.sh
 ```
 
-`build.sh` sinh project bằng XcodeGen, tải Node universal và engine đã ghim từ release riêng của Vibeduck Engine (cần `gh` đã đăng nhập), build Release universal (Apple Silicon + Intel), ký inside-out, cài vào `/Applications/Vibeduck.app` rồi mở app.
+`build.sh` sinh project bằng XcodeGen, tải Node universal và engine đã ghim từ release riêng của Vibeduck Engine (cần `gh` đã đăng nhập), build Release universal (Apple Silicon + Intel), ký inside-out, cài vào `/Applications/Agent Duck.app` rồi mở app.
 
 Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render ở cả @1x và @2x nên sắc nét trên mọi màn hình.
 

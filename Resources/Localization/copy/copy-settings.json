@@ -161,12 +161,12 @@
   },
   "settings.extensions.row.missing_app": {
     "standard": {
-      "en": "The app is no longer in ~/Applications/Vibeduck",
-      "vi": "Không còn ứng dụng trong ~/Applications/Vibeduck"
+      "en": "The app is no longer in ~/Applications",
+      "vi": "Không còn ứng dụng trong ~/Applications"
     },
     "agent": {
-      "en": "The crate is gone from ~/Applications/Vibeduck",
-      "vi": "Thùng hàng không còn trong ~/Applications/Vibeduck"
+      "en": "The crate is gone from ~/Applications",
+      "vi": "Thùng hàng không còn trong ~/Applications"
     }
   },
   "settings.uninstall.headline": {

@@ -36,7 +36,7 @@
 	<key>LSMinimumSystemVersion</key>
 	<string>13.5</string>
 	<key>NSAppDataUsageDescription</key>
-	<string>Vibeduck reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari.</string>
+	<string>Agent Duck reads the extensions installed in your browsers, and their saved settings, so it can bring them over to Safari.</string>
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 Agent Duck.</string>
 	<key>SUAutomaticallyUpdate</key>

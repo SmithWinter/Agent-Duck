@@ -31,7 +31,7 @@ enum SafariExtensionReinstaller {
             .sorted()
             .map { plugIns.appendingPathComponent($0).path }
         if appexes.isEmpty {
-            failures.append(String(localized: "Vibeduck.app doesn't contain a Safari extension."))
+            failures.append(String(localized: "Agent Duck.app doesn't contain a Safari extension."))
         }
 
         for appex in appexes {
@@ -50,7 +50,7 @@ enum SafariExtensionReinstaller {
 
         let launchServices = run(lsregister, ["-f", "-R", "-trusted", appPath])
         if launchServices.status != 0 {
-            failures.append(String(localized: "Launch Services couldn't re-read Vibeduck.app: \(launchServices.problem)"))
+            failures.append(String(localized: "Launch Services couldn't re-read Agent Duck.app: \(launchServices.problem)"))
         }
 
         // Best-effort cleanup: a stale entry that refuses to unregister is no

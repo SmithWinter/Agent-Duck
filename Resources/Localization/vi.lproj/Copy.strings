@@ -74,6 +74,7 @@
 "feedback.sheet.submit" = "Mở trên GitHub";
 "feedback.sheet.title" = "Báo lỗi";
 "feedback.sheet.title_placeholder" = "Tiêu đề";
+"feedback.sheet.too_long" = "Báo cáo này dài quá, không nhét vừa một liên kết. Viết ngắn lại rồi thử lại.";
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
 "help.menu.export_diagnostics" = "Xuất chẩn đoán…";
@@ -301,7 +302,7 @@
 "settings.extensions.row.check_store" = "Kiểm tra cập nhật từ Chrome Web Store";
 "settings.extensions.row.debug_log" = "Xem nhật ký gỡ lỗi";
 "settings.extensions.row.details" = "Chi tiết…";
-"settings.extensions.row.missing_app" = "Không còn ứng dụng trong ~/Applications/Vibeduck";
+"settings.extensions.row.missing_app" = "Không còn ứng dụng trong ~/Applications";
 "settings.extensions.row.more" = "Thêm thao tác";
 "settings.extensions.row.remove" = "Gỡ bỏ";
 "settings.extensions.row.resign" = "Ký lại";
@@ -421,7 +422,7 @@
 "undo.removal.title" = "Đã gỡ %@";
 "uninstall.confirm.action.cancel" = "Hủy";
 "uninstall.confirm.action.delete" = "Gỡ bỏ extension";
-"uninstall.confirm.description" = "Thao tác này sẽ xóa ứng dụng khỏi ~/Applications/Vibeduck, hủy đăng ký trong Safari và xóa cài đặt đã lưu. Không thể hoàn tác.";
+"uninstall.confirm.description" = "Thao tác này sẽ xóa ứng dụng khỏi ~/Applications, hủy đăng ký trong Safari và xóa cài đặt đã lưu. Không thể hoàn tác.";
 "uninstall.confirm.description_undoable" = "Thao tác này xoá app, đăng ký Safari và bản lưu nguồn. Bạn có 15 giây để hoàn tác.";
 "updates.dev_off.body" = "Bản thử nghiệm không kiểm tra kênh phát hành. Hãy cài bản phát hành để nhận cập nhật.";
 "updates.dev_off.ok" = "OK";

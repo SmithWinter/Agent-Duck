@@ -1,5 +1,5 @@
 #!/bin/bash
-# Release Vibeduck <version>: build and sign the app and DMG, sign the DMG for
+# Release Agent Duck <version>: build and sign the app and DMG, sign the DMG for
 # Sparkle, publish it as a release of the public SmithWinter/Vibeduck-releases
 # repo together with appcast.xml, mirror the appcast to the legacy Gist feed
 # that builds up to 1.6.2 still read, check the public download and both feeds
@@ -138,12 +138,12 @@ else
 fi
 
 REL="$RELEASE_ROOT/$VERSION"
-APP="$REL/stage/Vibeduck.app"
+APP="$REL/stage/Agent Duck.app"
 # The version is in the file name, so a folder of downloaded DMGs says which
 # build each one is without opening it.
-DMG="$REL/Vibeduck-$VERSION.dmg"
+DMG="$REL/Agent-Duck-$VERSION.dmg"
 # Sparkle downloads the same DMG people install by hand, from the public repo.
-DMG_URL="https://github.com/$PUBLIC_REPO/releases/download/v$VERSION/Vibeduck-$VERSION.dmg"
+DMG_URL="https://github.com/$PUBLIC_REPO/releases/download/v$VERSION/Agent-Duck-$VERSION.dmg"
 ITEM="$REL/appcast-item.xml"
 SIG=""
 LEN=""
@@ -381,7 +381,7 @@ verify_dmg() {
   mkdir -p "$mount"
   hdiutil attach -nobrowse -readonly -noautoopen -mountpoint "$mount" "$DMG" >"$TMP/hdiutil.log" 2>&1 \
     || { tail -5 "$TMP/hdiutil.log" >&2; die "could not mount $DMG read-only"; }
-  check_mounted_app "$mount/Vibeduck.app" || status=$?
+  check_mounted_app "$mount/Agent Duck.app" || status=$?
   if ! hdiutil detach -quiet "$mount" >/dev/null 2>&1; then
     hdiutil detach -force -quiet "$mount" >/dev/null 2>&1 \
       || die "could not detach $mount; detach it by hand before retrying"
@@ -412,7 +412,7 @@ check_bundled_engine() {
 
 check_mounted_app() {
   local app="$1" version
-  [ -d "$app" ] || { echo "no Vibeduck.app at the root of the image" >&2; return 1; }
+  [ -d "$app" ] || { echo "no Agent Duck.app at the root of the image" >&2; return 1; }
   codesign --verify --deep --strict "$app" 2>/dev/null \
     || { echo "codesign --verify --deep --strict failed for the app in the image" >&2; return 1; }
   version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")" \
@@ -456,7 +456,7 @@ sign_app() {
   fi
 
   local archs version build entitlements
-  archs="$(lipo -archs "$app/Contents/MacOS/Vibeduck")"
+  archs="$(lipo -archs "$app/Contents/MacOS/Agent Duck")"
   [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || die "app is not universal (archs: $archs)"
   version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
   [ "$version" = "$VERSION" ] || die "bundle version is $version, expected $VERSION"
@@ -477,7 +477,7 @@ sign_app() {
 }
 
 build_app() {
-  step "2. Build and sign Vibeduck $VERSION"
+  step "2. Build and sign Agent Duck $VERSION"
   rm -rf "$REL" "$DD"
   mkdir -p "$REL/stage"
 
@@ -489,7 +489,7 @@ build_app() {
     -derivedDataPath "$DD" -destination 'generic/platform=macOS' \
     CODE_SIGNING_ALLOWED=NO build >"$REL/xcodebuild.log" 2>&1 \
     || { grep -E 'error:' "$REL/xcodebuild.log" | tail -20 >&2; die "xcodebuild failed (full log: $REL/xcodebuild.log)"; }
-  local built="$DD/Build/Products/Release/Vibeduck.app"
+  local built="$DD/Build/Products/Release/Agent Duck.app"
   [ -d "$built" ] || die "release app not found after build"
   echo "xcodebuild: BUILD SUCCEEDED"
 
@@ -499,7 +499,7 @@ build_app() {
   step "3. Build DMG"
   "$ROOT/dmg/make-dmg.sh" "$APP" "$VERSION" >"$REL/make-dmg.log" 2>&1 \
     || { tail -20 "$REL/make-dmg.log" >&2; die "make-dmg.sh failed (full log: $REL/make-dmg.log)"; }
-  cp "$ROOT/Vibeduck-$VERSION.dmg" "$DMG"
+  cp "$ROOT/Agent-Duck-$VERSION.dmg" "$DMG"
   echo "dmg: $DMG ($(stat -f%z "$DMG") bytes)"
   verify_dmg
 }
@@ -585,7 +585,7 @@ tag_release() {
       || die "tag v$VERSION exists at another commit; refusing to move it"
     echo "tag v$VERSION already at HEAD"
   else
-    git tag -a "v$VERSION" -m "Vibeduck $VERSION"
+    git tag -a "v$VERSION" -m "Agent Duck $VERSION"
     echo "tagged v$VERSION at $(git rev-parse --short HEAD)"
   fi
 }
@@ -659,10 +659,10 @@ publish_dmg() {
   if release_exists "$PUBLIC_REPO" "v$VERSION"; then
     warn "release v$VERSION already exists on $PUBLIC_REPO (left by an earlier run); replacing its DMG"
     gh release upload "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --clobber
-    gh release edit "v$VERSION" -R "$PUBLIC_REPO" --title "Vibeduck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
+    gh release edit "v$VERSION" -R "$PUBLIC_REPO" --title "Agent Duck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
   else
     gh release create "v$VERSION" -R "$PUBLIC_REPO" "$DMG" --target main \
-      --title "Vibeduck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
+      --title "Agent Duck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
   fi
   verify_retry verify_dmg_download \
     || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve $DMG. No feed points at it yet."
@@ -704,7 +704,7 @@ publish_feeds() {
   if git -C "$pub" diff --cached --quiet; then
     echo "public appcast already up to date"
   else
-    git -C "$pub" commit -q -m "Vibeduck $VERSION"
+    git -C "$pub" commit -q -m "Agent Duck $VERSION"
     git -C "$pub" push -q
     echo "public appcast pushed"
   fi
@@ -772,18 +772,18 @@ source_release() {
     else
       warn "local DMG $DMG is absent; the release keeps the asset from the earlier run"
     fi
-    gh release edit "v$VERSION" -R "$REPO" --title "Vibeduck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
+    gh release edit "v$VERSION" -R "$REPO" --title "Agent Duck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
   else
     [ -f "$DMG" ] || die "release v$VERSION is missing on $REPO and the local DMG $DMG is gone; run the full release"
     gh release create "v$VERSION" -R "$REPO" "$DMG" \
-      --title "Vibeduck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
+      --title "Agent Duck $VERSION" --notes-file "$notes" "${RELEASE_FLAGS[@]}"
   fi
 }
 
 preflight
 if [ "$RESUME" = 1 ]; then
   publish_resume
-  step "Released Vibeduck $VERSION"
+  step "Released Agent Duck $VERSION"
   exit 0
 fi
 
@@ -797,4 +797,4 @@ if [ "$DRY_RUN" = 1 ]; then
 fi
 
 publish
-step "Released Vibeduck $VERSION"
+step "Released Agent Duck $VERSION"

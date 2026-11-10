@@ -74,6 +74,7 @@
 "feedback.sheet.submit" = "Mở trên GitHub";
 "feedback.sheet.title" = "Nộp báo cáo";
 "feedback.sheet.title_placeholder" = "Tiêu đề";
+"feedback.sheet.too_long" = "Báo cáo này dài quá, không nhét vừa một liên kết. Viết ngắn lại rồi thử lại.";
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
 "help.menu.export_diagnostics" = "Xuất biên bản…";
@@ -301,7 +302,7 @@
 "settings.extensions.row.check_store" = "Kiểm tra phiên bản mới trên store";
 "settings.extensions.row.debug_log" = "Đọc nhật ký máy nghe lén";
 "settings.extensions.row.details" = "Chi tiết…";
-"settings.extensions.row.missing_app" = "Thùng hàng không còn trong ~/Applications/Vibeduck";
+"settings.extensions.row.missing_app" = "Thùng hàng không còn trong ~/Applications";
 "settings.extensions.row.more" = "Thêm thao tác";
 "settings.extensions.row.remove" = "Gỡ bỏ";
 "settings.extensions.row.resign" = "Ký lại";

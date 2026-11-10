@@ -4,12 +4,12 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")" && pwd)"
 REL="$ROOT/build/Build/Products/Release"
 WORK="/private/tmp/vibeduck-dev"
-APP="$WORK/Vibeduck.app"
+APP="$WORK/Agent Duck.app"
 APPEX="$APP/Contents/PlugIns/VibeduckExtension.appex"
 SPARKLE="$APP/Contents/Frameworks/Sparkle.framework"
 EXT_ENT="$ROOT/Extension/VibeduckExtension.entitlements"
 APP_ENT="$ROOT/Vibeduck.entitlements"
-DEST="/Applications/Vibeduck.app"
+DEST="/Applications/Agent Duck.app"
 
 # The marketing version lives in project.yml; read it so the messages never drift from the build.
 VERSION="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([^"]+)"?.*/\1/p' "$ROOT/project.yml" | head -1)"
@@ -19,7 +19,7 @@ echo "==> 1. Fetching the pinned engine, then generating the Xcode project..."
 /bin/bash "$ROOT/Resources/bin/fetch-engine.sh"
 xcodegen generate
 
-echo "==> 2. Building Vibeduck v$VERSION (Universal arm64 + x86_64)..."
+echo "==> 2. Building Agent Duck v$VERSION (Universal arm64 + x86_64)..."
 rm -rf "$REL"
 xcodebuild -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
   -configuration Release -derivedDataPath "$ROOT/build" \
@@ -28,7 +28,7 @@ xcodebuild -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
 
 echo "==> 3. Staging to $WORK for signing..."
 rm -rf "$WORK" && mkdir -p "$WORK"
-ditto "$REL/Vibeduck.app" "$APP"
+ditto "$REL/Agent Duck.app" "$APP"
 
 # Tìm chứng chỉ Apple Development trong Keychain
 SIGN_ID="$(security find-identity -v -p codesigning 2>/dev/null | grep 'Apple Development' | head -1 | grep -oE '[A-F0-9]{40}' || true)"
@@ -62,11 +62,11 @@ codesign --force --sign "$SIGN_IDENTITY" --timestamp=none \
 
 codesign --verify --deep "$APP"
 
-echo "==> 5. Replacing /Applications/Vibeduck.app..."
+echo "==> 5. Replacing /Applications/Agent Duck.app..."
 # Stop only the installed app. A Dev build runs the same executable name from another
 # path, so killall would stop it too. The pattern matches the installed executable's
 # full path (dots escaped), followed by arguments or the end of the command line.
-INSTALLED_PATTERN="^${DEST//./[.]}/Contents/MacOS/Vibeduck( |\$)"
+INSTALLED_PATTERN="^${DEST//./[.]}/Contents/MacOS/Agent Duck( |\$)"
 if pkill -f "$INSTALLED_PATTERN" 2>/dev/null; then
   for _ in $(seq 1 50); do
     pgrep -f "$INSTALLED_PATTERN" >/dev/null 2>&1 || break
@@ -81,14 +81,14 @@ rm -rf "$DEST"
 ditto "$APP" "$DEST"
 codesign --verify --deep "$DEST"
 
-rm -rf "$REL/Vibeduck.app" "$WORK"
+rm -rf "$REL/Agent Duck.app" "$WORK"
 /System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister \
   -f "$DEST" >/dev/null 2>&1 || true
 
-echo "==> Successfully installed Vibeduck $VERSION to $DEST!"
+echo "==> Successfully installed Agent Duck $VERSION to $DEST!"
 echo "==> Signature: $SIGN_IDENTITY"
-echo "==> Architecture: $(lipo -archs "$DEST/Contents/MacOS/Vibeduck")"
+echo "==> Architecture: $(lipo -archs "$DEST/Contents/MacOS/Agent Duck")"
 echo "==> Version: $(defaults read "$DEST/Contents/Info.plist" CFBundleShortVersionString)"
 
-echo "==> Launching Vibeduck..."
+echo "==> Launching Agent Duck..."
 open "$DEST"
