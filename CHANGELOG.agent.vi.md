@@ -4,18 +4,20 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 2.0.4 — 2026-11-10
 
-**Nhiệm vụ Ngòi Dài.** Còn hai thứ vẫn làm một điệp viên mất thời gian: cuộn cả bản kê để tìm đúng cái thùng đang bị gắn cờ, và làm rơi một thùng vì ngón tay run trước khi kịp với tới nút lấy lại. Cả hai đã xong. Lớp hoá trang cũng lấy lại đúng tên của mình.
+**Nhiệm vụ Ngòi Dài.** Ba thứ vẫn làm một điệp viên mất thời gian: cuộn cả bản kê để tìm đúng cái thùng đang bị gắn cờ, làm rơi một thùng vì ngón tay run trước khi kịp với tới nút lấy lại, và đi xa một chuyến về thì thấy sổ trắng trơn trong khi thùng hàng vẫn xếp đầy nhà an toàn. Cả ba đã xong. Lớp hoá trang cũng lấy lại đúng tên của mình.
 
 ### Có gì mới
 - **Lọc theo cờ.** Bản kê những thùng gần đây giờ có nút gạt ẩn đi mọi thứ đang ổn, nên danh sách dài thu lại chỉ còn những thùng đang bị gắn cờ.
 - **Lấy lại trong mười lăm giây.** Nút lấy lại sau khi đưa hàng ra giờ chờ mười lăm giây thay vì năm. Lỡ đưa thùng thứ hai ra trong lúc thùng đầu còn cứu được thì thông báo nói rõ bạn sắp mất cái nào.
+- **Sổ tự dựng lại.** Dỡ nhà an toàn rồi dọn về lại, sổ từng trắng trơn trong khi thùng hàng vẫn đủ trên kệ. Giờ đầu mỗi ca tôi đi một vòng các kệ và ghi lại những gì thấy.
 
 ### Thay đổi
 - **Ô tìm kiếm xuống một hàng.** Giờ nó nằm dưới hai con số ổn định và cần chú ý, nên phần đầu chỉ còn một hàng và ô nhập có chỗ để gõ.
 - **Lớp hoá trang mang tên Vibe Duck.** Hai chữ, ở mọi nơi người ta đọc — tiêu đề cửa sổ, thanh menu, Dock, hộp thoại, biên bản hộp đen. Giấy tờ bên dưới không đổi: cùng bundle, cùng cài đặt, cùng đường dẫn.
+- **Gói hàng có đóng dấu.** File cài giờ mang phiên bản trong tên, nên cả kệ hàng vẫn nói được cái nào là đợt nào.
 
-### Vẫn còn
-- **Menu thả xuống vẫn có thể lờ đi một cú bấm.** Tôi chưa bắt được nguyên nhân. Đợt này ghi lại mọi cú bấm tới được tôi, nên hộp đen giờ phân biệt được "cú bấm không tới đây" với "cú bấm tới đây mà chẳng có gì mở". Nếu bạn gặp, mở Trợ giúp → Xuất chẩn đoán… ngay sau đó.
+### Đã sửa
+- **Menu thả xuống mở được trên mọi desktop.** Trước đây có desktop bấm chẳng ăn, và đang có app toàn màn hình thì cũng vậy. Giờ hệ thống mở menu thay vì bộ phận tiếp tân của tôi, nên cú bấm không còn phụ thuộc vào desktop tôi đang đứng hay ai đang chiếm màn hình.
 
 ## 2.0.3 — 2026-11-10
 
