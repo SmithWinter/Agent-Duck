@@ -1,0 +1,216 @@
+import AppKit
+import Combine
+
+/// Owns the menu-bar status item and the menu it opens.
+///
+/// SwiftUI's `MenuBarExtra` builds its menu lazily and can swallow the click
+/// that should open it: the report behind this was "clicking the icon sometimes
+/// does nothing", and it came back after 2.0.3. 2.0.2 had only made the icon
+/// *visible* over a full-screen app (`.menuBarExtraStyle(.menu)`); the click
+/// still ran through SwiftUI, so it could still be dropped.
+///
+/// An `NSStatusItem` with a menu assigned is presented by AppKit itself, on
+/// whichever Space the pointer is on and over whatever is running there,
+/// including a full-screen app. The click never waits on SwiftUI state, on a
+/// window, or on this app being active.
+///
+/// The menu is rebuilt on every open, so the status line, the health item and
+/// the deliveries are never stale.
+@MainActor
+final class StatusItemController: NSObject, NSMenuDelegate {
+    static let shared = StatusItemController()
+
+    private var statusItem: NSStatusItem?
+    private var cancellables = Set<AnyCancellable>()
+
+    /// Installs the status item. Idempotent: a second call does nothing, so the
+    /// icon is never doubled.
+    func install() {
+        guard statusItem == nil else { return }
+
+        let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
+        item.button?.image = MenuBarIconState.shared.image
+        item.button?.imagePosition = .imageOnly
+        // Assigning the menu is what makes AppKit present it on click, on every
+        // Space and over a full-screen app. Without it the button needs an
+        // action, and the click path runs through this app again.
+        item.menu = makeMenu()
+        item.menu?.delegate = self
+        statusItem = item
+
+        // The mark breathes while a conversion runs, so the image is re-set on
+        // every look change. `look` republishes only when the drawing changes.
+        MenuBarIconState.shared.$look
+            .sink { [weak self] look in
+                self?.statusItem?.button?.image = MenuBarMark.image(for: look)
+            }
+            .store(in: &cancellables)
+    }
+
+    /// Removes the status item. Safe when not installed.
+    func uninstall() {
+        cancellables.removeAll()
+        if let statusItem {
+            NSStatusBar.system.removeStatusItem(statusItem)
+            self.statusItem = nil
+        }
+    }
+
+    /// Whether the status item is on screen.
+    var isInstalled: Bool { statusItem != nil }
+
+    /// The status item's window frame in screen coordinates, or nil when the
+    /// item is not installed. Exact, unlike the level-based guess in
+    /// `MenuBarDiagnostics`, because this object owns the item.
+    var statusItemFrame: CGRect? {
+        statusItem?.button?.window?.frame
+    }
+
+    // MARK: - The menu
+
+    /// The menu for the current state. Public so a test can read it without
+    /// putting an icon in the menu bar.
+    func makeMenu() -> NSMenu {
+        let menu = NSMenu()
+        // Every item's enabled state is decided here, not guessed from whether
+        // it has an action.
+        menu.autoenablesItems = false
+
+        let vm = ConverterViewModel.shared
+        let health = ExtensionHealthMonitor.shared
+
+        let status = NSMenuItem(title: statusLine(vm: vm, health: health), action: nil, keyEquivalent: "")
+        status.isEnabled = false
+        menu.addItem(status)
+
+        if !health.issues.isEmpty {
+            let count = health.issues.count
+            let item = action("\(ExtensionHealthMonitor.headline(count: count))…",
+                              #selector(openHealthSettings))
+            menu.addItem(item)
+        }
+        menu.addItem(.separator())
+
+        menu.addItem(action(T("menubar.menu.open_app"), #selector(openMainWindow)))
+        let convert = action(T("menubar.menu.convert_action"), #selector(convert), key: "o")
+        convert.isEnabled = vm.canPickInput
+        menu.addItem(convert)
+        let importer = action(T("menubar.menu.import_action"), #selector(importFromBrowsers),
+                              key: "i", modifiers: [.command, .shift])
+        importer.isEnabled = ChromeImport.hasBrowsers
+        menu.addItem(importer)
+        menu.addItem(.separator())
+
+        menu.addItem(deliveriesItem(history: vm.history))
+        menu.addItem(.separator())
+
+        menu.addItem(action(T("menubar.menu.settings"), #selector(openSettings), key: ","))
+        menu.addItem(action(T("menubar.menu.briefing"), #selector(openBriefing)))
+        let updates = action(T("menubar.menu.check_updates"), #selector(checkForUpdates))
+        // Reading `Updater.shared` starts Sparkle, which a test run must not do.
+        updates.isEnabled = TestHost.isRunning ? false : Updater.shared.canOfferUpdateCheck
+        menu.addItem(updates)
+        menu.addItem(.separator())
+
+        menu.addItem(action(T("menubar.menu.quit"), #selector(quit), key: "q"))
+        return menu
+    }
+
+    /// The converted extensions, newest first, capped at eight with a count for
+    /// the rest. A submenu rather than inline items, so a long history never
+    /// pushes Quit off the bottom of the screen.
+    private func deliveriesItem(history: ConversionHistory) -> NSMenuItem {
+        let item = NSMenuItem(title: T("menubar.menu.deliveries"), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+
+        if history.records.isEmpty {
+            let empty = NSMenuItem(title: T("menubar.deliveries.empty"), action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            submenu.addItem(empty)
+        } else {
+            for record in history.records.prefix(8) {
+                let title = record.lastUpdateFailed == true
+                    ? T("menubar.deliveries.update_failed", record.name)
+                    : record.name
+                // A plain label: the submenu lists what is installed, and the
+                // detail sheet is where an extension is acted on.
+                let row = NSMenuItem(title: title, action: nil, keyEquivalent: "")
+                row.isEnabled = false
+                submenu.addItem(row)
+            }
+            if history.records.count > 8 {
+                let more = NSMenuItem(title: T("menubar.deliveries.more", history.records.count - 8),
+                                      action: nil, keyEquivalent: "")
+                more.isEnabled = false
+                submenu.addItem(more)
+            }
+        }
+        item.submenu = submenu
+        return item
+    }
+
+    /// The header line: the state the app is in, in capitals.
+    private func statusLine(vm: ConverterViewModel, health: ExtensionHealthMonitor) -> String {
+        if !health.issues.isEmpty { return T("menubar.status.needs_attention").uppercased() }
+        if vm.isRunning { return T("menubar.status.converting").uppercased() }
+        return T("menubar.status.idle").uppercased()
+    }
+
+    private func action(_ title: String, _ selector: Selector,
+                        key: String = "", modifiers: NSEvent.ModifierFlags = [.command]) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: selector, keyEquivalent: key)
+        item.target = self
+        if !key.isEmpty { item.keyEquivalentModifierMask = modifiers }
+        return item
+    }
+
+    // MARK: - NSMenuDelegate
+
+    /// Rebuilds the menu each time it opens, so nothing in it is a snapshot from
+    /// launch. The status item keeps the same menu object; only its items change.
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        menu.removeAllItems()
+        for item in makeMenu().items {
+            menu.addItem(item)
+        }
+    }
+
+    // MARK: - Actions
+
+    @objc private func openMainWindow() {
+        MainWindow.show()
+    }
+
+    @objc private func convert() {
+        MainWindow.show()
+        // Off the menu's own run-loop pass, so the window is up before the modal
+        // open panel appears over it.
+        DispatchQueue.main.async { ConverterViewModel.shared.pickInput(allowBatch: true) }
+    }
+
+    @objc private func importFromBrowsers() {
+        ChromeImport.present(openWindow: MainWindow.openAction)
+    }
+
+    @objc private func openHealthSettings() {
+        HealthNotifications.openSettings(.extensions)
+    }
+
+    @objc private func openSettings() {
+        SettingsWindowController.show(vm: ConverterViewModel.shared)
+    }
+
+    @objc private func openBriefing() {
+        IntroWindow.show()
+    }
+
+    @objc private func checkForUpdates() {
+        NSApp.activate(ignoringOtherApps: true)
+        Updater.shared.checkForUpdates()
+    }
+
+    @objc private func quit() {
+        NSApp.terminate(nil)
+    }
+}

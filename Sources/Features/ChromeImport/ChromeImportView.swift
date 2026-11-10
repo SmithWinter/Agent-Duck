@@ -15,8 +15,10 @@ final class ChromeImport: ObservableObject {
     /// Brings up the main window with the import sheet on top. Shared by the
     /// File menu command and the menu-bar item. While a flow is busy the import is
     /// refused: the window still comes forward, so the running work is in view.
+    /// The action is optional because the menu-bar item may run before the main
+    /// window has ever appeared to supply it.
     @MainActor
-    static func present(openWindow: OpenWindowAction) {
+    static func present(openWindow: OpenWindowAction?) {
         MainWindow.show(using: openWindow)
         guard ConverterViewModel.shared.canStartNewFlow else { return }
         shared.isPresented = true

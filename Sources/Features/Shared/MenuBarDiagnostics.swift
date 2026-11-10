@@ -132,12 +132,14 @@ final class MenuBarDiagnostics {
     /// The status item's window frame in screen coordinates, or nil when the
     /// item has no window on screen.
     ///
-    /// SwiftUI's `MenuBarExtra` owns the `NSStatusItem`, so the app holds no
-    /// reference to it. The item's window is the one AppKit keeps at the
-    /// status-bar level, which nothing else in this app uses; the menu the item
-    /// opens sits at the menu levels instead.
-    static func statusItemFrame(in windows: [NSWindow] = NSApp.windows) -> CGRect? {
-        windows.first { $0.level == .statusBar && !$0.frame.isEmpty }?.frame
+    /// The app owns the status item (see `StatusItemController`), so its frame
+    /// is exact. The level-based fallback covers the case where the controller
+    /// has not installed yet: AppKit keeps the item's window at the status-bar
+    /// level, which nothing else in this app uses, while the menu the item opens
+    /// sits at the menu levels instead.
+    static func statusItemFrame(in windows: [NSWindow]? = nil) -> CGRect? {
+        if let owned = StatusItemController.shared.statusItemFrame { return owned }
+        return (windows ?? NSApp.windows).first { $0.level == .statusBar && !$0.frame.isEmpty }?.frame
     }
 
     /// The menu bar strip of the screen holding `point`, in screen coordinates.
