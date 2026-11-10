@@ -1,0 +1,211 @@
+import XCTest
+@testable import Vibeduck
+
+/// Covers the scan that rebuilds the history from the extensions already on
+/// disk, which is what restores the list after the app is deleted and
+/// reinstalled. Every test builds its own fake app bundles in a temporary
+/// folder, so nothing reads the user's real `~/Applications`.
+@MainActor
+final class ExtensionRecoveryTests: XCTestCase {
+    private var base: URL!
+    private var root: URL!
+    private var suiteName: String!
+    private var defaults: UserDefaults!
+    private var history: ConversionHistory!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vibeduck-recovery-tests-\(UUID().uuidString)", isDirectory: true)
+        root = base.appendingPathComponent("Vibeduck", isDirectory: true)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        suiteName = "vibeduck-recovery-tests-\(UUID().uuidString)"
+        defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
+        history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+    }
+
+    override func tearDownWithError() throws {
+        history = nil
+        defaults.removePersistentDomain(forName: suiteName)
+        try? FileManager.default.removeItem(at: base)
+        try super.tearDownWithError()
+    }
+
+    // MARK: - Reading one bundle
+
+    func testReadsAConvertedExtension() throws {
+        let app = try makeApp(named: "OneTab", version: "2.24")
+
+        let found = try XCTUnwrap(ExtensionRecovery.read(appAt: app))
+
+        XCTAssertEqual(found.name, "OneTab")
+        XCTAssertEqual(found.appName, "OneTab")
+        XCTAssertEqual(found.installedPath, app.path)
+        XCTAssertEqual(found.version, "2.24")
+    }
+
+    /// A plain app has no Safari web-extension appex, so it is not one of ours.
+    func testIgnoresAnAppWithNoSafariExtension() throws {
+        let app = try makeApp(named: "Calculator", version: "1.0", safariExtension: false)
+
+        XCTAssertNil(ExtensionRecovery.read(appAt: app))
+    }
+
+    /// A hand-built Xcode project can carry the same appex shape. Without the
+    /// converter's marker it was not made by this app, so it stays out.
+    func testIgnoresAForeignSafariExtension() throws {
+        let app = try makeApp(named: "Homegrown", version: "1.0",
+                              bundleID: "com.example.homegrown", converted: false)
+
+        XCTAssertNil(ExtensionRecovery.read(appAt: app))
+    }
+
+    /// The version comes from the extension's own manifest, not from the host
+    /// app's Info.plist, which carries the converter's build number.
+    func testVersionComesFromTheExtensionManifest() throws {
+        let app = try makeApp(named: "Voz Next", version: "1.4.35")
+
+        XCTAssertEqual(ExtensionRecovery.read(appAt: app)?.version, "1.4.35")
+    }
+
+    func testMissingManifestLeavesTheVersionUnknown() throws {
+        let app = try makeApp(named: "NoManifest", version: nil)
+
+        XCTAssertNil(ExtensionRecovery.read(appAt: app)?.version)
+    }
+
+    // MARK: - Scanning a folder
+
+    func testScanFindsEveryConvertedExtensionAndSkipsKnownPaths() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let one = try makeApp(named: "OneTab", version: "2.24", in: folder)
+        _ = try makeApp(named: "VozNext", version: "1.4.35", in: folder)
+        _ = try makeApp(named: "Calculator", version: "1.0", in: folder, safariExtension: false)
+
+        let all = ExtensionRecovery.scan(folders: [folder])
+        XCTAssertEqual(Set(all.map(\.name)), ["OneTab", "VozNext"])
+
+        let skipping = ExtensionRecovery.scan(folders: [folder], skipping: [one.path])
+        XCTAssertEqual(skipping.map(\.name), ["VozNext"])
+    }
+
+    func testScanOfAMissingFolderIsEmpty() {
+        let missing = base.appendingPathComponent("nowhere", isDirectory: true)
+
+        XCTAssertTrue(ExtensionRecovery.scan(folders: [missing]).isEmpty)
+    }
+
+    // MARK: - Adopting into the history
+
+    func testAdoptAddsARecoveredRecordForEachInstalledExtension() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = try makeApp(named: "OneTab", version: "2.24", in: folder)
+        _ = try makeApp(named: "VozNext", version: "1.4.35", in: folder)
+
+        let added = history.adopt(ExtensionRecovery.scan(folders: [folder]))
+
+        XCTAssertEqual(added, 2)
+        XCTAssertEqual(Set(history.records.map(\.name)), ["OneTab", "VozNext"])
+        XCTAssertTrue(history.records.allSatisfy { $0.recovered == true })
+        XCTAssertEqual(history.records.first(where: { $0.name == "OneTab" })?.version, "2.24")
+    }
+
+    /// A recovered record has no archived source and no store id, so nothing
+    /// tries to rebuild it from a file that is not there.
+    func testARecoveredRecordPointsAtASourceThatDoesNotExist() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = try makeApp(named: "OneTab", version: "2.24", in: folder)
+
+        history.adopt(ExtensionRecovery.scan(folders: [folder]))
+
+        let record = try XCTUnwrap(history.records.first)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: record.sourcePath))
+        XCTAssertNil(record.storeId)
+        XCTAssertNil(record.chromeId)
+    }
+
+    /// Running the scan twice must not double the list: the second pass finds
+    /// the same apps and the history already knows them.
+    func testAdoptIsIdempotent() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = try makeApp(named: "OneTab", version: "2.24", in: folder)
+
+        XCTAssertEqual(history.adopt(ExtensionRecovery.scan(folders: [folder])), 1)
+        XCTAssertEqual(history.adopt(ExtensionRecovery.scan(folders: [folder])), 0)
+        XCTAssertEqual(history.records.count, 1)
+    }
+
+    /// A record the history already has is left alone, even when the scan finds
+    /// the same app: the existing record keeps its source and its store id.
+    func testAdoptLeavesAKnownRecordUntouched() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let app = try makeApp(named: "OneTab", version: "2.24", in: folder)
+        history.add(name: "OneTab", sourcePath: "/tmp/OneTab.crx", appName: "OneTab",
+                    installedPath: app.path, build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, storeId: "abc", version: "2.24")
+
+        let added = history.adopt(ExtensionRecovery.scan(folders: [folder]))
+
+        XCTAssertEqual(added, 0)
+        XCTAssertEqual(history.records.count, 1)
+        XCTAssertEqual(history.records.first?.storeId, "abc")
+        XCTAssertNil(history.records.first?.recovered)
+    }
+
+    func testAdoptOfNothingChangesNothing() {
+        XCTAssertEqual(history.adopt([]), 0)
+        XCTAssertTrue(history.records.isEmpty)
+    }
+
+    // MARK: - Building a fake bundle
+
+    /// A minimal converted extension: a host app whose Info.plist carries the
+    /// converter's marker, with a Safari web-extension appex inside.
+    @discardableResult
+    private func makeApp(named name: String, version: String?, in folder: URL? = nil,
+                         bundleID: String? = nil, converted: Bool = true,
+                         safariExtension: Bool = true) throws -> URL {
+        let parent: URL = folder ?? base
+        try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
+        let app = parent.appendingPathComponent("\(name).app", isDirectory: true)
+        let contents = app.appendingPathComponent("Contents", isDirectory: true)
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+
+        var info: [String: Any] = [
+            "CFBundleIdentifier": bundleID ?? "com.viaduct.\(name)",
+            "CFBundleDisplayName": name,
+            "CFBundleName": name,
+        ]
+        if converted { info["SFSafariWebExtensionConverterVersion"] = "27.1" }
+        let infoData = try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+        try infoData.write(to: contents.appendingPathComponent("Info.plist"))
+
+        guard safariExtension else { return app }
+
+        let appex = contents
+            .appendingPathComponent("PlugIns", isDirectory: true)
+            .appendingPathComponent("\(name) Extension.appex", isDirectory: true)
+        let appexContents = appex.appendingPathComponent("Contents", isDirectory: true)
+        let resources = appexContents.appendingPathComponent("Resources", isDirectory: true)
+        try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
+
+        let appexInfo: [String: Any] = [
+            "CFBundleIdentifier": "com.viaduct.\(name).Extension",
+            "NSExtension": ["NSExtensionPointIdentifier": "com.apple.Safari.web-extension"],
+        ]
+        let appexData = try PropertyListSerialization.data(fromPropertyList: appexInfo, format: .xml, options: 0)
+        try appexData.write(to: appexContents.appendingPathComponent("Info.plist"))
+
+        if let version {
+            let manifest: [String: Any] = ["name": name, "version": version, "manifest_version": 3]
+            let manifestData = try JSONSerialization.data(withJSONObject: manifest)
+            try manifestData.write(to: resources.appendingPathComponent("manifest.json"))
+        }
+        return app
+    }
+}
