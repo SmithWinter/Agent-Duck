@@ -4,18 +4,20 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 2.0.4 — 2026-11-10
 
-**Mission Long Fuse.** Two things were still costing an agent time: scrolling a whole manifest to find the one crate flying a flag, and losing a crate to a twitchy trigger finger before the recall button could be reached. Both are handled. The disguise also got its proper name back.
+**Mission Long Fuse.** Three things were still costing an agent time: scrolling a whole manifest to find the one crate flying a flag, losing a crate to a twitchy trigger finger before the recall button could be reached, and coming back from a long absence to find the ledger blank while the crates were still stacked in the safe house. All three are handled. The disguise also got its proper name back.
 
 ### What's new
 - **Flag filter.** The manifest of recent crates now has a switch that hides everything that is fine, so a long list collapses to the ones flying a flag.
 - **Fifteen-second recall.** The recall button after a drop now waits fifteen seconds instead of five. Drop a second crate while the first is still recoverable and the notice names the one you are about to lose.
+- **The ledger rebuilds itself.** Burn the safe house down and move back in, and the ledger used to come up blank while every crate was still on the shelf. Now I walk the shelves at the start of every shift and write down what I find.
 
 ### What changed
 - **The search field moved down a row.** It sits under the stable and needs-attention counts now, so the header is one line and the field has room to be typed in.
 - **The disguise is filed as Vibe Duck.** Two words, everywhere a human reads it — window title, menu bar, Dock, dialogs, the black box report. The paperwork underneath is untouched: same bundle, same settings, same paths.
+- **The drop package is stamped.** The disk image now carries the version in its name, so a shelf of them says which drop each one is.
 
-### Still open
-- **The drop menu can still ignore a click.** I have not caught the cause. This drop records every click that reaches me, so the black box can now tell "the click never got here" from "the click got here and nothing opened". If it happens to you, Help → Export Diagnostics… straight after.
+### Fixed
+- **The drop menu opens on every desktop.** It used to ignore a click on some desktops, and over a full-screen app. The menu is opened by the system now instead of by my own front-of-house, so the click no longer depends on which desktop I am standing on or who is filling the screen.
 
 ## 2.0.3 — 2026-11-10
 

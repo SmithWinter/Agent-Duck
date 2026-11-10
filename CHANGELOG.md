@@ -4,18 +4,20 @@ What changed in each version of Vibeduck, newest first.
 
 ## 2.0.4 — 2026-11-10
 
-The recent list can be narrowed to the extensions that need attention, a removal gives you fifteen seconds to take it back, and the app calls itself Vibe Duck.
+The menu bar icon opens its menu on any desktop, even over a full-screen app; a reinstall finds the extensions you already converted; and the app calls itself Vibe Duck.
 
 ### New
 - **Show only what needs attention.** The recent list has a filter that hides everything that is fine, so a long list collapses to the ones with a problem.
 - **Fifteen seconds to take it back.** The undo window after a removal went from five seconds to fifteen. Remove a second extension while the first is still undoable and the notice names the one you are about to lose.
+- **A reinstall finds your extensions again.** Deleting the app and installing it again used to leave the list empty while Safari still had every extension. The app now reads the converted extensions back from `~/Applications` at launch and rebuilds the list.
 
 ### Changed
 - **Search sits under the counts.** The search field moved out of the header onto its own row beneath the stable and needs-attention chips, so the header is one line again and the field has room to be typed in.
 - **The app is called Vibe Duck.** Two words, everywhere you read it — window title, menu bar, Dock, dialogs and the diagnostics report. Nothing underneath moved: same bundle identifier, same settings, same files.
+- **The download says which version it is.** The disk image is now named `Vibeduck-2.0.4.dmg` instead of `Vibeduck.dmg`, so a folder of downloads says which build each one is.
 
-### Known issue
-- **The menu bar icon can still ignore a click.** We have not found the cause. This release records every click the app receives, so a diagnostics report can now tell "the click never reached us" from "the click arrived and nothing opened". If it happens to you, Help → Export Diagnostics… straight afterwards.
+### Fixed
+- **The menu bar icon opens on every desktop.** Clicking it did nothing on some desktops, and over a full-screen app. The menu is now opened by macOS itself instead of by the app's own view code, so the click no longer depends on which desktop you are on or what is running there.
 
 ## 2.0.3 — 2026-11-10
 

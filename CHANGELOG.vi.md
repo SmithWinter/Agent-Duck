@@ -4,18 +4,20 @@ Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở t
 
 ## 2.0.4 — 2026-11-10
 
-Danh sách gần đây lọc được về đúng những extension đang cần chú ý, gỡ nhầm có mười lăm giây để hoàn tác, và app mang tên Vibe Duck.
+Icon thanh menu mở được trên mọi desktop, kể cả khi đang có app chạy toàn màn hình; cài lại app tìm lại được các extension đã chuyển đổi; và app mang tên Vibe Duck.
 
 ### Mới
 - **Chỉ hiện những gì cần chú ý.** Danh sách gần đây có bộ lọc ẩn đi mọi thứ đang ổn, nên một danh sách dài thu lại chỉ còn những cái đang có vấn đề.
 - **Mười lăm giây để hoàn tác.** Thời gian hoàn tác sau khi gỡ tăng từ năm giây lên mười lăm giây. Nếu bạn gỡ thêm một extension nữa trong lúc cái đầu còn hoàn tác được, thông báo nói rõ bạn sắp mất cái nào.
+- **Cài lại vẫn thấy extension cũ.** Xoá app rồi cài lại từng để danh sách trống trơn trong khi Safari vẫn còn đủ extension. Giờ mỗi lần mở, app đọc lại các extension đã chuyển đổi trong `~/Applications` và dựng lại danh sách.
 
 ### Thay đổi
 - **Ô tìm kiếm nằm dưới hai con số.** Ô tìm kiếm rời khỏi phần đầu và xuống hàng riêng bên dưới hai chip ổn định và cần chú ý, nên phần đầu trở lại một hàng và ô nhập có chỗ để gõ.
 - **App mang tên Vibe Duck.** Tên giờ là hai chữ ở mọi nơi bạn đọc — tiêu đề cửa sổ, thanh menu, Dock, hộp thoại và biên bản chẩn đoán. Bên dưới không gì xê dịch: cùng bundle, cùng cài đặt, cùng đường dẫn file.
+- **File tải về ghi rõ phiên bản.** File cài giờ tên là `Vibeduck-2.0.4.dmg` thay vì `Vibeduck.dmg`, nên một thư mục đầy file tải vẫn nói được cái nào là bản nào.
 
-### Vấn đề còn tồn
-- **Icon thanh menu vẫn có thể lờ đi một cú bấm.** Chúng tôi chưa tìm ra nguyên nhân. Bản này ghi lại mọi cú bấm mà app nhận được, nên biên bản chẩn đoán giờ phân biệt được "cú bấm không tới được app" với "cú bấm tới nơi mà không có gì mở ra". Nếu bạn gặp, hãy mở Trợ giúp → Xuất chẩn đoán… ngay sau đó.
+### Đã sửa
+- **Icon thanh menu mở được trên mọi desktop.** Bấm vào có lúc chẳng có gì xảy ra, và bấm khi đang có app toàn màn hình thì cũng vậy. Giờ chính macOS mở menu thay vì phần giao diện của app, nên cú bấm không còn phụ thuộc vào desktop bạn đang ở hay app nào đang chạy.
 
 ## 2.0.3 — 2026-11-10
 
