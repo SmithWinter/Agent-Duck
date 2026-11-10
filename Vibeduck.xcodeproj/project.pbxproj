@@ -133,6 +133,7 @@
 		9512A0299F93601304029BD9 /* AppPaths.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5676862F60DCC445D93594BC /* AppPaths.swift */; };
 		9797B5C82623DCF4AD2B1593 /* LegacySeedScrub.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCCDAFF996BB769150792E4C /* LegacySeedScrub.swift */; };
 		9800EE4ECFA629FE25663DE1 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6059919017C46D71665A8809 /* App.swift */; };
+		98DA5B604B05B64D1B32E500 /* RemovalUndoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4C320092AE6640FD39B6E072 /* RemovalUndoTests.swift */; };
 		993C477B6EFAE6D83AD63750 /* ExtensionUpdaterCancelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA676384B0A7C4537245052 /* ExtensionUpdaterCancelTests.swift */; };
 		99C19A6839F6BB6D1A3C8802 /* SheetEscape.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9DCB18FC0C93E44E3BA128B /* SheetEscape.swift */; };
 		9CF4AD091790901981D17378 /* AgentModeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E6BB6A8425423C36CBE38BB /* AgentModeCoordinator.swift */; };
@@ -187,6 +188,7 @@
 		DFA77BF65F0DBA55A347135E /* LevelDBReaderTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3B26E3F3C2757CAB5E16107 /* LevelDBReaderTests.swift */; };
 		E0539E6A95564A30291C7A9B /* LegacyMigration.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CC70C7666C5D80889985C48 /* LegacyMigration.swift */; };
 		E0BCA72D04E22286CA064BBD /* ToolchainProbe.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D8F1EDCA83B6C53BA54F608 /* ToolchainProbe.swift */; };
+		E1533B471783FCD13405B988 /* UndoRemovalWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC837B98225F0CF6D967B51A /* UndoRemovalWindow.swift */; };
 		E28912A2C1825A5452F14450 /* CompatibilityNotice.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6A6C252BFC38BEF5D39C5792 /* CompatibilityNotice.swift */; };
 		E393EAB3326CAE0456AC4578 /* RevealMotionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D3CA00ECE03EE684BDE6A33 /* RevealMotionTests.swift */; };
 		E3D7BD56E56C5E2517D357CD /* icon-96.png in Resources */ = {isa = PBXBuildFile; fileRef = 7A964F93D0484525DEAAC9A6 /* icon-96.png */; };
@@ -304,6 +306,7 @@
 		43B9FDA66E14C641A08E6D9A /* MainCards.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainCards.swift; sourceTree = "<group>"; };
 		465F215C1E08ED8AEC617632 /* OfficialVersionNotice.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OfficialVersionNotice.swift; sourceTree = "<group>"; };
 		4A876BC79DBB2C470DDD8AB5 /* ConverterViewModel+Xcode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ConverterViewModel+Xcode.swift"; sourceTree = "<group>"; };
+		4C320092AE6640FD39B6E072 /* RemovalUndoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemovalUndoTests.swift; sourceTree = "<group>"; };
 		4E6F001A059067EC720A90D3 /* MenuBarMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarMark.swift; sourceTree = "<group>"; };
 		50E128FEB96E3C724E415C97 /* burst.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = burst.sh; sourceTree = "<group>"; };
 		517691B81E60C0B4EBA94BB7 /* WebStoreCopyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebStoreCopyTests.swift; sourceTree = "<group>"; };
@@ -426,6 +429,7 @@
 		E76A547D8A90FDE2BA8A41D2 /* Marks */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Marks; path = Resources/Marks; sourceTree = SOURCE_ROOT; };
 		E9B77785384A7B611084ED02 /* MainMotion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainMotion.swift; sourceTree = "<group>"; };
 		EBC35D951B35E8FEF7C0DD57 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		EC837B98225F0CF6D967B51A /* UndoRemovalWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoRemovalWindow.swift; sourceTree = "<group>"; };
 		EEBA5CCAD7F16FA726CF4DF6 /* AppMode.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppMode.swift; sourceTree = "<group>"; };
 		EED49C78E2B52C32CEE841C1 /* LogRingBuffer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogRingBuffer.swift; sourceTree = "<group>"; };
 		EF22B44F3A7C307022422398 /* FakeTrash.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FakeTrash.swift; sourceTree = "<group>"; };
@@ -634,6 +638,7 @@
 				80F1A3C07B77F35B028E31BB /* MenuBarIconStateTests.swift */,
 				3C7546338A1264CB2F6165DA /* OfficialVersionPromptTests.swift */,
 				60373E5D81886D8F67DAF3D8 /* ProcessSupervisorTests.swift */,
+				4C320092AE6640FD39B6E072 /* RemovalUndoTests.swift */,
 				0D3CA00ECE03EE684BDE6A33 /* RevealMotionTests.swift */,
 				9EDD3C1FEBD8B8AF7557B294 /* SafariAlternativesTests.swift */,
 				83B1A1AD37FB3B005AA66ECA /* SafariSettingsTests.swift */,
@@ -673,6 +678,7 @@
 			isa = PBXGroup;
 			children = (
 				ADD825179C42F978080778F0 /* ExtensionDetailSheet.swift */,
+				EC837B98225F0CF6D967B51A /* UndoRemovalWindow.swift */,
 				1B5521644026641C72DB2347 /* UninstallConfirmSheet.swift */,
 			);
 			path = ExtensionDetail;
@@ -1242,6 +1248,7 @@
 				AFF26ABF9A83133CABA79C7F /* MenuBarIconStateTests.swift in Sources */,
 				3753F1A14D29E28BA3609BBB /* OfficialVersionPromptTests.swift in Sources */,
 				EDF14F7DDC4CF4664CCCAFE0 /* ProcessSupervisorTests.swift in Sources */,
+				98DA5B604B05B64D1B32E500 /* RemovalUndoTests.swift in Sources */,
 				E393EAB3326CAE0456AC4578 /* RevealMotionTests.swift in Sources */,
 				4B60AF911312817665174836 /* SafariAlternativesTests.swift in Sources */,
 				8C6573B09FFACE858D23EE3D /* SafariSettingsTests.swift in Sources */,
@@ -1377,6 +1384,7 @@
 				D07D5C144221A213B13912BC /* Tokens.swift in Sources */,
 				E0BCA72D04E22286CA064BBD /* ToolchainProbe.swift in Sources */,
 				7626650BE828C161FD5A8A8B /* TransformationOverlay.swift in Sources */,
+				E1533B471783FCD13405B988 /* UndoRemovalWindow.swift in Sources */,
 				4E6B55B614D9FC0A20A59181 /* UninstallConfirmSheet.swift in Sources */,
 				39BEE1CEC92D314F89B6E715 /* UpdatePolicy.swift in Sources */,
 				795A301F018B86C0A24FDEB3 /* Updater.swift in Sources */,
