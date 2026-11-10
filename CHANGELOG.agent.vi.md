@@ -2,7 +2,7 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
-## 2.0.5 — 2026-11-10
+## 2.0.5-beta — 2026-11-10
 
 **Nhiệm vụ Hai Đường Tiếp Vận.** Thêm một tuyến hàng, menu mở được trên vùng địch, và tên vỏ mới.
 

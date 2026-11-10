@@ -7,10 +7,12 @@
 #
 # A beta release (--beta) writes appcast-beta.xml instead, which only the Beta
 # Channel toggle in Settings reads. It never touches the official feed or the
-# legacy Gist, so nobody on an official build can see it. Sparkle compares
-# versions by number and never installs an older one, so a beta takes a version
-# number of its own and the official release takes the next one: beta 2.0.5 is
-# followed by official 2.0.6, never by official 2.0.5.
+# legacy Gist, so nobody on an official build can see it. Its version carries a
+# -beta suffix, which is what people read; the feed and the build number carry
+# the bare number, because Sparkle orders updates by that and its comparator
+# stops at the first dash. Sparkle also never installs an older version, so a
+# beta takes a version number of its own and the official release takes the next
+# one: beta 2.0.5-beta is followed by official 2.0.6, never by official 2.0.5.
 #
 # The DMG release is created and its download verified before the appcast is
 # committed, tagged or pushed. A run that fails before that point changed nothing
@@ -73,11 +75,13 @@ usage() {
   cat <<'EOF'
 Usage: scripts/release.sh <version> [--beta] [--dry-run] [--skip-github] [--resume]
 
-  <version>      release version, e.g. 1.6.0 (must equal MARKETING_VERSION in project.yml)
+  <version>      release version, e.g. 1.6.0, or 1.6.0-beta for a beta (must equal
+                 MARKETING_VERSION in project.yml)
   --beta         publish a beta build to appcast-beta.xml, which only the Beta Channel
-                 toggle reads; no legacy Gist mirror, and a prerelease on GitHub. A beta
-                 takes a version number of its own, so the official release that follows
-                 it takes the next one (beta 2.0.5, then official 2.0.6)
+                 toggle reads; no legacy Gist mirror, and a prerelease on GitHub. Needs a
+                 -beta version, and a -beta version needs it. A beta takes a version number
+                 of its own, so the official release that follows takes the next one
+                 (beta 2.0.5-beta, then official 2.0.6)
   --dry-run      build, sign and package everything and print what would be published;
                  appcast.xml is restored afterwards; no commit, tag, push, Gist or GitHub
                  changes; any branch is allowed
@@ -105,16 +109,31 @@ for arg in "$@"; do
   esac
 done
 [ -n "$VERSION" ] || { usage >&2; exit 1; }
-[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "version must look like 1.6.0, got: $VERSION"
+[[ "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-beta)?$ ]] \
+  || die "version must look like 1.6.0 or 1.6.0-beta, got: $VERSION"
+
+# Sparkle orders updates by sparkle:version, and its comparator stops at the
+# first dash, so 2.0.5-beta would compare equal to 2.0.5 and neither a beta to
+# beta update nor an official release replacing a beta would ever fire. The
+# suffix is therefore for people to read only: the feed and the build number
+# carry the bare number, and the display strings carry the suffix.
+SPARKLE_VERSION="${VERSION%-beta}"
 
 # A beta writes its own feed and leaves the official one alone. The legacy Gist
 # is read by builds up to 1.6.2, which have no Beta Channel toggle, so a beta
 # must never reach it.
 if [ "$BETA" = 1 ]; then
+  case "$VERSION" in
+    *-beta) ;;
+    *) die "--beta needs a -beta version, e.g. 2.0.5-beta" ;;
+  esac
   APPCAST="$BETA_APPCAST"
   FEED_URL="$BETA_FEED_URL"
   RELEASE_FLAGS=(--prerelease)
 else
+  case "$VERSION" in
+    *-beta) die "$VERSION is a beta; pass --beta so it goes to the beta feed" ;;
+  esac
   RELEASE_FLAGS=(--latest)
 fi
 
@@ -436,11 +455,15 @@ sign_app() {
     die "signed app has an ad-hoc designated requirement (cdhash only); refusing to publish it"
   fi
 
-  local archs version entitlements
+  local archs version build entitlements
   archs="$(lipo -archs "$app/Contents/MacOS/Vibeduck")"
   [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] || die "app is not universal (archs: $archs)"
   version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")"
   [ "$version" = "$VERSION" ] || die "bundle version is $version, expected $VERSION"
+  # Sparkle compares this one, so it must be the bare number the feed carries.
+  build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
+  [ "$build" = "$SPARKLE_VERSION" ] \
+    || die "bundle build number is $build, expected $SPARKLE_VERSION (CURRENT_PROJECT_VERSION in project.yml)"
   [ -x "$app/Contents/Resources/bin/node" ] || die "bundled node runtime is missing"
   check_bundled_engine "$app" || die "the built app does not carry the pinned engine"
   MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")"
@@ -513,7 +536,7 @@ $desc_vi
         <item>
             <title>Version $VERSION</title>
             <pubDate>$pubdate</pubDate>
-            <sparkle:version>$VERSION</sparkle:version>
+            <sparkle:version>$SPARKLE_VERSION</sparkle:version>
             <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
             <sparkle:minimumSystemVersion>$MIN_OS</sparkle:minimumSystemVersion>
             <link>$DMG_URL</link>
