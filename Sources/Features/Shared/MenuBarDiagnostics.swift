@@ -14,27 +14,90 @@ final class MenuBarDiagnostics {
         let text: String
     }
 
+    /// Where a mouse-down landed, in coarse terms.
+    ///
+    /// A raw screen coordinate is close to identifying: it narrows the Mac to a
+    /// screen size and a window position, and two of them pin a window. The
+    /// report is meant to be handed to someone else, so the buffer keeps the
+    /// coarse region and whether the click hit the status item, and nothing
+    /// finer.
+    enum Region: String {
+        /// The menu bar strip at the top of the screen holding the click.
+        case menuBar = "menu bar"
+        /// Anywhere else: the app's own windows, another app, the Dock.
+        case elsewhere = "elsewhere"
+    }
+
+    /// One mouse-down the app received, reduced to what the report may carry.
+    struct Click: Equatable {
+        /// Whether the click fell inside the status item's own window frame.
+        let insideStatusItem: Bool
+        let region: Region
+    }
+
+    /// Which button went down. A right-click on the status item is a different
+    /// path from a left-click, so the report says which one it saw.
+    enum Button: String {
+        case left
+        case right
+    }
+
     /// Enough to cover a click and what followed it, without growing.
     private static let capacity = 40
 
     private(set) var events: [Event] = []
     private var observers: [NSObjectProtocol] = []
+    private var monitor: Any?
 
     init() {}
 
-    /// Records menu tracking into `shared`. Idempotent.
+    /// Whether the event monitor and the notification observers are installed.
+    var isRecording: Bool { monitor != nil || !observers.isEmpty }
+
+    /// Starts recording into `shared`. Idempotent: a second call does nothing,
+    /// so the event monitor is never installed twice.
     static func start() {
-        guard shared.observers.isEmpty else { return }
+        shared.startRecording()
+    }
+
+    /// Stops recording and removes the event monitor. Safe when not recording.
+    static func stop() {
+        shared.stopRecording()
+    }
+
+    func startRecording() {
+        guard !isRecording else { return }
+
         let center = NotificationCenter.default
         let names: [(Notification.Name, String)] = [
             (NSMenu.didBeginTrackingNotification, "menu began tracking"),
             (NSMenu.didEndTrackingNotification, "menu ended tracking"),
+            (NSApplication.didBecomeActiveNotification, "app became active"),
         ]
         for (name, text) in names {
-            shared.observers.append(center.addObserver(forName: name, object: nil, queue: .main) { _ in
-                MainActor.assumeIsolated { shared.record(text) }
+            observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                MainActor.assumeIsolated { self?.record(text) }
             })
         }
+
+        // A click on the status item is delivered to this app, so a local
+        // monitor sees it. Without one, "the click never reached us" and
+        // "nobody clicked" both leave the buffer empty, which is the report
+        // this instrumentation exists to answer.
+        monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
+            MainActor.assumeIsolated { self?.recordMouseDown(event) }
+            return event
+        }
+    }
+
+    func stopRecording() {
+        if let monitor {
+            NSEvent.removeMonitor(monitor)
+            self.monitor = nil
+        }
+        let center = NotificationCenter.default
+        observers.forEach(center.removeObserver)
+        observers.removeAll()
     }
 
     func record(_ text: String) {
@@ -44,8 +107,63 @@ final class MenuBarDiagnostics {
         }
     }
 
+    /// Records one mouse-down, reduced to where it landed.
+    func record(click: Click, button: Button) {
+        let place = click.insideStatusItem ? "inside status item" : "outside status item"
+        record("\(button.rawValue) mouse down \(place) (\(click.region.rawValue))")
+    }
+
     /// Oldest first, each with how long before `now` it happened.
     func lines(now: Date = Date()) -> [String] {
         events.map { String(format: "%.1fs ago  %@", now.timeIntervalSince($0.at), $0.text) }
+    }
+
+    /// Classifies a mouse-down without keeping its coordinates.
+    ///
+    /// `statusItemFrame` is the status item's window frame in screen
+    /// coordinates, or nil when the item has no window on screen. `menuBarBand`
+    /// is the menu bar strip of the screen holding the click, or nil when no
+    /// screen does.
+    static func classify(point: CGPoint, statusItemFrame: CGRect?, menuBarBand: CGRect?) -> Click {
+        Click(insideStatusItem: statusItemFrame?.contains(point) ?? false,
+              region: menuBarBand?.contains(point) == true ? .menuBar : .elsewhere)
+    }
+
+    /// The status item's window frame in screen coordinates, or nil when the
+    /// item has no window on screen.
+    ///
+    /// SwiftUI's `MenuBarExtra` owns the `NSStatusItem`, so the app holds no
+    /// reference to it. The item's window is the one AppKit keeps at the
+    /// status-bar level, which nothing else in this app uses; the menu the item
+    /// opens sits at the menu levels instead.
+    static func statusItemFrame(in windows: [NSWindow] = NSApp.windows) -> CGRect? {
+        windows.first { $0.level == .statusBar && !$0.frame.isEmpty }?.frame
+    }
+
+    /// The menu bar strip of the screen holding `point`, in screen coordinates.
+    /// The strip is the part of the screen above `visibleFrame`, which is where
+    /// AppKit puts the menu bar; `NSStatusBar.system.thickness` is the floor,
+    /// for a screen whose menu bar auto-hides and so is not reserved.
+    static func menuBarBand(containing point: CGPoint, screens: [NSScreen] = NSScreen.screens) -> CGRect? {
+        guard let screen = screens.first(where: { $0.frame.contains(point) }) else { return nil }
+        let height = max(NSStatusBar.system.thickness, screen.frame.maxY - screen.visibleFrame.maxY)
+        return CGRect(x: screen.frame.minX,
+                      y: screen.frame.maxY - height,
+                      width: screen.frame.width,
+                      height: height)
+    }
+
+    /// Records one mouse-down the app received.
+    ///
+    /// `NSEvent.mouseLocation` is the pointer in screen coordinates, which is
+    /// where the click landed. The event's own location is in its window's
+    /// coordinates, and a click on the status item can arrive with no window at
+    /// all, so it is not the one to measure against.
+    private func recordMouseDown(_ event: NSEvent) {
+        let point = NSEvent.mouseLocation
+        let click = Self.classify(point: point,
+                                  statusItemFrame: Self.statusItemFrame(),
+                                  menuBarBand: Self.menuBarBand(containing: point))
+        record(click: click, button: event.type == .rightMouseDown ? .right : .left)
     }
 }
