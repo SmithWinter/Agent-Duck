@@ -1,17 +1,27 @@
 #!/bin/bash
 # Build a distributable Vibeduck.dmg with pixel-perfect Retina & standard scalable background, app and /Applications symlink.
 # Native hdiutil + AppleScript, no third-party tooling.
+#
+# Usage: dmg/make-dmg.sh [app] [version]
+#   version  stamps the release into the file name and the volume name, so two
+#            DMGs on one disk are told apart. Without it the output is the plain
+#            Vibeduck.dmg a local build makes.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # repo root (this script lives in dmg/)
 cd "$ROOT"                                  # so the bg renderer finds its assets
 
 APP="${1:-$ROOT/build/Build/Products/Release/Vibeduck.app}"
+VERSION="${2:-}"
 
 [ -d "$APP" ] || { echo "FAILED: app not found at $APP (run ./build.sh first)"; exit 1; }
 
 VOL="Install Vibeduck"
 OUT="$ROOT/Vibeduck.dmg"
+if [ -n "$VERSION" ]; then
+  VOL="Install Vibeduck $VERSION"
+  OUT="$ROOT/Vibeduck-$VERSION.dmg"
+fi
 
 # Ensure no stale volume is attached
 if [ -d "/Volumes/$VOL" ]; then
