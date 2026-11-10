@@ -11,7 +11,7 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "2.0.4"
+    MARKETING_VERSION: "2.0.5"
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
     SWIFT_VERSION: "5.0"
     # Checks concurrency only where code opts in (@MainActor, Sendable, actors),
@@ -93,6 +93,9 @@ targets:
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         SUFeedURL: "https://raw.githubusercontent.com/SmithWinter/Vibeduck-releases/main/appcast.xml"
+        # The feed the Beta Channel toggle selects. It carries only beta builds,
+        # so an official release never reaches a beta user through it.
+        SUBetaFeedURL: "https://raw.githubusercontent.com/SmithWinter/Vibeduck-releases/main/appcast-beta.xml"
         SUPublicEDKey: "SQv8RB3Y/icFrHvHnebAzyb4lpYibeMqXwIwz0OsjLs="
         SUAutomaticallyUpdate: true
         SUEnableAutomaticChecks: true
@@ -122,11 +125,11 @@ targets:
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
-        APP_DISPLAY_NAME: "Vibe Duck"
+        APP_DISPLAY_NAME: "Agent Duck"
       configs:
         Dev:
           PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev
-          APP_DISPLAY_NAME: "Vibe Duck Dev"
+          APP_DISPLAY_NAME: "Agent Duck Dev"
     preBuildScripts:
       - name: Fetch Node
         # Download a self-contained universal node into Resources/bin/node so the
@@ -183,11 +186,11 @@ targets:
         PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.Extension
         ENABLE_HARDENED_RUNTIME: false
         OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_OBJC_CLASS_$_SafariWebExtensionHandler"]
-        APP_DISPLAY_NAME: "Vibe Duck"
+        APP_DISPLAY_NAME: "Agent Duck"
       configs:
         Dev:
           PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev.Extension
-          APP_DISPLAY_NAME: "Vibe Duck Dev"
+          APP_DISPLAY_NAME: "Agent Duck Dev"
     postBuildScripts:
       # Safari caches a web extension by the version in its manifest, so a
       # manifest stuck at one number lets an updated app keep serving the old

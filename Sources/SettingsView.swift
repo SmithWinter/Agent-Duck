@@ -309,6 +309,16 @@ struct SettingsView: View {
                 }
                 .toggleStyle(GlassToggleStyle(showsLabel: false))
             }
+            let betaTitle = t("settings.general.updates.beta.title")
+            SettingsRow(title: betaTitle,
+                        caption: betaCaption,
+                        toggle: betaBinding) {
+                Toggle(isOn: betaBinding) {
+                    Text(verbatim: betaTitle)
+                }
+                .toggleStyle(GlassToggleStyle(showsLabel: false))
+                .disabled(Updater.isDevBuild)
+            }
             SettingsRow(title: copy("settings.general.updates.version", mode: mode, args: [appVersion]),
                         titleFont: Theme.Font.mono(),
                         titleColor: Theme.Colors.body) {
@@ -318,6 +328,19 @@ struct SettingsView: View {
                     .disabled(!updater.canCheckForUpdates)
             }
         }
+    }
+
+    private var betaBinding: Binding<Bool> {
+        Binding(get: { updater.betaChannel }, set: { updater.betaChannel = $0 })
+    }
+
+    /// What the channel does, in the state the user is in. A beta build is not
+    /// downgraded when the channel goes off, so the caption says what replaces it
+    /// instead of promising an immediate return to the official build.
+    private var betaCaption: String {
+        t(updater.betaChannel
+            ? "settings.general.updates.beta.caption_on"
+            : "settings.general.updates.beta.caption_off")
     }
 
     private var autoUpdatesBinding: Binding<Bool> {

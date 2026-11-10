@@ -32,7 +32,7 @@
 "confirm.install.message" = "Một trang web đã gửi yêu cầu này cho tiện ích có ID %@. Chỉ tiếp tục nếu chính bạn đã gửi.";
 "confirm.install.title" = "Đưa %@ từ Chrome Web Store vào?";
 "confirm.remove.action" = "Đưa ra ngoài";
-"confirm.remove.message" = "Thao tác này gỡ app Safari và mục của nó trong Vibe Duck. Một trang web đã yêu cầu điều này.";
+"confirm.remove.message" = "Thao tác này gỡ app Safari và mục của nó trong Agent Duck. Một trang web đã yêu cầu điều này.";
 "confirm.remove.title" = "Đưa %@ ra khỏi Safari?";
 "diagnostics.failed.body" = "Chọn chỗ khác rồi thử lại.";
 "diagnostics.failed.title" = "Không ghi được tệp";
@@ -41,7 +41,7 @@
 "download.failed" = "Không tải được extension: %@";
 "drop.rejected.not_extension" = "Đây không phải extension Chrome (.crx, .zip, .xpi hoặc thư mục đã giải nén)";
 "drop.rejected.title" = "Không chuyển đổi được mục này";
-"drop.rejected.unreadable" = "Vibe Duck không đọc được mục này. Hãy thử kéo thả lại.";
+"drop.rejected.unreadable" = "Agent Duck không đọc được mục này. Hãy thử kéo thả lại.";
 "drop.rejected.web_url" = "Mình chỉ chuyển đổi liên kết Chrome Web Store (chromewebstore.google.com/detail/…).";
 "extension.detail.action.done" = "Đóng hồ sơ";
 "extension.detail.action.resign" = "Ký lại chuyến hàng";
@@ -71,15 +71,15 @@
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
 "help.menu.export_diagnostics" = "Xuất biên bản…";
-"help.menu.troubleshooting" = "Trợ giúp Vibe Duck";
-"help.menu.whats_new" = "Có gì mới trong Vibe Duck";
+"help.menu.troubleshooting" = "Trợ giúp Agent Duck";
+"help.menu.whats_new" = "Có gì mới trong Agent Duck";
 "import.action.cancel" = "Hủy";
 "import.action.convert" = "Tuồn mục đã chọn";
 "import.action.convert_count" = "Tuồn mục đã chọn (%d)";
-"import.blocked.body" = "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Vibe Duck trong Full Disk Access.";
+"import.blocked.body" = "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Agent Duck trong Full Disk Access.";
 "import.blocked.open_settings" = "Mở Quyền riêng tư & Bảo mật";
-"import.blocked.title" = "macOS đang chặn Vibe Duck vào %@";
-"import.empty.blocked" = "Chưa có thông tin cho đến khi Vibe Duck đọc được trình duyệt.";
+"import.blocked.title" = "macOS đang chặn Agent Duck vào %@";
+"import.empty.blocked" = "Chưa có thông tin cho đến khi Agent Duck đọc được trình duyệt.";
 "import.empty.none" = "Thành phố Chromium trống trơn. Chrome, Brave, Edge, Arc, Vivaldi và Opera không có gì để lấy.";
 "import.row.safari_version" = "Bản Safari chính chủ";
 "import.row.settings_found" = "Kèm dữ liệu cài đặt";
@@ -97,7 +97,6 @@
 "main.delivered.adhoc" = "Thùng hàng này không có chữ ký Apple. Safari chỉ cho qua khi Cho phép phần mở rộng chưa xác thực được bật trong Cài đặt → Nhà phát triển, và nó quên cài đặt đó mỗi lần thoát.";
 "main.delivered.convert_another" = "Phi vụ tiếp theo";
 "main.delivered.guide" = "Hướng dẫn mở khóa";
-"main.delivered.open_app" = "Mở thùng hàng";
 "main.delivered.pill.adhoc" = "Đã ký ad-hoc";
 "main.delivered.pill.team" = "Thùng hàng đã được team của bạn ký";
 "main.delivered.subtitle" = "Hãy bật nó trong mục Phần mở rộng của Cài đặt Safari.";
@@ -141,7 +140,7 @@
 "main.status.xcode_attention" = "Xcode cần chú ý";
 "main.status.xcode_ready" = "Xcode sẵn sàng";
 "main.subtitle" = "Từ Thành phố Chromium về Căn cứ Tác chiến Safari, không hỏi han gì.";
-"main.title" = "Vibe Duck";
+"main.title" = "Agent Duck";
 "main.version.caption" = "Phiên bản %@";
 "main.webstore.button" = "Tuồn từ Web Store…";
 "main.xcode.developer_downloads.button" = "Tải Xcode từ Apple";
@@ -169,8 +168,8 @@
 "menubar.menu.convert_web_store" = "Tuồn từ Web Store…";
 "menubar.menu.deliveries" = "Hàng đã giao";
 "menubar.menu.import_action" = "Đột kích Thành phố Chromium…";
-"menubar.menu.open_app" = "Mở Vibe Duck";
-"menubar.menu.quit" = "Thoát Vibe Duck";
+"menubar.menu.open_app" = "Mở Agent Duck";
+"menubar.menu.quit" = "Thoát Agent Duck";
 "menubar.menu.settings" = "Cài đặt…";
 "menubar.status.converting" = "Đang tuồn hàng qua biên giới…";
 "menubar.status.idle" = "Agent D, sẵn sàng nhận việc";
@@ -238,10 +237,10 @@
 "search.extensions.placeholder" = "Tìm thùng hàng";
 "search.extensions.problems" = "Bị gắn cờ";
 "search.recent.placeholder" = "Tìm";
-"settings.about.app_name" = "Vibe Duck";
+"settings.about.app_name" = "Agent Duck";
 "settings.about.author" = "bởi Agent Duck";
 "settings.about.copyright" = "Copyright © 2026 Agent Duck.";
-"settings.about.engine_credit" = "Vận hành bởi Vibe Duck Engine";
+"settings.about.engine_credit" = "Vận hành bởi Agent Duck Engine";
 "settings.about.version_line" = "Phiên bản %@ (Bản Đặc vụ, dựng %@)";
 "settings.about.whats_new" = "Ghi chép hiện trường";
 "settings.advanced.debug.read_failed" = "Không đọc được nhật ký debug";
@@ -249,10 +248,10 @@
 "settings.advanced.debug.title" = "Gắn máy nghe lén (Debug)";
 "settings.advanced.engine.bundled" = "Engine %@ (đóng gói sẵn trong app)";
 "settings.advanced.engine.missing" = "Engine chưa có trong app";
-"settings.advanced.engine.subtitle" = "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine cập nhật cùng mỗi bản Vibe Duck mới.";
+"settings.advanced.engine.subtitle" = "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine cập nhật cùng mỗi bản Agent Duck mới.";
 "settings.advanced.engine.title" = "Phòng máy";
 "settings.advanced.migration.busy" = "Đang có chuyến khác chuyển hàng. Thử lại khi chuyến đó xong nhé.";
-"settings.advanced.migration.choose_export" = "Chọn một gói thùng hàng của Vibe Duck.";
+"settings.advanced.migration.choose_export" = "Chọn một gói thùng hàng của Agent Duck.";
 "settings.advanced.migration.empty_archive" = "Gói này không có thùng hàng nào.";
 "settings.advanced.migration.export" = "Đóng gói dọn căn cứ…";
 "settings.advanced.migration.exported_many" = "Đã đóng %d thùng hàng.";
@@ -276,7 +275,7 @@
 "settings.advanced.warnings.ignore_adhoc" = "Đừng nhắc mình về những chuyến hàng không có chữ ký";
 "settings.advanced.warnings.title" = "Cảnh báo hải quan";
 "settings.carry.too_large" = "Cài đặt đã lưu quá lớn nên mình chưa mang sang được";
-"settings.extensions.check.cancelled" = "Đã dừng cập nhật %@ vì Vibe Duck đang thoát. Phiên bản hiện có vẫn dùng được.";
+"settings.extensions.check.cancelled" = "Đã dừng cập nhật %@ vì Agent Duck đang thoát. Phiên bản hiện có vẫn dùng được.";
 "settings.extensions.check.checking" = "Đang kiểm tra Chrome Web Store cho %@…";
 "settings.extensions.check.failed" = "Không cập nhật được %@. Phiên bản hiện có vẫn dùng được.";
 "settings.extensions.check.unreachable" = "Không kết nối được Chrome Web Store. Thử lại sau.";
@@ -315,7 +314,7 @@
 "settings.extensions.store_button.subtitle" = "Gắn một nút lên các trang Chrome Web Store để bạn lấy extension thẳng từ store.";
 "settings.extensions.store_button.title" = "Cài nút Add to Safari";
 "settings.extensions.store_button.turn_on" = "Bật trong Safari";
-"settings.extensions.store_updates.caption" = "Đồng thời thêm Vibe Duck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập.";
+"settings.extensions.store_updates.caption" = "Đồng thời thêm Agent Duck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập.";
 "settings.extensions.store_updates.weekly" = "Mỗi tuần ghé Chrome Web Store xem có bản mới không";
 "settings.general.agentmode.subtitle" = "Chế độ Đặc vụ đang bật. Tắt công tắc để trở lại Chế độ Tiêu chuẩn.";
 "settings.general.agentmode.title" = "Chế độ Đặc vụ";
@@ -327,6 +326,9 @@
 "settings.general.setup.subtitle" = "Xcode, Apple ID, Quyền truy cập toàn bộ ổ đĩa và extension Safari";
 "settings.general.setup.title" = "Chuẩn bị nhiệm vụ";
 "settings.general.updates.auto" = "Bản mới tự lặng lẽ tới, qua Sparkle.";
+"settings.general.updates.beta.caption_off" = "Bản dựng sớm, lấy thẳng từ xưởng. Tắt đi thì chỉ còn bản chính thức.";
+"settings.general.updates.beta.caption_on" = "Bản thử nghiệm đang về. Tắt đi là dừng ngay; bản chính thức kế tiếp sẽ thế chỗ bản thử nghiệm.";
+"settings.general.updates.beta.title" = "Kênh thử nghiệm";
 "settings.general.updates.check_now" = "Kiểm tra cập nhật…";
 "settings.general.updates.title" = "Cập nhật từ tổng hành dinh";
 "settings.general.updates.version" = "Đang chạy phiên bản %@";
@@ -381,7 +383,7 @@
 "setup.welcome.way.import.title" = "Đột kích những gì đã có trong Chrome";
 "setup.welcome.way.store.detail" = "Nút nằm trên trang của mọi extension.";
 "setup.welcome.way.store.title" = "Nút Add to Safari trên Chrome Web Store";
-"signing.alert.account.message" = "Vibe Duck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây.";
+"signing.alert.account.message" = "Agent Duck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây.";
 "signing.alert.account.title" = "Chưa có tài khoản Apple trong Xcode";
 "signing.alert.cert.message" = "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại.";
 "signing.alert.cert.title" = "Xcode chưa cấp chứng chỉ ký";
@@ -396,7 +398,7 @@
 "store.prompt.headline" = "Cắm chốt nút lấy hàng vào Safari";
 "store.prompt.step1" = "Mở Cài đặt Safari (⌘,)";
 "store.prompt.step2" = "Vào mục Phần mở rộng";
-"store.prompt.step3" = "Tích chọn ô Vibe Duck Extension";
+"store.prompt.step3" = "Tích chọn ô Agent Duck Extension";
 "undo.removal.action" = "Lấy lại";
 "undo.removal.hint" = "App và giấy phép Safari sẽ bị xoá sau 15 giây.";
 "undo.removal.superseded" = "%@ giờ đã đi hẳn, không lấy lại được.";
@@ -407,7 +409,7 @@
 "uninstall.confirm.description_undoable" = "Thao tác này gỡ app, giấy phép Safari và bản lưu nguồn. Mười lăm giây để đổi ý.";
 "updates.dev_off.body" = "Bản thử nghiệm không ghé kênh phát hành. Muốn cập nhật thì dùng bản thật.";
 "updates.dev_off.ok" = "Rõ";
-"updates.dev_off.title" = "Vibe Duck Dev đang tắt nhận cập nhật";
+"updates.dev_off.title" = "Agent Duck Dev đang tắt nhận cập nhật";
 "webstore.confirm.install" = "Cài luôn";
 "webstore.confirm.title" = "Cài extension %@ từ Web Store nhé?";
 "webstore.download.blocked" = "Tải xong lúc có lượt khác đang chạy nên mình chưa chuyển. Bắt đầu lại sau khi lượt đó xong nhé.";

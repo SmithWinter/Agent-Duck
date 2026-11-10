@@ -41,6 +41,8 @@
 	<string>Copyright © 2026 Agent Duck.</string>
 	<key>SUAutomaticallyUpdate</key>
 	<true/>
+	<key>SUBetaFeedURL</key>
+	<string>https://raw.githubusercontent.com/SmithWinter/Vibeduck-releases/main/appcast-beta.xml</string>
 	<key>SUEnableAutomaticChecks</key>
 	<true/>
 	<key>SUFeedURL</key>

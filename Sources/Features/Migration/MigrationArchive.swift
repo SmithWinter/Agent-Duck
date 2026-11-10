@@ -62,10 +62,10 @@ enum MigrationArchive {
         var errorDescription: String? {
             switch self {
             case .nothingToExport: return String(localized: "There are no converted extensions to export.")
-            case .notAnArchive:    return String(localized: "That file isn't a Vibeduck extensions export.")
+            case .notAnArchive:    return String(localized: "That file isn't an Agent Duck extensions export.")
             case let .zip(why):    return why
             case let .newerFormat(version):
-                return String(localized: "This export uses format \(version), which this version of Vibe Duck can't read. Update Vibe Duck to import it.")
+                return String(localized: "This export uses format \(version), which this version of Agent Duck can't read. Update Agent Duck to import it.")
             }
         }
     }

@@ -31,7 +31,7 @@ enum DiagnosticsExport {
     static func report(_ input: Input) -> String {
         var sections: [String] = []
 
-        sections.append("Vibe Duck Diagnostics\nGenerated: \(timestamp())")
+        sections.append("Agent Duck Diagnostics\nGenerated: \(timestamp())")
 
         sections.append("""
         App
@@ -100,7 +100,7 @@ enum DiagnosticsExport {
         NSApp.activate(ignoringOtherApps: true)
 
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "Vibeduck-Diagnostics-\(fileStamp()).txt"
+        panel.nameFieldStringValue = "Agent Duck-Diagnostics-\(fileStamp()).txt"
         panel.allowedContentTypes = [.plainText]
         guard panel.runModal() == .OK, let url = panel.url else { return }
 

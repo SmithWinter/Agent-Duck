@@ -370,9 +370,9 @@ struct UserModeView: View {
             }
 
         case .done:
-            // Safari keeps a converted extension off until it is switched on there.
-            // An ad-hoc build needs the developer switch first, so its guide leads and
-            // Safari Settings follows. A team-signed build leads with Safari Settings.
+            // Safari keeps a converted extension off until it is switched on there, so
+            // Safari Settings is the only way forward. An ad-hoc build needs the
+            // developer switch first, so its guide leads and Safari Settings follows.
             VStack(spacing: Theme.Space.sm) {
                 HStack(spacing: Theme.Space.md) {
                     if vm.lastBuildAdHoc {
@@ -385,18 +385,10 @@ struct UserModeView: View {
                         ctaButton("store.prompt.action.open_safari") { revealSafariSettings() }
                             .buttonStyle(.primary)
                             .keyboardShortcut(.defaultAction)
-                        ctaButton("main.delivered.open_app") { launchConvertedApp() }
-                            .buttonStyle(.secondary)
                     }
                 }
-                HStack(spacing: Theme.Space.md) {
-                    if vm.lastBuildAdHoc {
-                        ctaButton("main.delivered.open_app", fills: false) { launchConvertedApp() }
-                            .buttonStyle(.raycastTertiary)
-                    }
-                    ctaButton("main.delivered.convert_another", fills: false) { vm.resetUserFlow() }
-                        .buttonStyle(.raycastTertiary)
-                }
+                ctaButton("main.delivered.convert_another", fills: false) { vm.resetUserFlow() }
+                    .buttonStyle(.raycastTertiary)
             }
 
         case .failed where vm.needsXcode:
@@ -557,11 +549,6 @@ struct UserModeView: View {
     private func revealSafariSettings() {
         Feedback.haptic(.generic)
         SafariSettings.open(hostAppAt: vm.installedAppPath)
-    }
-
-    private func launchConvertedApp() {
-        Feedback.haptic(.generic)
-        vm.openConvertedApp()
     }
 
     /// VoiceOver hears three moments of a run: its start, the build step (the slow

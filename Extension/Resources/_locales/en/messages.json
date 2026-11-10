@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "Vibeduck"
+    "message": "Agent Duck"
   },
   "extensionDescription": {
-    "message": "Smuggle Chrome extensions into Safari with Vibeduck"
+    "message": "Smuggle Chrome extensions into Safari with Agent Duck"
   },
   "addToSafari": {
     "message": "Add to Safari"
@@ -27,10 +27,10 @@
     "message": "Remove failed"
   },
   "openToRemove": {
-    "message": "Open Vibeduck to remove it."
+    "message": "Open Agent Duck to remove it."
   },
   "contactingVibeduck": {
-    "message": "Contacting Vibeduck…"
+    "message": "Contacting Agent Duck…"
   },
   "launchingConverter": {
     "message": "Calling Agent D…"
@@ -48,30 +48,30 @@
     "message": "Install failed"
   },
   "failureXcode": {
-    "message": "Xcode isn't ready. Open Vibeduck to finish setting it up."
+    "message": "Xcode isn't ready. Open Agent Duck to finish setting it up."
   },
   "failureSigning": {
-    "message": "Signing didn't work. Open Vibeduck to see what to fix."
+    "message": "Signing didn't work. Open Agent Duck to see what to fix."
   },
   "failureNetwork": {
     "message": "Couldn't download the extension. Check your connection and try again."
   },
   "failureIncompatible": {
-    "message": "This extension won't work in Safari. Open Vibeduck for details."
+    "message": "This extension won't work in Safari. Open Agent Duck for details."
   },
   "failureUnknown": {
-    "message": "Open Vibeduck for details."
+    "message": "Open Agent Duck for details."
   },
   "cannotReachWithError": {
-    "message": "Couldn't reach Vibeduck: $1"
+    "message": "Couldn't reach Agent Duck: $1"
   },
   "cannotReach": {
-    "message": "Couldn't reach Vibeduck. Open the app to see what happened."
+    "message": "Couldn't reach Agent Duck. Open the app to see what happened."
   },
   "stillWorking": {
     "message": "Still working…"
   },
   "takingLonger": {
-    "message": "This is taking longer than usual. Open Vibeduck to check on it."
+    "message": "This is taking longer than usual. Open Agent Duck to check on it."
   }
 }

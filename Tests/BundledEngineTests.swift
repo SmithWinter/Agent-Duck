@@ -53,7 +53,7 @@ final class BundledEngineTests: XCTestCase {
     func testMissingBundledEngineGivesTheReinstallError() {
         let error = CLIRunner.RunError.cliNotFound
 
-        XCTAssertEqual(error.errorDescription, "Engine missing from the app bundle — reinstall Vibe Duck.")
+        XCTAssertEqual(error.errorDescription, "Engine missing from the app bundle — reinstall Agent Duck.")
     }
 
     func testFeatureGatesUseTheBundledVersion() {

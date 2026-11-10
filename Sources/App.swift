@@ -186,7 +186,7 @@ struct VibeduckApp: App {
 
     var body: some Scene {
         // Single window (not WindowGroup) — one app window, no Cmd+N duplicates.
-        Window("Vibe Duck", id: "main") {
+        Window("Agent Duck", id: "main") {
             RootView(vm: vm)
             // If the Xcode gate is up, a finished download / component install /
             // toolchain switch usually happens while the user is away in the App
@@ -224,6 +224,9 @@ struct VibeduckApp: App {
         // why the click has to be AppKit's to open the menu. The test host skips
         // it, so a test run never puts an icon in the menu bar.
         if !TestHost.isRunning { StatusItemController.shared.install() }
+        // Before the first click: a `.regular` app's status menu is not presented
+        // over another app's full-screen Space. See ActivationPolicy.
+        ActivationPolicy.start()
         // Set before launch finishes, so a click on a notification that
         // launched the app still gets routed.
         UNUserNotificationCenter.current().delegate = NotificationRouter.shared
@@ -320,7 +323,7 @@ struct VibeduckApp: App {
         if vm.showAdhocWarning || OfficialVersionPrompt.shared.question != nil {
             return ["state": "active", "fraction": 0.04,
                     "title": String(localized: "Needs your answer"),
-                    "subtitle": String(localized: "Open Vibe Duck to continue")]
+                    "subtitle": String(localized: "Open Agent Duck to continue")]
         }
         switch vm.phase {
         case .failed:

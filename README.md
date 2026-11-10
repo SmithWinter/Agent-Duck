@@ -1,12 +1,12 @@
 <p align="center">
-  <img src="assets/icon.png" width="128" height="128" alt="Vibeduck">
+  <img src="assets/icon.png" width="128" height="128" alt="Agent Duck">
 </p>
 
-<h1 align="center">Vibeduck 🦆</h1>
+<h1 align="center">Agent Duck 🦆</h1>
 
 <p align="center">
   <strong>Đặc vụ D tuồn extension Chrome từ Thành phố Chromium về Căn cứ Tác chiến Safari.</strong><br>
-  App macOS native để chuyển Google Chrome extension thành Safari Web Extension, chạy bằng Vibeduck Engine.
+  App macOS native để chuyển Google Chrome extension thành Safari Web Extension, chạy bằng Agent Duck Engine.
 </p>
 
 <p align="center">

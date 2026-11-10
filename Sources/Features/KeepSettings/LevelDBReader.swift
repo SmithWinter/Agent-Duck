@@ -22,7 +22,7 @@ enum LevelDBReader {
             case .corrupt(let file, let reason):
                 return String(localized: "The browser's storage file \(file) is damaged (\(reason)).")
             case .unsupportedCompression(let file, let type):
-                return String(localized: "The browser's storage file \(file) uses a compression Vibe Duck can't read (type \(type)).")
+                return String(localized: "The browser's storage file \(file) uses a compression Agent Duck can't read (type \(type)).")
             }
         }
     }

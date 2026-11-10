@@ -1,9 +1,9 @@
 {
   "extensionName": {
-    "message": "Vibeduck"
+    "message": "Agent Duck"
   },
   "extensionDescription": {
-    "message": "Tuồn extension Chrome vào Safari cùng Vibeduck"
+    "message": "Tuồn extension Chrome vào Safari cùng Agent Duck"
   },
   "addToSafari": {
     "message": "Thêm vào Safari"
@@ -27,10 +27,10 @@
     "message": "Gỡ thất bại"
   },
   "openToRemove": {
-    "message": "Mở Vibeduck để gỡ nó."
+    "message": "Mở Agent Duck để gỡ nó."
   },
   "contactingVibeduck": {
-    "message": "Đang liên lạc với Vibeduck…"
+    "message": "Đang liên lạc với Agent Duck…"
   },
   "launchingConverter": {
     "message": "Đang gọi Agent D…"
@@ -48,30 +48,30 @@
     "message": "Cài thất bại"
   },
   "failureXcode": {
-    "message": "Xcode chưa sẵn sàng. Mở Vibeduck để hoàn tất thiết lập."
+    "message": "Xcode chưa sẵn sàng. Mở Agent Duck để hoàn tất thiết lập."
   },
   "failureSigning": {
-    "message": "Ký ứng dụng chưa thành công. Mở Vibeduck để xem cần sửa gì."
+    "message": "Ký ứng dụng chưa thành công. Mở Agent Duck để xem cần sửa gì."
   },
   "failureNetwork": {
     "message": "Không tải được tiện ích. Kiểm tra kết nối rồi thử lại."
   },
   "failureIncompatible": {
-    "message": "Tiện ích này không chạy được trong Safari. Mở Vibeduck để xem chi tiết."
+    "message": "Tiện ích này không chạy được trong Safari. Mở Agent Duck để xem chi tiết."
   },
   "failureUnknown": {
-    "message": "Mở Vibeduck để xem chi tiết."
+    "message": "Mở Agent Duck để xem chi tiết."
   },
   "cannotReachWithError": {
-    "message": "Không liên lạc được với Vibeduck: $1"
+    "message": "Không liên lạc được với Agent Duck: $1"
   },
   "cannotReach": {
-    "message": "Không liên lạc được với Vibeduck. Mở app để xem chuyện gì đã xảy ra."
+    "message": "Không liên lạc được với Agent Duck. Mở app để xem chuyện gì đã xảy ra."
   },
   "stillWorking": {
     "message": "Vẫn đang làm…"
   },
   "takingLonger": {
-    "message": "Việc này lâu hơn bình thường. Mở Vibeduck để kiểm tra nhé."
+    "message": "Việc này lâu hơn bình thường. Mở Agent Duck để kiểm tra nhé."
   }
 }

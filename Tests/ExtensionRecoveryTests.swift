@@ -51,13 +51,31 @@ final class ExtensionRecoveryTests: XCTestCase {
         XCTAssertNil(ExtensionRecovery.read(appAt: app))
     }
 
-    /// A hand-built Xcode project can carry the same appex shape. Without the
-    /// converter's marker it was not made by this app, so it stays out.
+    /// A native extension is a host app with the same appex shape, and its
+    /// developer may have run Apple's converter too, so the converter's version
+    /// key proves nothing. Its own bundle id is what keeps it out.
+    func testIgnoresANativeExtensionThatCarriesTheConverterKey() throws {
+        let app = try makeApp(named: "TwoFactor", version: "1.0",
+                              bundleID: "com.twofas.org.browser", converted: true)
+
+        XCTAssertNil(ExtensionRecovery.read(appAt: app))
+    }
+
+    /// A hand-built Xcode project can carry the same appex shape. Without one of
+    /// our bundle ids it was not made by this app, so it stays out.
     func testIgnoresAForeignSafariExtension() throws {
         let app = try makeApp(named: "Homegrown", version: "1.0",
                               bundleID: "com.example.homegrown", converted: false)
 
         XCTAssertNil(ExtensionRecovery.read(appAt: app))
+    }
+
+    /// Builds before the prefix changed named their apps after the engine. Those
+    /// apps are still installed and still enabled in Safari, so they still count.
+    func testAcceptsTheEnginePrefixFromOlderBuilds() throws {
+        let app = try makeApp(named: "OneTab", version: "2.24", bundleID: "com.viaduct.OneTab")
+
+        XCTAssertEqual(ExtensionRecovery.read(appAt: app)?.name, "OneTab")
     }
 
     /// The version comes from the extension's own manifest, not from the host
@@ -164,8 +182,9 @@ final class ExtensionRecoveryTests: XCTestCase {
 
     // MARK: - Building a fake bundle
 
-    /// A minimal converted extension: a host app whose Info.plist carries the
-    /// converter's marker, with a Safari web-extension appex inside.
+    /// A minimal converted extension: a host app carrying one of our bundle ids,
+    /// with a Safari web-extension appex inside. `converted` adds the converter's
+    /// version key, which a native extension can carry as well.
     @discardableResult
     private func makeApp(named name: String, version: String?, in folder: URL? = nil,
                          bundleID: String? = nil, converted: Bool = true,
@@ -176,8 +195,9 @@ final class ExtensionRecoveryTests: XCTestCase {
         let contents = app.appendingPathComponent("Contents", isDirectory: true)
         try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
 
+        let hostID = bundleID ?? ConversionRequest.bundleID(for: name)
         var info: [String: Any] = [
-            "CFBundleIdentifier": bundleID ?? "com.viaduct.\(name)",
+            "CFBundleIdentifier": hostID,
             "CFBundleDisplayName": name,
             "CFBundleName": name,
         ]
@@ -195,7 +215,7 @@ final class ExtensionRecoveryTests: XCTestCase {
         try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
 
         let appexInfo: [String: Any] = [
-            "CFBundleIdentifier": "com.viaduct.\(name).Extension",
+            "CFBundleIdentifier": "\(hostID).Extension",
             "NSExtension": ["NSExtensionPointIdentifier": "com.apple.Safari.web-extension"],
         ]
         let appexData = try PropertyListSerialization.data(fromPropertyList: appexInfo, format: .xml, options: 0)

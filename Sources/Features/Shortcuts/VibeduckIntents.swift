@@ -6,7 +6,7 @@ struct ShortcutsError: Error, CustomLocalizedStringResourceConvertible {
     let message: String
     var localizedStringResource: LocalizedStringResource { LocalizedStringResource(stringLiteral: message) }
 
-    static let notReady = ShortcutsError(message: String(localized: "Vibe Duck isn't ready yet. Open it once, then run the shortcut again."))
+    static let notReady = ShortcutsError(message: String(localized: "Agent Duck isn't ready yet. Open it once, then run the shortcut again."))
 }
 
 struct ConvertExtensionIntent: AppIntent {
@@ -22,7 +22,7 @@ struct ConvertExtensionIntent: AppIntent {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
         guard !queue.isRunning, !vm.isRunning else {
-            throw ShortcutsError(message: String(localized: "Vibe Duck is busy converting something else."))
+            throw ShortcutsError(message: String(localized: "Agent Duck is busy converting something else."))
         }
         let url = try localCopy(of: file)
         // The queue sheet and the signing question live on the main window,
@@ -60,7 +60,7 @@ struct ConvertExtensionIntent: AppIntent {
 
 struct ListConvertedExtensionsIntent: AppIntent {
     static var title: LocalizedStringResource = "List Converted Extensions"
-    static var description = IntentDescription("Returns the names of the extensions Vibe Duck has installed in Safari.")
+    static var description = IntentDescription("Returns the names of the extensions Agent Duck has installed in Safari.")
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<[String]> {
