@@ -1,8 +1,8 @@
 import AppKit
 import UniformTypeIdentifiers
 
-/// Gom trạng thái máy thành một báo cáo văn bản để người dùng gửi kèm khi báo lỗi.
-/// Không tự gửi đi đâu: chỉ ghi ra file người dùng chọn.
+/// Gathers the machine's state into one text report the user attaches to a bug
+/// report. It sends nothing anywhere: it only writes the file the user picks.
 enum DiagnosticsExport {
     struct Input {
         let appVersion: String
@@ -22,7 +22,8 @@ enum DiagnosticsExport {
     /// and the whole log can be thousands of lines.
     private static let logTail = 200
 
-    /// Báo cáo dạng text. Hàm thuần: không đọc state toàn cục, test được.
+    /// The report as text. A pure function: it reads no global state, so it is
+    /// testable.
     ///
     /// Nothing here identifies the Mac or the person using it: no absolute paths,
     /// no account names, no host name. The file is meant to be handed to someone
@@ -75,7 +76,8 @@ enum DiagnosticsExport {
         return sections.joined(separator: "\n\n") + "\n"
     }
 
-    /// Gom state sống, hỏi chỗ lưu, ghi file. Gọi từ menu Help.
+    /// Gathers the live state, asks where to save, writes the file. Called from
+    /// the Help menu.
     @MainActor
     static func save() {
         let vm = ConverterViewModel.shared
