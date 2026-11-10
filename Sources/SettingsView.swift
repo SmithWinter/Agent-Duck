@@ -263,6 +263,25 @@ struct SettingsView: View {
             SettingsCard(tint: mode == .agent ? Theme.Colors.primary : nil) {
                 agentModeRow
             }
+            SettingsCard {
+                feedbackRow
+            }
+        }
+    }
+
+    /// The report form lives on the main window, so this brings that window up and
+    /// opens the sheet over it. Settings is its own window, and a sheet presented
+    /// there would be a second copy of the same form.
+    private var feedbackRow: some View {
+        SettingsRow(title: t("settings.general.feedback.title"),
+                    caption: t("settings.general.feedback.subtitle")) {
+            Button(t("settings.general.feedback.action")) {
+                MainWindow.show()
+                // Off this pass, so the window is up before the sheet opens over it.
+                DispatchQueue.main.async { FeedbackSheetState.shared.isPresented = true }
+            }
+            .buttonStyle(.raycastTertiary)
+            .fixedSize()
         }
     }
 

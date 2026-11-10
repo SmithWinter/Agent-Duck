@@ -326,6 +326,9 @@
 "settings.extensions.store_updates.weekly" = "Mỗi tuần ghé Chrome Web Store xem có bản mới không";
 "settings.general.agentmode.subtitle" = "Chế độ Đặc vụ đang bật. Tắt công tắc để trở lại Chế độ Tiêu chuẩn.";
 "settings.general.agentmode.title" = "Chế độ Đặc vụ";
+"settings.general.feedback.action" = "Nộp báo cáo…";
+"settings.general.feedback.subtitle" = "Nộp báo lỗi, kèm những lượt liên quan.";
+"settings.general.feedback.title" = "Báo cáo";
 "settings.general.language.restart_note" = "Mình sẽ đổi ngôn ngữ ở lần mở tiếp theo. Khởi động lại ngay để áp dụng.";
 "settings.general.language.restart_now" = "Khởi động lại ngay";
 "settings.general.language.subtitle" = "Nói được English và Tiếng Việt.";

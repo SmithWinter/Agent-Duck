@@ -326,6 +326,9 @@
 "settings.extensions.store_updates.weekly" = "Check the Chrome Web Store for new versions every week";
 "settings.general.agentmode.subtitle" = "Agent D persona active. Switch off to return to standard utility UI.";
 "settings.general.agentmode.title" = "Agent Mode";
+"settings.general.feedback.action" = "File a Report…";
+"settings.general.feedback.subtitle" = "File a problem, with the runs that go with it.";
+"settings.general.feedback.title" = "Report";
 "settings.general.language.restart_note" = "I'll switch languages on the next launch. Restart now to apply it.";
 "settings.general.language.restart_now" = "Restart Now";
 "settings.general.language.subtitle" = "Speaks English and Tiếng Việt.";

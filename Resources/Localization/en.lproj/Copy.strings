@@ -326,6 +326,9 @@
 "settings.extensions.store_updates.weekly" = "Check Chrome Web Store weekly for extension updates";
 "settings.general.agentmode.subtitle" = "Enable Agent D storyline, smuggling route, and mission stamps.";
 "settings.general.agentmode.title" = "Agent Mode";
+"settings.general.feedback.action" = "Report a Problem…";
+"settings.general.feedback.subtitle" = "Report a problem, with the conversions that go with it.";
+"settings.general.feedback.title" = "Feedback";
 "settings.general.language.restart_note" = "Language changes when Agent Duck restarts. Restart now to apply it.";
 "settings.general.language.restart_now" = "Restart Now";
 "settings.general.language.subtitle" = "Select interface display language.";
