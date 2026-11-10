@@ -1,0 +1,162 @@
+import AppKit
+import UniformTypeIdentifiers
+
+/// Gom trạng thái máy thành một báo cáo văn bản để người dùng gửi kèm khi báo lỗi.
+/// Không tự gửi đi đâu: chỉ ghi ra file người dùng chọn.
+enum DiagnosticsExport {
+    struct Input {
+        let appVersion: String
+        let build: String
+        let macOS: String
+        let arch: String
+        let engineVersion: String?
+        let xcodeStatus: String
+        let signingTeam: String?
+        let records: [ConversionRecord]
+        let issues: [ConversionRecord.ID: ExtensionResigner.Health]
+        let log: [String]
+        let menuBar: [String]
+    }
+
+    /// How many log lines the report carries. A failure is at the end of the run,
+    /// and the whole log can be thousands of lines.
+    private static let logTail = 200
+
+    /// Báo cáo dạng text. Hàm thuần: không đọc state toàn cục, test được.
+    ///
+    /// Nothing here identifies the Mac or the person using it: no absolute paths,
+    /// no account names, no host name. The file is meant to be handed to someone
+    /// else, so the only names in it are the extensions' own.
+    static func report(_ input: Input) -> String {
+        var sections: [String] = []
+
+        sections.append("Vibeduck Diagnostics\nGenerated: \(timestamp())")
+
+        sections.append("""
+        App
+          Version: \(input.appVersion) (\(input.build))
+          macOS: \(input.macOS) (\(input.arch))
+        """)
+
+        sections.append("""
+        Engine
+          Version: \(input.engineVersion ?? "not installed")
+        """)
+
+        sections.append("""
+        Xcode
+          Status: \(input.xcodeStatus)
+          Signing team: \(input.signingTeam ?? "none")
+        """)
+
+        var extensions = ["Extensions (\(input.records.count))"]
+        for record in input.records {
+            extensions.append("  - \(record.name) — \(problem(for: record, in: input.issues))")
+        }
+        sections.append(extensions.joined(separator: "\n"))
+
+        var menuBar = ["Menu bar (last \(input.menuBar.count) events)"]
+        if input.menuBar.isEmpty {
+            menuBar.append("  (empty)")
+        } else {
+            menuBar.append(contentsOf: input.menuBar.map { "  \($0)" })
+        }
+        sections.append(menuBar.joined(separator: "\n"))
+
+        var log = ["Recent log (last \(logTail) lines)"]
+        let tail = input.log.suffix(logTail)
+        if tail.isEmpty {
+            log.append("  (empty)")
+        } else {
+            log.append(contentsOf: tail.map { "  \($0)" })
+        }
+        sections.append(log.joined(separator: "\n"))
+
+        return sections.joined(separator: "\n\n") + "\n"
+    }
+
+    /// Gom state sống, hỏi chỗ lưu, ghi file. Gọi từ menu Help.
+    @MainActor
+    static func save() {
+        let vm = ConverterViewModel.shared
+        let input = Input(
+            appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
+            build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
+            macOS: ProcessInfo.processInfo.operatingSystemVersionString,
+            arch: architecture,
+            engineVersion: CLIRunner.cliVersion,
+            xcodeStatus: xcodeStatusText(vm.xcodeStatus),
+            signingTeam: vm.signingTeam?.id,
+            records: vm.history.records,
+            issues: ExtensionHealthMonitor.shared.issues,
+            log: vm.logLines,
+            menuBar: MenuBarDiagnostics.shared.lines())
+
+        // The app lives in the menu bar, so the panel needs the regular policy and
+        // the front position before it opens, or it comes up behind another window.
+        NSApp.setActivationPolicy(.regular)
+        NSApp.activate(ignoringOtherApps: true)
+
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "Vibeduck-Diagnostics-\(fileStamp()).txt"
+        panel.allowedContentTypes = [.plainText]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+
+        do {
+            try report(input).write(to: url, atomically: true, encoding: .utf8)
+        } catch {
+            show(title: T("diagnostics.failed.title"), body: T("diagnostics.failed.body"))
+            return
+        }
+        show(title: T("diagnostics.saved.title"), body: T("diagnostics.saved.body", url.path))
+    }
+
+    /// What is wrong with one record, in the words the Settings rows use. A record
+    /// the monitor has nothing on is healthy.
+    private static func problem(for record: ConversionRecord,
+                                in issues: [ConversionRecord.ID: ExtensionResigner.Health]) -> String {
+        guard let health = issues[record.id], health != .ok else { return "ok" }
+        return "\(health.rawValue): \(health.problem)"
+    }
+
+    /// The gate's own wording, so the report says what the user is looking at.
+    /// Ready has no guidance text, so it gets the plain word.
+    @MainActor
+    private static func xcodeStatusText(_ status: CLIRunner.XcodeStatus) -> String {
+        let message = ConverterViewModel.xcodeMessage(for: status)
+        return message.isEmpty ? "ready" : message
+    }
+
+    /// ISO 8601 in UTC, the one form that reads the same in every locale.
+    private static func timestamp(_ now: Date = Date()) -> String {
+        ISO8601DateFormatter().string(from: now)
+    }
+
+    /// `yyyy-MM-dd`, so a folder of reports sorts by day.
+    private static func fileStamp(_ now: Date = Date()) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = "yyyy-MM-dd"
+        return formatter.string(from: now)
+    }
+
+    /// The slice this process is running, which is what a build failure depends on.
+    private static var architecture: String {
+        #if arch(arm64)
+        return "arm64"
+        #elseif arch(x86_64)
+        return "x86_64"
+        #else
+        return "unknown"
+        #endif
+    }
+
+    /// One-button notice. AppKit supplies the OK button, as the app's other alerts do.
+    @MainActor
+    private static func show(title: String, body: String) {
+        let alert = NSAlert()
+        alert.messageText = title
+        alert.informativeText = body
+        alert.runModal()
+    }
+}

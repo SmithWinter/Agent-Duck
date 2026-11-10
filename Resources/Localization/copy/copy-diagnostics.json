@@ -1,0 +1,52 @@
+{
+  "help.menu.export_diagnostics": {
+    "standard": {
+      "en": "Export Diagnostics…",
+      "vi": "Xuất chẩn đoán…"
+    },
+    "agent": {
+      "en": "Export the Report…",
+      "vi": "Xuất biên bản…"
+    }
+  },
+  "diagnostics.saved.title": {
+    "standard": {
+      "en": "Diagnostics saved",
+      "vi": "Đã lưu chẩn đoán"
+    },
+    "agent": {
+      "en": "Diagnostics filed",
+      "vi": "Đã cất chẩn đoán"
+    }
+  },
+  "diagnostics.saved.body": {
+    "standard": {
+      "en": "Saved to %@. Attach it when you report a problem.",
+      "vi": "Đã lưu tại %@. Gửi kèm khi bạn báo lỗi."
+    },
+    "agent": {
+      "en": "Filed at %@. Attach it when you report a problem.",
+      "vi": "Đã cất tại %@. Gửi kèm khi bạn báo lỗi."
+    }
+  },
+  "diagnostics.failed.title": {
+    "standard": {
+      "en": "Couldn't write the file",
+      "vi": "Không ghi được tệp"
+    },
+    "agent": {
+      "en": "Couldn't write the file",
+      "vi": "Không ghi được tệp"
+    }
+  },
+  "diagnostics.failed.body": {
+    "standard": {
+      "en": "Pick another location and try again.",
+      "vi": "Chọn vị trí khác rồi thử lại."
+    },
+    "agent": {
+      "en": "Pick another spot and try again.",
+      "vi": "Chọn chỗ khác rồi thử lại."
+    }
+  }
+}

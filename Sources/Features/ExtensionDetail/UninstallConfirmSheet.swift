@@ -29,7 +29,7 @@ struct UninstallConfirmSheet: View {
                     .foregroundStyle(Theme.Colors.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
-                Text(verbatim: copy("uninstall.confirm.description", mode: mode))
+                Text(verbatim: copy("uninstall.confirm.description_undoable", mode: mode))
                     .font(Theme.Font.body())
                     .foregroundStyle(Theme.Colors.mute)
                     .multilineTextAlignment(.center)

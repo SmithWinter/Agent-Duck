@@ -62,6 +62,9 @@ struct SettingsView: View {
     /// The extension whose store check is running, and the result it leaves behind.
     @State private var checkingStoreID: ConversionRecord.ID?
     @State private var storeCheckStatus: String?
+    /// The extension list's search text and its "needs attention" filter.
+    @State private var query = ""
+    @State private var onlyProblems = false
     /// Runs the one-off store checks from the extension menu.
     private let storeChecker: ExtensionUpdater
 
@@ -455,6 +458,19 @@ struct SettingsView: View {
                         .disabled(resignBusy)
                 }
             }
+            // Search and the "needs attention" filter, above the rows they narrow.
+            if !history.records.isEmpty {
+                SettingsDivider()
+                HStack(spacing: Theme.Space.sm) {
+                    TextField(t("search.extensions.placeholder"), text: $query)
+                        .textFieldStyle(.roundedBorder)
+                    Toggle(t("search.extensions.problems"), isOn: $onlyProblems)
+                        .toggleStyle(.button)
+                        .controlSize(.small)
+                }
+                .padding(.horizontal, Theme.Space.lg)
+                .padding(.vertical, Theme.Space.sm)
+            }
             // Progress lines under the row, so the header's width never changes mid-run.
             if let bulkStatus {
                 statusLine(bulkStatus)
@@ -470,15 +486,27 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Theme.Space.lg)
                     .padding(.vertical, Theme.Space.md)
+            } else if filteredRecords.isEmpty {
+                SettingsDivider()
+                // An empty query here means the "needs attention" switch found
+                // nothing, so the message names that instead of quoting "".
+                Text(verbatim: query.isEmpty
+                     ? copy("search.extensions.none_flagged", mode: mode)
+                     : copy("search.extensions.empty", mode: mode, args: [query]))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.horizontal, Theme.Space.lg)
+                    .padding(.vertical, Theme.Space.md)
             } else {
-                ForEach(recordsProblemsFirst) { rec in
+                ForEach(filteredRecords) { rec in
                     extensionRow(rec)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
             }
         }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                   value: recordsProblemsFirst.map(\.id))
+                   value: filteredRecords.map(\.id))
     }
 
     /// A progress or result line under the extensions header.
@@ -500,6 +528,14 @@ struct SettingsView: View {
             if lhsFlagged != rhsFlagged { return lhsFlagged }
             return lhs.offset < rhs.offset
         }.map(\.element)
+    }
+
+    /// `recordsProblemsFirst` after the user's search and filter.
+    private var filteredRecords: [ConversionRecord] {
+        ExtensionListFilter.apply(recordsProblemsFirst,
+                                  query: query,
+                                  onlyProblems: onlyProblems,
+                                  issues: healthMonitor.issues)
     }
 
     private func extensionRow(_ rec: ConversionRecord) -> some View {
