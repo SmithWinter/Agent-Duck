@@ -81,6 +81,7 @@ enum MainWindow {
     /// restored here. The action is optional because the menu-bar label is the
     /// only place that can supply it, and it may not have appeared yet.
     static func show(using openWindow: OpenWindowAction?) {
+        MenuBarDiagnostics.shared.record("open main window")
         NSApp.setActivationPolicy(.regular)
         openWindow?(id: "main")
         NSApp.activate(ignoringOtherApps: true)

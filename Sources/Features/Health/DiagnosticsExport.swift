@@ -15,6 +15,7 @@ enum DiagnosticsExport {
         let records: [ConversionRecord]
         let issues: [ConversionRecord.ID: ExtensionResigner.Health]
         let log: [String]
+        let menuBar: [String]
     }
 
     /// How many log lines the report carries. A failure is at the end of the run,
@@ -54,6 +55,14 @@ enum DiagnosticsExport {
         }
         sections.append(extensions.joined(separator: "\n"))
 
+        var menuBar = ["Menu bar (last \(input.menuBar.count) events)"]
+        if input.menuBar.isEmpty {
+            menuBar.append("  (empty)")
+        } else {
+            menuBar.append(contentsOf: input.menuBar.map { "  \($0)" })
+        }
+        sections.append(menuBar.joined(separator: "\n"))
+
         var log = ["Recent log (last \(logTail) lines)"]
         let tail = input.log.suffix(logTail)
         if tail.isEmpty {
@@ -80,7 +89,8 @@ enum DiagnosticsExport {
             signingTeam: vm.signingTeam?.id,
             records: vm.history.records,
             issues: ExtensionHealthMonitor.shared.issues,
-            log: vm.logLines)
+            log: vm.logLines,
+            menuBar: MenuBarDiagnostics.shared.lines())
 
         // The app lives in the menu bar, so the panel needs the regular policy and
         // the front position before it opens, or it comes up behind another window.
