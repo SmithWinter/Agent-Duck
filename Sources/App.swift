@@ -551,9 +551,7 @@ struct ConvertExtensionCommands: Commands {
     var body: some Commands {
         CommandGroup(after: .newItem) {
             Button(copy("menubar.menu.convert_action", mode: modes.mode)) {
-                NSApp.setActivationPolicy(.regular)
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
+                MainWindow.show(using: openWindow)
                 // Off this menu's own pass, so the window is up before the open panel appears over it.
                 DispatchQueue.main.async { ConverterViewModel.shared.pickInput(allowBatch: true) }
             }
@@ -563,9 +561,7 @@ struct ConvertExtensionCommands: Commands {
             // File → Convert from Web Store Link…: brings the main window up, then
             // opens the link sheet on it.
             Button(copy("menubar.menu.convert_web_store", mode: modes.mode)) {
-                NSApp.setActivationPolicy(.regular)
-                openWindow(id: "main")
-                NSApp.activate(ignoringOtherApps: true)
+                MainWindow.show(using: openWindow)
                 DispatchQueue.main.async { WebStoreLinkSheetState.shared.isPresented = true }
             }
             // Same gate as the picker: no link while a run, a download or setup owns the window.
@@ -676,9 +672,7 @@ struct StatusMenu: View {
     }
 
     private func openMainWindow() {
-        NSApp.setActivationPolicy(.regular)
-        openWindow(id: "main")
-        NSApp.activate(ignoringOtherApps: true)
+        MainWindow.show(using: openWindow)
     }
 }
 

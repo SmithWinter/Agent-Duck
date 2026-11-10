@@ -17,9 +17,7 @@ final class ChromeImport: ObservableObject {
     /// refused: the window still comes forward, so the running work is in view.
     @MainActor
     static func present(openWindow: OpenWindowAction) {
-        NSApp.setActivationPolicy(.regular)
-        openWindow(id: "main")
-        NSApp.activate(ignoringOtherApps: true)
+        MainWindow.show(using: openWindow)
         guard ConverterViewModel.shared.canStartNewFlow else { return }
         shared.isPresented = true
     }
