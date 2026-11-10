@@ -8,7 +8,10 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ### What's new
 - **The ledger.** Each run files what happened: which extension (by its public Chrome id), whether it held, what broke, and how long it took. Nothing names your Mac or you — no paths, no extension names, no account — and the day is the finest time it keeps.
-- **File a report with the record attached.** Help → File a Report… opens a form in the app: write what happened, see the runs that go with it, and submit. That opens a GitHub issue with both already filled in, and you press Submit there. The app sends nothing on its own. Help → Export the Ledger… writes the whole file if you would rather attach it yourself.
+- **File a report with the record attached.** Help → File a Report… opens a form in the app: write what happened, see the runs that go with it, and submit. That opens a GitHub issue with both already filled in, and you press Submit there. The app sends nothing on its own. Help → Export the Ledger… writes the whole file if you would rather attach it yourself. Settings → General carries the same button.
+
+### Changed
+- **The crate is stamped Agent Duck.** The bundle, the download and the disk image carry the name you read everywhere else, so Finder and the menu bar tooltip stop saying Vibeduck. Nothing underneath moved: same bundle identifier, same settings, same files.
 
 ## 2.0.5-beta — 2026-11-10
 
