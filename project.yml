@@ -11,7 +11,7 @@ options:
   developmentLanguage: en
 settings:
   base:
-    MARKETING_VERSION: "2.0.3"
+    MARKETING_VERSION: "2.0.4"
     CURRENT_PROJECT_VERSION: "$(MARKETING_VERSION)"
     SWIFT_VERSION: "5.0"
     # Checks concurrency only where code opts in (@MainActor, Sendable, actors),

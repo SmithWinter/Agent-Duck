@@ -2,6 +2,21 @@
 
 What changed in each version of Vibeduck, newest first.
 
+## 2.0.4 — 2026-11-10
+
+The recent list can be narrowed to the extensions that need attention, a removal gives you fifteen seconds to take it back, and the app calls itself Vibe Duck.
+
+### New
+- **Show only what needs attention.** The recent list has a filter that hides everything that is fine, so a long list collapses to the ones with a problem.
+- **Fifteen seconds to take it back.** The undo window after a removal went from five seconds to fifteen. Remove a second extension while the first is still undoable and the notice names the one you are about to lose.
+
+### Changed
+- **Search sits under the counts.** The search field moved out of the header onto its own row beneath the stable and needs-attention chips, so the header is one line again and the field has room to be typed in.
+- **The app is called Vibe Duck.** Two words, everywhere you read it — window title, menu bar, Dock, dialogs and the diagnostics report. Nothing underneath moved: same bundle identifier, same settings, same files.
+
+### Known issue
+- **The menu bar icon can still ignore a click.** We have not found the cause. This release records every click the app receives, so a diagnostics report can now tell "the click never reached us" from "the click arrived and nothing opened". If it happens to you, Help → Export Diagnostics… straight afterwards.
+
 ## 2.0.3 — 2026-11-10
 
 Finding an extension, taking back a removal, and reporting a problem all got easier, and setup now says what Xcode costs before you download it.
