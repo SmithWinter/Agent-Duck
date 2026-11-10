@@ -326,6 +326,9 @@
 "settings.extensions.store_updates.weekly" = "Hàng tuần kiểm tra Chrome Web Store xem có bản mới không";
 "settings.general.agentmode.subtitle" = "Bật cốt truyện Agent D, bản đồ tuồn hàng và dấu niêm phong nhiệm vụ.";
 "settings.general.agentmode.title" = "Chế độ Đặc vụ";
+"settings.general.feedback.action" = "Báo lỗi…";
+"settings.general.feedback.subtitle" = "Báo lỗi, kèm những lần chuyển đổi liên quan.";
+"settings.general.feedback.title" = "Phản hồi";
 "settings.general.language.restart_note" = "Ngôn ngữ sẽ đổi khi Agent Duck khởi động lại. Khởi động lại ngay để áp dụng.";
 "settings.general.language.restart_now" = "Khởi động lại";
 "settings.general.language.subtitle" = "Chọn ngôn ngữ hiển thị giao diện.";

@@ -79,6 +79,36 @@
       "vi": "Mở trên GitHub"
     }
   },
+  "settings.general.feedback.title": {
+    "standard": {
+      "en": "Feedback",
+      "vi": "Phản hồi"
+    },
+    "agent": {
+      "en": "Report",
+      "vi": "Báo cáo"
+    }
+  },
+  "settings.general.feedback.subtitle": {
+    "standard": {
+      "en": "Report a problem, with the conversions that go with it.",
+      "vi": "Báo lỗi, kèm những lần chuyển đổi liên quan."
+    },
+    "agent": {
+      "en": "File a problem, with the runs that go with it.",
+      "vi": "Nộp báo lỗi, kèm những lượt liên quan."
+    }
+  },
+  "settings.general.feedback.action": {
+    "standard": {
+      "en": "Report a Problem…",
+      "vi": "Báo lỗi…"
+    },
+    "agent": {
+      "en": "File a Report…",
+      "vi": "Nộp báo cáo…"
+    }
+  },
   "stats.report.title": {
     "standard": {
       "en": "Conversion problem",
