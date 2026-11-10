@@ -1,7 +1,7 @@
 import Foundation
 
 /// One converted extension, persisted across launches.
-struct ConversionRecord: Codable, Identifiable {
+struct ConversionRecord: Codable, Identifiable, Equatable {
     var id = UUID()
     var name: String
     var sourcePath: String
@@ -75,11 +75,29 @@ final class ConversionHistory: ObservableObject {
     /// Records kept. The oldest beyond this are dropped with their archive slot and icon.
     static let capacity = 200
 
+    /// How long a removal can be taken back. The undo panel closes on the same clock.
+    static let undoWindow: TimeInterval = 5
+
+    /// A removal that is waiting out the undo window: the record taken off the
+    /// list, and the place it came from so undo can put it back there.
+    struct PendingRemoval: Codable, Equatable {
+        let record: ConversionRecord
+        let index: Int
+    }
+
     @Published private(set) var records: [ConversionRecord] = []
+    /// The removal waiting to be undone or committed. Nil when nothing is waiting.
+    @Published private(set) var pendingRemoval: PendingRemoval?
     private let store: HistoryStore
+    private let defaults: UserDefaults
+    /// The wait before a removal becomes real. Cancelled by undo and by a commit.
+    private var commitTask: Task<Void, Never>?
+
+    private static let pendingRemovalKey = "history.pendingRemoval"
 
     init(store: HistoryStore = .application, defaults: UserDefaults = HistoryStore.legacyDefaults) {
         self.store = store
+        self.defaults = defaults
         var loaded = store.open(defaults: defaults, sourcesDir: ExtensionUpdater.archiveDir)
         let copiedFlatFiles = ExtensionUpdater.migrateFlatSlots(&loaded)
         records = loaded
@@ -87,6 +105,12 @@ final class ConversionHistory: ObservableObject {
         // crash or a failed save leaves each record on a path that still exists.
         if !copiedFlatFiles.isEmpty, persist() {
             ExtensionUpdater.removeFlatFiles(copiedFlatFiles)
+        }
+        // A removal still waiting when the app quit is finished now: its undo window
+        // is gone, so the app must not be left on disk.
+        if let saved = loadPendingRemoval() {
+            pendingRemoval = saved
+            commitPendingRemoval()
         }
     }
 
@@ -226,6 +250,74 @@ final class ConversionHistory: ObservableObject {
         persist()
     }
 
+    /// Takes an extension off the list at once, but waits five seconds before the
+    /// removal is real. `undoRemoval()` puts the record back where it was.
+    func remove(_ record: ConversionRecord) {
+        // A removal still waiting is finished first: its window is over, and
+        // leaving it pending would orphan its app on disk.
+        commitPendingRemoval()
+        let index = records.firstIndex { $0.id == record.id } ?? 0
+        records.removeAll { $0.id == record.id }
+        persist()
+        ExtensionHealthMonitor.shared.scan()
+        pendingRemoval = PendingRemoval(record: record, index: index)
+        persistPendingRemoval()
+        UndoRemovalWindow.show(name: record.name, history: self)
+        scheduleCommit()
+    }
+
+    /// Puts the record waiting to be removed back where it came from.
+    func undoRemoval() {
+        commitTask?.cancel()
+        commitTask = nil
+        guard let pending = pendingRemoval else { return }
+        records.insert(pending.record, at: min(pending.index, records.count))
+        persist()
+        pendingRemoval = nil
+        persistPendingRemoval()
+        ExtensionHealthMonitor.shared.scan()
+    }
+
+    /// Makes the removal real now, skipping the wait. The undo panel calls this
+    /// when it closes.
+    func commitPendingRemoval() {
+        commitTask?.cancel()
+        commitTask = nil
+        guard let pending = pendingRemoval else { return }
+        pendingRemoval = nil
+        persistPendingRemoval()
+        removeImmediately(pending.record)
+    }
+
+    /// Starts the undo window. A second removal replaces the first one's wait.
+    private func scheduleCommit() {
+        commitTask?.cancel()
+        commitTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(Self.undoWindow * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            self.commitPendingRemoval()
+        }
+    }
+
+    /// Writes the waiting removal, so quitting mid-window still finishes it on the
+    /// next launch. A nil `pendingRemoval` clears the key.
+    private func persistPendingRemoval() {
+        guard let pendingRemoval else {
+            defaults.removeObject(forKey: Self.pendingRemovalKey)
+            return
+        }
+        do {
+            defaults.set(try JSONEncoder().encode(pendingRemoval), forKey: Self.pendingRemovalKey)
+        } catch {
+            logStorageError("couldn't save the pending removal: \(error.localizedDescription)")
+        }
+    }
+
+    private func loadPendingRemoval() -> PendingRemoval? {
+        guard let data = defaults.data(forKey: Self.pendingRemovalKey) else { return nil }
+        return try? JSONDecoder().decode(PendingRemoval.self, from: data)
+    }
+
     /// Drop a record AND delete its archived source + installed .app, so
     /// auto-update can never rebuild it. Best-effort
     /// on the file deletes — a stale .app left on disk is harmless.
@@ -233,7 +325,7 @@ final class ConversionHistory: ObservableObject {
     /// .app goes through the engine's `--uninstall`, which also removes the login
     /// item older engines registered for native-messaging hosts; the .app is
     /// deleted directly when the engine is too old, missing, or fails.
-    func remove(_ record: ConversionRecord) {
+    private func removeImmediately(_ record: ConversionRecord) {
         ExtensionUpdater.discardArchivedSource(record.sourcePath)
         store.removeIcon(id: record.id)
         records.removeAll { $0.id == record.id }
@@ -284,7 +376,7 @@ final class ConversionHistory: ObservableObject {
     @discardableResult
     func removeByStoreId(_ storeId: ChromeExtensionID) -> Bool {
         let matches = installs(storeId: storeId)
-        matches.forEach { remove($0) }
+        matches.forEach { removeImmediately($0) }
         return !matches.isEmpty
     }
 
