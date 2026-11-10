@@ -1,14 +1,18 @@
 import AppKit
 import SwiftUI
 
-/// The five-second window to take a removal back. It floats above the app, closes
-/// itself on the same clock as `ConversionHistory.scheduleCommit`, and commits the
-/// removal on the way out — so the clock running out and the user dismissing the
-/// panel end in the same place.
+/// The window to take a removal back. It floats above the app, closes itself on
+/// the same clock as `ConversionHistory.scheduleCommit`, and commits the removal
+/// on the way out — so the clock running out and the user dismissing the panel
+/// end in the same place.
 @MainActor
 final class UndoRemovalWindow: NSPanel {
     private static var shared: UndoRemovalWindow?
+    /// The panel's size for an ordinary removal.
     private static let contentSize = NSSize(width: 360, height: 96)
+    /// Taller, for the removal that finished an earlier one: the extra line says
+    /// so, and the panel grows upward from the same bottom edge.
+    private static let supersededContentSize = NSSize(width: 360, height: 132)
     /// How far the panel sits above the bottom of the screen.
     private static let bottomInset: CGFloat = 80
 
@@ -16,16 +20,16 @@ final class UndoRemovalWindow: NSPanel {
     private weak var history: ConversionHistory?
     private var closeTask: Task<Void, Never>?
 
-    /// Shows the panel for `name`, reusing the one already on screen. The history is
-    /// held weakly; the panel only calls back into it.
-    static func show(name: String, history: ConversionHistory) {
+    /// Shows the panel for `notice`, reusing the one already on screen. The history
+    /// is held weakly; the panel only calls back into it.
+    static func show(_ notice: ConversionHistory.UndoRemovalNotice, history: ConversionHistory) {
         // Tests drive `remove` directly; a floating panel would outlive the test
-        // and sit on screen for its whole five seconds.
+        // and sit on screen for its whole window.
         guard !TestHost.isRunning else { return }
         let panel = shared ?? UndoRemovalWindow()
         shared = panel
         panel.history = history
-        panel.present(name: name)
+        panel.present(notice)
     }
 
     private init() {
@@ -48,11 +52,12 @@ final class UndoRemovalWindow: NSPanel {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
-    private func present(name: String) {
-        let root = UndoRemovalPanel(name: name) { [weak self] in self?.undo() }
+    private func present(_ notice: ConversionHistory.UndoRemovalNotice) {
+        let root = UndoRemovalPanel(notice: notice) { [weak self] in self?.undo() }
         contentView = NSHostingView(rootView: root.withAppMode())
-        setContentSize(Self.contentSize)
-        position()
+        let size = notice.supersededName == nil ? Self.contentSize : Self.supersededContentSize
+        setContentSize(size)
+        position(size)
         orderFrontRegardless()
         closeTask?.cancel()
         closeTask = Task { @MainActor [weak self] in
@@ -62,11 +67,11 @@ final class UndoRemovalWindow: NSPanel {
         }
     }
 
-    /// Bottom-centre of the screen the user is looking at.
-    private func position() {
+    /// Bottom-centre of the screen the user is looking at. The bottom edge stays
+    /// put, so a taller panel grows upward.
+    private func position(_ size: NSSize) {
         guard let screen = NSScreen.main ?? NSScreen.screens.first else { return }
         let visible = screen.visibleFrame
-        let size = Self.contentSize
         setFrame(NSRect(x: visible.midX - size.width / 2,
                         y: visible.minY + Self.bottomInset,
                         width: size.width,
@@ -89,16 +94,17 @@ final class UndoRemovalWindow: NSPanel {
     }
 }
 
-/// The panel's content: what was removed, the hint that the wait is short, and the
-/// one button that takes it back.
+/// The panel's content: what was removed, the hint that the wait is short, the
+/// line that says an earlier removal is now final when this one replaced it, and
+/// the one button that takes it back.
 private struct UndoRemovalPanel: View {
-    let name: String
+    let notice: ConversionHistory.UndoRemovalNotice
     let undo: () -> Void
 
     var body: some View {
         HStack(spacing: Theme.Space.md) {
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                CopyText("undo.removal.title", name)
+                CopyText("undo.removal.title", notice.name)
                     .font(Theme.Font.bodyStrong())
                     .foregroundStyle(Theme.Colors.ink)
                     .lineLimit(1)
@@ -108,6 +114,13 @@ private struct UndoRemovalPanel: View {
                     .foregroundStyle(Theme.Colors.mute)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
+                if let supersededName = notice.supersededName {
+                    CopyText("undo.removal.superseded", supersededName)
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             }
             Spacer(minLength: 0)
             Button(action: undo) {

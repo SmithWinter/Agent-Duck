@@ -1,10 +1,11 @@
 import XCTest
 @testable import Vibeduck
 
-/// Covers the five-second undo window on removal: the record leaves the list at
-/// once, comes back in place when undone, and stays gone when the window closes.
+/// Covers the undo window on removal: the record leaves the list at once, comes
+/// back in place when undone, and stays gone when the window closes. A second
+/// removal inside the window finishes the first one, and the panel says so.
 /// The tests call `undoRemoval()` / `commitPendingRemoval()` directly, so none of
-/// them waits out the real five seconds. Every test works in its own temporary
+/// them waits out the real window. Every test works in its own temporary
 /// folder and its own UserDefaults suite, so the user's data is never touched.
 @MainActor
 final class RemovalUndoTests: XCTestCase {
@@ -73,6 +74,87 @@ final class RemovalUndoTests: XCTestCase {
         // its app on disk.
         XCTAssertEqual(history.pendingRemoval?.record.id, second.id)
         XCTAssertEqual(try archivedSlotCount(), 1)
+    }
+
+    // MARK: - A second removal tells the user the first is final
+
+    func testFirstRemovalReportsNoSupersede() throws {
+        let record = try add("Dark Reader")
+
+        let notice = history.remove(record)
+
+        XCTAssertEqual(notice.name, "Dark Reader")
+        XCTAssertNil(notice.supersededName)
+    }
+
+    func testSecondRemovalReportsTheFirstAsFinal() throws {
+        let first = try add("First")
+        let second = try add("Second")
+
+        history.remove(first)
+        let notice = history.remove(second)
+
+        // The panel is reused, so the notice is the only way it learns that the
+        // earlier removal can no longer be taken back.
+        XCTAssertEqual(notice.name, "Second")
+        XCTAssertEqual(notice.supersededName, "First")
+    }
+
+    func testThirdRemovalReportsOnlyTheOneItFinished() throws {
+        let first = try add("First")
+        let second = try add("Second")
+        let third = try add("Third")
+
+        history.remove(first)
+        history.remove(second)
+        let notice = history.remove(third)
+
+        // Only the second was still waiting, so the line names it, not the first.
+        XCTAssertEqual(notice.supersededName, "Second")
+    }
+
+    func testUndoAfterASupersedeOnlyTakesBackTheSecond() throws {
+        let first = try add("First")
+        let second = try add("Second")
+
+        history.remove(first)
+        history.remove(second)
+        history.undoRemoval()
+
+        // The first removal is final, so undo brings back the second alone.
+        XCTAssertEqual(history.records.map(\.id), [second.id])
+        XCTAssertNil(history.pendingRemoval)
+    }
+
+    func testCommitReportsWhetherItCommitted() throws {
+        let record = try add("Dark Reader")
+
+        history.remove(record)
+
+        XCTAssertTrue(history.commitPendingRemoval())
+        XCTAssertFalse(history.commitPendingRemoval())
+    }
+
+    // MARK: - The window and the copy that states it
+
+    func testTheUndoWindowIsFifteenSeconds() {
+        XCTAssertEqual(ConversionHistory.undoWindow, 15)
+    }
+
+    func testTheHintStatesTheWindow() {
+        for mode in [AppMode.standard, AppMode.agent] {
+            let hint = Vibeduck.copy("undo.removal.hint", mode: mode)
+            XCTAssertTrue(hint.contains("15"), "the hint does not state the window in \(mode): \(hint)")
+        }
+    }
+
+    func testTheSupersedeLineNamesTheEarlierRemoval() {
+        for mode in [AppMode.standard, AppMode.agent] {
+            let text = Vibeduck.copy("undo.removal.superseded", mode: mode,
+                                     args: [NSString(string: "Dark Reader")])
+            XCTAssertTrue(text.contains("Dark Reader"),
+                          "the supersede line does not name the removal in \(mode): \(text)")
+        }
     }
 
     // MARK: - Undo

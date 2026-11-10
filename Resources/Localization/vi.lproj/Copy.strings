@@ -398,12 +398,13 @@
 "store.prompt.step2" = "Chọn thẻ Phần mở rộng";
 "store.prompt.step3" = "Tích vào ô bên cạnh Vibe Duck Extension";
 "undo.removal.action" = "Hoàn tác";
-"undo.removal.hint" = "App và đăng ký Safari sẽ bị xoá sau 5 giây.";
+"undo.removal.hint" = "App và đăng ký Safari sẽ bị xoá sau 15 giây.";
+"undo.removal.superseded" = "Lần gỡ %@ trước đó đã hoàn tất, không hoàn tác được nữa.";
 "undo.removal.title" = "Đã gỡ %@";
 "uninstall.confirm.action.cancel" = "Hủy";
 "uninstall.confirm.action.delete" = "Gỡ bỏ extension";
 "uninstall.confirm.description" = "Thao tác này sẽ xóa ứng dụng khỏi ~/Applications/Vibeduck, hủy đăng ký trong Safari và xóa cài đặt đã lưu. Không thể hoàn tác.";
-"uninstall.confirm.description_undoable" = "Thao tác này xoá app, đăng ký Safari và bản lưu nguồn. Bạn có 5 giây để hoàn tác.";
+"uninstall.confirm.description_undoable" = "Thao tác này xoá app, đăng ký Safari và bản lưu nguồn. Bạn có 15 giây để hoàn tác.";
 "updates.dev_off.body" = "Bản thử nghiệm không kiểm tra kênh phát hành. Hãy cài bản phát hành để nhận cập nhật.";
 "updates.dev_off.ok" = "OK";
 "updates.dev_off.title" = "Đã tắt cập nhật trong Vibe Duck Dev";
