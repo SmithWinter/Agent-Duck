@@ -30,7 +30,7 @@ enum DiagnosticsExport {
     static func report(_ input: Input) -> String {
         var sections: [String] = []
 
-        sections.append("Vibeduck Diagnostics\nGenerated: \(timestamp())")
+        sections.append("Vibe Duck Diagnostics\nGenerated: \(timestamp())")
 
         sections.append("""
         App

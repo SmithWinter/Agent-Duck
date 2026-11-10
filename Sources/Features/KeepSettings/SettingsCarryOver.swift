@@ -58,7 +58,7 @@ enum SettingsCarryOver {
             let blocked = BrowserProfiles.blocked()
             guard !blocked.isEmpty else { return unchanged }
             return Outcome(input: source, staged: nil,
-                           note: String(localized: "Settings stay behind: macOS isn't letting Vibeduck read \(blocked[0].name). Allow it under Privacy & Security → Full Disk Access."), tooLarge: false)
+                           note: String(localized: "Settings stay behind: macOS isn't letting Vibe Duck read \(blocked[0].name). Allow it under Privacy & Security → Full Disk Access."), tooLarge: false)
         }
         do {
             let snapshot = try ExtensionSettingsTransfer.snapshot(chromeId: carry.chromeId, profile: from)

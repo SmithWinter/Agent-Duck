@@ -1,8 +1,8 @@
 {
   "settings.general.language.restart_note": {
     "standard": {
-      "en": "Language changes when Vibeduck restarts. Restart now to apply it.",
-      "vi": "Ngôn ngữ sẽ đổi khi Vibeduck khởi động lại. Khởi động lại ngay để áp dụng."
+      "en": "Language changes when Vibe Duck restarts. Restart now to apply it.",
+      "vi": "Ngôn ngữ sẽ đổi khi Vibe Duck khởi động lại. Khởi động lại ngay để áp dụng."
     },
     "agent": {
       "en": "I'll switch languages on the next launch. Restart now to apply it.",
@@ -431,12 +431,12 @@
   },
   "settings.advanced.migration.choose_export": {
     "standard": {
-      "en": "Choose a Vibeduck extensions export.",
-      "vi": "Chọn một bản xuất extension của Vibeduck."
+      "en": "Choose a Vibe Duck extensions export.",
+      "vi": "Chọn một bản xuất extension của Vibe Duck."
     },
     "agent": {
-      "en": "Pick a Vibeduck crate bundle.",
-      "vi": "Chọn một gói thùng hàng của Vibeduck."
+      "en": "Pick a Vibe Duck crate bundle.",
+      "vi": "Chọn một gói thùng hàng của Vibe Duck."
     }
   },
   "settings.about.version_line": {
@@ -641,12 +641,12 @@
   },
   "settings.extensions.check.cancelled": {
     "standard": {
-      "en": "Stopped updating %@ because Vibeduck is quitting. The version you have still works.",
-      "vi": "Đã dừng cập nhật %@ vì Vibeduck đang thoát. Phiên bản hiện có vẫn dùng được."
+      "en": "Stopped updating %@ because Vibe Duck is quitting. The version you have still works.",
+      "vi": "Đã dừng cập nhật %@ vì Vibe Duck đang thoát. Phiên bản hiện có vẫn dùng được."
     },
     "agent": {
-      "en": "Stopped updating %@ because Vibeduck is quitting. The version you have still works.",
-      "vi": "Đã dừng cập nhật %@ vì Vibeduck đang thoát. Phiên bản hiện có vẫn dùng được."
+      "en": "Stopped updating %@ because Vibe Duck is quitting. The version you have still works.",
+      "vi": "Đã dừng cập nhật %@ vì Vibe Duck đang thoát. Phiên bản hiện có vẫn dùng được."
     }
   },
   "settings.extensions.check.unreachable": {
@@ -661,12 +661,12 @@
   },
   "settings.extensions.store_updates.caption": {
     "standard": {
-      "en": "Also adds Vibeduck to your login items, so checks run after you sign in.",
-      "vi": "Đồng thời thêm Vibeduck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập."
+      "en": "Also adds Vibe Duck to your login items, so checks run after you sign in.",
+      "vi": "Đồng thời thêm Vibe Duck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập."
     },
     "agent": {
-      "en": "Also adds Vibeduck to your login items, so checks run after you sign in.",
-      "vi": "Đồng thời thêm Vibeduck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập."
+      "en": "Also adds Vibe Duck to your login items, so checks run after you sign in.",
+      "vi": "Đồng thời thêm Vibe Duck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập."
     }
   }
 }

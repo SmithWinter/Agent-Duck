@@ -93,7 +93,7 @@ enum AppRelaunch {
                     // background updates the confirmation stopped may run again.
                     ExtensionUpdater.resumeAllUpdates()
                     let alert = NSAlert()
-                    alert.messageText = String(localized: "Couldn't relaunch Vibeduck. Quit it and open it again to switch languages.")
+                    alert.messageText = String(localized: "Couldn't relaunch Vibe Duck. Quit it and open it again to switch languages.")
                     alert.runModal()
                     return
                 }

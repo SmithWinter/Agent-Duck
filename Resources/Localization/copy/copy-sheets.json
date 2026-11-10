@@ -31,12 +31,12 @@
   },
   "updates.dev_off.title": {
     "standard": {
-      "en": "Updates are off in Vibeduck Dev",
-      "vi": "Đã tắt cập nhật trong Vibeduck Dev"
+      "en": "Updates are off in Vibe Duck Dev",
+      "vi": "Đã tắt cập nhật trong Vibe Duck Dev"
     },
     "agent": {
-      "en": "Updates are off in Vibeduck Dev",
-      "vi": "Vibeduck Dev đang tắt nhận cập nhật"
+      "en": "Updates are off in Vibe Duck Dev",
+      "vi": "Vibe Duck Dev đang tắt nhận cập nhật"
     }
   },
   "updates.dev_off.body": {
@@ -111,22 +111,22 @@
   },
   "import.blocked.title": {
     "standard": {
-      "en": "macOS is keeping Vibeduck out of %@",
-      "vi": "macOS đang chặn Vibeduck truy cập %@"
+      "en": "macOS is keeping Vibe Duck out of %@",
+      "vi": "macOS đang chặn Vibe Duck truy cập %@"
     },
     "agent": {
-      "en": "macOS is keeping Vibeduck out of %@",
-      "vi": "macOS đang chặn Vibeduck vào %@"
+      "en": "macOS is keeping Vibe Duck out of %@",
+      "vi": "macOS đang chặn Vibe Duck vào %@"
     }
   },
   "import.blocked.body": {
     "standard": {
-      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Vibeduck on under Full Disk Access, then come back here.",
-      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Vibeduck trong Quyền truy cập toàn bộ ổ đĩa rồi quay lại đây."
+      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Vibe Duck on under Full Disk Access, then come back here.",
+      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Vibe Duck trong Quyền truy cập toàn bộ ổ đĩa rồi quay lại đây."
     },
     "agent": {
-      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Vibeduck on under Full Disk Access.",
-      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Vibeduck trong Full Disk Access."
+      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Vibe Duck on under Full Disk Access.",
+      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Vibe Duck trong Full Disk Access."
     }
   },
   "import.blocked.open_settings": {
@@ -151,12 +151,12 @@
   },
   "import.empty.blocked": {
     "standard": {
-      "en": "Nothing to show until Vibeduck can read your browsers.",
-      "vi": "Chưa có gì để hiển thị cho đến khi Vibeduck đọc được trình duyệt của bạn."
+      "en": "Nothing to show until Vibe Duck can read your browsers.",
+      "vi": "Chưa có gì để hiển thị cho đến khi Vibe Duck đọc được trình duyệt của bạn."
     },
     "agent": {
-      "en": "No intel until Vibeduck can read your browsers.",
-      "vi": "Chưa có thông tin cho đến khi Vibeduck đọc được trình duyệt."
+      "en": "No intel until Vibe Duck can read your browsers.",
+      "vi": "Chưa có thông tin cho đến khi Vibe Duck đọc được trình duyệt."
     }
   },
   "import.scouting": {
@@ -451,12 +451,12 @@
   },
   "signing.alert.account.message": {
     "standard": {
-      "en": "Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
-      "vi": "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
+      "en": "Vibe Duck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
+      "vi": "Vibe Duck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
     },
     "agent": {
-      "en": "Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
-      "vi": "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
+      "en": "Vibe Duck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
+      "vi": "Vibe Duck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
     }
   },
   "signing.alert.convert_anyway": {

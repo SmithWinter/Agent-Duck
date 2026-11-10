@@ -20,7 +20,7 @@ enum ExtensionSettingsTransfer {
             case .invalidExtensionId(let id):
                 return String(localized: "“\(id)” isn't a Chrome extension ID.")
             case .unpackFailed(let file):
-                return String(localized: "Vibeduck couldn't unpack \(file).")
+                return String(localized: "Vibe Duck couldn't unpack \(file).")
             case .unreadableManifest:
                 return String(localized: "The extension's manifest.json is missing or can't be read.")
             case .noBackground:

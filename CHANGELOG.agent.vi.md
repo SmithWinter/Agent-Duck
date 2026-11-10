@@ -4,7 +4,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 2.0.3 — 2026-11-10
 
-**Chiến dịch Ngòi Ngắn.** Ba thứ từng làm một điệp viên mất thời gian: dò từng thùng hàng bằng mắt, làm rơi một thùng vì ngón tay run, và chẳng có gì để trình Chỉ huy Heron khi đồ nghề kẹt. Cả ba đã xong. Nhà an toàn cũng lấy lại tấm giấy dán tường cũ.
+**Nhiệm vụ Ngòi Ngắn.** Ba thứ từng làm một điệp viên mất thời gian: dò từng thùng hàng bằng mắt, làm rơi một thùng vì ngón tay run, và chẳng có gì để trình Chỉ huy Heron khi đồ nghề kẹt. Cả ba đã xong. Nhà an toàn cũng lấy lại tấm giấy dán tường cũ.
 
 ### Có gì mới
 - **Ra-đa thùng hàng.** Mỗi bản kê giờ có ô tìm kiếm, kèm bộ lọc chỉ hiện những thùng đang bị gắn cờ.
@@ -21,7 +21,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 2.0.2 — 2026-11-09
 
-**Chiến dịch Vành Mũ Điệp Viên.** Hoạt động bí mật không dừng lại chỉ vì một cửa sổ khác chiếm trọn toàn màn hình, một điệp viên luôn phải kéo vành mũ che bớt ánh mắt, và nhà an toàn thì vừa bỏ mấy tấm tranh ồn ào.
+**Nhiệm vụ Vành Mũ Điệp Viên.** Hoạt động bí mật không dừng lại chỉ vì một cửa sổ khác chiếm trọn toàn màn hình, một điệp viên luôn phải kéo vành mũ che bớt ánh mắt, và nhà an toàn thì vừa bỏ mấy tấm tranh ồn ào.
 
 ### Thay đổi
 - **Nhà an toàn được sơn lại.** Cửa sổ lần chạy đầu bỏ tấm bản đồ nhiệm vụ cũ, đổi thành nền hồ sơ phẳng phẳng — chỉ một mũi tên nét đứt duy nhất chỉ tới nhà an toàn Applications, mã hồ sơ chạy dọc mép trên, kèm lời thì thầm rằng Chế độ Đặc vụ vẫn nằm trong Cài đặt.

@@ -65,7 +65,7 @@ enum MigrationArchive {
             case .notAnArchive:    return String(localized: "That file isn't a Vibeduck extensions export.")
             case let .zip(why):    return why
             case let .newerFormat(version):
-                return String(localized: "This export uses format \(version), which this version of Vibeduck can't read. Update Vibeduck to import it.")
+                return String(localized: "This export uses format \(version), which this version of Vibe Duck can't read. Update Vibe Duck to import it.")
             }
         }
     }

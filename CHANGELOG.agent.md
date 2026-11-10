@@ -4,7 +4,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 2.0.3 — 2026-11-10
 
-**Operation Short Fuse.** Three things used to cost an agent time: hunting a crate by eye, losing one to a twitchy trigger finger, and having nothing to hand Commander Heron when the gear jammed. All three are handled. The safe house also got its old wallpaper back.
+**Mission Short Fuse.** Three things used to cost an agent time: hunting a crate by eye, losing one to a twitchy trigger finger, and having nothing to hand Commander Heron when the gear jammed. All three are handled. The safe house also got its old wallpaper back.
 
 ### What's new
 - **Crate radar.** Every manifest now carries a search field, plus a filter that shows only the crates flying a flag.
@@ -21,7 +21,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ## 2.0.2 — 2026-11-09
 
-**Operation Wide Brim.** Undercover work doesn't stop when another window takes over the whole screen, an agent always keeps their hat brim tipped over their eyes, and the safe house itself lost its loud wallpaper.
+**Mission Wide Brim.** Undercover work doesn't stop when another window takes over the whole screen, an agent always keeps their hat brim tipped over their eyes, and the safe house itself lost its loud wallpaper.
 
 ### Changed
 - **The safe house got redecorated.** The first-run window sheds the old mission-map props for a clean dossier-style backdrop — one dashed arrow to the Applications safe house, the case number along the top, and a whispered nod that Agent mode is still in Settings.
