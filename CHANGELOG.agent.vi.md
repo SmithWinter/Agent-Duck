@@ -2,6 +2,23 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.3 — 2026-11-10
+
+**Chiến dịch Ngòi Ngắn.** Ba thứ từng làm một điệp viên mất thời gian: dò từng thùng hàng bằng mắt, làm rơi một thùng vì ngón tay run, và chẳng có gì để trình Chỉ huy Heron khi đồ nghề kẹt. Cả ba đã xong. Nhà an toàn cũng lấy lại tấm giấy dán tường cũ.
+
+### Có gì mới
+- **Ra-đa thùng hàng.** Mỗi bản kê giờ có ô tìm kiếm, kèm bộ lọc chỉ hiện những thùng đang bị gắn cờ.
+- **Lấy lại trong năm giây.** Lỡ đưa một thùng ra thì nút Lấy lại chờ năm giây trước khi việc đó thành chuyện đã rồi.
+- **Hộp đen.** Trợ giúp → Xuất biên bản… ghi ra một file — phiên bản app, trạng thái bộ chuyển đổi, tình trạng Xcode, mọi thứ đang trục trặc — sẵn sàng nộp kèm báo cáo.
+- **Một câu hỏi, một câu trả lời.** Chuyển đổi từ file giờ hỏi một lần cho mỗi thùng: dùng bản chính chủ trên kho hay bản đã chuyển đổi, thay vì lặng lẽ chuyển luôn.
+
+### Thay đổi
+- **Giá niêm yết ngay cửa.** Màn thiết lập giờ ghi đúng giá của Xcode — khoảng 4 GB, 30–60 phút — kèm chỉ dẫn tới những bước dọn được trong lúc chờ hàng về.
+- **Giấy dán tường nhà an toàn đã về.** Nền than phẳng của 2.0.2 vốn để dành cho đợt sau, nên tấm bản đồ, con dấu TUYỆT MẬT và đường nét đứt dẫn tới Applications trở lại.
+
+### Sửa lỗi
+- **Menu thả xuống chịu nghe khi cửa sổ bị thu nhỏ.** Bấm vào chú vịt chẳng có gì xảy ra khi cửa sổ chính nằm trong Dock. Giờ nó quay lại.
+
 ## 2.0.2 — 2026-11-09
 
 **Chiến dịch Vành Mũ Điệp Viên.** Hoạt động bí mật không dừng lại chỉ vì một cửa sổ khác chiếm trọn toàn màn hình, một điệp viên luôn phải kéo vành mũ che bớt ánh mắt, và nhà an toàn thì vừa bỏ mấy tấm tranh ồn ào.

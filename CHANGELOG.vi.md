@@ -2,6 +2,23 @@
 
 Những thay đổi trong từng phiên bản Vibeduck, bản mới nhất ở trên cùng.
 
+## 2.0.3 — 2026-11-10
+
+Tìm extension, hoàn tác khi gỡ nhầm, và gửi báo lỗi đều dễ hơn; màn hình thiết lập giờ nói trước cái giá của Xcode.
+
+### Mới
+- **Tìm và lọc extension.** Ô tìm kiếm ngay trên mỗi danh sách giúp tìm extension theo tên, và bộ lọc thu hẹp danh sách về những cái đang cần chú ý.
+- **Hoàn tác khi gỡ nhầm.** Gỡ một extension giờ để lại năm giây kèm nút Hoàn tác, nên bấm nhầm không còn phải cài lại bằng tay.
+- **Xuất báo cáo chẩn đoán.** Trợ giúp → Xuất chẩn đoán… ghi ra một file gồm phiên bản app, trạng thái bộ chuyển đổi, tình trạng Xcode và các vấn đề sức khoẻ, sẵn sàng gửi kèm khi bạn báo lỗi.
+- **Chọn bản chính chủ một lần.** Khi chuyển đổi từ file, app giờ hỏi một lần cho mỗi extension: dùng bản chính chủ trên App Store hay bản đã chuyển đổi, thay vì cứ thế chuyển luôn.
+
+### Thay đổi
+- **Màn hình thiết lập nói giá trước.** Màn đầu tiên giờ ghi Xcode khoảng 4 GB và 30–60 phút, kèm chỉ dẫn tới những bước bạn làm được trong lúc chờ tải.
+- **Cửa sổ cài đặt quay lại bản đồ nhiệm vụ.** Nền than phẳng của 2.0.2 vốn dành cho bản sau, nên tấm bản đồ, con dấu TUYỆT MẬT và đường nét đứt dẫn tới Applications trở lại.
+
+### Đã sửa
+- **Icon thanh menu hoạt động khi cửa sổ bị thu nhỏ.** Bấm vào chú vịt trước đây không có tác dụng nếu cửa sổ chính đang nằm trong Dock. Giờ cửa sổ được đưa trở lại.
+
 ## 2.0.2 — 2026-11-09
 
 Sửa lỗi khi dùng app toàn màn hình, tinh chỉnh icon mũ, và làm mới cửa sổ cài đặt.

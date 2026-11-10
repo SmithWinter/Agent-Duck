@@ -2,6 +2,23 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.3 — 2026-11-10
+
+**Operation Short Fuse.** Three things used to cost an agent time: hunting a crate by eye, losing one to a twitchy trigger finger, and having nothing to hand Commander Heron when the gear jammed. All three are handled. The safe house also got its old wallpaper back.
+
+### What's new
+- **Crate radar.** Every manifest now carries a search field, plus a filter that shows only the crates flying a flag.
+- **Five-second recall.** Drop a crate by mistake and a recall button waits five seconds before the drop sticks.
+- **Black box.** Help → Export Diagnostics… writes one file — app version, converter state, Xcode status, anything ailing — ready to hand over with a report.
+- **One question, one answer.** Converting a file now asks once per crate whether you want the official store version or the converted one, instead of converting on the quiet.
+
+### What changed
+- **The price is on the door.** Setup now states Xcode's real cost — about 4 GB, 30–60 minutes — and points at the steps you can clear while it lands.
+- **The safe house wallpaper is back.** The plain charcoal from 2.0.2 was meant for a later drop, so the map, the TOP SECRET stamp and the dashed route to Applications return.
+
+### Fixed
+- **The drop menu answers a minimized window.** Clicking the duck did nothing while the main window sat in the Dock. It comes back now.
+
 ## 2.0.2 — 2026-11-09
 
 **Operation Wide Brim.** Undercover work doesn't stop when another window takes over the whole screen, an agent always keeps their hat brim tipped over their eyes, and the safe house itself lost its loud wallpaper.

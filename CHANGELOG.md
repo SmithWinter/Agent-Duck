@@ -2,6 +2,23 @@
 
 What changed in each version of Vibeduck, newest first.
 
+## 2.0.3 — 2026-11-10
+
+Finding an extension, taking back a removal, and reporting a problem all got easier, and setup now says what Xcode costs before you download it.
+
+### New
+- **Search and filter your extensions.** A search field above each list finds an extension by name, and a filter narrows the list to the ones that need attention.
+- **Take back a removal.** Removing an extension now leaves a five-second window with an Undo button, so a misclick no longer means reinstalling by hand.
+- **Export a diagnostics report.** Help → Export Diagnostics… writes one file with the app version, the converter's state, your Xcode status and any health problems, ready to attach when you report a bug.
+- **Choose the official version once.** Converting a file now asks, once per extension, whether you want the official App Store version or the converted one, instead of converting without asking.
+
+### Changed
+- **Setup tells you the price first.** The first screen now says Xcode is about 4 GB and 30–60 minutes, and points you at the steps you can finish while it downloads.
+- **The install window is back to the mission map.** The plain charcoal backdrop from 2.0.2 was meant for a later release, so the map, the TOP SECRET stamp and the dashed route to Applications return.
+
+### Fixed
+- **The menu bar icon works when the window is minimized.** Clicking the duck did nothing if the main window was sitting in the Dock. It now brings the window back.
+
 ## 2.0.2 — 2026-11-09
 
 Fixes for full-screen mode and icon styling, plus a restyled install window.
