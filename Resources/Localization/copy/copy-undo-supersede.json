@@ -1,0 +1,12 @@
+{
+  "undo.removal.superseded": {
+    "standard": {
+      "en": "The earlier removal of %@ is final now.",
+      "vi": "Lần gỡ %@ trước đó đã hoàn tất, không hoàn tác được nữa."
+    },
+    "agent": {
+      "en": "%@ is gone for good now.",
+      "vi": "%@ giờ đã đi hẳn, không lấy lại được."
+    }
+  }
+}

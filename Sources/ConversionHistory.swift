@@ -76,13 +76,26 @@ final class ConversionHistory: ObservableObject {
     static let capacity = 200
 
     /// How long a removal can be taken back. The undo panel closes on the same clock.
-    static let undoWindow: TimeInterval = 5
+    /// Long enough to read the panel and change your mind: a removal deletes the
+    /// app, its Safari registration and its archived source.
+    static let undoWindow: TimeInterval = 15
 
     /// A removal that is waiting out the undo window: the record taken off the
     /// list, and the place it came from so undo can put it back there.
     struct PendingRemoval: Codable, Equatable {
         let record: ConversionRecord
         let index: Int
+    }
+
+    /// What the undo panel shows for one removal. The panel is reused for every
+    /// removal, so this is how a removal tells it what to say.
+    struct UndoRemovalNotice: Equatable {
+        /// The extension this removal took off the list.
+        let name: String
+        /// The removal this one replaced, when a second removal landed inside the
+        /// first one's window and finished it. Nil on the ordinary path, and the
+        /// panel shows no extra line then.
+        let supersededName: String?
     }
 
     @Published private(set) var records: [ConversionRecord] = []
@@ -250,11 +263,16 @@ final class ConversionHistory: ObservableObject {
         persist()
     }
 
-    /// Takes an extension off the list at once, but waits five seconds before the
+    /// Takes an extension off the list at once, but waits `undoWindow` before the
     /// removal is real. `undoRemoval()` puts the record back where it was.
-    func remove(_ record: ConversionRecord) {
+    /// Returns what the undo panel shows, so a caller can see whether this removal
+    /// finished an earlier one.
+    @discardableResult
+    func remove(_ record: ConversionRecord) -> UndoRemovalNotice {
         // A removal still waiting is finished first: its window is over, and
-        // leaving it pending would orphan its app on disk.
+        // leaving it pending would orphan its app on disk. Its name goes to the
+        // panel, so the user learns that removal can no longer be taken back.
+        let superseded = pendingRemoval?.record.name
         commitPendingRemoval()
         let index = records.firstIndex { $0.id == record.id } ?? 0
         records.removeAll { $0.id == record.id }
@@ -262,8 +280,10 @@ final class ConversionHistory: ObservableObject {
         ExtensionHealthMonitor.shared.scan()
         pendingRemoval = PendingRemoval(record: record, index: index)
         persistPendingRemoval()
-        UndoRemovalWindow.show(name: record.name, history: self)
+        let notice = UndoRemovalNotice(name: record.name, supersededName: superseded)
+        UndoRemovalWindow.show(notice, history: self)
         scheduleCommit()
+        return notice
     }
 
     /// Puts the record waiting to be removed back where it came from.
@@ -279,14 +299,17 @@ final class ConversionHistory: ObservableObject {
     }
 
     /// Makes the removal real now, skipping the wait. The undo panel calls this
-    /// when it closes.
-    func commitPendingRemoval() {
+    /// when it closes. Returns false when nothing was waiting, so a caller can
+    /// tell a commit from a no-op.
+    @discardableResult
+    func commitPendingRemoval() -> Bool {
         commitTask?.cancel()
         commitTask = nil
-        guard let pending = pendingRemoval else { return }
+        guard let pending = pendingRemoval else { return false }
         pendingRemoval = nil
         persistPendingRemoval()
         removeImmediately(pending.record)
+        return true
     }
 
     /// Starts the undo window. A second removal replaces the first one's wait.

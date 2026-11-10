@@ -398,12 +398,13 @@
 "store.prompt.step2" = "Head to the Extensions tab";
 "store.prompt.step3" = "Check the box next to Vibe Duck Extension";
 "undo.removal.action" = "Take It Back";
-"undo.removal.hint" = "The app and its Safari clearance go in 5 seconds.";
+"undo.removal.hint" = "The app and its Safari clearance go in 15 seconds.";
+"undo.removal.superseded" = "%@ is gone for good now.";
 "undo.removal.title" = "%@ taken out";
 "uninstall.confirm.action.cancel" = "Keep It";
 "uninstall.confirm.action.delete" = "Purge All Traces";
 "uninstall.confirm.description" = "This deletes the app bundle, unregisters it from Safari and removes its stored settings. This can't be undone.";
-"uninstall.confirm.description_undoable" = "This takes the app, its Safari clearance and the archived source away. Five seconds to change your mind.";
+"uninstall.confirm.description_undoable" = "This takes the app, its Safari clearance and the archived source away. Fifteen seconds to change your mind.";
 "updates.dev_off.body" = "Test builds stay off the release feed. Use the real build to get updates.";
 "updates.dev_off.ok" = "Roger";
 "updates.dev_off.title" = "Updates are off in Vibe Duck Dev";
