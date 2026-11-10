@@ -346,7 +346,8 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Select your Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.subtitle" = "Before we leave, I check whether Safari will play along.";
+"setup.header.cost" = "First step is a 10 GB drop: Xcode, 30–60 minutes. Start the download and come back.";
+"setup.header.subtitle" = "Agent D brings Chrome extensions across to Safari, stamped with your own Apple ID.";
 "setup.header.title" = "Before we roll";
 "setup.row.optional" = "Optional";
 "setup.row.ready" = "Good to go";
@@ -356,7 +357,7 @@
 "setup.step.disk.title" = "Let me into Chromium City";
 "setup.step.store.desc" = "Puts a button on Chrome Web Store pages, so you can grab extensions straight from the store.";
 "setup.step.store.title" = "Plant the Add to Safari button";
-"setup.step.xcode.desc" = "Building a Safari extension needs Apple's Xcode. I use it to build and sign every crate.";
+"setup.step.xcode.desc" = "Apple's Xcode tools — the only way to build and sign a Safari extension. Free, 10 GB, 30–60 minutes.";
 "setup.step.xcode.title" = "Xcode";
 "setup.welcome.action.import" = "Raid Chromium City";
 "setup.welcome.action.start" = "Let's Get to Work";
