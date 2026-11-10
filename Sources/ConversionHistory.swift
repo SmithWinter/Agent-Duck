@@ -46,6 +46,12 @@ struct ConversionRecord: Codable, Identifiable, Equatable {
     /// read. Nil for ordinary builds and for records written before the flag.
     var debug: Bool?
 
+    /// True when the record was rebuilt from the app already on disk rather than
+    /// from a conversion this install performed (see `ExtensionRecovery`). Such a
+    /// record has no archived source and no store id, so nothing rebuilds it.
+    /// Optional so records written before the scan existed still decode.
+    var recovered: Bool?
+
     /// Effective app name for rebuilds.
     var resolvedAppName: String { appName ?? name }
 
@@ -63,7 +69,7 @@ struct ConversionRecord: Codable, Identifiable, Equatable {
     /// Everything but the icon, which the history keeps as its own file.
     private enum CodingKeys: String, CodingKey {
         case id, name, sourcePath, appName, installedPath, date, adHoc, lastUpdateFailed
-        case storeId, chromeId, version, lastUpdateCheck, debug
+        case storeId, chromeId, version, lastUpdateCheck, debug, recovered
     }
 }
 
@@ -178,6 +184,61 @@ final class ConversionHistory: ObservableObject {
         if persist(), let previousSource {
             ExtensionUpdater.removeSupersededSource(previousSource, replacedBy: record.sourcePath)
         }
+    }
+
+    /// Adds a record for every installed extension the history doesn't know,
+    /// rebuilding the list after the app was deleted and reinstalled. Returns how
+    /// many were added.
+    ///
+    /// A recovered record points at a source path that never exists, so every
+    /// reader that acts on a source skips it: the app on disk is the only copy,
+    /// and it is the one Safari is running.
+    @discardableResult
+    func adopt(_ found: [ExtensionRecovery.Found]) -> Int {
+        guard !found.isEmpty else { return 0 }
+        var added: [ConversionRecord] = []
+        for item in found {
+            let key = ConversionRecord.identityKey(storeId: nil, chromeId: nil, appName: item.appName)
+            let known = records.contains { $0.identityKey == key || $0.installedPath == item.installedPath }
+            guard !known else { continue }
+            let id = UUID()
+            var record = ConversionRecord(
+                id: id,
+                name: item.name,
+                sourcePath: Self.recoveredSourcePath(for: id),
+                appName: item.appName,
+                installedPath: item.installedPath,
+                date: item.date,
+                adHoc: nil,
+                iconData: nil,
+                storeId: nil,
+                chromeId: nil,
+                version: item.version)
+            record.recovered = true
+            if let icon = ExtensionRecovery.iconPNG(forAppAt: item.installedPath) {
+                do {
+                    try store.writeIcon(icon, id: id)
+                } catch {
+                    logStorageError("couldn't write the icon for \(item.name): \(error.localizedDescription)")
+                }
+            }
+            added.append(record)
+        }
+        guard !added.isEmpty else { return 0 }
+        // Newest first, which is the order the list shows.
+        records = Array((records + added).sorted { $0.date > $1.date }.prefix(Self.capacity))
+        persist()
+        return added.count
+    }
+
+    /// Where a recovered record points when it has no archived source. Nothing is
+    /// ever written here: the path exists so the record has one, and every reader
+    /// that acts on a source checks the file first.
+    static func recoveredSourcePath(for id: UUID) -> String {
+        AppPaths.supportRoot
+            .appendingPathComponent("recovered", isDirectory: true)
+            .appendingPathComponent("\(id.uuidString).none")
+            .path
     }
 
     /// Stamp a record after a successful auto-update: new upstream version built.

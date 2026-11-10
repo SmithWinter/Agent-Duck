@@ -9,6 +9,10 @@ extension ConverterViewModel {
     func onLaunch() {
         // Forget extensions the user deleted from Finder.
         history.pruneDeleted()
+        // Then the other direction: an app deleted and reinstalled may have lost
+        // its history, while the converted extensions stayed in ~/Applications.
+        // Off the main thread, and after the prune so the two never disagree.
+        Task { @MainActor in await ExtensionRecovery.run(history: history) }
         // Settings copies left by a run that never finished. No run exists yet.
         ExtensionSettingsTransfer.removeLeftoverSeeds()
         refreshSigningTeams()
@@ -75,7 +79,9 @@ final class LifecycleWatches {
     private var historyWatch: AnyCancellable?
 
     /// Starts the daily store-update timer; a second call is a no-op.
-    func scheduleDailyUpdate(fire: @escaping @MainActor () -> Void) {
+    /// `@Sendable` because the timer hands the closure to a run-loop callback
+    /// that is not isolated to the main actor.
+    func scheduleDailyUpdate(fire: @escaping @MainActor @Sendable () -> Void) {
         guard updateTimer == nil else { return }
         updateTimer = Timer.scheduledTimer(withTimeInterval: 24 * 3600, repeats: true) { _ in
             Task { @MainActor in fire() }
