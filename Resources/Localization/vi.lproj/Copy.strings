@@ -356,7 +356,7 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Chọn Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.cost" = "Bước đầu tải Xcode: khoảng 10 GB, 30–60 phút. Cứ bắt đầu tải rồi quay lại.";
+"setup.header.cost" = "Bước đầu tải Xcode: khoảng 4 GB, 30–60 phút. Cứ bắt đầu tải rồi quay lại.";
 "setup.header.subtitle" = "Vibeduck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn.";
 "setup.header.title" = "Chào mừng đến với Vibeduck";
 "setup.row.optional" = "Tùy chọn";
@@ -367,7 +367,7 @@
 "setup.step.disk.title" = "Quyền truy cập toàn bộ ổ đĩa";
 "setup.step.store.desc" = "Bật nút 'Add to Safari' trực tiếp trên các trang Chrome Web Store.";
 "setup.step.store.title" = "Extension cho Safari";
-"setup.step.xcode.desc" = "Bộ công cụ Xcode của Apple, cần để build và ký extension Safari. Miễn phí, khoảng 10 GB, tải mất 30–60 phút.";
+"setup.step.xcode.desc" = "Bộ công cụ Xcode của Apple, cần để build và ký extension Safari. Miễn phí, khoảng 4 GB, tải mất 30–60 phút.";
 "setup.step.xcode.title" = "Công cụ lập trình Xcode";
 "setup.welcome.action.import" = "Nhập từ trình duyệt";
 "setup.welcome.action.start" = "Bắt đầu";

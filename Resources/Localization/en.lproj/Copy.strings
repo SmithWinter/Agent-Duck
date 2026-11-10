@@ -356,7 +356,7 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Select your Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.cost" = "The first step downloads Xcode: about 10 GB, 30–60 minutes. Start it now and come back.";
+"setup.header.cost" = "The first step downloads Xcode: about 4 GB, 30–60 minutes. Start it now and come back.";
 "setup.header.subtitle" = "Vibeduck turns Chrome extensions into Safari ones, signed with your own Apple ID.";
 "setup.header.title" = "Welcome to Vibeduck";
 "setup.row.optional" = "Optional";
@@ -367,7 +367,7 @@
 "setup.step.disk.title" = "Full Disk Access";
 "setup.step.store.desc" = "Enables the 'Add to Safari' button on Chrome Web Store pages.";
 "setup.step.store.title" = "Safari Extension";
-"setup.step.xcode.desc" = "Apple's Xcode tools, required to build and sign Safari extensions. Free, about 10 GB, 30–60 minutes to download.";
+"setup.step.xcode.desc" = "Apple's Xcode tools, required to build and sign Safari extensions. Free, about 4 GB, 30–60 minutes to download.";
 "setup.step.xcode.title" = "Xcode Developer Tools";
 "setup.welcome.action.import" = "Import from Browsers";
 "setup.welcome.action.start" = "Get Started";
