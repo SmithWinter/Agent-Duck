@@ -14,7 +14,8 @@ Resources/engine/
 
 # Artifacts
 *.dmg
-Vibeduck.dmg
+Agent Duck.dmg
+Agent-Duck-*.dmg
 Vibeduck.dmg
 /dist/
 # Release staging, derived data and the Gist checkout (scripts/release.sh)

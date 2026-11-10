@@ -74,6 +74,7 @@
 "feedback.sheet.submit" = "Open on GitHub";
 "feedback.sheet.title" = "File a report";
 "feedback.sheet.title_placeholder" = "Title";
+"feedback.sheet.too_long" = "This report is too long for a link. Shorten what you wrote and try again.";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
 "help.menu.export_diagnostics" = "Export the Report…";
@@ -301,7 +302,7 @@
 "settings.extensions.row.check_store" = "Check the Store for a New Version";
 "settings.extensions.row.debug_log" = "Read the Wiretap Log";
 "settings.extensions.row.details" = "Details…";
-"settings.extensions.row.missing_app" = "The crate is gone from ~/Applications/Vibeduck";
+"settings.extensions.row.missing_app" = "The crate is gone from ~/Applications";
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.remove" = "Remove";
 "settings.extensions.row.resign" = "Re-sign";

@@ -74,6 +74,7 @@
 "feedback.sheet.submit" = "Open on GitHub";
 "feedback.sheet.title" = "Report a problem";
 "feedback.sheet.title_placeholder" = "Title";
+"feedback.sheet.too_long" = "This report is too long for a link. Shorten what you wrote and try again.";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
 "help.menu.export_diagnostics" = "Export Diagnostics…";
@@ -301,7 +302,7 @@
 "settings.extensions.row.check_store" = "Check Store Update";
 "settings.extensions.row.debug_log" = "View Debug Log";
 "settings.extensions.row.details" = "Details…";
-"settings.extensions.row.missing_app" = "The app is no longer in ~/Applications/Vibeduck";
+"settings.extensions.row.missing_app" = "The app is no longer in ~/Applications";
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.remove" = "Remove";
 "settings.extensions.row.resign" = "Re-sign";
@@ -421,7 +422,7 @@
 "undo.removal.title" = "%@ removed";
 "uninstall.confirm.action.cancel" = "Cancel";
 "uninstall.confirm.action.delete" = "Remove Extension";
-"uninstall.confirm.description" = "This will delete the app bundle from ~/Applications/Vibeduck, unregister it from Safari, and remove stored preferences. This action cannot be undone.";
+"uninstall.confirm.description" = "This will delete the app bundle from ~/Applications, unregister it from Safari, and remove stored preferences. This action cannot be undone.";
 "uninstall.confirm.description_undoable" = "This removes the app, its Safari registration and its archived source. You get 15 seconds to undo.";
 "updates.dev_off.body" = "Test builds don't check the release feed. Install a release build to get updates.";
 "updates.dev_off.ok" = "OK";

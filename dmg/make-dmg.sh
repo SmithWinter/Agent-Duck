@@ -1,26 +1,26 @@
 #!/bin/bash
-# Build a distributable Vibeduck.dmg with pixel-perfect Retina & standard scalable background, app and /Applications symlink.
+# Build a distributable Agent Duck.dmg with pixel-perfect Retina & standard scalable background, app and /Applications symlink.
 # Native hdiutil + AppleScript, no third-party tooling.
 #
 # Usage: dmg/make-dmg.sh [app] [version]
 #   version  stamps the release into the file name and the volume name, so two
 #            DMGs on one disk are told apart. Without it the output is the plain
-#            Vibeduck.dmg a local build makes.
+#            Agent Duck.dmg a local build makes.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"   # repo root (this script lives in dmg/)
 cd "$ROOT"                                  # so the bg renderer finds its assets
 
-APP="${1:-$ROOT/build/Build/Products/Release/Vibeduck.app}"
+APP="${1:-$ROOT/build/Build/Products/Release/Agent Duck.app}"
 VERSION="${2:-}"
 
 [ -d "$APP" ] || { echo "FAILED: app not found at $APP (run ./build.sh first)"; exit 1; }
 
 VOL="Install Agent Duck"
-OUT="$ROOT/Vibeduck.dmg"
+OUT="$ROOT/Agent Duck.dmg"
 if [ -n "$VERSION" ]; then
   VOL="Install Agent Duck $VERSION"
-  OUT="$ROOT/Vibeduck-$VERSION.dmg"
+  OUT="$ROOT/Agent-Duck-$VERSION.dmg"
 fi
 
 # Ensure no stale volume is attached
@@ -44,7 +44,7 @@ echo "==> Preparing scalable multi-resolution background (1x @ 620x420 baseline)
 swift "$ROOT/dmg/make-dmg-bg.swift"
 
 echo "==> Staging app and background..."
-ditto "$APP" "$STAGE/Vibeduck.app"
+ditto "$APP" "$STAGE/Agent Duck.app"
 ln -s /Applications "$STAGE/Applications"
 mkdir -p "$STAGE/.background"
 
@@ -81,7 +81,7 @@ tell application "Finder"
     set arrangement of theViewOptions to not arranged
     set icon size of theViewOptions to 96
     set background picture of theViewOptions to file ".background:bg.png"
-    set position of item "Vibeduck.app" of container window to {150, 240}
+    set position of item "Agent Duck.app" of container window to {150, 240}
     set position of item "Applications" of container window to {470, 240}
     
     -- Gom các thư mục ẩn vào Safe Zone ở góc dưới, hoàn toàn trong viewport 420px (không gây scrollbar)

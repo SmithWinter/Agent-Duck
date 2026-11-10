@@ -1547,7 +1547,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.tests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Vibeduck.app/Contents/MacOS/Vibeduck";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Agent Duck.app/Contents/MacOS/Agent Duck";
 			};
 			name = Dev;
 		};
@@ -1660,6 +1660,8 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.dev;
+				PRODUCT_MODULE_NAME = Vibeduck;
+				PRODUCT_NAME = "Agent Duck Dev";
 				SDKROOT = macosx;
 			};
 			name = Dev;
@@ -1680,6 +1682,8 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck;
+				PRODUCT_MODULE_NAME = Vibeduck;
+				PRODUCT_NAME = "Agent Duck";
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -1767,7 +1771,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.tests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Vibeduck.app/Contents/MacOS/Vibeduck";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Agent Duck.app/Contents/MacOS/Agent Duck";
 			};
 			name = Debug;
 		};
@@ -1785,7 +1789,7 @@
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
 				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.tests;
 				SDKROOT = macosx;
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Vibeduck.app/Contents/MacOS/Vibeduck";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Agent Duck.app/Contents/MacOS/Agent Duck";
 			};
 			name = Release;
 		};
@@ -1805,6 +1809,8 @@
 					"@executable_path/../Frameworks",
 				);
 				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck;
+				PRODUCT_MODULE_NAME = Vibeduck;
+				PRODUCT_NAME = "Agent Duck";
 				SDKROOT = macosx;
 			};
 			name = Release;

@@ -2,8 +2,7 @@ import AppKit
 import UniformTypeIdentifiers
 
 /// Writes the stats the app collected to a file the user picks, so they can read
-/// what is in there or send it by hand. It sends nothing anywhere: the upload is
-/// the switch in Settings, and it is off until the user turns it on.
+/// what is in there or send it by hand. It sends nothing anywhere.
 enum StatsExport {
     /// Asks where to save, writes the file. Called from the Help menu.
     @MainActor

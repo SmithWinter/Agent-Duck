@@ -79,6 +79,16 @@
       "vi": "Mở trên GitHub"
     }
   },
+  "feedback.sheet.too_long": {
+    "standard": {
+      "en": "This report is too long for a link. Shorten what you wrote and try again.",
+      "vi": "Báo cáo này dài quá, không nhét vừa một liên kết. Viết ngắn lại rồi thử lại."
+    },
+    "agent": {
+      "en": "This report is too long for a link. Shorten what you wrote and try again.",
+      "vi": "Báo cáo này dài quá, không nhét vừa một liên kết. Viết ngắn lại rồi thử lại."
+    }
+  },
   "settings.general.feedback.title": {
     "standard": {
       "en": "Feedback",

@@ -20,6 +20,7 @@ struct FeedbackSheet: View {
     @State private var title = ""
     @State private var whatHappened = ""
     @State private var entries: [ConversionStat] = []
+    @State private var tooLong = false
     @FocusState private var bodyFocused: Bool
 
     private var trimmedTitle: String {
@@ -66,6 +67,12 @@ struct FeedbackSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.Colors.hairline))
 
             HStack(spacing: Theme.Space.md) {
+                if tooLong {
+                    CopyText("feedback.sheet.too_long")
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.accentRedText)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 Spacer(minLength: 0)
                 Button(copy("import.action.cancel", mode: mode), action: onClose)
                     .buttonStyle(.secondary)
@@ -87,16 +94,21 @@ struct FeedbackSheet: View {
     }
 
     /// Opens the issue form with what the user wrote and what the app recorded, then
-    /// closes. The browser is where the report is actually submitted.
+    /// closes. The browser is where the report is actually submitted. A report that
+    /// cannot be carried by a link keeps the sheet open and says so, rather than
+    /// closing on nothing.
     private func submit() {
         guard !trimmedTitle.isEmpty else { return }
-        if let url = StatsReport.issueURL(entries: entries,
-                                          title: trimmedTitle,
-                                          whatHappened: whatHappened,
-                                          appVersion: StatsEnvironment.appVersion,
-                                          macOS: StatsEnvironment.macOS) {
-            NSWorkspace.shared.open(url)
+        guard let url = StatsReport.issueURL(entries: entries,
+                                             title: trimmedTitle,
+                                             whatHappened: whatHappened,
+                                             appVersion: StatsEnvironment.appVersion,
+                                             macOS: StatsEnvironment.macOS) else {
+            tooLong = true
+            return
         }
+        tooLong = false
+        NSWorkspace.shared.open(url)
         onClose()
     }
 }

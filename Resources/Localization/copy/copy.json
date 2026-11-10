@@ -1381,8 +1381,8 @@
   },
   "uninstall.confirm.description": {
     "standard": {
-      "en": "This will delete the app bundle from ~/Applications/Vibeduck, unregister it from Safari, and remove stored preferences. This action cannot be undone.",
-      "vi": "Thao tác này sẽ xóa ứng dụng khỏi ~/Applications/Vibeduck, hủy đăng ký trong Safari và xóa cài đặt đã lưu. Không thể hoàn tác."
+      "en": "This will delete the app bundle from ~/Applications, unregister it from Safari, and remove stored preferences. This action cannot be undone.",
+      "vi": "Thao tác này sẽ xóa ứng dụng khỏi ~/Applications, hủy đăng ký trong Safari và xóa cài đặt đã lưu. Không thể hoàn tác."
     },
     "agent": {
       "en": "This deletes the app bundle, unregisters it from Safari and removes its stored settings. This can't be undone.",

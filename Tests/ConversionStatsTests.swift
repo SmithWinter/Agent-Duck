@@ -143,6 +143,50 @@ final class ConversionStatsTests: XCTestCase {
         XCTAssertTrue(try XCTUnwrap(query(url)["body"]).contains("9-"), "the newest entry must survive the trim")
     }
 
+    /// A pasted log can be longer than the whole budget on its own. The link must
+    /// still fit, and the stats must survive it — they are worth more than the tail
+    /// of a log the user can attach afterwards.
+    func testIssueURLCapsTheWrittenTextSoTheStatsSurvive() throws {
+        let pasted = String(repeating: "log line with a path in it\n", count: 400)
+        let url = try XCTUnwrap(issueURL([ok()], whatHappened: pasted))
+
+        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
+        XCTAssertTrue(try XCTUnwrap(query(url)["body"]).contains("eifflpmocdbdmepbjaopkkhbfmdgijcc"))
+    }
+
+    /// A title is user text too, and GitHub refuses one past 256 characters.
+    func testIssueURLCapsTheTitle() throws {
+        let url = try XCTUnwrap(StatsReport.issueURL(entries: [ok()],
+                                                     title: String(repeating: "t", count: 5000),
+                                                     whatHappened: "",
+                                                     appVersion: "2.0.6-beta",
+                                                     macOS: "26.1"))
+
+        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
+        XCTAssertEqual(try XCTUnwrap(query(url)["title"]).count, StatsReport.titleLimit)
+    }
+
+    /// The form's preview and the issue body must be the same bytes, or the preview
+    /// promises entries the link does not carry.
+    func testPreviewBlockIsTheBlockTheBodyCarries() throws {
+        let entries = (0..<3).map { _ in ok() }
+        let body = try XCTUnwrap(query(try XCTUnwrap(issueURL(entries)))["body"])
+
+        XCTAssertTrue(body.contains(StatsReport.statsBlock(entries)), body)
+    }
+
+    /// Ten full entries have to fit, or the preview shows a count the link cannot
+    /// carry.
+    func testTenEntriesFitTheLink() throws {
+        let entries = (0..<StatsReport.entryLimit).map { _ in ok() }
+        let url = try XCTUnwrap(issueURL(entries))
+        let body = try XCTUnwrap(query(url)["body"])
+
+        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
+        XCTAssertEqual(body.components(separatedBy: "eifflpmocdbdmepbjaopkkhbfmdgijcc").count - 1,
+                       StatsReport.entryLimit)
+    }
+
     func testEmptyHistoryStillProducesAForm() throws {
         let body = try XCTUnwrap(query(try XCTUnwrap(issueURL([])))["body"])
 
