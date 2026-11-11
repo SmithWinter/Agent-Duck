@@ -9,8 +9,8 @@ import Foundation
 /// versions, the engine version and the stats — and the log inside the diagnostics
 /// report arrives as its key lines, cut by `ReportExcerpt`.
 enum StatsReport {
-    /// How many entries the body carries. The export writes the whole file for
-    /// anyone who needs more.
+    /// How many entries the stats block carries. The export writes the whole file
+    /// for anyone who needs more.
     static let entryLimit = 10
 
     /// A title has no hard limit, but a pasted paragraph makes a useless one.
