@@ -15,6 +15,8 @@ struct UserModeView: View {
     @State private var copiedLog = false
     /// The failure card's log excerpt, toggled from the action row.
     @State private var showingFailureDetails = false
+    /// What the failure card's report button is doing. Nil until it is pressed.
+    @State private var reportSend: ReportSendState?
     /// Replay counters for the one-shot motions (see Sources/Features/Animation/Motion.swift).
     @State private var failShake: Double = 0
     @State private var deliveryBump: Double = 0
@@ -408,13 +410,7 @@ struct UserModeView: View {
                 // Outside the row below, which needs a log to show anything: a run
                 // that failed before it wrote a line is exactly the one worth
                 // reporting, so the report has to stay reachable without one.
-                Button {
-                    FeedbackSheetState.shared.present(title: vm.failureSummary)
-                } label: {
-                    CopyText("main.failed.report")
-                        .frame(maxWidth: .infinity)
-                }
-                .buttonStyle(.secondary)
+                reportAction
 
                 if !vm.logLines.isEmpty {
                     HStack(spacing: Theme.Space.md) {
@@ -435,6 +431,9 @@ struct UserModeView: View {
                     }
                 }
             }
+            // A new attempt is a new failure, so the card starts from the button
+            // again instead of showing the last report's outcome.
+            .onChange(of: vm.phase) { _ in reportSend = nil }
 
         default:
             // Converting: cancel is the only action, and it is held while the
@@ -454,6 +453,85 @@ struct UserModeView: View {
         case .chooseFile: return "main.failed.retry.choose"
         case .reconvert: return "main.failed.retry.reconvert"
         case .storeDownload, .rerun: return "main.failed.retry"
+        }
+    }
+
+    /// The report action on the failure card.
+    ///
+    /// With an endpoint set, one press sends the report and the card says what
+    /// happened, so the user never has to leave the app or type anything. With no
+    /// endpoint, the press opens the form, which hands the report to the mail
+    /// client — the path the app had before the endpoint existed.
+    @ViewBuilder
+    private var reportAction: some View {
+        if ReportEndpoint.isConfigured {
+            VStack(spacing: Theme.Space.xs) {
+                Button { sendReport() } label: {
+                    CopyText(reportButtonKey)
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+                .disabled(reportSend == .sending || reportSend == .sent)
+
+                // The mail path stays reachable after a failed send: a form
+                // endpoint that is down is not a reason to lose the report.
+                if reportSend == .failed {
+                    HStack(spacing: Theme.Space.sm) {
+                        CopyText("report.send.failed")
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.accentRedText)
+                        Button {
+                            FeedbackSheetState.shared.present(title: vm.failureSummary)
+                        } label: {
+                            CopyText("report.send.fallback")
+                        }
+                        .buttonStyle(.raycastTertiary)
+                    }
+                }
+            }
+        } else {
+            Button {
+                FeedbackSheetState.shared.present(title: vm.failureSummary)
+            } label: {
+                CopyText("main.failed.report")
+                    .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.secondary)
+        }
+    }
+
+    /// The button's own label: what it will do, then what it did.
+    private var reportButtonKey: String {
+        switch reportSend {
+        case .sending: return "report.send.sending"
+        case .sent: return "report.send.sent"
+        case .failed, .none: return "report.send.button"
+        }
+    }
+
+    /// Sends the report the card is about. The title is the failure summary, which
+    /// is what the form's title field would have been pre-filled with; the body is
+    /// left empty because the user was not asked to write one. A failure with no
+    /// summary falls back to the form's own default title.
+    private func sendReport() {
+        guard reportSend != .sending else { return }
+        reportSend = .sending
+        let title = vm.failureSummary ?? copy("stats.report.title", mode: mode)
+        Task {
+            let outcome = await ReportUploader.upload(title: title,
+                                                      whatHappened: "",
+                                                      entries: ConversionStatsStore.application.read())
+            switch outcome {
+            case .sent:
+                reportSend = .sent
+            case .failed:
+                reportSend = .failed
+            case .notConfigured:
+                // The endpoint went away between the check and the press, so the
+                // form is the only path left.
+                reportSend = nil
+                FeedbackSheetState.shared.present(title: vm.failureSummary)
+            }
         }
     }
 
@@ -1080,4 +1158,12 @@ struct ExtensionIcon: View {
             shape.strokeBorder(Theme.Colors.hairline, lineWidth: 1)
         }
     }
+}
+
+/// What the failure card's report button is doing. The card shows one line of
+/// state in place of the button's label, so a press is never silent.
+private enum ReportSendState: Equatable {
+    case sending
+    case sent
+    case failed
 }

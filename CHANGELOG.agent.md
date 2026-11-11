@@ -21,7 +21,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 **Mission Dead Drop.** A report now lands in the commander's inbox, with the whole flight recorder attached.
 
 ### Changed
-- **Reports go by courier.** Sending a report opens your mail app with the address filled in and the diagnostics report attached; you press Send there. Nothing is posted publicly and no relay is involved. The app still sends nothing on its own.
+- **Reports go by courier.** Sending a report opens your mail app with the address filled in and the diagnostics report attached; you press Send there. Nothing is posted publicly. The app runs no relay of its own: a report goes to the commander's form endpoint or their inbox, and only when you press the button.
 - **The recorder arrives whole.** It used to be cut to fit inside a link, which dropped the tail of the run and sometimes the oldest runs with it. It now travels as an attachment, so nothing is trimmed.
 
 ### Fixed
