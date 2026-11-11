@@ -38,7 +38,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 ### Thay đổi
 - **Thùng hàng hỏng và engine chết được đếm riêng.** Sổ ghi trước đây ghi cả hai là một loại thất bại. Giờ là `invalidInput` và `engineLaunchFailed`, nên một lượt chưa từng rời bệ phóng không còn trông giống một lượt rơi giữa đường.
 - **Thất bại không rõ lý do được ghi là `unknown`.** Trước đây nó bị xếp vào thành công, làm tỉ lệ trúng đọc đẹp hơn thực tế.
-- **Sổ ghi lên phiên bản 2.** Tệp do bản cũ ghi vẫn đọc được; hai kết quả mới chỉ xuất hiện ở các mục mới.
+- **Sổ ghi lên phiên bản 2.** Thống kê do 2.0.6-beta ghi sẽ bắt đầu lại: tệp schema 1 được đọc là rỗng, vì tên các kết quả đã đổi.
 
 ## 2.0.6-beta — 2026-11-10
 

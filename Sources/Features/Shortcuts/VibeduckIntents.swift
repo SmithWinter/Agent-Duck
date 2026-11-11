@@ -52,9 +52,27 @@ struct ConvertExtensionIntent: AppIntent {
         let dir = FileManager.default.temporaryDirectory
             .appendingPathComponent("vibeduck-shortcut-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
-        let dest = dir.appendingPathComponent(file.filename.isEmpty ? "extension.zip" : file.filename)
+        let dest = dir.appendingPathComponent(ShortcutFileName.sanitized(file.filename))
         try file.data.write(to: dest)
         return dest
+    }
+}
+
+/// The file name a Shortcuts hand-off is written under. The name comes from the
+/// shortcut, so only its last path component is kept: a name like
+/// "../../LaunchAgents/x.plist" must not steer the write out of the temporary
+/// folder.
+enum ShortcutFileName {
+    /// Used when the hand-off carries no usable name.
+    static let fallback = "extension.zip"
+
+    static func sanitized(_ raw: String) -> String {
+        let last = (raw as NSString).lastPathComponent
+        guard !last.isEmpty, last != ".", last != ".." else { return fallback }
+        let name = SafeName.fileName(last)
+        // SafeName's own fallback means the component held nothing usable (a bare
+        // separator, only dots), so the file gets the fallback name instead.
+        return name == SafeName.fallback ? fallback : name
     }
 }
 

@@ -25,10 +25,15 @@ enum DiagnosticsExport {
     /// Mac or the person using it. The log is the one section that could: the
     /// engine's command line starts with the input path, usually `/Users/<name>/…`,
     /// which carries the account name and wherever the user keeps their extensions.
-    /// `LogRedactor` replaces every absolute path with `<path>` and leaves the rest
-    /// of the line alone, so the flags and the team id — what the report is
-    /// actually for — survive. No account name and no host name reach the file, and
-    /// the only names in it are the extensions' own.
+    /// `LogRedactor` replaces every absolute path with `<path>`, the account's own
+    /// name with `<user>` and the name inside a signing identity with `<name>`, and
+    /// leaves the rest of the line alone, so the flags and the team id — what the
+    /// report is actually for — survive. No account name and no host name reach the
+    /// file, and the only names in it are the extensions' own.
+    ///
+    /// The log goes in whole. It is already a bounded buffer, and a report that
+    /// stops at an arbitrary line is a report that hides the line that explains the
+    /// failure.
     static func report(_ input: Input) -> String {
         var sections: [String] = []
 
@@ -65,12 +70,12 @@ enum DiagnosticsExport {
         }
         sections.append(menuBar.joined(separator: "\n"))
 
-        var log = ["Recent log (last \(LogRedactor.defaultLimit) lines)"]
-        let tail = LogRedactor.text(from: input.log)
-        if tail.isEmpty {
+        var log = ["Log (\(input.log.count) line\(input.log.count == 1 ? "" : "s"))"]
+        let text = LogRedactor.text(from: input.log)
+        if text.isEmpty {
             log.append("  (empty)")
         } else {
-            log.append(tail)
+            log.append(text)
         }
         sections.append(log.joined(separator: "\n"))
 

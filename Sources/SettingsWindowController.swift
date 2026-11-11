@@ -75,11 +75,16 @@ private func settingsWindowTitle(for mode: AppMode) -> String {
 enum MainWindow {
     static var openAction: OpenWindowAction?
 
+    /// The identifier SwiftUI gives the window of the `Window(id: "main")` scene.
+    static let mainWindowIdentifier = "main"
+
     /// Brings the main window up, whether it is closed, minimized or buried.
     /// `openWindow` does nothing for a window that already exists, and
     /// activating the app does not un-minimize one, so a minimized window is
     /// restored here. The action is optional because the menu-bar label is the
-    /// only place that can supply it, and it may not have appeared yet.
+    /// only place that can supply it, and it may not have appeared yet: without
+    /// it the scene's window is found and ordered front directly, and when the
+    /// app has no window at all the system is asked to reopen it.
     static func show(using openWindow: OpenWindowAction?) {
         MenuBarDiagnostics.shared.record("open main window")
         NSApp.setActivationPolicy(.regular)
@@ -87,13 +92,44 @@ enum MainWindow {
         NSApp.activate(ignoringOtherApps: true)
         // Off this pass, so a window the scene still has to create is included.
         DispatchQueue.main.async {
-            for window in NSApp.windows where window.isMiniaturized {
-                window.deminiaturize(nil)
+            guard let window = mainWindow() else {
+                // Nothing to order front and no action that could create one, so
+                // the reopen path is the only way back to a window.
+                if openWindow == nil { reopen() }
+                return
             }
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
         }
     }
 
     static func show() { show(using: openAction) }
+
+    /// The main window, when the app has one.
+    static func mainWindow() -> NSWindow? { mainWindow(among: NSApp.windows) }
+
+    /// The main window among `windows`: the one SwiftUI named after the scene's
+    /// id, preferring a visible window over one the scene has closed but not
+    /// released. Pure, so a test can hold it.
+    static func mainWindow(among windows: [NSWindow]) -> NSWindow? {
+        let candidates = windows.filter { $0.identifier?.rawValue == mainWindowIdentifier }
+        return candidates.first { $0.isVisible } ?? candidates.first
+    }
+
+    /// Asks the system to reopen the app. That is the path a closed SwiftUI
+    /// window comes back through: the reopen event reaches the app delegate,
+    /// which leaves the window to AppKit's default handling.
+    private static func reopen() {
+        // The test host must never launch the app it is running inside.
+        guard !TestHost.isRunning else { return }
+        let configuration = NSWorkspace.OpenConfiguration()
+        configuration.activates = true
+        NSWorkspace.shared.openApplication(at: Bundle.main.bundleURL,
+                                           configuration: configuration) { _, error in
+            guard let error else { return }
+            NSLog("MainWindow: reopening the app failed: \(error.localizedDescription)")
+        }
+    }
 }
 
 extension View {

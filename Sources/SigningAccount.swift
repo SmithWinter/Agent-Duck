@@ -94,10 +94,6 @@ enum SigningAccount: String, Codable {
     /// Same, detected fresh.
     static func signingTeam() -> Team? { signingTeam(from: availableTeams()) }
 
-    /// True when the machine can team-sign — i.e. there is a team to hand
-    /// xcodebuild instead of falling back to ad-hoc signing.
-    static func xcodeTeamPresent() -> Bool { !availableTeams().isEmpty }
-
     /// Teams Xcode caches once an account is added, in the order the CLI reads
     /// them. Two keys across two domains: current Xcode writes
     /// IDEProvisioningTeamByIdentifier, older versions and xcodebuild itself

@@ -1,26 +1,33 @@
 #!/bin/bash
 # Release Agent Duck <version>: build and sign the app and DMG, sign the DMG for
 # Sparkle, publish it as a release of the public SmithWinter/Vibeduck-releases
-# repo together with appcast.xml, mirror the appcast to the legacy Gist feed
-# that builds up to 1.6.2 still read, check the public download and both feeds
-# without credentials, then tag and release the private source repo.
+# repo together with the appcast feeds, mirror the official appcast to the legacy
+# Gist feed that builds up to 1.6.2 still read, check the public download and
+# every feed without credentials, then tag and release the private source repo.
 #
-# A beta release (--beta) writes appcast-beta.xml instead, which only the Beta
-# Channel toggle in Settings reads. It never touches the official feed or the
-# legacy Gist, so nobody on an official build can see it. Its version carries a
-# -beta suffix, which is what people read; the feed and the build number carry
-# the bare number, because Sparkle orders updates by that and its comparator
-# stops at the first dash. Sparkle also never installs an older version, so a
-# beta takes a version number of its own and the official release takes the next
-# one: beta 2.0.5-beta is followed by official 2.0.6, never by official 2.0.5.
+# An official release is written to appcast.xml and appcast-beta.xml alike, with
+# the same signed item. appcast-beta.xml is what the Beta Channel toggle in
+# Settings reads, and it carries official releases as well as betas, so a user who
+# turned the toggle on keeps receiving official releases without switching it off.
+#
+# A beta release (--beta) writes appcast-beta.xml only. It never touches the
+# official feed or the legacy Gist, so nobody on an official build can see it. Its
+# version carries a -beta suffix, which is what people read; the feed and the build
+# number carry the bare number, because Sparkle orders updates by that and its
+# comparator stops at the first dash. Sparkle also never installs an older version,
+# so a beta takes a version number of its own and the official release takes the
+# next one: beta 2.0.5-beta is followed by official 2.0.6, never by official 2.0.5.
+# Preflight refuses a build number that is not newer than what the feeds already
+# carry, which is what keeps an official release ahead of the beta it replaces.
 #
 # The DMG release is created and its download verified before the appcast is
 # committed, tagged or pushed. A run that fails before that point changed nothing
 # any feed points at, so it can simply be run again.
 #
 # A real run starts only from main, at origin/main after a fetch. It also needs
-# push access to the public releases repo and the gist scope with access to the
-# legacy Gist, which the preflight checks before anything is built.
+# push access to the public releases repo, and an official release needs the gist
+# scope with access to the legacy Gist; the preflight checks both before anything
+# is built.
 #
 # Usage: scripts/release.sh <version> [--beta] [--dry-run] [--skip-github] [--resume]
 #   --beta         publish a beta build: appcast-beta.xml instead of appcast.xml,
@@ -28,7 +35,8 @@
 #                  with the Beta Channel toggle on read that feed.
 #   --dry-run      build, sign and package everything and print what would be
 #                  published. No commit, tag, push, Gist or GitHub changes. Any
-#                  branch is allowed, and the working tree may be dirty.
+#                  branch is allowed, and the working tree may be dirty. With
+#                  --resume it prints the steps a resume would take and stops.
 #   --skip-github  publish the public release and feeds, but skip the release
 #                  entry in the private source repo.
 #   --resume       finish a release that failed after its appcast commit. HEAD must
@@ -50,8 +58,8 @@ REPO="SmithWinter/Vibeduck"
 PUBLIC_REPO="SmithWinter/Vibeduck-releases"
 PUBLIC_GIT="https://github.com/$PUBLIC_REPO.git"
 FEED_URL="https://raw.githubusercontent.com/$PUBLIC_REPO/main/appcast.xml"
-# The feed the Beta Channel toggle selects. It carries only beta builds, so an
-# official release never reaches a beta user through it.
+# The feed the Beta Channel toggle selects. It carries beta builds and every
+# official release, so a user who opted in keeps receiving official releases.
 BETA_FEED_URL="https://raw.githubusercontent.com/$PUBLIC_REPO/main/appcast-beta.xml"
 # The feed baked into 1.4.0–1.6.2. Kept in sync through the API (its git history
 # is over GitHub's size quota) so those builds still find the next update.
@@ -71,24 +79,35 @@ step() { printf '\n==> %s\n' "$*"; }
 warn() { printf 'warning: %s\n' "$*" >&2; }
 die() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
+# Prints what a step would do and returns true when this is a dry run. Every function
+# that changes something outside the working tree asks this first, so a dry run cannot
+# publish even when a new path reaches one of them.
+dry_run_skip() {
+  [ "$DRY_RUN" = 1 ] || return 1
+  printf 'would %s (dry run)\n' "$*"
+  return 0
+}
+
 usage() {
   cat <<'EOF'
 Usage: scripts/release.sh <version> [--beta] [--dry-run] [--skip-github] [--resume]
 
   <version>      release version, e.g. 1.6.0, or 1.6.0-beta for a beta (must equal
                  MARKETING_VERSION in project.yml)
-  --beta         publish a beta build to appcast-beta.xml, which only the Beta Channel
+  --beta         publish a beta build to appcast-beta.xml only, which the Beta Channel
                  toggle reads; no legacy Gist mirror, and a prerelease on GitHub. Needs a
                  -beta version, and a -beta version needs it. A beta takes a version number
                  of its own, so the official release that follows takes the next one
-                 (beta 2.0.5-beta, then official 2.0.6)
+                 (beta 2.0.5-beta, then official 2.0.6). Without it the release is official
+                 and goes to appcast.xml and appcast-beta.xml alike
   --dry-run      build, sign and package everything and print what would be published;
-                 appcast.xml is restored afterwards; no commit, tag, push, Gist or GitHub
+                 the feeds are restored afterwards; no commit, tag, push, Gist or GitHub
                  changes; any branch is allowed
   --skip-github  publish the public release and feeds, but skip the release entry in the
                  private source repo
   --resume       finish a release whose appcast commit is HEAD: push, publish the feeds and
-                 the source release, without rebuilding or re-uploading the DMG
+                 the source release, without rebuilding or re-uploading the DMG; with
+                 --dry-run it only prints what it would do
 EOF
 }
 
@@ -119,23 +138,42 @@ done
 # carry the bare number, and the display strings carry the suffix.
 SPARKLE_VERSION="${VERSION%-beta}"
 
-# A beta writes its own feed and leaves the official one alone. The legacy Gist
-# is read by builds up to 1.6.2, which have no Beta Channel toggle, so a beta
-# must never reach it.
+# An official release goes to both feeds: the beta feed carries official releases
+# too, so a user who turned the Beta Channel toggle on keeps receiving them. A beta
+# writes the beta feed only and leaves the official one alone. The legacy Gist is
+# read by builds up to 1.6.2, which have no Beta Channel toggle, so a beta must
+# never reach it.
 if [ "$BETA" = 1 ]; then
   case "$VERSION" in
     *-beta) ;;
     *) die "--beta needs a -beta version, e.g. 2.0.5-beta" ;;
   esac
   APPCAST="$BETA_APPCAST"
-  FEED_URL="$BETA_FEED_URL"
+  FEEDS=("$BETA_APPCAST")
+  FEED_URLS=("$BETA_FEED_URL")
   RELEASE_FLAGS=(--prerelease)
 else
   case "$VERSION" in
     *-beta) die "$VERSION is a beta; pass --beta so it goes to the beta feed" ;;
   esac
+  FEEDS=("$APPCAST" "$BETA_APPCAST")
+  FEED_URLS=("$FEED_URL" "$BETA_FEED_URL")
   RELEASE_FLAGS=(--latest)
 fi
+
+# The feed files this release writes, as names, for messages.
+feed_names() {
+  local feed out=""
+  for feed in "${FEEDS[@]}"; do
+    out="${out:+$out and }$(basename "$feed")"
+  done
+  printf '%s' "$out"
+}
+
+# The newest sparkle:version in feed $1, or nothing when it carries no item.
+newest_build() {
+  sed -nE 's/.*<sparkle:version>([^<]+)<\/sparkle:version>.*/\1/p' "$1" | sort -V | tail -1
+}
 
 REL="$RELEASE_ROOT/$VERSION"
 APP="$REL/stage/Agent Duck.app"
@@ -149,14 +187,17 @@ SIG=""
 LEN=""
 
 TMP="$(mktemp -d)"
-APPCAST_BACKUP="$TMP/appcast.xml.orig"
 APPCAST_PENDING=0
 cleanup() {
-  local status=$?
-  # Until the appcast commit lands, the feed is restored to its original bytes.
-  if [ "$APPCAST_PENDING" = 1 ] && [ -f "$APPCAST_BACKUP" ]; then
-    cp "$APPCAST_BACKUP" "$APPCAST"
-    echo "$(basename "$APPCAST") restored to its original content" >&2
+  local status=$? feed backup
+  # Until the appcast commit lands, every feed is restored to its original bytes.
+  if [ "$APPCAST_PENDING" = 1 ]; then
+    for feed in "${FEEDS[@]}"; do
+      backup="$TMP/$(basename "$feed").orig"
+      [ -f "$backup" ] || continue
+      cp "$backup" "$feed"
+      echo "$(basename "$feed") restored to its original content" >&2
+    done
   fi
   rm -rf "$TMP"
   exit "$status"
@@ -193,14 +234,19 @@ changelog_html() {
   '
 }
 
-# Read-only GitHub checks: push access to the public releases repo, read access to
-# the legacy Gist, and the gist scope on the active gh account (the Gist is written
-# through the API on a real run).
+# Read-only GitHub checks: push access to the public releases repo, and for an official
+# release read access to the legacy Gist and the gist scope on the active gh account,
+# which the Gist is written through. A beta never writes the Gist, so it is not asked
+# for the scope.
 check_github_access() {
   local push scopes
   push="$(gh api "repos/$PUBLIC_REPO" --jq .permissions.push 2>/dev/null)" \
     || die "could not read $PUBLIC_REPO on GitHub (check gh auth and the network)"
   [ "$push" = true ] || die "the active gh account has no push access to $PUBLIC_REPO"
+  if [ "$BETA" = 1 ]; then
+    echo "github: push access to $PUBLIC_REPO (a beta leaves the legacy Gist alone)"
+    return 0
+  fi
   gh api "gists/$LEGACY_GIST_ID" --jq .id >/dev/null 2>&1 \
     || die "could not read the legacy Gist $LEGACY_GIST_ID with the active gh account"
   scopes="$(gh auth status --active 2>&1 | sed -n 's/.*Token scopes: //p' | tr -d "'" | tr ',' '\n' \
@@ -302,16 +348,34 @@ preflight() {
     fi
   fi
 
+  local feed newest
   if [ "$RESUME" = 1 ]; then
     resume_state || die "--resume needs HEAD to be the 'chore(release): publish $VERSION appcast' commit, with tag v$VERSION absent or on it"
-    grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST" \
-      || die "$(basename "$APPCAST") has no item for $VERSION, so there is nothing to resume"
-  # A published item is never replaced: users on that version would not receive a rebuild.
-  elif grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$APPCAST"; then
-    if resume_state; then
-      die "$(basename "$APPCAST") already has an item for $VERSION and its commit is HEAD; finish that release with --resume"
-    fi
-    die "$(basename "$APPCAST") already has an item for $VERSION; bump MARKETING_VERSION to ship a new build"
+    for feed in "${FEEDS[@]}"; do
+      grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$feed" \
+        || die "$(basename "$feed") has no item for $VERSION, so there is nothing to resume"
+    done
+  else
+    # A published item is never replaced: users on that version would not receive a rebuild.
+    for feed in "${FEEDS[@]}"; do
+      grep -qF "<sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>" "$feed" || continue
+      if resume_state; then
+        die "$(basename "$feed") already has an item for $VERSION and its commit is HEAD; finish that release with --resume"
+      fi
+      die "$(basename "$feed") already has an item for $VERSION; bump MARKETING_VERSION to ship a new build"
+    done
+
+    # Sparkle orders updates by sparkle:version and never installs an older build,
+    # so the build number has to be newer than everything the feeds already carry.
+    # An official release that reused the number of the beta before it would never
+    # reach the beta users it is meant to replace. A resumed release is already in
+    # the feeds, so it is only checked here, before its item is written.
+    for feed in "${FEEDS[@]}"; do
+      newest="$(newest_build "$feed")"
+      [ -n "$newest" ] || continue
+      version_gt "$SPARKLE_VERSION" "$newest" \
+        || die "$(basename "$feed") already carries build $newest, so $VERSION would not be offered; a beta takes a version number of its own and the official release takes the next one"
+    done
   fi
 
   # Every app mode and language ships its own notes, so each file must cover the version.
@@ -516,8 +580,23 @@ sign_dmg() {
   echo "signature: $SIG"
 }
 
+# Writes feed $1 with the item in $2 placed before its newest item, into $3.
+insert_appcast_item() {
+  awk -v item="$2" '
+    function place(   line) {
+      if (placed) return
+      while ((getline line < item) > 0) print line
+      close(item)
+      placed = 1
+    }
+    /^[[:space:]]*<item>/ { place() }
+    /<\/channel>/ { place() }
+    { print }
+  ' "$1" >"$3"
+}
+
 write_appcast() {
-  step "5. Generate appcast item and update $(basename "$APPCAST")"
+  step "5. Generate appcast item and update $(feed_names)"
   local pubdate desc
   pubdate="$(date -R)"
   desc="$(changelog_html)"
@@ -555,31 +634,24 @@ $vi_block
         </item>
 EOF
 
-  # Insert the new item before the newest existing item (preflight has already
-  # refused a version that is in the feed).
-  local updated="$TMP/appcast.xml"
-  awk -v item="$ITEM" '
-    function place(   line) {
-      if (placed) return
-      while ((getline line < item) > 0) print line
-      close(item)
-      placed = 1
-    }
-    /^[[:space:]]*<item>/ { place() }
-    /<\/channel>/ { place() }
-    { print }
-  ' "$APPCAST" >"$updated"
-
-  xmllint --noout "$updated" || die "generated $(basename "$APPCAST") is not well-formed"
-  grep -qF "$DMG_URL" "$updated" || die "appcast does not contain the DMG URL"
-
-  cp "$APPCAST" "$APPCAST_BACKUP"
+  # The same item goes into every feed this release writes, so a beta user and an
+  # official user are offered the same build. It is placed before the newest
+  # existing item; preflight has already refused a version that is in a feed.
+  local feed updated
+  for feed in "${FEEDS[@]}"; do
+    updated="$TMP/$(basename "$feed")"
+    insert_appcast_item "$feed" "$ITEM" "$updated"
+    xmllint --noout "$updated" || die "generated $(basename "$feed") is not well-formed"
+    grep -qF "$DMG_URL" "$updated" || die "$(basename "$feed") does not contain the DMG URL"
+    cp "$feed" "$TMP/$(basename "$feed").orig"
+    cp "$updated" "$feed"
+  done
   APPCAST_PENDING=1
-  cp "$updated" "$APPCAST"
   echo "appcast item written: $ITEM"
 }
 
 tag_release() {
+  if dry_run_skip "tag v$VERSION at $(git rev-parse --short HEAD)"; then return 0; fi
   if git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null; then
     [ "$(git rev-list -n 1 "v$VERSION")" = "$(git rev-parse HEAD)" ] \
       || die "tag v$VERSION exists at another commit; refusing to move it"
@@ -599,10 +671,18 @@ verify_retry() {
   return 1
 }
 
+# True when the public download serves the DMG this release published. The local copy
+# is compared byte for byte when it is still there; a resumed run may have lost it, and
+# then the download only has to be a readable disk image.
 verify_dmg_download() {
   local got="$TMP/downloaded.dmg" code
   code="$(curl -sL --max-time 900 -o "$got" -w '%{http_code}' "$DMG_URL?t=$(date +%s)")" || return 1
-  [ "$code" = 200 ] && cmp -s "$got" "$DMG"
+  [ "$code" = 200 ] || return 1
+  if [ -f "$DMG" ]; then
+    cmp -s "$got" "$DMG"
+  else
+    hdiutil imageinfo "$got" >/dev/null 2>&1
+  fi
 }
 
 verify_appcast() {
@@ -616,15 +696,19 @@ dry_run_summary() {
   echo "would tag:       v$VERSION (not created in a dry run)"
   echo "would push:      main and tag v$VERSION"
   echo "would publish:   $DMG_URL"
+  local url
+  for url in "${FEED_URLS[@]}"; do
+    echo "feed:            $url"
+  done
   if [ "$BETA" = 1 ]; then
-    echo "feed:            $FEED_URL (beta; the legacy Gist is left alone)"
+    echo "legacy feed:     left alone (beta)"
   else
-    echo "feeds:           $FEED_URL and $LEGACY_FEED_URL"
+    echo "legacy feed:     $LEGACY_FEED_URL"
   fi
   echo "would release:   v$VERSION on $PUBLIC_REPO with $DMG, then v$VERSION on $REPO"
   echo "artifacts:       $DMG"
   echo "appcast item:    $ITEM"
-  echo "$(basename "$APPCAST") is restored to its original content on exit."
+  echo "restored on exit: $(feed_names)"
 }
 
 # The release notes for a GitHub release: English, then Vietnamese when present.
@@ -654,6 +738,7 @@ release_exists() {
 # release yet, so a failure here leaves nothing users can reach.
 publish_dmg() {
   step "6. Publish the DMG as a release of $PUBLIC_REPO"
+  if dry_run_skip "create release v$VERSION on $PUBLIC_REPO with $DMG"; then return 0; fi
   local notes="$TMP/release-notes.md"
   write_release_notes "$notes"
   if release_exists "$PUBLIC_REPO" "v$VERSION"; then
@@ -669,38 +754,49 @@ publish_dmg() {
   echo "dmg: 200 and identical to $DMG"
 }
 
-# Commits the appcast, tags that commit and pushes both to the source repo. The
-# tag sits on the appcast commit, which is what --resume recognises.
+# Commits the feeds, tags that commit and pushes both to the source repo. The tag
+# sits on the appcast commit, which is what --resume recognises.
 publish_source() {
   step "7. Commit appcast, tag, push the source repo"
-  git commit -q -m "chore(release): publish $VERSION appcast" -- "$(basename "$APPCAST")"
+  if dry_run_skip "commit $(feed_names) and tag v$VERSION"; then return 0; fi
+  local feed names=()
+  for feed in "${FEEDS[@]}"; do
+    names+=("$(basename "$feed")")
+  done
+  git commit -q -m "chore(release): publish $VERSION appcast" -- "${names[@]}"
   APPCAST_PENDING=0
   tag_release
   push_source
 }
 
 push_source() {
+  if dry_run_skip "push main and tag v$VERSION to origin"; then return 0; fi
   git push origin main
   git push origin "refs/tags/v$VERSION"
 }
 
-# Pushes the feed to the public repo, mirrors the official one to the legacy Gist
-# and checks the feeds without credentials. A beta skips the Gist: builds up to
-# 1.6.2 read it and have no Beta Channel toggle.
+# Pushes the feeds to the public repo, mirrors the official one to the legacy Gist
+# and checks every feed without credentials. An official release goes to both
+# feeds, so a beta user receives it without switching the toggle off. A beta goes
+# to the beta feed only and skips the Gist: builds up to 1.6.2 read it and have no
+# Beta Channel toggle.
 publish_feeds() {
-  local feed_name
-  feed_name="$(basename "$APPCAST")"
+  local feed feed_name
   if [ "$BETA" = 1 ]; then
-    step "8. Publish $feed_name to $PUBLIC_REPO"
+    step "8. Publish $(feed_names) to $PUBLIC_REPO"
   else
-    step "8. Publish $feed_name to $PUBLIC_REPO and the legacy Gist feed"
+    step "8. Publish $(feed_names) to $PUBLIC_REPO and the legacy Gist feed"
   fi
+  if dry_run_skip "push $(feed_names) to $PUBLIC_REPO"; then return 0; fi
   local pub="$RELEASE_ROOT/public-repo"
   mkdir -p "$RELEASE_ROOT"
   rm -rf "$pub"
   git clone -q "$PUBLIC_GIT" "$pub"
-  cp "$APPCAST" "$pub/$feed_name"
-  git -C "$pub" add "$feed_name"
+  for feed in "${FEEDS[@]}"; do
+    feed_name="$(basename "$feed")"
+    cp "$feed" "$pub/$feed_name"
+    git -C "$pub" add "$feed_name"
+  done
   if git -C "$pub" diff --cached --quiet; then
     echo "public appcast already up to date"
   else
@@ -717,13 +813,22 @@ publish_feeds() {
     echo "legacy Gist appcast updated"
   fi
 
-  step "9. Verify the feed (no credentials)"
+  step "9. Verify the feeds (no credentials)"
   # raw.githubusercontent.com caches for up to five minutes.
-  local i
-  for i in $(seq 1 40); do verify_appcast "$FEED_URL" && break; sleep 15; done
-  verify_appcast "$FEED_URL" \
-    || die "RELEASE VERIFICATION FAILED: $FEED_URL does not list $VERSION with this signature yet."
-  echo "feed: $FEED_URL lists $VERSION"
+  local i url ok
+  for i in $(seq 1 40); do
+    ok=1
+    for url in "${FEED_URLS[@]}"; do
+      verify_appcast "$url" || { ok=0; break; }
+    done
+    [ "$ok" = 1 ] && break
+    sleep 15
+  done
+  for url in "${FEED_URLS[@]}"; do
+    verify_appcast "$url" \
+      || die "RELEASE VERIFICATION FAILED: $url does not list $VERSION with this signature yet."
+    echo "feed: $url lists $VERSION"
+  done
   if [ "$BETA" = 1 ]; then
     return
   fi
@@ -733,7 +838,10 @@ publish_feeds() {
 }
 
 publish() {
-  [ "$(git status --porcelain)" = " M $(basename "$APPCAST")" ] \
+  local changed expected feed
+  changed="$(git status --porcelain | sed -E 's/^ M //' | sort)"
+  expected="$(for feed in "${FEEDS[@]}"; do basename "$feed"; done | sort)"
+  [ "$changed" = "$expected" ] \
     || die "unexpected changes in the working tree after the build; refusing to publish"
   publish_dmg
   publish_source
@@ -741,14 +849,23 @@ publish() {
   source_release
 }
 
-# Finishes a release whose appcast commit exists: the commit, the DMG and the verified
-# download are all from the earlier run, so only the pushes, the feeds and the source
-# release remain. Each step repeats safely.
+# Finishes a release whose appcast commit exists: the commit and the DMG are from the
+# earlier run, so only the pushes, the feeds and the source release remain. Each step
+# repeats safely. The public download is checked again first, because the committed
+# feed already points at it: a release deleted between the two runs would leave every
+# client with an update it cannot fetch.
 publish_resume() {
   step "Resume: finishing the release of $VERSION"
   [ -z "$(git status --porcelain)" ] || die "uncommitted changes; --resume needs a clean tree"
   SIG="$(committed_signature)"
   [[ "$SIG" =~ ^[A-Za-z0-9+/=]+$ ]] || die "the appcast item for $VERSION has no usable edSignature"
+  if [ "$DRY_RUN" = 1 ]; then
+    echo "would check that $DMG_URL still serves the DMG (dry run)"
+  else
+    verify_retry verify_dmg_download \
+      || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve the DMG the appcast points at."
+    echo "dmg: 200 and verified"
+  fi
   tag_release
   push_source
   publish_feeds
@@ -763,6 +880,7 @@ source_release() {
     return
   fi
   step "10. Create the source repo release v$VERSION"
+  if dry_run_skip "create release v$VERSION on $REPO"; then return 0; fi
   local notes="$TMP/release-notes.md"
   write_release_notes "$notes"
   if release_exists "$REPO" "v$VERSION"; then
@@ -783,7 +901,11 @@ source_release() {
 preflight
 if [ "$RESUME" = 1 ]; then
   publish_resume
-  step "Released Agent Duck $VERSION"
+  if [ "$DRY_RUN" = 1 ]; then
+    step "Dry run: nothing published"
+  else
+    step "Released Agent Duck $VERSION"
+  fi
   exit 0
 fi
 

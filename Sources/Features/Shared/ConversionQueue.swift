@@ -40,7 +40,6 @@ struct QueueItem: Identifiable {
     /// False for an item that can never succeed as queued, such as a refused drop or a
     /// link. Retry Failed leaves it failed.
     var retryable = true
-    var note: String?
     var installedPath: String?
     /// The log of this item's own run (or the reason it never started), kept so a
     /// failed row can show what went wrong after the next item has started.
@@ -107,6 +106,8 @@ final class ConversionQueue: ObservableObject {
     /// The signing answer the current batch was started with. Kept after the batch
     /// ends, so Retry Failed runs under the same answer and never asks again.
     private var batchSigningAnswered = false
+    /// Callers waiting for the batch to be over, woken by `batchEnded()`.
+    private var batchEndWaiters: [CheckedContinuation<Void, Never>] = []
 
     var doneCount: Int { items.filter { $0.status == .done }.count }
     var failedCount: Int { items.filter { $0.status.isFailed }.count }
@@ -132,6 +133,28 @@ final class ConversionQueue: ObservableObject {
     /// True while the batch waits on the signing question in the main window.
     var isAwaitingSigningAnswer: Bool { parkedBatch != nil }
 
+    /// True while a batch is on its way: it is reading the signing answer, parked
+    /// on that question, or running. False once it is over, and false when it never
+    /// started. A caller that handed items over reads this to know whether their
+    /// sources are still needed.
+    var isBatchPendingOrRunning: Bool { isRunning || parkedBatch != nil || pendingStart != nil }
+
+    /// Waits until the batch this queue is holding is over: it ran to its end, or
+    /// it was parked on the signing question and then discarded. Returns at once
+    /// when nothing is pending, so a caller that started nothing never waits.
+    func awaitBatchEnd() async {
+        guard isBatchPendingOrRunning else { return }
+        await withCheckedContinuation { batchEndWaiters.append($0) }
+    }
+
+    /// Wakes every caller waiting on the batch. Called wherever the batch stops
+    /// being pending or running, so a wait never outlives the batch it was for.
+    private func batchEnded() {
+        let waiters = batchEndWaiters
+        batchEndWaiters.removeAll()
+        for waiter in waiters { waiter.resume() }
+    }
+
     /// Starts a batch. When this Mac has no Apple team to sign with, the signing
     /// question is asked once here, before the sheet locks the window, and its
     /// answer applies to every item. The team check is read off the main actor, so
@@ -149,7 +172,10 @@ final class ConversionQueue: ObservableObject {
         }
         // An alert that went away without one of its buttons leaves no answer
         // coming, so the batch it was holding is dropped rather than blocking the next.
-        if parkedBatch != nil, !vm.showAdhocWarning { parkedBatch = nil }
+        if parkedBatch != nil, !vm.showAdhocWarning {
+            parkedBatch = nil
+            batchEnded()
+        }
         guard parkedBatch == nil else { return false }
         // Without the question in play there is nothing to read, so the batch starts now.
         guard asksSigningQuestion(vm) else {
@@ -191,6 +217,7 @@ final class ConversionQueue: ObservableObject {
     /// Cancel or Open Xcode on the batch's signing question: the batch never starts.
     func discardParkedBatch() {
         parkedBatch = nil
+        batchEnded()
     }
 
     /// Runs the failed items that can succeed again, in order. Finished items keep
@@ -206,7 +233,6 @@ final class ConversionQueue: ObservableObject {
         var retried = items
         for index in retried.indices where retried[index].status.isFailed && retried[index].retryable {
             retried[index].status = .pending
-            retried[index].note = nil
             retried[index].log = []
         }
         launch(retried, vm: vm, signingAnswered: batchSigningAnswered)
@@ -235,6 +261,8 @@ final class ConversionQueue: ObservableObject {
         // Anyway" answers is still up at this point, so only a running attempt counts here.
         guard !vm.hasActiveAttempt else {
             MainWindow.show()
+            // The batch never runs, so a caller waiting on it is done waiting.
+            batchEnded()
             return
         }
         self.vm = vm
@@ -355,6 +383,7 @@ final class ConversionQueue: ObservableObject {
             items[i].status = .skipped(leftover)
         }
         isRunning = false
+        batchEnded()
         Announcer.say(closingTitle)
         if let vm {
             vm.batchActive = false

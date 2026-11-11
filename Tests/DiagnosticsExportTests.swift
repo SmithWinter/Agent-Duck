@@ -1,16 +1,16 @@
 import XCTest
 @testable import Vibeduck
 
-/// Covers the diagnostics report the Help menu writes: the five sections, the
-/// wording for a missing engine and a missing signing team, the per-extension
-/// problem line, the 200-line log tail, and the redaction that keeps the log's
-/// absolute paths out of the file. `report(_:)` takes its state as an argument, so
-/// none of these touch the running app.
+/// Covers the diagnostics report the Help menu writes and the mail path attaches:
+/// the five sections, the wording for a missing engine and a missing signing team,
+/// the per-extension problem line, the whole log, and the redaction that keeps the
+/// log's absolute paths and the account name out of the file. `report(_:)` takes
+/// its state as an argument, so none of these touch the running app.
 final class DiagnosticsExportTests: XCTestCase {
     func testReportCarriesEverySection() {
         let text = DiagnosticsExport.report(input())
 
-        for header in ["App\n", "Engine\n", "Xcode\n", "Extensions (", "Recent log (last 200 lines)"] {
+        for header in ["App\n", "Engine\n", "Xcode\n", "Extensions (", "Log (1 line)"] {
             XCTAssertTrue(text.contains(header), "missing \(header.debugDescription) in:\n\(text)")
         }
     }
@@ -39,15 +39,30 @@ final class DiagnosticsExportTests: XCTestCase {
         XCTAssertTrue(text.contains(ExtensionResigner.Health.adHoc.problem), text)
     }
 
-    func testLogKeepsOnlyTheLastTwoHundredLines() {
+    /// The report carries the whole log: a report that stops at an arbitrary line
+    /// hides the line that explains the failure.
+    func testLogCarriesEveryLine() {
         let log = (0..<250).map { "log line \($0)" }
         let text = DiagnosticsExport.report(input(log: log))
 
         let kept = text.components(separatedBy: "\n").filter { $0.contains("log line ") }
-        XCTAssertEqual(kept.count, 200, text)
-        XCTAssertFalse(text.contains("log line 49\n"), text)
-        XCTAssertTrue(text.contains("log line 50\n"), text)
+        XCTAssertEqual(kept.count, 250, text)
+        XCTAssertTrue(text.contains("log line 0\n"), text)
         XCTAssertTrue(text.contains("log line 249"), text)
+    }
+
+    /// The header says how many lines follow, so it has to match what is there.
+    func testLogHeaderCountsTheLinesItCarries() {
+        let text = DiagnosticsExport.report(input(log: (0..<250).map { "log line \($0)" }))
+
+        XCTAssertTrue(text.contains("Log (250 lines)"), text)
+        XCTAssertFalse(text.contains("last 200"), text)
+    }
+
+    func testEmptyLogSaysSo() {
+        let text = DiagnosticsExport.report(input(log: []))
+
+        XCTAssertTrue(text.contains("Log (0 lines)\n  (empty)"), text)
     }
 
     func testLogCarriesNoAbsolutePath() {

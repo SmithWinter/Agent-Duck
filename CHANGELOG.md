@@ -38,7 +38,7 @@ A failed conversion now offers to report itself, and the report carries the log 
 ### Changed
 - **A bad file and a broken engine are counted apart.** The stats used to record both as one failure. They are now `invalidInput` and `engineLaunchFailed`, so a run that never started stops looking like a run that broke.
 - **A failure with no reason is recorded as `unknown`.** It used to be filed as a success, which made the conversion rate read better than it was.
-- **The stats file is version 2.** Files written by an older build still read; the two new outcomes only appear in new entries.
+- **The stats file is version 2.** Stats written by 2.0.6-beta start over: a schema-1 file reads as empty, because the outcome names changed.
 
 ## 2.0.6-beta — 2026-11-10
 
