@@ -9,25 +9,22 @@ import Combine
 /// *visible* over a full-screen app (`.menuBarExtraStyle(.menu)`); the click
 /// still ran through SwiftUI, so it could still be dropped.
 ///
-/// An `NSStatusItem` keeps the click out of SwiftUI, so it never waits on view
-/// state. The menu is then presented here rather than by AppKit: assigning
-/// `item.menu` hands the click to AppKit's own presentation path, and that path
-/// is the one the reports blame. The click arrives, `menuNeedsUpdate` and
-/// `menuWillOpen` run, and no menu appears — over another app's full-screen
-/// Space, and, per the report behind this, whenever the app is `.regular` with a
-/// window open.
+/// An `NSStatusItem` with a menu assigned is presented by AppKit itself, so the
+/// click never waits on SwiftUI state, on a window, or on this app being active.
 ///
-/// Presenting the menu here also fixes a failure that does reproduce: with the
-/// app inactive, presenting the menu from inside the button's own mouse-up let
-/// that event — and the app activation it causes — reach the freshly opened menu
-/// and close it again. The menu flashed and vanished. `showMenu` presents one
-/// turn of the run loop later, which leaves nothing to dismiss it.
+/// AppKit presents that menu over a full-screen app only while this app is
+/// `.accessory`. A `.regular` app's menu is not presented there at all: the
+/// click arrives, `menuNeedsUpdate` and `menuWillOpen` run, and no menu window
+/// is ever created — the click looks dead. That is the report behind "the menu
+/// does not open over a full-screen app, and switching Space or clicking the
+/// Dock makes it work again". `ActivationPolicy` keeps the app `.accessory`
+/// whenever the user is not in it, which is what makes the click land.
 ///
-/// Owning the click also makes it observable. With `item.menu` assigned, the
-/// status bar window tracks the click itself, so a local event monitor never
-/// sees it — which is why a report of "the menu does not open" could not say
-/// whether the click had arrived at all. The button's action is the one place it
-/// is visible, and it records itself there.
+/// The menu is presented by AppKit, not by this app, and that is deliberate. A
+/// button action would present it from this app's own code, and a click on a
+/// status item that carries an action activates the app — which switches to the
+/// Space its window is on, pulling the user away from whatever they were looking
+/// at. AppKit's presentation does not activate the app.
 ///
 /// The menu is rebuilt on every open, so the status line, the health item and
 /// the deliveries are never stale.
@@ -36,8 +33,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     static let shared = StatusItemController()
 
     private var statusItem: NSStatusItem?
-    private var menu: NSMenu?
-    private var menuClosedAt: Date?
     private var cancellables = Set<AnyCancellable>()
 
     /// Installs the status item. Idempotent: a second call does nothing, so the
@@ -48,20 +43,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = MenuBarIconState.shared.image
         item.button?.imagePosition = .imageOnly
-        // No `item.menu`: assigning one hands the click to AppKit's presentation
-        // path, which is the path the reports blame, and it also hides the click
-        // from this app — the status bar window tracks it itself, so no local
-        // event monitor sees it and a report cannot say whether the click
-        // arrived. The button's action presents the menu instead — see
-        // `showMenu`.
-        item.button?.target = self
-        item.button?.action = #selector(showMenu)
-        item.button?.sendAction(on: [.leftMouseUp, .rightMouseUp])
+        // Assigning the menu is what makes AppKit present it on click. Without
+        // it the button needs an action, and the click path runs through this
+        // app again.
+        item.menu = makeMenu()
+        item.menu?.delegate = self
         statusItem = item
-
-        let menu = makeMenu()
-        menu.delegate = self
-        self.menu = menu
 
         // The mark breathes while a conversion runs, so the image is re-set on
         // every look change. `look` republishes only when the drawing changes.
@@ -75,7 +62,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     /// Removes the status item. Safe when not installed.
     func uninstall() {
         cancellables.removeAll()
-        menu = nil
         if let statusItem {
             NSStatusBar.system.removeStatusItem(statusItem)
             self.statusItem = nil
@@ -191,46 +177,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         return item
     }
 
-    // MARK: - Presenting the menu
-
-    /// Presents the menu under the status item, and records that the click
-    /// arrived.
-    ///
-    /// The button's action, not AppKit's own presentation: see the note on this
-    /// class. It is also the only place a click on the status item is visible to
-    /// this app, so the diagnostics buffer gets its entry here.
-    @objc private func showMenu() {
-        guard let button = statusItem?.button, let menu else { return }
-        MenuBarDiagnostics.shared.record("status item clicked")
-        // A click on the icon while the menu is open dismisses it, and the
-        // mouse-up then fires this action again. Without this, the menu would
-        // close and immediately reopen, and the icon could never dismiss it.
-        if let closedAt = menuClosedAt, Date().timeIntervalSince(closedAt) < 0.3 {
-            menuClosedAt = nil
-            return
-        }
-        // Deferred by one turn of the run loop. The action fires on mouse-up,
-        // and presenting the menu inside that same event lets the mouse-up —
-        // and the app activation it causes — reach the freshly opened menu and
-        // close it again. The menu then flashes and disappears, which is the
-        // report behind this. Presenting after the event has been dispatched
-        // leaves nothing to dismiss it.
-        DispatchQueue.main.async { [weak self] in
-            guard let self, self.statusItem?.button === button else { return }
-            self.menuNeedsUpdate(menu)
-            menu.popUp(positioning: nil,
-                       at: NSPoint(x: 0, y: button.bounds.height + 4),
-                       in: button)
-        }
-    }
-
     // MARK: - NSMenuDelegate
-
-    /// Remembers when the menu closed, so the click that closed it does not
-    /// reopen it. See `showMenu`.
-    func menuDidClose(_ menu: NSMenu) {
-        menuClosedAt = Date()
-    }
 
     /// Rebuilds the menu each time it opens, so nothing in it is a snapshot from
     /// launch. The status item keeps the same menu object; only its items change.
