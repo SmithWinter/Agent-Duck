@@ -308,20 +308,73 @@ final class ConversionHistory: ObservableObject {
 
     /// Drop records whose installed .app the user deleted from Finder, and clean
     /// their archived source — so auto-update won't rebuild an app they removed.
-    func pruneDeleted() {
+    ///
+    /// A missing app is not proof of a deletion. The folder holding it can be
+    /// unreadable (a volume that is not mounted, a home folder on a network share
+    /// that is not ready at login), and the user can move the app to another
+    /// install folder. So a record is dropped only when its app is gone from every
+    /// install folder: a record whose folder can't be read is left exactly as it
+    /// is, and one whose app now lives in another install folder is re-pointed at
+    /// it, keeping its store id, its Chrome id and its archived source.
+    func pruneDeleted(folders: [URL] = ExtensionRecovery.installFolders) {
         let fm = FileManager.default
-        let gone = records.filter { rec in
+        let missing = records.filter { rec in
             guard let p = rec.installedPath else { return false }
             return !fm.fileExists(atPath: p)
         }
-        guard !gone.isEmpty else { return }
+        guard !missing.isEmpty else { return }
+        // A folder that is there but can't be read says nothing about the app
+        // inside it, so those records are not judged at all.
+        let unreadable = Set(missing.filter { rec in
+            rec.installedPath.map(Self.folderIsUnreadable) ?? false
+        }.map(\.id))
+        let judgeable = missing.filter { !unreadable.contains($0.id) }
+        guard !judgeable.isEmpty else { return }
+        // The apps still installed somewhere, each claimed by one record: the list
+        // is newest first, so the newest record keeps the app it finds. An app
+        // another record already points at belongs to that record, so it is not up
+        // for adoption.
+        let owned = Set(records.compactMap(\.installedPath).map(Self.standardizedPath))
+        var found = ExtensionRecovery.scan(folders: folders)
+            .filter { !owned.contains(Self.standardizedPath($0.installedPath)) }
+        var moved: [ConversionRecord.ID: String] = [:]
+        for rec in judgeable {
+            let ids = ExtensionRecovery.bundleIDs(forAppName: rec.resolvedAppName)
+            guard let i = found.firstIndex(where: { ids.contains($0.bundleID) }) else { continue }
+            moved[rec.id] = found.remove(at: i).installedPath
+        }
+        var changed = false
+        for (id, path) in moved {
+            guard let i = records.firstIndex(where: { $0.id == id }) else { continue }
+            records[i].installedPath = path
+            changed = true
+        }
+        let gone = judgeable.filter { moved[$0.id] == nil }
         for rec in gone {
             ExtensionUpdater.discardArchivedSource(rec.sourcePath)
             store.removeIcon(id: rec.id)
         }
         let goneIDs = Set(gone.map(\.id))
         records.removeAll { goneIDs.contains($0.id) }
-        persist()
+        if changed || !gone.isEmpty { persist() }
+    }
+
+    /// True when the folder holding `path` is there but can't be read, which is
+    /// what an unmounted volume or a home folder on a network share looks like. A
+    /// folder that is gone takes the app with it, so it is not this case.
+    private static func folderIsUnreadable(_ path: String) -> Bool {
+        let fm = FileManager.default
+        let folder = URL(fileURLWithPath: path).deletingLastPathComponent().path
+        var isDirectory: ObjCBool = false
+        guard fm.fileExists(atPath: folder, isDirectory: &isDirectory), isDirectory.boolValue else {
+            return false
+        }
+        return !fm.isReadableFile(atPath: folder)
+    }
+
+    /// One spelling of a path, so two spellings of one file compare equal.
+    private static func standardizedPath(_ path: String) -> String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
     }
 
     /// Takes an extension off the list at once, but waits `undoWindow` before the
@@ -425,11 +478,18 @@ final class ConversionHistory: ObservableObject {
         Task {
             // Only fall back when the engine failed: after a clean uninstall a
             // .app at this path can be a re-conversion that started meanwhile.
-            let result = await CLIRunner.runOnce(args: ["--uninstall", appName])
+            let result = await CLIRunner.runOnce(args: Self.uninstallArguments(appName: appName))
             if result?.0 != 0, FileManager.default.fileExists(atPath: appPath) {
                 try? FileManager.default.removeItem(atPath: appPath)
             }
         }
+    }
+
+    /// The argv for the engine's uninstall. The app name is cleaned the way a
+    /// conversion cleans it, so a name that a CLI parser would read as a flag never
+    /// reaches the engine as one.
+    static func uninstallArguments(appName: String) -> [String] {
+        ["--uninstall", SafeName.fileName(appName)]
     }
 
     /// True if a store extension (by CWS id) is installed — a record exists and

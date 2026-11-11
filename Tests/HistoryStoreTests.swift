@@ -251,7 +251,111 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertTrue(try store.read()?.isEmpty ?? false, "the cleared list is saved")
     }
 
+    // MARK: - Pruning records whose app is missing
+
+    /// A user who drags a converted app from ~/Applications to /Applications has not
+    /// deleted it. The record follows the app, so it keeps its store id, its Chrome
+    /// id and its archived source instead of being dropped and adopted again without
+    /// any of them.
+    func testPruneFollowsAnAppMovedToAnotherInstallFolder() throws {
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        history.add(name: "OneTab", sourcePath: try writeSource("OneTab.crx", in: base),
+                    appName: "OneTab",
+                    installedPath: base.appendingPathComponent("Applications/OneTab.app").path,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil,
+                    storeId: "abcdefghijklmnopabcdefghijklmnop", version: "2.24")
+        let before = try XCTUnwrap(history.records.first)
+        let elsewhere = base.appendingPathComponent("Elsewhere", isDirectory: true)
+        let moved = try makeApp(named: "OneTab", in: elsewhere)
+
+        history.pruneDeleted(folders: [elsewhere])
+
+        let after = try XCTUnwrap(history.records.first)
+        XCTAssertEqual(history.records.count, 1, "a moved app must not cost its record")
+        XCTAssertEqual(after.id, before.id)
+        XCTAssertEqual(after.installedPath, moved.path)
+        XCTAssertEqual(after.storeId, before.storeId, "auto-update must keep working after the move")
+        XCTAssertEqual(after.sourcePath, before.sourcePath)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: after.sourcePath),
+                      "the archived source must survive the move")
+    }
+
+    /// A folder that can't be read — an unmounted volume, a home folder on a network
+    /// share that is not ready at login — says nothing about the app inside it, so the
+    /// record and its archived source are left exactly as they are.
+    func testPruneLeavesARecordAloneWhenItsFolderCannotBeRead() throws {
+        try XCTSkipIf(getuid() == 0, "A folder with no permissions is still readable for root")
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        history.add(name: "OneTab", sourcePath: try writeSource("OneTab.crx", in: base),
+                    appName: "OneTab",
+                    installedPath: base.appendingPathComponent("Locked/OneTab.app").path,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil,
+                    storeId: "abcdefghijklmnopabcdefghijklmnop")
+        let before = try XCTUnwrap(history.records.first)
+        let locked = base.appendingPathComponent("Locked", isDirectory: true)
+        try FileManager.default.createDirectory(at: locked, withIntermediateDirectories: true)
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
+
+        history.pruneDeleted(folders: [base.appendingPathComponent("Nowhere", isDirectory: true)])
+
+        XCTAssertEqual(history.records.count, 1, "an unreadable folder must not cost the record")
+        XCTAssertEqual(history.records.first?.installedPath, before.installedPath)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: before.sourcePath))
+    }
+
+    /// An app the user really deleted is still pruned, with its archived source, so
+    /// auto-update does not rebuild an app they removed.
+    func testPruneDropsARecordWhoseAppIsGoneFromEveryInstallFolder() throws {
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        history.add(name: "OneTab", sourcePath: try writeSource("OneTab.crx", in: base),
+                    appName: "OneTab",
+                    installedPath: base.appendingPathComponent("Applications/OneTab.app").path,
+                    build: SigningAccount.Build(adHoc: false), iconData: Data([1, 2, 3]),
+                    storeId: "abcdefghijklmnopabcdefghijklmnop")
+        let before = try XCTUnwrap(history.records.first)
+        let empty = base.appendingPathComponent("Empty", isDirectory: true)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+
+        history.pruneDeleted(folders: [empty])
+
+        XCTAssertTrue(history.records.isEmpty)
+        XCTAssertFalse(FileManager.default.fileExists(atPath: before.sourcePath),
+                       "the archived source goes with the record")
+        XCTAssertFalse(FileManager.default.fileExists(
+            atPath: root.appendingPathComponent("icons/\(before.id.uuidString).png").path))
+        XCTAssertTrue(try HistoryStore(root: root).read()?.isEmpty ?? false, "the pruned list is saved")
+    }
+
+    /// The engine's uninstall takes the app name, so it is cleaned the way a
+    /// conversion cleans it: a name that a CLI parser would read as a flag never
+    /// reaches the engine as one.
+    func testUninstallArgumentsCleanTheAppName() {
+        XCTAssertEqual(ConversionHistory.uninstallArguments(appName: "--force"),
+                       ["--uninstall", "force"])
+        XCTAssertEqual(ConversionHistory.uninstallArguments(appName: "Dark Reader"),
+                       ["--uninstall", "Dark Reader"])
+    }
+
     // MARK: - Files that can't be read or written
+
+    /// A history.json that goes bad while the app runs (a disk error, another process
+    /// caught mid-write) is copied into backup/ before the next save replaces it, so
+    /// what it held is not lost.
+    func testWriteBacksUpAFileItCannotReadBeforeReplacingIt() throws {
+        try writeRawHistory("not json")
+        let store = HistoryStore(root: root)
+
+        try store.write([record(name: "Mine")])
+
+        let kept = try FileManager.default.contentsOfDirectory(atPath: backupURL.path)
+            .filter { $0.hasPrefix("history-unreadable-") }
+        XCTAssertEqual(kept.count, 1)
+        let copy = try XCTUnwrap(kept.first)
+        XCTAssertEqual(try String(contentsOf: backupURL.appendingPathComponent(copy), encoding: .utf8),
+                       "not json")
+        XCTAssertEqual(try store.read()?.map(\.name), ["Mine"])
+    }
 
     func testUnreadableHistoryFileIsMovedAsideNotOverwritten() throws {
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
@@ -430,5 +534,31 @@ final class HistoryStoreTests: XCTestCase {
         let url = folder.appendingPathComponent(name)
         try body.write(to: url, atomically: true, encoding: .utf8)
         return url.path
+    }
+
+    /// A minimal converted extension app: a bundle carrying one of our ids, with a
+    /// Safari web-extension appex inside, which is what `ExtensionRecovery` reads.
+    @discardableResult
+    private func makeApp(named name: String, in folder: URL) throws -> URL {
+        let app = folder.appendingPathComponent("\(name).app", isDirectory: true)
+        let contents = app.appendingPathComponent("Contents", isDirectory: true)
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let bundleID = ConversionRequest.bundleID(for: name)
+        let info: [String: Any] = ["CFBundleIdentifier": bundleID,
+                                   "CFBundleDisplayName": name,
+                                   "CFBundleName": name]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: contents.appendingPathComponent("Info.plist"))
+
+        let appex = contents.appendingPathComponent("PlugIns/\(name) Extension.appex/Contents",
+                                                    isDirectory: true)
+        try FileManager.default.createDirectory(at: appex, withIntermediateDirectories: true)
+        let appexInfo: [String: Any] = [
+            "CFBundleIdentifier": "\(bundleID).Extension",
+            "NSExtension": ["NSExtensionPointIdentifier": "com.apple.Safari.web-extension"],
+        ]
+        try PropertyListSerialization.data(fromPropertyList: appexInfo, format: .xml, options: 0)
+            .write(to: appex.appendingPathComponent("Info.plist"))
+        return app
     }
 }

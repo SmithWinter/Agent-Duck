@@ -71,7 +71,9 @@ struct SettingsView: View {
     init(vm: ConverterViewModel) {
         self.vm = vm
         _history = ObservedObject(wrappedValue: vm.history)
-        storeChecker = ExtensionUpdater(history: vm.history)
+        // The view model already runs an updater for this history, and a second one
+        // would archive and stamp the same records from two places.
+        storeChecker = ExtensionUpdater.forHistory(vm.history)
     }
 
     private var activeTab: SettingsTab { navigation.selectedTab ?? .general }

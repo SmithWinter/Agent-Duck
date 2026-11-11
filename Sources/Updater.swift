@@ -19,13 +19,15 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     /// under the bundle id; this one is ours, so a Sparkle reset cannot lose it.
     static let betaChannelKey = "updates.betaChannel"
 
-    /// The beta feed, next to SUFeedURL in Info.plist. It carries only beta
-    /// builds, so an official release never reaches a beta user through it.
+    /// The beta feed, next to SUFeedURL in Info.plist. It carries beta builds and
+    /// every official release, so a user who opted in keeps receiving official
+    /// releases without switching the toggle off.
     static let betaFeedURLKey = "SUBetaFeedURL"
 
     /// True when the user asked for beta builds. Turning it off stops beta
     /// delivery at once. The beta already installed is not downgraded — Sparkle
-    /// never installs an older version — so the next official release replaces it.
+    /// never installs an older version — so the next official release replaces it,
+    /// and that release arrives through the beta feed as well.
     @Published var betaChannel: Bool {
         didSet {
             guard betaChannel != oldValue else { return }
@@ -69,9 +71,10 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     }
 
     /// The beta feed when the user opted in and the build carries one, the
-    /// production feed otherwise. A build without SUBetaFeedURL (a test build, or
-    /// one older than the beta feed) keeps checking the production feed rather
-    /// than checking nothing.
+    /// production feed otherwise. The beta feed carries official releases too, so
+    /// opting in never costs a user an official update. A build without
+    /// SUBetaFeedURL (a test build, or one older than the beta feed) keeps checking
+    /// the production feed rather than checking nothing.
     static func feedURL(beta: Bool, official: String?, betaFeed: String?) -> String? {
         guard beta, let betaFeed, !betaFeed.isEmpty else { return official }
         return betaFeed
@@ -141,13 +144,38 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
                        shouldPostponeRelaunchForUpdate item: SUAppcastItem,
                        untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
         guard isBusy() else { return false }
+        let deadline = Date().addingTimeInterval(Self.relaunchWaitLimit)
         func waitUntilIdle() {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 2) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + Self.relaunchPollInterval) { [weak self] in
                 guard let self else { return }
-                if self.isBusy() { waitUntilIdle() } else { installHandler() }
+                let busy = self.isBusy()
+                if !busy {
+                    installHandler()
+                } else if Self.keepsWaiting(busy: busy, now: Date(), deadline: deadline) {
+                    waitUntilIdle()
+                } else {
+                    // The conversion outlasted the wait. Sparkle installs a
+                    // downloaded update when the app quits, so stopping here costs
+                    // the user nothing and keeps the poll from running forever.
+                    NSLog("Vibeduck: a conversion outlasted the wait for an update relaunch; the update installs when the app quits.")
+                }
             }
         }
         waitUntilIdle()
         return true
+    }
+
+    /// How long a postponed relaunch waits for a conversion to finish. A slow build
+    /// takes minutes, so the wait is generous; it is bounded because a run that never
+    /// ends must not keep the poll alive for the life of the app.
+    static let relaunchWaitLimit: TimeInterval = 30 * 60
+
+    /// How often a postponed relaunch looks again.
+    static let relaunchPollInterval: TimeInterval = 2
+
+    /// Whether a postponed relaunch keeps waiting: it waits while a conversion runs,
+    /// and stops once the deadline has passed.
+    static func keepsWaiting(busy: Bool, now: Date, deadline: Date) -> Bool {
+        busy && now < deadline
     }
 }

@@ -382,6 +382,16 @@ final class CLIRunner: @unchecked Sendable {
     func run(args: [String],
              onLine: @escaping (String) -> Void,
              onExit: @escaping (Int32) -> Void) throws {
+        try run(args: args, onLine: onLine, onExit: onExit, timeout: nil)
+    }
+
+    /// The same run with a deadline. A run that passes `timeout` has its process
+    /// group stopped, and `onExit` still fires with the status it ended with, so the
+    /// caller gives the engine slot back instead of holding it forever.
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void,
+             timeout: TimeInterval?) throws {
         lock.lock()
         let busy = activeRun != nil
         lock.unlock()
@@ -395,6 +405,7 @@ final class CLIRunner: @unchecked Sendable {
             args: invocation.arguments,
             env: invocation.environment,
             cwd: invocation.workingDirectory,
+            timeout: timeout,
             onLine: { _, line in DispatchQueue.main.async { onLine(line) } }
         ) { result in
             // Both callbacks land on the main queue in the order the supervisor
@@ -473,3 +484,15 @@ final class CLIRunner: @unchecked Sendable {
         lock.unlock()
     }
 }
+
+/// An engine that can bound a run. `CLIRunner` is the live one; a test fake may
+/// only implement `ConversionEngine`, so a caller that needs a deadline falls back
+/// to the unbounded run rather than refusing to start.
+protocol TimedConversionEngine: ConversionEngine {
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void,
+             timeout: TimeInterval?) throws
+}
+
+extension CLIRunner: TimedConversionEngine {}
