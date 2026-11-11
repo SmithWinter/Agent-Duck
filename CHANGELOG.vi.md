@@ -38,7 +38,7 @@ Một lần chuyển đổi hỏng giờ tự mời bạn báo lỗi, và báo c
 ### Thay đổi
 - **Tệp hỏng và engine hỏng được đếm riêng.** Thống kê trước đây ghi cả hai là một loại thất bại. Giờ là `invalidInput` và `engineLaunchFailed`, nên một lượt chưa từng chạy không còn trông giống một lượt đã chạy rồi hỏng.
 - **Thất bại không rõ lý do được ghi là `unknown`.** Trước đây nó bị xếp vào thành công, làm tỉ lệ chuyển đổi đọc đẹp hơn thực tế.
-- **Tệp thống kê lên phiên bản 2.** Tệp do bản cũ ghi vẫn đọc được; hai kết quả mới chỉ xuất hiện ở các mục mới.
+- **Tệp thống kê lên phiên bản 2.** Thống kê do 2.0.6-beta ghi sẽ bắt đầu lại: tệp schema 1 được đọc là rỗng, vì tên các kết quả đã đổi.
 
 ## 2.0.6-beta — 2026-11-10
 
