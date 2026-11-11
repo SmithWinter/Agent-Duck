@@ -538,10 +538,9 @@ struct UserModeView: View {
 
     // MARK: - Helpers
 
-    /// Tapping the card (any time, including mid-conversion) cancels,
-    /// resets, and reopens the picker to switch extensions.
+    /// Tapping the card at rest reopens the picker to switch extensions. The card
+    /// only takes the click when no attempt owns it, so there is nothing to cancel.
     private func reselect() {
-        if vm.isRunning { vm.cancel() }
         dropRejection = nil
         vm.resetUserFlow()
         vm.pickInput(allowBatch: true)

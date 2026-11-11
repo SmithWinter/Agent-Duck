@@ -24,7 +24,9 @@ browser.runtime.onMessage.addListener((message, sender, sendResponse) => {
     browser.runtime
       .sendNativeMessage('com.smithwinter.vibeduck.Extension', { type: 'installed', id: message.id })
       .then(sendResponse,
-            (e) => sendResponse({ installed: false, error: String((e && e.message) || e) }));
+            // No `installed` key: a failed round trip says nothing about whether
+            // the extension is installed, and the page must not cache it as one.
+            (e) => sendResponse({ state: 'unreachable', error: String((e && e.message) || e) }));
     return true;
   }
 });

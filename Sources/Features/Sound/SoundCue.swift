@@ -19,6 +19,9 @@ enum SoundCue: String {
 enum SoundPlayer {
     private static let volume: Float = 0.6
     private static var cache: [SoundCue: NSSound] = [:]
+    /// Cues with a load in flight. A second play of the same uncached cue would
+    /// otherwise start a second load and play a second copy over the first.
+    private static var loading: Set<SoundCue> = []
 
     static func play(_ cue: SoundCue) {
         guard isUIAudioEnabled else { return }
@@ -28,10 +31,12 @@ enum SoundPlayer {
             return
         }
 
-        guard let url = url(for: cue) else { return }
+        guard !loading.contains(cue), let url = url(for: cue) else { return }
+        loading.insert(cue)
         Task.detached(priority: .userInitiated) {
             let loaded = NSSound(contentsOf: url, byReference: false)
             await MainActor.run {
+                loading.remove(cue)
                 guard let loaded else { return }
                 loaded.volume = volume
                 cache[cue] = loaded
