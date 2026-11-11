@@ -109,4 +109,32 @@ final class ReportExcerptTests: XCTestCase {
         XCTAssertTrue(excerpt.kept.contains("✗ the extension could not be read"), excerpt.kept.debugDescription)
         XCTAssertTrue(excerpt.kept.contains("× the signature was denied"), excerpt.kept.debugDescription)
     }
+
+    /// The whole report, not just the excerpt, has to fit a form endpoint. A long
+    /// run is the case that would break it, so the report built from one is measured
+    /// here: the cut keeps it far under the limit, and the header says what was left
+    /// out rather than dropping lines silently.
+    func testReportStaysSmallForALongRun() {
+        var log = (0..<4_990).map { "CompileSwift normal arm64 /build/Sources/File\($0).swift" }
+        log.append("error: signing failed for Dark Reader")
+        log.append("error: the build stopped")
+        log.append("** BUILD FAILED **")
+        log.append("exit code 1")
+        let input = DiagnosticsExport.Input(appVersion: "2.0.7-beta",
+                                            build: "2.0.7",
+                                            macOS: "26.1",
+                                            arch: "arm64",
+                                            engineVersion: "1.18.0",
+                                            xcodeStatus: "ready",
+                                            signingTeam: nil,
+                                            records: [],
+                                            issues: [:],
+                                            log: log,
+                                            menuBar: [])
+
+        let report = DiagnosticsExport.report(input)
+
+        XCTAssertLessThan(report.utf8.count, 16_384, "a form endpoint takes a bounded payload")
+        XCTAssertTrue(report.contains("omitted"), report)
+    }
 }

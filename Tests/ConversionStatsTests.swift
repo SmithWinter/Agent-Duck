@@ -132,74 +132,21 @@ final class ConversionStatsTests: XCTestCase {
         XCTAssertTrue(file.entries.isEmpty)
     }
 
-    // MARK: - The mail body
+    // MARK: - The stats block
 
-    /// The body is read in a mail client, so it is plain text: no markdown heading
-    /// and no code fence, which would arrive as literal characters.
-    func testBodyIsPlainText() {
-        let body = StatsReport.mailBody(whatHappened: "It stopped at signing.", stats: #"{"a":1}"#,
-                                        appVersion: "2.0.7-beta", macOS: "26.1")
-
-        XCTAssertTrue(body.contains("What happened:\nIt stopped at signing."), body)
-        XCTAssertTrue(body.contains("Conversion stats:\n{\"a\":1}"), body)
-        XCTAssertTrue(body.contains("Agent Duck 2.0.7-beta on macOS 26.1"), body)
-        XCTAssertFalse(body.contains("###"), body)
-        XCTAssertFalse(body.contains("```"), body)
-        XCTAssertFalse(body.contains("<!--"), body)
-    }
-
-    /// A user who wrote nothing gets no section rather than a placeholder that reads
-    /// like content.
-    func testEmptyReportOmitsTheWhatHappenedSection() {
-        let body = StatsReport.mailBody(whatHappened: "   ", stats: "[]",
-                                        appVersion: "2.0.7-beta", macOS: "26.1")
-
-        XCTAssertFalse(body.contains("What happened"), body)
-        XCTAssertTrue(body.hasPrefix("Conversion stats:"), body)
-    }
-
-    /// The log travels as the attachment, so the body must not repeat it: a whole
-    /// log in a mail body is unreadable, and the file already carries it.
-    func testBodyDoesNotRepeatTheLog() {
-        let body = StatsReport.mailBody(whatHappened: "It stopped at signing.", stats: "[]",
-                                        appVersion: "2.0.7-beta", macOS: "26.1")
-
-        XCTAssertFalse(body.contains("Log ("), body)
-        XCTAssertTrue(body.contains("is attached"), body)
-    }
-
-    /// The form's preview and the mail body must be the same bytes, or the preview
-    /// promises entries the mail does not carry.
-    func testPreviewBlockIsTheBlockTheBodyCarries() {
-        let entries = (0..<3).map { _ in ok() }
-        let body = StatsReport.mailBody(whatHappened: "", stats: StatsReport.statsBlock(entries),
-                                        appVersion: "2.0.7-beta", macOS: "26.1")
-
-        XCTAssertTrue(body.contains(StatsReport.statsBlock(entries)), body)
-    }
-
-    func testBodyKeepsTheNewestEntries() {
+    func testStatsBlockKeepsTheNewestEntries() {
         let many = (0..<25).map { index -> ConversionStat in
             var stat = ok()
             stat.chromeId = "id-\(index)"
             return stat
         }
 
-        let body = StatsReport.mailBody(whatHappened: "", stats: StatsReport.statsBlock(many),
-                                        appVersion: "2.0.7-beta", macOS: "26.1")
+        let block = StatsReport.statsBlock(many)
 
-        XCTAssertTrue(body.contains("id-24\""), "the newest entry must be there")
-        XCTAssertFalse(body.contains("id-0\""), "the oldest entry must not be there")
-        let kept = (0..<25).filter { body.contains("id-\($0)\"") }.count
+        XCTAssertTrue(block.contains("id-24\""), "the newest entry must be there")
+        XCTAssertFalse(block.contains("id-0\""), "the oldest entry must not be there")
+        let kept = (0..<25).filter { block.contains("id-\($0)\"") }.count
         XCTAssertEqual(kept, StatsReport.entryLimit)
-    }
-
-    func testEmptyHistoryStillProducesABody() {
-        let body = StatsReport.mailBody(whatHappened: "", stats: StatsReport.statsBlock([]),
-                                        appVersion: "2.0.7-beta", macOS: "26.1")
-
-        XCTAssertTrue(body.contains("Conversion stats:"), body)
-        XCTAssertTrue(body.contains("\"entries\""), body)
     }
 
     /// The preview is read in a narrow box, so the stats are indented rather than
