@@ -4,11 +4,12 @@ import XCTest
 /// Covers the one-click report: the guard that keeps the app on the mail path when
 /// no endpoint is set, and the one POST that carries the report when one is.
 ///
-/// Every request goes through `StubURLProtocol`, so no test reaches the network and
-/// none of them depend on an endpoint being configured in the build.
+/// Every request goes through `StubURLProtocol`, so no test reaches the network. The
+/// endpoint is handed in, so only the one test that checks the shipped form id reads
+/// `ReportEndpoint`.
 final class ReportUploaderTests: XCTestCase {
-    /// The endpoint the tests pretend is configured. The build ships with none, so
-    /// it is handed in rather than read from `ReportEndpoint`.
+    /// The endpoint the tests pretend is configured. It is handed in rather than
+    /// read from `ReportEndpoint`, so no test depends on the shipped form id.
     private let endpoint = URL(string: "https://example.test/report")!
 
     override func tearDown() {
@@ -18,8 +19,8 @@ final class ReportUploaderTests: XCTestCase {
 
     // MARK: - No endpoint
 
-    /// The repository ships with an empty endpoint, so the app has to stay on the
-    /// mail path: no request at all, and the caller is told why.
+    /// With no endpoint the app has to stay on the mail path: no request at all,
+    /// and the caller is told why.
     @MainActor
     func testNoEndpointSendsNothing() async {
         StubURLProtocol.answer = .success((status: 200, body: Data()))
@@ -35,11 +36,15 @@ final class ReportUploaderTests: XCTestCase {
                       "a request was made with no endpoint set")
     }
 
-    /// An endpoint that is not a URL is the same as no endpoint: a request cannot
-    /// be built from it, so the mail path is the only one left.
-    func testUnsetEndpointIsNotConfigured() {
-        XCTAssertFalse(ReportEndpoint.isConfigured)
-        XCTAssertNil(ReportEndpoint.url)
+    /// The build ships with the form endpoint filled in, so the app posts instead of
+    /// falling back to mail. The host and the path are pinned, so a typo in the form
+    /// id fails here rather than in a user's report.
+    func testEndpointIsConfigured() throws {
+        XCTAssertTrue(ReportEndpoint.isConfigured)
+
+        let url = try XCTUnwrap(ReportEndpoint.url)
+        XCTAssertEqual(url.host, "formspree.io")
+        XCTAssertEqual(url.path, "/f/moedaylg")
     }
 
     // MARK: - The request
