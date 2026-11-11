@@ -4,28 +4,27 @@ import Foundation
 /// that go with them.
 ///
 /// Nothing is sent from here. `ReportUploader` posts this text to the maintainer's
-/// form endpoint, and `ReportMailer` hands it to the user's mail client — both only
-/// after the user presses a button. The full diagnostics report — the one that
-/// carries the log — travels with it, so the body stays short enough to read and
-/// the log arrives whole.
+/// form endpoint, and only after the user presses a button. The full diagnostics
+/// report — the one that carries the log — travels with it, so the body stays short
+/// enough to read and the log arrives as its key lines.
 enum StatsReport {
     /// How many entries the body carries. The export writes the whole file for
     /// anyone who needs more.
     static let entryLimit = 10
 
-    /// A mail subject has no hard limit, but a pasted paragraph makes a useless one.
+    /// A title has no hard limit, but a pasted paragraph makes a useless one.
     static let titleLimit = 200
 
     /// The subject line. A failure card pre-fills the title with the failure
     /// summary, which can carry an absolute path, and the subject is the most
     /// visible part of the report — so it goes through the same redaction as the
-    /// log. Pure, so the cap and the redaction can be checked without a mail client.
+    /// log. Pure, so the cap and the redaction can be checked without a network.
     static func subject(_ title: String) -> String {
         String(LogRedactor.redact(title).prefix(titleLimit))
     }
 
-    /// The mail body: what the user wrote, then the stats, then a line saying the
-    /// rest is attached. Plain text, because it is read in a mail client — markdown
+    /// The body: what the user wrote, then the stats, then a line saying the rest
+    /// is attached. Plain text, because it arrives as a form submission — markdown
     /// headings and a code fence would arrive as literal characters, and an HTML
     /// comment would arrive as nothing at all.
     ///
@@ -45,9 +44,9 @@ enum StatsReport {
         return sections.joined(separator: "\n\n")
     }
 
-    /// The stats block on its own, for the form's preview. The same text the mail
-    /// body carries, so the preview never promises something different. Pretty
-    /// printed, because a mail client shows one long line as a wall of text.
+    /// The stats block on its own, for the form's preview. The same text the body
+    /// carries, so the preview never promises something different. Pretty printed,
+    /// because a form submission shows one long line as a wall of text.
     static func statsBlock(_ entries: [ConversionStat]) -> String {
         ConversionStatsPayload.encode(Array(entries.suffix(entryLimit)), pretty: true)
             .map { String(decoding: $0, as: UTF8.self) } ?? "[]"

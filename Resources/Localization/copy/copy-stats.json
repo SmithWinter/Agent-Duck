@@ -31,12 +31,12 @@
   },
   "feedback.sheet.message": {
     "standard": {
-      "en": "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there. Nothing leaves your Mac until you do.",
-      "vi": "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó. Chưa bấm thì chưa có gì rời khỏi máy bạn."
+      "en": "Write it here. Pressing Send posts the report to the developer's form endpoint — no mail app opens, and nothing leaves your Mac until you press it.",
+      "vi": "Viết ở đây. Bấm Gửi là báo cáo được gửi thẳng tới form endpoint của nhà phát triển — không mở ứng dụng mail nào, và chưa bấm thì chưa có gì rời khỏi máy bạn."
     },
     "agent": {
-      "en": "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there. Nothing leaves your Mac until you do.",
-      "vi": "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó. Chưa bấm thì chưa có gì rời khỏi máy bạn."
+      "en": "Write it here. Pressing Send posts the report to the developer's form endpoint — no mail app opens, and nothing leaves your Mac until you press it.",
+      "vi": "Viết ở đây. Bấm Gửi là báo cáo được gửi thẳng tới form endpoint của nhà phát triển — không mở ứng dụng mail nào, và chưa bấm thì chưa có gì rời khỏi máy bạn."
     }
   },
   "feedback.sheet.title_placeholder": {
@@ -77,16 +77,6 @@
     "agent": {
       "en": "Send Report",
       "vi": "Gửi báo cáo"
-    }
-  },
-  "feedback.sheet.no_mail": {
-    "standard": {
-      "en": "No mail account is set up. The report was saved to %@ — send it to %@.",
-      "vi": "Máy chưa thiết lập tài khoản mail. Báo cáo đã lưu tại %@ — gửi tới %@."
-    },
-    "agent": {
-      "en": "No mail account is set up. The report was saved to %@ — send it to %@.",
-      "vi": "Máy chưa thiết lập tài khoản mail. Báo cáo đã lưu tại %@ — gửi tới %@."
     }
   },
   "feedback.sheet.failed": {
@@ -219,14 +209,14 @@
       "vi": "Không gửi được."
     }
   },
-  "report.send.fallback": {
+  "report.send.failed_saved": {
     "standard": {
-      "en": "Send by mail instead",
-      "vi": "Gửi bằng mail"
+      "en": "Could not send. The report is saved at %@.",
+      "vi": "Không gửi được. Báo cáo đã lưu tại %@."
     },
     "agent": {
-      "en": "Send it by courier instead",
-      "vi": "Gửi bằng đường thư"
+      "en": "Could not send. The report is saved at %@.",
+      "vi": "Không gửi được. Báo cáo đã lưu tại %@."
     }
   }
 }
