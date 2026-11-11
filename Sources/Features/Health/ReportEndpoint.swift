@@ -9,11 +9,11 @@ import Foundation
 ///
 /// `urlString` is a Formspree form id, not a credential. It sits in the binary, so
 /// anyone who looks can read it, and it is committed so every build can send. It is
-/// not a secret and hiding it would buy nothing. While it is empty every caller
-/// falls back to the mail path, which needs no endpoint at all.
+/// not a secret and hiding it would buy nothing. While it is empty the report button
+/// writes the report to disk instead of sending it.
 enum ReportEndpoint {
     /// The form endpoint, e.g. `https://formspree.io/f/xxxxxxxx`.
-    /// Empty it to keep the mail path.
+    /// Empty it to keep every report on disk.
     static let urlString = "https://formspree.io/f/moedaylg"
 
     /// The endpoint as a URL, or nil when it is unset or is not a URL. A value
@@ -28,7 +28,7 @@ enum ReportEndpoint {
         return url
     }
 
-    /// True when a report can be posted. False sends every caller down the mail
-    /// path, which is the behaviour the app had before the endpoint existed.
+    /// True when a report can be posted. False keeps every report on disk, which is
+    /// the behaviour the app had before the endpoint existed.
     static var isConfigured: Bool { url != nil }
 }

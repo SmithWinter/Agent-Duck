@@ -530,7 +530,7 @@ final class ConverterViewModel: ObservableObject {
     /// reaches the user: a stats write that fails is logged and forgotten, and
     /// nothing is sent anywhere — a report leaves the Mac only when the user
     /// presses the button on the failure card, and it goes to the maintainer's form
-    /// endpoint or their inbox.
+    /// endpoint.
     private func recordStat(outcome: ConversionStat.Outcome,
                             chromeId: String?,
                             extensionVersion: String?,
