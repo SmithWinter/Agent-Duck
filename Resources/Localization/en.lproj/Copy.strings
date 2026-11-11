@@ -70,7 +70,7 @@
 "failure.fix.retry_or_report" = "Try again. If it keeps failing, copy the log and report it.";
 "feedback.sheet.body_placeholder" = "What happened?";
 "feedback.sheet.failed" = "The report could not be written. Try again, or use Help → Export Diagnostics…";
-"feedback.sheet.message" = "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there.";
+"feedback.sheet.message" = "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there. Nothing leaves your Mac until you do.";
 "feedback.sheet.no_mail" = "No mail account is set up. The report was saved to %@ — send it to %@.";
 "feedback.sheet.stats_caption" = "These conversions go with it. Nothing here names you or your Mac.";
 "feedback.sheet.submit" = "Send Report";
@@ -237,6 +237,11 @@
 "quit.running.confirm" = "Quit Anyway";
 "quit.running.informative" = "Quitting cancels the conversion in progress. Extensions already delivered stay installed.";
 "quit.running.message" = "A conversion is running. Quit anyway?";
+"report.send.button" = "Send Report";
+"report.send.failed" = "Could not send.";
+"report.send.fallback" = "Send by mail instead";
+"report.send.sending" = "Sending…";
+"report.send.sent" = "Sent. Thank you.";
 "reveal.greeting.afternoon" = "Good afternoon, Agent D.";
 "reveal.greeting.evening" = "Good evening, Agent D.";
 "reveal.greeting.morning" = "Good morning, Agent D.";

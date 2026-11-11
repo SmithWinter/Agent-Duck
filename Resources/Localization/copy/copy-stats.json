@@ -31,12 +31,12 @@
   },
   "feedback.sheet.message": {
     "standard": {
-      "en": "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there.",
-      "vi": "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó."
+      "en": "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there. Nothing leaves your Mac until you do.",
+      "vi": "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó. Chưa bấm thì chưa có gì rời khỏi máy bạn."
     },
     "agent": {
-      "en": "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there.",
-      "vi": "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó."
+      "en": "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there. Nothing leaves your Mac until you do.",
+      "vi": "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó. Chưa bấm thì chưa có gì rời khỏi máy bạn."
     }
   },
   "feedback.sheet.title_placeholder": {
@@ -177,6 +177,56 @@
     "agent": {
       "en": "The ledger could not be written.",
       "vi": "Không ghi được sổ ghi."
+    }
+  },
+  "report.send.button": {
+    "standard": {
+      "en": "Send Report",
+      "vi": "Gửi báo lỗi"
+    },
+    "agent": {
+      "en": "Send the Report",
+      "vi": "Gửi báo cáo"
+    }
+  },
+  "report.send.sending": {
+    "standard": {
+      "en": "Sending…",
+      "vi": "Đang gửi…"
+    },
+    "agent": {
+      "en": "Sending…",
+      "vi": "Đang gửi…"
+    }
+  },
+  "report.send.sent": {
+    "standard": {
+      "en": "Sent. Thank you.",
+      "vi": "Đã gửi. Cảm ơn."
+    },
+    "agent": {
+      "en": "Sent. Thank you.",
+      "vi": "Đã gửi. Cảm ơn."
+    }
+  },
+  "report.send.failed": {
+    "standard": {
+      "en": "Could not send.",
+      "vi": "Không gửi được."
+    },
+    "agent": {
+      "en": "Could not send.",
+      "vi": "Không gửi được."
+    }
+  },
+  "report.send.fallback": {
+    "standard": {
+      "en": "Send by mail instead",
+      "vi": "Gửi bằng mail"
+    },
+    "agent": {
+      "en": "Send it by courier instead",
+      "vi": "Gửi bằng đường thư"
     }
   }
 }
