@@ -115,11 +115,20 @@ fi
 echo "==> Ejecting temporary volume..."
 sync
 sleep 2
+# The image has to be off the mount table before it is compressed: converting an image
+# that is still mounted can produce a DMG that does not match what was laid out. A plain
+# detach is retried for a few seconds, then forced, and the run stops if the volume is
+# still attached rather than compressing it anyway.
 for i in 1 2 3 4 5 6 7 8 9 10; do
   hdiutil detach "$DEV" >/dev/null 2>&1 && { DEV=""; break; }
-  [ "$i" -gt 3 ] && hdiutil detach "$DEV" -force >/dev/null 2>&1 && { DEV=""; break; }
   sleep 1
 done
+if [ -n "$DEV" ]; then
+  if hdiutil detach "$DEV" -force >/dev/null 2>&1; then
+    DEV=""
+  fi
+fi
+[ -z "$DEV" ] || { echo "FAILED: could not detach $DEV; detach it by hand and run again"; exit 1; }
 
 echo "==> Compressing DMG..."
 hdiutil convert "$RW" -format UDZO -imagekey zlib-level=9 -ov -o "$OUT" >/dev/null
