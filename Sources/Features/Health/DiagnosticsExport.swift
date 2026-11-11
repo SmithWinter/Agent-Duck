@@ -77,12 +77,12 @@ enum DiagnosticsExport {
         return sections.joined(separator: "\n\n") + "\n"
     }
 
-    /// Gathers the live state, asks where to save, writes the file. Called from
-    /// the Help menu.
+    /// The live state, gathered. Separate from `save()` so a report can be built
+    /// without asking where to put it — the mail path attaches it instead.
     @MainActor
-    static func save() {
+    static func liveInput() -> Input {
         let vm = ConverterViewModel.shared
-        let input = Input(
+        return Input(
             appVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown",
             build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
             macOS: ProcessInfo.processInfo.operatingSystemVersionString,
@@ -94,6 +94,13 @@ enum DiagnosticsExport {
             issues: ExtensionHealthMonitor.shared.issues,
             log: vm.logLines,
             menuBar: MenuBarDiagnostics.shared.lines())
+    }
+
+    /// Gathers the live state, asks where to save, writes the file. Called from
+    /// the Help menu.
+    @MainActor
+    static func save() {
+        let input = liveInput()
 
         // The app lives in the menu bar, so the panel needs the regular policy and
         // the front position before it opens, or it comes up behind another window.

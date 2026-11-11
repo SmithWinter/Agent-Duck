@@ -1,10 +1,9 @@
 import XCTest
 @testable import Vibeduck
 
-/// Covers the stats file and the issue form built from it: the round trip, the
-/// rolling window, the payload, the link's shape and its length guard, and the
-/// failure paths. Every test works in its own temporary folder, so the user's data
-/// is never touched.
+/// Covers the stats file and the mail body built from it: the round trip, the
+/// rolling window, the payload, the body's shape, and the failure paths. Every test
+/// works in its own temporary folder, so the user's data is never touched.
 final class ConversionStatsTests: XCTestCase {
     private var root: URL!
 
@@ -133,158 +132,94 @@ final class ConversionStatsTests: XCTestCase {
         XCTAssertTrue(file.entries.isEmpty)
     }
 
-    // MARK: - The issue form
+    // MARK: - The mail body
 
-    func testIssueURLPointsAtThePublicRepository() throws {
-        let url = try XCTUnwrap(issueURL([ok()]))
+    func testBodyPutsTheStatsInAFencedBlock() {
+        let body = StatsReport.mailBody(whatHappened: "It stopped at signing.", stats: #"{"a":1}"#,
+                                        appVersion: "2.0.7-beta", macOS: "26.1")
 
-        XCTAssertEqual(url.host, "github.com")
-        XCTAssertEqual(url.path, "/SmithWinter/Vibeduck-releases/issues/new")
+        XCTAssertTrue(body.contains("```json\n{\"a\":1}\n```"), body)
+        XCTAssertTrue(body.contains("It stopped at signing."), body)
+        XCTAssertTrue(body.contains("Agent Duck 2.0.7-beta on macOS 26.1"), body)
     }
 
-    func testIssueURLCarriesTheStatsAndTheTitle() throws {
-        let url = try XCTUnwrap(issueURL([ok()]))
-        let query = self.query(url)
+    func testEmptyReportKeepsThePromptComment() {
+        let body = StatsReport.mailBody(whatHappened: "   ", stats: "[]",
+                                        appVersion: "2.0.7-beta", macOS: "26.1")
 
-        XCTAssertEqual(query["title"], "Conversion problem")
-        let body = try XCTUnwrap(query["body"])
-        XCTAssertTrue(body.contains("eifflpmocdbdmepbjaopkkhbfmdgijcc"), body)
-        XCTAssertTrue(body.contains("```json"), body)
+        XCTAssertTrue(body.contains("<!-- What were you doing when it went wrong? -->"), body)
     }
 
-    func testIssueURLKeepsTheNewestEntries() throws {
+    /// The log travels as the attachment, so the body must not repeat it: a
+    /// 200-line log in a mail body is unreadable, and the file already carries it.
+    func testBodyDoesNotRepeatTheLog() {
+        let body = StatsReport.mailBody(whatHappened: "It stopped at signing.", stats: "[]",
+                                        appVersion: "2.0.7-beta", macOS: "26.1")
+
+        XCTAssertFalse(body.contains("### Log"), body)
+        XCTAssertTrue(body.contains("is attached"), body)
+    }
+
+    /// The form's preview and the mail body must be the same bytes, or the preview
+    /// promises entries the mail does not carry.
+    func testPreviewBlockIsTheBlockTheBodyCarries() {
+        let entries = (0..<3).map { _ in ok() }
+        let body = StatsReport.mailBody(whatHappened: "", stats: StatsReport.statsBlock(entries),
+                                        appVersion: "2.0.7-beta", macOS: "26.1")
+
+        XCTAssertTrue(body.contains(StatsReport.statsBlock(entries)), body)
+    }
+
+    func testBodyKeepsTheNewestEntries() {
         let many = (0..<25).map { index -> ConversionStat in
             var stat = ok()
             stat.chromeId = "id-\(index)"
             return stat
         }
 
-        let body = try XCTUnwrap(query(try XCTUnwrap(issueURL(many)))["body"])
+        let body = StatsReport.mailBody(whatHappened: "", stats: StatsReport.statsBlock(many),
+                                        appVersion: "2.0.7-beta", macOS: "26.1")
 
         XCTAssertTrue(body.contains("id-24\""), "the newest entry must be there")
         XCTAssertFalse(body.contains("id-0\""), "the oldest entry must not be there")
-        // The length guard may trim further, so the count is a ceiling, not a promise.
         let kept = (0..<25).filter { body.contains("id-\($0)\"") }.count
-        XCTAssertLessThanOrEqual(kept, StatsReport.entryLimit)
-        XCTAssertGreaterThan(kept, 0)
+        XCTAssertEqual(kept, StatsReport.entryLimit)
     }
 
-    func testIssueURLDropsEntriesUntilTheLinkFits() throws {
-        let long = String(repeating: "a", count: 2000)
-        let entries = (0..<10).map { index -> ConversionStat in
-            var stat = ok()
-            stat.chromeId = "\(index)-\(long)"
-            return stat
-        }
-
-        let url = try XCTUnwrap(issueURL(entries))
-
-        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
-        XCTAssertTrue(try XCTUnwrap(query(url)["body"]).contains("9-"), "the newest entry must survive the trim")
-    }
-
-    /// A pasted log can be longer than the whole budget on its own. The link must
-    /// still fit, and the stats must survive it — they are worth more than the tail
-    /// of a log the user can attach afterwards.
-    func testIssueURLCapsTheWrittenTextSoTheStatsSurvive() throws {
-        let pasted = String(repeating: "log line with a path in it\n", count: 400)
-        let url = try XCTUnwrap(issueURL([ok()], whatHappened: pasted))
-
-        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
-        XCTAssertTrue(try XCTUnwrap(query(url)["body"]).contains("eifflpmocdbdmepbjaopkkhbfmdgijcc"))
-    }
-
-    /// A title is user text too, and GitHub refuses one past 256 characters.
-    func testIssueURLCapsTheTitle() throws {
-        let url = try XCTUnwrap(StatsReport.issueURL(entries: [ok()],
-                                                     title: String(repeating: "t", count: 5000),
-                                                     whatHappened: "",
-                                                     appVersion: "2.0.6-beta",
-                                                     macOS: "26.1",
-                                                     log: ""))
-
-        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
-        XCTAssertEqual(try XCTUnwrap(query(url)["title"]).count, StatsReport.titleLimit)
-    }
-
-    /// The form's preview and the issue body must be the same bytes, or the preview
-    /// promises entries the link does not carry.
-    func testPreviewBlockIsTheBlockTheBodyCarries() throws {
-        let entries = (0..<3).map { _ in ok() }
-        let body = try XCTUnwrap(query(try XCTUnwrap(issueURL(entries)))["body"])
-
-        XCTAssertTrue(body.contains(StatsReport.statsBlock(entries)), body)
-    }
-
-    /// Ten full entries have to fit, or the preview shows a count the link cannot
-    /// carry.
-    func testTenEntriesFitTheLink() throws {
-        let entries = (0..<StatsReport.entryLimit).map { _ in ok() }
-        let url = try XCTUnwrap(issueURL(entries))
-        let body = try XCTUnwrap(query(url)["body"])
-
-        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
-        XCTAssertEqual(body.components(separatedBy: "eifflpmocdbdmepbjaopkkhbfmdgijcc").count - 1,
-                       StatsReport.entryLimit)
-    }
-
-    func testEmptyHistoryStillProducesAForm() throws {
-        let body = try XCTUnwrap(query(try XCTUnwrap(issueURL([])))["body"])
+    func testEmptyHistoryStillProducesABody() {
+        let body = StatsReport.mailBody(whatHappened: "", stats: StatsReport.statsBlock([]),
+                                        appVersion: "2.0.7-beta", macOS: "26.1")
 
         XCTAssertTrue(body.contains("```json"), body)
     }
 
-    func testBodyPutsTheStatsInAFencedBlock() {
-        let body = StatsReport.body(whatHappened: "It stopped at signing.", stats: #"{"a":1}"#,
-                                    appVersion: "2.0.6-beta", macOS: "26.1", log: "")
+    /// A mail subject has no hard limit, but a pasted paragraph makes a useless one.
+    func testSubjectIsCapped() {
+        let long = String(repeating: "t", count: 5000)
 
-        XCTAssertTrue(body.contains("```json\n{\"a\":1}\n```"), body)
-        XCTAssertTrue(body.contains("It stopped at signing."), body)
-        XCTAssertTrue(body.contains("Agent Duck 2.0.6-beta on macOS 26.1"), body)
+        XCTAssertEqual(StatsReport.subject(long).count, StatsReport.titleLimit)
+        XCTAssertEqual(StatsReport.subject("Conversion problem"), "Conversion problem")
     }
 
-    func testEmptyReportKeepsThePromptComment() {
-        let body = StatsReport.body(whatHappened: "   ", stats: "[]",
-                                    appVersion: "2.0.6-beta", macOS: "26.1", log: "")
+    // MARK: - The report file
 
-        XCTAssertTrue(body.contains("<!-- What were you doing when it went wrong? -->"), body)
+    /// The fallback tells the user to send this file, so it has to be somewhere they
+    /// can find again — not the temporary folder macOS purges.
+    @MainActor
+    func testReportFileLivesUnderApplicationSupport() {
+        let url = ReportMailer.fileURL()
+
+        XCTAssertTrue(url.path.contains("/Application Support/"), url.path)
+        XCTAssertTrue(url.path.contains("/Reports/"), url.path)
+        XCTAssertEqual(url.pathExtension, "txt")
     }
 
-    /// The log is what a failure is actually diagnosed from, so it has to reach the
-    /// body the user submits, in a block of its own after the stats.
-    func testBodyCarriesTheLog() throws {
-        let body = try XCTUnwrap(query(try XCTUnwrap(issueURL([ok()], log: "engine exited with 1")))["body"])
+    @MainActor
+    func testTwoReportsOnOneDayDoNotShareAName() {
+        let first = ReportMailer.fileURL(Date(timeIntervalSince1970: 1_700_000_000))
+        let second = ReportMailer.fileURL(Date(timeIntervalSince1970: 1_700_000_060))
 
-        XCTAssertTrue(body.contains("### Log"), body)
-        XCTAssertTrue(body.contains("engine exited with 1"), body)
-        XCTAssertTrue(body.contains("```json"), body)
-    }
-
-    /// A run that failed before it wrote a line leaves no log, and an empty code
-    /// block is something the user would have to delete before submitting.
-    func testBodyHasNoLogSectionWithoutALog() {
-        let body = StatsReport.body(whatHappened: "It stopped at signing.", stats: "[]",
-                                    appVersion: "2.0.6-beta", macOS: "26.1", log: "")
-
-        XCTAssertFalse(body.contains("### Log"), body)
-    }
-
-    /// The log is capped at 200 lines, and one line can still be long. The link has
-    /// to fit anyway, or the browser refuses it and the report is lost.
-    func testLongLogStillFitsTheLink() throws {
-        let log = (0..<200).map { _ in String(repeating: "a long log line with a path in it ", count: 4) }
-            .joined(separator: "\n")
-        let url = try XCTUnwrap(issueURL([ok()], log: log))
-
-        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
-        XCTAssertTrue(try XCTUnwrap(query(url)["body"]).contains("### Log"))
-    }
-
-    func testIssueURLCarriesWhatTheUserWrote() throws {
-        let url = try XCTUnwrap(issueURL([ok()], whatHappened: "It stopped at signing."))
-        let body = try XCTUnwrap(query(url)["body"])
-
-        XCTAssertTrue(body.contains("It stopped at signing."), body)
+        XCTAssertNotEqual(first.lastPathComponent, second.lastPathComponent)
     }
 
     // MARK: - The environment
@@ -306,19 +241,6 @@ final class ConversionStatsTests: XCTestCase {
     }
 
     // MARK: - Helpers
-
-    private func issueURL(_ entries: [ConversionStat],
-                          whatHappened: String = "",
-                          log: String = "") -> URL? {
-        StatsReport.issueURL(entries: entries, title: "Conversion problem",
-                             whatHappened: whatHappened, appVersion: "2.0.6-beta", macOS: "26.1",
-                             log: log)
-    }
-
-    private func query(_ url: URL) -> [String: String] {
-        let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems ?? []
-        return Dictionary(uniqueKeysWithValues: items.map { ($0.name, $0.value ?? "") })
-    }
 
     private func ok() -> ConversionStat {
         ConversionStat(day: "2026-11-10",

@@ -69,12 +69,13 @@
 "failure.fix.packager" = "Kiểm tra Xcode đã được cài và chọn đúng, rồi thử lại.";
 "failure.fix.retry_or_report" = "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi.";
 "feedback.sheet.body_placeholder" = "Đã xảy ra chuyện gì?";
-"feedback.sheet.message" = "Viết ở đây. Gửi xong sẽ mở một issue GitHub với lời của bạn và những lần chuyển đổi gần nhất đã nằm trong đó — bạn bấm gửi ở đó.";
+"feedback.sheet.failed" = "Không ghi được báo cáo. Thử lại, hoặc dùng Help → Xuất chẩn đoán…";
+"feedback.sheet.message" = "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó.";
+"feedback.sheet.no_mail" = "Máy chưa thiết lập tài khoản mail. Báo cáo đã lưu tại %@ — gửi tới %@.";
 "feedback.sheet.stats_caption" = "Mấy lần chuyển đổi này đi kèm. Không gì ở đây gọi tên bạn hay máy bạn.";
-"feedback.sheet.submit" = "Mở trên GitHub";
+"feedback.sheet.submit" = "Gửi báo cáo";
 "feedback.sheet.title" = "Báo lỗi";
 "feedback.sheet.title_placeholder" = "Tiêu đề";
-"feedback.sheet.too_long" = "Báo cáo này dài quá, không nhét vừa một liên kết. Viết ngắn lại rồi thử lại.";
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
 "help.menu.export_diagnostics" = "Xuất chẩn đoán…";
