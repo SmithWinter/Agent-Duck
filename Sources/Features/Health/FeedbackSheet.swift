@@ -22,8 +22,8 @@ final class FeedbackSheetState: ObservableObject {
 }
 
 /// The report form. The user writes it here and sees the stats that go with it;
-/// submitting opens the GitHub issue form with both already filled in, and the user
-/// presses Submit there. The app sends nothing on its own.
+/// submitting opens their mail client with the report attached and the address
+/// filled in, and the user presses Send there. The app sends nothing on its own.
 struct FeedbackSheet: View {
     let onClose: () -> Void
 
@@ -31,7 +31,7 @@ struct FeedbackSheet: View {
     @State private var title = ""
     @State private var whatHappened = ""
     @State private var entries: [ConversionStat] = []
-    @State private var tooLong = false
+    @State private var problem: String?
     @FocusState private var bodyFocused: Bool
 
     private var trimmedTitle: String {
@@ -78,8 +78,8 @@ struct FeedbackSheet: View {
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.Colors.hairline))
 
             HStack(spacing: Theme.Space.md) {
-                if tooLong {
-                    CopyText("feedback.sheet.too_long")
+                if let problem {
+                    Text(verbatim: problem)
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.accentRedText)
                         .fixedSize(horizontal: false, vertical: true)
@@ -112,23 +112,20 @@ struct FeedbackSheet: View {
         }
     }
 
-    /// Opens the issue form with what the user wrote, what the app recorded and the
-    /// tail of the log, then closes. The browser is where the report is actually
-    /// submitted. A report that cannot be carried by a link keeps the sheet open and
-    /// says so, rather than closing on nothing.
+    /// Writes the report and opens the mail client with it attached, then closes.
+    /// Mail is where the report is actually sent. A machine with no mail account
+    /// keeps the sheet open and says where the file went, rather than closing on
+    /// nothing.
     private func submit() {
         guard !trimmedTitle.isEmpty else { return }
-        guard let url = StatsReport.issueURL(entries: entries,
-                                             title: trimmedTitle,
-                                             whatHappened: whatHappened,
-                                             appVersion: StatsEnvironment.appVersion,
-                                             macOS: StatsEnvironment.macOS,
-                                             log: LogRedactor.text(from: ConverterViewModel.shared.logLines)) else {
-            tooLong = true
-            return
+        switch ReportMailer.send(title: trimmedTitle, whatHappened: whatHappened, entries: entries) {
+        case .composed:
+            problem = nil
+            onClose()
+        case .saved(let url):
+            problem = copy("feedback.sheet.no_mail", mode: mode, args: [ReportMailer.address, url.path])
+        case .failed:
+            problem = copy("feedback.sheet.failed", mode: mode)
         }
-        tooLong = false
-        NSWorkspace.shared.open(url)
-        onClose()
     }
 }

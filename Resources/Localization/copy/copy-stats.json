@@ -31,12 +31,12 @@
   },
   "feedback.sheet.message": {
     "standard": {
-      "en": "Write it here. Submitting opens a GitHub issue with your words and the most recent conversions already in it — you press Submit there.",
-      "vi": "Viết ở đây. Gửi xong sẽ mở một issue GitHub với lời của bạn và những lần chuyển đổi gần nhất đã nằm trong đó — bạn bấm gửi ở đó."
+      "en": "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there.",
+      "vi": "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó."
     },
     "agent": {
-      "en": "Write it here. Submitting opens a GitHub issue with your words and the most recent runs already in it — you press Submit there.",
-      "vi": "Viết ở đây. Gửi xong sẽ mở một issue GitHub với lời của bạn và những lượt gần nhất đã nằm trong đó — bạn bấm gửi ở đó."
+      "en": "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there.",
+      "vi": "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó."
     }
   },
   "feedback.sheet.title_placeholder": {
@@ -71,22 +71,32 @@
   },
   "feedback.sheet.submit": {
     "standard": {
-      "en": "Open on GitHub",
-      "vi": "Mở trên GitHub"
+      "en": "Send Report",
+      "vi": "Gửi báo cáo"
     },
     "agent": {
-      "en": "Open on GitHub",
-      "vi": "Mở trên GitHub"
+      "en": "Send Report",
+      "vi": "Gửi báo cáo"
     }
   },
-  "feedback.sheet.too_long": {
+  "feedback.sheet.no_mail": {
     "standard": {
-      "en": "This report is too long for a link. Shorten what you wrote and try again.",
-      "vi": "Báo cáo này dài quá, không nhét vừa một liên kết. Viết ngắn lại rồi thử lại."
+      "en": "No mail account is set up. The report was saved to %@ — send it to %@.",
+      "vi": "Máy chưa thiết lập tài khoản mail. Báo cáo đã lưu tại %@ — gửi tới %@."
     },
     "agent": {
-      "en": "This report is too long for a link. Shorten what you wrote and try again.",
-      "vi": "Báo cáo này dài quá, không nhét vừa một liên kết. Viết ngắn lại rồi thử lại."
+      "en": "No mail account is set up. The report was saved to %@ — send it to %@.",
+      "vi": "Máy chưa thiết lập tài khoản mail. Báo cáo đã lưu tại %@ — gửi tới %@."
+    }
+  },
+  "feedback.sheet.failed": {
+    "standard": {
+      "en": "The report could not be written. Try again, or use Help → Export Diagnostics…",
+      "vi": "Không ghi được báo cáo. Thử lại, hoặc dùng Help → Xuất chẩn đoán…"
+    },
+    "agent": {
+      "en": "The report could not be written. Try again, or use Help → Export Diagnostics…",
+      "vi": "Không ghi được báo cáo. Thử lại, hoặc dùng Help → Xuất chẩn đoán…"
     }
   },
   "settings.general.feedback.title": {

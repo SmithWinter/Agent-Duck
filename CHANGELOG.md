@@ -2,6 +2,17 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.8-beta — 2026-11-11
+
+A report now goes to the maintainer's inbox, with the whole log attached.
+
+### Changed
+- **Reports go by email.** Sending a report opens your mail app with the address filled in and the diagnostics report attached; you press Send there. Nothing is posted publicly and no server is involved. The app still sends nothing on its own.
+- **The log arrives whole.** It used to be cut to fit inside a link, which dropped the tail of the run and sometimes the oldest conversions with it. It now travels as an attachment, so nothing is trimmed.
+
+### Fixed
+- **A machine with no mail account is told where the report went.** The report is written to `~/Library/Application Support/Vibeduck/Reports` and the form says so, instead of closing on nothing.
+
 ## 2.0.7-beta — 2026-11-11
 
 A failed conversion now offers to report itself, and the report carries the log that explains it.

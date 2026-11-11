@@ -2,6 +2,17 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.8-beta — 2026-11-11
+
+Báo cáo giờ đi thẳng vào hộp thư của người bảo trì, kèm nguyên vẹn nhật ký.
+
+### Thay đổi
+- **Báo cáo gửi bằng email.** Gửi báo cáo sẽ mở ứng dụng mail với địa chỉ đã điền sẵn và tệp chẩn đoán đính kèm; bạn bấm Gửi ở đó. Không gì được đăng công khai và không có server nào ở giữa. App vẫn không tự gửi gì.
+- **Nhật ký đến nguyên vẹn.** Trước đây nó bị cắt cho vừa một liên kết, làm mất phần cuối của lượt chạy và có khi mất cả những lần chuyển đổi cũ nhất. Giờ nó đi theo tệp đính kèm, không cắt gì.
+
+### Đã sửa
+- **Máy chưa có tài khoản mail được báo rõ báo cáo đã đi đâu.** Báo cáo được ghi vào `~/Library/Application Support/Vibeduck/Reports` và biểu mẫu nói rõ, thay vì đóng lại mà không cho biết gì.
+
 ## 2.0.7-beta — 2026-11-11
 
 Một lần chuyển đổi hỏng giờ tự mời bạn báo lỗi, và báo cáo mang theo nhật ký giải thích nó.

@@ -2,6 +2,17 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.8-beta — 2026-11-11
+
+**Phi vụ Điểm Hẹn Kín.** Báo cáo giờ về thẳng hộp thư của chỉ huy, kèm nguyên vẹn hộp đen.
+
+### Thay đổi
+- **Báo cáo đi bằng đường thư.** Gửi báo cáo sẽ mở ứng dụng mail với địa chỉ đã điền sẵn và tệp chẩn đoán đính kèm; bạn bấm Gửi ở đó. Không gì được đăng công khai và không có trạm trung chuyển nào. App vẫn không tự gửi gì.
+- **Hộp đen đến nguyên vẹn.** Trước đây nó bị cắt cho vừa một liên kết, làm mất phần cuối của lượt chạy và có khi mất cả những lượt cũ nhất. Giờ nó đi theo tệp đính kèm, không cắt gì.
+
+### Đã sửa
+- **Máy chưa có tài khoản mail được báo rõ báo cáo đã đi đâu.** Báo cáo được ghi vào `~/Library/Application Support/Vibeduck/Reports` và biểu mẫu nói rõ, thay vì đóng lại mà không cho biết gì.
+
 ## 2.0.7-beta — 2026-11-11
 
 **Phi vụ Hộp Đen.** Lượt chạy hỏng giờ tự mời nộp báo cáo, và báo cáo mang theo hộp đen.

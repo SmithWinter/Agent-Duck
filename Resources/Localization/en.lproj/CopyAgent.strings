@@ -69,12 +69,13 @@
 "failure.fix.packager" = "Check that Xcode is installed and selected, then try again.";
 "failure.fix.retry_or_report" = "Try again. If it keeps failing, copy the log and report it.";
 "feedback.sheet.body_placeholder" = "What happened?";
-"feedback.sheet.message" = "Write it here. Submitting opens a GitHub issue with your words and the most recent runs already in it — you press Submit there.";
+"feedback.sheet.failed" = "The report could not be written. Try again, or use Help → Export Diagnostics…";
+"feedback.sheet.message" = "Write it here. Sending opens your mail app with the report attached and the address filled in — you press Send there.";
+"feedback.sheet.no_mail" = "No mail account is set up. The report was saved to %@ — send it to %@.";
 "feedback.sheet.stats_caption" = "These runs go with it. Nothing here names you or your Mac.";
-"feedback.sheet.submit" = "Open on GitHub";
+"feedback.sheet.submit" = "Send Report";
 "feedback.sheet.title" = "File a report";
 "feedback.sheet.title_placeholder" = "Title";
-"feedback.sheet.too_long" = "This report is too long for a link. Shorten what you wrote and try again.";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
 "help.menu.export_diagnostics" = "Export the Report…";

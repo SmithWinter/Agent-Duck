@@ -520,7 +520,8 @@ final class ConverterViewModel: ObservableObject {
 
     /// Records what this attempt did, for the compatibility table. Nothing here
     /// reaches the user: a stats write that fails is logged and forgotten, and
-    /// nothing is sent anywhere — the report form opens the issue in the browser.
+    /// nothing is sent anywhere — the report form hands the file to the user's mail
+    /// client and the user presses Send.
     private func recordStat(outcome: ConversionStat.Outcome,
                             chromeId: String?,
                             extensionVersion: String?,
