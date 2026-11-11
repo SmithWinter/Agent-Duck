@@ -136,6 +136,65 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(engine.runs.count, 3)
     }
 
+    // MARK: - Waiting on a batch
+
+    /// A batch parked on the signing question has not read its items' sources yet,
+    /// so a caller waiting for the batch to be over keeps waiting. Waiting on
+    /// `isRunning` instead returned at once, because a parked batch is not running,
+    /// and the caller then deleted sources the batch still needed.
+    func testParkedBatchKeepsTheWaitOpenUntilItIsDiscarded() async throws {
+        let harness = try makeHarness(engine: FakeEngine(), signedIn: false)
+        let folder = try makeExtension("Alpha")
+        harness.queue.start([item(folder, named: "Alpha")], vm: harness.vm)
+
+        let parked = await waitUntil { harness.queue.isAwaitingSigningAnswer }
+        XCTAssertTrue(parked, "the batch never asked the signing question")
+        XCTAssertFalse(harness.queue.isRunning, "a parked batch is not running")
+        XCTAssertTrue(harness.queue.isBatchPendingOrRunning)
+
+        let ended = Latch()
+        let waiter = Task { @MainActor in
+            await harness.queue.awaitBatchEnd()
+            ended.open()
+        }
+        let returnedEarly = await waitUntil(timeout: 1) { ended.isOpen }
+        XCTAssertFalse(returnedEarly, "the wait ended while the batch was still parked")
+
+        harness.queue.discardParkedBatch()
+        await waiter.value
+        XCTAssertTrue(ended.isOpen, "discarding the parked batch left the wait open")
+        XCTAssertFalse(harness.queue.isBatchPendingOrRunning)
+    }
+
+    /// A batch that runs to its end wakes the caller waiting on it.
+    func testRunningBatchWakesTheWaitWhenItFinishes() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let folder = try makeExtension("Alpha")
+        harness.queue.start([item(folder, named: "Alpha")], vm: harness.vm)
+        XCTAssertTrue(harness.queue.isBatchPendingOrRunning)
+
+        await harness.queue.awaitBatchEnd()
+
+        XCTAssertTrue(harness.queue.isFinished, "the wait ended before the batch did")
+        XCTAssertFalse(harness.queue.isBatchPendingOrRunning)
+    }
+
+    /// A queue holding no batch returns at once, so a caller that started nothing
+    /// never waits.
+    func testWaitReturnsAtOnceWithNoBatch() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        XCTAssertFalse(harness.queue.isBatchPendingOrRunning)
+
+        let ended = Latch()
+        let waiter = Task { @MainActor in
+            await harness.queue.awaitBatchEnd()
+            ended.open()
+        }
+        let returned = await waitUntil { ended.isOpen }
+        XCTAssertTrue(returned, "the wait did not return with no batch pending")
+        await waiter.value
+    }
+
     // MARK: - Try Again
 
     func testTryAgainRerunsTheCurrentInputAfterAnEngineFailure() async throws {

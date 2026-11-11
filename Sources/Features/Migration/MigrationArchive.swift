@@ -71,9 +71,11 @@ enum MigrationArchive {
     }
 
     /// Write every record whose source or store id survives into a zip at `to`.
-    /// Returns how many extensions went in.
+    /// Returns how many extensions went in. `zip` is the archiver, so a test can
+    /// make it fail.
     @discardableResult
-    static func export(_ records: [ConversionRecord], to destination: URL) throws -> Int {
+    static func export(_ records: [ConversionRecord], to destination: URL,
+                       zip: ([String]) throws -> Void = ditto) throws -> Int {
         let fm = FileManager.default
         let work = fm.temporaryDirectory.appendingPathComponent("vibeduck-export-\(UUID().uuidString)")
         let root = work.appendingPathComponent("Agent Duck extensions", isDirectory: true)
@@ -106,8 +108,22 @@ enum MigrationArchive {
         try encoder.encode(Manifest(exported: Date(), extensions: entries))
             .write(to: root.appendingPathComponent(manifestName))
 
-        if fm.fileExists(atPath: destination.path) { try fm.removeItem(at: destination) }
-        try ditto(["-c", "-k", "--norsrc", "--noextattr", "--keepParent", root.path, destination.path])
+        // The save panel already asked about replacing, but a zip that fails
+        // partway must not take the previous export with it: the archive is
+        // written beside the destination and moved into place once it is whole.
+        let staged = destination.deletingLastPathComponent()
+            .appendingPathComponent(".\(destination.lastPathComponent).\(UUID().uuidString)")
+        do {
+            try zip(["-c", "-k", "--norsrc", "--noextattr", "--keepParent", root.path, staged.path])
+            if fm.fileExists(atPath: destination.path) {
+                _ = try fm.replaceItemAt(destination, withItemAt: staged)
+            } else {
+                try fm.moveItem(at: staged, to: destination)
+            }
+        } catch {
+            try? fm.removeItem(at: staged)
+            throw error
+        }
         return entries.count
     }
 
@@ -198,14 +214,12 @@ enum MigrationArchive {
         guard local != nil || storeId != nil else { return nil }
 
         let name = SafeName.fileName(entry.appName)
-        var item = QueueItem(name: name, iconPNG: entry.iconPNG,
-                             storeId: storeId?.rawValue, chromeId: storeId?.rawValue) {
+        return QueueItem(name: name, iconPNG: entry.iconPNG,
+                         storeId: storeId?.rawValue, chromeId: storeId?.rawValue) {
             if let local { return local }
             guard let storeId else { throw Failure.notAnArchive }
             return try await ChromeStore.downloadCRX(id: storeId.rawValue)
         }
-        if local == nil { item.note = String(localized: "Downloads from the Chrome Web Store") }
-        return item
     }
 
     /// Where an entry's source file lives, when that place is inside `root`
@@ -279,7 +293,7 @@ struct MigrationSection: View {
                     Button(copy("settings.advanced.migration.import", mode: mode)) { importArchive() }
                         .buttonStyle(.raycastTertiary)
                         .fixedSize()
-                        .disabled(work.isBusy || vm.isRunning || queue.isRunning)
+                        .disabled(work.isBusy || vm.isRunning || queue.isBatchPendingOrRunning)
                 }
             }
             if let status {
@@ -322,7 +336,7 @@ struct MigrationSection: View {
     }
 
     private func importArchive() {
-        guard !work.isBusy, !queue.isRunning else { return }
+        guard !work.isBusy, !queue.isBatchPendingOrRunning else { return }
         let panel = NSOpenPanel()
         panel.allowedContentTypes = [.zip]
         panel.allowsMultipleSelection = false
@@ -334,8 +348,8 @@ struct MigrationSection: View {
         Task { @MainActor in
             let result = await Task.detached(priority: .userInitiated) {
                 Result { () throws -> MigrationArchive.Unpacked in
-                    // No batch is running, so nothing an earlier import
-                    // unpacked is still waiting to be converted.
+                    // No batch is pending or running, so nothing an earlier
+                    // import unpacked is still waiting to be converted.
                     MigrationArchive.removeExtracted(keeping: kept)
                     return try MigrationArchive.unpack(url)
                 }
@@ -351,7 +365,7 @@ struct MigrationSection: View {
             }
 
             // Something else may have started a batch while this was unpacking.
-            guard !unpacked.items.isEmpty, !queue.isRunning else {
+            guard !unpacked.items.isEmpty, !queue.isBatchPendingOrRunning else {
                 status = unpacked.items.isEmpty ? copy("settings.advanced.migration.empty_archive", mode: mode)
                                                 : copy("settings.advanced.migration.busy", mode: mode)
                 MigrationArchive.removeExtracted(unpacked.folder, keeping: [])
@@ -360,11 +374,20 @@ struct MigrationSection: View {
             status = nil
             // The queue's sheet lives on the main window.
             MainWindow.show()
-            queue.start(unpacked.items, vm: vm)
+            guard queue.start(unpacked.items, vm: vm) else {
+                // The queue refused the batch, so nothing will ever read these
+                // sources and the folder goes now.
+                status = copy("settings.advanced.migration.busy", mode: mode)
+                MigrationArchive.removeExtracted(unpacked.folder, keeping: [])
+                return
+            }
 
-            // Items only read their source when their turn comes, so the
-            // unpacked folder has to outlive the whole batch.
-            for await running in queue.$isRunning.values where !running { break }
+            // Items only read their source when their turn comes, so the unpacked
+            // folder has to outlive the whole batch. A batch parked on the signing
+            // question has not read anything yet, so the wait covers that too: it
+            // ends when the batch runs to its end, or when the parked batch is
+            // discarded and will never run.
+            await queue.awaitBatchEnd()
             let stillUsed = history.records.map(\.sourcePath)
             let folder = unpacked.folder
             await Task.detached(priority: .utility) {
