@@ -49,9 +49,16 @@ enum ReportMailer {
     /// macOS may purge the temporary one before they get to it. The time is in the
     /// name so two reports on one day do not overwrite each other.
     static func fileURL(_ now: Date = Date()) -> URL {
-        AppPaths.supportRoot
-            .appendingPathComponent("Reports", isDirectory: true)
-            .appendingPathComponent("Agent Duck Report-\(stamp(now)).txt")
+        reportsFolder.appendingPathComponent("Agent Duck Report-\(stamp(now)).txt")
+    }
+
+    /// How many report files are kept. The newest is the one Mail is composing
+    /// with; the rest are there so a report the user meant to send again is still
+    /// on disk. Without a cap the folder grows by one file per report, forever.
+    static let keptReports = 5
+
+    private static var reportsFolder: URL {
+        AppPaths.supportRoot.appendingPathComponent("Reports", isDirectory: true)
     }
 
     private static func write(_ text: String) -> URL? {
@@ -60,9 +67,26 @@ enum ReportMailer {
             try FileManager.default.createDirectory(at: url.deletingLastPathComponent(),
                                                     withIntermediateDirectories: true)
             try text.write(to: url, atomically: true, encoding: .utf8)
+            pruneReports(in: url.deletingLastPathComponent(), keeping: url)
             return url
         } catch {
             return nil
+        }
+    }
+
+    /// Removes the oldest reports, keeping the newest `keptReports`. The file just
+    /// written is never removed: Mail may still be reading it while it composes, so
+    /// deleting it right after `perform` would attach nothing.
+    static func pruneReports(in folder: URL, keeping current: URL) {
+        guard let names = try? FileManager.default.contentsOfDirectory(atPath: folder.path) else { return }
+        // The name carries `yyyy-MM-dd HH.mm.ss`, so sorting by name sorts by time.
+        let reports = names
+            .filter { $0.hasPrefix("Agent Duck Report-") && $0.hasSuffix(".txt") }
+            .sorted()
+        for name in reports.dropLast(keptReports) {
+            let url = folder.appendingPathComponent(name)
+            guard url != current else { continue }
+            try? FileManager.default.removeItem(at: url)
         }
     }
 
