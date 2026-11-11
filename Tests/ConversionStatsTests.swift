@@ -1,8 +1,8 @@
 import XCTest
 @testable import Vibeduck
 
-/// Covers the stats file and the mail body built from it: the round trip, the
-/// rolling window, the payload, the body's shape, and the failure paths. Every test
+/// Covers the stats file and the stats block built from it: the round trip, the
+/// rolling window, the payload, the block's shape, and the failure paths. Every test
 /// works in its own temporary folder, so the user's data is never touched.
 final class ConversionStatsTests: XCTestCase {
     private var root: URL!
