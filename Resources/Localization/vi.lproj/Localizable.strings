@@ -1,11 +1,10 @@
 /* Vietnamese translations. Keys are the English source strings. */
 
-"" = "";
 "%@ (file not found)" = "%@ (không tìm thấy tệp)";
 "%@ failed: %@" = "%@ thất bại: %@";
 "%@ has an official Safari version" = "%@ có phiên bản Safari chính thức";
 "%@ is already made for Safari" = "%@ đã có bản dành cho Safari";
-"%@ is installed, but macOS is still pointed at the Command Line Tools. Vibeduck can point macOS at it for you; you'll be asked for your password." = "%@ đã được cài, nhưng macOS vẫn đang trỏ tới Command Line Tools. Vibeduck có thể chỉ macOS tới Xcode này giúp bạn; bạn sẽ được hỏi mật khẩu.";
+"%@ is installed, but macOS is still pointed at the Command Line Tools. Agent Duck can point macOS at it for you; you'll be asked for your password." = "%@ đã được cài, nhưng macOS vẫn đang trỏ tới Command Line Tools. Agent Duck có thể chỉ macOS tới Xcode này giúp bạn; bạn sẽ được hỏi mật khẩu.";
 "%@ is missing com.apple.security.app-sandbox after signing." = "%@ bị thiếu com.apple.security.app-sandbox sau khi ký.";
 "%@ is not a converted extension host app (no Contents/PlugIns)." = "%@ không phải ứng dụng host extension đã chuyển đổi (không có Contents/PlugIns).";
 "%@ publishes its own Safari version" = "%@ có phiên bản Safari riêng";
@@ -24,15 +23,18 @@
 "After the drop" = "Sau khi giao hàng";
 "Agent D, at your service" = "Agent D, sẵn sàng phục vụ";
 "Agent D, reporting in." = "Agent D đây. Sẵn sàng nhận việc.";
+"Agent Duck couldn't unpack %@." = "Agent Duck không thể giải nén %@.";
+"Agent Duck is busy converting something else." = "Agent Duck đang bận chuyển đổi việc khác.";
+"Agent Duck isn't ready yet. Open it once, then run the shortcut again." = "Agent Duck chưa sẵn sàng. Hãy mở ứng dụng một lần, rồi chạy lại lối tắt.";
+"Agent Duck.app doesn't contain a Safari extension." = "Agent Duck.app không chứa extension Safari.";
 "Alarms" = "Chuông báo";
 "Another batch is already converting. Try again when it's done." = "Một đợt chuyển đổi khác đang chạy. Hãy thử lại khi đợt đó xong.";
-"Answer the signing question in the Vibeduck window" = "Trả lời câu hỏi về việc ký trong cửa sổ Vibeduck";
 "Before we leave, I check whether Safari will play along." = "Trước khi xuất phát, mình xem Safari có chịu hợp tác không.";
 "Before we roll" = "Trước khi lên đường";
 "Bringing %lld saved settings over from %@" = "Đang chuyển %lld cài đặt đã lưu từ %@";
 "Bringing 1 saved setting over from %@" = "Đang chuyển 1 cài đặt đã lưu từ %@";
 "Brings its own Node, so there's nothing for you to install. The engine keeps itself up to date." = "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine tự cập nhật.";
-"Building a Safari extension needs Apple's Xcode, so Vibeduck can't bundle it. It's free on the App Store." = "Để build extension cho Safari cần Xcode của Apple, nên Vibeduck không thể tự đóng gói. Xcode miễn phí trên App Store.";
+"Building a Safari extension needs Apple's Xcode, so Agent Duck can't bundle it. It's free on the App Store." = "Để build extension cho Safari cần Xcode của Apple, nên Agent Duck không thể tự đóng gói. Xcode miễn phí trên App Store.";
 "CLASSIFIED" = "TUYỆT MẬT";
 "Cancel" = "Hủy";
 "Cancelled" = "Đã hủy";
@@ -44,7 +46,6 @@
 "Checking" = "Đang kiểm tra";
 "Checking…" = "Đang kiểm tra…";
 "Choose a .zip, .crx, or unpacked extension folder." = "Chọn một thư mục extension .zip, .crx hoặc đã giải nén.";
-"Choose a Vibeduck extensions export." = "Chọn một bản xuất extension của Vibeduck.";
 "Choose an input (.zip, .crx, or extension folder)." = "Hãy chọn đầu vào (.zip, .crx hoặc thư mục extension).";
 "Choose one or more .zip, .crx, or unpacked extension folders." = "Chọn một hoặc nhiều thư mục extension .zip, .crx hoặc đã giải nén.";
 "Choose…" = "Chọn…";
@@ -65,7 +66,7 @@
 "Couldn't re-sign %@" = "Không ký lại được %@";
 "Couldn't read the debug log" = "Không đọc được nhật ký debug";
 "Couldn't reinstall the Safari extension" = "Không thể cài lại extension Safari";
-"Couldn't relaunch Vibeduck. Quit it and open it again to switch languages." = "Không khởi động lại được Vibeduck. Hãy thoát rồi mở lại để đổi ngôn ngữ.";
+"Couldn't relaunch Agent Duck. Quit it and open it again to switch languages." = "Không khởi động lại được Agent Duck. Hãy thoát rồi mở lại để đổi ngôn ngữ.";
 "Couldn't update %@" = "Không cập nhật được %@";
 "Cover story" = "Vỏ bọc";
 "Debug build" = "Bản debug";
@@ -136,7 +137,7 @@
 "Its developer publishes an official Safari version, which updates itself and is supported by them. You can still convert the Chrome one." = "Nhà phát triển cung cấp phiên bản Safari chính thức, tự cập nhật và được chính họ hỗ trợ. Bạn vẫn có thể chuyển đổi bản dành cho Chrome.";
 "Language" = "Ngôn ngữ";
 "Later" = "Để sau";
-"Launch Services couldn't re-read Vibeduck.app: %@" = "Launch Services không thể đọc lại Vibeduck.app: %@";
+"Launch Services couldn't re-read Agent Duck.app: %@" = "Launch Services không thể đọc lại Agent Duck.app: %@";
 "Let go. I've got it." = "Thả tay ra, mình nhận rồi.";
 "Let me in" = "Cho mình vào";
 "Let me into Chromium City" = "Cho mình vào Thành phố Chromium";
@@ -166,18 +167,18 @@
 "None" = "Không có";
 "Not Now" = "Để sau";
 "Nothing to grab in Chromium City. Chrome, Brave, Edge, Arc, Vivaldi and Opera have no extensions." = "Thành phố Chromium chẳng có gì để lấy. Chrome, Brave, Edge, Arc, Vivaldi và Opera đều không có extension nào.";
-"Nothing to show until Vibeduck can read your browsers." = "Chưa có gì để hiển thị cho đến khi Vibeduck đọc được trình duyệt của bạn.";
 "ON" = "BẬT";
+"Off" = "Tắt";
 "Off in %@" = "Đang tắt trong %@";
+"On" = "Bật";
 "Once Xcode is in, sign in with your Apple ID so Safari keeps your extensions on after it quits." = "Cài Xcode xong thì đăng nhập Apple ID, để Safari không tắt extension mỗi lần thoát.";
 "One click on Fix all patches up whatever broke." = "Bấm Sửa tất cả một cái là vá xong mọi thứ bị hỏng.";
 "One thing I can't bring along: Xcode. Install the full Xcode, then sign in under Xcode → Settings → Accounts so your extensions get proper papers." = "Có một thứ mình không mang theo được: Xcode. Cài bản Xcode đầy đủ rồi đăng nhập ở Xcode → Settings → Accounts để extension có giấy tờ đàng hoàng.";
 "Open %@" = "Mở %@";
+"Open Agent Duck to continue" = "Mở Agent Duck để tiếp tục";
 "Open Full Disk Access" = "Mở Quyền truy cập toàn bộ ổ đĩa";
 "Open Privacy & Security" = "Mở Quyền riêng tư và bảo mật";
 "Open Safari Settings" = "Mở Cài đặt Safari";
-"Open Vibeduck" = "Mở Vibeduck";
-"Open Vibeduck to continue" = "Mở Vibeduck để tiếp tục";
 "Open Xcode" = "Mở Xcode";
 "Open extension" = "Mở extension";
 "Open the page-scripts stash" = "Mở kho page-scripts";
@@ -196,7 +197,6 @@
 "Pointing macOS at Xcode" = "Đang chỉ cho macOS dùng Xcode";
 "Puts a button on Chrome Web Store pages, so you can grab extensions straight from the store." = "Gắn một nút lên các trang Chrome Web Store, để bạn lấy extension thẳng từ store.";
 "Query string" = "Query";
-"Quit Vibeduck" = "Thoát Vibeduck";
 "Raid Chromium City" = "Đột kích Thành phố Chromium";
 "Raid Chromium City…" = "Đột kích Thành phố Chromium…";
 "Raid the ones already in Chrome" = "Đột kích những cái đã có trong Chrome";
@@ -208,7 +208,6 @@
 "Re-signing %lld of %lld…" = "Đang ký lại %lld/%lld…";
 "Re-signing finished" = "Đã ký lại xong";
 "Read the briefing" = "Đọc hồ sơ nhiệm vụ";
-"Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Vibeduck on under Full Disk Access, then come back here." = "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn không thấy câu hỏi hoặc đã từ chối, hãy bật Vibeduck trong Quyền truy cập toàn bộ ổ đĩa, rồi quay lại đây.";
 "Recent deliveries" = "Chuyến hàng gần đây";
 "Registry error: %@" = "Lỗi registry: %@";
 "Reinstall Xcode" = "Cài lại Xcode";
@@ -217,9 +216,8 @@
 "Remove" = "Gỡ";
 "Remove an extension and it's gone without a trace." = "Gỡ extension nào là sạch dấu vết extension đó.";
 "Remove this extension" = "Gỡ extension này";
-"Renew it in Xcode → Settings → Accounts → Manage Certificates. Then re-sign your extensions in Vibeduck." = "Hãy gia hạn trong Xcode → Settings → Accounts → Manage Certificates, rồi ký lại các extension trong Vibeduck.";
 "Restart now" = "Khởi động lại ngay";
-"Returns the names of the extensions Vibeduck has installed in Safari." = "Trả về tên các extension mà Vibeduck đã cài trong Safari.";
+"Returns the names of the extensions Agent Duck has installed in Safari." = "Trả về tên các extension mà Agent Duck đã cài trong Safari.";
 "Reveal in Finder" = "Hiện trong Finder";
 "Run Setup Again" = "Chạy lại thiết lập";
 "Safari can't load it: signature lost its sandbox entitlement" = "Safari không tải được: chữ ký đã mất quyền sandbox";
@@ -232,7 +230,7 @@
 "Setting off" = "Xuất phát";
 "Settings" = "Cài đặt";
 "Settings stay behind: %@" = "Cài đặt sẽ không được chuyển: %@";
-"Settings stay behind: macOS isn't letting Vibeduck read %@. Allow it under Privacy & Security → Full Disk Access." = "Cài đặt sẽ không được chuyển: macOS không cho Vibeduck đọc %@. Hãy cho phép trong Quyền riêng tư và bảo mật → Quyền truy cập toàn bộ ổ đĩa.";
+"Settings stay behind: macOS isn't letting Agent Duck read %@. Allow it under Privacy & Security → Full Disk Access." = "Cài đặt sẽ không được chuyển: macOS không cho Agent Duck đọc %@. Hãy cho phép trong Quyền riêng tư và bảo mật → Quyền truy cập toàn bộ ổ đĩa.";
 "Settings…" = "Cài đặt…";
 "Setup" = "Thiết lập";
 "Side-panel query overrides and page scripts for the stubborn ones." = "Đổi query side panel và page script cho mấy ca cứng đầu.";
@@ -251,11 +249,10 @@
 "Switching" = "Đang chuyển";
 "System" = "Theo hệ thống";
 "That export has no extensions in it." = "Bản xuất này không có extension nào.";
-"That file isn't a Vibeduck extensions export." = "Tệp này không phải bản xuất extension của Vibeduck.";
-"The Chrome Web Store has a new version, but Vibeduck couldn't convert it. The version you have still works." = "Chrome Web Store có phiên bản mới, nhưng Vibeduck không chuyển đổi được. Phiên bản bạn đang dùng vẫn hoạt động.";
+"The Chrome Web Store has a new version, but Agent Duck couldn't convert it. The version you have still works." = "Chrome Web Store có phiên bản mới, nhưng Agent Duck không chuyển đổi được. Phiên bản bạn đang dùng vẫn hoạt động.";
 "The browser's storage at %@ couldn't be read." = "Không đọc được dữ liệu lưu trữ của trình duyệt tại %@.";
 "The browser's storage file %@ is damaged (%@)." = "Tệp lưu trữ của trình duyệt %@ bị hỏng (%@).";
-"The browser's storage file %@ uses a compression Vibeduck can't read (type %u)." = "File lưu trữ %@ của trình duyệt dùng kiểu nén mà Vibeduck không đọc được (loại %u).";
+"The browser's storage file %@ uses a compression Agent Duck can't read (type %u)." = "File lưu trữ %@ của trình duyệt dùng kiểu nén mà Agent Duck không đọc được (loại %u).";
 "The button is waiting on every Chrome Web Store page." = "Nút đã chờ sẵn trên mọi trang Chrome Web Store.";
 "The button sits on every extension's page." = "Nút nằm sẵn trên trang của từng extension.";
 "The conversion didn't finish." = "Chuyển đổi chưa hoàn tất.";
@@ -278,6 +275,7 @@
 "This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and forgets that setting every time it quits." = "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi bật Cho phép tiện ích mở rộng chưa ký trong menu Phát triển, và quên thiết lập đó mỗi lần thoát.";
 "This copy is missing the parts I need to build Safari extensions." = "Bản Xcode này thiếu đồ nghề mình cần để build extension Safari.";
 "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out." = "Bản Xcode này thiếu các thành phần cần để build extension cho Safari, nên việc cài đặt chưa đầy đủ hoặc bị hỏng. Cài lại Xcode thường sẽ khắc phục được.";
+"This export uses format %lld, which this version of Agent Duck can't read. Update Agent Duck to import it." = "Bản xuất này dùng định dạng %lld mà phiên bản Agent Duck này không đọc được. Hãy cập nhật Agent Duck để nhập nó.";
 "This extension has no background script, so there's nothing to load its Chrome settings into." = "Extension này không có tập lệnh nền, nên không có nơi nào để nạp cài đặt Chrome của nó.";
 "This extension won't work in Safari" = "Extension này sẽ không hoạt động trong Safari";
 "This usually takes a few seconds" = "Thường chỉ mất vài giây";
@@ -293,18 +291,11 @@
 "Update Now" = "Cập nhật ngay";
 "Updates from HQ" = "Cập nhật từ tổng hành dinh";
 "Version %@" = "Phiên bản %@";
-"Vibeduck" = "Vibeduck";
-"Vibeduck adds an Add to Safari button to Chrome Web Store pages. Turn it on once in Safari, and extensions install with one click." = "Vibeduck gắn nút Add to Safari vào các trang Chrome Web Store. Bật nó một lần trong Safari là cài extension chỉ với một cú bấm.";
-"Vibeduck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to re-enable it from the Develop menu.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work." = "Vibeduck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu nó, Safari sẽ tắt extension này mỗi lần thoát và bạn phải bật lại từ menu Phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là chuyện khác và không có tác dụng.";
-"Vibeduck couldn't unpack %@." = "Vibeduck không thể giải nén %@.";
-"Vibeduck is busy converting something else." = "Vibeduck đang bận chuyển đổi việc khác.";
-"Vibeduck isn't ready yet. Open it once, then run the shortcut again." = "Vibeduck chưa sẵn sàng. Hãy mở ứng dụng một lần, rồi chạy lại lối tắt.";
-"Vibeduck.app doesn't contain a Safari extension." = "Vibeduck.app không chứa extension Safari.";
 "View debug log" = "Xem log debug";
 "What the side panel gets as its query when Safari shows it as a popover. Leave it empty and it opens bare." = "Query mà side panel nhận được khi Safari mở nó dạng popover. Để trống thì nó mở trơn, không kèm gì.";
 "What's New" = "Có gì mới";
 "When you open the app, and every 6 hours after, I check on everything I've delivered and tell you if Safari stops loading something." = "Mỗi lần bạn mở app và cứ 6 tiếng một lần, mình đi một vòng kiểm tra hàng đã giao. Safari không tải được món nào là mình báo ngay.";
-"Xcode hasn't finished its first-launch setup, so nothing can build yet. Vibeduck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes." = "Xcode chưa hoàn tất lần chạy đầu tiên nên chưa thể build gì. Vibeduck có thể chấp nhận giấy phép và cài các thành phần còn thiếu. Bạn sẽ được hỏi mật khẩu, và việc này mất vài phút.";
+"Xcode hasn't finished its first-launch setup, so nothing can build yet. Agent Duck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes." = "Xcode chưa hoàn tất lần chạy đầu tiên nên chưa thể build gì. Agent Duck có thể chấp nhận giấy phép và cài các thành phần còn thiếu. Bạn sẽ được hỏi mật khẩu, và việc này mất vài phút.";
 "Xcode hasn't issued a signing certificate" = "Xcode chưa cấp chứng chỉ ký";
 "Xcode is here, but macOS is still using the Command Line Tools. Give me your password and I'll switch it over." = "Xcode có rồi, nhưng macOS vẫn đang dùng Command Line Tools. Cho mình mật khẩu là mình chuyển qua ngay.";
 "Xcode is needed" = "Cần có Xcode";
@@ -331,8 +322,6 @@
 "ditto exited with %d." = "ditto thoát với mã %d.";
 "exit status %d" = "mã thoát %d";
 "install Xcode, then run the rest again" = "cài Xcode, rồi chạy lại các mục còn lại";
-"macOS is keeping Vibeduck out of %@" = "macOS đang chặn Vibeduck truy cập %@";
-"macOS is still keeping Vibeduck out of %@. Turn Vibeduck on under Full Disk Access, then come back." = "macOS vẫn chưa cho Vibeduck vào %@. Bật Vibeduck trong Quyền truy cập toàn bộ ổ đĩa rồi quay lại đây.";
 "macOS isn't pointed at Xcode yet" = "macOS chưa được chỉ dùng Xcode";
 "not a LevelDB table" = "không phải bảng LevelDB";
 "not installed" = "chưa cài đặt";
@@ -344,6 +333,3 @@
 "•" = "•";
 "…and %lld more" = "…và %lld extension khác";
 "⚠︎ %@: update failed" = "⚠︎ %@: cập nhật thất bại";
-"On" = "Bật";
-"Off" = "Tắt";
-"This export uses format %lld, which this version of Vibeduck can't read. Update Vibeduck to import it." = "Bản xuất này dùng định dạng %lld mà phiên bản Vibeduck này không đọc được. Hãy cập nhật Vibeduck để nhập nó.";

@@ -46,6 +46,14 @@ const installedById = new Map();      // id -> boolean (definitive answers only)
 const installedInFlight = new Set();  // ids with a query in progress
 const installedTried = new Map();     // id -> last attempt ms (backoff)
 
+// An answer is definitive only when it carries a boolean and isn't the
+// "unreachable" placeholder the native handler and background.js send when the
+// app didn't reply. Anything else says nothing about the extension, so it must
+// never be cached as installed state.
+function isDefinitiveAnswer(res) {
+  return !!res && typeof res.installed === 'boolean' && res.state !== 'unreachable';
+}
+
 function currentDetailId() {
   const m = window.location.pathname.match(/\/detail\/[^/]+\/([a-z]{32})/);
   return m ? m[1] : null;
@@ -131,7 +139,7 @@ function refreshInstalled(id) {
   browser.runtime.sendMessage({ type: 'vibeduck-installed', id }).then(
     (res) => {
       installedInFlight.delete(id);
-      if (res && typeof res.installed === 'boolean') {
+      if (isDefinitiveAnswer(res)) {
         installedById.set(id, res.installed);
         apply(); // repaint with the real state
       }
@@ -152,6 +160,9 @@ function removeVibeduck(id, btn) {
   setState(msg('removing'), msg('deletingSafariApp'), 0.5, '#B23B32');
   if (btn) renderProgress(btn);
   const startedAt = Date.now();
+  // Whether the app ever answered. A run that never got an answer is not a
+  // failed removal, so it gets its own message instead of "Remove failed".
+  let answered = false;
   const tick = async () => {
     if (gen !== pollGen) return;
     let installed = null;
@@ -161,7 +172,10 @@ function removeVibeduck(id, btn) {
       const res = await Promise.race([
         req, new Promise(resolve => setTimeout(() => resolve(null), 2000)),
       ]);
-      if (res && typeof res.installed === 'boolean') installed = res.installed;
+      if (isDefinitiveAnswer(res)) {
+        installed = res.installed;
+        answered = true;
+      }
     } catch (e) { /* app asleep; try next tick */ }
     if (gen !== pollGen) return;
     if (installed === false) {
@@ -172,7 +186,11 @@ function removeVibeduck(id, btn) {
       return;
     }
     if (Date.now() - startedAt > 15000) {
-      setState(msg('removeFailed'), msg('openToRemove'), 1, '#F87171');
+      // Only a run the app actually answered can be called a failed removal.
+      // With no answer at all, say the app couldn't be reached rather than
+      // claiming the extension is still there or that it's gone.
+      if (answered) setState(msg('removeFailed'), msg('openToRemove'), 1, '#F87171');
+      else setState(msg('cannotReach'), msg('openToRemove'), 1, '#F87171');
       return;
     }
     setTimeout(tick, 700);

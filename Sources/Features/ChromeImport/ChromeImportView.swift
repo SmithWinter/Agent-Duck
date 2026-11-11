@@ -10,7 +10,9 @@ final class ChromeImport: ObservableObject {
 
     /// Whether any Chromium browser is installed. Doesn't read inside its
     /// folder, so it never sets off the privacy prompt just by drawing a button.
-    static let hasBrowsers = !BrowserProfiles.installed().isEmpty
+    /// Computed rather than stored: a browser installed while the app runs has to
+    /// show up in the menu and the setup steps without a relaunch.
+    static var hasBrowsers: Bool { !BrowserProfiles.installed().isEmpty }
 
     /// Brings up the main window with the import sheet on top. Shared by the
     /// File menu command and the menu-bar item. While a flow is busy the import is
@@ -22,6 +24,17 @@ final class ChromeImport: ObservableObject {
         MainWindow.show(using: openWindow)
         guard ConverterViewModel.shared.canStartNewFlow else { return }
         shared.isPresented = true
+    }
+}
+
+/// How a fresh scan folds into the sheet's tick boxes. A reload happens when the
+/// user comes back from System Settings, so ticks they already made have to
+/// survive as long as their extension is still listed; extensions that appear
+/// for the first time start from their default.
+enum ChromeImportSelection {
+    static func merged(selected: Set<String>, previousIds: Set<String>,
+                       presentIds: Set<String>, defaults: Set<String>) -> Set<String> {
+        selected.intersection(presentIds).union(defaults.subtracting(previousIds))
     }
 }
 
@@ -286,6 +299,9 @@ struct ChromeImportView: View {
         let (found, denied) = await Task.detached(priority: .userInitiated) {
             (BrowserExtensionScanner.scan(), BrowserProfiles.blocked())
         }.value
+        // The ids the previous scan listed, so a reload can tell an extension
+        // that just appeared from one the user already decided about.
+        let previousIds = Set((extensions ?? []).map(\.id))
         withAnimation(reduceMotion ? nil : Theme.Motion.gentle) {
             blocked = denied
             extensions = found
@@ -293,10 +309,14 @@ struct ChromeImportView: View {
         // Start with what's worth converting: on in the browser, installed from
         // a store (an unpacked folder is someone's work in progress), not
         // already in Safari, and not something its maker already ships for Safari.
-        selected = Set(found.filter { ext in
+        let defaults = Set(found.filter { ext in
             ext.enabled && !ext.unpacked && !alreadyInSafari(ext)
                 && SafariAlternatives.lookup(chromeId: ext.chromeId) == nil
         }.map(\.id))
+        selected = ChromeImportSelection.merged(selected: selected,
+                                                previousIds: previousIds,
+                                                presentIds: Set(found.map(\.id)),
+                                                defaults: defaults)
     }
 
     private func start() {

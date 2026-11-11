@@ -54,9 +54,14 @@ enum SafariExtensionReinstaller {
         }
 
         // Best-effort cleanup: a stale entry that refuses to unregister is no
-        // reason to report the reinstall as failed.
+        // reason to report the reinstall as failed. `pluginkit -r` removes by
+        // path, and a legacy registration can point at the very appex just
+        // registered above (an app renamed in place, or a Dev and a release
+        // build sharing a path), so those paths are skipped or the cleanup would
+        // undo the add.
+        let current = Set(appexes)
         let legacy = run(pluginkit, ["-mAvvv", "-i", legacyIdentifier])
-        for path in registeredPaths(in: legacy.output) {
+        for path in registeredPaths(in: legacy.output) where !current.contains(path) {
             _ = run(pluginkit, ["-r", path])
         }
 

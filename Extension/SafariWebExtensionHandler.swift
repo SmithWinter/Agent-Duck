@@ -58,9 +58,10 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
         // with a JSON snapshot; installed-check replies echo `forId`, so we
         // accept only the reply for our own id (the bus is shared/broadcast).
         let queryId = type == "installed" ? (message?["id"] as? String) : nil
-        let timeoutPayload: [String: Any] = type == "installed"
-            ? ["installed": false, "state": "unreachable"]
-            : ["state": "unreachable"]
+        // A timeout is the absence of an answer, not an answer. It carries no
+        // `installed` key, so the page can't read "the app didn't reply" as
+        // "not installed" and cache it.
+        let timeoutPayload: [String: Any] = ["state": "unreachable"]
 
         let center = DistributedNotificationCenter.default()
         let lock = NSLock()
@@ -84,7 +85,13 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
             if let queryId {
                 // Ignore progress replies (and other ids) racing on the bus.
                 guard dict["forId"] as? String == queryId else { return }
-                finish(["installed": dict["installed"] as? Bool ?? false])
+                // Only a real boolean is an answer. A reply without one leaves
+                // the page with no state instead of a made-up "not installed".
+                if let installed = dict["installed"] as? Bool {
+                    finish(["installed": installed])
+                } else {
+                    finish(["state": "unreachable"])
+                }
             } else {
                 finish(dict.filter { SafariWebExtensionHandler.progressKeys.contains($0.key) })
             }
