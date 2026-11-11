@@ -2,19 +2,19 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
-## 2.0.9-beta — 2026-11-11
+## 2.0.10-beta — 2026-11-11
 
-**Phi vụ Tự Mở Nắp.** Vịt tự mở nắp của mình, và cái nắp ghi lại từng cú gõ.
+**Phi vụ Nắp Mở Khắp Nơi.** Cái nắp giờ mở được đè lên tổ full màn hình của con chim khác, và một cú gõ không còn lôi bạn ra khỏi đó.
 
-### Mới
-- **Cú gõ lên biểu tượng được ghi lại.** Phần thanh menu của tệp chẩn đoán giờ ghi lại chính cú bấm đó. Trước đây cú gõ lên biểu tượng là vô hình với vịt, nên báo cáo không phân biệt được "cú gõ không tới" với "nắp đã mở rồi đóng".
-
-### Sửa
-- **Nắp không còn loé lên rồi biến mất.** Khi vịt ở phía sau và đang mở cửa sổ, gõ một cái thì nắp mở ra rồi đóng ngay lập tức. Giờ nắp mở sau khi cú gõ đã xử lý xong, nên không còn gì đóng nó lại.
-- **Gõ lần nữa thì nắp đóng.** Trước đây nó đóng rồi mở lại ngay.
+### Đã sửa
+- **Nắp mở được đè lên app đang full màn hình.** Khi cửa sổ của vịt đang mở và một app khác đang full màn hình, gõ một cái không có gì xảy ra: cú gõ tới, nắp được dựng, nhưng không có nắp nào hiện ra. Giờ nó mở ngay chỗ bạn đang ở. Trước đây phải chuyển Space hoặc bấm vào Dock mới làm nó chạy.
+- **Cú gõ không còn chuyển Space.** Cú gõ trước đây kích hoạt vịt, kéo bạn về Space có cửa sổ của nó. Giờ thì không.
 
 ### Thay đổi
-- **Vịt tự mở nắp của mình.** Trước đây nắp được giao cho AppKit, và AppKit tự quyết định cách mở. Giờ vịt tự mở, đúng vào chỗ mà các báo cáo "nắp không mở" chỉ tới.
+- **Vịt bay im mỗi khi bạn không ở trên tàu.** Biểu tượng trên Dock và mục trong Cmd-Tab có mặt khi bạn đang dùng Agent Duck, và biến mất ngay khi bạn chuyển sang app khác. Đó là cái cho phép nắp mở đè lên màn hình full của app khác.
+
+### Ghi chú
+- **2.0.9-beta đã bị thu hồi.** Bản đó đổi cách mở nắp, và nắp thôi mở được đè lên app full màn hình. Bản này quay lại cách mở của 2.0.8-beta và sửa đúng nguyên nhân.
 
 ## 2.0.8-beta — 2026-11-11
 

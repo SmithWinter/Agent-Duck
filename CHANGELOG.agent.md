@@ -2,19 +2,19 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
-## 2.0.9-beta — 2026-11-11
+## 2.0.10-beta — 2026-11-11
 
-**Mission Own Hatch.** The duck opens its own hatch now, and the hatch records every knock.
-
-### New
-- **A knock on the icon is logged.** The menu bar section of a diagnostics report now records the click itself. Before, a knock on the icon was invisible to the duck, so a report could not tell "the knock never landed" from "the hatch opened and shut".
+**Mission Hatch Anywhere.** The hatch opens over another bird's full-screen nest now, and a knock no longer drags you out of it.
 
 ### Fixed
-- **The hatch no longer blinks and vanishes.** With the duck in the background and a window open, a knock opened the hatch and shut it in the same instant. It now opens after the knock has been dispatched, so nothing is left to shut it.
-- **A second knock closes the hatch.** It used to shut and immediately reopen.
+- **The hatch opens over a full-screen app.** With the duck's window open and another app in full screen, a knock did nothing: the knock landed, the hatch was readied, and no hatch appeared. It opens where you are now. Switching Space or clicking the Dock used to be the only way to make it work.
+- **A knock no longer switches Space.** The knock used to activate the duck, which pulled you to the Space its window was on. It no longer does.
 
 ### Changed
-- **The duck opens its own hatch.** The hatch used to be handed to AppKit, which opens it on its own terms. It is now opened by the duck, which is the path the "the hatch does not open" reports point at.
+- **The duck flies dark whenever you are not aboard.** The Dock icon and the Cmd-Tab entry are there while you are using Agent Duck, and gone the moment you switch away. That is what lets the hatch open over another app's full screen.
+
+### Note
+- **2.0.9-beta was recalled.** It changed how the hatch is opened, and the hatch stopped opening over a full-screen app. This release goes back to the opening 2.0.8-beta used and fixes the cause instead.
 
 ## 2.0.8-beta — 2026-11-11
 

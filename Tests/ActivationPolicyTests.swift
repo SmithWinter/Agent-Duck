@@ -5,8 +5,9 @@ import XCTest
 ///
 /// macOS presents a `.regular` app's status menu over another app's full-screen
 /// Space only as far as `menuWillOpen`: no menu window is ever created, so the
-/// click looks dead. An `.accessory` app's menu is presented normally, which is
-/// why the app has to be `.accessory` whenever it has no window.
+/// click looks dead. The click also activates the app and switches to the Space
+/// its window is on. An `.accessory` app's menu is presented where the user is,
+/// which is why the app has to be `.accessory` whenever the user is not in it.
 @MainActor
 final class ActivationPolicyTests: XCTestCase {
     private var window: NSWindow!
@@ -26,7 +27,7 @@ final class ActivationPolicyTests: XCTestCase {
     /// No window on screen is the state the menu-bar item is used in, and the
     /// one that has to be `.accessory`.
     func testNoWindowMeansAccessory() {
-        XCTAssertEqual(ActivationPolicy.policy(for: []), .accessory)
+        XCTAssertEqual(ActivationPolicy.policy(for: [], isActive: true), .accessory)
     }
 
     /// A window that is not on screen does not count, or closing the last one
@@ -34,14 +35,24 @@ final class ActivationPolicyTests: XCTestCase {
     func testAWindowThatIsNotOnScreenDoesNotCount() {
         XCTAssertFalse(window.isVisible)
 
-        XCTAssertEqual(ActivationPolicy.policy(for: [window]), .accessory)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true), .accessory)
     }
 
-    /// The Dock icon and Cmd-Tab entry come back with the window.
-    func testAVisibleWindowMeansRegular() {
+    /// The Dock icon and Cmd-Tab entry come back with the window, while the user
+    /// is in the app.
+    func testAVisibleWindowInTheActiveAppMeansRegular() {
         window.orderFront(nil)
 
-        XCTAssertEqual(ActivationPolicy.policy(for: [window]), .regular)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true), .regular)
+    }
+
+    /// The user is in another app, so the status item has to work from there —
+    /// including over that app's full-screen Space. A `.regular` app's menu is
+    /// not presented there, and the click would switch Spaces instead.
+    func testAVisibleWindowInAnInactiveAppMeansAccessory() {
+        window.orderFront(nil)
+
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: false), .accessory)
     }
 
     /// The status item's own window and the Agent mode overlay are not app
@@ -50,6 +61,6 @@ final class ActivationPolicyTests: XCTestCase {
         window.level = .statusBar
         window.orderFront(nil)
 
-        XCTAssertEqual(ActivationPolicy.policy(for: [window]), .accessory)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true), .accessory)
     }
 }
