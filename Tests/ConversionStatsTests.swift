@@ -54,6 +54,46 @@ final class ConversionStatsTests: XCTestCase {
         XCTAssertTrue(store.read().isEmpty)
     }
 
+    /// Schema 1 spelled the launch cases differently, so its entries cannot be read
+    /// as they are. Losing them is accepted: the file starts again.
+    func testFileFromSchemaOneReadsAsEmpty() throws {
+        let old = #"{"schemaVersion": 1, "entries": [{"outcome": "launchFailed"}]}"#
+        try Data(old.utf8).write(to: store.fileURL)
+
+        XCTAssertTrue(store.read().isEmpty)
+    }
+
+    /// A refused request is still a conversion that did not happen, so it is kept
+    /// and has to survive the file like any other entry.
+    func testInvalidInputRoundTrips() {
+        let stat = makeStat(outcome: .invalidInput)
+        store.append(stat)
+
+        XCTAssertEqual(store.read(), [stat])
+    }
+
+    /// An engine that could not start is the other half of the old launch case, and
+    /// it has to be told apart from a refused request in the file.
+    func testEngineLaunchFailedRoundTrips() {
+        let stat = makeStat(outcome: .engineLaunchFailed)
+        store.append(stat)
+
+        XCTAssertEqual(store.read(), [stat])
+    }
+
+    /// The fallback that writes `unknown` lives in `ConverterViewModel.recordStat`,
+    /// which is private and only reachable by running a conversion, so this covers
+    /// the half a test can see: a failed run whose reason the table doesn't know is
+    /// stored as `unknown`, which keeps it apart from a success in the same field.
+    func testUnknownFailureKindIsStoredAndStaysApartFromSuccess() {
+        store.append(makeStat(outcome: .failed, failureKind: "unknown"))
+        store.append(ok())
+
+        let read = store.read()
+        XCTAssertEqual(read.first?.failureKind, "unknown")
+        XCTAssertNil(read.last?.failureKind)
+    }
+
     func testAppendDropsTheOldestWhenFull() {
         for index in 0..<(ConversionStatsStore.capacity + 5) {
             var stat = ok()
@@ -160,7 +200,8 @@ final class ConversionStatsTests: XCTestCase {
                                                      title: String(repeating: "t", count: 5000),
                                                      whatHappened: "",
                                                      appVersion: "2.0.6-beta",
-                                                     macOS: "26.1"))
+                                                     macOS: "26.1",
+                                                     log: ""))
 
         XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
         XCTAssertEqual(try XCTUnwrap(query(url)["title"]).count, StatsReport.titleLimit)
@@ -195,7 +236,7 @@ final class ConversionStatsTests: XCTestCase {
 
     func testBodyPutsTheStatsInAFencedBlock() {
         let body = StatsReport.body(whatHappened: "It stopped at signing.", stats: #"{"a":1}"#,
-                                    appVersion: "2.0.6-beta", macOS: "26.1")
+                                    appVersion: "2.0.6-beta", macOS: "26.1", log: "")
 
         XCTAssertTrue(body.contains("```json\n{\"a\":1}\n```"), body)
         XCTAssertTrue(body.contains("It stopped at signing."), body)
@@ -204,9 +245,39 @@ final class ConversionStatsTests: XCTestCase {
 
     func testEmptyReportKeepsThePromptComment() {
         let body = StatsReport.body(whatHappened: "   ", stats: "[]",
-                                    appVersion: "2.0.6-beta", macOS: "26.1")
+                                    appVersion: "2.0.6-beta", macOS: "26.1", log: "")
 
         XCTAssertTrue(body.contains("<!-- What were you doing when it went wrong? -->"), body)
+    }
+
+    /// The log is what a failure is actually diagnosed from, so it has to reach the
+    /// body the user submits, in a block of its own after the stats.
+    func testBodyCarriesTheLog() throws {
+        let body = try XCTUnwrap(query(try XCTUnwrap(issueURL([ok()], log: "engine exited with 1")))["body"])
+
+        XCTAssertTrue(body.contains("### Log"), body)
+        XCTAssertTrue(body.contains("engine exited with 1"), body)
+        XCTAssertTrue(body.contains("```json"), body)
+    }
+
+    /// A run that failed before it wrote a line leaves no log, and an empty code
+    /// block is something the user would have to delete before submitting.
+    func testBodyHasNoLogSectionWithoutALog() {
+        let body = StatsReport.body(whatHappened: "It stopped at signing.", stats: "[]",
+                                    appVersion: "2.0.6-beta", macOS: "26.1", log: "")
+
+        XCTAssertFalse(body.contains("### Log"), body)
+    }
+
+    /// The log is capped at 200 lines, and one line can still be long. The link has
+    /// to fit anyway, or the browser refuses it and the report is lost.
+    func testLongLogStillFitsTheLink() throws {
+        let log = (0..<200).map { _ in String(repeating: "a long log line with a path in it ", count: 4) }
+            .joined(separator: "\n")
+        let url = try XCTUnwrap(issueURL([ok()], log: log))
+
+        XCTAssertLessThanOrEqual(url.absoluteString.count, StatsReport.urlLimit)
+        XCTAssertTrue(try XCTUnwrap(query(url)["body"]).contains("### Log"))
     }
 
     func testIssueURLCarriesWhatTheUserWrote() throws {
@@ -236,9 +307,12 @@ final class ConversionStatsTests: XCTestCase {
 
     // MARK: - Helpers
 
-    private func issueURL(_ entries: [ConversionStat], whatHappened: String = "") -> URL? {
+    private func issueURL(_ entries: [ConversionStat],
+                          whatHappened: String = "",
+                          log: String = "") -> URL? {
         StatsReport.issueURL(entries: entries, title: "Conversion problem",
-                             whatHappened: whatHappened, appVersion: "2.0.6-beta", macOS: "26.1")
+                             whatHappened: whatHappened, appVersion: "2.0.6-beta", macOS: "26.1",
+                             log: log)
     }
 
     private func query(_ url: URL) -> [String: String] {
@@ -262,5 +336,14 @@ final class ConversionStatsTests: XCTestCase {
                        adHoc: false,
                        debug: false,
                        seconds: 12)
+    }
+
+    /// The same entry with another outcome, so a test only states what it is about.
+    private func makeStat(outcome: ConversionStat.Outcome,
+                          failureKind: String? = nil) -> ConversionStat {
+        var stat = ok()
+        stat.outcome = outcome
+        stat.failureKind = failureKind
+        return stat
     }
 }

@@ -2,6 +2,19 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.7-beta — 2026-11-11
+
+**Phi vụ Hộp Đen.** Lượt chạy hỏng giờ tự mời nộp báo cáo, và báo cáo mang theo hộp đen.
+
+### Có gì mới
+- **Nộp báo cáo từ xác máy bay.** Khi một lượt hỏng, thẻ có thêm nút Nộp báo cáo dưới nút Thử lại. Nút mở đúng biểu mẫu của Help → Nộp báo cáo…, với phần hỏng ở đâu đã điền sẵn.
+- **Báo cáo mang theo nhật ký.** 200 dòng cuối của lượt chạy được đưa vào nội dung issue, nên output của engine đến cùng báo cáo thay vì phải hỏi lại một vòng. Mọi đường dẫn tuyệt đối trong đó được đổi thành `<path>` trước — tên tài khoản và tên thư mục của bạn ở lại trên máy bạn. Các cờ và team id vẫn còn, vì đó mới là thứ người ta đọc nhật ký để tìm.
+
+### Thay đổi
+- **Thùng hàng hỏng và engine chết được đếm riêng.** Sổ ghi trước đây ghi cả hai là một loại thất bại. Giờ là `invalidInput` và `engineLaunchFailed`, nên một lượt chưa từng rời bệ phóng không còn trông giống một lượt rơi giữa đường.
+- **Thất bại không rõ lý do được ghi là `unknown`.** Trước đây nó bị xếp vào thành công, làm tỉ lệ trúng đọc đẹp hơn thực tế.
+- **Sổ ghi lên phiên bản 2.** Tệp do bản cũ ghi vẫn đọc được; hai kết quả mới chỉ xuất hiện ở các mục mới.
+
 ## 2.0.6-beta — 2026-11-10
 
 **Phi vụ Sổ Ghi.** Mỗi lượt giờ ghi lại nó đã làm gì, và báo cáo mang theo bản ghi đó.

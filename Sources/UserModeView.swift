@@ -405,6 +405,17 @@ struct UserModeView: View {
                 .buttonStyle(.primary)
                 .keyboardShortcut(.defaultAction)
 
+                // Outside the row below, which needs a log to show anything: a run
+                // that failed before it wrote a line is exactly the one worth
+                // reporting, so the report has to stay reachable without one.
+                Button {
+                    FeedbackSheetState.shared.present(title: vm.failureSummary)
+                } label: {
+                    CopyText("main.failed.report")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
+
                 if !vm.logLines.isEmpty {
                     HStack(spacing: Theme.Space.md) {
                         Button { showingFailureDetails.toggle() } label: {

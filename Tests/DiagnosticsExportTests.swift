@@ -3,8 +3,9 @@ import XCTest
 
 /// Covers the diagnostics report the Help menu writes: the five sections, the
 /// wording for a missing engine and a missing signing team, the per-extension
-/// problem line, and the 200-line log tail. `report(_:)` takes its state as an
-/// argument, so none of these touch the running app.
+/// problem line, the 200-line log tail, and the redaction that keeps the log's
+/// absolute paths out of the file. `report(_:)` takes its state as an argument, so
+/// none of these touch the running app.
 final class DiagnosticsExportTests: XCTestCase {
     func testReportCarriesEverySection() {
         let text = DiagnosticsExport.report(input())
@@ -47,6 +48,17 @@ final class DiagnosticsExportTests: XCTestCase {
         XCTAssertFalse(text.contains("log line 49\n"), text)
         XCTAssertTrue(text.contains("log line 50\n"), text)
         XCTAssertTrue(text.contains("log line 249"), text)
+    }
+
+    func testLogCarriesNoAbsolutePath() {
+        let log = ["$ viaduct /Users/someone/Projects/extensions/Dark Reader.crx --install --team ABCDE12345"]
+        let text = DiagnosticsExport.report(input(log: log))
+
+        XCTAssertFalse(text.contains("/Users/"), text)
+        XCTAssertFalse(text.contains("someone"), text)
+        XCTAssertTrue(text.contains("<path>"), text)
+        XCTAssertTrue(text.contains("--install"), text)
+        XCTAssertTrue(text.contains("--team ABCDE12345"), text)
     }
 
     func testMenuBarEventsAreListedOldestFirst() {

@@ -8,6 +8,17 @@ final class FeedbackSheetState: ObservableObject {
     static let shared = FeedbackSheetState()
 
     @Published var isPresented = false
+
+    /// The title the next open starts with. A failure card already knows what went
+    /// wrong, so it hands the summary over here rather than making the user retype it.
+    @Published var draftTitle: String?
+
+    /// Opens the form, with a title already in it when the caller has one. The Help
+    /// menu and the Settings button call this with no title and get the default.
+    func present(title: String? = nil) {
+        draftTitle = title
+        isPresented = true
+    }
 }
 
 /// The report form. The user writes it here and sees the stats that go with it;
@@ -88,22 +99,31 @@ struct FeedbackSheet: View {
         .background(Theme.Colors.canvas)
         .onAppear {
             entries = ConversionStatsStore.application.read()
-            if title.isEmpty { title = copy("stats.report.title", mode: mode) }
+            // A failure card hands its summary over as a draft. It is cleared once
+            // used, so the next open from the Help menu starts from the default title
+            // instead of inheriting the last failure.
+            if let draft = FeedbackSheetState.shared.draftTitle {
+                title = draft
+                FeedbackSheetState.shared.draftTitle = nil
+            } else if title.isEmpty {
+                title = copy("stats.report.title", mode: mode)
+            }
             bodyFocused = true
         }
     }
 
-    /// Opens the issue form with what the user wrote and what the app recorded, then
-    /// closes. The browser is where the report is actually submitted. A report that
-    /// cannot be carried by a link keeps the sheet open and says so, rather than
-    /// closing on nothing.
+    /// Opens the issue form with what the user wrote, what the app recorded and the
+    /// tail of the log, then closes. The browser is where the report is actually
+    /// submitted. A report that cannot be carried by a link keeps the sheet open and
+    /// says so, rather than closing on nothing.
     private func submit() {
         guard !trimmedTitle.isEmpty else { return }
         guard let url = StatsReport.issueURL(entries: entries,
                                              title: trimmedTitle,
                                              whatHappened: whatHappened,
                                              appVersion: StatsEnvironment.appVersion,
-                                             macOS: StatsEnvironment.macOS) else {
+                                             macOS: StatsEnvironment.macOS,
+                                             log: LogRedactor.text(from: ConverterViewModel.shared.logLines)) else {
             tooLong = true
             return
         }

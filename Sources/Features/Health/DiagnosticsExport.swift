@@ -18,16 +18,17 @@ enum DiagnosticsExport {
         let menuBar: [String]
     }
 
-    /// How many log lines the report carries. A failure is at the end of the run,
-    /// and the whole log can be thousands of lines.
-    private static let logTail = 200
-
     /// The report as text. A pure function: it reads no global state, so it is
     /// testable.
     ///
-    /// Nothing here identifies the Mac or the person using it: no absolute paths,
-    /// no account names, no host name. The file is meant to be handed to someone
-    /// else, so the only names in it are the extensions' own.
+    /// The file is meant to be handed to someone else, so it must not identify the
+    /// Mac or the person using it. The log is the one section that could: the
+    /// engine's command line starts with the input path, usually `/Users/<name>/…`,
+    /// which carries the account name and wherever the user keeps their extensions.
+    /// `LogRedactor` replaces every absolute path with `<path>` and leaves the rest
+    /// of the line alone, so the flags and the team id — what the report is
+    /// actually for — survive. No account name and no host name reach the file, and
+    /// the only names in it are the extensions' own.
     static func report(_ input: Input) -> String {
         var sections: [String] = []
 
@@ -64,12 +65,12 @@ enum DiagnosticsExport {
         }
         sections.append(menuBar.joined(separator: "\n"))
 
-        var log = ["Recent log (last \(logTail) lines)"]
-        let tail = input.log.suffix(logTail)
+        var log = ["Recent log (last \(LogRedactor.defaultLimit) lines)"]
+        let tail = LogRedactor.text(from: input.log)
         if tail.isEmpty {
             log.append("  (empty)")
         } else {
-            log.append(contentsOf: tail.map { "  \($0)" })
+            log.append(tail)
         }
         sections.append(log.joined(separator: "\n"))
 
