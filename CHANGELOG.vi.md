@@ -2,6 +2,20 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.9-beta — 2026-11-11
+
+Menu trên thanh menu giờ do chính Agent Duck mở, và một cú bấm lên biểu tượng được ghi lại.
+
+### Mới
+- **Cú bấm lên biểu tượng hiện trong báo cáo.** Phần thanh menu của tệp chẩn đoán giờ ghi lại chính cú bấm đó. Trước đây cú bấm lên biểu tượng là vô hình với app, nên báo cáo không phân biệt được "cú bấm không tới" với "menu đã mở rồi đóng".
+
+### Sửa
+- **Menu không còn loé lên rồi biến mất.** Khi app ở phía sau và đang mở cửa sổ, bấm biểu tượng thì menu mở ra rồi đóng ngay lập tức. Giờ menu được mở sau khi sự kiện bấm đã xử lý xong, nên không còn gì đóng nó lại.
+- **Bấm biểu tượng lần nữa thì menu đóng.** Trước đây nó đóng rồi mở lại ngay.
+
+### Thay đổi
+- **Agent Duck tự mở menu của mình.** Trước đây menu được giao cho AppKit, và AppKit tự quyết định cách hiện nó. Giờ app tự mở, đúng vào chỗ mà các báo cáo "menu không mở" chỉ tới.
+
 ## 2.0.8-beta — 2026-11-11
 
 Báo cáo giờ đi thẳng vào hộp thư của người bảo trì, kèm nguyên vẹn nhật ký.

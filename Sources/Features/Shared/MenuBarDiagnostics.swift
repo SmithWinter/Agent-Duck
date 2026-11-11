@@ -80,10 +80,13 @@ final class MenuBarDiagnostics {
             })
         }
 
-        // A click on the status item is delivered to this app, so a local
-        // monitor sees it. Without one, "the click never reached us" and
-        // "nobody clicked" both leave the buffer empty, which is the report
-        // this instrumentation exists to answer.
+        // A click on the status item reaches this monitor only because the
+        // button carries an action. With `item.menu` assigned, the status bar
+        // window runs its own tracking loop and the event never reaches this
+        // app's dispatch, so a report of "the menu does not open" could not say
+        // whether the click had arrived at all. `StatusItemController` records
+        // the click from the button's action as well, which is the one place it
+        // is unambiguously visible.
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.leftMouseDown, .rightMouseDown]) { [weak self] event in
             MainActor.assumeIsolated { self?.recordMouseDown(event) }
             return event

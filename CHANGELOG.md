@@ -2,6 +2,20 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.9-beta — 2026-11-11
+
+The menu bar menu is opened by Agent Duck itself now, and a click on the icon is recorded.
+
+### New
+- **A click on the icon shows up in the report.** The menu bar section of a diagnostics report now records the click itself. Before, a click on the icon was invisible to the app, so a report could not tell "the click never arrived" from "the menu opened and closed".
+
+### Fixed
+- **The menu no longer flashes and disappears.** With the app in the background and a window open, clicking the icon opened the menu and closed it again in the same instant. The menu is now presented one turn of the run loop after the click, so nothing is left to dismiss it.
+- **Clicking the icon again closes the menu.** It used to close and immediately reopen.
+
+### Changed
+- **Agent Duck opens its own menu.** The menu used to be handed to AppKit, which presents it on its own terms. It is now presented by the app, which is the path the reports of "the menu does not open" point at.
+
 ## 2.0.8-beta — 2026-11-11
 
 A report now goes to the maintainer's inbox, with the whole log attached.

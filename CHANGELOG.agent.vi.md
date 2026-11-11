@@ -2,6 +2,20 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.9-beta — 2026-11-11
+
+**Phi vụ Tự Mở Nắp.** Vịt tự mở nắp của mình, và cái nắp ghi lại từng cú gõ.
+
+### Mới
+- **Cú gõ lên biểu tượng được ghi lại.** Phần thanh menu của tệp chẩn đoán giờ ghi lại chính cú bấm đó. Trước đây cú gõ lên biểu tượng là vô hình với vịt, nên báo cáo không phân biệt được "cú gõ không tới" với "nắp đã mở rồi đóng".
+
+### Sửa
+- **Nắp không còn loé lên rồi biến mất.** Khi vịt ở phía sau và đang mở cửa sổ, gõ một cái thì nắp mở ra rồi đóng ngay lập tức. Giờ nắp mở sau khi cú gõ đã xử lý xong, nên không còn gì đóng nó lại.
+- **Gõ lần nữa thì nắp đóng.** Trước đây nó đóng rồi mở lại ngay.
+
+### Thay đổi
+- **Vịt tự mở nắp của mình.** Trước đây nắp được giao cho AppKit, và AppKit tự quyết định cách mở. Giờ vịt tự mở, đúng vào chỗ mà các báo cáo "nắp không mở" chỉ tới.
+
 ## 2.0.8-beta — 2026-11-11
 
 **Phi vụ Điểm Hẹn Kín.** Báo cáo giờ về thẳng hộp thư của chỉ huy, kèm nguyên vẹn hộp đen.
