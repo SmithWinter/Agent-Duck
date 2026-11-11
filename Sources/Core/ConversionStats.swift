@@ -13,8 +13,12 @@ struct ConversionStat: Codable, Identifiable, Equatable {
     enum Outcome: String, Codable {
         case ok
         case failed
-        /// The engine never started, so the run says nothing about the extension.
-        case launchFailed
+        /// The request failed validation, so the engine never started and the run
+        /// says nothing about the extension.
+        case invalidInput
+        /// The engine was asked to start and could not, so the run says nothing
+        /// about the extension either.
+        case engineLaunchFailed
     }
 
     /// Where the source came from. A store install can be re-fetched and compared
@@ -36,9 +40,10 @@ struct ConversionStat: Codable, Identifiable, Equatable {
     var engineVersion: String?
     var outcome: Outcome
     /// The known-failure key without its `failure.cause.` prefix, e.g.
-    /// `build_failed`. Nil when the run succeeded, or when the reason was one the
-    /// failure table doesn't know. The CLI's raw text is never kept: it can carry
-    /// a path.
+    /// `build_failed`. Nil when the run succeeded or never reached the engine;
+    /// `unknown` when a failed run's reason was one the failure table doesn't
+    /// know, because that is the interesting one and nil would read as a success.
+    /// The CLI's raw text is never kept: it can carry a path.
     var failureKind: String?
     /// The analyzer's categories for a run it refused, e.g. `["icons", "api"]`.
     /// The messages are left out because they name files inside the extension.
@@ -108,7 +113,8 @@ struct ConversionStatsFile: Codable {
 /// the history's do. The file is a rolling window — the oldest entries go first —
 /// so a long-lived install doesn't grow without bound.
 struct ConversionStatsStore {
-    static let schemaVersion = 1
+    /// Bumped to 2 when the outcome cases changed, so a schema-1 file reads as empty.
+    static let schemaVersion = 2
     /// How many entries are kept.
     static let capacity = 500
 

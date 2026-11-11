@@ -538,7 +538,10 @@ final class ConverterViewModel: ObservableObject {
             engineVersion: CLIRunner.cliVersion,
             outcome: outcome,
             // The key already names the kind; the prefix belongs to the copy table.
-            failureKind: failure?.causeKey?.replacingOccurrences(of: "failure.cause.", with: ""),
+            // A failure the table doesn't know is the most interesting one, so it is
+            // recorded as `unknown`: nil would read as a success in the same field.
+            failureKind: failure?.causeKey?.replacingOccurrences(of: "failure.cause.", with: "")
+                ?? (outcome == .failed ? "unknown" : nil),
             compatibility: verdict.flatMap { $0.categories.isEmpty ? nil : $0.categories },
             chromeId: chromeId,
             extensionVersion: extensionVersion,
@@ -693,9 +696,9 @@ final class ConverterViewModel: ObservableObject {
             endRun()
             appendLog("✗ \(err)")
             failureSummary = err
-            // The engine never started, which is the same shape as a launch that
-            // failed: worth recording, because it is a conversion that did not happen.
-            recordStat(outcome: .launchFailed,
+            // The engine never started, so the run says nothing about the
+            // extension: the request was refused before it could.
+            recordStat(outcome: .invalidInput,
                        chromeId: pendingChromeId ?? pendingStoreId,
                        extensionVersion: extInfo?.version,
                        source: pendingStoreId == nil ? .file : .store)
@@ -733,7 +736,7 @@ final class ConverterViewModel: ObservableObject {
             endRun()
             appendLog("✗ \(message)")
             failureSummary = message
-            recordStat(outcome: .launchFailed,
+            recordStat(outcome: .engineLaunchFailed,
                        chromeId: pendingChromeId ?? pendingStoreId,
                        extensionVersion: extInfo?.version,
                        source: pendingStoreId == nil ? .file : .store)

@@ -2,6 +2,19 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.7-beta — 2026-11-11
+
+A failed conversion now offers to report itself, and the report carries the log that explains it.
+
+### New
+- **Report a problem from the failure card.** When a conversion fails, the card has a Report a Problem button under Try Again. It opens the same form as Help → Report a Problem…, with what failed already written in.
+- **The report carries the log.** The last 200 lines of the run go into the issue body, so the engine's own output arrives with the report instead of a round trip asking for it. Every absolute path in it becomes `<path>` first — the account name and your folder names stay on your Mac. The flags and the team id survive, because those are what the log is read for.
+
+### Changed
+- **A bad file and a broken engine are counted apart.** The stats used to record both as one failure. They are now `invalidInput` and `engineLaunchFailed`, so a run that never started stops looking like a run that broke.
+- **A failure with no reason is recorded as `unknown`.** It used to be filed as a success, which made the conversion rate read better than it was.
+- **The stats file is version 2.** Files written by an older build still read; the two new outcomes only appear in new entries.
+
 ## 2.0.6-beta — 2026-11-10
 
 Every conversion now records what it did, and a problem report carries that record with it.

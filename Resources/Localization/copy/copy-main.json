@@ -629,6 +629,16 @@
       "vi": "Ẩn chi tiết"
     }
   },
+  "main.failed.report": {
+    "standard": {
+      "en": "Report a Problem",
+      "vi": "Báo lỗi"
+    },
+    "agent": {
+      "en": "File a Report",
+      "vi": "Nộp báo cáo"
+    }
+  },
   "failure.cause.build_failed": {
     "standard": {
       "en": "Xcode could not build the extension.",

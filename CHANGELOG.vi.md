@@ -2,6 +2,19 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.7-beta — 2026-11-11
+
+Một lần chuyển đổi hỏng giờ tự mời bạn báo lỗi, và báo cáo mang theo nhật ký giải thích nó.
+
+### Mới
+- **Báo lỗi ngay trên thẻ thất bại.** Khi chuyển đổi hỏng, thẻ có thêm nút Báo lỗi dưới nút Thử lại. Nút mở đúng biểu mẫu của Help → Báo lỗi…, với phần lỗi gì đã điền sẵn.
+- **Báo cáo mang theo nhật ký.** 200 dòng cuối của lượt chạy được đưa vào nội dung issue, nên output của engine đến cùng báo cáo thay vì phải hỏi lại một vòng. Mọi đường dẫn tuyệt đối trong đó được đổi thành `<path>` trước — tên tài khoản và tên thư mục của bạn ở lại trên máy bạn. Các cờ và team id vẫn còn, vì đó mới là thứ người ta đọc nhật ký để tìm.
+
+### Thay đổi
+- **Tệp hỏng và engine hỏng được đếm riêng.** Thống kê trước đây ghi cả hai là một loại thất bại. Giờ là `invalidInput` và `engineLaunchFailed`, nên một lượt chưa từng chạy không còn trông giống một lượt đã chạy rồi hỏng.
+- **Thất bại không rõ lý do được ghi là `unknown`.** Trước đây nó bị xếp vào thành công, làm tỉ lệ chuyển đổi đọc đẹp hơn thực tế.
+- **Tệp thống kê lên phiên bản 2.** Tệp do bản cũ ghi vẫn đọc được; hai kết quả mới chỉ xuất hiện ở các mục mới.
+
 ## 2.0.6-beta — 2026-11-10
 
 Mỗi lần chuyển đổi giờ ghi lại nó đã làm gì, và báo cáo lỗi mang theo bản ghi đó.

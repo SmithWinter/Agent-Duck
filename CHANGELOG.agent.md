@@ -2,6 +2,19 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.7-beta — 2026-11-11
+
+**Mission Black Box.** A failed run now offers to file itself, and the report carries the flight recorder.
+
+### What's new
+- **File from the wreckage.** When a run fails, the card carries a File a Report button under Try Again. It opens the same form as Help → File a Report…, with what broke already written in.
+- **The report carries the log.** The last 200 lines of the run go into the issue body, so the engine's own output arrives with the report instead of a round trip asking for it. Every absolute path in it becomes `<path>` first — the account name and your folder names stay on your Mac. The flags and the team id survive, because those are what the log is read for.
+
+### Changed
+- **A bad crate and a dead engine are counted apart.** The ledger used to file both as one failure. They are now `invalidInput` and `engineLaunchFailed`, so a run that never left the pad stops looking like one that crashed in the air.
+- **A failure with no reason is filed as `unknown`.** It used to be filed as a success, which made the hit rate read better than it was.
+- **The ledger is version 2.** Files written by an older build still read; the two new outcomes only appear in new entries.
+
 ## 2.0.6-beta — 2026-11-10
 
 **Mission Ledger.** Every run now files what it did, and a report carries the record with it.
