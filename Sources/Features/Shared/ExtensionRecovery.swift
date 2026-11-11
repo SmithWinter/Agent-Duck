@@ -18,6 +18,9 @@ enum ExtensionRecovery {
         let name: String
         let appName: String
         let installedPath: String
+        /// The app's own bundle id. It is what tells two apps with the same display
+        /// name apart, and what a record matches on when its app has moved.
+        let bundleID: String
         let version: String?
         let date: Date
     }
@@ -26,6 +29,14 @@ enum ExtensionRecovery {
     /// engine's own, which is what every app converted before the prefix changed
     /// still has. A native extension has neither.
     static let convertedBundleIDPrefixes = [ConversionRequest.bundleIDPrefix, "com.viaduct."]
+
+    /// The bundle ids a converted app can carry for `appName`: the one this app
+    /// gives it, and the engine's own. Used to recognise an app the user moved to
+    /// another install folder, so its record keeps its identity instead of being
+    /// dropped and adopted again without a store id.
+    static func bundleIDs(forAppName appName: String) -> [String] {
+        [ConversionRequest.bundleID(for: appName), "com.viaduct." + SafeName.fileName(appName)]
+    }
 
     /// The folders a converted extension is installed into: the engine's own
     /// `~/Applications`, and `/Applications` for one the user moved there.
@@ -82,7 +93,7 @@ enum ExtensionRecovery {
             ?? (info["CFBundleName"] as? String)
             ?? url.deletingPathExtension().lastPathComponent
         let date = (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
-        return Found(name: name, appName: name, installedPath: url.path,
+        return Found(name: name, appName: name, installedPath: url.path, bundleID: bundleID,
                      version: manifestVersion(in: appex), date: date)
     }
 

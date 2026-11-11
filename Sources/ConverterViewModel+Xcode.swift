@@ -146,7 +146,7 @@ extension ConverterViewModel {
         needsXcode = false
         xcodeStatus = .ready
         failureSummary = nil
-        if options.inputPath.isEmpty { phase = .idle }
-        else { phase = .idle; userConvert() }
+        phase = .idle
+        if !options.inputPath.isEmpty { userConvert() }
     }
 }

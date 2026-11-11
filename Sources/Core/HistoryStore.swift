@@ -125,6 +125,10 @@ struct HistoryStore {
         } catch let error as StoreError {
             throw error
         } catch {
+            // The file is there but can't be read: a disk error, or another process
+            // caught mid-write. The write below replaces it, so the copy is the only
+            // way back to what it held.
+            keepUnreadableCopy()
             settled = false
         }
         try writeFile(HistoryFile(schemaVersion: Self.schemaVersion, records: records, legacyImported: settled))
@@ -325,6 +329,21 @@ struct HistoryStore {
             logStorageError("\(skipped) history entries couldn't be read and are left out of history.json; the file was copied to backup/\(target.lastPathComponent).")
         } catch {
             logStorageError("\(skipped) history entries couldn't be read, and history.json couldn't be copied to backup/: \(error.localizedDescription)")
+        }
+    }
+
+    /// Copies a history.json that couldn't be read at all into backup/, so the write
+    /// that replaces it does not destroy what it held. The file itself stays where it
+    /// is until the write swaps it out, so a write that then fails loses nothing.
+    private func keepUnreadableCopy(now: Date = Date()) {
+        let target = backupURL.appendingPathComponent(
+            "history-unreadable-\(Self.dayStamp(now))-\(UUID().uuidString.prefix(8)).json")
+        do {
+            try FileManager.default.createDirectory(at: backupURL, withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: fileURL, to: target)
+            logStorageError("history.json couldn't be read; it was copied to backup/\(target.lastPathComponent) before being replaced.")
+        } catch {
+            logStorageError("history.json couldn't be read, and it couldn't be copied to backup/: \(error.localizedDescription)")
         }
     }
 

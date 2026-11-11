@@ -38,7 +38,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 ### Changed
 - **A bad crate and a dead engine are counted apart.** The ledger used to file both as one failure. They are now `invalidInput` and `engineLaunchFailed`, so a run that never left the pad stops looking like one that crashed in the air.
 - **A failure with no reason is filed as `unknown`.** It used to be filed as a success, which made the hit rate read better than it was.
-- **The ledger is version 2.** Files written by an older build still read; the two new outcomes only appear in new entries.
+- **The ledger is version 2.** Stats written by 2.0.6-beta start over: a schema-1 file reads as empty, because the outcome names changed.
 
 ## 2.0.6-beta — 2026-11-10
 

@@ -63,6 +63,11 @@ final class ExtensionUpdater: ObservableObject {
     private let lease: CLILease
     private let probe: ToolchainProbe
     private let notifyFailure: @MainActor (ConversionRecord) -> Void
+    /// How long a rebuild may run before its engine is stopped. A rebuild is a full
+    /// convert and install, so it is a real xcodebuild and takes minutes on a slow
+    /// Mac; the bound sits far above that, and exists only so a hung engine cannot
+    /// hold the engine slot for the life of the app.
+    let rebuildTimeout: TimeInterval
     /// Whether a poll pass is running. Published so the UI reads the live value.
     @Published private(set) var isRunning = false
     /// Set by `cancelRunningUpdate`. Quitting is final, so once set this updater starts
@@ -75,13 +80,26 @@ final class ExtensionUpdater: ObservableObject {
          engine: ConversionEngine = CLIRunner.shared,
          lease: CLILease = .shared,
          probe: ToolchainProbe = .shared,
+         rebuildTimeout: TimeInterval = 20 * 60,
          notifyFailure: @escaping @MainActor (ConversionRecord) -> Void = ExtensionUpdater.postFailureNotice) {
         self.history = history
         self.runner = engine
         self.lease = lease
         self.probe = probe
+        self.rebuildTimeout = rebuildTimeout
         self.notifyFailure = notifyFailure
         Self.live.add(self)
+    }
+
+    /// The updater that already serves `history`, or a new one. Settings opens a
+    /// window per visit and each window needs the store check, but a second updater
+    /// for the same history would archive and stamp the same records from two
+    /// places, so the window shares the one the view model already runs.
+    static func forHistory(_ history: ConversionHistory) -> ExtensionUpdater {
+        if let existing = live.allObjects.first(where: { $0.history === history }) {
+            return existing
+        }
+        return ExtensionUpdater(history: history)
     }
 
     /// Replaces the archive folder. Set only by tests, which point it at a
@@ -400,14 +418,25 @@ final class ExtensionUpdater: ObservableObject {
         // A cancel that arrived while the rebuild waited for the slot starts nothing.
         if attached && !stopping {
             code = await withCheckedContinuation { cont in
+                let args = request.arguments(cliVersion: CLIRunner.cliVersion)
+                let onLine: (String) -> Void = { line in
+                    if let path = ConversionOutput.installedPath(from: line) {
+                        installedPath = path
+                    }
+                }
+                let onExit: (Int32) -> Void = { c in cont.resume(returning: c) }
                 do {
-                    try runner.run(args: request.arguments(cliVersion: CLIRunner.cliVersion),
-                                   onLine: { line in
-                                       if let path = ConversionOutput.installedPath(from: line) {
-                                           installedPath = path
-                                       }
-                                   }) { c in
-                        cont.resume(returning: c)
+                    // A rebuild that never ends would hold the engine slot for the
+                    // life of the app, and every conversion after it would wait
+                    // behind it, so the run is bounded. The supervisor stops the
+                    // process group at the deadline and reports the status it ended
+                    // with, which arrives here as a failed rebuild: the record is
+                    // marked and the slot goes back.
+                    if let timed = runner as? TimedConversionEngine {
+                        try timed.run(args: args, onLine: onLine, onExit: onExit,
+                                      timeout: rebuildTimeout)
+                    } else {
+                        try runner.run(args: args, onLine: onLine, onExit: onExit)
                     }
                     // A cancel that came before the engine had a run to stop reached nothing.
                     if stopping { runner.cancel() }

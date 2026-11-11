@@ -134,29 +134,37 @@ final class ConversionStatsTests: XCTestCase {
 
     // MARK: - The mail body
 
-    func testBodyPutsTheStatsInAFencedBlock() {
+    /// The body is read in a mail client, so it is plain text: no markdown heading
+    /// and no code fence, which would arrive as literal characters.
+    func testBodyIsPlainText() {
         let body = StatsReport.mailBody(whatHappened: "It stopped at signing.", stats: #"{"a":1}"#,
                                         appVersion: "2.0.7-beta", macOS: "26.1")
 
-        XCTAssertTrue(body.contains("```json\n{\"a\":1}\n```"), body)
-        XCTAssertTrue(body.contains("It stopped at signing."), body)
+        XCTAssertTrue(body.contains("What happened:\nIt stopped at signing."), body)
+        XCTAssertTrue(body.contains("Conversion stats:\n{\"a\":1}"), body)
         XCTAssertTrue(body.contains("Agent Duck 2.0.7-beta on macOS 26.1"), body)
+        XCTAssertFalse(body.contains("###"), body)
+        XCTAssertFalse(body.contains("```"), body)
+        XCTAssertFalse(body.contains("<!--"), body)
     }
 
-    func testEmptyReportKeepsThePromptComment() {
+    /// A user who wrote nothing gets no section rather than a placeholder that reads
+    /// like content.
+    func testEmptyReportOmitsTheWhatHappenedSection() {
         let body = StatsReport.mailBody(whatHappened: "   ", stats: "[]",
                                         appVersion: "2.0.7-beta", macOS: "26.1")
 
-        XCTAssertTrue(body.contains("<!-- What were you doing when it went wrong? -->"), body)
+        XCTAssertFalse(body.contains("What happened"), body)
+        XCTAssertTrue(body.hasPrefix("Conversion stats:"), body)
     }
 
-    /// The log travels as the attachment, so the body must not repeat it: a
-    /// 200-line log in a mail body is unreadable, and the file already carries it.
+    /// The log travels as the attachment, so the body must not repeat it: a whole
+    /// log in a mail body is unreadable, and the file already carries it.
     func testBodyDoesNotRepeatTheLog() {
         let body = StatsReport.mailBody(whatHappened: "It stopped at signing.", stats: "[]",
                                         appVersion: "2.0.7-beta", macOS: "26.1")
 
-        XCTAssertFalse(body.contains("### Log"), body)
+        XCTAssertFalse(body.contains("Log ("), body)
         XCTAssertTrue(body.contains("is attached"), body)
     }
 
@@ -190,7 +198,17 @@ final class ConversionStatsTests: XCTestCase {
         let body = StatsReport.mailBody(whatHappened: "", stats: StatsReport.statsBlock([]),
                                         appVersion: "2.0.7-beta", macOS: "26.1")
 
-        XCTAssertTrue(body.contains("```json"), body)
+        XCTAssertTrue(body.contains("Conversion stats:"), body)
+        XCTAssertTrue(body.contains("\"entries\""), body)
+    }
+
+    /// The preview is read in a narrow box, so the stats are indented rather than
+    /// one long line.
+    func testStatsBlockIsPrettyPrinted() {
+        let block = StatsReport.statsBlock([ok()])
+
+        XCTAssertTrue(block.contains("\n"), block)
+        XCTAssertTrue(block.contains("\"schemaVersion\""), block)
     }
 
     /// A mail subject has no hard limit, but a pasted paragraph makes a useless one.
@@ -199,6 +217,27 @@ final class ConversionStatsTests: XCTestCase {
 
         XCTAssertEqual(StatsReport.subject(long).count, StatsReport.titleLimit)
         XCTAssertEqual(StatsReport.subject("Conversion problem"), "Conversion problem")
+    }
+
+    /// A failure card pre-fills the title with the failure summary, which can carry
+    /// an absolute path. The subject is the most visible part of the report, so the
+    /// path goes before it leaves the Mac.
+    func testSubjectDropsAnAbsolutePath() {
+        let subject = StatsReport.subject("The original file has moved: /Users/someone/Downloads/x.crx")
+
+        XCTAssertFalse(subject.contains("/Users/"), subject)
+        XCTAssertFalse(subject.contains("someone"), subject)
+        XCTAssertTrue(subject.contains("<path>"), subject)
+    }
+
+    /// The account name can reach the subject without a path around it. The name is
+    /// the one this Mac actually has, because that is the one that would leak.
+    func testSubjectDropsTheAccountName() throws {
+        let name = try XCTUnwrap(LogRedactor.accountNames.first)
+        let subject = StatsReport.subject("Signing failed for \(name)")
+
+        XCTAssertFalse(subject.contains(name), subject)
+        XCTAssertTrue(subject.contains("<user>"), subject)
     }
 
     // MARK: - The report file
@@ -220,6 +259,42 @@ final class ConversionStatsTests: XCTestCase {
         let second = ReportMailer.fileURL(Date(timeIntervalSince1970: 1_700_000_060))
 
         XCTAssertNotEqual(first.lastPathComponent, second.lastPathComponent)
+    }
+
+    /// Every report used to leave a file behind forever. The oldest go, and the one
+    /// just written stays: Mail may still be reading it while it composes.
+    @MainActor
+    func testOldReportsArePrunedAndTheNewestIsKept() throws {
+        let folder = root.appendingPathComponent("Reports", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let names = (0..<8).map { String(format: "Agent Duck Report-2026-11-%02d 10.00.00.txt", $0 + 1) }
+        for name in names {
+            try "report".write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+        let newest = folder.appendingPathComponent(names[names.count - 1])
+
+        ReportMailer.pruneReports(in: folder, keeping: newest)
+
+        let left = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
+        XCTAssertEqual(left.count, ReportMailer.keptReports, left.debugDescription)
+        XCTAssertEqual(left, Array(names.suffix(ReportMailer.keptReports)))
+        XCTAssertTrue(left.contains(newest.lastPathComponent), left.debugDescription)
+    }
+
+    /// A file that is not a report is not the app's to delete.
+    @MainActor
+    func testPruningLeavesOtherFilesAlone() throws {
+        let folder = root.appendingPathComponent("Reports", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let names = (0..<8).map { String(format: "Agent Duck Report-2026-11-%02d 10.00.00.txt", $0 + 1) }
+        for name in names {
+            try "report".write(to: folder.appendingPathComponent(name), atomically: true, encoding: .utf8)
+        }
+        try "notes".write(to: folder.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
+
+        ReportMailer.pruneReports(in: folder, keeping: folder.appendingPathComponent(names[7]))
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("notes.txt").path))
     }
 
     // MARK: - The environment
