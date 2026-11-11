@@ -1,9 +1,9 @@
 import XCTest
 @testable import Vibeduck
 
-/// Covers the log excerpt a report carries: the tail window, and the redaction
-/// that keeps the account name out of a file handed to someone else. The flags
-/// and the team id have to survive it — they are what the report is read for.
+/// Covers the log a report carries: the redaction that keeps the account name and
+/// the person's name out of a file handed to someone else, and the flags and team
+/// id that have to survive it — they are what the report is read for.
 final class LogRedactorTests: XCTestCase {
     // MARK: - Redaction
 
@@ -57,6 +57,31 @@ final class LogRedactorTests: XCTestCase {
         XCTAssertTrue(text.contains("--team ABC"), text)
     }
 
+    /// A folder name can hold ` - `, and the path has to keep going through it: a
+    /// dash with a space after it is not a flag, so the tail of the folder name
+    /// must not survive on its own.
+    func testFolderNameWithADashKeepsTheWholePath() {
+        let text = LogRedactor.text(from: ["$ viaduct /Users/a/My - Folder/x.crx --install"])
+
+        XCTAssertEqual(text, "$ viaduct <path> --install")
+        XCTAssertFalse(text.contains("Folder"), text)
+    }
+
+    /// The same folder name with no flag after it: the path runs to the end of the
+    /// line, so nothing of the folder name is left.
+    func testFolderNameWithADashAndNoFlagTakesTheRestOfTheLine() {
+        XCTAssertEqual(LogRedactor.text(from: ["error: /Users/a/My - Folder/x.crx not found"]),
+                       "error: <path>")
+    }
+
+    /// A short flag is still a flag, so the path stops before it.
+    func testShortFlagStopsThePath() {
+        let text = LogRedactor.text(from: ["$ viaduct /Users/a/x.crx -o /tmp/out"])
+
+        XCTAssertTrue(text.hasPrefix("$ viaduct <path> -o"), text)
+        XCTAssertFalse(text.contains("/Users/"), text)
+    }
+
     /// The price of the rule above: with no flag to stop at, the rest of the line
     /// goes with the path. Losing a word beats leaking the account name.
     func testPathWithNoFlagAfterItTakesTheRestOfTheLine() {
@@ -69,26 +94,79 @@ final class LogRedactorTests: XCTestCase {
         XCTAssertEqual(LogRedactor.text(from: [line]), line)
     }
 
-    // MARK: - The window
+    // MARK: - Names that are not paths
 
-    func testLimitKeepsTheNewestLines() {
-        let lines = (0..<300).map { "line \($0)" }
+    /// The account's short name can reach the log without a path around it, and it
+    /// identifies the person just as well as the path does.
+    func testAccountNameIsReplacedWhereverItStands() {
+        let text = LogRedactor.text(from: ["pluginkit: registered for merlin",
+                                           "owner merlin owns the folder"],
+                                    names: ["merlin"])
 
-        let out = LogRedactor.text(from: lines, limit: 200).components(separatedBy: "\n")
-
-        XCTAssertEqual(out.count, 200)
-        XCTAssertEqual(out.first, "line 100", "the oldest hundred should be gone")
-        XCTAssertEqual(out.last, "line 299")
+        XCTAssertFalse(text.contains("merlin"), text)
+        XCTAssertEqual(text.components(separatedBy: "<user>").count - 1, 2, text)
     }
 
-    func testDefaultLimitIsTheReportTail() {
-        let lines = (0..<300).map { "line \($0)" }
+    /// The name is matched as a whole word, so an account called `duc` does not eat
+    /// the word `Duck` out of the app's own name.
+    func testAccountNameDoesNotEatLongerWords() {
+        let text = LogRedactor.text(from: ["Agent Duck converted the extension"], names: ["duc"])
 
-        XCTAssertEqual(LogRedactor.defaultLimit, 200)
-        XCTAssertEqual(LogRedactor.text(from: lines).components(separatedBy: "\n").count, 200)
+        XCTAssertEqual(text, "Agent Duck converted the extension")
+    }
+
+    /// A name too short to identify anyone is left alone: replacing every `a` in
+    /// the log would shred the report it is meant to explain.
+    func testVeryShortNameIsLeftAlone() {
+        let text = LogRedactor.text(from: ["a run failed"], names: ["a"])
+
+        XCTAssertEqual(text, "a run failed")
+    }
+
+    /// A signing identity carries the person's full name. The team id is what a
+    /// signing failure is read for, so it stays.
+    func testSigningIdentityKeepsTheTeamIdAndDropsTheName() {
+        let text = LogRedactor.text(from: ["Signing Identity: Apple Development: Jane Doe (ABCDE12345)"])
+
+        XCTAssertEqual(text, "Signing Identity: Apple Development: <name> (ABCDE12345)")
+    }
+
+    func testDeveloperIdIdentityKeepsTheTeamIdAndDropsTheName() {
+        let text = LogRedactor.text(from: ["Authority=Developer ID Application: Jane Doe (ABCDE12345)"])
+
+        XCTAssertEqual(text, "Authority=Developer ID Application: <name> (ABCDE12345)")
+    }
+
+    /// The flags are what the report is read for, so a line of them comes through
+    /// untouched.
+    func testFlagsAreNotMistakenForNames() {
+        let line = "$ viaduct --install --team ABCDE12345 --output /tmp/x"
+
+        XCTAssertEqual(LogRedactor.text(from: [line], names: ["merlin"]),
+                       "$ viaduct --install --team ABCDE12345 --output <path>")
+    }
+
+    // MARK: - One string
+
+    /// The subject line goes through the same rule as the log, so the redaction is
+    /// reachable for a single string.
+    func testSingleStringIsRedacted() {
+        XCTAssertEqual(LogRedactor.redact("Could not read /Users/a/x.crx"), "Could not read <path>")
     }
 
     func testEmptyInputIsEmpty() {
         XCTAssertEqual(LogRedactor.text(from: []), "")
+        XCTAssertEqual(LogRedactor.redact(""), "")
+    }
+
+    /// The whole log goes into the report, so nothing is dropped from the front.
+    func testEveryLineIsKept() {
+        let lines = (0..<300).map { "line \($0)" }
+
+        let out = LogRedactor.text(from: lines).components(separatedBy: "\n")
+
+        XCTAssertEqual(out.count, 300)
+        XCTAssertEqual(out.first, "line 0")
+        XCTAssertEqual(out.last, "line 299")
     }
 }
