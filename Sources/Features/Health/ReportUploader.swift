@@ -4,7 +4,7 @@ import Foundation
 ///
 /// The user presses the button on the failure card and the report is on its way:
 /// no mail client, no mail account, nothing to type. The body carries the same
-/// diagnostics text the mail path attaches, so the maintainer reads the same
+/// diagnostics text the export writes to a file, so the maintainer reads the same
 /// report either way.
 ///
 /// One attempt, no retry. A report that fails is the user's to send again, and a
@@ -14,7 +14,7 @@ enum ReportUploader {
         /// The endpoint answered 2xx.
         case sent
         /// No endpoint is set, so nothing was attempted. The caller falls back to
-        /// the mail path.
+        /// writing the report to disk.
         case notConfigured
         /// The request failed, timed out, or the endpoint answered outside 2xx.
         case failed
@@ -49,7 +49,7 @@ enum ReportUploader {
     /// body as it arrives, so a nested object would reach the inbox as one line of
     /// JSON instead of as something to read.
     ///
-    /// The title goes through the same redaction as the mail subject, because it is
+    /// The title goes through the same redaction as the report body, because it is
     /// the same string: a failure summary can carry an absolute path, and the title
     /// is the most visible part of the report.
     static func payload(title: String,

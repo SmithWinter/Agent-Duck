@@ -18,14 +18,14 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ## 2.0.8-beta — 2026-11-11
 
-**Phi vụ Điểm Hẹn Kín.** Báo cáo giờ về thẳng hộp thư của chỉ huy, kèm nguyên vẹn hộp đen.
+**Phi vụ Điểm Hẹn Kín.** Báo cáo giờ tới thẳng form endpoint của chỉ huy bằng một lần bấm, kèm những dòng hộp đen nói rõ lỗi.
 
 ### Thay đổi
-- **Báo cáo đi bằng đường thư.** Gửi báo cáo sẽ mở ứng dụng mail với địa chỉ đã điền sẵn và tệp chẩn đoán đính kèm; bạn bấm Gửi ở đó. Không gì được đăng công khai. App không có trạm trung chuyển riêng: báo cáo đi tới form endpoint của chỉ huy hoặc hộp thư của họ, và chỉ khi bạn bấm nút.
-- **Hộp đen đến nguyên vẹn.** Trước đây nó bị cắt cho vừa một liên kết, làm mất phần cuối của lượt chạy và có khi mất cả những lượt cũ nhất. Giờ nó đi theo tệp đính kèm, không cắt gì.
+- **Báo cáo đi bằng một lần bấm.** Bấm nút là báo cáo được đăng tới form endpoint của chỉ huy. Không mở ứng dụng mail, không gì được đăng công khai, và app không có trạm trung chuyển riêng: báo cáo chỉ đi tới endpoint đó, và chỉ khi bạn bấm nút.
+- **Hộp đen đến dưới dạng những dòng then chốt.** Trước đây nó bị cắt cho vừa một liên kết, làm mất phần cuối của lượt chạy và có khi mất cả những lượt cũ nhất. Giờ một lượt dài được cắt còn những dòng đầu, mọi dòng mang tín hiệu lỗi, và những dòng cuối, và phần đầu mục ghi rõ đã bỏ bao nhiêu dòng.
 
 ### Đã sửa
-- **Máy chưa có tài khoản mail được báo rõ báo cáo đã đi đâu.** Báo cáo được ghi vào `~/Library/Application Support/Vibeduck/Reports` và biểu mẫu nói rõ, thay vì đóng lại mà không cho biết gì.
+- **Gửi hỏng thì báo cáo vẫn còn.** Báo cáo được ghi vào `~/Library/Application Support/Vibeduck/Reports` và biểu mẫu nói rõ ở đâu, thay vì đóng lại mà không cho biết gì.
 
 ## 2.0.7-beta — 2026-11-11
 
@@ -46,7 +46,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ### Có gì mới
 - **Sổ ghi.** Mỗi lượt ghi lại: extension nào (theo id Chrome công khai), giữ được hay không, hỏng ở đâu, và mất bao lâu. Không gì gọi tên máy bạn hay bạn — không đường dẫn, không tên extension, không tài khoản — và ngày là mốc thời gian chi tiết nhất được giữ.
-- **Nộp báo cáo kèm bản ghi.** Help → Nộp báo cáo… mở một biểu mẫu trong app: viết chuyện gì đã xảy ra, xem những lượt đi kèm, rồi gửi. Gửi xong sẽ mở một issue GitHub với cả hai đã điền sẵn, và bạn bấm gửi ở đó. App không tự gửi gì. Help → Xuất sổ ghi… ghi ra toàn bộ tệp nếu bạn muốn tự đính kèm. Cài đặt → Chung cũng có nút đó.
+- **Nộp báo cáo kèm bản ghi.** Help → Nộp báo cáo… mở một biểu mẫu trong app: viết chuyện gì đã xảy ra, xem những lượt đi kèm, rồi gửi. Bấm Gửi là báo cáo được đăng tới form endpoint của chỉ huy — app không tự gửi gì, và chưa bấm thì chưa có gì rời khỏi máy bạn. Help → Xuất sổ ghi… ghi ra toàn bộ tệp nếu bạn muốn tự giữ. Cài đặt → Chung cũng có nút đó.
 
 ### Thay đổi
 - **Thùng hàng đóng dấu Agent Duck.** Bundle, file tải về và file cài đều mang tên bạn đọc ở mọi chỗ khác, nên Finder và tooltip trên menu bar thôi ghi Vibeduck. Bên dưới không gì xê dịch: cùng bundle identifier, cùng cài đặt, cùng tệp.

@@ -3,7 +3,8 @@ import UniformTypeIdentifiers
 
 /// Writes the stats the app collected to a file the user picks, so they can read
 /// what is in there or send it by hand. It sends nothing itself: the file is the
-/// only thing it produces.
+/// only thing it produces. The app's one send path is the report button, and it
+/// runs only when the user presses it.
 enum StatsExport {
     /// Asks where to save, writes the file. Called from the Help menu.
     @MainActor
