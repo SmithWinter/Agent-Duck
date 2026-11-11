@@ -23,7 +23,9 @@ final class FeedbackSheetState: ObservableObject {
 
 /// The report form. The user writes it here and sees the stats that go with it;
 /// submitting opens their mail client with the report attached and the address
-/// filled in, and the user presses Send there. The app sends nothing on its own.
+/// filled in, and the user presses Send there. Nothing leaves the Mac until the
+/// user presses a button, and the app runs no server of its own: a report goes to
+/// the maintainer's form endpoint or to their inbox, nowhere else.
 struct FeedbackSheet: View {
     let onClose: () -> Void
 

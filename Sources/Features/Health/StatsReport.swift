@@ -3,10 +3,11 @@ import Foundation
 /// Builds the report the form sends: the user's own words, then the conversions
 /// that go with them.
 ///
-/// Nothing is sent from here. `ReportMailer` hands this text to the user's mail
-/// client and the user presses Send. The full diagnostics report — the one that
-/// carries the log — travels as an attachment, so the body stays short enough to
-/// read and the log arrives whole.
+/// Nothing is sent from here. `ReportUploader` posts this text to the maintainer's
+/// form endpoint, and `ReportMailer` hands it to the user's mail client — both only
+/// after the user presses a button. The full diagnostics report — the one that
+/// carries the log — travels with it, so the body stays short enough to read and
+/// the log arrives whole.
 enum StatsReport {
     /// How many entries the body carries. The export writes the whole file for
     /// anyone who needs more.

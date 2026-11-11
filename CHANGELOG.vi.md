@@ -21,7 +21,7 @@ Menu giờ mở được đè lên cửa sổ full màn hình của app khác, v
 Báo cáo giờ đi thẳng vào hộp thư của người bảo trì, kèm nguyên vẹn nhật ký.
 
 ### Thay đổi
-- **Báo cáo gửi bằng email.** Gửi báo cáo sẽ mở ứng dụng mail với địa chỉ đã điền sẵn và tệp chẩn đoán đính kèm; bạn bấm Gửi ở đó. Không gì được đăng công khai và không có server nào ở giữa. App vẫn không tự gửi gì.
+- **Báo cáo gửi bằng email.** Gửi báo cáo sẽ mở ứng dụng mail với địa chỉ đã điền sẵn và tệp chẩn đoán đính kèm; bạn bấm Gửi ở đó. Không gì được đăng công khai. App không có server riêng: báo cáo đi tới form endpoint của nhà phát triển hoặc hộp thư của họ, và chỉ khi bạn bấm nút.
 - **Nhật ký đến nguyên vẹn.** Trước đây nó bị cắt cho vừa một liên kết, làm mất phần cuối của lượt chạy và có khi mất cả những lần chuyển đổi cũ nhất. Giờ nó đi theo tệp đính kèm, không cắt gì.
 
 ### Đã sửa
