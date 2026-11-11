@@ -1,11 +1,12 @@
 import XCTest
 @testable import Vibeduck
 
-/// Cancelling a store rebuild that holds the engine slot. The engine is a shell
-/// fixture run through the supervisor the app uses, so a cancel reaches the same
-/// process group it would in the app. The lease and the toolchain answer are fresh
-/// fakes, and the archive and history live under a temporary directory. No test
-/// touches Xcode, the keychain, Application Support or the user's Trash.
+/// Stopping a store rebuild that holds the engine slot: a cancel, and the deadline
+/// that stops an engine which never exits. The engine is a shell fixture run through
+/// the supervisor the app uses, so a stop reaches the same process group it would in
+/// the app. The lease and the toolchain answer are fresh fakes, and the archive and
+/// history live under a temporary directory. No test touches Xcode, the keychain,
+/// Application Support or the user's Trash.
 @MainActor
 final class ExtensionUpdaterCancelTests: XCTestCase {
     private static let fixtures = URL(fileURLWithPath: #filePath)
@@ -155,6 +156,32 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
         XCTAssertNil(stored.lastUpdateCheck, "a rebuild after quit must leave the poll unstamped")
     }
 
+    /// A rebuild whose engine never exits is stopped at its deadline, so the engine
+    /// slot comes back and the update is recorded as failed instead of holding every
+    /// later conversion behind it for the life of the app.
+    func testARebuildThatOutlastsItsDeadlineIsStoppedAndRecordedAsFailed() async throws {
+        let engine = ShellEngine(script: fixture("trap-term-sleep.sh"))
+        defer { engine.cancel() }
+        let lease = CLILease()
+        let notices = Counter()
+        let updater = makeUpdater(engine: engine, lease: lease, notices: notices,
+                                  rebuildTimeout: 0.5)
+        let record = try makeRecord()
+        let fresh = try makePackage(named: "Sample-2.crx")
+
+        let result = await updater.rebuildRecord(record, crxPath: fresh.path, version: "2.0")
+
+        XCTAssertEqual(result, .failed)
+        XCTAssertEqual(engine.timeouts, [0.5], "the rebuild must bound its run")
+        XCTAssertEqual(engine.exitCodes, [143], "the deadline must stop the engine's process group")
+        let owner = await lease.currentOwner
+        XCTAssertNil(owner, "a rebuild stopped at its deadline must give the engine slot back")
+        XCTAssertEqual(notices.count, 1, "the user is told the update didn't go through")
+        let stored = try XCTUnwrap(history.records.first)
+        XCTAssertEqual(stored.lastUpdateFailed, true)
+        XCTAssertNotNil(stored.lastUpdateCheck, "a failed rebuild stamps the poll so it is not retried at once")
+    }
+
     // MARK: - Helpers
 
     private func fixture(_ name: String) -> URL {
@@ -162,6 +189,7 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
     }
 
     private func makeUpdater(engine: ConversionEngine, lease: CLILease, notices: Counter,
+                             rebuildTimeout: TimeInterval = 20 * 60,
                              onMeasure: @escaping @Sendable () -> Void = {}) -> ExtensionUpdater {
         let probe = ToolchainProbe(measure: {
             onMeasure()
@@ -170,6 +198,7 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
                                            xcodeAccountPresent: true)
         })
         return ExtensionUpdater(history: history, engine: engine, lease: lease, probe: probe,
+                                rebuildTimeout: rebuildTimeout,
                                 notifyFailure: { _ in notices.add() })
     }
 
@@ -201,14 +230,16 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
 }
 
 /// Stands in for the engine. It runs a fixture through the same supervisor the app
-/// uses, so `cancel()` stops the fixture's process group, as it does in the app.
+/// uses, so `cancel()` stops the fixture's process group, as it does in the app, and
+/// a deadline reaches the supervisor the same way.
 // Invariant: every field is read and written only under `lock`, since cancel() comes from the lease.
-private final class ShellEngine: ConversionEngine, @unchecked Sendable {
+private final class ShellEngine: TimedConversionEngine, @unchecked Sendable {
     private let script: URL
     private let lock = NSLock()
     private var process: ProcessRun?
     private var starts = 0
     private var exits: [Int32] = []
+    private var deadlines: [TimeInterval?] = []
     private var ready = false
 
     init(script: URL) {
@@ -217,16 +248,29 @@ private final class ShellEngine: ConversionEngine, @unchecked Sendable {
 
     var runCount: Int { locked { starts } }
     var exitCodes: [Int32] { locked { exits } }
+    /// The deadline each run was given, in order.
+    var timeouts: [TimeInterval?] { locked { deadlines } }
     /// Whether the fixture printed its ready line, which it does once its trap is set.
     var sawReady: Bool { locked { ready } }
 
     func run(args: [String],
              onLine: @escaping (String) -> Void,
              onExit: @escaping (Int32) -> Void) throws {
-        locked { starts += 1 }
+        try run(args: args, onLine: onLine, onExit: onExit, timeout: nil)
+    }
+
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void,
+             timeout: TimeInterval?) throws {
+        locked {
+            starts += 1
+            deadlines.append(timeout)
+        }
         let started = try ProcessSupervisor.shared.start(
             URL(fileURLWithPath: "/bin/sh"),
             args: [script.path] + args,
+            timeout: timeout,
             onLine: { [weak self] _, line in
                 if line == "ready" { self?.locked { self?.ready = true } }
                 DispatchQueue.main.async { onLine(line) }
