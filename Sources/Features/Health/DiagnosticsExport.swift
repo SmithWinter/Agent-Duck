@@ -4,7 +4,7 @@ import UniformTypeIdentifiers
 /// Gathers the machine's state into one text report the user attaches to a bug
 /// report. It sends nothing itself: it only builds the text, and the file is
 /// written where the user picks. A report leaves the Mac only when the user
-/// presses a button — the one-click send or the mail path.
+/// presses a button — the one-click send.
 enum DiagnosticsExport {
     struct Input {
         let appVersion: String
@@ -33,9 +33,12 @@ enum DiagnosticsExport {
     /// report is actually for — survive. No account name and no host name reach the
     /// file, and the only names in it are the extensions' own.
     ///
-    /// The log goes in whole. It is already a bounded buffer, and a report that
-    /// stops at an arbitrary line is a report that hides the line that explains the
-    /// failure.
+    /// The log is cut to its key lines before it goes in. A form endpoint takes a
+    /// bounded payload, and one conversion can write thousands of lines of build
+    /// chatter; `ReportExcerpt` keeps the head, every line that carries an error
+    /// signal, and the tail, and the header says how many lines were left out.
+    /// Redaction runs after the cut, so the excerpt is chosen from the lines the
+    /// tools wrote rather than from their rewritten form.
     static func report(_ input: Input) -> String {
         var sections: [String] = []
 
@@ -72,8 +75,14 @@ enum DiagnosticsExport {
         }
         sections.append(menuBar.joined(separator: "\n"))
 
-        var log = ["Log (\(input.log.count) line\(input.log.count == 1 ? "" : "s"))"]
-        let text = LogRedactor.text(from: input.log)
+        let excerpt = ReportExcerpt.keyLines(from: input.log)
+        let header = excerpt.dropped > 0
+            ? "Log (\(input.log.count) lines, \(excerpt.dropped) omitted)"
+            : "Log (\(input.log.count) line\(input.log.count == 1 ? "" : "s"))"
+        var log = [header]
+        // Redacted after the cut, not before: redaction rewrites lines, and the
+        // excerpt is chosen from the lines the tools actually wrote.
+        let text = LogRedactor.text(from: excerpt.kept)
         if text.isEmpty {
             log.append("  (empty)")
         } else {
@@ -85,7 +94,7 @@ enum DiagnosticsExport {
     }
 
     /// The live state, gathered. Separate from `save()` so a report can be built
-    /// without asking where to put it — the mail path attaches it instead.
+    /// without asking where to put it — the one-click send posts it instead.
     @MainActor
     static func liveInput() -> Input {
         let vm = ConverterViewModel.shared

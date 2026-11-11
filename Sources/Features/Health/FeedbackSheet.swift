@@ -22,10 +22,9 @@ final class FeedbackSheetState: ObservableObject {
 }
 
 /// The report form. The user writes it here and sees the stats that go with it;
-/// submitting opens their mail client with the report attached and the address
-/// filled in, and the user presses Send there. Nothing leaves the Mac until the
-/// user presses a button, and the app runs no server of its own: a report goes to
-/// the maintainer's form endpoint or to their inbox, nowhere else.
+/// submitting posts it to the maintainer's form endpoint. Nothing leaves the Mac
+/// until the user presses the button, and the app runs no server of its own: a
+/// report goes to that endpoint, nowhere else.
 struct FeedbackSheet: View {
     let onClose: () -> Void
 
@@ -34,6 +33,7 @@ struct FeedbackSheet: View {
     @State private var whatHappened = ""
     @State private var entries: [ConversionStat] = []
     @State private var problem: String?
+    @State private var isSending = false
     @FocusState private var bodyFocused: Bool
 
     private var trimmedTitle: String {
@@ -90,10 +90,11 @@ struct FeedbackSheet: View {
                 Button(copy("import.action.cancel", mode: mode), action: onClose)
                     .buttonStyle(.secondary)
                     .keyboardShortcut(.cancelAction)
-                Button(copy("feedback.sheet.submit", mode: mode), action: submit)
+                Button(copy(isSending ? "report.send.sending" : "feedback.sheet.submit", mode: mode),
+                       action: submit)
                     .buttonStyle(.primary)
                     .keyboardShortcut(.defaultAction)
-                    .disabled(trimmedTitle.isEmpty)
+                    .disabled(trimmedTitle.isEmpty || isSending)
             }
         }
         .padding(Theme.Space.xl)
@@ -114,18 +115,34 @@ struct FeedbackSheet: View {
         }
     }
 
-    /// Writes the report and opens the mail client with it attached, then closes.
-    /// Mail is where the report is actually sent. A machine with no mail account
-    /// keeps the sheet open and says where the file went, rather than closing on
-    /// nothing.
+    /// Posts the report to the form endpoint, then closes. A send that does not go
+    /// through keeps the sheet open and writes the report to disk instead, so the
+    /// user is left with a file rather than with nothing.
     private func submit() {
-        guard !trimmedTitle.isEmpty else { return }
-        switch ReportMailer.send(title: trimmedTitle, whatHappened: whatHappened, entries: entries) {
-        case .composed:
-            problem = nil
-            onClose()
+        guard !trimmedTitle.isEmpty, !isSending else { return }
+        isSending = true
+        problem = nil
+        Task {
+            let outcome = await ReportUploader.upload(title: trimmedTitle,
+                                                      whatHappened: whatHappened,
+                                                      entries: entries)
+            isSending = false
+            switch outcome {
+            case .sent:
+                onClose()
+            case .failed, .notConfigured:
+                // The endpoint is filled in, so `notConfigured` cannot happen here;
+                // if it ever does, the report is still worth keeping.
+                saveInstead()
+            }
+        }
+    }
+
+    /// The fallback: the report on disk, and the path in the sheet.
+    private func saveInstead() {
+        switch ReportStore.write(DiagnosticsExport.report(DiagnosticsExport.liveInput())) {
         case .saved(let url):
-            problem = copy("feedback.sheet.no_mail", mode: mode, args: [ReportMailer.address, url.path])
+            problem = copy("report.send.failed_saved", mode: mode, args: [url.path])
         case .failed:
             problem = copy("feedback.sheet.failed", mode: mode)
         }

@@ -39,8 +39,8 @@ final class DiagnosticsExportTests: XCTestCase {
         XCTAssertTrue(text.contains(ExtensionResigner.Health.adHoc.problem), text)
     }
 
-    /// The report carries the whole log: a report that stops at an arbitrary line
-    /// hides the line that explains the failure.
+    /// A log that already fits is carried whole: there is nothing to gain by
+    /// cutting a report that a form endpoint accepts as it is.
     func testLogCarriesEveryLine() {
         let log = (0..<250).map { "log line \($0)" }
         let text = DiagnosticsExport.report(input(log: log))
@@ -63,6 +63,17 @@ final class DiagnosticsExportTests: XCTestCase {
         let text = DiagnosticsExport.report(input(log: []))
 
         XCTAssertTrue(text.contains("Log (0 lines)\n  (empty)"), text)
+    }
+
+    /// A cut log says how much it left out, so the reader knows the report is an
+    /// excerpt and not the whole run.
+    func testCutLogHeaderSaysHowManyLinesWereOmitted() {
+        let log = (0..<2_000).map { "log line \($0)" }
+        let text = DiagnosticsExport.report(input(log: log))
+
+        let kept = text.components(separatedBy: "\n").filter { $0.contains("log line ") }
+        XCTAssertEqual(kept.count, ReportExcerpt.headLines + ReportExcerpt.tailLines, text)
+        XCTAssertTrue(text.contains("Log (2000 lines, \(2_000 - kept.count) omitted)"), text)
     }
 
     func testLogCarriesNoAbsolutePath() {

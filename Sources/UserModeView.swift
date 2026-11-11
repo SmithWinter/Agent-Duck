@@ -17,6 +17,8 @@ struct UserModeView: View {
     @State private var showingFailureDetails = false
     /// What the failure card's report button is doing. Nil until it is pressed.
     @State private var reportSend: ReportSendState?
+    /// Where a report that could not be sent was written, so the card can say so.
+    @State private var savedReport: URL?
     /// Replay counters for the one-shot motions (see Sources/Features/Animation/Motion.swift).
     @State private var failShake: Double = 0
     @State private var deliveryBump: Double = 0
@@ -433,7 +435,10 @@ struct UserModeView: View {
             }
             // A new attempt is a new failure, so the card starts from the button
             // again instead of showing the last report's outcome.
-            .onChange(of: vm.phase) { _ in reportSend = nil }
+            .onChange(of: vm.phase) { _ in
+                reportSend = nil
+                savedReport = nil
+            }
 
         default:
             // Converting: cancel is the only action, and it is held while the
@@ -458,10 +463,10 @@ struct UserModeView: View {
 
     /// The report action on the failure card.
     ///
-    /// With an endpoint set, one press sends the report and the card says what
-    /// happened, so the user never has to leave the app or type anything. With no
-    /// endpoint, the press opens the form, which hands the report to the mail
-    /// client — the path the app had before the endpoint existed.
+    /// One press sends the report and the card says what happened, so the user
+    /// never has to leave the app or type anything. A send that does not go through
+    /// writes the report to disk and the card says where, so the report is never
+    /// lost to a dead endpoint.
     @ViewBuilder
     private var reportAction: some View {
         if ReportEndpoint.isConfigured {
@@ -473,20 +478,13 @@ struct UserModeView: View {
                 .buttonStyle(.secondary)
                 .disabled(reportSend == .sending || reportSend == .sent)
 
-                // The mail path stays reachable after a failed send: a form
-                // endpoint that is down is not a reason to lose the report.
                 if reportSend == .failed {
-                    HStack(spacing: Theme.Space.sm) {
-                        CopyText("report.send.failed")
-                            .font(Theme.Font.caption())
-                            .foregroundStyle(Theme.Colors.accentRedText)
-                        Button {
-                            FeedbackSheetState.shared.present(title: vm.failureSummary)
-                        } label: {
-                            CopyText("report.send.fallback")
-                        }
-                        .buttonStyle(.raycastTertiary)
-                    }
+                    Text(verbatim: savedReport.map { copy("report.send.failed_saved", mode: mode, args: [$0.path]) }
+                         ?? copy("report.send.failed", mode: mode))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.accentRedText)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .textSelection(.enabled)
                 }
             }
         } else {
@@ -516,6 +514,7 @@ struct UserModeView: View {
     private func sendReport() {
         guard reportSend != .sending else { return }
         reportSend = .sending
+        savedReport = nil
         let title = vm.failureSummary ?? copy("stats.report.title", mode: mode)
         Task {
             let outcome = await ReportUploader.upload(title: title,
@@ -526,6 +525,11 @@ struct UserModeView: View {
                 reportSend = .sent
             case .failed:
                 reportSend = .failed
+                // The report is not lost to a dead endpoint: it goes to disk and
+                // the card says where.
+                if case .saved(let url) = ReportStore.write(DiagnosticsExport.report(DiagnosticsExport.liveInput())) {
+                    savedReport = url
+                }
             case .notConfigured:
                 // The endpoint went away between the check and the press, so the
                 // form is the only path left.
