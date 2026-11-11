@@ -2,8 +2,11 @@ import AppKit
 
 /// Sends a report to the maintainer's inbox through the user's own mail client.
 ///
-/// Nothing is uploaded and no server is involved: the app writes the diagnostics
-/// report to a file, hands it to Mail as an attachment, and the user presses Send.
+/// This is the fallback path. The app writes the diagnostics report to a file,
+/// hands it to Mail as an attachment, and the user presses Send there. The
+/// one-click path posts the same report to the maintainer's form endpoint instead
+/// (see `ReportUploader`). Either way nothing leaves the Mac until the user
+/// presses a button, and the app runs no server of its own.
 /// The log travels whole — a mail body has no length limit, unlike the issue link
 /// this replaced, which had to drop entries and cut the log to fit inside a URL.
 @MainActor

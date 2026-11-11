@@ -21,7 +21,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 **Phi vụ Điểm Hẹn Kín.** Báo cáo giờ về thẳng hộp thư của chỉ huy, kèm nguyên vẹn hộp đen.
 
 ### Thay đổi
-- **Báo cáo đi bằng đường thư.** Gửi báo cáo sẽ mở ứng dụng mail với địa chỉ đã điền sẵn và tệp chẩn đoán đính kèm; bạn bấm Gửi ở đó. Không gì được đăng công khai và không có trạm trung chuyển nào. App vẫn không tự gửi gì.
+- **Báo cáo đi bằng đường thư.** Gửi báo cáo sẽ mở ứng dụng mail với địa chỉ đã điền sẵn và tệp chẩn đoán đính kèm; bạn bấm Gửi ở đó. Không gì được đăng công khai. App không có trạm trung chuyển riêng: báo cáo đi tới form endpoint của chỉ huy hoặc hộp thư của họ, và chỉ khi bạn bấm nút.
 - **Hộp đen đến nguyên vẹn.** Trước đây nó bị cắt cho vừa một liên kết, làm mất phần cuối của lượt chạy và có khi mất cả những lượt cũ nhất. Giờ nó đi theo tệp đính kèm, không cắt gì.
 
 ### Đã sửa

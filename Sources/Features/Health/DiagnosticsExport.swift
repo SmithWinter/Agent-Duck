@@ -2,7 +2,9 @@ import AppKit
 import UniformTypeIdentifiers
 
 /// Gathers the machine's state into one text report the user attaches to a bug
-/// report. It sends nothing anywhere: it only writes the file the user picks.
+/// report. It sends nothing itself: it only builds the text, and the file is
+/// written where the user picks. A report leaves the Mac only when the user
+/// presses a button — the one-click send or the mail path.
 enum DiagnosticsExport {
     struct Input {
         let appVersion: String
