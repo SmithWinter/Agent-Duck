@@ -18,14 +18,14 @@ The menu bar menu now opens over another app's full-screen window, and clicking 
 
 ## 2.0.8-beta — 2026-11-11
 
-A report now goes to the maintainer's inbox, with the whole log attached.
+A report now goes to the developer's form endpoint in one press, with the lines of the log that explain the failure.
 
 ### Changed
-- **Reports go by email.** Sending a report opens your mail app with the address filled in and the diagnostics report attached; you press Send there. Nothing is posted publicly. The app runs no server of its own: a report goes to the maintainer's form endpoint or their inbox, and only when you press a button.
-- **The log arrives whole.** It used to be cut to fit inside a link, which dropped the tail of the run and sometimes the oldest conversions with it. It now travels as an attachment, so nothing is trimmed.
+- **Reports go in one press.** Pressing Send posts the report to the developer's form endpoint. No mail app opens, nothing is posted publicly, and the app runs no server of its own: a report goes to that endpoint, and only when you press the button.
+- **The log arrives as its key lines.** It used to be cut to fit inside a link, which dropped the tail of the run and sometimes the oldest conversions with it. A long run is now cut to its first lines, every line that carries an error, and its last lines, and the header says how many lines were left out.
 
 ### Fixed
-- **A machine with no mail account is told where the report went.** The report is written to `~/Library/Application Support/Vibeduck/Reports` and the form says so, instead of closing on nothing.
+- **A send that fails keeps the report.** The report is written to `~/Library/Application Support/Vibeduck/Reports` and the form says where, instead of closing on nothing.
 
 ## 2.0.7-beta — 2026-11-11
 
@@ -46,7 +46,7 @@ Every conversion now records what it did, and a problem report carries that reco
 
 ### New
 - **Conversion stats.** Each conversion records what happened: which extension (by its public Chrome id), whether it worked, what failed, and how long it took. Nothing identifies your Mac or you — no paths, no extension names, no account — and the day is the finest time it keeps.
-- **Report a problem with the record attached.** Help → Report a Problem… opens a form in the app: write what happened, see the conversions that go with it, and submit. That opens a GitHub issue with both already filled in, and you press Submit there. The app sends nothing on its own. Help → Export Conversion Stats… writes the whole file if you would rather attach it yourself. Settings → General has the same button.
+- **Report a problem with the record attached.** Help → Report a Problem… opens a form in the app: write what happened, see the conversions that go with it, and submit. Pressing Send posts it to the developer's form endpoint — the app sends nothing on its own, and nothing leaves your Mac until you press it. Help → Export Conversion Stats… writes the whole file if you would rather keep it yourself. Settings → General has the same button.
 
 ### Changed
 - **The app file is called Agent Duck.** The bundle, the download and the disk image now carry the name you read everywhere else, so Finder and the menu bar tooltip stop saying Vibeduck. Nothing underneath moved: same bundle identifier, same settings, same files.

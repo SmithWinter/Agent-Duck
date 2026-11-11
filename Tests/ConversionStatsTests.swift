@@ -246,7 +246,7 @@ final class ConversionStatsTests: XCTestCase {
     /// can find again — not the temporary folder macOS purges.
     @MainActor
     func testReportFileLivesUnderApplicationSupport() {
-        let url = ReportMailer.fileURL()
+        let url = ReportStore.fileURL()
 
         XCTAssertTrue(url.path.contains("/Application Support/"), url.path)
         XCTAssertTrue(url.path.contains("/Reports/"), url.path)
@@ -255,14 +255,14 @@ final class ConversionStatsTests: XCTestCase {
 
     @MainActor
     func testTwoReportsOnOneDayDoNotShareAName() {
-        let first = ReportMailer.fileURL(Date(timeIntervalSince1970: 1_700_000_000))
-        let second = ReportMailer.fileURL(Date(timeIntervalSince1970: 1_700_000_060))
+        let first = ReportStore.fileURL(Date(timeIntervalSince1970: 1_700_000_000))
+        let second = ReportStore.fileURL(Date(timeIntervalSince1970: 1_700_000_060))
 
         XCTAssertNotEqual(first.lastPathComponent, second.lastPathComponent)
     }
 
     /// Every report used to leave a file behind forever. The oldest go, and the one
-    /// just written stays: Mail may still be reading it while it composes.
+    /// just written stays: the user is being told to open it.
     @MainActor
     func testOldReportsArePrunedAndTheNewestIsKept() throws {
         let folder = root.appendingPathComponent("Reports", isDirectory: true)
@@ -273,11 +273,11 @@ final class ConversionStatsTests: XCTestCase {
         }
         let newest = folder.appendingPathComponent(names[names.count - 1])
 
-        ReportMailer.pruneReports(in: folder, keeping: newest)
+        ReportStore.pruneReports(in: folder, keeping: newest)
 
         let left = try FileManager.default.contentsOfDirectory(atPath: folder.path).sorted()
-        XCTAssertEqual(left.count, ReportMailer.keptReports, left.debugDescription)
-        XCTAssertEqual(left, Array(names.suffix(ReportMailer.keptReports)))
+        XCTAssertEqual(left.count, ReportStore.keptReports, left.debugDescription)
+        XCTAssertEqual(left, Array(names.suffix(ReportStore.keptReports)))
         XCTAssertTrue(left.contains(newest.lastPathComponent), left.debugDescription)
     }
 
@@ -292,7 +292,7 @@ final class ConversionStatsTests: XCTestCase {
         }
         try "notes".write(to: folder.appendingPathComponent("notes.txt"), atomically: true, encoding: .utf8)
 
-        ReportMailer.pruneReports(in: folder, keeping: folder.appendingPathComponent(names[7]))
+        ReportStore.pruneReports(in: folder, keeping: folder.appendingPathComponent(names[7]))
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: folder.appendingPathComponent("notes.txt").path))
     }

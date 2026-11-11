@@ -18,14 +18,14 @@ Menu giờ mở được đè lên cửa sổ full màn hình của app khác, v
 
 ## 2.0.8-beta — 2026-11-11
 
-Báo cáo giờ đi thẳng vào hộp thư của người bảo trì, kèm nguyên vẹn nhật ký.
+Báo cáo giờ đi thẳng tới form endpoint của nhà phát triển bằng một lần bấm, kèm những dòng nhật ký nói rõ lỗi.
 
 ### Thay đổi
-- **Báo cáo gửi bằng email.** Gửi báo cáo sẽ mở ứng dụng mail với địa chỉ đã điền sẵn và tệp chẩn đoán đính kèm; bạn bấm Gửi ở đó. Không gì được đăng công khai. App không có server riêng: báo cáo đi tới form endpoint của nhà phát triển hoặc hộp thư của họ, và chỉ khi bạn bấm nút.
-- **Nhật ký đến nguyên vẹn.** Trước đây nó bị cắt cho vừa một liên kết, làm mất phần cuối của lượt chạy và có khi mất cả những lần chuyển đổi cũ nhất. Giờ nó đi theo tệp đính kèm, không cắt gì.
+- **Báo cáo đi bằng một lần bấm.** Bấm Gửi là báo cáo được đăng tới form endpoint của nhà phát triển. Không mở ứng dụng mail, không gì được đăng công khai, và app không có server riêng: báo cáo chỉ đi tới endpoint đó, và chỉ khi bạn bấm nút.
+- **Nhật ký đến dưới dạng những dòng then chốt.** Trước đây nó bị cắt cho vừa một liên kết, làm mất phần cuối của lượt chạy và có khi mất cả những lần chuyển đổi cũ nhất. Giờ một lượt chạy dài được cắt còn những dòng đầu, mọi dòng mang tín hiệu lỗi, và những dòng cuối, và phần đầu mục ghi rõ đã bỏ bao nhiêu dòng.
 
 ### Đã sửa
-- **Máy chưa có tài khoản mail được báo rõ báo cáo đã đi đâu.** Báo cáo được ghi vào `~/Library/Application Support/Vibeduck/Reports` và biểu mẫu nói rõ, thay vì đóng lại mà không cho biết gì.
+- **Gửi hỏng thì báo cáo vẫn còn.** Báo cáo được ghi vào `~/Library/Application Support/Vibeduck/Reports` và biểu mẫu nói rõ ở đâu, thay vì đóng lại mà không cho biết gì.
 
 ## 2.0.7-beta — 2026-11-11
 
@@ -46,7 +46,7 @@ Mỗi lần chuyển đổi giờ ghi lại nó đã làm gì, và báo cáo l�
 
 ### Mới
 - **Thống kê chuyển đổi.** Mỗi lần chuyển đổi ghi lại: extension nào (theo id Chrome công khai), thành công hay không, lỗi gì, và mất bao lâu. Không có gì nhận ra máy bạn hay bạn — không đường dẫn, không tên extension, không tài khoản — và ngày là mốc thời gian chi tiết nhất được giữ.
-- **Báo lỗi kèm bản ghi.** Help → Báo lỗi… mở một biểu mẫu trong app: viết chuyện gì đã xảy ra, xem những lần chuyển đổi đi kèm, rồi gửi. Gửi xong sẽ mở một issue GitHub với cả hai đã điền sẵn, và bạn bấm gửi ở đó. App không tự gửi gì. Help → Xuất thống kê chuyển đổi… ghi ra toàn bộ tệp nếu bạn muốn tự đính kèm. Cài đặt → Chung cũng có nút đó.
+- **Báo lỗi kèm bản ghi.** Help → Báo lỗi… mở một biểu mẫu trong app: viết chuyện gì đã xảy ra, xem những lần chuyển đổi đi kèm, rồi gửi. Bấm Gửi là báo cáo được đăng tới form endpoint của nhà phát triển — app không tự gửi gì, và chưa bấm thì chưa có gì rời khỏi máy bạn. Help → Xuất thống kê chuyển đổi… ghi ra toàn bộ tệp nếu bạn muốn tự giữ. Cài đặt → Chung cũng có nút đó.
 
 ### Thay đổi
 - **Tệp ứng dụng giờ tên là Agent Duck.** Bundle, file tải về và file cài đều mang tên bạn đọc ở mọi chỗ khác, nên Finder và tooltip trên menu bar thôi ghi Vibeduck. Bên dưới không gì xê dịch: cùng bundle identifier, cùng cài đặt, cùng tệp.
