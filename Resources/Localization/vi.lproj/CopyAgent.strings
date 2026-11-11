@@ -70,7 +70,7 @@
 "failure.fix.retry_or_report" = "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi.";
 "feedback.sheet.body_placeholder" = "Đã xảy ra chuyện gì?";
 "feedback.sheet.failed" = "Không ghi được báo cáo. Thử lại, hoặc dùng Help → Xuất chẩn đoán…";
-"feedback.sheet.message" = "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó.";
+"feedback.sheet.message" = "Viết ở đây. Gửi xong sẽ mở ứng dụng mail với báo cáo đính kèm và địa chỉ đã điền sẵn — bạn bấm Gửi ở đó. Chưa bấm thì chưa có gì rời khỏi máy bạn.";
 "feedback.sheet.no_mail" = "Máy chưa thiết lập tài khoản mail. Báo cáo đã lưu tại %@ — gửi tới %@.";
 "feedback.sheet.stats_caption" = "Mấy lượt này đi kèm. Không gì ở đây gọi tên bạn hay máy bạn.";
 "feedback.sheet.submit" = "Gửi báo cáo";
@@ -237,6 +237,11 @@
 "quit.running.confirm" = "Vẫn thoát";
 "quit.running.informative" = "Thoát sẽ hủy phi vụ đang chạy. Các thùng hàng đã giao vẫn được giữ lại.";
 "quit.running.message" = "Đang có một lần chuyển đổi. Vẫn thoát?";
+"report.send.button" = "Gửi báo cáo";
+"report.send.failed" = "Không gửi được.";
+"report.send.fallback" = "Gửi bằng đường thư";
+"report.send.sending" = "Đang gửi…";
+"report.send.sent" = "Đã gửi. Cảm ơn.";
 "reveal.greeting.afternoon" = "Chào buổi chiều, Đặc vụ D.";
 "reveal.greeting.evening" = "Chào buổi tối, Đặc vụ D.";
 "reveal.greeting.morning" = "Chào buổi sáng, Đặc vụ D.";
