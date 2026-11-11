@@ -21,7 +21,7 @@ The menu bar menu now opens over another app's full-screen window, and clicking 
 A report now goes to the maintainer's inbox, with the whole log attached.
 
 ### Changed
-- **Reports go by email.** Sending a report opens your mail app with the address filled in and the diagnostics report attached; you press Send there. Nothing is posted publicly and no server is involved. The app still sends nothing on its own.
+- **Reports go by email.** Sending a report opens your mail app with the address filled in and the diagnostics report attached; you press Send there. Nothing is posted publicly. The app runs no server of its own: a report goes to the maintainer's form endpoint or their inbox, and only when you press a button.
 - **The log arrives whole.** It used to be cut to fit inside a link, which dropped the tail of the run and sometimes the oldest conversions with it. It now travels as an attachment, so nothing is trimmed.
 
 ### Fixed
