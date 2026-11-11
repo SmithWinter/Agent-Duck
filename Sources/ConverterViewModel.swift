@@ -170,9 +170,15 @@ final class ConverterViewModel: ObservableObject {
     /// The rolling log's content and publish scheduling; the view model's log
     /// methods only forward to it.
     let log = ConversionLog()
+    /// Reads a picked input's name and icon, delivering the result on the main actor.
+    typealias InputInspection = (String, @escaping (ExtensionInfo?) -> Void) -> Void
+
     /// Reads what a delivered run's record needs from disk. Injected by tests so they
     /// can hold a run in its recording step.
     private let measureRun: (FinishedRun) async -> RunRecording.Facts
+    /// Reads a picked input's name and icon. Injected by tests so they can land an
+    /// inspection after a newer input has been picked.
+    private let inspectInput: InputInspection
 
     /// Forwards the background updater's changes, so views that read the busy state refresh.
     private var updaterWatch: AnyCancellable?
@@ -207,12 +213,14 @@ final class ConverterViewModel: ObservableObject {
          engine: ConversionEngine = CLIRunner.shared,
          lease: CLILease = CLILease.shared,
          probe: ToolchainProbe = ToolchainProbe.shared,
-         measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure) {
+         measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure,
+         inspect: @escaping InputInspection = ExtensionInspector.inspect) {
         self.history = history ?? ConversionHistory()
         self.runner = engine
         self.lease = lease
         self.probe = probe
         self.measureRun = measure
+        self.inspectInput = inspect
         self.extensionUpdater = ExtensionUpdater(history: self.history, engine: engine,
                                                  lease: lease, probe: probe)
         updaterWatch = extensionUpdater.objectWillChange.sink { [weak self] _ in
@@ -875,14 +883,22 @@ final class ConverterViewModel: ObservableObject {
         pendingSettingsCarry = nil
         reconvertRecordID = nil
         lastStoreRequest = nil
+        // A different input is a different extension, so the name it converts under
+        // is derived from it. Keeping the previous name would install the new
+        // extension over the old app and replace its history record. Callers that
+        // know the name (reconvert, store installs, the batch queue) set it after
+        // this call. Picking the same input again keeps a name the user typed.
+        let previousPath = options.inputPath
         options.inputPath = path
-        if options.appName.isEmpty {
+        if options.appName.isEmpty || path != previousPath {
             options.appName = URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent
         }
         extInfo = nil
         inspecting = true
-        ExtensionInspector.inspect(path: path) { [weak self] info in
-            guard let self else { return }
+        inspectInput(path) { [weak self] info in
+            // An inspection of an input that has since been replaced must not stamp
+            // its name and icon on the one picked after it.
+            guard let self, self.options.inputPath == path else { return }
             self.inspecting = false
             self.extInfo = info
             // Prefer the manifest name for the app if the user hasn't typed one.
