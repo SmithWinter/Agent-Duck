@@ -55,40 +55,52 @@ Mỗi rủi ro phải có ít nhất một phép đo. Nếu một dòng trong b�
 dòng đó là cảm tính và nên xoá.
 
 ```bash
-# R-01 — không có dấu vết copy từ Viaduct
+# R-01 — không có dấu vết copy từ Viaduct. Xanh hôm nay.
 grep -rniE "adapted from|\bport(ed)? from|same as viaduct|based on viaduct" Sources/
-grep -rn "viaduct" Package.swift Package.resolved 2>/dev/null   # phải rỗng
+git ls-files | grep -i viaduct        # phải rỗng: không có source Viaduct trong repo
 
-# R-02 — tri thức tích luỹ thành data, không thành if
-#   đếm bản ghi registry; con số này phải tăng theo thời gian
-grep -c "id:" Sources/Conversion/QuirkRegistry.swift 2>/dev/null
+# R-02 — tri thức tích luỹ thành data, không thành if. Đỏ tới Giai đoạn E.
+#   Đếm bản ghi registry; con số này phải tăng theo thời gian.
+ls Engine/Sources/EngineQuirks/ && grep -c '"id"' Engine/Sources/EngineQuirks/*.json
 
-# R-03 — ba post-condition tồn tại và có test
-grep -rn "parseCheck\|idempotency\|diffBudget" Sources/ Tests/
+# R-03 — ba post-condition tồn tại và có test. Đỏ tới Giai đoạn C.
+grep -rn "parseCheck\|idempotency\|diffBudget" Engine/Sources/ Engine/Tests/
 
-# R-04 — JSC chỉ trong engine, không trong app
-grep -rn "JavaScriptCore" Sources/ | grep -v "Engine/"   # phải rỗng
+# R-04 — JSC chỉ trong engine, không trong app. Xanh hôm nay.
+grep -rn "JavaScriptCore" Sources/    # phải rỗng
 
-# R-05 — project vẫn sinh từ project.yml
+# R-05 — project vẫn sinh từ project.yml. Xanh hôm nay.
 git status --porcelain Vibeduck.xcodeproj   # phải rỗng
 grep -n "xcodegen" build.sh scripts/*.sh
 
-# R-06 — corpus có extension thật, không chỉ fixture tự chế
-ls Tests/Fixtures/ 2>/dev/null
+# R-06 — corpus có extension thật, không chỉ fixture tự chế. Đo bằng tay.
+ls Tests/Fixtures/
 #   corpus thật phải nằm ngoài repo (bản quyền) và có manifest ghim version
 
-# R-07 — hai chỉ số được đo riêng
+# R-07 — hai chỉ số được đo riêng. Đỏ tới Giai đoạn D.
 grep -n "caveatCount\|convertible" Sources/Core/ConversionStats.swift
 
-# R-08 — contract version được kiểm trước khi chạy
+# R-08 — contract version được kiểm trước khi chạy. Đỏ tới Giai đoạn A.
 grep -rn "contract-version\|contractVersion" Sources/ Tests/
 
-# R-09 — report phân tầng, không đổ hết ra một chỗ
+# R-09 — report phân tầng, không đổ hết ra một chỗ. Xanh hôm nay.
 grep -n "lineCount" Sources/Features/Shared/LogExcerpt.swift
 
-# R-10 — registry chỉ chứa data
-grep -n "-> Void\|closure\|((" Sources/Conversion/QuirkRegistry.swift 2>/dev/null
+# R-10 — registry chỉ chứa data. Đỏ tới Giai đoạn E.
+grep -n "\-> Void\|closure\|((" Engine/Sources/EngineQuirks/
 ```
+
+**Đỏ không phải hỏng.** Năm phép đo trên đỏ hôm nay vì thứ chúng đo chưa tồn tại
+— registry quirk là Giai đoạn E, ba post-condition là C, `contractVersion` là A,
+hai chỉ số caveat là D. Đỏ là trạng thái đúng của một phép đo trỏ vào việc chưa
+làm, và nó tự xanh khi giai đoạn đó xong.
+
+Điều không được làm là **làm cho nó xanh giả**. Ba phép đo cũ ở đây grep vào
+`Sources/Conversion/QuirkRegistry.swift` và `Package.swift` — những file không
+tồn tại — với `2>/dev/null`, nên chúng in ra rỗng và trông như đạt. Một phép đo
+không thể đỏ thì không phải phép đo; nó là bằng chứng giả, và tệ hơn không có gì.
+Đường dẫn đúng của registry là `Engine/Sources/EngineQuirks/`
+([architecture/overview.md](architecture/overview.md) §5).
 
 Với R-03 và R-06, kiểm chứng thật là chạy corpus và đọc report, không phải grep.
 Xem mục cuối của [specs/report-format.md](specs/report-format.md).
