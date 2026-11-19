@@ -2,6 +2,27 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.11-beta — 2026-11-19
+
+A hardening release. Two copies of the app can no longer run the engine at once, the app runs with the hardened runtime, and the engine no longer searches a folder anyone can write to. One real leak is fixed: a converted extension's saved settings could end up in an export.
+
+### Fixed
+- **Saved settings could leak into an export.** The check that decides "this copy holds the user's settings, keep it out of the export" read each file as UTF-8. When an extension's background script was not UTF-8, the read failed and the check answered no, so the export carried `chrome.storage` — tokens, passwords, sessions — in plain text. It reads the bytes now.
+- **Two copies of the app could run the engine at once.** Each copy believed it was the only owner, so both wrote the history file and both installed over the same app. The second copy now says Agent Duck is already running in another window.
+- **A zip bomb could fill the disk.** Extraction is stopped by a size watchdog while it runs, instead of being checked after it finishes.
+- **Re-signing could leave a half-signed app.** It works on a copy now and swaps it in only once the signature verifies, and it keeps the extension's own entitlements instead of replacing them.
+- **A broken signature went unnoticed.** The health check asks the system to validate the seal, and reads the sandbox value from the entitlement itself instead of searching the XML for a word.
+- **A store click could swallow a pending question.**
+- **Some text was hard to read.** The dark-mode pill tint sat at 4.42:1 against its background; it clears 4.5:1 now.
+
+### Changed
+- **The app runs with the hardened runtime.** That blocks a library being injected into the app, which matters because it runs Node with your own rights. Notarization is still not done.
+- **The engine no longer searches `/opt/homebrew/bin`.** That folder is writable by you and by any app, and the engine uses the search path to find the tools that sign your extension.
+- **The feedback sheet shows exactly what it sends**, and the report no longer carries your Mac's name or your file paths.
+
+### Note
+- **The first launch after updating may ask for browser-data access again.** The change in how the app is signed can reset that permission once.
+
 ## 2.0.10-beta — 2026-11-11
 
 The menu bar menu now opens over another app's full-screen window, and clicking the icon no longer pulls you away from it.

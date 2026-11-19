@@ -2,6 +2,27 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.11-beta — 2026-11-19
+
+**Phi vụ Nắp Niêm Phong.** Vịt giờ bay có giáp, hai con vịt không còn cùng làm một cái nắp, và một cái thùng khai man dung lượng không còn làm đầy cái ao. Một lỗ rò thật đã bịt: settings đã lưu của thùng có thể theo file export ra ngoài.
+
+### Đã sửa
+- **Settings đã lưu có thể theo file export ra ngoài.** Hàm quyết định "thùng này chở settings của phi hành đoàn, bỏ lại" đọc mọi file như UTF-8. Khi background script không phải UTF-8, lần đọc thất bại và hàm trả lời "không", nên file export mang theo `chrome.storage` — token, mật khẩu, session — dạng chữ thường. Giờ nó đọc theo byte.
+- **Hai con vịt có thể cùng làm một cái nắp.** Con nào cũng tưởng mình là người trực duy nhất, nên cả hai cùng ghi sổ và cùng cài đè lên một app. Con thứ hai giờ báo Agent Duck đang chạy ở cửa sổ khác.
+- **Một cái thùng khai man dung lượng có thể làm đầy ao.** Việc bóc thùng bị chặn bởi một watchdog đo trong lúc chạy, thay vì kiểm sau khi xong.
+- **Ký lại có thể để lại cái thùng đóng dấu dở.** Giờ nó làm trên một bản copy và chỉ thay vào khi con dấu đã kiểm xong, và giữ nguyên entitlements của thùng thay vì thay bằng bộ khác.
+- **Con dấu hỏng không bị phát hiện.** Bước kiểm tra nhờ hệ thống xác nhận con dấu, và đọc giá trị sandbox từ chính entitlement thay vì lùng một từ trong XML.
+- **Một cú gõ vào store có thể nuốt mất câu hỏi đang đặt trên bàn.**
+- **Vài chỗ dấu hiệu khó đọc.** Màu pill ở chế độ tối chỉ đạt 4.42:1 so với nền; giờ đã qua 4.5:1.
+
+### Đã đổi
+- **Vịt bay có giáp.** Hardened runtime chặn việc tiêm thư viện lạ vào app — điều đáng lo vì app chạy Node bằng quyền của bạn. Con dấu của chỉ huy — notarize — vẫn chưa có trên giấy tờ.
+- **Vịt không còn lùng trong `/opt/homebrew/bin`.** Kho đó mở cho bạn và cho bất kỳ app nào, mà vịt dùng đường tìm kiếm đó để tìm công cụ đóng dấu thùng.
+- **Form báo cáo hiện đúng thứ nó nộp**, và báo cáo không còn mang tên máy hay đường dẫn file của bạn.
+
+### Ghi chú
+- **Lần mở đầu tiên sau khi cập nhật có thể hỏi lại quyền đọc dữ liệu trình duyệt.** Thay đổi cách đóng dấu có thể reset quyền đó một lần.
+
 ## 2.0.10-beta — 2026-11-11
 
 **Phi vụ Nắp Mở Khắp Nơi.** Cái nắp giờ mở được đè lên tổ full màn hình của con chim khác, và một cú gõ không còn lôi bạn ra khỏi đó.
