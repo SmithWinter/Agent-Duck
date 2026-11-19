@@ -2,6 +2,10 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")" && pwd)"
+# Everything below uses paths relative to the repo, so the script has to run
+# from there: `bash /path/to/build.sh` from anywhere else otherwise dies with
+# "spec not found" at xcodegen.
+cd "$ROOT"
 REL="$ROOT/build/Build/Products/Release"
 WORK="/private/tmp/vibeduck-dev"
 APP="$WORK/Agent Duck.app"

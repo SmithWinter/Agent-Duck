@@ -164,6 +164,14 @@ targets:
             "$SRCROOT/Resources/MenuBar/menubar-icon@2x.png" \
             "$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/"
         basedOnDependencyAnalysis: false
+    # Committed as Vibeduck.xcodeproj/xcshareddata/xcschemes/Vibeduck.xcscheme.
+    # Without it Xcode invents a scheme in memory, and whether that scheme
+    # carries VibeduckTests depends on the Xcode version, so `xcodebuild test`
+    # can quietly run nothing.
+    scheme:
+      testTargets:
+        - VibeduckTests
+      gatherCoverageData: true
 
   VibeduckExtension:
     type: app-extension

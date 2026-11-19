@@ -322,6 +322,33 @@ preflight() {
     *) die "$KEY_FILE has mode $key_mode; it must be 600 or stricter (fix: chmod 600 \"$KEY_FILE\")" ;;
   esac
 
+  # verify_appcast only greps the feed for the signature string, so a key file
+  # that does not match SUPublicEDKey still produces a release the script calls
+  # "Released" while every client rejects it. Deriving the public key from the
+  # private one and comparing it with the value baked into the app is the only
+  # check that catches that, and there is no way back: users on the old build
+  # would simply stop receiving updates. Only public keys are printed.
+  step "Signing key matches SUPublicEDKey"
+  local derived declared
+  derived="$(swift - "$KEY_FILE" <<'SWIFT'
+import CryptoKit
+import Foundation
+let path = CommandLine.arguments[1]
+let b64 = try String(contentsOfFile: path, encoding: .utf8)
+    .trimmingCharacters(in: .whitespacesAndNewlines)
+guard let seed = Data(base64Encoded: b64), seed.count == 32 else {
+    FileHandle.standardError.write(Data("key is not a base64 Ed25519 seed\n".utf8)); exit(1)
+}
+let key = try Curve25519.Signing.PrivateKey(rawRepresentation: seed)
+print(key.publicKey.rawRepresentation.base64EncodedString())
+SWIFT
+)" || die "could not derive the public key from $KEY_FILE"
+  declared="$(sed -nE 's/^[[:space:]]*SUPublicEDKey:[[:space:]]*"([^"]+)".*/\1/p' "$ROOT/project.yml" | head -1)"
+  [ -n "$declared" ] || die "SUPublicEDKey not found in project.yml"
+  [ "$derived" = "$declared" ] \
+    || die "$KEY_FILE does not match SUPublicEDKey (derived $derived, declared $declared); every client would reject this release"
+  echo "ok: the private key derives the SUPublicEDKey in project.yml"
+
   local project_version
   project_version="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([^"]+)"?.*/\1/p' "$ROOT/project.yml" | head -1)"
   [ "$project_version" = "$VERSION" ] \
@@ -329,6 +356,17 @@ preflight() {
 
   python3 -I "$ROOT/scripts/gen-copy.py" --check \
     || die "copy tables are stale: run python3 -I scripts/gen-copy.py, then commit the result"
+
+  # The tests only ran when someone remembered to type the command, so a release
+  # could ship a broken build with every other check green. This runs them on the
+  # dry-run path too, because a dry run is what people run before the real thing.
+  step "Tests"
+  mkdir -p "$REL"
+  xcodebuild test -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
+    -destination 'platform=macOS' -derivedDataPath "$DD" \
+    >"$REL/xcodebuild-test.log" 2>&1 \
+    || { grep -E 'error:|failed|\*\* TEST' "$REL/xcodebuild-test.log" | tail -20 >&2; die "tests failed"; }
+  echo "ok: the test suite passed"
 
   local branch
   branch="$(git rev-parse --abbrev-ref HEAD)"

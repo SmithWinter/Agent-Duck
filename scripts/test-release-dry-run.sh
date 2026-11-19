@@ -115,7 +115,7 @@ grep -q 'gists/' "$CALLS" || fail "an official preflight no longer checks the le
 REPO="$WORK/repo"
 mkdir -p "$REPO/scripts" "$WORK/bin"
 cp "$ROOT/scripts/release.sh" "$REPO/scripts/release.sh"
-printf 'name: Fixture\nsettings:\n  MARKETING_VERSION: "9.9.9"\n' >"$REPO/project.yml"
+printf 'name: Fixture\nsettings:\n  MARKETING_VERSION: "9.9.9"\n  SUPublicEDKey: "fixture-public-key"\n' >"$REPO/project.yml"
 for notes in CHANGELOG.md CHANGELOG.vi.md CHANGELOG.agent.md CHANGELOG.agent.vi.md; do
   printf '## 9.9.9\n\n- A fixture note.\n' >"$REPO/$notes"
 done
@@ -185,6 +185,16 @@ esac
 exit 0
 EOF
 chmod +x "$WORK/bin/gh"
+
+# swift derives the public key from the private one. The preflight compares it with
+# SUPublicEDKey, so the stub answers with the value the fixture project.yml declares.
+cat >"$WORK/bin/swift" <<'EOF'
+#!/bin/bash
+printf 'swift %s\n' "$*" >>"$STUB_LOG"
+printf 'fixture-public-key\n'
+exit 0
+EOF
+chmod +x "$WORK/bin/swift"
 
 set +e
 PATH="$WORK/bin:$PATH" bash "$REPO/scripts/release.sh" 9.9.9 --resume --dry-run \
