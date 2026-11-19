@@ -103,7 +103,7 @@ struct RuntimeIdOriginTransform: Transform {
             index = expressionEnd + 3
         }
 
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
     }
 
     /// True when the tokens strictly between `start` and `end` are exactly a
@@ -177,7 +177,7 @@ struct ScriptingExecutionWorldTransform: Transform {
             index = match.member + 1
         }
 
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
     }
 
     /// Matches `[self|globalThis|window.] (chrome|browser) (.scripting|["scripting"])
@@ -296,7 +296,7 @@ struct ChromeSchemeLiteralTransform: Transform {
             break
         }
 
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
     }
 
     private func schemeEdits(
@@ -430,7 +430,7 @@ struct NativeMessagingCallTransform: Transform {
             )
         }
 
-        return edits.apply(
+        return try edits.apply(
             to: input.bytes,
             file: input.path,
             transform: id,
@@ -486,7 +486,7 @@ struct AncestorOriginsTransform: Transform {
             index = accessEnd + 1
         }
 
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
     }
 
     /// The first token of the dotted identifier chain that ends just before
@@ -572,7 +572,7 @@ struct GeckoSettingsTransform: Transform {
             index = cursor + 1
         }
 
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
     }
 }
 
@@ -640,6 +640,6 @@ struct ContentScriptLexicalTransform: Transform {
             edits.replace(range, with: "var")
         }
 
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: quirk)
     }
 }

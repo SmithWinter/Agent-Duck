@@ -168,6 +168,14 @@ post-condition thì transform đó bị huỷ, file giữ nguyên byte cũ, và 
 transform nào chạy được
 ([../architecture/pipeline.md](../architecture/pipeline.md#stage-5--transform)).
 
+**Hai edit chồng lên nhau là contract violation, không phải degradation.** Một
+transform dựng output qua `EditList`, và `EditList` từ chối áp nếu hai edit giành
+cùng một byte. Bỏ qua edit thứ hai sẽ ship một extension thiếu đúng phép sửa đó
+trong khi run báo thành công — đúng cái thất bại mà engine này tồn tại để chặn.
+Nên nó ném `TransformContractViolation.overlappingEdits` và run dừng. Hai
+transform chồng nhau là bug ở `plan`; một transform tự chồng là bug ở transform.
+Cả hai đều là "sửa code", không phải "extension này có tính chất lạ".
+
 ## 3. Ba post-condition bắt buộc
 
 ### 3.1 Parse check — bắt lỗi cú pháp
@@ -184,18 +192,38 @@ sai chỗ, sinh ra `foo((…))` mất cân bằng ngoặc (`input/stage.js:498`)
 
 Cách kiểm: `JSCheckScriptSyntax` của JavaScriptCore — API C công khai parse mà
 không chạy, nên code của extension không được thực thi trong tiến trình engine.
-Với file là ES module, `import`/`export` không kiểm được bằng đường script; file
-đó phải kiểm theo đường module, và nếu không kiểm được thì ghi
-`PARSE_CHECK_UNAVAILABLE` như một degradation — không được báo pass
-(§6, và C10 ở [../constraints.md](../constraints.md)).
 
-Không có API JavaScriptCore công khai nào parse cú pháp module mà không chạy nó,
-nên **mọi** module đều rơi vào nhánh degradation. Đó là lý do phải nhận diện
-module theo nội dung chứ không theo đuôi file: một `.js` có `import`/`export` ở
-top level là module, và nếu đọc nó như script cổ điển thì `JSCheckScriptSyntax`
-từ chối **mọi** phép sửa hợp lệ trên đó — biến một degradation trung thực thành
-một thất bại giả, và chặn mọi extension hiện đại. `ScriptLanguage.detect(path:bytes:)`
-làm việc đó; `import(` động và `obj.import` không tính.
+**ES module.** Không có API JavaScriptCore công khai nào parse cú pháp module mà
+không chạy nó, và `JSCheckScriptSyntax` từ chối `import`/`export` thẳng thừng.
+Nhưng **không transform nào trong engine chạm vào một khai báo module** — chúng
+sửa idiom `chrome.*` bên trong biểu thức. Nên khai báo được thay bằng dấu cách
+cùng độ dài, rồi phần còn lại parse như script. Đó đúng là vùng mà một phép sửa
+có thể làm hỏng.
+
+Thay bằng dấu cách cùng độ dài, không phải xoá: mọi byte offset trong kết quả vẫn
+là offset trong bản gốc, nên một lỗi được báo vẫn trỏ đúng byte.
+
+Dạng duy nhất không xử lý được là `export default function () {}` và
+`export default class {}` ẩn danh — payload của chúng chỉ hợp lệ như một khai báo.
+Những file đó ghi `PARSE_CHECK_UNAVAILABLE` như một degradation, không được báo
+pass và cũng không được báo fail (§6, và C10 ở
+[../constraints.md](../constraints.md)).
+
+Nhận diện module phải theo **nội dung**, không theo đuôi file: một `.js` có
+`import`/`export` ở top level là module, và nếu đọc nó như script cổ điển thì
+`JSCheckScriptSyntax` từ chối **mọi** phép sửa hợp lệ trên đó — biến một
+degradation trung thực thành một thất bại giả, và chặn mọi extension hiện đại.
+`ScriptLanguage.detect(path:bytes:)` làm việc đó; `import(` động và `obj.import`
+không tính.
+
+**CSS.** Không có parser CSS ở đây, nhưng một phép sửa vẫn phá được cấu trúc của
+stylesheet: một `{`, `(`, `[`, dấu nháy hay comment không cân bằng làm trình duyệt
+bỏ phần còn lại của file, im lặng. `ParseCheck.checkCSS` kiểm đúng chuyện đó —
+ngoặc, chuỗi và comment cân bằng, bỏ qua nội dung chuỗi và comment.
+
+**HTML.** Không có parser, và một phép đếm thẻ cân bằng không phải parser: nó sẽ
+cho qua một tài liệu sai cấu trúc và đánh trượt một tài liệu đúng. Nên HTML ghi
+`PARSE_CHECK_UNAVAILABLE`. Đây là ngôn ngữ duy nhất còn lại ở trạng thái đó.
 
 ### 3.2 Idempotency — bắt pattern khớp vào chính output của nó
 
@@ -508,11 +536,17 @@ swift test --package-path Engine
   "TỪ CHỐI GHI" ở §2.
 - `TransformTests.testRunnerRejectsATransformThatIsNotIdempotent` — §3.2.
 - `TransformTests.testRunnerRejectsATransformOverItsDiffBudget` — §3.3.
+- `TransformTests.testOverlappingEditsAreAContractViolationNotADegradation` — §2.
 - `TransformTests.testAnUncheckedRewriteIsReportedAsADegradation` — §3.1: một
-  module không kiểm được thì phải ra degradation, không được ra pass.
+  rewrite không kiểm được thì phải ra degradation, không được ra pass.
+- `TransformTests.testACheckedModuleRewriteCarriesNoDegradation` — §3.1: và một
+  module kiểm được thì **không** được mang degradation.
+- `TransformTests.testModuleNeutralisationPreservesEveryByteOffset` — §3.1: offset
+  báo lỗi phải trỏ đúng byte.
 - `TransformTests.testRunnerHasNoWritePath` — §2: `run` không nhận URL.
-- `TransformTests` — 34 test fixture, mỗi transform một cặp dương/âm. Fixture là
-  chuỗi inline, chưa phải file trên đĩa; xem `migration.md` §10.
+- `TransformTests` — 34 test fixture, mỗi transform một cặp dương/âm.
+- `QuirkFixtureTests` — §5 và `migration.md` §10: mọi bản ghi registry có fixture
+  trên đĩa, và fixture đó vẫn sinh ra đúng thứ bản ghi khai.
 - `CorpusTests.testRealBundlesSurviveEveryTransform` — §3.1 trên code thật.
 - `CorpusTests.testEveryRewriteIsConfinedToItsReportedSpans` — §2: `changes` phải
   mô tả đúng byte đã đổi, kiểm bằng cách dựng lại output chỉ từ các span.

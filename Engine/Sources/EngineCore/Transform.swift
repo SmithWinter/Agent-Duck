@@ -271,6 +271,10 @@ public enum TransformContractViolation: Error, Equatable {
     case budgetTooLarge(id: TransformID, fraction: Double)
     case duplicateID(TransformID)
     case noQuirkRecord(id: TransformID)
+    /// Two edits claimed the same byte. Dropping one would ship an extension
+    /// with a rewrite missing and report success, so this is a bug in the
+    /// transform, not a property of the extension.
+    case overlappingEdits(path: String, range: Range<Int>)
 }
 
 // MARK: - The protocol
@@ -341,16 +345,21 @@ public struct EditList: Sendable {
         edits.append(Edit(range: range, replacement: replacement))
     }
 
-    /// Applies the edits left to right. An edit that starts before the previous
-    /// one ended is dropped and reported: two transforms overlapping is a plan
-    /// bug, and a silently mangled file is worse than a missing rewrite.
+    /// Applies the edits left to right.
+    ///
+    /// An edit that starts before the previous one ended is a **contract
+    /// violation**, not a warning: dropping it would ship an extension with a
+    /// rewrite missing while the run reports success, which is the exact failure
+    /// this engine exists to prevent. Two transforms overlapping is a plan bug;
+    /// one transform overlapping itself is a bug in that transform. Either way
+    /// the answer is to stop, not to guess.
     public func apply(
         to bytes: [UInt8],
         file: String,
         transform: TransformID,
         quirk: QuirkID?,
         degradations: [Degradation] = []
-    ) -> TransformOutput {
+    ) throws -> TransformOutput {
         guard !edits.isEmpty else {
             return TransformOutput(bytes: bytes, changes: [], degradations: degradations)
         }
@@ -359,18 +368,11 @@ public struct EditList: Sendable {
         var out: [UInt8] = []
         out.reserveCapacity(bytes.count)
         var changes: [Change] = []
-        var degradations = degradations
         var cursor = 0
 
         for edit in ordered {
             guard edit.range.lowerBound >= cursor, edit.range.upperBound <= bytes.count else {
-                degradations.append(
-                    Degradation(
-                        reason: "OVERLAPPING_EDIT",
-                        detail: "\(file): \(edit.range) dropped"
-                    )
-                )
-                continue
+                throw TransformContractViolation.overlappingEdits(path: file, range: edit.range)
             }
             out += bytes[cursor..<edit.range.lowerBound]
             out += Array(edit.replacement.utf8)

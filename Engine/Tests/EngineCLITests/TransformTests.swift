@@ -435,6 +435,25 @@ final class TransformTests: XCTestCase {
         }
     }
 
+    /// Two edits claiming the same byte is a bug in the transform, not an unsafe
+    /// rewrite. It must stop the run: dropping one would ship an extension with
+    /// a rewrite missing while the report says success.
+    func testOverlappingEditsAreAContractViolationNotADegradation() {
+        let input = TransformInput(
+            path: "a.js",
+            bytes: Array("const a = 1;".utf8),
+            language: .javascript,
+            facts: ManifestFacts()
+        )
+        XCTAssertThrowsError(try runner.run(OverlappingEditsTransform(), on: input)) { error in
+            guard case TransformContractViolation.overlappingEdits(let path, let range) = error else {
+                return XCTFail("unexpected error: \(error)")
+            }
+            XCTAssertEqual(path, "a.js")
+            XCTAssertEqual(range, 1..<4)
+        }
+    }
+
     // MARK: - Parse check
 
     func testParseCheckAcceptsValidJavaScript() {
@@ -447,12 +466,129 @@ final class TransformTests: XCTestCase {
         }
     }
 
-    /// A module cannot be checked without evaluating it, and reporting it as
-    /// checked would be a lie. `unavailable` is the honest answer.
-    func testParseCheckReportsModulesAsUnavailable() {
-        guard case .unavailable = ParseCheck.check(Array("export const a = 1;".utf8), language: .module) else {
-            return XCTFail("expected unavailable")
+    /// A module is not handed to `JSCheckScriptSyntax` as-is — it rejects
+    /// `import` and `export`. The declarations are blanked first, so the
+    /// expressions around them are still checked. See the section below.
+    func testParseCheckChecksAModuleRatherThanSkippingIt() {
+        XCTAssertEqual(ParseCheck.check(Array("export const a = 1;".utf8), language: .module), .ok)
+    }
+
+    // MARK: - ES modules are checked, not skipped
+
+    /// The whole point of the neutralisation: a module's expressions are parsed.
+    /// Before this, every modern extension's rewrites went unchecked.
+    func testAModuleWithImportsAndExportsIsChecked() {
+        let source = """
+        import { a } from "./a.js";
+        export const b = a + 1;
+        export function f() { return b; }
+        """
+        XCTAssertEqual(ParseCheck.check(Array(source.utf8), language: .module), .ok)
+    }
+
+    /// And a broken expression inside a module is caught, which is the case that
+    /// used to be reported as `unavailable`.
+    func testAModuleWithABrokenExpressionIsRejected() {
+        let source = """
+        import { a } from "./a.js";
+        export const b = ;
+        """
+        guard case .failed = ParseCheck.check(Array(source.utf8), language: .module) else {
+            return XCTFail("expected a parse failure")
         }
+    }
+
+    /// Blanking must not move a byte, or the reported offset points at the wrong
+    /// place.
+    func testModuleNeutralisationPreservesEveryByteOffset() throws {
+        let source = """
+        import { a, b } from "./ab.js";
+        export { a, b };
+        export * from "./star.js";
+        export default 42;
+        export function f() {}
+        """
+        let neutralised = try XCTUnwrap(ParseCheck.neutraliseModuleSyntax(Array(source.utf8)))
+        XCTAssertEqual(neutralised.utf8.count, source.utf8.count)
+        XCTAssertEqual(ParseCheck.check(Array(source.utf8), language: .module), .ok)
+    }
+
+    func testAMultiLineImportIsNeutralisedWhole() {
+        let source = """
+        import {
+          a,
+          b
+        } from "./ab.js";
+        export const c = a + b;
+        """
+        XCTAssertEqual(ParseCheck.check(Array(source.utf8), language: .module), .ok)
+    }
+
+    /// A semicolon-less module is the case where a wrong delimiter would blank
+    /// real code. It has to end at the newline, not run to EOF.
+    func testASemicolonlessImportEndsAtTheNewline() throws {
+        let source = """
+        import a from "./a.js"
+        const b = a + 1
+        export { b }
+        """
+        let neutralised = try XCTUnwrap(ParseCheck.neutraliseModuleSyntax(Array(source.utf8)))
+        XCTAssertTrue(
+            neutralised.contains("const b = a + 1"),
+            "the import blanked past its own line: \(neutralised)"
+        )
+        XCTAssertEqual(ParseCheck.check(Array(source.utf8), language: .module), .ok)
+    }
+
+    /// `export default async () => {}` is an expression and survives blanking.
+    func testADefaultArrowExportIsChecked() {
+        let source = "export default async () => { return 1; };"
+        XCTAssertEqual(ParseCheck.check(Array(source.utf8), language: .module), .ok)
+    }
+
+    /// `export default function () {}` is legal only as a declaration, so
+    /// blanking `export default` would leave a nameless declaration. Reporting
+    /// `unavailable` is honest; reporting a failure would be a lie.
+    func testAnAnonymousDefaultExportIsReportedAsUnavailable() {
+        let source = "export default function () { return 1; }"
+        guard case .unavailable = ParseCheck.check(Array(source.utf8), language: .module) else {
+            return XCTFail("expected unavailable, not a pass and not a failure")
+        }
+    }
+
+    // MARK: - CSS structure
+
+    func testBalancedCSSIsAccepted() {
+        let source = """
+        .a { background: url("chrome-extension://__MSG_@@extension_id__/x.png"); }
+        /* a comment with { unbalanced braces } inside */
+        .b { color: red; }
+        """
+        XCTAssertEqual(ParseCheck.check(Array(source.utf8), language: .css), .ok)
+    }
+
+    func testAnUnbalancedCSSBraceIsRejected() {
+        guard case .failed = ParseCheck.check(Array(".a { color: red;".utf8), language: .css) else {
+            return XCTFail("expected a failure")
+        }
+    }
+
+    func testAnUnterminatedCSSStringIsRejected() {
+        guard case .failed = ParseCheck.check(Array(".a { content: \"x; }".utf8), language: .css) else {
+            return XCTFail("expected a failure")
+        }
+    }
+
+    func testAnUnterminatedCSSCommentIsRejected() {
+        guard case .failed = ParseCheck.check(Array(".a { } /* open".utf8), language: .css) else {
+            return XCTFail("expected a failure")
+        }
+    }
+
+    /// A brace inside a string or a comment is not structure.
+    func testCSSBracesInsideStringsAndCommentsAreIgnored() {
+        let source = ".a { content: \"}\"; } /* } */"
+        XCTAssertEqual(ParseCheck.check(Array(source.utf8), language: .css), .ok)
     }
 
     // MARK: - Language detection
@@ -508,9 +644,16 @@ final class TransformTests: XCTestCase {
     /// An unchecked rewrite must not be reported as verified. The runner records
     /// the degradation instead of silently treating `unavailable` as a pass.
     func testAnUncheckedRewriteIsReportedAsADegradation() throws {
+        // An anonymous default export is the one module form that cannot be
+        // parsed as a script, so it is the one that stays unchecked.
+        let source = """
+        export default function () {
+          return `chrome-extension://${chrome.runtime.id}`;
+        }
+        """
         let input = TransformInput(
             path: "a.js",
-            bytes: Array("const u = `chrome-extension://${chrome.runtime.id}`;".utf8),
+            bytes: Array(source.utf8),
             language: .module,
             facts: ManifestFacts()
         )
@@ -519,12 +662,32 @@ final class TransformTests: XCTestCase {
         XCTAssertFalse(output.changes.isEmpty, "the fixture has to be rewritten to test this")
         XCTAssertTrue(
             output.degradations.contains { $0.reason == "PARSE_CHECK_UNAVAILABLE" },
-            "a module rewrite was reported without a degradation"
+            "an unchecked rewrite was reported without a degradation"
         )
     }
 
-    /// The same rewrite on a classic script is checked, so it carries no
-    /// degradation. Otherwise the test above would pass for the wrong reason.
+    /// A module whose declarations can be blanked **is** checked, so it carries
+    /// no degradation. Without this, the test above would pass for the wrong
+    /// reason — it would look like modules are never checked.
+    func testACheckedModuleRewriteCarriesNoDegradation() throws {
+        let source = """
+        import { x } from "./x.js";
+        export const u = `chrome-extension://${chrome.runtime.id}`;
+        """
+        let input = TransformInput(
+            path: "a.js",
+            bytes: Array(source.utf8),
+            language: .module,
+            facts: ManifestFacts()
+        )
+        let output = try runner.run(RuntimeIdOriginTransform(), on: input)
+
+        XCTAssertFalse(output.changes.isEmpty)
+        XCTAssertEqual(output.degradations, [])
+    }
+
+    /// A classic script is checked by `JSCheckScriptSyntax` directly, so it
+    /// carries no degradation either.
     func testACheckedRewriteCarriesNoDegradation() throws {
         let input = TransformInput(
             path: "a.js",
@@ -568,7 +731,7 @@ private struct BreaksSyntaxTransform: Transform {
         for range in input.bytes.ranges(of: Array("foo".utf8)) {
             edits.replace(range, with: "foo(")
         }
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: nil)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: nil)
     }
 }
 
@@ -580,7 +743,7 @@ private struct NotIdempotentTransform: Transform {
         var edits = EditList()
         // Appends a comment every pass, so the second pass always finds work.
         edits.replace(input.bytes.count..<input.bytes.count, with: "// x\n")
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: nil)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: nil)
     }
 }
 
@@ -592,6 +755,20 @@ private struct OverBudgetTransform: Transform {
         var edits = EditList()
         // Rewrites the whole file, which is 100% — far past the 5% ceiling.
         edits.replace(0..<input.bytes.count, with: "const a = 1;")
-        return edits.apply(to: input.bytes, file: input.path, transform: id, quirk: nil)
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: nil)
+    }
+}
+
+/// Two edits claiming the same byte. Dropping one would ship an extension with a
+/// rewrite missing and report success, so the list refuses to apply.
+private struct OverlappingEditsTransform: Transform {
+    let id = TransformID("test.overlapping-edits")
+    let languages: Set<ScriptLanguage> = [.javascript]
+    func appliesWhen(_ input: TransformInput) -> Bool { true }
+    func apply(_ input: TransformInput) throws -> TransformOutput {
+        var edits = EditList()
+        edits.replace(0..<3, with: "aaa")
+        edits.replace(1..<4, with: "bbb")
+        return try edits.apply(to: input.bytes, file: input.path, transform: id, quirk: nil)
     }
 }

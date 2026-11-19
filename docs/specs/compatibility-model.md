@@ -185,6 +185,13 @@ buộc — parse check, idempotency, diff budget
 ([./transform-contract.md](./transform-contract.md) §3). Một quirk không miễn trừ
 transform khỏi ba điều kiện đó; nó chỉ nói *vì sao* transform cần tồn tại.
 
+**Bản ghi trong code hôm nay là một tập con.** `EngineQuirks.Quirk` có `id`,
+`title`, `transform`, `budgetBytes`, `evidence`, `discoveredBy`, `confidence`,
+`testFixture`, `degradation`. Bảy trường còn lại của bảng trên — `capability`,
+`symptom`, `cause`, `mechanism`, `effect`, `stateAfter`, `safariVersions` — thuộc
+ma trận khả năng và report, và chưa có chỗ nào đọc chúng. Chúng vào cùng Giai đoạn
+E, khi report tồn tại; thêm bây giờ là thêm trường không ai kiểm.
+
 ### Ví dụ đầy đủ
 
 ```json
