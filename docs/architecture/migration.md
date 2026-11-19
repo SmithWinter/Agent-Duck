@@ -61,24 +61,33 @@ chưa cần convert đúng.
 - `EngineCLI` parse argv, nhận `--contract-version`, ghi JSONL ra stdout, map lỗi
   sang exit code theo [../specs/engine-contract.md](../specs/engine-contract.md) §6.
 - Tám stage tồn tại dưới dạng hàm, mỗi hàm phát đúng event `phase` của nó rồi
-  trả về "chưa cài đặt". Chạy một lượt phải ra chuỗi `phase` đúng thứ tự và kết
-  thúc bằng `error` có mã, không treo.
+  trả về "chưa cài đặt". Chạy một lượt phải kết thúc bằng `error` có mã, không
+  treo. Thứ tự sáu phase kiểm bằng test trên `Stage.phaseTrack`, **không** bằng
+  cách phát phase giả: một stub in `installing` khi chưa cài gì là nói dối trên
+  ống, và app sẽ hiện tiến trình đã xong.
 - `--probe`: in một dòng JSONL và exit 0. Đây là thứ dùng để kiểm binary có mặt
   trong bundle ở Giai đoạn F.
-- Fixture `Tests/Fixtures/contract/session-ok.jsonl` chứa đúng khối stdout ở
-  [../specs/engine-contract.md](../specs/engine-contract.md) §9.
-- Bước build trong `project.yml` copy binary vào `Contents/Resources/engine/`.
-  Sửa `project.yml`, không sửa `Vibeduck.xcodeproj` (ràng buộc C8).
+- Fixture `Engine/Tests/Fixtures/contract/session-ok.jsonl` chứa đúng khối stdout
+  ở [../specs/engine-contract.md](../specs/engine-contract.md) §9. Đặt trong
+  package chứ không ở `Tests/` của app: engine sở hữu hợp đồng, và test của nó
+  phải chạy được bằng `swift test` mà không cần Xcode.
+- **Không** đụng `project.yml` ở giai đoạn này. Copy binary vào
+  `Contents/Resources/engine/` là việc của Giai đoạn F, cùng lúc với việc app
+  thật sự gọi nó. Làm sớm hơn có ba cái giá mà không có lợi ích nào: mỗi lần
+  build app phải build cả package, một binary stub nằm trong bundle có thể bị
+  đường phân giải engine nhặt nhầm, và `project.yml` phải sửa hai lần.
 
 **Điều kiện thoát.**
 
 1. `swift build --package-path Engine` xanh, không warning về concurrency.
-2. Binary trong bundle trả lời `--contract-version 1 --probe` bằng một dòng JSONL
-   hợp lệ, exit 0.
+2. Binary build độc lập trả lời `--contract-version 1 --probe` bằng một dòng
+   JSONL hợp lệ, exit 0. Chưa cần nằm trong bundle — xem Giai đoạn F.
 3. Fixture `session-ok.jsonl` decode được bằng một test trong `Engine/Tests/`:
    mọi dòng parse được, `seq` liên tục từ 1, `v` bằng nhau, `type` thuộc sáu loại.
-4. Xin `--contract-version 99` thì binary từ chối bằng `CONTRACT_VERSION_UNSUPPORTED`,
-   exit 2.
+4. Xin `--contract-version 0` thì binary từ chối bằng `CONTRACT_VERSION_UNSUPPORTED`,
+   exit 2. Con số phải là **0**, không phải 99: §7 luật 1 trả version cao nhất
+   `<= N`, nên 99 thoả thuận xuống 1 và chạy tiếp ở chế độ degraded. Chỉ khi
+   không có version nào `<= N` mới là lỗi.
 
 **Không làm ở giai đoạn này.** Không transform, không report thật, không đụng
 `Sources/`. App vẫn chạy Viaduct và không biết engine mới tồn tại.
