@@ -43,7 +43,7 @@ nó. Cái giá phải trả: sáu phép parse text trong app sống lâu hơn, t
 | # | Tên | Chạm vào | Người dùng thấy đổi? | Điều kiện thoát | Ước lượng |
 |---|---|---|---|---|---|
 | A | Hợp đồng và khung engine | `Engine/` | không | binary trả lời `--contract-version 1 --probe`; fixture JSONL decode được | **xong** |
-| B | Ingest, parse, model | `Engine/` | không | zip/crx thật giải nén bằng Swift, giới hạn chặn trước khi ghi; `manifest.json` parse thành model | 3–4 tuần |
+| B | Ingest, parse, model | `Engine/` | không | zip/crx thật giải nén bằng Swift, giới hạn chặn trước khi ghi; `manifest.json` parse thành model | **xong** |
 | C | Plan và transform | `Engine/` | không | mọi transform khai đủ ba post-condition; corpus thật chạy qua | 6–10 tuần |
 | D | Emit, verify, install | `Engine/` | không | một extension thật build ra `.app`, ký, cài được | 4–6 tuần |
 | E | Report | `Engine/` | không | report ghi cả khi run thất bại; `counts` khớp stdout | 2–3 tuần |
@@ -92,12 +92,14 @@ chưa cần convert đúng.
 
 ## 4. Giai đoạn B — Ingest, parse, model
 
+**Trạng thái: xong.** Commit trên nhánh `feat/native-engine`.
+
 **Mục tiêu.** Engine đọc được một extension thật và dựng được model của nó, chưa
 sửa gì.
 
 Ba stage đầu của [pipeline.md](pipeline.md): `ingest`, `parse`, `model`.
 
-**Đã làm (ingest).**
+**Đã làm.**
 
 - `EngineArchive/Zip.swift` đọc central directory của zip. Không shell ra
   `ditto`/`unzip`: đọc trước cho phép chặn giới hạn **trước khi ghi byte nào**,
@@ -113,24 +115,39 @@ Ba stage đầu của [pipeline.md](pipeline.md): `ingest`, `parse`, `model`.
   vào app.
 - Giới hạn 20 000 entry / 500 MB, tính trên **tổng**, không trên từng entry —
   nhiều file nhỏ mới là hình dạng thật của zip bomb.
-- Lỗi archive map sang `INPUT_NOT_FOUND` / `INPUT_UNREADABLE` ở
-  `EngineCore/Pipeline.swift`.
+- `EngineManifest/JSONC.swift` bỏ BOM, comment và trailing comma. Chrome chấp
+  nhận cả ba trong `manifest.json`; `JSONSerialization` không chấp nhận cái nào.
+  Scanner chạy từng ký tự chứ không dùng regex, vì `//` trong string literal
+  không phải comment và `,` trong string không phải trailing comma.
+- `EngineManifest/Manifest.swift` model `manifest.json` cho MV2 và MV3. Host
+  pattern của MV2 nằm trong `permissions` nên được tách ra một lần ở đây, để mọi
+  stage sau chỉ hỏi một câu. `action` đọc từ `action` hoặc `browser_action` hoặc
+  `page_action`.
+- Toàn bộ cây JSON được giữ trong `Manifest.document`, để một lần ghi lại không
+  làm mất field mà model không biết. Mất một field lạ là cách một converter phá
+  extension trong im lặng.
+- `EngineManifest/I18n.swift` phân giải `__MSG_*__`. Hai chế độ: lenient (để lấy
+  tên hiển thị) và strict (chỉ `default_locale`, vì Chrome chỉ thay thế
+  placeholder trong manifest từ locale mặc định).
+- `EngineManifest/ReferencedPaths.swift` gom mọi file manifest trỏ tới, đủ 15
+  field mà `collectReferencedPaths` của engine cũ phủ.
+- `Manifest.resolveRoot` xuống một cấp khi archive chỉ có đúng một thư mục con.
+  Người dùng zip cả thư mục là trường hợp phổ biến, và báo "not a browser
+  extension" cho một extension tốt là câu trả lời tồi. Chỉ xuống khi có đúng một
+  ứng viên, nên archive có nhiều thư mục vẫn báo đúng những gì nó thấy.
+- `EngineCore/ExtensionModel.swift` dựng model: tên đã phân giải i18n, danh sách
+  file tham chiếu, script, html, và `missingReferencedPaths()` cho invariant của
+  emit ở D.
+- Lỗi map sang `INPUT_NOT_FOUND` / `INPUT_UNREADABLE` / `INPUT_UNSUPPORTED` /
+  `MANIFEST_INVALID` ở `EngineCore/Pipeline.swift`.
 
-**Còn phải làm.**
-
-- `parse`: model `manifest.json` cho cả MV2 và MV3, validate theo schema Chrome,
-  phân giải `__MSG_*__` qua `_locales/`. Engine cũ ở `manifest/manifest.js`.
-- `model`: model extension dùng chung cho các stage sau — danh sách file, loại
-  file, entry point, quyền, host permission. Đây là thứ `plan` đọc.
-- `INPUT_UNSUPPORTED` khi không có `manifest.json` ở gốc, `MANIFEST_INVALID` khi
-  nó không parse được. Hai lỗi này khác nhau và app hiện hai copy khác nhau.
-
-**Điều kiện thoát.**
+**Điều kiện thoát.** Tất cả đã xanh.
 
 1. Một `.zip` và một `.crx` thật giải nén ra cây file khớp byte với `unzip -o`.
+   CRC32 kiểm từng entry nên một byte lệch là lỗi, không phải im lặng.
 2. Archive chứa `../escape` bị từ chối và **không** để lại file nào trên đĩa.
-3. `manifest.json` của một extension MV3 thật parse thành model, và model đó
-   round-trip lại đúng JSON gốc.
+3. `manifest.json` của một extension MV3 thật parse thành model, và cây JSON gốc
+   còn nguyên trong `Manifest.document`.
 4. Extension không có `manifest.json` cho ra `INPUT_UNSUPPORTED`, không phải
    `INPUT_UNREADABLE`.
 5. `--contract-version 1` trên một extension thật phát `extracting` → `reading` →

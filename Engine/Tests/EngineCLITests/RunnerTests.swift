@@ -116,24 +116,78 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(line["fix"] as? String, "CHOOSE_INPUT")
     }
 
-    /// Ingest is real now: a valid archive is extracted, then the run stops at
-    /// `parse` because that stage is not written yet. It must not claim phases it
-    /// did not reach.
-    func testIngestExtractsThenStopsAtParse() throws {
+    /// Ingest, parse and model are real now: a valid archive is extracted, its
+    /// manifest is parsed into a model, then the run stops at `plan` because that
+    /// stage is not written yet. It must not claim phases it did not reach.
+    func testIngestParseAndModelThenStopAtPlan() throws {
         var builder = ZipBuilder()
-        builder.add("manifest.json", #"{"manifest_version":3}"#)
+        builder.add("manifest.json", #"{"manifest_version":3,"name":"Demo","version":"1.0"}"#)
+        builder.add("bg.js", "console.log(1)")
         let path = try writeTemporary(builder.build(), as: "ext.zip")
 
         let output = run([path, "--contract-version", "1"])
         XCTAssertEqual(output.code, .engineError)
 
         let lines = try output.jsonLines()
-        XCTAssertEqual(lines.map { $0["type"] as? String }, ["phase", "phase", "error"])
+        XCTAssertEqual(
+            lines.map { $0["type"] as? String },
+            ["phase", "phase", "phase", "error"]
+        )
         XCTAssertEqual(lines[0]["phase"] as? String, "extracting")
         XCTAssertEqual(lines[0]["detail"] as? String, "ext.zip")
         XCTAssertEqual(lines[1]["phase"] as? String, "reading")
-        XCTAssertEqual(lines[2]["code"] as? String, "INTERNAL")
+        XCTAssertEqual(lines[2]["phase"] as? String, "staging")
+        XCTAssertEqual(lines[3]["code"] as? String, "INTERNAL")
+        XCTAssertEqual(lines[3]["phase"] as? String, "staging")
+        // The detail proves the model was actually built, not just that the
+        // stages were entered.
+        XCTAssertTrue(
+            (lines[3]["detail"] as? String ?? "").contains("Demo 1.0"),
+            lines[3]["detail"] as? String ?? ""
+        )
+    }
+
+    /// An archive with no `manifest.json` is not an extension at all, which is a
+    /// different problem from a broken one and gets a different fix.
+    func testArchiveWithoutManifestIsInputUnsupported() throws {
+        var builder = ZipBuilder()
+        builder.add("readme.txt", "not an extension")
+        let path = try writeTemporary(builder.build(), as: "notanext.zip")
+
+        let output = run([path, "--contract-version", "1"])
+        XCTAssertEqual(output.code, .engineError)
+
+        let lines = try output.jsonLines()
+        XCTAssertEqual(lines.map { $0["type"] as? String }, ["phase", "phase", "error"])
+        XCTAssertEqual(lines[2]["code"] as? String, "INPUT_UNSUPPORTED")
+        XCTAssertEqual(lines[2]["fix"] as? String, "CHOOSE_INPUT")
         XCTAssertEqual(lines[2]["phase"] as? String, "reading")
+        XCTAssertTrue((lines[2]["detail"] as? String ?? "").contains("readme.txt"))
+    }
+
+    func testBrokenManifestIsManifestInvalid() throws {
+        var builder = ZipBuilder()
+        builder.add("manifest.json", "{not json")
+        let path = try writeTemporary(builder.build(), as: "broken.zip")
+
+        let output = run([path, "--contract-version", "1"])
+        XCTAssertEqual(output.code, .engineError)
+
+        let lines = try output.jsonLines()
+        XCTAssertEqual(lines.last?["code"] as? String, "MANIFEST_INVALID")
+        XCTAssertEqual(lines.last?["fix"] as? String, "RETRY_OR_REPORT")
+    }
+
+    /// A manifest that parses but declares MV1 is not something this engine can
+    /// convert, and saying so is better than failing later inside the packager.
+    func testManifestVersionOneIsInputUnsupported() throws {
+        var builder = ZipBuilder()
+        builder.add("manifest.json", #"{"manifest_version":1,"name":"Old","version":"1"}"#)
+        let path = try writeTemporary(builder.build(), as: "mv1.zip")
+
+        let output = run([path, "--contract-version", "1"])
+        let lines = try output.jsonLines()
+        XCTAssertEqual(lines.last?["code"] as? String, "INPUT_UNSUPPORTED")
     }
 
     /// A corrupt archive is `INPUT_UNREADABLE`, and the run stops at `extracting`
