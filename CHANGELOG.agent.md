@@ -2,6 +2,27 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.11-beta — 2026-11-19
+
+**Mission Sealed Hatch.** The duck flies with armour now, two ducks can no longer work the same hatch at once, and a crate that lied about its size can no longer fill the pond. One real leak is plugged: a crate's saved settings could ride out in an export.
+
+### Fixed
+- **Saved settings could ride out in an export.** The check that decides "this crate carries the crew's settings, leave it behind" read every file as UTF-8. When a background script was not UTF-8, the read failed and the check said no, so the export carried `chrome.storage` — tokens, passwords, sessions — in plain text. It reads the bytes now.
+- **Two ducks could work the same hatch.** Each believed it was the only one on duty, so both wrote the ledger and both installed over the same app. The second one now reports that Agent Duck is already running in another window.
+- **A crate that lied about its size could fill the pond.** Unpacking is stopped by a watchdog that measures while it runs, instead of a check after the fact.
+- **Re-signing could leave a crate half-stamped.** It works on a copy now and swaps it in only once the stamp verifies, and it keeps the crate's own entitlements instead of replacing them.
+- **A broken stamp went unnoticed.** The inspection asks the system to validate the seal, and reads the sandbox value from the entitlement itself instead of hunting for a word in the XML.
+- **A knock on the store could swallow a question already on the table.**
+- **Some markings were hard to read.** The dark-mode pill sat at 4.42:1 against its background; it clears 4.5:1 now.
+
+### Changed
+- **The duck flies with armour.** The hardened runtime blocks a library being injected into the app, which matters because it runs Node with your own rights. The commander's seal — notarization — is still not on the papers.
+- **The duck no longer searches `/opt/homebrew/bin`.** That depot is open to you and to any app, and the duck uses the search path to find the tools that stamp your crate.
+- **The report form shows exactly what it files**, and the report no longer carries your Mac's name or your file paths.
+
+### Note
+- **The first launch after updating may ask for browser-data clearance again.** The change in how the duck is stamped can reset that once.
+
 ## 2.0.10-beta — 2026-11-11
 
 **Mission Hatch Anywhere.** The hatch opens over another bird's full-screen nest now, and a knock no longer drags you out of it.

@@ -2,6 +2,27 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.11-beta — 2026-11-19
+
+Bản gia cố. Hai bản app không còn chạy engine cùng lúc được, app chạy với hardened runtime, và engine không còn tìm công cụ trong thư mục ai cũng ghi được. Một lỗ rò thật đã được bịt: settings đã lưu của extension có thể lọt vào file export.
+
+### Đã sửa
+- **Settings đã lưu có thể lọt vào file export.** Hàm quyết định "bản copy này giữ settings của người dùng, đừng đưa vào export" đọc từng file như UTF-8. Khi background script của extension không phải UTF-8, lần đọc thất bại và hàm trả lời "không", nên file export mang theo `chrome.storage` — token, mật khẩu, session — dạng chữ thường. Giờ nó đọc theo byte.
+- **Hai bản app có thể chạy engine cùng lúc.** Mỗi bản tưởng mình là chủ duy nhất, nên cả hai cùng ghi file lịch sử và cùng cài đè lên một app. Bản thứ hai giờ báo Agent Duck đang chạy ở cửa sổ khác.
+- **Zip bomb có thể làm đầy ổ.** Việc giải nén bị chặn bởi một watchdog đo dung lượng trong lúc chạy, thay vì kiểm sau khi xong.
+- **Ký lại có thể để lại app ký dở.** Giờ nó làm trên một bản copy và chỉ thay vào khi chữ ký đã kiểm xong, và giữ nguyên entitlements của extension thay vì thay bằng bộ khác.
+- **Chữ ký hỏng không bị phát hiện.** Bước khám sức khoẻ nhờ hệ thống kiểm con dấu, và đọc giá trị sandbox từ chính entitlement thay vì tìm một từ trong XML.
+- **Bấm vào store có thể nuốt mất câu hỏi đang chờ.**
+- **Vài chỗ chữ khó đọc.** Màu pill ở chế độ tối chỉ đạt 4.42:1 so với nền; giờ đã trên 4.5:1.
+
+### Đã đổi
+- **App chạy với hardened runtime.** Nó chặn việc tiêm thư viện lạ vào app — điều đáng lo vì app chạy Node bằng quyền của bạn. Notarize vẫn chưa làm.
+- **Engine không còn tìm trong `/opt/homebrew/bin`.** Thư mục đó bạn và bất kỳ app nào cũng ghi được, mà engine dùng đường tìm kiếm đó để tìm công cụ ký extension.
+- **Form góp ý hiện đúng thứ nó gửi**, và báo cáo không còn mang tên máy hay đường dẫn file của bạn.
+
+### Ghi chú
+- **Lần mở đầu tiên sau khi cập nhật có thể hỏi lại quyền đọc dữ liệu trình duyệt.** Thay đổi cách ký có thể reset quyền đó một lần.
+
 ## 2.0.10-beta — 2026-11-11
 
 Menu giờ mở được đè lên cửa sổ full màn hình của app khác, và bấm biểu tượng không còn kéo bạn ra khỏi đó.
