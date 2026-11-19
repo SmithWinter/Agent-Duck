@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Vibeduck 1.7.0 — Settings Agent Mode Toggle & Reveal Demo</title>
+<style>
+:root {
+    --canvas: #1A1A1C;
+    --surface: #222225;
+    --surface-elevated: #2A2A2E;
+    --surface-card: #323237;
+    --hairline: rgba(255, 255, 255, 0.12);
+    --hairline-soft: rgba(255, 255, 255, 0.06);
+    --hairline-strong: rgba(255, 255, 255, 0.22);
+    --ink: #F5F5F7;
+    --body: #D4D4D8;
+    --mute: #98989F;
+    --primary: #21AF9F;
+    --primary-pressed: #1B958A;
+    --on-primary: #0A1A1E;
+    --green: #30D158;
+    --yellow: #FFC53D;
+    --red: #FF6369;
+    --shadow: 0 24px 64px rgba(0,0,0,0.55);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background-color: #121214;
+    color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 30px;
+    -webkit-font-smoothing: antialiased;
+}
+.window {
+    width: 680px;
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    transition: background 0.3s ease, border-color 0.3s ease;
+}
+.window.agent {
+    background-image: radial-gradient(rgba(44, 213, 196, 0.06) 1px, transparent 1px);
+    background-size: 20px 20px;
+    border-color: rgba(44, 213, 196, 0.4);
+}
+.titlebar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    position: relative;
+    user-select: none;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.traffic-lights {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.traffic-lights .light {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.light.red { background: #FF5F56; border: 1px solid #E0443E; }
+.light.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
+.light.green { background: #27C93F; border: 1px solid #1AAB29; }
+.window-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.badge-agent {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+}
+.body-split {
+    display: flex;
+    min-height: 440px;
+}
+.sidebar {
+    width: 180px;
+    background: var(--surface-elevated);
+    border-right: 1px solid var(--hairline-soft);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--body);
+}
+.sidebar-item.active {
+    background: rgba(33, 175, 159, 0.15);
+    color: var(--primary);
+    font-weight: 600;
+}
+.detail {
+    flex: 1;
+    padding: 24px 28px;
+    background: var(--canvas);
+    transition: background 0.3s ease;
+}
+.settings-card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    transition: all 0.3s ease;
+}
+.card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.card-row:last-child {
+    border-bottom: none;
+}
+.toggle {
+    width: 44px;
+    height: 24px;
+    background: rgba(255, 255, 255, 0.16);
+    border-radius: 12px;
+    position: relative;
+    cursor: pointer;
+    transition: background 0.22s ease;
+    flex-shrink: 0;
+}
+.toggle.active {
+    background: var(--green);
+}
+.toggle.agent-active {
+    background: var(--primary);
+}
+.toggle .thumb {
+    width: 20px;
+    height: 20px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    transition: transform 0.22s cubic-bezier(0.2, 0.8, 0.2, 1);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+}
+.toggle.active .thumb, .toggle.agent-active .thumb {
+    transform: translateX(20px);
+}
+.seg-picker {
+    display: flex;
+    background: var(--surface-card);
+    border-radius: 6px;
+    padding: 2px;
+    border: 1px solid var(--hairline);
+}
+.seg-btn {
+    background: transparent;
+    border: none;
+    color: var(--mute);
+    padding: 4px 12px;
+    font-size: 11px;
+    border-radius: 4px;
+}
+.seg-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+}
+.btn-tertiary {
+    background: var(--surface-card);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+}
+
+/* Reveal Overlay Modal */
+.reveal-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(10, 16, 20, 0.88);
+    backdrop-filter: blur(16px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 100;
+    opacity: 0;
+    transition: opacity 0.3s ease;
+}
+.reveal-overlay.show {
+    display: flex;
+    opacity: 1;
+}
+.reveal-box {
+    background: rgba(28, 36, 42, 0.95);
+    border: 1.5px solid var(--primary);
+    border-radius: 16px;
+    padding: 28px;
+    text-align: center;
+    width: 440px;
+    box-shadow: 0 0 40px rgba(33, 175, 159, 0.35);
+    animation: popIn 0.35s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes popIn {
+    0% { transform: scale(0.9); opacity: 0; }
+    100% { transform: scale(1); opacity: 1; }
+}
+.stamp-badge {
+    display: inline-block;
+    border: 2px solid var(--primary);
+    color: var(--primary);
+    font-weight: 800;
+    letter-spacing: 2px;
+    padding: 4px 14px;
+    border-radius: 6px;
+    font-size: 13px;
+    transform: rotate(-8deg);
+    margin: 12px 0 16px 0;
+    animation: stampSlam 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+}
+@keyframes stampSlam {
+    0% { transform: scale(2) rotate(15deg); opacity: 0; }
+    100% { transform: scale(1) rotate(-8deg); opacity: 1; }
+}
+.audio-tester {
+    margin-top: 20px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 10px;
+    padding: 12px 18px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 12px;
+}
+.sound-btn {
+    background: var(--surface-card);
+    border: 1px solid var(--hairline-strong);
+    color: var(--ink);
+    padding: 5px 12px;
+    border-radius: 6px;
+    font-size: 11px;
+    cursor: pointer;
+}
+.sound-btn:hover {
+    border-color: var(--primary);
+}
+</style>
+</head>
+<body>
+
+  <!-- Instructions Banner -->
+  <div style="max-width: 680px; text-align: center; margin-bottom: 20px;">
+    <h1 style="font-size: 20px; font-weight: 700; color: var(--ink);">Vibeduck 1.7.0 — Settings Agent Mode Toggle Demo</h1>
+    <p style="font-size: 13px; color: var(--mute); margin-top: 4px;">
+      Agent Mode is a normal, always-visible toggle in <strong>Settings → General</strong>. Flip the switch below to preview the reveal moment and return!
+    </p>
+  </div>
+
+  <div class="window" id="appWindow">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div class="window-title" id="winTitle">Cài đặt</div>
+    </div>
+
+    <div class="body-split">
+      <!-- Sidebar -->
+      <div class="sidebar">
+        <div class="sidebar-item active">
+          <span>⚙️</span>
+          <span id="tabGeneral">Chung</span>
+        </div>
+        <div class="sidebar-item">
+          <span>🧩</span>
+          <span id="tabExt">Tiện ích</span>
+        </div>
+        <div class="sidebar-item">
+          <span>🔧</span>
+          <span id="tabAdv">Nâng cao</span>
+        </div>
+        <div class="sidebar-item">
+          <span>ℹ️</span>
+          <span id="tabAbout">Giới thiệu</span>
+        </div>
+      </div>
+
+      <!-- Detail Pane -->
+      <div class="detail" id="detailPane">
+        <div style="font-size: 18px; font-weight: 600; color: var(--ink); margin-bottom: 16px;" id="paneTitle">
+          Chung
+        </div>
+
+        <!-- Preferences Card -->
+        <div class="settings-card">
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Ngôn ngữ</div>
+              <div style="font-size: 12px; color: var(--mute);">Chọn ngôn ngữ hiển thị giao diện.</div>
+            </div>
+            <div class="seg-picker">
+              <button class="seg-btn" onclick="setLang('en')" id="btnLangEn">English</button>
+              <button class="seg-btn active" onclick="setLang('vi')" id="btnLangVi">Tiếng Việt</button>
+            </div>
+          </div>
+
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Thanh menu</div>
+              <div style="font-size: 12px; color: var(--mute);">Tiếp tục chạy trên thanh menu khi đóng cửa sổ</div>
+            </div>
+            <div class="toggle active"><div class="thumb"></div></div>
+          </div>
+        </div>
+
+        <!-- Agent Mode Toggle Card (Always Visible!) -->
+        <div class="settings-card" id="agentCard" style="border-color: rgba(255,255,255,0.12);">
+          <div class="card-row">
+            <div style="flex: 1; min-width: 0;">
+              <div style="font-weight: 600; color: var(--ink); display: flex; align-items: center; gap: 6px;" id="agentTitle">
+                🕶️ Chế độ Đặc vụ
+              </div>
+              <div style="font-size: 12px; color: var(--mute); margin-top: 2px;" id="agentDesc">
+                Bật cốt truyện Agent D, bản đồ tuồn hàng và dấu niêm phong nhiệm vụ.
+              </div>
+            </div>
+            <div class="toggle" id="agentToggle" onclick="toggleAgentMode()">
+              <div class="thumb"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Link to Logo Transformation Demo -->
+        <div style="background: rgba(33,175,159,0.08); border: 1px dashed var(--primary); border-radius: 10px; padding: 12px 16px; margin-top: 14px; display: flex; align-items: center; justify-content: space-between;">
+          <div style="font-size: 12px; color: var(--body);">
+            🎨 <strong>Logo Transformation:</strong> Plain Duck ↔ Fedora Duck suit-up/suit-down spec & keyframes.
+          </div>
+          <a href="../logo-transform/demo.html" style="font-size: 11px; color: var(--primary); font-weight: 600; text-decoration: none; border: 1px solid var(--primary); padding: 4px 8px; border-radius: 6px;">
+            Open logo-transform/demo.html ➔
+          </a>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- Reveal Moment Overlay Modal -->
+    <div class="reveal-overlay" id="revealModal">
+      <div class="reveal-box">
+        <div style="font-size: 38px; margin-bottom: 8px;">🕶️</div>
+        <div style="font-size: 20px; font-weight: 700; color: #fff;">AGENT MODE ACTIVE</div>
+        <div><span class="stamp-badge">TUYỆT MẬT / CLASSIFIED</span></div>
+        <div style="font-size: 13px; color: var(--body); line-height: 1.5; margin-bottom: 20px;" id="revealGreeting">
+          Chào mừng sếp quay lại tổng hành dinh. Từ giờ, mọi chuyến hàng sẽ được vận chuyển bí mật từ <strong>Thành phố Chromium</strong> về <strong>Vùng Safari</strong>.
+        </div>
+        <button class="btn-tertiary" style="padding: 8px 18px; font-size: 12px; font-weight: 600;" onclick="closeReveal()">
+          Tiếp tục ➔
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Audio Synthesizer Controls -->
+  <div class="audio-tester">
+    <span style="font-weight: 600; color: var(--primary);">🔊 UI Sound Previews (Web Audio API):</span>
+    <button class="sound-btn" onclick="playRevealSound()">1. Reveal Fanfare (1.2s)</button>
+    <button class="sound-btn" onclick="playStampThunk()">2. Stamp Thunk (0.24s)</button>
+    <button class="sound-btn" onclick="playArrivalChime()">3. Soft Arrival Chime (0.35s)</button>
+  </div>
+
+<script>
+  let currentLang = 'vi';
+  let isAgentActive = false;
+
+  // Web Audio Context for synthesized sound previews
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let ctx = null;
+
+  function getAudioCtx() {
+    if (!ctx) ctx = new AudioCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    return ctx;
+  }
+
+  // 1. Reveal Fanfare (~1.2s)
+  function playRevealSound() {
+    const c = getAudioCtx();
+    const now = c.currentTime;
+
+    const chords = [261.63, 329.63, 392.00, 523.25]; // C-major to high shimmer
+    chords.forEach((freq, idx) => {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.8);
+      
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.15, now + idx * 0.08 + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + 1.25);
+    });
+  }
+
+  // 2. Stamp Thunk (<0.3s)
+  function playStampThunk() {
+    const c = getAudioCtx();
+    const now = c.currentTime;
+
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(35, now + 0.22);
+
+    gain.gain.setValueAtTime(0.4, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  // 3. Soft Arrival Chime (<0.4s)
+  function playArrivalChime() {
+    const c = getAudioCtx();
+    const now = c.currentTime;
+
+    [740, 1108.7].forEach((freq, i) => { // F#5 and C#6
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + i * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + 0.38);
+    });
+  }
+
+  function toggleAgentMode() {
+    isAgentActive = !isAgentActive;
+    const toggle = document.getElementById('agentToggle');
+    const win = document.getElementById('appWindow');
+    const card = document.getElementById('agentCard');
+    const title = document.getElementById('agentTitle');
+    const desc = document.getElementById('agentDesc');
+
+    if (isAgentActive) {
+      toggle.classList.add('agent-active');
+      win.classList.add('agent');
+      card.style.borderColor = 'rgba(44,213,196,0.4)';
+      card.style.background = 'rgba(33,175,159,0.06)';
+      title.style.color = 'var(--primary)';
+      
+      if (currentLang === 'vi') {
+        desc.innerText = "Chế độ đặc vụ đang bật. Tắt công tắc để trở lại giao diện tiêu chuẩn.";
+      } else {
+        desc.innerText = "Agent D persona active. Switch off to return to standard utility UI.";
+      }
+
+      // Play reveal fanfare + show overlay
+      playRevealSound();
+      setTimeout(playStampThunk, 280);
+      showReveal();
+    } else {
+      toggle.classList.remove('agent-active');
+      win.classList.remove('agent');
+      card.style.borderColor = 'rgba(255,255,255,0.12)';
+      card.style.background = 'var(--surface)';
+      title.style.color = 'var(--ink)';
+
+      if (currentLang === 'vi') {
+        desc.innerText = "Bật cốt truyện Agent D, bản đồ tuồn hàng và dấu niêm phong nhiệm vụ.";
+      } else {
+        desc.innerText = "Enable Agent D storyline, smuggling route, and mission stamps.";
+      }
+    }
+  }
+
+  function showReveal() {
+    const modal = document.getElementById('revealModal');
+    const greeting = document.getElementById('revealGreeting');
+    if (currentLang === 'vi') {
+      greeting.innerHTML = "Chào mừng sếp quay lại tổng hành dinh. Từ giờ, mọi chuyến hàng sẽ được vận chuyển bí mật từ <strong>Thành phố Chromium</strong> về <strong>Vùng Safari</strong>.";
+    } else {
+      greeting.innerHTML = "Welcome back to HQ, boss. All cargo moves covertly from <strong>Chromium City</strong> into the <strong>Safari Zone</strong>.";
+    }
+    modal.classList.add('show');
+  }
+
+  function closeReveal() {
+    document.getElementById('revealModal').classList.remove('show');
+  }
+
+  function setLang(lang) {
+    currentLang = lang;
+    document.getElementById('btnLangEn').classList.toggle('active', lang === 'en');
+    document.getElementById('btnLangVi').classList.toggle('active', lang === 'vi');
+
+    if (lang === 'vi') {
+      document.getElementById('winTitle').innerText = "Cài đặt";
+      document.getElementById('paneTitle').innerText = "Chung";
+      document.getElementById('tabGeneral').innerText = "Chung";
+      document.getElementById('tabExt').innerText = "Tiện ích";
+      document.getElementById('tabAdv').innerText = "Nâng cao";
+      document.getElementById('tabAbout').innerText = "Giới thiệu";
+      document.getElementById('agentTitle').innerHTML = "🕶️ Chế độ Đặc vụ";
+      document.getElementById('agentDesc').innerText = isAgentActive
+        ? "Chế độ đặc vụ đang bật. Tắt công tắc để trở lại giao diện tiêu chuẩn."
+        : "Bật cốt truyện Agent D, bản đồ tuồn hàng và dấu niêm phong nhiệm vụ.";
+    } else {
+      document.getElementById('winTitle').innerText = "Settings";
+      document.getElementById('paneTitle').innerText = "General";
+      document.getElementById('tabGeneral').innerText = "General";
+      document.getElementById('tabExt').innerText = "Extensions";
+      document.getElementById('tabAdv').innerText = "Advanced";
+      document.getElementById('tabAbout').innerText = "About";
+      document.getElementById('agentTitle').innerHTML = "🕶️ Agent Mode";
+      document.getElementById('agentDesc').innerText = isAgentActive
+        ? "Agent D persona active. Switch off to return to standard utility UI."
+        : "Enable Agent D storyline, smuggling route, and mission stamps.";
+    }
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+
+:root {
+    --canvas: #1A1A1C;
+    --surface: #222225;
+    --surface-elevated: #2A2A2E;
+    --surface-card: #323237;
+    --hairline: rgba(255, 255, 255, 0.12);
+    --hairline-soft: rgba(255, 255, 255, 0.06);
+    --hairline-strong: rgba(255, 255, 255, 0.22);
+    --ink: #F5F5F7;
+    --body: #D4D4D8;
+    --mute: #98989F;
+    --primary: #21AF9F;
+    --primary-pressed: #1B958A;
+    --on-primary: #0A1A1E;
+    --green: #30D158;
+    --yellow: #FFC53D;
+    --red: #FF6369;
+    --shadow: 0 24px 64px rgba(0,0,0,0.55);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background-color: transparent;
+    color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+.window {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.window.agent {
+    background-image: radial-gradient(rgba(44, 213, 196, 0.04) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.titlebar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    position: relative;
+    user-select: none;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.traffic-lights {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.traffic-lights .light {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.light.red { background: #FF5F56; border: 1px solid #E0443E; }
+.light.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
+.light.green { background: #27C93F; border: 1px solid #1AAB29; }
+.window-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+}
+.btn-tertiary {
+    background: var(--surface-card);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.btn-ghost {
+    background: transparent;
+    color: var(--body);
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 12px;
+}
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.pill-green { background: rgba(48,209,88,0.15); color: var(--green); }
+.pill-yellow { background: rgba(255,197,61,0.15); color: var(--yellow); }
+.pill-red { background: rgba(255,99,105,0.15); color: var(--red); }
+.pill-blue { background: rgba(33,175,159,0.15); color: var(--primary); }
+
+</style>
+</head>
+<body>
+  <div class="window agent" style="width: 480px; min-height: 380px;">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div class="window-title">Giấy tờ sắp hết hạn</div>
+    </div>
+
+    <div class="content" style="padding: 28px; text-align: center;">
+      <div style="width: 52px; height: 52px; border-radius: 12px; background: rgba(255,197,61,0.15); border: 1.5px solid var(--yellow); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 14px;">
+        ⚠️
+      </div>
+
+      <div style="font-size: 17px; font-weight: 600; color: var(--ink);">Chứng chỉ Apple Development của bạn hết hạn trong 12 ngày</div>
+      <div style="font-size: 13px; color: var(--mute); max-width: 380px; margin: 8px auto 18px auto; line-height: 1.5;">Gia hạn trong Xcode trước ngày 18/11/2026 để Safari không tự tắt extension khi khởi động lại.</div>
+
+      <div style="background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 12px; text-align: left; font-size: 11px; color: var(--body); font-family: ui-monospace, monospace; margin-bottom: 24px;">
+        Xcode → Settings → Accounts → Select Apple ID → Manage Certificates → + → Apple Development
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button class="btn-ghost" style="flex: 1;">Để sau</button>
+        <button class="btn-primary" style="flex: 1.5;">Mở Xcode gia hạn</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

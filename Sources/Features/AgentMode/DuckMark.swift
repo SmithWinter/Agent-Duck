@@ -8,7 +8,7 @@ enum DuckLook: Equatable {
     case followMode
 }
 
-/// The two moments of the logo transformation (design/logo-transform/spec.md).
+/// The two moments of the logo transformation (plans/261106-2105-v170-ui-ux-redesign/design/logo-transform/spec.md).
 enum DuckTransition: Equatable {
     case suitUp
     case suitDown

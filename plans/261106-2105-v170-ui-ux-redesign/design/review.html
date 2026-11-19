@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>Vibeduck 1.7.0 — Master UI/UX Design Board</title>
+<style>
+  :root {
+    --canvas: #121214;
+    --surface: #1E1E22;
+    --border: rgba(255, 255, 255, 0.12);
+    --primary: #21AF9F;
+    --ink: #FFFFFF;
+    --mute: #99999F;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--canvas);
+    color: #E0E0E6;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", system-ui, sans-serif;
+    padding: 48px;
+    width: 3200px;
+    -webkit-font-smoothing: antialiased;
+  }
+  .board-header {
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 40px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+  }
+  .board-header h1 {
+    font-size: 38px;
+    font-weight: 700;
+    color: var(--ink);
+    letter-spacing: -0.5px;
+  }
+  .board-header p {
+    font-size: 16px;
+    color: var(--mute);
+    margin-top: 6px;
+  }
+  .badge {
+    background: rgba(33, 175, 159, 0.2);
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 6px 16px;
+    border-radius: 999px;
+    font-weight: 600;
+    font-size: 14px;
+  }
+
+  .section-title {
+    font-size: 24px;
+    font-weight: 600;
+    color: var(--ink);
+    margin: 40px 0 20px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::before {
+    content: '';
+    width: 6px;
+    height: 24px;
+    background: var(--primary);
+    border-radius: 3px;
+  }
+
+  .row-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  .row-grid-3 {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  .row-grid-4 {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+  .row-grid-5 {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 20px;
+    margin-bottom: 32px;
+  }
+
+  .card-wrap {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+  }
+  .card-wrap img {
+    max-width: 100%;
+    height: auto;
+    border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.08);
+  }
+  .card-label {
+    margin-top: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    text-align: center;
+  }
+  .card-sub {
+    font-size: 11px;
+    color: var(--mute);
+    margin-top: 2px;
+    text-align: center;
+    line-height: 1.4;
+  }
+</style>
+</head>
+<body>
+
+  <div class="board-header">
+    <div>
+      <h1>Vibeduck 1.7.0 — Master UI/UX Design Board</h1>
+      <p>Two UIs over ONE Immutable Layout: Standard Native macOS Utility & Agent D Persona • 46 Complete Renders • macOS 13–26 Compatibility</p>
+    </div>
+    <div class="badge">COMPLETE SPECIFICATION PACKAGE (100% RETINA 2X)</div>
+  </div>
+
+  <!-- SECTION 1: AGENT MODE TOGGLE & THE REVEAL MOMENT -->
+  <div class="section-title">1. Agent Mode Toggle (Always Visible in Settings → General) & The Reveal Moment</div>
+  <div class="row-grid-4">
+    <div class="card-wrap">
+      <img src="mockups/settings-general-std-en.png">
+      <div class="card-label">Settings → General (Standard Mode)</div>
+      <div class="card-sub">Agent Mode is an always-visible first-class toggle in General</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/easter-egg-interactive.png">
+      <div class="card-label">Interactive Toggle & Sound Demo (interactive.html)</div>
+      <div class="card-sub">Interactive toggle triggering reveal moment and Web Audio sound previews</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/easter-egg-reveal.png">
+      <div class="card-label">The Reveal Moment (reveal-screen.html)</div>
+      <div class="card-sub">Fedora 360° spin, TUYỆT MẬT / CLASSIFIED stamp & "Chào mừng sếp" greeting</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/settings-general-agent-vi.png">
+      <div class="card-label">Settings → General (Agent Mode Active)</div>
+      <div class="card-sub">Teal accent glow; toggling off instantly returns to Standard mode</div>
+    </div>
+  </div>
+
+  <!-- SECTION 2: MAIN WINDOW CONVERSION FLOW -->
+  <div class="section-title">2. Main Window Conversion Flow (Standard vs. Agent Mode)</div>
+  <div class="row-grid-5">
+    <div class="card-wrap">
+      <img src="mockups/main-idle-std-en.png">
+      <div class="card-label">Main Window — Idle (Standard EN)</div>
+      <div class="card-sub">Puzzle piece glyph, Liquid Glass drop card, clean Apple HIG layout</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/main-idle-agent-vi.png">
+      <div class="card-label">Cửa sổ chính — Chờ nhận hàng (Agent VI)</div>
+      <div class="card-sub">Thùng hàng, lộ trình tuồn hàng Chromium ➔ Safari, Agent D chào đón</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/main-drag-agent-vi.png">
+      <div class="card-label">Kéo thả hàng vào (Drag Hover)</div>
+      <div class="card-sub">Thùng hàng nghiêng -10°, viền phát quang teal, thông báo file đã nhận diện</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/main-converting-std-en.png">
+      <div class="card-label">Converting Stepper (Standard EN)</div>
+      <div class="card-sub">6-phase atomic progress stepper with SF Symbol live pulses</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/main-delivered-agent-vi.png">
+      <div class="card-label">Giao hàng hoàn tất (Agent Delivered)</div>
+      <div class="card-sub">Dấu niêm phong TUYỆT MẬT đóng nảy góc -12°, mũ fedora nghiêng chào mừng</div>
+    </div>
+  </div>
+
+  <!-- SECTION 3: ERROR HANDLING & DIAGNOSTICS -->
+  <div class="section-title">3. Error Handling & Diagnostics</div>
+  <div class="row-grid-2" style="grid-template-columns: 1fr 1fr; max-width: 1400px;">
+    <div class="card-wrap">
+      <img src="mockups/main-failed-std-en.png">
+      <div class="card-label">Conversion Failed (Standard EN)</div>
+      <div class="card-sub">3-cycle physical shake, human-readable diagnostic error, and Copy Log CTA</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/main-failed-agent-vi.png">
+      <div class="card-label">Hải quan chặn hàng (Agent VI)</div>
+      <div class="card-sub">Agent D báo cáo sự cố qua biên giới kèm hướng dẫn khắc phục cụ thể</div>
+    </div>
+  </div>
+
+  <!-- SECTION 4: CONSOLIDATED SETTINGS (4 CORE TABS) -->
+  <div class="section-title">4. Consolidated Settings Window (4 Native SplitView Tabs)</div>
+  <div class="row-grid-4">
+    <div class="card-wrap">
+      <img src="mockups/settings-general-std-en.png">
+      <div class="card-label">Tab 1: General (Cài đặt chung)</div>
+      <div class="card-sub">Language segment picker (no menu overflow bug), updates & Agent mode switch</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/settings-extensions-std-en.png">
+      <div class="card-label">Tab 2: Extensions (Tiện ích mở rộng)</div>
+      <div class="card-sub">Health warnings, Chrome Web Store Safari button card & batch actions</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/settings-advanced-std-en.png">
+      <div class="card-label">Tab 3: Advanced (Đồ nghề chuyên sâu)</div>
+      <div class="card-sub">Viaduct-CLI engine check, debug wiretap, page scripts & Mac migration</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/settings-about-std-en.png">
+      <div class="card-label">Tab 4: About (Vỏ bọc / Giới thiệu)</div>
+      <div class="card-sub">Clean version details, Viaduct-CLI credits, and What's New changelog</div>
+    </div>
+  </div>
+
+  <!-- SECTION 5: EXTENSION DOSSIER & IN-DEPTH INSPECTOR -->
+  <div class="section-title">5. Extension Dossier & Certificate Safety</div>
+  <div class="row-grid-4">
+    <div class="card-wrap">
+      <img src="mockups/extension-detail-std-en.png">
+      <div class="card-label">Extension Dossier (Standard EN)</div>
+      <div class="card-sub">Technical inspection: Manifest V3, App bundle, Apple Development signing</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/extension-detail-agent-vi.png">
+      <div class="card-label">Hồ sơ Extension (Agent VI)</div>
+      <div class="card-sub">Giấy tờ xác minh, kiểm tra sandbox, PlugInKit và chuyển đổi LevelDB</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/cert-expired-dialog-std-en.png">
+      <div class="card-label">Certificate Expiration Warning (Standard EN)</div>
+      <div class="card-sub">30-day countdown alert with Xcode certificate renewal breadcrumb path</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/cert-expired-dialog-agent-vi.png">
+      <div class="card-label">Giấy tờ sắp hết hạn (Agent VI)</div>
+      <div class="card-sub">Cảnh báo chứng chỉ hết hạn kèm nút mở nhanh Xcode gia hạn</div>
+    </div>
+  </div>
+
+  <!-- SECTION 6: STORE INTEGRATION & PROMPTS -->
+  <div class="section-title">6. Store Integration & Safety Prompts</div>
+  <div class="row-grid-4">
+    <div class="card-wrap">
+      <img src="mockups/store-prompt-std-en.png">
+      <div class="card-label">Chrome Web Store Prompt (Standard EN)</div>
+      <div class="card-sub">3-step visual guide to enable the 'Add to Safari' button extension</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/store-prompt-agent-vi.png">
+      <div class="card-label">Cài nút Add to Safari (Agent VI)</div>
+      <div class="card-sub">Chỉ dẫn cắm chốt nút lấy hàng trực tiếp trên Chrome Web Store</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/official-version-prompt-std-en.png">
+      <div class="card-label">Official Version Sheet (Standard EN)</div>
+      <div class="card-sub">Proactively suggests official Mac App Store version if one exists</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/official-version-prompt-agent-vi.png">
+      <div class="card-label">Phát hiện bản Safari chính chủ (Agent VI)</div>
+      <div class="card-sub">Đề xuất dùng bản xịn của hãng hoặc vẫn tuồn bản Chrome tùy chọn</div>
+    </div>
+  </div>
+
+  <!-- SECTION 7: SAFE REMOVAL & UNINSTALLATION -->
+  <div class="section-title">7. Clean Removal & Traces Purge</div>
+  <div class="row-grid-2" style="grid-template-columns: 1fr 1fr; max-width: 1400px;">
+    <div class="card-wrap">
+      <img src="mockups/uninstall-confirm-std-en.png">
+      <div class="card-label">Uninstall Extension (Standard EN)</div>
+      <div class="card-sub">Clear destructive confirmation: removes app bundle, Safari registration & preferences</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/uninstall-confirm-agent-vi.png">
+      <div class="card-label">Tiêu hủy sạch dấu vết (Agent VI)</div>
+      <div class="card-sub">Xóa sổ hoàn toàn thùng hàng, gỡ sạch khỏi Safari và đốt toàn bộ sổ sách lưu trữ</div>
+    </div>
+  </div>
+
+  <!-- SECTION 8: FIRST-RUN SETUP & ONBOARDING TOUR -->
+  <div class="section-title">8. First-Run Setup & Onboarding Tour</div>
+  <div class="row-grid-4">
+    <div class="card-wrap">
+      <img src="mockups/setup-std-en.png">
+      <div class="card-label">Setup Checklist (Standard EN)</div>
+      <div class="card-sub">4-step preflight checklist (Xcode, Apple ID, Disk Access, Store extension)</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/setup-agent-vi.png">
+      <div class="card-label">Chuẩn bị trước khi lên đường (Agent VI)</div>
+      <div class="card-sub">Kiểm tra đồ nghề đặc vụ và quyền thâm nhập các trình duyệt Chromium</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/briefing-welcome-std-en.png">
+      <div class="card-label">Welcome Tour (Standard EN)</div>
+      <div class="card-sub">3 core value propositions: Convert Anything, Browser Raid, Health Checks</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/briefing-mission-agent-vi.png">
+      <div class="card-label">Hồ sơ nhiệm vụ (Agent VI)</div>
+      <div class="card-sub">Phổ biến nhiệm vụ tuồn hàng với dấu TUYỆT MẬT và giọng điệu Agent D</div>
+    </div>
+  </div>
+
+  <!-- SECTION 9: SHEETS & SYSTEM UTILITIES -->
+  <div class="section-title">9. Sheets, Menubar Extra & Self-Healing Health</div>
+  <div class="row-grid-5">
+    <div class="card-wrap">
+      <img src="mockups/import-sheet-std-en.png">
+      <div class="card-label">Chromium Browser Import (Standard EN)</div>
+      <div class="card-sub">Detects Chrome, Brave, Arc, Edge, Opera and reads LevelDB settings</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/import-sheet-agent-vi.png">
+      <div class="card-label">Đột kích Chromium (Agent VI)</div>
+      <div class="card-sub">Rút hàng thẳng từ các trình duyệt Chromium kèm dữ liệu cài đặt</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/queue-sheet-agent-vi.png">
+      <div class="card-label">Hàng đợi chuyển đổi lô (Batch Queue)</div>
+      <div class="card-sub">Batch progress indicator with per-item status and cancellation action</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/menubar-std-en.png">
+      <div class="card-label">Menu Bar Utility (Standard EN)</div>
+      <div class="card-sub">System tray status, recent deliveries submenu & quick actions</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/menubar-agent-vi.png">
+      <div class="card-label">Menu Bar Utility (Agent VI)</div>
+      <div class="card-sub">Agent D operative status badge and direct access to Settings</div>
+    </div>
+  </div>
+
+  <!-- SECTION 10: APPEARANCE & MOTION SYSTEM -->
+  <div class="section-title">10. Light Appearance & High-Performance Motion System</div>
+  <div class="row-grid-4">
+    <div class="card-wrap">
+      <img src="mockups/main-idle-std-light.png">
+      <div class="card-label">Main Window (Light Appearance)</div>
+      <div class="card-sub">Pristine macOS light theme with calibrated border opacity and shadows</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/settings-general-std-light.png">
+      <div class="card-label">Settings General (Light Appearance)</div>
+      <div class="card-sub">Clean Apple HIG light canvas with native segmented picker styling</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/health-banners-demo.png">
+      <div class="card-label">Self-Healing Health Banners</div>
+      <div class="card-sub">Non-blocking status pills & actionable banners (sandbox repair, re-signing)</div>
+    </div>
+    <div class="card-wrap">
+      <img src="mockups/motion.png">
+      <div class="card-label">Motion & Sound Specification</div>
+      <div class="card-sub">Live motion testbed, 3 approved UI sounds, and Reduce Motion toggling</div>
+    </div>
+  </div>
+
+</body>
+</html>

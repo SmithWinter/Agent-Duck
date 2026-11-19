@@ -1,0 +1,649 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Vibeduck 1.7.0 — Motion & Animated Icons Specification</title>
+<style>
+  :root {
+    --canvas: #1A1A1C;
+    --surface: #222225;
+    --surface-elevated: #2A2A2E;
+    --surface-card: #323237;
+    --hairline: rgba(255, 255, 255, 0.12);
+    --hairline-soft: rgba(255, 255, 255, 0.06);
+    --hairline-strong: rgba(255, 255, 255, 0.22);
+    --ink: #F5F5F7;
+    --body: #D4D4D8;
+    --mute: #98989F;
+    --primary: #21AF9F;
+    --primary-bright: #2CD5C4;
+    --primary-deep: #16746F;
+    --green: #30D158;
+    --yellow: #FFC53D;
+    --red: #FF6369;
+    --radius-sm: 6px;
+    --radius-md: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --radius-full: 9999px;
+  }
+
+  body.reduced-motion * {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background-color: var(--canvas);
+    color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    padding: 32px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  .title-group h1 {
+    font-size: 26px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .title-group p {
+    font-size: 14px;
+    color: var(--mute);
+    margin-top: 4px;
+  }
+
+  .toggle-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: var(--surface);
+    padding: 8px 16px;
+    border-radius: var(--radius-full);
+    border: 1px solid var(--hairline);
+  }
+  .toggle-bar label {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--ink);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(440px, 1fr));
+    gap: 24px;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: var(--radius-xl);
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    position: relative;
+    overflow: hidden;
+  }
+  .card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .card-title {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  .card-tag {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: var(--radius-full);
+    background: var(--surface-card);
+    color: var(--mute);
+    font-family: ui-monospace, monospace;
+  }
+
+  .demo-area {
+    background: var(--surface-elevated);
+    border: 1px solid var(--hairline-soft);
+    border-radius: var(--radius-lg);
+    padding: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 140px;
+    position: relative;
+  }
+
+  .demo-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    width: 100%;
+  }
+
+  .mode-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    text-align: center;
+  }
+  .mode-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    color: var(--mute);
+  }
+
+  /* 1. Mascot Animation */
+  .mascot-svg {
+    width: 64px;
+    height: 64px;
+    transform-origin: center bottom;
+  }
+  .mascot-standard {
+    /* Gentle breathe */
+    animation: duckBreathe 3s ease-in-out infinite;
+  }
+  @keyframes duckBreathe {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.03); }
+  }
+
+  .mascot-agent {
+    animation: duckAgentWork 5s ease-in-out infinite;
+    cursor: pointer;
+  }
+  @keyframes duckAgentWork {
+    0%, 70%, 100% { transform: rotate(0deg) translateY(0); }
+    15% { transform: rotate(-3deg) translateY(-2px); }
+    30% { transform: rotate(2deg) translateY(-1px); }
+    50% { transform: rotate(-4deg) translateY(-6px); }
+  }
+  .hat-tip {
+    animation: hatTip 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite;
+  }
+  @keyframes hatTip {
+    0%, 100% { transform: translateY(0) rotate(0deg); }
+    40% { transform: translateY(-12px) rotate(14deg); }
+    60% { transform: translateY(-8px) rotate(8deg); }
+  }
+
+  /* 2. Drop Zone Animation */
+  .drop-tile {
+    width: 80px;
+    height: 80px;
+    background: rgba(33, 175, 159, 0.08);
+    border: 1.5px dashed var(--hairline-strong);
+    border-radius: var(--radius-lg);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 28px;
+    color: var(--primary);
+    transition: all 0.25s cubic-bezier(0.25, 0.1, 0.25, 1);
+  }
+  .drop-tile.hover {
+    transform: scale(1.06) translateY(-4px);
+    border-color: var(--primary);
+    background: rgba(44, 213, 196, 0.18);
+    box-shadow: 0 0 16px rgba(44, 213, 196, 0.3);
+  }
+  .drop-tile.squash {
+    animation: dropSquash 0.35s ease-out;
+  }
+  @keyframes dropSquash {
+    0% { transform: scale(1); }
+    30% { transform: scale(1.15, 0.85); }
+    60% { transform: scale(0.95, 1.05); }
+    100% { transform: scale(1); }
+  }
+
+  /* 3. Route Track Animation */
+  .route-container {
+    width: 100%;
+    position: relative;
+    padding: 16px 8px;
+  }
+  .route-bar {
+    height: 3px;
+    background: repeating-linear-gradient(90deg, var(--hairline) 0, var(--hairline) 6px, transparent 6px, transparent 12px);
+    position: relative;
+    margin: 16px 0;
+  }
+  .route-crate {
+    width: 24px;
+    height: 24px;
+    background: var(--surface-card);
+    border: 1.5px solid var(--primary);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    position: absolute;
+    top: -11px;
+    left: 0%;
+    animation: moveCrate 4s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+  @keyframes moveCrate {
+    0% { left: 0%; transform: rotate(0deg); }
+    20% { left: 25%; transform: rotate(-5deg); }
+    50% { left: 60%; transform: rotate(5deg); }
+    80% { left: 90%; transform: rotate(0deg); }
+    90%, 100% { left: 95%; transform: scale(1.15) rotate(0deg); }
+  }
+
+  /* 4. Stamp Animation */
+  .stamp-box {
+    border: 2px solid var(--primary-bright);
+    color: var(--primary-bright);
+    font-weight: 700;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    padding: 4px 12px;
+    border-radius: var(--radius-sm);
+    display: inline-block;
+    transform: rotate(-10deg);
+    animation: stampIn 2s cubic-bezier(0.175, 0.885, 0.32, 1.275) infinite;
+  }
+  @keyframes stampIn {
+    0%, 40% { transform: scale(2.2) rotate(15deg); opacity: 0; }
+    50% { transform: scale(0.92) rotate(-12deg); opacity: 1; }
+    65% { transform: scale(1.02) rotate(-10deg); }
+    80%, 100% { transform: scale(1) rotate(-10deg); }
+  }
+
+  /* 5. Phase Stepper */
+  .stepper {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    width: 100%;
+  }
+  .step-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-size: 13px;
+  }
+  .step-dot {
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline);
+  }
+  .step-dot.active {
+    background: var(--primary);
+    color: #fff;
+    box-shadow: 0 0 10px var(--primary);
+    animation: dotPulse 1.5s ease-in-out infinite;
+  }
+  @keyframes dotPulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.18); opacity: 0.85; }
+  }
+
+  /* 6. Failure Shake */
+  .shake-card {
+    background: rgba(255, 99, 105, 0.1);
+    border: 1px solid var(--red);
+    padding: 16px;
+    border-radius: var(--radius-md);
+    animation: errorShake 2.5s ease-in-out infinite;
+  }
+  @keyframes errorShake {
+    0%, 75%, 100% { transform: translateX(0); }
+    80% { transform: translateX(-6px); }
+    85% { transform: translateX(6px); }
+    90% { transform: translateX(-4px); }
+    95% { transform: translateX(4px); }
+  }
+
+  /* 7. Banner Pulse */
+  .banner-icon {
+    font-size: 18px;
+    color: var(--yellow);
+    animation: warningPulse 1.8s ease-in-out infinite;
+  }
+  @keyframes warningPulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.22); filter: drop-shadow(0 0 6px var(--yellow)); }
+  }
+
+  /* Buttons Micro */
+  .glass-btn {
+    background: var(--primary);
+    color: #fff;
+    border: none;
+    padding: 8px 18px;
+    border-radius: var(--radius-md);
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: transform 0.18s cubic-bezier(0.2, 0, 0, 1), background 0.18s;
+  }
+  .glass-btn:active {
+    transform: scale(0.96);
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="title-group">
+    <h1>
+      <svg width="28" height="28" viewBox="0 0 768 768" style="vertical-align: middle;">
+        <defs>
+          <linearGradient id="vbTeal" x1="15%" y1="5%" x2="85%" y2="95%">
+            <stop offset="0%" stop-color="#2CD5C4" />
+            <stop offset="50%" stop-color="#16A094" />
+            <stop offset="100%" stop-color="#0C625B" />
+          </linearGradient>
+        </defs>
+        <path fill="url(#vbTeal)" fill-rule="evenodd" d="M 416.0 250.0 C 460.0 250.0 520.0 254.0 570.0 262.0 C 580.0 274.0 584.0 298.0 575.8 326.7 L 643.0 326.7 C 673.2 326.7 691.7 348.6 688.4 377.1 C 683.3 405.7 658.1 425.0 617.8 425.0 L 552.3 425.0 C 574.1 467.0 588.4 517.4 588.4 572.0 C 588.4 639.2 542.2 681.2 458.2 681.2 L 197.8 681.2 C 147.4 681.2 112.1 639.2 109.6 588.8 C 105.4 530.0 101.2 475.4 101.2 458.6 C 101.2 439.3 118.0 429.2 134.8 441.8 C 164.2 462.8 218.8 496.4 269.2 500.6 C 319.6 504.8 357.4 475.4 382.6 429.2 C 407.8 387.2 424.6 341.0 424.6 294.8 C 422.9 273.8 416.0 225.0 416.0 250.0 Z M 500.2 265.4 A 28.6 28.6 0 1 0 500.2 322.5 A 28.6 28.6 0 1 0 500.2 265.4 Z M 354.0 630.8 L 461.6 630.8 Q 475.0 630.8 475.0 617.4 L 475.0 546.8 C 475.0 509.0 445.6 479.6 407.8 479.6 C 370.0 479.6 340.6 509.0 340.6 546.8 L 340.6 617.4 Q 340.6 630.8 354.0 630.8 Z M 326.0 214.0 C 310.0 190.0 328.0 178.0 352.0 178.0 C 380.0 178.0 406.0 186.0 428.0 192.0 C 434.0 144.0 450.0 106.0 474.0 98.0 C 494.0 92.0 514.0 114.0 536.0 114.0 C 552.0 114.0 568.0 102.0 584.0 118.0 C 596.0 134.0 604.0 166.0 606.0 202.0 L 662.0 214.0 C 684.0 220.0 690.0 236.0 678.0 248.0 C 662.0 260.0 640.0 256.0 612.0 248.0 C 552.0 232.0 482.0 224.0 405.0 224.0 C 365.0 224.0 334.0 224.0 326.0 214.0 Z M 422.0 196.0 C 475.0 206.0 538.0 212.0 602.0 214.0 L 600.0 194.0 C 538.0 192.0 475.0 186.0 424.0 176.0 Z"/>
+      </svg>
+      Vibeduck Motion & Animated Icons Specification
+    </h1>
+    <p>Living interactive catalogue comparing Standard vs Agent Mode animations with Reduce Motion toggle.</p>
+  </div>
+
+  <div class="toggle-bar">
+    <label>
+      <input type="checkbox" id="reduceMotionToggle" onchange="toggleReduceMotion(this.checked)">
+      Accessibility: Reduce Motion
+    </label>
+  </div>
+</div>
+
+<div class="grid">
+
+  <!-- 1. Agent D Duck Mascot Animation -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">1. Mascot & Identity Animation</div>
+      <div class="card-tag">Core Animation / SF Effect</div>
+    </div>
+    <div class="demo-area">
+      <div class="demo-row">
+        <div class="mode-box">
+          <svg class="mascot-svg mascot-standard" viewBox="0 0 768 768">
+            <path fill="url(#vbTeal)" fill-rule="evenodd" d="M 416.0 250.0 C 460.0 250.0 520.0 254.0 570.0 262.0 C 580.0 274.0 584.0 298.0 575.8 326.7 L 643.0 326.7 C 673.2 326.7 691.7 348.6 688.4 377.1 C 683.3 405.7 658.1 425.0 617.8 425.0 L 552.3 425.0 C 574.1 467.0 588.4 517.4 588.4 572.0 C 588.4 639.2 542.2 681.2 458.2 681.2 L 197.8 681.2 C 147.4 681.2 112.1 639.2 109.6 588.8 C 105.4 530.0 101.2 475.4 101.2 458.6 C 101.2 439.3 118.0 429.2 134.8 441.8 C 164.2 462.8 218.8 496.4 269.2 500.6 C 319.6 504.8 357.4 475.4 382.6 429.2 C 407.8 387.2 424.6 341.0 424.6 294.8 C 422.9 273.8 416.0 225.0 416.0 250.0 Z M 500.2 265.4 A 28.6 28.6 0 1 0 500.2 322.5 A 28.6 28.6 0 1 0 500.2 265.4 Z M 354.0 630.8 L 461.6 630.8 Q 475.0 630.8 475.0 617.4 L 475.0 546.8 C 475.0 509.0 445.6 479.6 407.8 479.6 C 370.0 479.6 340.6 509.0 340.6 546.8 L 340.6 617.4 Q 340.6 630.8 354.0 630.8 Z M 326.0 214.0 C 310.0 190.0 328.0 178.0 352.0 178.0 C 380.0 178.0 406.0 186.0 428.0 192.0 C 434.0 144.0 450.0 106.0 474.0 98.0 C 494.0 92.0 514.0 114.0 536.0 114.0 C 552.0 114.0 568.0 102.0 584.0 118.0 C 596.0 134.0 604.0 166.0 606.0 202.0 L 662.0 214.0 C 684.0 220.0 690.0 236.0 678.0 248.0 C 662.0 260.0 640.0 256.0 612.0 248.0 C 552.0 232.0 482.0 224.0 405.0 224.0 C 365.0 224.0 334.0 224.0 326.0 214.0 Z M 422.0 196.0 C 475.0 206.0 538.0 212.0 602.0 214.0 L 600.0 194.0 C 538.0 192.0 475.0 186.0 424.0 176.0 Z"/>
+          </svg>
+          <span class="mode-label">Standard: Calm Breathe</span>
+        </div>
+        <div class="mode-box">
+          <svg class="mascot-svg hat-tip" viewBox="0 0 768 768">
+            <path fill="url(#vbTeal)" fill-rule="evenodd" d="M 416.0 250.0 C 460.0 250.0 520.0 254.0 570.0 262.0 C 580.0 274.0 584.0 298.0 575.8 326.7 L 643.0 326.7 C 673.2 326.7 691.7 348.6 688.4 377.1 C 683.3 405.7 658.1 425.0 617.8 425.0 L 552.3 425.0 C 574.1 467.0 588.4 517.4 588.4 572.0 C 588.4 639.2 542.2 681.2 458.2 681.2 L 197.8 681.2 C 147.4 681.2 112.1 639.2 109.6 588.8 C 105.4 530.0 101.2 475.4 101.2 458.6 C 101.2 439.3 118.0 429.2 134.8 441.8 C 164.2 462.8 218.8 496.4 269.2 500.6 C 319.6 504.8 357.4 475.4 382.6 429.2 C 407.8 387.2 424.6 341.0 424.6 294.8 C 422.9 273.8 416.0 225.0 416.0 250.0 Z M 500.2 265.4 A 28.6 28.6 0 1 0 500.2 322.5 A 28.6 28.6 0 1 0 500.2 265.4 Z M 354.0 630.8 L 461.6 630.8 Q 475.0 630.8 475.0 617.4 L 475.0 546.8 C 475.0 509.0 445.6 479.6 407.8 479.6 C 370.0 479.6 340.6 509.0 340.6 546.8 L 340.6 617.4 Q 340.6 630.8 354.0 630.8 Z M 326.0 214.0 C 310.0 190.0 328.0 178.0 352.0 178.0 C 380.0 178.0 406.0 186.0 428.0 192.0 C 434.0 144.0 450.0 106.0 474.0 98.0 C 494.0 92.0 514.0 114.0 536.0 114.0 C 552.0 114.0 568.0 102.0 584.0 118.0 C 596.0 134.0 604.0 166.0 606.0 202.0 L 662.0 214.0 C 684.0 220.0 690.0 236.0 678.0 248.0 C 662.0 260.0 640.0 256.0 612.0 248.0 C 552.0 232.0 482.0 224.0 405.0 224.0 C 365.0 224.0 334.0 224.0 326.0 214.0 Z M 422.0 196.0 C 475.0 206.0 538.0 212.0 602.0 214.0 L 600.0 194.0 C 538.0 192.0 475.0 186.0 424.0 176.0 Z"/>
+          </svg>
+          <span class="mode-label">Agent: Fedora Hat-Tip</span>
+        </div>
+      </div>
+    </div>
+    <div style="font-size: 13px; color: var(--mute);">
+      Standard mode keeps a subtle 3s optical breathe. Agent mode fires the signature Fedora Hat-Tip upon delivery completion.
+    </div>
+  </div>
+
+  <!-- 2. Drop Zone Dynamics -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">2. Drop Zone Micro-Interactions</div>
+      <div class="card-tag">Spring / Squash-and-Stretch</div>
+    </div>
+    <div class="demo-area">
+      <div class="demo-row">
+        <div class="mode-box">
+          <div class="drop-tile hover">
+            🧩
+          </div>
+          <span class="mode-label">Standard: Drag-Hover Lift</span>
+        </div>
+        <div class="mode-box">
+          <div class="drop-tile squash" style="border-style: solid; border-color: var(--primary);">
+            📦
+          </div>
+          <span class="mode-label">Agent: Drop Squash & Spring</span>
+        </div>
+      </div>
+    </div>
+    <div style="font-size: 13px; color: var(--mute);">
+      Hover expands scale (1.06) with soft aqua glow. Drop trigger invokes 300ms physical squash (`scaleX: 1.15, scaleY: 0.85`).
+    </div>
+  </div>
+
+  <!-- 3. Smuggling Route Track -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">3. Route Run: Chromium City ➔ Safari Zone</div>
+      <div class="card-tag">Agent Mode Exclusive</div>
+    </div>
+    <div class="demo-area">
+      <div class="route-container">
+        <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--mute);">
+          <span>🏢 Chromium City</span>
+          <span>🧭 Safari Zone</span>
+        </div>
+        <div class="route-bar">
+          <div class="route-crate">📦</div>
+        </div>
+      </div>
+    </div>
+    <div style="font-size: 13px; color: var(--mute);">
+      Live progress along the route track proportional to conversion phases. Reduce motion places crate statically at current fraction.
+    </div>
+  </div>
+
+  <!-- 4. Rubber Stamp & Success Burst -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">4. Success State: Badge vs Rubber Stamp</div>
+      <div class="card-tag">Overshoot Spring (0.22s)</div>
+    </div>
+    <div class="demo-area">
+      <div class="demo-row">
+        <div class="mode-box">
+          <div style="width: 44px; height: 44px; border-radius: 50%; background: rgba(48,209,88,0.2); border: 2px solid var(--green); display: flex; align-items: center; justify-content: center; font-size: 20px; color: var(--green);">
+            ✓
+          </div>
+          <span class="mode-label">Standard: Clean Checkmark</span>
+        </div>
+        <div class="mode-box">
+          <div class="stamp-box">TUYỆT MẬT</div>
+          <span class="mode-label">Agent: CLASSIFIED Stamp</span>
+        </div>
+      </div>
+    </div>
+    <div style="font-size: 13px; color: var(--mute);">
+      Standard displays an Apple-like calm circular checkmark burst. Agent mode slams down a military classified stamp with angular spring bounce.
+    </div>
+  </div>
+
+  <!-- 5. Conversion Phase Stepper -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">5. Phase Stepper Pulse</div>
+      <div class="card-tag">SF Symbol Effect (.pulse)</div>
+    </div>
+    <div class="demo-area">
+      <div class="stepper">
+        <div class="step-row" style="color: var(--mute);">
+          <div class="step-dot" style="background: rgba(48,209,88,0.2); border-color: var(--green); color: var(--green);">✓</div>
+          <span>1. Unpacking extension archive</span>
+        </div>
+        <div class="step-row" style="color: var(--ink); font-weight: 500;">
+          <div class="step-dot active">2</div>
+          <span>2. Swapping Chromium APIs for Safari</span>
+        </div>
+        <div class="step-row" style="color: var(--mute);">
+          <div class="step-dot">3</div>
+          <span>3. Building Xcode project & signing</span>
+        </div>
+      </div>
+    </div>
+    <div style="font-size: 13px; color: var(--mute);">
+      Completed phases transition to checkmarks; the active phase pulses gently so progress feels active and alive.
+    </div>
+  </div>
+
+  <!-- 6. Error & Failure Shake -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">6. Error State: 3-Cycle Physical Shake</div>
+      <div class="card-tag">Linear Keyframe (450ms)</div>
+    </div>
+    <div class="demo-area">
+      <div class="shake-card" style="width: 80%; text-align: center;">
+        <div style="font-size: 20px; margin-bottom: 4px;">⚠️</div>
+        <div style="font-size: 13px; font-weight: 600; color: var(--red);">Conversion Stopped</div>
+        <div style="font-size: 11px; color: var(--mute);">Xcode signature missing entitlement</div>
+      </div>
+    </div>
+    <div style="font-size: 13px; color: var(--mute);">
+      A physical shake executes 3 cycles so failure is immediately registered without jarring modal alerts.
+    </div>
+  </div>
+
+  <!-- 7. UI Sound System Specification -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">7. UI Sound System (3 Core Sounds)</div>
+      <div class="card-tag">Web Audio Synthesizer</div>
+    </div>
+    <div class="demo-area" style="flex-direction: column; gap: 10px; align-items: stretch; justify-content: center; padding: 16px;">
+      <button class="sound-preview-btn" onclick="playRevealSound()" style="background: var(--surface-card); border: 1px solid var(--hairline-strong); color: var(--ink); padding: 8px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; text-align: left; display: flex; justify-content: space-between;">
+        <span>🔊 <strong>Reveal Fanfare</strong> (~1.2s)</span>
+        <span style="color: var(--primary);">Play ➔</span>
+      </button>
+      <button class="sound-preview-btn" onclick="playStampThunk()" style="background: var(--surface-card); border: 1px solid var(--hairline-strong); color: var(--ink); padding: 8px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; text-align: left; display: flex; justify-content: space-between;">
+        <span>🔨 <strong>Stamp Thunk</strong> (&lt;0.3s)</span>
+        <span style="color: var(--primary);">Play ➔</span>
+      </button>
+      <button class="sound-preview-btn" onclick="playArrivalChime()" style="background: var(--surface-card); border: 1px solid var(--hairline-strong); color: var(--ink); padding: 8px 12px; border-radius: 6px; font-size: 12px; cursor: pointer; text-align: left; display: flex; justify-content: space-between;">
+        <span>🔔 <strong>Soft Arrival Chime</strong> (&lt;0.4s)</span>
+        <span style="color: var(--primary);">Play ➔</span>
+      </button>
+    </div>
+    <div style="font-size: 13px; color: var(--mute);">
+      Sounds play only when macOS <em>"Play user interface sound effects"</em> is enabled. Pure zero-latency return when muted.
+    </div>
+  </div>
+
+  <!-- 8. Logo Transformation -->
+  <div class="card">
+    <div class="card-header">
+      <div class="card-title">8. Logo Transformation (Suit-Up / Suit-Down)</div>
+      <div class="card-tag">Interactive Spec</div>
+    </div>
+    <div class="demo-area" style="text-align: center; flex-direction: column; gap: 8px;">
+      <div style="font-size: 28px;">🦆 ➔ 🕵️‍♂️</div>
+      <a href="../logo-transform/demo.html" style="display: inline-block; background: var(--primary); color: #000; font-weight: 600; padding: 6px 14px; border-radius: 6px; text-decoration: none; font-size: 12px;">
+        Open logo-transform/demo.html ➔
+      </a>
+    </div>
+    <div style="font-size: 13px; color: var(--mute);">
+      Plain duck ↔ fedora duck suit-up/suit-down transformation specs and interactive SVG demos are authored in <code>design/logo-transform/</code>.
+    </div>
+  </div>
+
+</div>
+
+<script>
+  // Web Audio Context for synthesized sound previews
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  let audioCtx = null;
+  function getAudioCtx() {
+    if (!audioCtx) audioCtx = new AudioCtx();
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  }
+
+  function playRevealSound() {
+    const c = getAudioCtx();
+    const now = c.currentTime;
+    [261.63, 329.63, 392.00, 523.25].forEach((freq, idx) => {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, now + idx * 0.08);
+      osc.frequency.exponentialRampToValueAtTime(freq * 1.5, now + 0.8);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.15, now + idx * 0.08 + 0.05);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 1.2);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now + idx * 0.08);
+      osc.stop(now + 1.25);
+    });
+  }
+
+  function playStampThunk() {
+    const c = getAudioCtx();
+    const now = c.currentTime;
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(140, now);
+    osc.frequency.exponentialRampToValueAtTime(35, now + 0.22);
+    gain.gain.setValueAtTime(0.4, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.24);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + 0.25);
+  }
+
+  function playArrivalChime() {
+    const c = getAudioCtx();
+    const now = c.currentTime;
+    [740, 1108.7].forEach((freq, i) => {
+      const osc = c.createOscillator();
+      const gain = c.createGain();
+      osc.type = "sine";
+      osc.frequency.setValueAtTime(freq, now + i * 0.06);
+      gain.gain.setValueAtTime(0, now);
+      gain.gain.linearRampToValueAtTime(0.18, now + i * 0.06 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+      osc.connect(gain);
+      gain.connect(c.destination);
+      osc.start(now + i * 0.06);
+      osc.stop(now + 0.38);
+    });
+  }
+
+  function toggleReduceMotion(enabled) {
+    if (enabled) {
+      document.body.classList.add('reduced-motion');
+    } else {
+      document.body.classList.remove('reduced-motion');
+    }
+  }
+</script>
+
+</body>
+</html>

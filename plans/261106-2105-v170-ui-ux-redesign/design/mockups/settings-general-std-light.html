@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+
+        :root {
+            --canvas: #F5F5F7;
+            --surface: #FFFFFF;
+            --surface-elevated: #F0F0F2;
+            --surface-card: #EAEAEC;
+            --hairline: rgba(0, 0, 0, 0.10);
+            --hairline-soft: rgba(0, 0, 0, 0.05);
+            --hairline-strong: rgba(0, 0, 0, 0.18);
+            --ink: #1D1D1F;
+            --body: #3A3A3C;
+            --mute: #6E6E73;
+            --primary: #16746F;
+            --primary-pressed: #0F5551;
+            --on-primary: #FFFFFF;
+            --green: #1A9D5A;
+            --yellow: #D4A017;
+            --red: #E5484D;
+            --shadow: 0 16px 48px rgba(0,0,0,0.12);
+        }
+        
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background-color: transparent;
+    color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+.window {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.window.agent {
+    background-image: radial-gradient(rgba(44, 213, 196, 0.04) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.titlebar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    position: relative;
+    user-select: none;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.traffic-lights {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.traffic-lights .light {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.light.red { background: #FF5F56; border: 1px solid #E0443E; }
+.light.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
+.light.green { background: #27C93F; border: 1px solid #1AAB29; }
+.window-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.badge-agent {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+}
+.btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+}
+.btn-tertiary {
+    background: var(--surface-card);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.btn-ghost {
+    background: transparent;
+    color: var(--body);
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 12px;
+}
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.pill-green { background: rgba(48,209,88,0.15); color: var(--green); }
+.pill-yellow { background: rgba(255,197,61,0.15); color: var(--yellow); }
+.pill-red { background: rgba(255,99,105,0.15); color: var(--red); }
+.pill-blue { background: rgba(33,175,159,0.15); color: var(--primary); }
+
+.settings-layout {
+    display: flex;
+    width: 680px;
+    height: 520px;
+}
+.sidebar {
+    width: 190px;
+    background: var(--surface-elevated);
+    border-right: 1px solid var(--hairline-soft);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--body);
+    cursor: pointer;
+}
+.sidebar-item.active {
+    background: rgba(33, 175, 159, 0.15);
+    color: var(--primary);
+    font-weight: 600;
+}
+.detail {
+    flex: 1;
+    padding: 24px 28px;
+    overflow-y: auto;
+    background: var(--canvas);
+}
+.section-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 18px;
+}
+.settings-card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.ext-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.seg-picker {
+    display: flex;
+    background: var(--surface-card);
+    border-radius: 6px;
+    padding: 2px;
+    border: 1px solid var(--hairline);
+}
+.seg-btn {
+    background: transparent;
+    border: none;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--body);
+    border-radius: 4px;
+    cursor: pointer;
+}
+.seg-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.toggle {
+    width: 36px;
+    height: 20px;
+    background: var(--surface-card);
+    border-radius: 999px;
+    border: 1px solid var(--hairline-strong);
+    position: relative;
+    cursor: pointer;
+}
+.toggle.active {
+    background: var(--green);
+    border-color: var(--green);
+}
+.toggle .thumb {
+    width: 16px;
+    height: 16px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    position: absolute;
+    top: 1px;
+    left: 2px;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+.toggle.active .thumb {
+    transform: translateX(15px);
+}
+</style>
+</head>
+<body>
+  <div class="window " style="width: 680px; height: 520px;">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div class="window-title">Settings </div>
+    </div>
+    
+    <div class="settings-layout">
+      <div class="sidebar">
+        
+        <div class="sidebar-item active">
+          <span>⚙️</span>
+          <span>General</span>
+        </div>
+        
+        <div class="sidebar-item ">
+          <span>🧩</span>
+          <span>Extensions</span>
+        </div>
+        
+        <div class="sidebar-item ">
+          <span>🔧</span>
+          <span>Advanced</span>
+        </div>
+        
+        <div class="sidebar-item ">
+          <span>ℹ️</span>
+          <span>About</span>
+        </div>
+        
+      </div>
+      <div class="detail">
+        
+        <div class="section-title">General</div>
+
+        <!-- Language Picker Card (Fixed: inline segmented control, no clipping!) -->
+        <div class="settings-card">
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Language</div>
+              <div style="font-size: 12px; color: var(--mute);">Select interface display language.</div>
+            </div>
+            <div class="seg-picker">
+              <button class="seg-btn active">English</button>
+              <button class="seg-btn ">Tiếng Việt</button>
+            </div>
+          </div>
+
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">App Updates</div>
+              <div style="font-size: 12px; color: var(--mute);">Automatically check for updates</div>
+            </div>
+            <div class="toggle active"><div class="thumb"></div></div>
+          </div>
+
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Menu Bar</div>
+              <div style="font-size: 12px; color: var(--mute);">Keep Vibeduck running in the menu bar when window is closed</div>
+            </div>
+            <div class="toggle active"><div class="thumb"></div></div>
+          </div>
+
+          <div class="card-row" style="border: none;">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Setup & Configuration</div>
+              <div style="font-size: 12px; color: var(--mute);">Xcode, Apple ID, Full Disk Access & Safari Extension</div>
+            </div>
+            <button class="btn-tertiary">Run Setup Again…</button>
+          </div>
+        </div>
+
+        
+        
+      </div>
+    </div>
+  </div>
+</body>
+</html>

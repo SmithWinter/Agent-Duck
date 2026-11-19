@@ -23,7 +23,7 @@
 
 ## Hồ sơ nhiệm vụ 🕶️
 
-Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn dọn về sống ở Căn cứ Tác chiến Safari. Đặc vụ D nhận hàng, đi qua Vibeduck Engine, đóng dấu bằng chứng chỉ Apple của bạn rồi giao thẳng vào Safari. Không trạm thu phí, không giới hạn số chuyến, không tự huỷ sau 7 ngày.
+Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn dọn về sống ở Căn cứ Tác chiến Safari. Đặc vụ D nhận hàng, đi qua Viaduct engine, đóng dấu bằng chứng chỉ Apple của bạn rồi giao thẳng vào Safari. Không trạm thu phí, không giới hạn số chuyến, không tự huỷ sau 7 ngày.
 
 ## Đặc vụ làm được gì 🦆
 
@@ -46,7 +46,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 **Tiện nghi**
 - 🇻🇳 Giao diện tiếng Việt và tiếng Anh, đổi ngay trong Settings.
-- 📦 Mang sẵn Node và Vibeduck Engine, không cần cài Node.js hay tải thêm gì khi chuyển đổi lần đầu. Engine được ghim ở một phiên bản cố định trong mỗi bản phát hành, và chạy được cả khi không có mạng.
+- 📦 Mang sẵn Node và Viaduct engine, không cần cài Node.js hay tải thêm gì khi chuyển đổi lần đầu. Engine được ghim ở một phiên bản cố định trong mỗi bản phát hành, và chạy được cả khi không có mạng.
 - 🔄 App tự cập nhật qua Sparkle 2, chữ ký Ed25519.
 
 ---
@@ -81,11 +81,13 @@ cd Vibeduck
 ./build.sh
 ```
 
-`build.sh` sinh project bằng XcodeGen, tải Node universal và engine đã ghim từ release riêng của Vibeduck Engine (cần `gh` đã đăng nhập), build Release universal (Apple Silicon + Intel), ký inside-out, cài vào `/Applications/Agent Duck.app` rồi mở app.
+`build.sh` sinh project bằng XcodeGen, tải Node universal và engine đã ghim từ release riêng của [Viaduct-CLI](https://github.com/SmithWinter/Viaduct-CLI) (cần `gh` đã đăng nhập), build Release universal (Apple Silicon + Intel), ký inside-out, cài vào `/Applications/Agent Duck.app` rồi mở app.
 
 Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render ở cả @1x và @2x nên sắc nét trên mọi màn hình.
 
-**Khi có Apple Developer Program (trả phí):** bản phát hành sẽ chuyển từ chứng chỉ Apple Development sang **Developer ID Application**, bật `ENABLE_HARDENED_RUNTIME: YES` trong `project.yml`, ký `Resources/bin/node` với entitlement `com.apple.security.cs.allow-jit` và `com.apple.security.cs.allow-unsigned-executable-memory`, rồi notarize bằng `xcrun notarytool submit --wait` và đính kèm bằng `xcrun stapler staple`. Lần chuyển này làm reset một lần các quyền TCC đã cấp (Full Disk Access, quyền truy cập dữ liệu, mục đăng nhập), người dùng sẽ cần cấp lại. Phần này chưa có trong code.
+**Hardened runtime: đã bật.** `ENABLE_HARDENED_RUNTIME: YES` cho cả app và appex, kèm `com.apple.security.cs.allow-jit` và `com.apple.security.cs.allow-unsigned-executable-memory` để Node đi kèm chạy được. `build.sh` và `scripts/release.sh` ký bằng `--options runtime`, và `release.sh` đọc lại `codesign -d --verbose=2` để chắc chắn cờ `flags=0x10000(runtime)` có thật. Hardened runtime chặn `DYLD_INSERT_LIBRARIES` chen vào app — thứ đáng lo nhất với một app không sandbox mà chạy `node` bằng quyền của bạn.
+
+**Notarize: chưa.** Cần Apple Developer Program (trả phí). Khi có, bản phát hành chuyển từ chứng chỉ Apple Development sang **Developer ID Application**, rồi `xcrun notarytool submit --wait` và `xcrun stapler staple`. Lần chuyển này làm reset một lần các quyền TCC đã cấp (Full Disk Access, quyền truy cập dữ liệu, mục đăng nhập), người dùng sẽ cần cấp lại. Phần này chưa có trong code.
 
 ## Chạy test
 
@@ -93,7 +95,7 @@ Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render 
 bash scripts/test.sh
 ```
 
-Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiên: bộ XCTest (666 test), test của bộ ghi appcast, test chứng minh `--dry-run` không đăng gì, và kiểm tra bảng copy. Đặt `DD=/đường/dẫn` để dùng lại một thư mục DerivedData.
+Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiên: bộ XCTest (690 test), test của bộ ghi appcast, test chứng minh `--dry-run` không đăng gì, và kiểm tra bảng copy. Đặt `DD=/đường/dẫn` để dùng lại một thư mục DerivedData.
 
 Test bundle link XCTest của macOS 14, nên **chạy test cần macOS 14+** dù app chỉ cần 13.5. Lần chạy đầu build mất vài phút; các lần sau khoảng 25 giây.
 
@@ -127,14 +129,20 @@ Repo này private, nên bản build và feed cập nhật nằm ở repo public 
 Vibeduck/
 ├── Sources/
 │   ├── App.swift                 # Điểm vào app, thanh menu, migration từ bản cũ
-│   ├── ConverterViewModel.swift  # Luồng convert, gọi Vibeduck Engine
+│   ├── ConverterViewModel.swift  # Luồng convert, gọi Viaduct engine
 │   ├── SettingsView.swift        # Settings: General, Extensions, Advanced, About
+│   ├── Core/                     # Chạy tiến trình, đọc/ghi đĩa, validate input, khoá
+│   ├── Conversion/               # Pipeline convert, ký code, log
+│   ├── Design/                   # Token, component, copy, contrast
 │   └── Features/                 # Health, Resign, ChromeImport, KeepSettings, About, …
+├── Tests/                        # 690 test, chạy bằng scripts/test.sh
 ├── Extension/                    # Extension Safari đi kèm ("Add to Safari")
 ├── Resources/                    # Node đi kèm, icon thanh menu, bản dịch
 ├── dmg/                          # Hình nền và script đóng gói DMG
-├── scripts/                      # release.sh, re-sign.sh
+├── scripts/                      # release.sh, test.sh, re-sign.sh, pin-engine.sh, gen-copy.py, …
+├── plans/                        # Hồ sơ quyết định: plan, review, design system
 ├── project.yml                   # Cấu hình XcodeGen
+├── AGENTS.md                     # Quy ước làm việc trong repo
 ├── CHANGELOG.md · CHANGELOG.vi.md
 └── appcast.xml                   # Feed cập nhật Sparkle (bản gốc của appcast trong Vibeduck-releases)
 ```
