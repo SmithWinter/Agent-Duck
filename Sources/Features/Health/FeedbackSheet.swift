@@ -34,6 +34,7 @@ struct FeedbackSheet: View {
     @State private var entries: [ConversionStat] = []
     @State private var problem: String?
     @State private var isSending = false
+    @State private var showsFullReport = false
     @FocusState private var bodyFocused: Bool
 
     private var trimmedTitle: String {
@@ -78,6 +79,29 @@ struct FeedbackSheet: View {
             .frame(height: 104)
             .background(Theme.Colors.surface)
             .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.Colors.hairline))
+
+            // The stats block above is only part of what is posted: the payload also
+            // carries the whole diagnostics report, which names every converted
+            // extension and includes the log. Showing the exact string that will be
+            // sent — not a rebuild of it — is the only way the caption above can be
+            // true. Collapsed by default so the sheet still fits a 13-inch screen.
+            DisclosureGroup(isExpanded: $showsFullReport) {
+                ScrollView {
+                    Text(verbatim: DiagnosticsExport.report(DiagnosticsExport.liveInput()))
+                        .font(Theme.Font.mono())
+                        .foregroundStyle(Theme.Colors.body)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Theme.Space.sm)
+                }
+                .frame(height: 160)
+                .background(Theme.Colors.surface)
+                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.Colors.hairline))
+            } label: {
+                CopyText("feedback.sheet.full_report_label")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+            }
 
             HStack(spacing: Theme.Space.md) {
                 if let problem {

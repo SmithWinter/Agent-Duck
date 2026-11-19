@@ -70,8 +70,9 @@
 "failure.fix.retry_or_report" = "Try again. If it keeps failing, copy the log and report it.";
 "feedback.sheet.body_placeholder" = "What happened?";
 "feedback.sheet.failed" = "The report could not be written. Try again, or use Help → Export Diagnostics…";
+"feedback.sheet.full_report_label" = "Show the full dossier that goes with it";
 "feedback.sheet.message" = "Write it here. Pressing Send posts the report to the developer's form endpoint — no mail app opens, and nothing leaves your Mac until you press it.";
-"feedback.sheet.stats_caption" = "These runs go with it. Nothing here names you or your Mac.";
+"feedback.sheet.stats_caption" = "These runs and a redacted log go with it. Nothing here names you or your Mac.";
 "feedback.sheet.submit" = "Send Report";
 "feedback.sheet.title" = "File a report";
 "feedback.sheet.title_placeholder" = "Title";

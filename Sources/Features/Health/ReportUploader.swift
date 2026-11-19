@@ -52,17 +52,23 @@ enum ReportUploader {
     /// The title goes through the same redaction as the report body, because it is
     /// the same string: a failure summary can carry an absolute path, and the title
     /// is the most visible part of the report.
+    ///
+    /// `engineVersion` is the engine that actually ran, not the pin: the two differ
+    /// whenever the bundled engine is missing or was replaced, and that difference
+    /// is exactly what a report is read for.
     static func payload(title: String,
                         whatHappened: String,
                         entries: [ConversionStat],
                         report: String) -> [String: String] {
         [
             "title": StatsReport.subject(title),
+            // User-typed, deliberately not redacted: they see it in the editor
+            // before sending. Do not prefill this from failureSummary.
             "whatHappened": whatHappened,
             "report": report,
             "appVersion": StatsEnvironment.appVersion,
             "macOS": StatsEnvironment.macOS,
-            "engineVersion": EnginePin.version,
+            "engineVersion": CLIRunner.cliVersion ?? "unknown",
             "stats": StatsReport.statsBlock(entries),
         ]
     }

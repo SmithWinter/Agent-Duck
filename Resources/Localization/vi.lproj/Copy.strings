@@ -70,8 +70,9 @@
 "failure.fix.retry_or_report" = "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi.";
 "feedback.sheet.body_placeholder" = "Đã xảy ra chuyện gì?";
 "feedback.sheet.failed" = "Không ghi được báo cáo. Thử lại, hoặc dùng Help → Xuất chẩn đoán…";
+"feedback.sheet.full_report_label" = "Xem toàn bộ báo cáo sẽ gửi kèm";
 "feedback.sheet.message" = "Viết ở đây. Bấm Gửi là báo cáo được gửi thẳng tới form endpoint của nhà phát triển — không mở ứng dụng mail nào, và chưa bấm thì chưa có gì rời khỏi máy bạn.";
-"feedback.sheet.stats_caption" = "Mấy lần chuyển đổi này đi kèm. Không gì ở đây gọi tên bạn hay máy bạn.";
+"feedback.sheet.stats_caption" = "Mấy lần chuyển đổi này và một đoạn log đã che thông tin sẽ đi kèm. Không gì ở đây gọi tên bạn hay máy bạn.";
 "feedback.sheet.submit" = "Gửi báo cáo";
 "feedback.sheet.title" = "Báo lỗi";
 "feedback.sheet.title_placeholder" = "Tiêu đề";
