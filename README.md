@@ -14,6 +14,7 @@
   <img src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-Universal-1d252a" alt="Universal">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-21AF9F" alt="SwiftUI">
   <img src="https://img.shields.io/badge/Auto--update-Sparkle%202-21AF9F" alt="Sparkle 2">
+  <a href="https://github.com/SmithWinter/Vibeduck/actions/workflows/ci.yml"><img src="https://github.com/SmithWinter/Vibeduck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
 <p align="center"><sub>Trước đây là Viaduct OpenGUI · by Agent Duck</sub></p>
@@ -97,6 +98,8 @@ Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiê
 Test bundle link XCTest của macOS 14, nên **chạy test cần macOS 14+** dù app chỉ cần 13.5. Lần chạy đầu build mất vài phút; các lần sau khoảng 25 giây.
 
 `scripts/release.sh` gọi chính bộ test này trong `preflight()`, ở cả đường thật lẫn `--dry-run`, nên test đỏ thì không phát hành được.
+
+CI trên GitHub Actions chạy đúng `scripts/test.sh` cho mọi push vào `main` và mọi pull request. Build cần tải engine từ repo private `SmithWinter/Viaduct-CLI`, nên repo phải có secret `VIADUCT_TOKEN`: fine-grained PAT, quyền `Contents: Read`, chỉ repo đó. `GITHUB_TOKEN` mặc định không đọc được repo khác. Pull request từ fork không có secret nên sẽ đỏ ở bước tải engine — đó là hành vi đúng.
 
 ---
 

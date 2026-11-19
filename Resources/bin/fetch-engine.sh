@@ -53,13 +53,19 @@ verify_integrity() {
 # gh is resolved by absolute path because Xcode build scripts run without the user's shell PATH.
 resolve_gh() {
   local candidate
+  # PATH first: a CI runner installs gh somewhere else (/usr/bin, or a tool cache),
+  # and the two Homebrew paths alone would miss it.
+  if candidate="$(command -v gh 2>/dev/null)" && [ -x "$candidate" ]; then
+    GH="$candidate"
+    return 0
+  fi
   for candidate in /opt/homebrew/bin/gh /usr/local/bin/gh; do
     if [ -x "$candidate" ]; then
       GH="$candidate"
       return 0
     fi
   done
-  die "GitHub CLI not found at /opt/homebrew/bin/gh or /usr/local/bin/gh; install it (brew install gh) and run gh auth login"
+  die "GitHub CLI not found on PATH, at /opt/homebrew/bin/gh or at /usr/local/bin/gh; install it (brew install gh) and run gh auth login"
 }
 
 # True when Resources/engine already holds exactly the pinned engine.
