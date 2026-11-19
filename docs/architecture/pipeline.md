@@ -13,20 +13,28 @@ JSONL đầy đủ ở [../specs/engine-contract.md](../specs/engine-contract.md
 ingest → parse → model → plan → transform → emit → verify → report
 ```
 
-| # | Stage | Vào | Ra | Hỏng thì |
-|---|---|---|---|---|
-| 1 | ingest | đường dẫn archive (zip/crx) | cây file trong thư mục tạm | dừng, exit 65 |
-| 2 | parse | cây file | `manifest.json` thô + danh sách file JS/CSS/HTML | dừng, exit 65 |
-| 3 | model | manifest thô | `ExtensionModel` đã validate | dừng, exit 65 |
-| 4 | plan | `ExtensionModel` | `Plan` — danh sách bước có thứ tự | dừng, exit 70 |
-| 5 | transform | `Plan` + cây file | cây file đã sửa + danh sách `Change` | dừng, exit 70 |
-| 6 | emit | cây file đã sửa | thư mục staging + `.appex` + `.app` | dừng, exit 70 |
-| 7 | verify | thư mục staging | pass/fail từng post-condition | dừng, exit 70 |
-| 8 | report | mọi thứ trên | report trên đĩa + JSONL `report` | vẫn ghi report, exit 70 |
+| # | Stage | Vào | Ra | Hỏng thì | Loại lỗi |
+|---|---|---|---|---|---|
+| 1 | ingest | đường dẫn archive (zip/crx) | cây file trong thư mục tạm | dừng | input |
+| 2 | parse | cây file | `manifest.json` thô + danh sách file JS/CSS/HTML | dừng | input |
+| 3 | model | manifest thô | `ExtensionModel` đã validate | dừng | input |
+| 4 | plan | `ExtensionModel` | `Plan` — danh sách bước có thứ tự | dừng | nội bộ |
+| 5 | transform | `Plan` + cây file | cây file đã sửa + danh sách `Change` | dừng | nội bộ |
+| 6 | emit | cây file đã sửa | thư mục staging + `.appex` + `.app` | dừng | nội bộ |
+| 7 | verify | thư mục staging | pass/fail từng post-condition | dừng | nội bộ |
+| 8 | report | mọi thứ trên | report trên đĩa + JSONL `report` | vẫn ghi report | nội bộ |
 
-Exit code theo `sysexits.h`: 64 = dùng sai, 65 = input xấu, 70 = lỗi nội bộ,
-0 = xong. App không đọc exit code để suy ra lỗi — nó đọc dòng `error` trong
-JSONL. Exit code chỉ để `ProcessSupervisor` biết tiến trình kết thúc thế nào.
+Cột "Loại lỗi" là chỗ **duy nhất** phân biệt input xấu với bug của engine, và nó
+nằm trong `error.code`, không nằm trong exit code. Stage 1-3 hỏng vì archive
+hoặc manifest của người dùng; stage 4-8 hỏng vì engine. Người dùng cần biết hai
+thứ đó khác nhau — cái đầu là "file của bạn", cái sau là "lỗi của chúng tôi".
+
+Exit code theo [../specs/engine-contract.md](../specs/engine-contract.md) §6:
+0 = xong, 1 = lỗi engine, 2 = dùng sai hoặc vi phạm contract, 130 = bị cancel.
+Mọi lỗi stage đều exit 1, nên exit code **không** nói được stage nào hỏng hay
+input hay nội bộ — nó chỉ nói "hỏng". App đọc event trước, exit code sau, và hai
+cái lệch nhau thì event thắng. Exit code chỉ còn quyết định hai nhánh mà event
+không nói được: 130 là cancel, 2 là vi phạm contract.
 
 ## 2. Từng stage
 
@@ -35,7 +43,7 @@ JSONL. Exit code chỉ để `ProcessSupervisor` biết tiến trình kết thú
 Mở archive, liệt kê entry, kiểm trước khi ghi byte nào: số entry, tổng kích
 thước khai báo, hình dạng path. Giải nén vào một thư mục mới, không ghi đè.
 
-Đây là bản sao phía engine của `SafeUnzip` (`Sources/Core/SafeUnzip.swift:11-19`:
+Đây là bản sao phía engine của `SafeUnzip` (`Sources/Core/SafeUnzip.swift:18-22`:
 20 000 entry, 500 MB). Engine không tin app đã kiểm, nên nó kiểm lại bằng cùng
 ngưỡng.
 
@@ -148,7 +156,7 @@ chạy **kể cả khi run thất bại**: một run hỏng vẫn phải để l
 
 ## 3. Stage plan, và vì sao cần
 
-Engine cũ chạy cả 20 rewrite vô điều kiện trên mọi extension. Hệ quả: một
+Engine cũ chạy cả 14 rewrite vô điều kiện trên mọi extension. Hệ quả: một
 extension không dùng `chrome.storage` vẫn bị sửa phần storage; một extension MV3
 vẫn đi qua nhánh MV2; và không ai biết rewrite nào thực sự đã làm gì, vì không
 có bản ghi nào nói cái nào đã chạy.
@@ -249,7 +257,7 @@ ConversionRequest.arguments()          Sources/Core/ConversionRequest.swift:73
 ConversionPipeline.beginAttempt() → generation
         │
         ▼
-CLILease.acquire(owner: .conversion)   Sources/Core/CLILease.swift:16
+CLILease.acquire(owner: .conversion)   Sources/Core/CLILease.swift:81
         │  flock trên engine.lock — chặn instance thứ hai
         ▼
 CLIRunner.run(args:)                   Sources/CLIRunner.swift:391

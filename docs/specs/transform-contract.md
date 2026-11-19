@@ -161,11 +161,11 @@ nhưng nếu regex bắt đầu từ `chrome` trong `self.chrome.scripting…` t
 `guardAncestorOriginsAccess` bọc `(expr || "")` quanh một biểu thức mà nó cắt
 sai chỗ, sinh ra `foo((…))` mất cân bằng ngoặc (`input/stage.js:498`).
 
-Cách kiểm: JavaScriptCore, bọc source trong thân một function rồi evaluate — cú
-pháp được kiểm, thân hàm **không chạy**, nên code của extension không được thực
-thi trong tiến trình engine. Với file là ES module, `import`/`export` không hợp lệ
-trong thân function; file đó phải kiểm theo đường module, và nếu không kiểm được
-thì ghi `parseCheckUnavailable` như một degradation — không được báo pass
+Cách kiểm: `JSCheckScriptSyntax` của JavaScriptCore — API C công khai parse mà
+không chạy, nên code của extension không được thực thi trong tiến trình engine.
+Với file là ES module, `import`/`export` không kiểm được bằng đường script; file
+đó phải kiểm theo đường module, và nếu không kiểm được thì ghi
+`parseCheckUnavailable` như một degradation — không được báo pass
 (§6, và C10 ở [../constraints.md](../constraints.md)).
 
 ### 3.2 Idempotency — bắt pattern khớp vào chính output của nó
@@ -409,7 +409,7 @@ chạy trên một corpus không giới hạn. Comment của chính nó ghi lạ
 output mất cân bằng ngoặc (`input/stage.js:498`), một `redirect_uri` bị sửa làm
 hỏng đăng nhập (`input/stage.js:339-346`), và backtracking bậc hai trên Floccus
 khiến "conversion sat in this step for over half an hour"
-(`input/stage.js:502`).
+(`input/stage.js:502-505`).
 
 Shim thì ngược lại: nó chạy trong một môi trường engine kiểm soát, sửa một lần là
 đúng cho mọi extension, không đụng vào byte của người dùng, và không cần

@@ -36,11 +36,15 @@ Engine **không phải một tầng**. Nó là một tiến trình bên ngoài a
 └───────────────────────────────────────────────────────────────┘
 ```
 
-Điểm nối duy nhất là protocol `ConversionEngine`
+Điểm nối để chạy engine là protocol `ConversionEngine`
 (`Sources/Conversion/ConversionPipeline.swift:7-12`), và `CLIRunner` conform nó
 bằng một dòng extension rỗng (`Sources/Conversion/ConversionPipeline.swift:14`).
-Đây là lý do việc thay engine không lan vào `Features/`: trên giấy, chỉ
-`CLIRunner` biết engine là gì.
+Đó không phải điểm nối duy nhất: `Features/` gọi thẳng `CLIRunner` để đọc
+`cliVersion` (`Sources/Features/Main/MainDashboard.swift:36`), để resolve node và
+`cli.js` (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:50-51`),
+và để chạy `runOnce`
+(`Sources/Features/Advanced/AdvancedConversionSettings.swift:47`). Thay engine
+vẫn lan vào `Features/`.
 
 Nhưng thực tế app **đọc text** của engine để suy ra trạng thái, và đó là phần
 đắt nhất khi thay engine:
@@ -95,9 +99,9 @@ mục đó thay đổi — từ `package.json` + `dist/cli.js` sang một binary
 
 Cái biến mất là `Contents/Resources/bin/node` (`Sources/CLIRunner.swift:73-77`),
 284 MB trên đĩa. Cùng với nó là `resolveNode()` và nhánh fallback sang node hệ
-thống (`Sources/CLIRunner.swift:82-95`), và `EnginePin` + `Semver` cho việc gate
-flag theo phiên bản engine (`Sources/Core/EnginePin.swift:6`,
-`Sources/Core/ConversionRequest.swift:78-107`).
+thống (`Sources/CLIRunner.swift:82-95`), và `EnginePin` + `Semver` — pin bản
+engine lúc build và gate flag theo phiên bản engine
+(`Sources/Core/EnginePin.swift:6`, `Sources/Core/ConversionRequest.swift:78-107`).
 
 Mục tiêu kích thước: DMG từ 97 MB xuống khoảng 25 MB.
 
@@ -129,7 +133,7 @@ Hai chỗ dễ nhầm:
   extension đã cài khi người dùng bấm resign
   (`Sources/Features/Resign/ExtensionResigner.swift:62`).
 - **Kiểm tra archive.** Cả hai bên đều kiểm. App kiểm trước để từ chối sớm và
-  báo lỗi bằng tiếng người dùng (`Sources/Core/SafeUnzip.swift:11-19`); engine
+  báo lỗi bằng tiếng người dùng (`Sources/Core/SafeUnzip.swift:77-91`); engine
   kiểm lại vì nó không được tin app. Trùng lặp này là cố ý.
 
 ## 4. Vì sao vẫn là subprocess, không chạy in-process
@@ -180,7 +184,7 @@ JSONL, được mô tả ở [../specs/engine-contract.md](../specs/engine-contr
 | `Engine/Tests/` | Test cho từng module, chạy bằng `swift test` |
 
 Cách binary vào bundle: sửa `project.yml`, không sửa `Vibeduck.xcodeproj` hay
-`Info.plist` — cả hai bị `xcodegen generate` ghi đè. Hiện `project.yml:53-58`
+`Info.plist` — cả hai bị `xcodegen generate` ghi đè. Hiện `project.yml:53-59`
 khai `Resources/bin` và `Resources/engine` là folder reference, và
 `project.yml:155-166` chạy `fetch-node.sh` + `fetch-engine.sh` ở preBuild. Sau
 migration, hai script đó và folder reference `Resources/bin` biến mất; thay vào

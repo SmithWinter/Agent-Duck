@@ -350,7 +350,7 @@ kèm bốn caveat.
     "parseCheck": {
       "passed": true,
       "engine": "JavaScriptCore",
-      "checked": 14,
+      "checked": 2,
       "unavailable": [
         { "path": "vendor/bundle.min.js", "reason": "4.1 MB, vượt ngưỡng 2 MB" }
       ]
@@ -368,6 +368,13 @@ kèm bốn caveat.
 }
 ```
 
+Các con số byte trong ví dụ trên (`diffBytes`, `diffFraction`) là **minh hoạ**. Hai
+trường đó nhất quán với nhau và với bất biến `diffFraction <= budgetFraction`,
+nhưng không suy ra được từ chuỗi `before`/`after`: chuỗi đó chỉ là **span đã sửa**
+của một file `background.js` khoảng 34 KB, không phải toàn bộ file. Đừng dùng ví dụ
+này làm fixture — fixture phải được trích từ chính khối JSON này rồi kiểm bằng
+test, và khi đó test kiểm bất biến, không kiểm con số.
+
 ### 4.3 Bất biến kiểm được
 
 Mỗi dòng dưới đây là một assertion, không phải một lời khuyên. Test phải kiểm
@@ -384,6 +391,7 @@ chúng trên mọi fixture.
 | `diffFraction <= budgetFraction` với mọi transform `status == "applied"` | Diff budget là điều kiện, không phải chỉ số trang trí |
 | Mọi `degradations[].confidence == "inferred"` render ra chữ "phỏng đoán" | Ràng buộc C10, và quy tắc 1 của compatibility-model §5 |
 | `postConditions` luôn có mặt, kể cả khi `passed: false` | `false` phải hiện, không được nuốt |
+| `postConditions.parseCheck.checked + unavailable.length ==` số file JS đã đọc | `checked` đếm file **đã kiểm**, không đếm file đã đọc. Lệch nghĩa là có file lọt qua mà không ai kiểm và cũng không ai ghi là không kiểm |
 
 ---
 
@@ -516,6 +524,9 @@ R-07 cần.
 ## Cách kiểm chứng tài liệu này còn đúng
 
 Report là thứ dễ trôi nhất, vì nó là văn bản. Kiểm bằng test, không bằng đọc.
+
+Chưa có test nào trong danh sách dưới đây; chúng là điều kiện để §3-§6 có hiệu
+lực, không phải mô tả hiện trạng.
 
 ```bash
 # 1. Ví dụ JSON ở mục 4.2 là JSON hợp lệ và thoả bất biến quan trọng nhất

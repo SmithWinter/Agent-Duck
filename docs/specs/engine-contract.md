@@ -20,7 +20,7 @@ Hôm nay app suy ra trạng thái bằng cách **đọc prose tiếng Anh** củ
   prefix-match một bảng năm mục (`Sources/Conversion/ConversionPipeline.swift:162-171`,
   bảng ở `:183-189`).
 - `CompatibilityCheck.refusal(inLog:)` dò dòng `blocking error(s)` rồi bóc bullet
-  `• [category]` (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-131`).
+  `• [category]` (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-124`).
 
 Cả ba đều là hợp đồng ngầm: đổi một chữ trong một câu `print()` của engine là hỏng
 UI, không có test nào bắt được vì test dùng fixture shell tự viết
@@ -41,7 +41,7 @@ cách build/sign. Nó chỉ mô tả bytes đi qua ống.
 
 Contract này được suy ra từ hành vi của chính code trong repo — ba chỗ parse text
 ở trên và shape report mà `CompatibilityCheck.verdict(fromReport:)` đã decode sẵn
-(`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:72-88`). Không có
+(`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:72-87`). Không có
 dòng nào ở đây lấy từ source của Viaduct; engine cũ chỉ được quan sát qua output
 của nó, và output đó là thứ tài liệu này thay thế.
 
@@ -71,9 +71,9 @@ Luật cứng:
 - Engine không được đọc stdin. Nếu nó cần input thì đó là bug thiết kế.
 
 Ghi chú kế thừa: `ConversionOutput.stripANSI` (`Sources/Core/ConversionRequest.swift:116-136`)
-và `ProcessSupervisor` gộp chung stdout/stderr thành một luồng dòng
-(`Sources/Core/ProcessSupervisor.swift:55-60`) là hai thứ phải tách. Contract cần
-stdout sạch và riêng.
+và việc `CLIRunner` bỏ nhãn stream để app chỉ thấy một luồng dòng gộp
+(`Sources/CLIRunner.swift:409`) là hai thứ phải tách. Contract cần stdout sạch và
+riêng.
 
 ### Envelope
 
@@ -94,8 +94,8 @@ thêm field không phá app cũ.
 
 ## 3. Event types
 
-Sáu loại, không hơn. Thứ tự trong một phiên điển hình:
-`phase* → issue* → transform* → artifact* → result | error`.
+Sáu loại, không hơn. Thứ tự trong một phiên điển hình: `phase` mở đầu, `issue` và
+`transform` xen giữa các `phase`, rồi `artifact*` và cuối cùng là `result | error`.
 
 ### 3.1 `phase`
 
@@ -406,13 +406,13 @@ và thứ thay thế nó.
 | `ConversionPipeline.knownFailures`<br>`Sources/Conversion/ConversionPipeline.swift:183-189` | prefix-match 5 mục | bảng code ở mục 5 |
 | `ConversionPipeline.failureText(for:)`<br>`Sources/Conversion/ConversionPipeline.swift:176-179` | ghép `causeKey` + `fixKey` | `code` → `failure.cause.*`, `fix` → `failure.fix.*` |
 | `FailureReason`<br>`Sources/Conversion/ConversionPipeline.swift:18-22` | `raw` + hai copy key | `{code, message, fix}`; `raw` thành `message` |
-| `CompatibilityCheck.refusal(inLog:)`<br>`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-131` | dò `blocking error(s)`, bóc bullet `• [cat]` | event `issue` với `blocking: true` |
-| `CompatibilityCheck.verdict(fromLog:)`<br>`.../CompatibilityCheck.swift:92-95` | như trên | như trên |
-| `CompatibilityCheck.verdict(fromReport:)`<br>`.../CompatibilityCheck.swift:72-88` | decode `{issues:[{severity,category,message,autoFixed}]}` | giữ nguyên shape, thêm `blocking`; đây là đường đã đúng sẵn |
-| `ConverterViewModel.finishRun(_:)`<br>`Sources/ConverterViewModel.swift:759-780` | đọc `logLines` để tìm refusal | đọc danh sách `issue` đã nhận trong phiên |
+| `CompatibilityCheck.refusal(inLog:)`<br>`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-124` | dò `blocking error(s)`, bóc bullet `• [cat]` | event `issue` với `blocking: true` |
+| `CompatibilityCheck.verdict(fromLog:)`<br>`.../CompatibilityCheck.swift:92-94` | như trên | như trên |
+| `CompatibilityCheck.verdict(fromReport:)`<br>`.../CompatibilityCheck.swift:72-87` | decode `{issues:[{severity,category,message,autoFixed}]}` | giữ nguyên shape, thêm `blocking`; đây là đường đã đúng sẵn |
+| `ConverterViewModel.finishRun(_:)`<br>`Sources/ConverterViewModel.swift:759-779` | đọc `logLines` để tìm refusal | đọc danh sách `issue` đã nhận trong phiên |
 | `ConverterViewModel.finishUserPhase(code:failure:)`<br>`Sources/ConverterViewModel.swift:796-830` | `failureSummary` từ `FailureReason` | từ `error.code` + `error.fix` |
 | `CLIRunner.Feature` / `cliAtLeast`<br>`Sources/CLIRunner.swift:36-50` | gate flag theo semver engine | gate theo `--contract-version` |
-| `CLIRunner.RunError.nodeNotFound`<br>`Sources/CLIRunner.swift:360-376` | node thiếu | không còn; binary thiếu → `ENGINE_MISSING` |
+| `CLIRunner.RunError.nodeNotFound`<br>`Sources/CLIRunner.swift:360-375` | node thiếu | không còn; binary thiếu → `ENGINE_MISSING` |
 | `CLIRunner.resolveNode()`<br>`Sources/CLIRunner.swift:82-95` | tìm node, fallback `which` | xoá; engine là binary trong bundle |
 | `CLIRunner.resolveCLIScript()`<br>`Sources/CLIRunner.swift:69` | tìm `dist/cli.js` | tìm helper binary trong `Contents/Resources/` |
 | `CLIRunner.invocation(node:cli:args:)`<br>`Sources/CLIRunner.swift:469-481` | argv = `[cli.js] + args`, cwd = engine root | argv = `args`, cwd = thư mục tạm của phiên |
@@ -530,9 +530,11 @@ Còn kết quả nghĩa là adapter chưa xong, và mục 8 chưa đúng.
 **3. Fixture JSONL khớp contract.** Thêm `Tests/Fixtures/contract/session-ok.jsonl`
 chứa đúng khối stdout ở mục 9. Test decode từng dòng, khẳng định: mọi dòng parse
 được, `seq` liên tục từ 1, `v` bằng nhau, `type` thuộc sáu loại, và dựng lại được
-`[.extracting, .reading, .staging, .packaging, .building, .installing]` — cùng
-danh sách mà `ConversionPipelineTests.testSuccessfulRunReportsEachPhaseTheInstalledPathAndTheExit`
-đang khẳng định hôm nay (`Tests/ConversionPipelineTests.swift:17-26`).
+`[.extracting, .reading, .staging, .packaging, .building, .installing]`. Đó là sáu
+phase của fixture; `ConversionPipelineTests.testSuccessfulRunReportsEachPhaseTheInstalledPathAndTheExit`
+chỉ khẳng định năm phase `[.reading, .staging, .packaging, .building, .installing]`
+(`Tests/ConversionPipelineTests.swift:17-26`), vì harness đặt `screenPhase = .extracting`
+từ đầu nên `.extracting` không được phát lại.
 
 **4. Cancel cho ra 130.** Fixture `Tests/Fixtures/fake-cli/trap-term-sleep.sh` đã
 tồn tại và trap `SIGTERM`. Đổi nó sang in JSONL rồi khẳng định exit code là 130 và

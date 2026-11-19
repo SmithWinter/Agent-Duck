@@ -194,7 +194,7 @@ transform khỏi ba điều kiện đó; nó chỉ nói *vì sao* transform cầ
   "symptom": "Extension cài được, icon hiện trong Safari, nhưng không chặn được request nào. Trang vẫn tải quảng cáo như chưa cài gì.",
   "cause": "Safari không có chrome.webRequest ở chế độ blocking. onBeforeRequest chỉ quan sát được, không trả về blocking response, nên mọi listener trả {cancel: true} bị bỏ qua mà không báo lỗi.",
   "mechanism": "Đọc rule tĩnh trong extension, sinh declarativeNetRequest rule tĩnh tương đương. Rule dựng động lúc chạy (từ xhr, từ storage) thì không chuyển được — hạ xuống degraded và ghi vào report.",
-  "effect": "constrains",
+  "effect": "mitigates",
   "stateAfter": "degraded",
   "safariVersions": ">=15.4",
   "confidence": "measured",

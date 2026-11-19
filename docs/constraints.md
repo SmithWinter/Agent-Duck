@@ -248,7 +248,9 @@ grep -n "allow-jit\|allow-unsigned-executable-memory" project.yml
 
 # C3 — engine là binary tải về, không phải source fork
 grep -n "version\|integrity" Sources/Core/EnginePin.swift
-grep -rn "viaduct" Sources/ | grep -iv "cli\|engine\|pin"   # phải rỗng
+git ls-files Resources/engine | wc -l        # phải là 0: engine không nằm trong repo
+git check-ignore -v Resources/engine/        # phải khớp .gitignore
+grep -rn "viaduct" Package.swift Engine/Package.swift 2>/dev/null   # phải rỗng: không có dependency
 
 # C4 — hợp đồng engine vẫn là protocol, không phải import
 grep -n "protocol ConversionEngine" Sources/Conversion/ConversionPipeline.swift
@@ -268,6 +270,18 @@ grep -rn "ConverterViewModel" Sources/Core Sources/Conversion  # phải rỗng
 # C10 — report có mặt trong luồng chạy
 bash scripts/test.sh   # phải xanh, gồm ConversionPipelineTests
 ```
+
+**C3 không kiểm được bằng grep.** Bốn lệnh trên chứng minh được engine là binary
+tải về chứ không phải source trong repo, và không có dependency Viaduct. Chúng
+**không** chứng minh được "không copy một dòng code nào" — code bị copy sẽ không
+chứa chữ "viaduct". Một lệnh grep cho chữ đó chỉ bắt được định danh cũ hợp pháp
+(bundle id `com.viaduct.`, tên CLI `$ viaduct`, khoá storage `__c2s|viaduct`), tức
+là báo động giả, và danh sách loại trừ sẽ dài mãi mà không bao giờ đủ.
+
+Cơ chế thật của C3 là quy trình review ở
+[adr/0005-license-path.md](adr/0005-license-path.md) §Quy trình clean-room: người
+viết engine không mở source Viaduct, và mỗi bản ghi quirk ghi lại nguồn của nó.
+Kiểm chứng là đọc bản ghi đó, không phải chạy grep.
 
 Với C5 và C10, kiểm chứng bằng test chứ không bằng grep: xem mục cuối của
 [risk-register.md](risk-register.md) và
