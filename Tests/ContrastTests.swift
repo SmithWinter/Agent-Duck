@@ -1,49 +1,174 @@
 import XCTest
 @testable import Vibeduck
 
-/// Pins the light-mode status text to WCAG AA. Status text must reach 4.5:1
-/// on white and on its accent's 15% pill tint, which is how the status pills
-/// paint behind their labels.
+/// Pins the palette to WCAG, in both schemes.
+///
+/// The tokens are checked as the hex values the app paints, not as `Color`s, so
+/// no rendering is involved: `Theme.Colors.LightHex` and `DarkHex` are the same
+/// constants the token definitions use, which is what keeps this honest.
+///
+/// Two thresholds, because WCAG has two: 4.5:1 for text, 3:1 for a lone icon or
+/// a UI boundary (1.4.11).
 final class ContrastTests: XCTestCase {
-    private typealias LightHex = Theme.Colors.LightHex
+    private typealias Light = Theme.Colors.LightHex
+    private typealias Dark = Theme.Colors.DarkHex
 
-    private let white: UInt = 0xFFFFFF
     private let minimumTextRatio = 4.5
+    private let minimumIconRatio = 3.0
 
-    /// A text token paired with the fill it sits on.
-    private struct TextPair {
+    /// One scheme's worth of values, so the same table runs twice.
+    private struct Scheme {
         let name: String
-        let text: UInt
-        let fill: UInt
+        let canvas: UInt
+        let surface: UInt
+        let primary: UInt
+        let onPrimary: UInt
+        let ink: UInt
+        let body: UInt
+        let mute: UInt
+        let ashText: UInt
+        let accentRed: UInt
+        let accentGreen: UInt
+        let accentYellow: UInt
+        let accentRedText: UInt
+        let accentGreenText: UInt
+        let accentYellowText: UInt
     }
 
-    private var textPairs: [TextPair] {
+    private var schemes: [Scheme] {
         [
-            TextPair(name: "accentRedText", text: LightHex.accentRedText, fill: LightHex.accentRed),
-            TextPair(name: "accentGreenText", text: LightHex.accentGreenText, fill: LightHex.accentGreen),
-            TextPair(name: "accentYellowText", text: LightHex.accentYellowText, fill: LightHex.accentYellow),
-            TextPair(name: "ashText", text: LightHex.ashText, fill: LightHex.ash),
+            Scheme(name: "light", canvas: Light.canvas, surface: Light.surface,
+                   primary: Light.primary, onPrimary: Light.onPrimary,
+                   ink: Light.ink, body: Light.body, mute: Light.mute, ashText: Light.ashText,
+                   accentRed: Light.accentRed, accentGreen: Light.accentGreen,
+                   accentYellow: Light.accentYellow,
+                   accentRedText: Light.accentRedText, accentGreenText: Light.accentGreenText,
+                   accentYellowText: Light.accentYellowText),
+            Scheme(name: "dark", canvas: Dark.canvas, surface: Dark.surface,
+                   primary: Dark.primary, onPrimary: Dark.onPrimary,
+                   ink: Dark.ink, body: Dark.body, mute: Dark.mute, ashText: Dark.ashText,
+                   accentRed: Dark.accentRed, accentGreen: Dark.accentGreen,
+                   accentYellow: Dark.accentYellow,
+                   accentRedText: Dark.accentRedText, accentGreenText: Dark.accentGreenText,
+                   accentYellowText: Dark.accentYellowText),
         ]
     }
 
-    func testStatusTextMeetsAAOnWhite() {
-        for pair in textPairs {
-            let ratio = Contrast.ratio(pair.text, white)
-            XCTAssertGreaterThanOrEqual(
-                ratio, minimumTextRatio,
-                "\(pair.name) on white is \(String(format: "%.2f", ratio)):1")
+    // MARK: - Text
+
+    /// Every token that carries words, on both surfaces it can sit on.
+    func testTextTokensMeetAAOnBothSurfaces() {
+        for scheme in schemes {
+            let tokens: [(String, UInt)] = [
+                ("ink", scheme.ink),
+                ("body", scheme.body),
+                ("mute", scheme.mute),
+                ("ashText", scheme.ashText),
+                ("accentRedText", scheme.accentRedText),
+                ("accentGreenText", scheme.accentGreenText),
+                ("accentYellowText", scheme.accentYellowText),
+            ]
+            for (name, value) in tokens {
+                for (surfaceName, surface) in [("surface", scheme.surface), ("canvas", scheme.canvas)] {
+                    let ratio = Contrast.ratio(value, surface)
+                    XCTAssertGreaterThanOrEqual(
+                        ratio, minimumTextRatio,
+                        "\(scheme.name): \(name) on \(surfaceName) is \(String(format: "%.2f", ratio)):1")
+                }
+            }
         }
     }
 
-    func testStatusTextMeetsAAOnItsPillTint() {
-        for pair in textPairs {
-            let tint = Contrast.blend(pair.fill, over: white, alpha: 0.15)
-            let ratio = Contrast.ratio(pair.text, tint)
+    /// The label on the teal pill.
+    func testOnPrimaryMeetsAAOnThePrimaryFill() {
+        for scheme in schemes {
+            let ratio = Contrast.ratio(scheme.onPrimary, scheme.primary)
             XCTAssertGreaterThanOrEqual(
                 ratio, minimumTextRatio,
-                "\(pair.name) on its 15% tint is \(String(format: "%.2f", ratio)):1")
+                "\(scheme.name): onPrimary on primary is \(String(format: "%.2f", ratio)):1")
         }
     }
+
+    /// Status text on its own 15% pill tint, which is how the status pills paint
+    /// behind their labels.
+    func testStatusTextMeetsAAOnItsPillTint() {
+        for scheme in schemes {
+            let pairs: [(String, UInt, UInt)] = [
+                ("accentRedText", scheme.accentRedText, scheme.accentRed),
+                ("accentGreenText", scheme.accentGreenText, scheme.accentGreen),
+                ("accentYellowText", scheme.accentYellowText, scheme.accentYellow),
+            ]
+            for (name, text, fill) in pairs {
+                let tint = Contrast.blend(fill, over: scheme.surface, alpha: 0.15)
+                let ratio = Contrast.ratio(text, tint)
+                XCTAssertGreaterThanOrEqual(
+                    ratio, minimumTextRatio,
+                    "\(scheme.name): \(name) on its 15% tint is \(String(format: "%.2f", ratio)):1")
+            }
+        }
+    }
+
+    // MARK: - Icons
+
+    /// A lone status icon is a UI component, so 3:1 is the bar (WCAG 1.4.11).
+    /// `accentYellow` is not here: it is a fill token, and the icons that used it
+    /// now paint `accentYellowText`, which is checked below.
+    func testStatusIconsMeetTheComponentThreshold() {
+        for scheme in schemes {
+            let tokens: [(String, UInt)] = [
+                ("accentRed", scheme.accentRed),
+                ("accentGreen", scheme.accentGreen),
+                ("accentRedText", scheme.accentRedText),
+                ("accentGreenText", scheme.accentGreenText),
+                ("accentYellowText", scheme.accentYellowText),
+                ("primary", scheme.primary),
+            ]
+            for (name, value) in tokens {
+                for (surfaceName, surface) in [("surface", scheme.surface), ("canvas", scheme.canvas)] {
+                    let ratio = Contrast.ratio(value, surface)
+                    XCTAssertGreaterThanOrEqual(
+                        ratio, minimumIconRatio,
+                        "\(scheme.name): \(name) on \(surfaceName) is \(String(format: "%.2f", ratio)):1")
+                }
+            }
+        }
+    }
+
+    // MARK: - Usage
+
+    /// A palette test cannot see how a token is used, so this reads the sources.
+    ///
+    /// `ash` and `accentYellow` are below 4.5:1 on the light surfaces. They paint
+    /// disabled chrome and fills; as text or as a lone icon they fail, which is
+    /// exactly what happened in Settings → About and on the warning icons. The
+    /// `...Text` variants exist for that, and this keeps them in use.
+    ///
+    /// A `.fill(`, `.strokeBorder(` or `.background(` on the same line is a fill,
+    /// where the threshold does not apply, so those are left alone.
+    func testLowContrastTokensAreNotUsedAsForeground() throws {
+        let sources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources")
+        let banned = try NSRegularExpression(pattern: #"Theme\.Colors\.(ash|accentYellow)\b(?!Text)"#)
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: sources,
+                                                               includingPropertiesForKeys: nil))
+        var offenders: [String] = []
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for (index, line) in text.components(separatedBy: "\n").enumerated() {
+                guard line.range(of: #"\.fill\(|\.strokeBorder\(|\.background\("#, options: .regularExpression) == nil
+                else { continue }
+                let range = NSRange(line.startIndex..., in: line)
+                guard banned.firstMatch(in: line, range: range) != nil else { continue }
+                offenders.append("\(file.lastPathComponent):\(index + 1): \(line.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+        XCTAssertEqual(offenders, [],
+                       "these tokens are below 4.5:1; use the ...Text variant for text and icons")
+    }
+
+    // MARK: - The math
 
     func testRelativeLuminanceMatchesWCAGReferencePoints() {
         XCTAssertEqual(Contrast.relativeLuminance(0xFFFFFF), 1, accuracy: 0.0001)

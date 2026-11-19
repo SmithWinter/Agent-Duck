@@ -24,7 +24,7 @@ struct StatusPill: View {
         var tint: Color {
             switch self {
             case .healthy:     return Theme.Colors.accentGreen
-            case .needsResign: return Theme.Colors.accentYellow
+            case .needsResign: return Theme.Colors.accentYellowText
             case .expired:     return Theme.Colors.accentRed
             case .adHoc:       return Theme.Colors.mute
             }

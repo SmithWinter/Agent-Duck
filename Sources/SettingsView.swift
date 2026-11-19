@@ -74,6 +74,10 @@ struct SettingsView: View {
         // The view model already runs an updater for this history, and a second one
         // would archive and stamp the same records from two places.
         storeChecker = ExtensionUpdater.forHistory(vm.history)
+        // The page the window opens on is where the history starts. Seeding it with
+        // General regardless made Back point at a page never visited, and left
+        // Forward dead after the first step away from the page the user arrived on.
+        _visited = State(initialValue: [SettingsNavigation.shared.selectedTab ?? .general])
     }
 
     private var activeTab: SettingsTab { navigation.selectedTab ?? .general }

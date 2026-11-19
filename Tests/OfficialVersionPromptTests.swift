@@ -164,6 +164,36 @@ final class OfficialVersionPromptTests: XCTestCase {
         prompt.question = nil
     }
 
+    /// A store click that arrives while a question is up used to replace it. The
+    /// conversion the first question was holding then never ran: no log, no alert,
+    /// the card stuck at idle. The new install goes ahead instead.
+    func testStoreClickDoesNotSwallowAPendingQuestion() {
+        let prompt = OfficialVersionPrompt()
+        var firstConverted = false
+        prompt.checkBeforeStoreInstall(chromeId: officialId) { firstConverted = true }
+        let pending = prompt.question?.id
+        var secondConverted = false
+
+        prompt.checkBeforeStoreInstall(chromeId: adBlock) { secondConverted = true }
+
+        XCTAssertEqual(prompt.question?.id, pending, "the pending question was replaced")
+        XCTAssertTrue(secondConverted, "the second install was dropped instead of converting")
+        XCTAssertFalse(firstConverted, "the pending question's conversion ran without an answer")
+        prompt.question = nil
+    }
+
+    /// The guard must not stop the store path from asking when nothing is pending.
+    func testStoreClickStillAsksWhenNothingIsPending() {
+        let prompt = OfficialVersionPrompt()
+        var converted = false
+
+        prompt.checkBeforeStoreInstall(chromeId: officialId) { converted = true }
+
+        XCTAssertNotNil(prompt.question)
+        XCTAssertFalse(converted)
+        prompt.question = nil
+    }
+
     func testDroppedUnshownLocalAskConvertsOnTheNextClick() {
         let prompt = OfficialVersionPrompt()
         prompt.checkBeforeLocalConvert(chromeId: officialId) {}

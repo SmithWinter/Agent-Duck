@@ -970,7 +970,7 @@ struct RecentConversions: View {
             Button { HealthNotifications.openSettings(.extensions) } label: {
                 summaryChip(attentionCount == 1 ? "main.recent.chip.attention.one" : "main.recent.chip.attention",
                             attentionCount,
-                            symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellow)
+                            symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellowText)
             }
             .buttonStyle(.plain)
             .help(copy("main.recent.chip.attention.help", mode: mode))
@@ -1076,7 +1076,7 @@ struct RecentConversions: View {
     private func statusMark(_ health: ExtensionResigner.Health) -> (symbol: String, tint: Color) {
         switch health {
         case .ok:                                        return ("checkmark.circle.fill", Theme.Colors.accentGreen)
-        case .adHoc:                                     return ("exclamationmark.triangle.fill", Theme.Colors.accentYellow)
+        case .adHoc:                                     return ("exclamationmark.triangle.fill", Theme.Colors.accentYellowText)
         case .missingSandbox, .invalidSignature, .unsigned, .notRegistered: return ("xmark.circle.fill", Theme.Colors.accentRed)
         }
     }

@@ -96,7 +96,7 @@ struct CertificateExpiryDialog: View {
         case .expiringSoon(let days, _):
             return Presentation(
                 symbol: "exclamationmark.triangle.fill",
-                tint: Theme.Colors.accentYellow,
+                tint: Theme.Colors.accentYellowText,
                 headline: days == 1
                     ? copy("cert.expiry.headline_one", mode: mode)
                     : copy("cert.expiry.headline_days", mode: mode, args: [days]),

@@ -185,7 +185,7 @@ struct SetupView: View {
                 .buttonStyle(PillButtonStyle(filled: true))
                 .disabled(actionDisabled(step))
         } else if step == .storeButton {
-            TagPill(text: copy("setup.row.optional", mode: mode), tint: Theme.Colors.accentYellow)
+            TagPill(text: copy("setup.row.optional", mode: mode), tint: Theme.Colors.accentYellowText)
         } else {
             Button { flow.select(step) } label: { Text(verbatim: actionTitle(step)) }
                 .buttonStyle(PillButtonStyle(filled: false))
