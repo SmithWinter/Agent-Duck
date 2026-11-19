@@ -410,7 +410,14 @@ final class ExtensionUpdater: ObservableObject {
 
         // A conversion the user started holds the engine slot. The lease queues this
         // rebuild behind it, so the update waits for the slot instead of polling it.
-        let token = await lease.acquire(owner: .autoUpdate)
+        let token: CLILease.Token
+        do {
+            token = try await lease.acquire(owner: .autoUpdate)
+        } catch {
+            // Another copy of the app owns the engine, so this rebuild reports a
+            // failure instead of installing over the app that copy is building.
+            return .failed
+        }
         rebuildToken = token
         let attached = await lease.attach(token) { [runner] in runner.cancel() }
         var installedPath: String?

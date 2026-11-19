@@ -58,10 +58,10 @@ if [ -d "$SPARKLE" ]; then
   codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$SPARKLE"
 fi
 
-codesign --force --sign "$SIGN_IDENTITY" --timestamp=none \
+codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime \
   --entitlements "$EXT_ENT" "$APPEX"
 
-codesign --force --sign "$SIGN_IDENTITY" --timestamp=none \
+codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime \
   --entitlements "$APP_ENT" "$APP"
 
 codesign --verify --deep "$APP"

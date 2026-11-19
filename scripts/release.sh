@@ -544,10 +544,21 @@ sign_app() {
     fi
   done
   codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$sparkle"
-  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --entitlements "$ROOT/Extension/VibeduckExtension.entitlements" "$appex"
-  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --entitlements "$ROOT/Vibeduck.entitlements" "$app"
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime \
+    --entitlements "$ROOT/Extension/VibeduckExtension.entitlements" "$appex"
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime \
+    --entitlements "$ROOT/Vibeduck.entitlements" "$app"
   codesign --verify --deep --strict "$app"
   echo "verify: ok"
+
+  # The hardened runtime is what blocks DYLD_INSERT_LIBRARIES into an app that
+  # runs node with the user's own rights. A build that quietly lost the flag
+  # would still verify, so read it back instead of trusting the command above.
+  local runtime_flags
+  runtime_flags="$(codesign -d --verbose=2 "$app" 2>&1 | grep -o 'flags=0x[0-9a-f]*([^)]*)' || true)"
+  [[ "$runtime_flags" == *runtime* ]] \
+    || die "app is not signed with the hardened runtime (flags: ${runtime_flags:-none})"
+  echo "hardened runtime: $runtime_flags"
 
   if has_anchored_requirement "$app"; then
     echo "designated requirement: certificate-anchored"

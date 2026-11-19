@@ -79,7 +79,7 @@ final class ExtensionUpdaterCancelTests: XCTestCase {
         let record = try makeRecord()
         let fresh = try makePackage(named: "Sample-2.crx")
         // A conversion holds the slot, so the rebuild queues behind it.
-        let conversion = await lease.acquire(owner: .conversion)
+        let conversion = try await lease.acquire(owner: .conversion)
 
         let result = Box<ExtensionUpdater.StoreCheck>()
         let job = Task { result.set(await updater.rebuildRecord(record, crxPath: fresh.path, version: "2.0")) }
