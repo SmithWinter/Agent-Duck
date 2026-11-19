@@ -248,7 +248,7 @@ tính năng người dùng đang dùng.
 
 ## 6. Một quirk mới đi vào hệ thống thế nào
 
-Đây là vòng lặp của **Giai đoạn E**. Bốn bước, và bước 2 tách khỏi bước 3 có chủ đích.
+Đây là vòng lặp của **vòng quirk** (§10 của [../architecture/migration.md](../architecture/migration.md)). Bốn bước, và bước 2 tách khỏi bước 3 có chủ đích.
 
 ```
 phát hiện → ghi bản ghi → thêm fixture → test ─┐
@@ -268,7 +268,7 @@ phát hiện → ghi bản ghi → thêm fixture → test ─┐
 4. **Test.** Registry test chạy **mọi** fixture trong thư mục. Thêm record = thêm
    một case, không thêm code test.
 
-**Điều kiện thoát của Giai đoạn E:** mọi record có `testFixture` tồn tại trên đĩa;
+**Điều kiện giữ của vòng quirk:** mọi record có `testFixture` tồn tại trên đĩa;
 mọi fixture chạy xanh; mọi record còn `inferred` đều xuất hiện trong report với dấu
 phỏng đoán. Ba điều kiện này là ba test, không phải ba lời hứa.
 

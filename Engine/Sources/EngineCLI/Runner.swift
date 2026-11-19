@@ -76,8 +76,25 @@ public struct Runner {
         }
 
         let emitter = Emitter(version: version, sink: stdout)
+
+        // A missing input is a different problem from a broken one, and the app
+        // shows a different fix for each, so it is checked before the pipeline.
+        guard FileManager.default.fileExists(atPath: input) else {
+            emitter.emit(.error(EngineError(
+                code: .inputNotFound,
+                message: "input not found: \(input)",
+                phase: .extracting
+            )))
+            return .engineError
+        }
+
+        let workspace = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vibeduck-engine-\(UUID().uuidString)", isDirectory: true)
+        defer { try? FileManager.default.removeItem(at: workspace) }
+
         do {
-            try Pipeline(emitter: emitter).run(input: input)
+            try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
+            try Pipeline(emitter: emitter, workspace: workspace).run(input: input)
             return .ok
         } catch let error as EngineError {
             emitter.emit(.error(error))

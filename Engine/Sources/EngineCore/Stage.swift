@@ -37,31 +37,3 @@ public enum Stage: String, Sendable, CaseIterable {
         allCases.flatMap(\.phases)
     }
 }
-
-/// Runs the stages.
-///
-/// Phase A ships the skeleton only: the pipeline emits the phases of the stage it
-/// is about to run, then stops with `INTERNAL` because no stage is implemented.
-/// It deliberately does **not** emit the remaining phases — a stub that printed
-/// `installing` would be lying on the wire, and the phase order is verified by a
-/// test against `Stage.phaseTrack` instead.
-public struct Pipeline {
-    private let emitter: Emitter
-
-    public init(emitter: Emitter) {
-        self.emitter = emitter
-    }
-
-    public func run(input: String) throws {
-        guard let stage = Stage.allCases.first else { return }
-        for phase in stage.phases {
-            emitter.emit(.phase(phase))
-        }
-        throw EngineError(
-            code: .internalError,
-            message: "stage \(stage.rawValue) is not implemented",
-            detail: "input: \(input). The native engine is a skeleton; see docs/architecture/migration.md",
-            phase: stage.phases.last
-        )
-    }
-}

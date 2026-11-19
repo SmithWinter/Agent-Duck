@@ -22,7 +22,7 @@ không phải mô tả engine mới đã có.
 |---|---|
 | [architecture/overview.md](architecture/overview.md) | Bốn tầng hiện tại và chỗ engine chen vào, kiến trúc đích, ranh giới trách nhiệm app/engine, vì sao vẫn là subprocess, thành phần engine, license |
 | [architecture/pipeline.md](architecture/pipeline.md) | Tám stage của engine, hợp đồng vào/ra từng stage, invariant sau mỗi stage, luồng dữ liệu từ Convert tới cài xong |
-| [architecture/migration.md](architecture/migration.md) | Sáu giai đoạn A–F, điều kiện thoát kiểm được bằng lệnh, cổng chất lượng trước khi cắt engine cũ |
+| [architecture/migration.md](architecture/migration.md) | Bảy giai đoạn A–G, điều kiện thoát kiểm được bằng lệnh, cổng chất lượng trước khi cắt engine cũ |
 
 ### Hợp đồng (specs)
 
