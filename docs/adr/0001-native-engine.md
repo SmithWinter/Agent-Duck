@@ -26,8 +26,9 @@ JavaScript runtime không cần.
 **3. App đọc engine bằng cách parse tiếng Anh.** Đây là chi phí ẩn lớn nhất:
 
 - `Sources/ConvertPhase.swift:65-73` — `ConvertPhase.detect(from:)` suy ra phase
-  bằng `line.contains("Extracting ")`, `line.contains("Loaded \"")`,
-  `line.contains("Staging clean")`, `line.contains("Building (")`.
+  bằng sáu phép `line.contains`: `"Extracting "`, `"Loaded \""`,
+  `"Staging clean"`, `"safari-web-extension-packager"`, `"Building ("`, và
+  `"Installed →"` / `"Installed:"`.
 - `Sources/Conversion/ConversionPipeline.swift:162-171` — lỗi được nhận ra bằng
   tiền tố `✗`, rồi so khớp tiền tố chuỗi với bảng `knownFailures`
   (`ConversionPipeline.swift:183-189`).
@@ -39,7 +40,7 @@ Engine đổi một chữ trong thông điệp là app mất một phase hoặc 
 không có test nào bắt được vì test cũng dựa trên chính chuỗi đó
 (`Tests/ConvertPhaseDetectTests.swift:7-25`).
 
-**4. Engine cũ không hội tụ.** `Sources/CLIRunner.swift:36-43` liệt kê năm khả
+**4. Engine cũ không hội tụ.** `Sources/CLIRunner.swift:36-43` liệt kê sáu khả
 năng phải gate theo version engine: `backgroundLaunch` 1.11.8, `debugBuild`
 1.12.0, `panelQuery` 1.15.0, `uninstall` 1.16.0, `pageScript` 1.18.0,
 `bundleID` 1.18.0. Mỗi khả năng mới đến dưới dạng một bản phát hành engine mới,
@@ -119,7 +120,7 @@ grep -rn "Resources/bin/node\|bundledNode\|resolveNode" project.yml Sources/
 # 2. Kích thước app và DMG
 du -sh ".release/<bản mới>/stage/Agent Duck.app"
 du -sh ".release/<bản mới>/stage/Agent Duck.app/Contents/Resources/bin" 2>/dev/null
-ls -l Agent-Duck-*.dmg | tail -1     # kỳ vọng < 30 MB
+ls -lt Agent-Duck-*.dmg | head -1    # kỳ vọng < 30 MB
 
 # 3. Quyền chỉ Node cần (kỳ vọng: rỗng)
 grep -n "allow-jit\|allow-unsigned-executable-memory" project.yml

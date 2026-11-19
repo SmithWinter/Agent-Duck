@@ -142,8 +142,11 @@ Cho tới khi có câu trả lời, quyết định kỹ thuật ở trên vẫn
 ```bash
 # Kỳ vọng: rỗng
 find ".release/<bản mới>/stage/Agent Duck.app" -iname "*viaduct*"
-grep -rn "viaduct\|Viaduct" project.yml Sources/ Resources/bin/
+grep -rn "viaduct\|Viaduct" project.yml Resources/bin/
 ```
+
+`Sources/` không nằm trong lệnh grep vì nó phải giữ `com.viaduct.` — đường
+migrate người dùng bản cũ và nhận diện extension đã convert, không phải engine.
 
 **2. Không còn license của bên thứ ba:**
 

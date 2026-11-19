@@ -11,8 +11,16 @@ Features → Conversion → Core → (không phụ thuộc gì)
 ```
 
 Một chiều, không vòng. `Core/` và `Conversion/` không được tham chiếu type của
-`Features/`. `Sources/*.swift` ở gốc chỉ còn `App.swift`, các view gốc và
-`ConverterViewModel` (chia phần bằng extension trong `ConverterViewModel+*.swift`).
+`Features/`.
+
+Gốc `Sources/` còn 21 file: `App.swift`, hai view gốc (`SettingsView`,
+`UserModeView`), `ConverterViewModel` (chia phần bằng extension trong
+`ConverterViewModel+*.swift`), và một nhóm type cũ chưa chuyển vào bốn tầng —
+`CLIRunner`, `ConvertPhase`, `ConversionHistory`, `ConvertOptions`,
+`ExtensionInfo`, `ExtensionUpdater`, `Feedback`, `InstallProgressBridge`,
+`SettingsWindowController`, `SigningAccount`, `StoreButton`, `Theme`,
+`UpdatePolicy`, `Updater`. Đừng thêm file mới ở gốc: file mới vào một trong bốn
+tầng theo bảng dưới.
 
 ## File mới vào đâu
 
