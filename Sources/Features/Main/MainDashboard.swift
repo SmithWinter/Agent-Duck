@@ -55,7 +55,7 @@ struct MainStatusBar: View {
                 CopyText("main.status.xcode_attention")
             } icon: {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .foregroundStyle(Theme.Colors.accentYellow)
+                    .foregroundStyle(Theme.Colors.accentYellowText)
             }
         }
     }

@@ -64,6 +64,13 @@ final class OfficialVersionPrompt: ObservableObject {
             convert()
             return
         }
+        // A question is already up. Answering it is the only way forward, so this
+        // install goes ahead rather than replacing the pending question — which
+        // would drop the conversion that question was holding, silently.
+        guard question == nil else {
+            convert()
+            return
+        }
         // The question is a sheet on the main window, which is usually closed
         // when a store click arrives.
         MainWindow.show()

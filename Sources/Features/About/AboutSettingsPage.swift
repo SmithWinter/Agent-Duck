@@ -30,7 +30,7 @@ struct AboutSettingsPage: View {
                         .padding(.top, Theme.Space.xs)
                     Text(verbatim: copy("settings.about.copyright", mode: mode))
                         .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.ash)
+                        .foregroundStyle(Theme.Colors.ashText)
                         .padding(.top, Theme.Space.xs)
                 }
                 .frame(maxWidth: .infinity)

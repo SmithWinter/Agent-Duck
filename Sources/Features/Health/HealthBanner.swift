@@ -101,7 +101,7 @@ enum ExtensionHealthCopy {
         case .adHoc:           return Theme.Colors.mute
         case .missingSandbox,
              .invalidSignature,
-             .unsigned:        return Theme.Colors.accentYellow
+             .unsigned:        return Theme.Colors.accentYellowText
         case .notRegistered:   return Theme.Colors.accentRed
         }
     }
@@ -172,7 +172,7 @@ struct HealthBanner: View {
 
     var body: some View {
         NoticeBanner(symbol: "exclamationmark.triangle.fill",
-                     tint: Theme.Colors.accentYellow,
+                     tint: Theme.Colors.accentYellowText,
                      title: copy("settings.extensions.health.banner.count", mode: mode, args: [items.count]),
                      symbolPhase: pulse) {
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
@@ -241,7 +241,7 @@ struct CertificateBanner: View {
                     .disabled(busy)
             }
         case .expiring(let days, _):
-            NoticeBanner(symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellow,
+            NoticeBanner(symbol: "exclamationmark.triangle.fill", tint: Theme.Colors.accentYellowText,
                          title: days == 1
                             ? copy("cert.expiry.headline_one", mode: mode)
                             : copy("cert.expiry.headline_days", mode: mode, args: [days])) {

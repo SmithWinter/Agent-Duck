@@ -19,15 +19,15 @@ enum Theme {
         // Brand accent — the arch icon's teal (#21AF9F → #16746F). Deep end in light,
         // bright end in dark, for legible contrast. THE one hue: symbols, selection, primary
         // action, focus.
-        static let primary        = Color(light: 0x16746F, dark: 0x21AF9F)
+        static let primary        = Color(light: LightHex.primary, dark: DarkHex.primary)
         static let primaryPressed = Color(light: 0x0F5551, dark: 0x1B958A)
-        static let onPrimary      = Color(light: 0xFFFFFF, dark: 0x0A1A1E)   // text on the teal pill
+        static let onPrimary      = Color(light: LightHex.onPrimary, dark: DarkHex.onPrimary)   // text on the teal pill
         static let accentBlue      = Color(light: 0x16746F, dark: 0x21AF9F)  // = brand teal (focus/info)
 
         // Surface ladder (canvas → surface → elevated → card). Neutral greys,
         // a hair warm-cool-neutral, that flip with the system appearance.
-        static let canvas          = Color(light: 0xF5F5F7, dark: 0x1A1A1C)
-        static let surface         = Color(light: 0xFFFFFF, dark: 0x222225)
+        static let canvas          = Color(light: LightHex.canvas, dark: DarkHex.canvas)
+        static let surface         = Color(light: LightHex.surface, dark: DarkHex.surface)
         static let surfaceElevated = Color(light: 0xF0F0F2, dark: 0x2A2A2E)
         static let surfaceCard     = Color(light: 0xEAEAEC, dark: 0x323237)
 
@@ -37,30 +37,38 @@ enum Theme {
         static let hairlineStrong = Color(light: 0x000000, dark: 0xFFFFFF).opacity(0.18)
 
         // Text — neutral ink, dark-on-light / light-on-dark. Hierarchy by value.
-        static let ink      = Color(light: 0x1D1D1F, dark: 0xF5F5F7)   // headlines
-        static let body     = Color(light: 0x3A3A3C, dark: 0xD4D4D8)   // paragraph
-        static let mute     = Color(light: 0x6E6E73, dark: 0x98989F)   // metadata
-        static let ash      = Color(light: LightHex.ash, dark: 0x68686E)   // disabled
-        static let stone    = Color(light: 0xBFBFC4, dark: 0x49494E)   // least-emphasis
+        static let ink      = Color(light: LightHex.ink, dark: DarkHex.ink)   // headlines
+        static let body     = Color(light: LightHex.body, dark: DarkHex.body)   // paragraph
+        static let mute     = Color(light: LightHex.mute, dark: DarkHex.mute)   // metadata
+        static let ash      = Color(light: LightHex.ash, dark: DarkHex.ash)   // disabled
+        static let stone    = Color(light: LightHex.stone, dark: DarkHex.stone)   // least-emphasis
 
         // Status accents — semantic, also adaptive for contrast in both themes.
         // These paint fills, icons and rings. Status TEXT uses the `...Text`
         // variants below, which are darker in light mode.
-        static let accentRed    = Color(light: LightHex.accentRed, dark: 0xFF6369)   // failure / destructive
-        static let accentGreen  = Color(light: LightHex.accentGreen, dark: 0x30D158) // success & progress (true green, distinct from teal accent)
-        static let accentYellow = Color(light: LightHex.accentYellow, dark: 0xFFC53D) // warning
+        static let accentRed    = Color(light: LightHex.accentRed, dark: DarkHex.accentRed)   // failure / destructive
+        static let accentGreen  = Color(light: LightHex.accentGreen, dark: DarkHex.accentGreen) // success & progress (true green, distinct from teal accent)
+        static let accentYellow = Color(light: LightHex.accentYellow, dark: DarkHex.accentYellow) // warning
 
         // Text variants. Light values reach WCAG AA 4.5:1 on white and on the
         // accent's 15% tint over white (pinned by ContrastTests). Dark values equal
         // the accents, which already pass on the dark surfaces.
-        static let accentRedText    = Color(light: LightHex.accentRedText, dark: 0xFF6369)
-        static let accentGreenText  = Color(light: LightHex.accentGreenText, dark: 0x30D158)
-        static let accentYellowText = Color(light: LightHex.accentYellowText, dark: 0xFFC53D)
-        static let ashText          = Color(light: LightHex.ashText, dark: 0x9A9AA0)
+        static let accentRedText    = Color(light: LightHex.accentRedText, dark: DarkHex.accentRedText)
+        static let accentGreenText  = Color(light: LightHex.accentGreenText, dark: DarkHex.accentGreenText)
+        static let accentYellowText = Color(light: LightHex.accentYellowText, dark: DarkHex.accentYellowText)
+        static let ashText          = Color(light: LightHex.ashText, dark: DarkHex.ashText)
 
-        /// Light-mode hex values behind the status and ash tokens. Exposed so the
-        /// contrast test checks the exact values the app paints.
+        /// Light-mode hex values behind the tokens. Exposed so the contrast test
+        /// checks the exact values the app paints, in both schemes.
         enum LightHex {
+            static let primary: UInt = 0x16746F
+            static let onPrimary: UInt = 0xFFFFFF
+            static let canvas: UInt = 0xF5F5F7
+            static let surface: UInt = 0xFFFFFF
+            static let ink: UInt = 0x1D1D1F
+            static let body: UInt = 0x3A3A3C
+            static let mute: UInt = 0x6E6E73
+            static let stone: UInt = 0xBFBFC4
             static let accentRed: UInt = 0xE5484D
             static let accentGreen: UInt = 0x1A9D5A
             static let accentYellow: UInt = 0xD4A017
@@ -69,6 +77,26 @@ enum Theme {
             static let accentGreenText: UInt = 0x147A46
             static let accentYellowText: UInt = 0x8A680F
             static let ashText: UInt = 0x6C6C73
+        }
+
+        /// The dark half of the same tokens, for the same reason.
+        enum DarkHex {
+            static let primary: UInt = 0x21AF9F
+            static let onPrimary: UInt = 0x0A1A1E
+            static let canvas: UInt = 0x1A1A1C
+            static let surface: UInt = 0x222225
+            static let ink: UInt = 0xF5F5F7
+            static let body: UInt = 0xD4D4D8
+            static let mute: UInt = 0x98989F
+            static let stone: UInt = 0x49494E
+            static let accentRed: UInt = 0xFF6369
+            static let accentGreen: UInt = 0x30D158
+            static let accentYellow: UInt = 0xFFC53D
+            static let ash: UInt = 0x68686E
+            static let accentRedText: UInt = 0xFF7378
+            static let accentGreenText: UInt = 0x30D158
+            static let accentYellowText: UInt = 0xFFC53D
+            static let ashText: UInt = 0x9A9AA0
         }
     }
 
