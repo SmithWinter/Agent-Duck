@@ -59,14 +59,24 @@
       "vi": "Đã xảy ra chuyện gì?"
     }
   },
-  "feedback.sheet.stats_caption": {
+  "feedback.sheet.full_report_label": {
     "standard": {
-      "en": "These conversions go with it. Nothing here names you or your Mac.",
-      "vi": "Mấy lần chuyển đổi này đi kèm. Không gì ở đây gọi tên bạn hay máy bạn."
+      "en": "Show the full report that goes with it",
+      "vi": "Xem toàn bộ báo cáo sẽ gửi kèm"
     },
     "agent": {
-      "en": "These runs go with it. Nothing here names you or your Mac.",
-      "vi": "Mấy lượt này đi kèm. Không gì ở đây gọi tên bạn hay máy bạn."
+      "en": "Show the full dossier that goes with it",
+      "vi": "Xem toàn bộ hồ sơ sẽ gửi kèm"
+    }
+  },
+  "feedback.sheet.stats_caption": {
+    "standard": {
+      "en": "These conversions and a redacted log go with it. Nothing here names you or your Mac.",
+      "vi": "Mấy lần chuyển đổi này và một đoạn log đã che thông tin sẽ đi kèm. Không gì ở đây gọi tên bạn hay máy bạn."
+    },
+    "agent": {
+      "en": "These runs and a redacted log go with it. Nothing here names you or your Mac.",
+      "vi": "Mấy lượt này và một đoạn log đã che thông tin sẽ đi kèm. Không gì ở đây gọi tên bạn hay máy bạn."
     }
   },
   "feedback.sheet.submit": {

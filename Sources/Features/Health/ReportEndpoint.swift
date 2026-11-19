@@ -16,14 +16,19 @@ enum ReportEndpoint {
     /// Empty it to keep every report on disk.
     static let urlString = "https://formspree.io/f/moedaylg"
 
-    /// The endpoint as a URL, or nil when it is unset or is not a URL. A value
-    /// with no scheme is not a URL a request can be built from, so it counts as
-    /// unset rather than as a failure at send time.
-    static var url: URL? {
-        let trimmed = urlString.trimmingCharacters(in: .whitespacesAndNewlines)
+    static var url: URL? { url(from: urlString) }
+
+    /// The rule, on its own so a test can drive it without editing the constant.
+    ///
+    /// `https` only. A report carries the user's extension names and a log, and
+    /// App Transport Security would refuse a plain `http` post anyway — but that is
+    /// ATS protecting the user, not this code, and a build with ATS relaxed would
+    /// send it in the clear.
+    static func url(from string: String) -> URL? {
+        let trimmed = string.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty,
               let url = URL(string: trimmed),
-              url.scheme != nil,
+              url.scheme?.lowercased() == "https",
               url.host != nil else { return nil }
         return url
     }

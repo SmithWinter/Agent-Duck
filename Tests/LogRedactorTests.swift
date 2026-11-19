@@ -169,4 +169,105 @@ final class LogRedactorTests: XCTestCase {
         XCTAssertEqual(out.first, "line 0")
         XCTAssertEqual(out.last, "line 299")
     }
+
+    // MARK: - Host name
+
+    /// macOS names a Mac `<Full Name>-MacBook-Pro.local` by default, so the host
+    /// name usually carries the person's name. The report claims it does not.
+    func testHostNameIsReplaced() {
+        let host = "Merlin-Dumbledore-MacBook-Pro.local"
+
+        let out = LogRedactor.redact("codesign: host \(host) rejected", names: [], hosts: [host])
+
+        XCTAssertFalse(out.contains("Dumbledore"), out)
+        XCTAssertFalse(out.contains(host), out)
+        XCTAssertTrue(out.contains("<host>"), out)
+    }
+
+    /// The short form, without `.local`, is what a log line usually carries.
+    func testHostNameWithoutTheLocalSuffixIsReplaced() {
+        let host = "Merlin-Dumbledore-MacBook-Pro"
+
+        let out = LogRedactor.redact("ssh: \(host) unreachable", names: [], hosts: [host])
+
+        XCTAssertFalse(out.contains("Dumbledore"), out)
+        XCTAssertTrue(out.contains("<host>"), out)
+    }
+
+    /// The host name is replaced before the name rule runs, so the name inside it
+    /// is not shredded into `<user>-<user>-MacBook-Pro` first.
+    func testHostNameIsReplacedBeforeTheNameRule() {
+        let out = LogRedactor.redact("host Merlin-Dumbledore-MacBook-Pro.local",
+                                     names: ["Merlin", "Dumbledore"],
+                                     hosts: ["Merlin-Dumbledore-MacBook-Pro.local"])
+
+        XCTAssertEqual(out, "host <host>")
+    }
+
+    /// The default list is the machine's own name, in both forms, so a log line
+    /// that carries it is covered without the caller passing anything.
+    func testTheMachinesOwnNameIsCoveredByDefault() throws {
+        let host = ProcessInfo.processInfo.hostName
+        try XCTSkipIf(host.isEmpty, "this machine reports no host name")
+
+        let out = LogRedactor.redact("host \(host) rejected", names: [])
+
+        XCTAssertFalse(out.contains(host), out)
+        XCTAssertTrue(out.contains("<host>"), out)
+    }
+
+    // MARK: - file:// URLs
+
+    /// A `file://` URL has three slashes in a row, so the lookbehind that keeps
+    /// `https://` out of the path rule also kept every `file://` path in.
+    func testFileURLPathIsReplaced() {
+        let out = LogRedactor.redact("loading file:///Users/x/Projects/secret-ext/manifest.json")
+
+        XCTAssertFalse(out.contains("secret-ext"), out)
+        XCTAssertFalse(out.contains("/Users/x"), out)
+        XCTAssertTrue(out.contains("file://<path>"), out)
+    }
+
+    /// The new rule is anchored on `file://`, so an ordinary URL still survives.
+    func testFileRuleLeavesHTTPSAlone() {
+        let line = "https://github.com/SmithWinter/Vibeduck-releases"
+
+        XCTAssertEqual(LogRedactor.redact(line), line)
+    }
+
+    // MARK: - Full name
+
+    /// `NSFullUserName()` is the person's full name. Only the short account name
+    /// was covered, so the full name went through everywhere except right after a
+    /// signing identity prefix.
+    func testFullUserNameIsReplaced() {
+        let out = LogRedactor.redact("owner Merlin Dumbledore signed", names: ["Merlin Dumbledore"])
+
+        XCTAssertFalse(out.contains("Dumbledore"), out)
+        XCTAssertFalse(out.contains("Merlin"), out)
+    }
+
+    /// The full name is split on spaces, so either half is covered on its own.
+    func testAccountNamesCoverTheFullNameAndItsParts() throws {
+        let full = NSFullUserName()
+        try XCTSkipIf(full.isEmpty, "this machine reports no full name")
+
+        let names = LogRedactor.accountNames
+
+        XCTAssertTrue(names.contains(full), "\(full) is missing from \(names)")
+        for part in full.split(separator: " ").map(String.init) where part.count >= 3 {
+            XCTAssertTrue(names.contains(part), "\(part) is missing from \(names)")
+        }
+    }
+
+    /// And the default list is what `redact` uses, so the full name goes without
+    /// the caller passing anything.
+    func testFullNameIsReplacedByDefault() throws {
+        let full = NSFullUserName()
+        try XCTSkipIf(full.count < 3, "this machine reports no full name")
+
+        let out = LogRedactor.redact("owner \(full) signed")
+
+        XCTAssertFalse(out.contains(full), out)
+    }
 }

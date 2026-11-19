@@ -47,6 +47,17 @@ final class ReportUploaderTests: XCTestCase {
         XCTAssertEqual(url.path, "/f/moedaylg")
     }
 
+    /// A report carries the user's extension names and a log, so a plain `http`
+    /// endpoint is not a configured endpoint. ATS would refuse the post anyway, but
+    /// that is ATS protecting the user, not this code.
+    func testPlainHTTPEndpointIsNotConfigured() {
+        XCTAssertNil(ReportEndpoint.url(from: "http://formspree.io/f/moedaylg"))
+        XCTAssertNil(ReportEndpoint.url(from: "HTTP://formspree.io/f/moedaylg"))
+        XCTAssertNil(ReportEndpoint.url(from: "formspree.io/f/moedaylg"))
+        XCTAssertNil(ReportEndpoint.url(from: ""))
+        XCTAssertNotNil(ReportEndpoint.url(from: "https://formspree.io/f/moedaylg"))
+    }
+
     // MARK: - The request
 
     /// A 2xx is the only success, and the body carries all seven fields with the
@@ -75,7 +86,7 @@ final class ReportUploaderTests: XCTestCase {
                         "engineVersion", "stats"])
         XCTAssertEqual(json["title"], "Build failed")
         XCTAssertEqual(json["whatHappened"], "It stopped at signing.")
-        XCTAssertEqual(json["engineVersion"], EnginePin.version)
+        XCTAssertEqual(json["engineVersion"], CLIRunner.cliVersion ?? "unknown")
         XCTAssertEqual(json["macOS"], StatsEnvironment.macOS)
 
         let report = try XCTUnwrap(json["report"])
