@@ -86,6 +86,18 @@ Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render 
 
 **Khi có Apple Developer Program (trả phí):** bản phát hành sẽ chuyển từ chứng chỉ Apple Development sang **Developer ID Application**, bật `ENABLE_HARDENED_RUNTIME: YES` trong `project.yml`, ký `Resources/bin/node` với entitlement `com.apple.security.cs.allow-jit` và `com.apple.security.cs.allow-unsigned-executable-memory`, rồi notarize bằng `xcrun notarytool submit --wait` và đính kèm bằng `xcrun stapler staple`. Lần chuyển này làm reset một lần các quyền TCC đã cấp (Full Disk Access, quyền truy cập dữ liệu, mục đăng nhập), người dùng sẽ cần cấp lại. Phần này chưa có trong code.
 
+## Chạy test
+
+```bash
+bash scripts/test.sh
+```
+
+Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiên: bộ XCTest (666 test), test của bộ ghi appcast, test chứng minh `--dry-run` không đăng gì, và kiểm tra bảng copy. Đặt `DD=/đường/dẫn` để dùng lại một thư mục DerivedData.
+
+Test bundle link XCTest của macOS 14, nên **chạy test cần macOS 14+** dù app chỉ cần 13.5. Lần chạy đầu build mất vài phút; các lần sau khoảng 25 giây.
+
+`scripts/release.sh` gọi chính bộ test này trong `preflight()`, ở cả đường thật lẫn `--dry-run`, nên test đỏ thì không phát hành được.
+
 ---
 
 ## Phát hành bản mới 🚀
