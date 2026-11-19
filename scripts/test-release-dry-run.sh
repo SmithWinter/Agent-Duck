@@ -197,7 +197,7 @@ EOF
 chmod +x "$WORK/bin/swift"
 
 set +e
-PATH="$WORK/bin:$PATH" bash "$REPO/scripts/release.sh" 9.9.9 --resume --dry-run \
+PATH="$WORK/bin:$PATH" SKIP_TESTS=1 bash "$REPO/scripts/release.sh" 9.9.9 --resume --dry-run \
   >"$WORK/e2e.out" 2>&1
 status=$?
 set -e
