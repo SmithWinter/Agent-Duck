@@ -432,7 +432,14 @@ final class CLIRunner: @unchecked Sendable {
 
         let invocation = invocation(node: paths.node, cli: paths.cli, args: args)
         let lease = CLILease.shared
-        let token = await lease.acquire(owner: .query)
+        let token: CLILease.Token
+        do {
+            token = try await lease.acquire(owner: .query)
+        } catch {
+            // Another copy of the app owns the engine, so this query reports why
+            // instead of running beside it.
+            return (-1, error.localizedDescription)
+        }
         let outcome: (Int32, String)
         do {
             let result = try await ProcessSupervisor.shared.run(
@@ -451,7 +458,7 @@ final class CLIRunner: @unchecked Sendable {
 
     /// What it takes to run `cli` under `node`: the argv after node, the working
     /// directory (the engine root, so relative template paths resolve) and the
-    /// environment, with PATH extended for the Xcode tools.
+    /// environment, with a PATH the engine can trust.
     struct Invocation {
         let executable: URL
         let arguments: [String]
@@ -461,8 +468,12 @@ final class CLIRunner: @unchecked Sendable {
 
     static func invocation(node: URL, cli: URL, args: [String]) -> Invocation {
         var env = ProcessInfo.processInfo.environment
-        let extra = "/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin"
-        env["PATH"] = extra + ":" + (env["PATH"] ?? "")
+        // The engine resolves xcrun and xcodebuild by bare name, and it signs the
+        // .appex with the user's certificate. /opt/homebrew/bin is user-writable,
+        // so putting it on PATH would let a shim intercept the signing step. node
+        // is passed by absolute path, so nothing here needs a package manager
+        // directory, and the inherited PATH is dropped for the same reason.
+        env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
         return Invocation(executable: node,
                           arguments: [cli.path] + args,
                           workingDirectory: cli.deletingLastPathComponent().deletingLastPathComponent(),

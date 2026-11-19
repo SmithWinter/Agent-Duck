@@ -303,16 +303,16 @@ private final class ProbeBox: @unchecked Sendable {
 // MARK: - Engine lease
 
 final class CLILeaseTests: XCTestCase {
-    func testCancellingOneOwnerLeavesTheOtherRunning() async {
+    func testCancellingOneOwnerLeavesTheOtherRunning() async throws {
         let lease = CLILease()
         let events = EventLog()
 
-        let first = await lease.acquire(owner: .conversion)
+        let first = try await lease.acquire(owner: .conversion)
         let attachedFirst = await lease.attach(first) { events.record("first") }
         XCTAssertTrue(attachedFirst)
 
         // The second owner queues behind the first holder.
-        let waiting = Task { await lease.acquire(owner: .autoUpdate) }
+        let waiting = Task { try await lease.acquire(owner: .autoUpdate) }
 
         await lease.cancel(first)
         XCTAssertEqual(events.occurrences(of: "first"), 1)
@@ -321,7 +321,7 @@ final class CLILeaseTests: XCTestCase {
         XCTAssertEqual(holder, CLILease.Owner.conversion)
 
         await lease.release(first)
-        let second = await waiting.value
+        let second = try await waiting.value
         XCTAssertEqual(second.owner, .autoUpdate)
         let attachedSecond = await lease.attach(second) { events.record("second") }
         XCTAssertTrue(attachedSecond)
@@ -334,13 +334,82 @@ final class CLILeaseTests: XCTestCase {
         XCTAssertEqual(events.occurrences(of: "second"), 1)
     }
 
-    func testAttachRefusesATokenThatNoLongerHoldsTheSlot() async {
+    func testAttachRefusesATokenThatNoLongerHoldsTheSlot() async throws {
         let lease = CLILease()
-        let stale = await lease.acquire(owner: .query)
+        let stale = try await lease.acquire(owner: .query)
         await lease.release(stale)
 
         let attached = await lease.attach(stale) {}
         XCTAssertFalse(attached)
+    }
+
+    /// A second copy of the app must not run a job while the first one holds the
+    /// engine: two instances lose each other's history records and install over
+    /// the same `.app`. Two leases on one lock file stand in for two processes,
+    /// because `flock` conflicts between descriptors, not between processes.
+    func testSecondInstanceCannotAcquireTheSlot() async throws {
+        let lock = Self.temporaryLock()
+        defer { try? FileManager.default.removeItem(at: lock.deletingLastPathComponent()) }
+        let first = CLILease(lockURL: lock)
+        let second = CLILease(lockURL: lock)
+
+        let held = try await first.acquire(owner: .conversion)
+        do {
+            _ = try await second.acquire(owner: .conversion)
+            XCTFail("the second instance took a slot the first one holds")
+        } catch let error as CLILease.LeaseError {
+            guard case .anotherInstanceIsRunning = error else {
+                return XCTFail("expected anotherInstanceIsRunning, got \(error)")
+            }
+            XCTAssertEqual(error.errorDescription, "Agent Duck is already running in another window.")
+        }
+        await first.release(held)
+    }
+
+    /// The lock must not outlive the lease that took it, or the next launch would
+    /// find the slot taken by an app that is no longer running.
+    func testLockIsReleasedWhenTheLeaseIsReleased() async throws {
+        let lock = Self.temporaryLock()
+        defer { try? FileManager.default.removeItem(at: lock.deletingLastPathComponent()) }
+        let first = CLILease(lockURL: lock)
+        let second = CLILease(lockURL: lock)
+
+        let held = try await first.acquire(owner: .query)
+        await first.release(held)
+
+        let taken = try await second.acquire(owner: .query)
+        await second.release(taken)
+    }
+
+    /// A queued waiter keeps the lock: the slot never goes free between the holder
+    /// that just released and the waiter that takes over.
+    func testAQueuedWaiterKeepsTheLock() async throws {
+        let lock = Self.temporaryLock()
+        defer { try? FileManager.default.removeItem(at: lock.deletingLastPathComponent()) }
+        let first = CLILease(lockURL: lock)
+        let second = CLILease(lockURL: lock)
+
+        let held = try await first.acquire(owner: .conversion)
+        let waiting = Task { try await first.acquire(owner: .autoUpdate) }
+        // Let the waiter reach the queue before the holder lets go.
+        try await Task.sleep(nanoseconds: 50_000_000)
+        await first.release(held)
+
+        // While the waiter holds the slot, another instance still cannot take it.
+        let handedOver = try await waiting.value
+        do {
+            _ = try await second.acquire(owner: .query)
+            XCTFail("the lock was dropped between the holder and its waiter")
+        } catch let error as CLILease.LeaseError {
+            guard case .anotherInstanceIsRunning = error else { return }
+        }
+        await first.release(handedOver)
+    }
+
+    private static func temporaryLock() -> URL {
+        FileManager.default.temporaryDirectory
+            .appendingPathComponent("cli-lease-\(UUID().uuidString)", isDirectory: true)
+            .appendingPathComponent("engine.lock")
     }
 }
 

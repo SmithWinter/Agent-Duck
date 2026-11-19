@@ -89,7 +89,15 @@ final class ConversionPipeline {
         if let owner = await lease.currentOwner, owner != .conversion {
             onEvent(.line("→ Waiting for a background update to finish…"))
         }
-        let held = await lease.acquire(owner: .conversion)
+        let held: CLILease.Token
+        do {
+            held = try await lease.acquire(owner: .conversion)
+        } catch {
+            // Another copy of the app owns the engine, so this attempt reports why
+            // instead of running beside it.
+            onEvent(.launchFailed(error.localizedDescription))
+            return
+        }
         let attached = await lease.attach(held) { [engine] in engine.cancel() }
         assert(attached, "a token that was just acquired holds the engine slot")
         guard attached, generation == self.generation else {

@@ -286,7 +286,7 @@ final class ConversionQueueFlowTests: XCTestCase {
     /// while the updater-and-Sparkle busy check still reports the engine as busy.
     func testEngineQueryKeepsTheInputOpen() async throws {
         let harness = try makeHarness(engine: FakeEngine())
-        let query = await harness.lease.acquire(owner: .query)
+        let query = try await harness.lease.acquire(owner: .query)
         defer { Task { await harness.lease.release(query) } }
 
         let held = await waitUntil { harness.vm.isBusy }
