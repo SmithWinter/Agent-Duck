@@ -13,9 +13,17 @@ DD="${DD:-$ROOT/.build/test-dd}"
 
 step() { printf '\n== %s\n' "$1"; }
 
+# ProcessSupervisorTests wait on real processes with deadlines tuned for a dev
+# machine. A two-core CI runner running test classes side by side misses them,
+# so CI runs the suite serially.
+PARALLEL_FLAG=""
+if [ "${CI:-}" = "true" ]; then
+  PARALLEL_FLAG="-parallel-testing-enabled NO"
+fi
+
 step "xcodebuild test"
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
-  -destination 'platform=macOS' -derivedDataPath "$DD"
+  -destination 'platform=macOS' -derivedDataPath "$DD" $PARALLEL_FLAG
 
 step "appcast writer"
 bash scripts/test-appcast-insert.sh
