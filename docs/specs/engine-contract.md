@@ -527,7 +527,7 @@ grep -rn 'line.contains("Extracting \|line.contains("Loaded \\"\|Installed → \
 
 Còn kết quả nghĩa là adapter chưa xong, và mục 8 chưa đúng.
 
-**3. Fixture JSONL khớp contract.** Thêm `Tests/Fixtures/contract/session-ok.jsonl`
+**3. Fixture JSONL khớp contract.** Thêm `Engine/Tests/Fixtures/contract/session-ok.jsonl`
 chứa đúng khối stdout ở mục 9. Test decode từng dòng, khẳng định: mọi dòng parse
 được, `seq` liên tục từ 1, `v` bằng nhau, `type` thuộc sáu loại, và dựng lại được
 `[.extracting, .reading, .staging, .packaging, .building, .installing]`. Đó là sáu

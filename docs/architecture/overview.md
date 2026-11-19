@@ -183,6 +183,12 @@ JSONL, được mô tả ở [../specs/engine-contract.md](../specs/engine-contr
 | `Engine/Sources/EngineReport/` | Model report và render ra text/JSON |
 | `Engine/Tests/` | Test cho từng module, chạy bằng `swift test` |
 
+Bảng trên là **bảy module của thiết kế**. Package có thêm target thứ tám,
+`Engine/Sources/EngineMain/`, chỉ chứa `main.swift` gọi vào `EngineCLI`. Lý do là
+kỹ thuật chứ không phải kiến trúc: một target executable của SwiftPM không được
+target test import, nên toàn bộ phần đáng test — parse argv, ghi JSONL, exit
+code — nằm ở `EngineCLI` dưới dạng library, và `EngineMain` chỉ là vỏ ba dòng.
+
 Cách binary vào bundle: sửa `project.yml`, không sửa `Vibeduck.xcodeproj` hay
 `Info.plist` — cả hai bị `xcodegen generate` ghi đè. Hiện `project.yml:53-59`
 khai `Resources/bin` và `Resources/engine` là folder reference, và
