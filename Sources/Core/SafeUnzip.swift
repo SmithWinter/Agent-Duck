@@ -6,8 +6,14 @@ import Foundation
 /// Every archive read goes through `extract`. The listing is checked before
 /// anything is written (entry count, declared size, path shape). The archive
 /// is unpacked into a new folder. Symlinks that point outside that folder are
-/// removed and logged. The size is measured again after unpacking, because
-/// declared sizes can be wrong.
+/// removed and logged.
+///
+/// The declared size in a zip's central directory is written by whoever built
+/// the archive, so it is a hint, not a guarantee: a 200 KB archive can declare
+/// 1 KB and unpack to 200 MB. Two layers cover that. A watchdog measures the
+/// destination folder while `unzip` writes and stops the run once it passes the
+/// limit, which bounds the peak on disk. `checkExtractedSize` then confirms the
+/// final total, so a run that slipped past the watchdog still fails.
 enum SafeUnzip {
     struct Limits: Equatable {
         var maxEntries: Int
@@ -56,7 +62,7 @@ enum SafeUnzip {
         try checkListing(of: archive, limits: limits)
         try prepareDestination(destination)
         do {
-            try unzip(archive, into: destination)
+            try unzip(archive, into: destination, limit: limits.maxUncompressedBytes)
             let removed = try removeEscapingSymlinks(in: destination)
             try checkExtractedSize(of: destination, limit: limits.maxUncompressedBytes)
             return removed
@@ -114,18 +120,56 @@ enum SafeUnzip {
         }
     }
 
-    /// Runs unzip. Status 1 is a warning, which a .crx header causes. Status 2
-    /// is accepted only when every complaint is a symlink unzip refused, since
-    /// it refuses links that point outside the folder. Any other complaint is
-    /// a failed extraction.
-    private static func unzip(_ archive: URL, into destination: URL) throws {
-        let result = try run("/usr/bin/unzip", ["-o", "-qq", archive.path, "-d", destination.path],
-                             timeout: extractionTimeout, failure: .extractionFailed)
-        switch result.status {
+    /// Runs unzip under a size watchdog. Status 1 is a warning, which a .crx
+    /// header causes. Status 2 is accepted only when every complaint is a
+    /// symlink unzip refused, since it refuses links that point outside the
+    /// folder. Any other complaint is a failed extraction.
+    ///
+    /// The watchdog is what makes the declared size irrelevant: it measures the
+    /// destination folder every `sizeCheckInterval` and cancels the run once the
+    /// total passes `limit` plus `sizeSlack`. `unzip` dies on the SIGTERM that
+    /// cancel sends, so the overshoot stays inside the slack.
+    private static func unzip(_ archive: URL, into destination: URL, limit: Int64) throws {
+        let box = UnzipOutcome()
+        let done = DispatchSemaphore(value: 0)
+        let run: ProcessRun
+        do {
+            run = try ProcessSupervisor.shared.start(
+                URL(fileURLWithPath: "/usr/bin/unzip"),
+                args: ["-o", "-qq", archive.path, "-d", destination.path],
+                timeout: extractionTimeout
+            ) { result in
+                box.finish(result)
+                done.signal()
+            }
+        } catch {
+            throw Failure.extractionFailed
+        }
+
+        let budget = limit + sizeSlack
+        let watchdog = Thread {
+            while !box.isFinished {
+                Thread.sleep(forTimeInterval: sizeCheckInterval)
+                guard !box.isFinished else { return }
+                guard directorySize(of: destination, cap: budget) > budget else { continue }
+                box.markExceeded()
+                run.cancel()
+                return
+            }
+        }
+        watchdog.start()
+
+        done.wait()
+
+        guard let result = box.result else { throw Failure.extractionFailed }
+        if box.exceeded { throw Failure.tooLarge }
+        switch result.exitCode {
         case 0, 1:
             return
-        case 2 where result.stderr.allSatisfy(isToleratedUnzipComplaint):
-            let refused = result.stderr.filter { $0.hasPrefix("symlink error:") }.count
+        case 2 where result.stderrText.split(separator: "\n", omittingEmptySubsequences: false)
+            .map(String.init).allSatisfy(isToleratedUnzipComplaint):
+            let refused = result.stderrText.split(separator: "\n")
+                .filter { $0.hasPrefix("symlink error:") }.count
             if refused > 0 {
                 NSLog("SafeUnzip: unzip refused %d symbolic links that point outside the archive.", refused)
             }
@@ -170,18 +214,61 @@ enum SafeUnzip {
 
     /// Sums the regular files under `root` and fails once they pass `limit`.
     private static func checkExtractedSize(of root: URL, limit: Int64) throws {
+        guard directorySize(of: root, cap: limit) <= limit else { throw Failure.tooLarge }
+    }
+
+    /// Sums the regular files under `root`, stopping as soon as the total passes
+    /// `cap`. The result is exact only when it is at or below `cap`, which is all
+    /// both callers need: one compares against the limit, the other only asks
+    /// whether the folder has grown past the budget.
+    private static func directorySize(of root: URL, cap: Int64) -> Int64 {
         guard let walker = FileManager.default.enumerator(
-            at: root, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) else { return }
+            at: root, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) else { return 0 }
         var total: Int64 = 0
         for case let url as URL in walker {
-            let values = try url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey])
-            guard values.isRegularFile == true else { continue }
+            guard let values = try? url.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  values.isRegularFile == true else { continue }
             total += Int64(values.fileSize ?? 0)
-            guard total <= limit else { throw Failure.tooLarge }
+            if total > cap { return total }
         }
+        return total
     }
 
     // MARK: - Process
+
+    /// What the watchdog and the completion handler share. The completion runs
+    /// on the supervisor queue and the watchdog on its own thread, so both
+    /// fields are behind a lock.
+    private final class UnzipOutcome: @unchecked Sendable {
+        private let lock = NSLock()
+        private var stored: ProcessResult?
+        private var passedBudget = false
+
+        var result: ProcessResult? {
+            lock.lock(); defer { lock.unlock() }
+            return stored
+        }
+
+        var isFinished: Bool {
+            lock.lock(); defer { lock.unlock() }
+            return stored != nil
+        }
+
+        var exceeded: Bool {
+            lock.lock(); defer { lock.unlock() }
+            return passedBudget
+        }
+
+        func finish(_ result: ProcessResult) {
+            lock.lock(); defer { lock.unlock() }
+            stored = result
+        }
+
+        func markExceeded() {
+            lock.lock(); defer { lock.unlock() }
+            passedBudget = true
+        }
+    }
 
     private struct ToolResult {
         let status: Int32
@@ -194,6 +281,14 @@ enum SafeUnzip {
     private static let listingTimeout: TimeInterval = 30
     /// Seconds an unpack may take. The size limit keeps a normal archive well inside this.
     private static let extractionTimeout: TimeInterval = 300
+    /// How often the watchdog measures the destination folder while unzip writes.
+    private static let sizeCheckInterval: TimeInterval = 0.25
+    /// How far past the limit the folder may grow before the watchdog stops the
+    /// run. The watchdog measures on a timer, so it cannot stop the write at the
+    /// exact byte: the real bound is this slack plus whatever `unzip` writes in
+    /// one `sizeCheckInterval`, which is tens of megabytes for a fast archive and
+    /// still far below the hundreds of megabytes a bomb would otherwise reach.
+    private static let sizeSlack: Int64 = 16 * 1024 * 1024
 
     /// Runs a tool to completion through the process supervisor, which drains
     /// both pipes, so a tool that writes a lot to stderr cannot stall the read.

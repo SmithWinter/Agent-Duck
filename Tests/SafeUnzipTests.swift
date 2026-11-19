@@ -43,6 +43,114 @@ enum ZipFixture {
     static func entryExists(_ url: URL) -> Bool {
         (try? FileManager.default.attributesOfItem(atPath: url.path)) != nil
     }
+
+    /// Rewrites the uncompressed-size field of every central-directory entry, so
+    /// the archive claims to be far smaller than it unpacks to. `zipinfo -t`
+    /// then reports the lie, which is the case the listing check cannot catch:
+    /// only the bytes on disk tell the truth.
+    static func lieAboutUncompressedSize(in archive: URL, declaring size: UInt32) throws {
+        var data = try Data(contentsOf: archive)
+        guard let end = lastIndex(of: [0x50, 0x4B, 0x05, 0x06], in: data) else {
+            throw fixtureError("no end-of-central-directory record in \(archive.lastPathComponent)")
+        }
+        let count = Int(uint16(data, at: end + 10))
+        var cursor = Int(uint32(data, at: end + 16))
+        for _ in 0..<count {
+            guard cursor + 46 <= data.count,
+                  Array(data[cursor..<cursor + 4]) == [0x50, 0x4B, 0x01, 0x02] else {
+                throw fixtureError("central directory is not where the record says")
+            }
+            // 24 = signature, two version fields, flags, method, time, date, crc.
+            data.replaceSubrange(cursor + 24..<cursor + 28, with: littleEndian(size))
+            let name = Int(uint16(data, at: cursor + 28))
+            let extra = Int(uint16(data, at: cursor + 30))
+            let comment = Int(uint16(data, at: cursor + 32))
+            cursor += 46 + name + extra + comment
+        }
+        try data.write(to: archive)
+    }
+
+    private static func lastIndex(of needle: [UInt8], in data: Data) -> Int? {
+        guard data.count >= needle.count else { return nil }
+        var index = data.count - needle.count
+        while index >= 0 {
+            if Array(data[index..<index + needle.count]) == needle { return index }
+            index -= 1
+        }
+        return nil
+    }
+
+    private static func uint16(_ data: Data, at offset: Int) -> UInt16 {
+        UInt16(data[offset]) | UInt16(data[offset + 1]) << 8
+    }
+
+    private static func uint32(_ data: Data, at offset: Int) -> UInt32 {
+        UInt32(data[offset]) | UInt32(data[offset + 1]) << 8
+            | UInt32(data[offset + 2]) << 16 | UInt32(data[offset + 3]) << 24
+    }
+
+    private static func littleEndian(_ value: UInt32) -> [UInt8] {
+        [UInt8(value & 0xFF), UInt8((value >> 8) & 0xFF),
+         UInt8((value >> 16) & 0xFF), UInt8((value >> 24) & 0xFF)]
+    }
+
+    private static func fixtureError(_ message: String) -> NSError {
+        NSError(domain: "ZipFixture", code: 1, userInfo: [NSLocalizedDescriptionKey: message])
+    }
+}
+
+/// Samples a folder's size on a background thread, so a test can assert how far
+/// an extraction actually got before it was stopped.
+private final class FolderSizeSampler: @unchecked Sendable {
+    private let url: URL
+    private let lock = NSLock()
+    private var running = true
+    private var peak: Int64 = 0
+
+    init(_ url: URL) { self.url = url }
+
+    var peakBytes: Int64 {
+        lock.lock(); defer { lock.unlock() }
+        return peak
+    }
+
+    func start() {
+        let thread = Thread { [self] in
+            while isRunning {
+                sample()
+                Thread.sleep(forTimeInterval: 0.02)
+            }
+        }
+        thread.stackSize = 1 << 20
+        thread.start()
+    }
+
+    func stop() {
+        lock.lock(); running = false; lock.unlock()
+        sample()
+    }
+
+    private var isRunning: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return running
+    }
+
+    private func sample() {
+        let size = Self.size(of: url)
+        lock.lock(); peak = max(peak, size); lock.unlock()
+    }
+
+    private static func size(of url: URL) -> Int64 {
+        guard let walker = FileManager.default.enumerator(
+            at: url, includingPropertiesForKeys: [.isRegularFileKey, .fileSizeKey]) else { return 0 }
+        var total: Int64 = 0
+        for case let file as URL in walker {
+            guard let values = try? file.resourceValues(forKeys: [.isRegularFileKey, .fileSizeKey]),
+                  values.isRegularFile == true else { continue }
+            total += Int64(values.fileSize ?? 0)
+        }
+        return total
+    }
 }
 
 final class SafeUnzipTests: XCTestCase {
@@ -179,6 +287,53 @@ final class SafeUnzipTests: XCTestCase {
             XCTAssertEqual(error as? SafeUnzip.Failure, .tooLarge)
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: dest.path))
+    }
+
+    /// The declared size is a hint from whoever built the archive. This one
+    /// claims 1 KB and unpacks to 400 MB, so the listing check passes and only
+    /// the watchdog can stop it.
+    func testArchiveThatLiesAboutItsSizeIsRejected() throws {
+        let archive = try makeLyingArchive(bytes: 400 * 1024 * 1024)
+        let dest = base.appendingPathComponent("out", isDirectory: true)
+        let tight = SafeUnzip.Limits(maxEntries: 20_000, maxUncompressedBytes: 1024 * 1024)
+
+        XCTAssertThrowsError(try SafeUnzip.extract(archive, to: dest, limits: tight)) { error in
+            XCTAssertEqual(error as? SafeUnzip.Failure, .tooLarge)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: dest.path), "nothing is left behind")
+    }
+
+    /// The same archive, watched while it unpacks. The post-check alone would
+    /// let it reach 400 MB and then delete it; the peak proves the watchdog
+    /// stopped the write instead.
+    func testLyingArchiveNeverGrowsPastTheBudget() throws {
+        let archive = try makeLyingArchive(bytes: 400 * 1024 * 1024)
+        let dest = base.appendingPathComponent("out", isDirectory: true)
+        let limit: Int64 = 4 * 1024 * 1024
+        let tight = SafeUnzip.Limits(maxEntries: 20_000, maxUncompressedBytes: limit)
+
+        let sampler = FolderSizeSampler(dest)
+        sampler.start()
+        XCTAssertThrowsError(try SafeUnzip.extract(archive, to: dest, limits: tight))
+        sampler.stop()
+
+        // The watchdog measures on a timer, so the peak is the limit plus the
+        // slack plus one interval of writing. 96 MB is well inside that and far
+        // below the 400 MB the archive actually holds.
+        let ceiling = limit + 96 * 1024 * 1024
+        XCTAssertLessThanOrEqual(sampler.peakBytes, ceiling,
+                                 "the watchdog must stop the growth, not just report it")
+    }
+
+    /// A folder of zeros: it compresses to a few hundred KB, so the archive
+    /// itself stays small while the bytes it unpacks to do not.
+    private func makeLyingArchive(bytes: Int) throws -> URL {
+        let src = base.appendingPathComponent("liar", isDirectory: true)
+        try FileManager.default.createDirectory(at: src, withIntermediateDirectories: true)
+        try Data(count: bytes).write(to: src.appendingPathComponent("bomb.bin"))
+        let archive = try makeArchive(from: src)
+        try ZipFixture.lieAboutUncompressedSize(in: archive, declaring: 1024)
+        return archive
     }
 
     func testStandardLimitsMatchTheReviewedNumbers() {
