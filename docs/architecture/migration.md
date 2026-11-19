@@ -188,17 +188,17 @@ Ba stage đầu của [pipeline.md](pipeline.md): `ingest`, `parse`, `model`.
 
 **Đã làm.** Tokenizer, ba post-condition, registry, bảy transform, `plan` và
 `TransformRunner` — trong `Engine/Sources/EngineJSTokenizer/` và
-`Engine/Sources/EngineCore/`. 157 test xanh. Bốn điều kiện thoát ở trên đều có
+`Engine/Sources/EngineCore/`. 174 test xanh. Bốn điều kiện thoát ở trên đều có
 test tương ứng:
 
 | Điều kiện | Test |
 |---|---|
 | 1 | `TransformTests.testEveryRegisteredTransformDeclaresAllThreePostConditions` |
-| 2 | 34 test fixture trong `TransformTests`, mỗi transform một cặp dương/âm |
-| 3 | `testRunnerRejectsOutputThatDoesNotParse`, `…ThatIsNotIdempotent`, `…OverItsDiffBudget`, `testRegistryRejectsATransformMissingAPostCondition` |
+| 2 | 34 test fixture trong `TransformTests`, cộng `QuirkFixtureTests` cho fixture trên đĩa |
+| 3 | `testRunnerRejectsOutputThatDoesNotParse`, `…ThatIsNotIdempotent`, `…OverItsDiffBudget`, `testRegistryRejectsATransformMissingAPostCondition`, `testOverlappingEditsAreAContractViolationNotADegradation` |
 | 4 | `CorpusTests.testRealBundlesSurviveEveryTransform` |
 
-**Hai quyết định phát sinh khi làm, không có trong bản kế hoạch.**
+**Ba quyết định phát sinh khi làm, không có trong bản kế hoạch.**
 
 1. **Ngân sách diff của quirk là sàn, không phải trần.** Ngân sách thực thi là
    `max(fraction × kích thước file, budgetBytes của quirk)`. 5% của một file 26
@@ -208,19 +208,25 @@ test tương ứng:
 2. **Nhận diện module theo nội dung, không theo đuôi file.** Một `.js` có
    `import`/`export` ở top level là module. Nếu đọc nó như script cổ điển,
    `JSCheckScriptSyntax` từ chối mọi phép sửa hợp lệ trên đó — tức là chặn mọi
-   extension hiện đại. Module **không** kiểm parse được (không có API
-   JavaScriptCore công khai nào parse cú pháp module mà không chạy nó), nên
-   `TransformRunner` ghi degradation `PARSE_CHECK_UNAVAILABLE` chứ không tính là
-   pass.
+   extension hiện đại.
+3. **Module vẫn được kiểm parse, bằng cách trung hoà khai báo.** Không có API
+   JavaScriptCore công khai nào parse cú pháp module, nhưng không transform nào
+   chạm vào một khai báo module. Nên `import`/`export` được thay bằng dấu cách
+   cùng độ dài — offset giữ nguyên — rồi phần còn lại parse như script. Đó đúng
+   là vùng một phép sửa có thể làm hỏng. Chỉ `export default function () {}` ẩn
+   danh còn lại ở trạng thái `PARSE_CHECK_UNAVAILABLE`.
 
-**Hệ quả cho corpus.** `Resources/engine/dist` toàn là ES module, nên phép đo 2%
-chỉ chạy được trên hai script cổ điển của chính app (`Extension/Resources/`). Đó
-là corpus mỏng, và `CorpusTests` nói thẳng ra bằng hai khẳng định: `checked` phải
-có ít nhất 2 lần chạy, và `unavailable` phải lớn hơn 0 — nếu không thì phép đo 2%
-là phát biểu về con số không. Phần bù là một test thứ hai không cần parser: dựng
-lại output chỉ từ các span mà transform khai, rồi so với output thật. Test đó
-chạy được trên cả 1,1 MB module, và bắt đúng loại lỗi khiến report nói sai về
-việc nó đã làm gì. Corpus dày lên ở vòng quirk §10.
+**Hệ quả cho corpus.** Trước quyết định 3, `Resources/engine/dist` — 32 bundle,
+1,1 MB, toàn ES module — không kiểm được file nào, nên phép đo 2% chỉ chạy trên
+hai script cổ điển của chính app. Sau quyết định 3, **47 lượt transform được kiểm
+parse trên 1,1 MB code module thật, không lượt nào `unavailable`, không lượt nào
+trượt**. `CorpusTests` khoá con số đó bằng hai khẳng định: `unavailable` phải
+rỗng, và `checked` phải ≥ 40 — nếu một file thôi kiểm được, phép đo 2% sẽ âm thầm
+thu hẹp mà không ai biết.
+
+Phần bù vẫn giữ: một test dựng lại output chỉ từ các span mà transform khai, rồi
+so với output thật. Nó bắt đúng loại lỗi khiến report nói sai về việc nó đã làm
+gì. Corpus dày lên ở vòng quirk §10.
 
 **Không làm ở giai đoạn này.** Không tối ưu tốc độ. Không thêm quirk chưa có
 fixture — đó là vòng quirk ở §10.
@@ -384,13 +390,17 @@ kết thúc. Vòng lặp bốn bước ở
   không thêm code test.
 - Bản ghi `inferred` phải xuất hiện trong report với dấu phỏng đoán.
 
-**Trạng thái hiện tại.** Bảy bản ghi, mỗi bản ghi có `evidence` — nguồn gốc quan
-sát được, dạng "MetaMask popup: BACKGROUND_INITIALIZED không bao giờ tới…". Ba
-trường `discoveredBy`, `confidence`, `testFixture` **chưa có**, và fixture đang là
-chuỗi inline trong `TransformTests` chứ chưa phải file trên đĩa. Đó là hai việc
-của vòng này, không phải của C: C cần fixture chạy xanh, và chúng đang xanh. Khi
-số bản ghi bắt đầu tăng, chuyển fixture ra đĩa trước — thêm một case vào một mảng
-Swift không phải là "thêm dữ liệu", và đó chính là dấu hiệu thất bại ở dưới.
+**Trạng thái hiện tại.** Bảy bản ghi, mỗi bản ghi có `evidence` (nguồn gốc quan
+sát được), `discoveredBy`, `confidence` và `testFixture`. Fixture nằm trên đĩa ở
+`Engine/Tests/Fixtures/transforms/<id>/`, mỗi thư mục một cặp `before.js` /
+`after.js`, cộng `facts.json` tuỳ chọn cho bản ghi cần manifest. Sáu bản ghi
+`measured`; `NATIVE_MESSAGING_CALL` là `inferred` vì evidence của nó đọc hành vi
+slot của WebKit chứ không đọc một lần convert thật, và `discoveredBy` ghi đúng
+như vậy thay vì bịa tên extension.
+
+`QuirkFixtureTests` là test của vòng này: nó đi qua registry, chạy từng fixture
+qua transform thật, và so với `after.js`. Thêm một quirk nghĩa là thêm một thư
+mục, không sửa file test nào.
 
 **Điều kiện giữ liên tục.**
 
@@ -398,8 +408,11 @@ Swift không phải là "thêm dữ liệu", và đó chính là dấu hiệu th
 2. Mọi fixture chạy xanh.
 3. Mọi bản ghi `inferred` xuất hiện trong report.
 
-Ba điều kiện này là ba test, không phải ba lời hứa. Điều kiện 1 và 3 chưa kiểm
-được vì trường tương ứng chưa tồn tại — xem "Trạng thái hiện tại" ở trên.
+Điều kiện 1 và 2 là `QuirkFixtureTests`. Điều kiện 3 chờ report ở Giai đoạn E —
+`confidence` đã có trong bản ghi, nhưng chưa có chỗ nào đọc nó ra.
+
+Ba điều kiện này là ba test, không phải ba lời hứa. Điều kiện 3 chưa kiểm được vì
+report chưa tồn tại.
 
 **Dấu hiệu vòng này thất bại.** Số bản ghi registry tăng chậm trong khi số bug
 Safari được sửa vẫn đều — nghĩa là tri thức đang nằm trong code chứ không vào
@@ -479,10 +492,10 @@ grep -c "Transform()," Engine/Sources/EngineCore/Transforms.swift
 # trong event `result`, nên kiểm bằng test chứ không bằng một thư mục cố định.
 grep -rn "reportPath" Sources/ | head -3
 
-# Vòng quirk — mọi bản ghi registry có fixture. Fixture hiện nằm trong test
-# target, chưa phải file trên đĩa; xem §10.
+# Vòng quirk — mọi bản ghi registry có fixture trên đĩa. Hai con số phải bằng
+# nhau; lệch nghĩa là một bản ghi không ai kiểm lại được.
 grep -c "id: QuirkID(" Engine/Sources/EngineQuirks/Registry.swift
-grep -c "func test" Engine/Tests/EngineCLITests/TransformTests.swift
+ls -d Engine/Tests/Fixtures/transforms/*/ | wc -l
 
 # G — Node đã biến mất và bundle đã nhỏ lại.
 ls -la Resources/bin/node 2>&1

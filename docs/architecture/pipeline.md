@@ -97,8 +97,11 @@ xác nhận file vẫn parse được — nó là post-condition, không phải 
 Mỗi transform phải qua ba post-condition, kiểm ngay sau khi transform đó chạy
 xong, không đợi tới stage 7:
 
-1. **Parse check** — file kết quả vẫn parse được (`JSContext` cho JS, parser nội
-   bộ cho JSON/HTML).
+1. **Parse check** — file kết quả vẫn parse được. `JSCheckScriptSyntax` cho JS;
+   với ES module, khai báo `import`/`export` được trung hoà trước rồi phần còn
+   lại parse như script. `JSONSerialization` cho JSON. CSS kiểm cấu trúc — ngoặc,
+   chuỗi, comment cân bằng. HTML không có parser nên ghi
+   `PARSE_CHECK_UNAVAILABLE`, và đó là ngôn ngữ duy nhất ở trạng thái đó.
 2. **Idempotency** — chạy transform lần hai trên kết quả phải không đổi gì.
 3. **Diff budget** — số byte thay đổi không vượt ngưỡng khai báo của transform.
 

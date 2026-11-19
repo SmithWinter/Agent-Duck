@@ -11,7 +11,11 @@ public struct Plan: Sendable {
     public struct Entry: Sendable {
         public let transform: TransformID
         public let quirk: QuirkID?
-        /// The quirk record's per-file ceiling, reported as `budgetBytes`.
+        /// The quirk record's per-file allowance, reported as `budgetBytes`.
+        ///
+        /// It is a **floor** under the global 5% rule, not a ceiling: the
+        /// enforced budget is `max(budgetBytes, 5% of the file)`. See
+        /// `TransformRunner.effectiveBudget`.
         public let budgetBytes: Int
         /// Files this transform may touch, relative to the staged root.
         public let files: [String]
@@ -74,11 +78,24 @@ public enum Planner {
         let facts = ManifestFacts(manifest: model.manifest)
         let files = candidateFiles(root: model.root)
 
+        // The language is decided from the bytes, exactly as the runner decides
+        // it. Deciding it from the extension here would let `plan` promise a file
+        // the runner then skips — a `.js` that is really an ES module is the case
+        // that matters, because the two are checked differently.
+        var languages: [String: ScriptLanguage] = [:]
+        for path in files {
+            let url = model.root.appendingPathComponent(path)
+            guard let data = try? Data(contentsOf: url),
+                  let language = ScriptLanguage.detect(path: path, bytes: [UInt8](data))
+            else { continue }
+            languages[path] = language
+        }
+
         var entries: [Plan.Entry] = []
         for transform in registry.transforms {
             let quirk = registry.quirk(for: transform.id)
             let targets = files.filter { path in
-                guard let language = ScriptLanguage.detect(path: path) else { return false }
+                guard let language = languages[path] else { return false }
                 return transform.mayApply(to: path, language: language, facts: facts)
             }
             entries.append(

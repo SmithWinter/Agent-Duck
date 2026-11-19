@@ -18,6 +18,19 @@ public struct QuirkID: RawRepresentable, Hashable, Sendable, CustomStringConvert
     public var description: String { rawValue }
 }
 
+/// How sure the record is.
+///
+/// Spec: `docs/specs/compatibility-model.md` §4 and §5. `inferred` is not a
+/// weaker kind of record — it is a record that must be *marked* in the report,
+/// because a guess presented as a measurement is the failure mode the whole
+/// model exists to prevent.
+public enum Confidence: String, Sendable, Equatable, CaseIterable {
+    /// Observed on a real extension.
+    case measured
+    /// Reasoned from WebKit behaviour, not observed end to end.
+    case inferred
+}
+
 public struct Quirk: Sendable, Equatable {
     public let id: QuirkID
     /// One line, for the report. Vietnamese, like the rest of the docs.
@@ -33,6 +46,13 @@ public struct Quirk: Sendable, Equatable {
     public let budgetBytes: Int
     /// Where the behaviour was observed. A quirk with no evidence is a guess.
     public let evidence: String
+    /// The extension that exposed it, or a note that none did.
+    public let discoveredBy: String
+    public let confidence: Confidence
+    /// The fixture that proves the record is still true, relative to the repo
+    /// root. A test walks the registry and runs every one of these, so adding a
+    /// record means adding data, not test code.
+    public let testFixture: String
     /// Reason code emitted when the quirk is present but cannot be fixed.
     public let degradation: String?
 
@@ -42,6 +62,9 @@ public struct Quirk: Sendable, Equatable {
         transform: String,
         budgetBytes: Int,
         evidence: String,
+        discoveredBy: String,
+        confidence: Confidence,
+        testFixture: String,
         degradation: String? = nil
     ) {
         self.id = id
@@ -49,6 +72,9 @@ public struct Quirk: Sendable, Equatable {
         self.transform = transform
         self.budgetBytes = budgetBytes
         self.evidence = evidence
+        self.discoveredBy = discoveredBy
+        self.confidence = confidence
+        self.testFixture = testFixture
         self.degradation = degradation
     }
 }
@@ -69,7 +95,10 @@ public enum Quirks {
             budgetBytes: 512,
             evidence: "MetaMask popup: BACKGROUND_INITIALIZED không bao giờ tới, "
                 + "\"Background initialization timeout\" sau 16 s. runtime.id là slot "
-                + "đóng băng nên shim không ghi đè được."
+                + "đóng băng nên shim không ghi đè được.",
+            discoveredBy: "MetaMask",
+            confidence: .measured,
+            testFixture: "Engine/Tests/Fixtures/transforms/runtime-id-origin/"
         ),
         Quirk(
             id: QuirkID("SCRIPTING_EXECUTION_WORLD"),
@@ -78,7 +107,10 @@ public enum Quirks {
             budgetBytes: 1024,
             evidence: "Bitwarden: \"undefined is not an object (evaluating "
                 + "'chrome.scripting.ExecutionWorld.ISOLATED')\". chrome.scripting là "
-                + "exotic host slot immutable: assign và defineProperty im lặng no-op."
+                + "exotic host slot immutable: assign và defineProperty im lặng no-op.",
+            discoveredBy: "Bitwarden",
+            confidence: .measured,
+            testFixture: "Engine/Tests/Fixtures/transforms/scripting-execution-world/"
         ),
         Quirk(
             id: QuirkID("CHROME_SCHEME_LITERAL"),
@@ -87,7 +119,10 @@ public enum Quirks {
             budgetBytes: 4096,
             evidence: "Tampermonkey: INTERNAL_PAGE_PROTOCOLS chứa \"chrome-extension:\" "
                 + "nên dispatcher từ chối mọi RPC của popup, popup trắng. Cloaked: "
-                + "content.css, 18 webfont bị chặn mỗi lần inject."
+                + "content.css, 18 webfont bị chặn mỗi lần inject.",
+            discoveredBy: "Tampermonkey, Cloaked",
+            confidence: .measured,
+            testFixture: "Engine/Tests/Fixtures/transforms/chrome-scheme-literal/"
         ),
         Quirk(
             id: QuirkID("NATIVE_MESSAGING_CALL"),
@@ -97,6 +132,12 @@ public enum Quirks {
             evidence: "connectNative là custom-value slot: assign, defineProperty và "
                 + "delete đều báo thành công và native vẫn đọc giá trị cũ. Global "
                 + "chrome phải giữ native, nếu không WebKit bỏ qua frame lúc dispatch.",
+            // No extension is named in the evidence: the slot behaviour is read
+            // off WebKit, not off a converter run. Marked `inferred` so the report
+            // says so rather than presenting it as measured.
+            discoveredBy: "chưa rõ nguồn",
+            confidence: .inferred,
+            testFixture: "Engine/Tests/Fixtures/transforms/native-messaging-call/",
             degradation: "NATIVE_MESSAGING_CALL_NOT_REWRITABLE"
         ),
         Quirk(
@@ -106,7 +147,10 @@ public enum Quirks {
             budgetBytes: 512,
             evidence: "Salesforce Inspector Reloaded: popup.js dòng 1 ném ở top level "
                 + "vì ancestorOrigins[0] là undefined, popup trắng. Shim không patch "
-                + "được location của frame trước dòng đầu tiên của bundle."
+                + "được location của frame trước dòng đầu tiên của bundle.",
+            discoveredBy: "Salesforce Inspector Reloaded",
+            confidence: .measured,
+            testFixture: "Engine/Tests/Fixtures/transforms/ancestor-origins/"
         ),
         Quirk(
             id: QuirkID("GECKO_SETTINGS"),
@@ -116,7 +160,10 @@ public enum Quirks {
             evidence: "Bypass Paywalls Clean: background.js:260 ném, không đăng ký "
                 + "được DNR rule nào trong 802 rule và không inject content script. "
                 + "Converter tự thêm browser_specific_settings.safari nên container "
-                + "tồn tại sau convert."
+                + "tồn tại sau convert.",
+            discoveredBy: "Bypass Paywalls Clean",
+            confidence: .measured,
+            testFixture: "Engine/Tests/Fixtures/transforms/gecko-settings/"
         ),
         Quirk(
             id: QuirkID("CONTENT_SCRIPT_LEXICAL"),
@@ -125,7 +172,10 @@ public enum Quirks {
             budgetBytes: 4096,
             evidence: "TWP: \"Can't create duplicate variable\" ở lần đánh giá thứ hai "
                 + "vào subframe about:blank, phần còn lại của group không chạy. Lỗi "
-                + "xảy ra ở declaration instantiation, trước mọi dòng code."
+                + "xảy ra ở declaration instantiation, trước mọi dòng code.",
+            discoveredBy: "TWP",
+            confidence: .measured,
+            testFixture: "Engine/Tests/Fixtures/transforms/content-script-lexical/"
         ),
     ]
 

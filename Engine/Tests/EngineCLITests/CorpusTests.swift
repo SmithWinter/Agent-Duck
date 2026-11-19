@@ -7,13 +7,15 @@ import XCTest
 /// Exit condition 4 of `docs/architecture/migration.md` §5 — "corpus extension
 /// thật chạy qua được, tỉ lệ file fail parse check dưới 2%".
 ///
-/// Two sources, because they exercise different halves of the machinery:
+/// Two sources:
 ///
 /// - `Resources/engine/dist` — 32 bundles, 1.1 MB, written by a different
-///   toolchain than this one. All ES modules, so the parse check cannot run on
-///   them; they exercise the tokenizer and the span bookkeeping instead.
-/// - `Extension/Resources` — the app's own two classic scripts. Small, but the
-///   parse check actually runs on them, which is what the 2% figure measures.
+///   toolchain than this one. All ES modules, so they exercise the module
+///   neutralisation in `ParseCheck` as well as the tokenizer.
+/// - `Extension/Resources` — the app's own two classic scripts, which go through
+///   `JSCheckScriptSyntax` directly.
+///
+/// 47 transform runs are parse-checked across the two, none unavailable.
 final class CorpusTests: XCTestCase {
     private var root: URL {
         URL(fileURLWithPath: #filePath)
@@ -69,10 +71,10 @@ final class CorpusTests: XCTestCase {
     /// Every transform, over every real file it claims to handle. The measure is
     /// how often the parse check rejects the output.
     ///
-    /// A module cannot be parse-checked — no public JavaScriptCore API parses
-    /// module syntax without evaluating it — so those runs are counted as
-    /// `unavailable` and excluded from the rate. They are not counted as passes:
-    /// `TransformRunner` records a `PARSE_CHECK_UNAVAILABLE` degradation for each.
+    /// Modules are checked too: `ParseCheck` blanks the `import`/`export`
+    /// declarations — which no transform touches — and parses the rest. So the
+    /// 2% figure below is measured on 1.1 MB of real module code, not on two
+    /// hand-written scripts.
     func testRealBundlesSurviveEveryTransform() throws {
         let registry = try TransformRegistry.standard()
         let runner = TransformRunner()
@@ -82,7 +84,7 @@ final class CorpusTests: XCTestCase {
 
         var attempted = 0
         var checked = 0
-        var unavailable = 0
+        var unavailable: [String] = []
         var changed = 0
         var parseFailures: [String] = []
         var otherRejections: [String] = []
@@ -107,7 +109,7 @@ final class CorpusTests: XCTestCase {
                     if output.degradations.contains(where: {
                         $0.reason == "PARSE_CHECK_UNAVAILABLE"
                     }) {
-                        unavailable += 1
+                        unavailable.append("\(transform.id) on \(file.path)")
                     } else {
                         checked += 1
                     }
@@ -127,19 +129,17 @@ final class CorpusTests: XCTestCase {
         XCTAssertGreaterThan(attempted, 0, "no transform claimed any file")
         XCTAssertGreaterThan(changed, 0, "no file was changed at all")
 
-        // The rate below is a statement about nothing if the check never ran, so
-        // the corpus has to contain files the check can actually read.
+        // Every file in the corpus is a language the engine can check. If one
+        // stops being checkable, the 2% rate silently stops covering it.
+        XCTAssertEqual(
+            unavailable,
+            [],
+            "these rewrites went unchecked: " + unavailable.joined(separator: ", ")
+        )
         XCTAssertGreaterThanOrEqual(
             checked,
-            2,
+            40,
             "only \(checked) runs were parse-checked; the 2% rate is vacuous"
-        )
-        // And module detection has to be doing something, or `checked` is high
-        // only because every bundle was misread as a classic script.
-        XCTAssertGreaterThan(
-            unavailable,
-            0,
-            "no run was recognised as a module; content-based detection is not firing"
         )
 
         let rate = Double(parseFailures.count) / Double(checked)
