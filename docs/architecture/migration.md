@@ -44,7 +44,7 @@ nó. Cái giá phải trả: sáu phép parse text trong app sống lâu hơn, t
 |---|---|---|---|---|---|
 | A | Hợp đồng và khung engine | `Engine/` | không | binary trả lời `--contract-version 1 --probe`; fixture JSONL decode được | **xong** |
 | B | Ingest, parse, model | `Engine/` | không | zip/crx thật giải nén bằng Swift, giới hạn chặn trước khi ghi; `manifest.json` parse thành model | **xong** |
-| C | Plan và transform | `Engine/` | không | mọi transform khai đủ ba post-condition; corpus thật chạy qua | 6–10 tuần |
+| C | Plan và transform | `Engine/` | không | mọi transform khai đủ ba post-condition; corpus thật chạy qua | **xong** |
 | D | Emit, verify, install | `Engine/` | không | một extension thật build ra `.app`, ký, cài được | 4–6 tuần |
 | E | Report | `Engine/` | không | report ghi cả khi run thất bại; `counts` khớp stdout | 2–3 tuần |
 | F | App đọc JSONL | `Sources/` | không | sáu phép parse text biến mất; bốn test ranh giới xanh | 1–2 tuần |
@@ -185,6 +185,42 @@ Ba stage đầu của [pipeline.md](pipeline.md): `ingest`, `parse`, `model`.
    transform cố tình sai, test phải đỏ.
 4. Corpus extension thật chạy qua được, tỉ lệ file fail parse check dưới 2%
    (ngưỡng ở [../adr/0002-swift-over-rust.md](../adr/0002-swift-over-rust.md)).
+
+**Đã làm.** Tokenizer, ba post-condition, registry, bảy transform, `plan` và
+`TransformRunner` — trong `Engine/Sources/EngineJSTokenizer/` và
+`Engine/Sources/EngineCore/`. 157 test xanh. Bốn điều kiện thoát ở trên đều có
+test tương ứng:
+
+| Điều kiện | Test |
+|---|---|
+| 1 | `TransformTests.testEveryRegisteredTransformDeclaresAllThreePostConditions` |
+| 2 | 34 test fixture trong `TransformTests`, mỗi transform một cặp dương/âm |
+| 3 | `testRunnerRejectsOutputThatDoesNotParse`, `…ThatIsNotIdempotent`, `…OverItsDiffBudget`, `testRegistryRejectsATransformMissingAPostCondition` |
+| 4 | `CorpusTests.testRealBundlesSurviveEveryTransform` |
+
+**Hai quyết định phát sinh khi làm, không có trong bản kế hoạch.**
+
+1. **Ngân sách diff của quirk là sàn, không phải trần.** Ngân sách thực thi là
+   `max(fraction × kích thước file, budgetBytes của quirk)`. 5% của một file 26
+   byte là 1 byte, sẽ từ chối mọi phép sửa hợp lệ; trên file lớn thì tỉ lệ lấn át
+   và sàn thành vô nghĩa. Trần 5% vẫn do registry ép trên `fraction` mà transform
+   khai. Chi tiết ở [../specs/transform-contract.md](../specs/transform-contract.md) §3.3.
+2. **Nhận diện module theo nội dung, không theo đuôi file.** Một `.js` có
+   `import`/`export` ở top level là module. Nếu đọc nó như script cổ điển,
+   `JSCheckScriptSyntax` từ chối mọi phép sửa hợp lệ trên đó — tức là chặn mọi
+   extension hiện đại. Module **không** kiểm parse được (không có API
+   JavaScriptCore công khai nào parse cú pháp module mà không chạy nó), nên
+   `TransformRunner` ghi degradation `PARSE_CHECK_UNAVAILABLE` chứ không tính là
+   pass.
+
+**Hệ quả cho corpus.** `Resources/engine/dist` toàn là ES module, nên phép đo 2%
+chỉ chạy được trên hai script cổ điển của chính app (`Extension/Resources/`). Đó
+là corpus mỏng, và `CorpusTests` nói thẳng ra bằng hai khẳng định: `checked` phải
+có ít nhất 2 lần chạy, và `unavailable` phải lớn hơn 0 — nếu không thì phép đo 2%
+là phát biểu về con số không. Phần bù là một test thứ hai không cần parser: dựng
+lại output chỉ từ các span mà transform khai, rồi so với output thật. Test đó
+chạy được trên cả 1,1 MB module, và bắt đúng loại lỗi khiến report nói sai về
+việc nó đã làm gì. Corpus dày lên ở vòng quirk §10.
 
 **Không làm ở giai đoạn này.** Không tối ưu tốc độ. Không thêm quirk chưa có
 fixture — đó là vòng quirk ở §10.
@@ -348,13 +384,22 @@ kết thúc. Vòng lặp bốn bước ở
   không thêm code test.
 - Bản ghi `inferred` phải xuất hiện trong report với dấu phỏng đoán.
 
+**Trạng thái hiện tại.** Bảy bản ghi, mỗi bản ghi có `evidence` — nguồn gốc quan
+sát được, dạng "MetaMask popup: BACKGROUND_INITIALIZED không bao giờ tới…". Ba
+trường `discoveredBy`, `confidence`, `testFixture` **chưa có**, và fixture đang là
+chuỗi inline trong `TransformTests` chứ chưa phải file trên đĩa. Đó là hai việc
+của vòng này, không phải của C: C cần fixture chạy xanh, và chúng đang xanh. Khi
+số bản ghi bắt đầu tăng, chuyển fixture ra đĩa trước — thêm một case vào một mảng
+Swift không phải là "thêm dữ liệu", và đó chính là dấu hiệu thất bại ở dưới.
+
 **Điều kiện giữ liên tục.**
 
 1. Mọi bản ghi có `testFixture` tồn tại trên đĩa.
 2. Mọi fixture chạy xanh.
 3. Mọi bản ghi `inferred` xuất hiện trong report.
 
-Ba điều kiện này là ba test, không phải ba lời hứa.
+Ba điều kiện này là ba test, không phải ba lời hứa. Điều kiện 1 và 3 chưa kiểm
+được vì trường tương ứng chưa tồn tại — xem "Trạng thái hiện tại" ở trên.
 
 **Dấu hiệu vòng này thất bại.** Số bản ghi registry tăng chậm trong khi số bug
 Safari được sửa vẫn đều — nghĩa là tri thức đang nằm trong code chứ không vào
@@ -424,15 +469,20 @@ grep -c "func test" Tests/ConversionPipelineTests.swift
 # F — đúng năm copy key failure.fix.*.
 grep -o '"failure\.fix\.[a-z_]*"' Resources/Localization/copy/copy-main.json | sort -u
 
-# C — mọi transform khai đủ ba post-condition.
-grep -rn "postConditions" Engine/Sources/ | wc -l
+# C — mọi transform khai đủ ba post-condition. Ba case dưới đây là ba điều kiện,
+# và mặc định trong protocol extension khai đủ cả ba; phép kiểm thật là
+# testEveryRegisteredTransformDeclaresAllThreePostConditions.
+grep -n "case parses\|case idempotent\|case diffBudget" Engine/Sources/EngineCore/Transform.swift
+grep -c "Transform()," Engine/Sources/EngineCore/Transforms.swift
 
 # E — report ghi cả khi run thất bại. Đường dẫn do engine quyết định và đi ra
 # trong event `result`, nên kiểm bằng test chứ không bằng một thư mục cố định.
 grep -rn "reportPath" Sources/ | head -3
 
-# Vòng quirk — mọi bản ghi registry có fixture trên đĩa.
-ls Engine/Tests/Fixtures/transforms/
+# Vòng quirk — mọi bản ghi registry có fixture. Fixture hiện nằm trong test
+# target, chưa phải file trên đĩa; xem §10.
+grep -c "id: QuirkID(" Engine/Sources/EngineQuirks/Registry.swift
+grep -c "func test" Engine/Tests/EngineCLITests/TransformTests.swift
 
 # G — Node đã biến mất và bundle đã nhỏ lại.
 ls -la Resources/bin/node 2>&1

@@ -18,6 +18,17 @@ public struct ContentScript: Sendable {
     public let css: [String]
     public let runAt: String?
     public let allFrames: Bool?
+    /// MV3 `world`: `"ISOLATED"` (the default when absent) or `"MAIN"`. The
+    /// lexical-declaration quirk only applies to isolated-world scripts, because
+    /// only those share one global across the group and get re-evaluated into it.
+    public let world: String?
+
+    /// True when this entry runs in the isolated world. Absent means isolated:
+    /// that is Chrome's default, and treating absent as MAIN would skip the fix
+    /// on every MV2 extension.
+    public var isIsolatedWorld: Bool {
+        (world ?? "ISOLATED").uppercased() != "MAIN"
+    }
 }
 
 public struct Background: Sendable {
@@ -120,7 +131,8 @@ public struct Manifest: Sendable {
             js: value["js"]?.stringArray ?? [],
             css: value["css"]?.stringArray ?? [],
             runAt: value["run_at"]?.stringValue,
-            allFrames: value["all_frames"]?.boolValue
+            allFrames: value["all_frames"]?.boolValue,
+            world: value["world"]?.stringValue
         )
     }
 
