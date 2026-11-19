@@ -15,6 +15,9 @@ enum ExtensionResigner {
         case adHoc
         /// An extension lost com.apple.security.app-sandbox, so Safari hides it.
         case missingSandbox
+        /// The signature is readable but no longer matches the bundle: something
+        /// changed after it was signed, so the seal is broken.
+        case invalidSignature
         /// No readable signature at all.
         case unsigned
         /// The extension's signature is fine, but PlugInKit has no registration
@@ -64,8 +67,9 @@ enum ExtensionResigner {
 
     private static func resignBlocking(appPath: String) throws -> SigningAccount.ArtifactSignature? {
         let fm = FileManager.default
-        let name = URL(fileURLWithPath: appPath).lastPathComponent
-        let plugIns = URL(fileURLWithPath: appPath).appendingPathComponent("Contents/PlugIns")
+        let appURL = URL(fileURLWithPath: appPath)
+        let name = appURL.lastPathComponent
+        let plugIns = appURL.appendingPathComponent("Contents/PlugIns")
         guard fm.fileExists(atPath: plugIns.path) else { throw ResignError.notConverted(name) }
 
         // Ad-hoc is the fallback when no Apple Development certificate exists; the
@@ -75,44 +79,62 @@ enum ExtensionResigner {
         try fm.createDirectory(at: workDir, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: workDir) }
 
+        // Sign a copy and swap it in at the end. Signing in place left a failure
+        // halfway through with extensions carrying one signature and the app
+        // another, which is worse than not signing at all. The copy sits beside
+        // the app so the swap stays on one volume and can be atomic.
+        let staging = appURL.deletingLastPathComponent()
+            .appendingPathComponent(".vibeduck-resign-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: staging, withIntermediateDirectories: true)
+        defer { try? fm.removeItem(at: staging) }
+        let staged = staging.appendingPathComponent(name, isDirectory: true)
+        try checked("/usr/bin/ditto", [appPath, staged.path])
+
         // Extended attributes (quarantine, Finder info) make codesign refuse the bundle.
-        try checked("/usr/bin/xattr", ["-cr", appPath])
+        try checked("/usr/bin/xattr", ["-cr", staged.path])
 
         // Inside-out: each extension is signed before the app that contains it.
-        let appexes = appexPaths(in: appPath)
+        let appexes = appexPaths(in: staged.path)
         for appex in appexes {
             try signBundle(appex, identity: identity, workDir: workDir)
-            // Makes Safari re-read the extension; not fatal when it fails.
-            _ = try? run("/usr/bin/pluginkit", ["-a", appex])
         }
-        try signBundle(appPath, identity: identity, workDir: workDir)
+        try signBundle(staged.path, identity: identity, workDir: workDir)
 
-        try checked(codesign, ["--verify", "--deep", appPath])
+        try checked(codesign, ["--verify", "--deep", staged.path])
 
         // Safari hides an extension that isn't sandboxed, so fail here rather than
         // hand back an app that looks signed but won't load.
         for appex in appexes {
-            guard try entitlements(of: appex).contains(sandboxKey) else {
+            guard sandboxEnabled(in: try entitlementDictionary(of: appex)) else {
                 throw ResignError.missingSandbox(URL(fileURLWithPath: appex).lastPathComponent)
             }
         }
 
+        // Atomic at the filesystem level: either the old app or the new one is in
+        // place, never a mix of the two.
+        _ = try fm.replaceItemAt(appURL, withItemAt: staged)
+
+        for appex in appexPaths(in: appPath) {
+            // Makes Safari re-read the extension; not fatal when it fails.
+            _ = try? run("/usr/bin/pluginkit", ["-a", appex])
+        }
         _ = try? run(lsregister, ["-f", appPath])
         return SigningAccount.installedSignature(appPath: appPath)
     }
 
     /// Signs one bundle (an extension or the app), keeping its entitlements when
-    /// they already include the sandbox and restoring the Safari set otherwise.
+    /// they already switch the sandbox on and merging the Safari set in otherwise.
     private static func signBundle(_ target: String, identity: String, workDir: URL) throws {
-        let current = try entitlements(of: target)
+        let current = try entitlementDictionary(of: target)
+        // Merged, not replaced: a bundle that lost only the sandbox key keeps the
+        // rest of its own entitlements.
+        let entitlements = sandboxEnabled(in: current)
+            ? current
+            : current.merging(safariEntitlements) { _, safari in safari }
         let file = workDir.appendingPathComponent("entitlements.plist")
-        if current.contains(sandboxKey) {
-            try current.write(to: file, atomically: true, encoding: .utf8)
-        } else {
-            let data = try PropertyListSerialization.data(fromPropertyList: safariEntitlements,
-                                                          format: .xml, options: 0)
-            try data.write(to: file)
-        }
+        let data = try PropertyListSerialization.data(fromPropertyList: entitlements,
+                                                      format: .xml, options: 0)
+        try data.write(to: file)
         try checked(codesign, ["--force", "--sign", identity, "--timestamp=none",
                                "--entitlements", file.path, target])
     }
@@ -122,6 +144,23 @@ enum ExtensionResigner {
     private static func entitlements(of bundle: String) throws -> String {
         let result = try run(codesign, ["-d", "--entitlements", ":-", bundle])
         return String(decoding: result.stdout, as: UTF8.self)
+    }
+
+    /// The bundle's entitlements as a dictionary. Empty when there are none.
+    private static func entitlementDictionary(of bundle: String) throws -> [String: Any] {
+        let xml = try entitlements(of: bundle)
+        guard let data = xml.data(using: .utf8),
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
+              let dictionary = plist as? [String: Any]
+        else { return [:] }
+        return dictionary
+    }
+
+    /// True only when the sandbox is switched on. A missing key and an explicit
+    /// `false` both mean Safari hides the extension, and the XML text of both
+    /// contains the key, which is why this reads the value and not the text.
+    private static func sandboxEnabled(in entitlements: [String: Any]) -> Bool {
+        (entitlements[sandboxKey] as? Bool) == true
     }
 
     /// The Apple Development identity to sign with, or nil when there is none.
@@ -189,10 +228,15 @@ enum ExtensionResigner {
     /// call this off the main thread.
     static func health(appPath: String) -> Health {
         guard let appInfo = signingInfo(appPath) else { return .unsigned }
+        // A bundle whose contents changed after signing still has a readable
+        // signature, so signingInfo alone calls it fine. Only the validity check
+        // notices the broken seal.
+        guard isSignatureValid(appPath) else { return .invalidSignature }
         var adHoc = isAdHoc(appInfo)
         var registered = true
         for appex in appexPaths(in: appPath) {
             guard let info = signingInfo(appex) else { return .unsigned }
+            guard isSignatureValid(appex) else { return .invalidSignature }
             // Checked before ad-hoc: a missing sandbox is the failure Safari hides for.
             guard hasSandbox(info) else { return .missingSandbox }
             adHoc = adHoc || isAdHoc(info)
@@ -202,6 +246,18 @@ enum ExtensionResigner {
         // all, which is the more basic problem, and registering doesn't depend on the signature.
         if !registered { return .notRegistered }
         return adHoc ? .adHoc : .ok
+    }
+
+    /// True when the bundle's seal still matches its contents. Checks this bundle
+    /// only: nested code is signed separately and checked on its own, which is why
+    /// `health` walks the extensions as well.
+    private static func isSignatureValid(_ path: String) -> Bool {
+        var code: SecStaticCode?
+        guard SecStaticCodeCreateWithPath(URL(fileURLWithPath: path) as CFURL, [], &code) == errSecSuccess,
+              let staticCode = code else { return false }
+        return SecStaticCodeCheckValidity(staticCode,
+                                          SecCSFlags(rawValue: kSecCSCheckAllArchitectures),
+                                          nil) == errSecSuccess
     }
 
     /// True when PlugInKit has a registration for the extension. `pluginkit -m -i`
@@ -252,8 +308,10 @@ enum ExtensionResigner {
     }
 
     private static func hasSandbox(_ info: [String: Any]) -> Bool {
-        let entitlements = info[kSecCodeInfoEntitlementsDict as String] as? [String: Any]
-        return entitlements?[sandboxKey] != nil
+        guard let entitlements = info[kSecCodeInfoEntitlementsDict as String] as? [String: Any] else {
+            return false
+        }
+        return sandboxEnabled(in: entitlements)
     }
 
     // MARK: - Processes

@@ -297,6 +297,7 @@
 "settings.extensions.check.up_to_date" = "%@ is already the latest version.";
 "settings.extensions.check.updated" = "%@ was updated to version %@.";
 "settings.extensions.health.banner.count" = "Extensions Need Attention (%d)";
+"settings.extensions.health.broken_signature" = "Seal broken";
 "settings.extensions.health.fix_all" = "Fix All";
 "settings.extensions.health.lost_sandbox" = "Missing a Safari permission";
 "settings.extensions.health.progress" = "Repairing crate %d of %d…";

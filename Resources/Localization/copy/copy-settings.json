@@ -49,6 +49,16 @@
       "vi": "Có extension cần chú ý (%d)"
     }
   },
+  "settings.extensions.health.broken_signature": {
+    "standard": {
+      "en": "Signature no longer matches",
+      "vi": "Chữ ký không còn khớp"
+    },
+    "agent": {
+      "en": "Seal broken",
+      "vi": "Con dấu đã gãy"
+    }
+  },
   "settings.extensions.health.progress": {
     "standard": {
       "en": "Fixing %d of %d…",

@@ -77,6 +77,7 @@ enum ExtensionHealthCopy {
         case .ok:              return "settings.extensions.status.healthy"
         case .adHoc:           return "settings.extensions.status.adhoc"
         case .missingSandbox,
+             .invalidSignature,
              .unsigned:        return "settings.extensions.status.needs_resign"
         case .notRegistered:   return "settings.extensions.status.unregistered"
         }
@@ -87,6 +88,7 @@ enum ExtensionHealthCopy {
         case .ok:              return "checkmark.circle.fill"
         case .adHoc:           return "shield.lefthalf.filled"
         case .missingSandbox,
+             .invalidSignature,
              .unsigned:        return "wrench.and.screwdriver.fill"
         case .notRegistered:   return "exclamationmark.circle.fill"
         }
@@ -98,6 +100,7 @@ enum ExtensionHealthCopy {
         case .ok:              return Theme.Colors.accentGreen
         case .adHoc:           return Theme.Colors.mute
         case .missingSandbox,
+             .invalidSignature,
              .unsigned:        return Theme.Colors.accentYellow
         case .notRegistered:   return Theme.Colors.accentRed
         }
@@ -109,6 +112,7 @@ enum ExtensionHealthCopy {
         case .ok:              return Theme.Colors.accentGreenText
         case .adHoc:           return Theme.Colors.body
         case .missingSandbox,
+             .invalidSignature,
              .unsigned:        return Theme.Colors.accentYellowText
         case .notRegistered:   return Theme.Colors.accentRedText
         }
@@ -120,6 +124,7 @@ enum ExtensionHealthCopy {
         switch health {
         case .ok:              return ""
         case .missingSandbox:  return copy("settings.extensions.health.lost_sandbox", mode: mode)
+        case .invalidSignature: return copy("settings.extensions.health.broken_signature", mode: mode)
         case .unsigned:        return copy("settings.extensions.health.unsigned", mode: mode)
         case .adHoc, .notRegistered:
             return copy(pillKey(health), mode: mode)

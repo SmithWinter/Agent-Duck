@@ -9,6 +9,7 @@ extension ExtensionResigner.Health {
         case .ok: return ""
         case .adHoc: return String(localized: "No Apple signature: Safari turns it off every time it quits")
         case .missingSandbox: return String(localized: "Safari can't load it: signature lost its sandbox entitlement")
+        case .invalidSignature: return String(localized: "Safari can't load it: the signature no longer matches the app — Fix to re-sign it")
         case .unsigned: return String(localized: "Safari can't load it: the app isn't signed")
         case .notRegistered: return String(localized: "Safari doesn't know about it — Fix to register it again")
         }
