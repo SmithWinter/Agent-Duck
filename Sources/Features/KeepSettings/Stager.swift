@@ -15,15 +15,22 @@ enum Stager {
 
     /// True when `folder` is a staged copy that carries settings. Those must never
     /// leave the Mac, so export leaves their source out.
+    ///
+    /// The marker is searched for in the file's bytes, not in a decoded `String`.
+    /// `BackgroundHookPatcher` writes the seed as UTF-8 bytes into whatever the file
+    /// already was, so a background that is Latin-1 or Shift-JIS becomes a
+    /// mixed-encoding file that no longer decodes as UTF-8. A `String` read would
+    /// return nil there and this would answer "no seed", which is the answer that
+    /// puts the user's `chrome.storage` into an export in plain text.
     static func holdsSeed(_ folder: URL) -> Bool {
         let scripts: Set<String> = ["js", "mjs", "html", "htm"]
+        let marker = Data(SeedScriptBuilder.seedMarker.utf8)
         guard let files = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: [.isRegularFileKey]) else {
             return false
         }
         for case let file as URL in files where scripts.contains(file.pathExtension.lowercased()) {
-            if let text = try? String(contentsOf: file, encoding: .utf8), text.contains(SeedScriptBuilder.seedMarker) {
-                return true
-            }
+            guard let data = try? Data(contentsOf: file) else { continue }
+            if data.range(of: marker) != nil { return true }
         }
         return false
     }
