@@ -360,13 +360,19 @@ SWIFT
   # The tests only ran when someone remembered to type the command, so a release
   # could ship a broken build with every other check green. This runs them on the
   # dry-run path too, because a dry run is what people run before the real thing.
-  step "Tests"
-  mkdir -p "$REL"
-  xcodebuild test -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
-    -destination 'platform=macOS' -derivedDataPath "$DD" \
-    >"$REL/xcodebuild-test.log" 2>&1 \
-    || { grep -E 'error:|failed|\*\* TEST' "$REL/xcodebuild-test.log" | tail -20 >&2; die "tests failed"; }
-  echo "ok: the test suite passed"
+  # SKIP_TESTS exists for scripts/test.sh, which runs the suite itself and then
+  # runs a dry run: without it the suite would run twice for one command.
+  if [ "${SKIP_TESTS:-0}" = 1 ]; then
+    warn "SKIP_TESTS=1: not running the test suite here"
+  else
+    step "Tests"
+    mkdir -p "$REL"
+    xcodebuild test -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
+      -destination 'platform=macOS' -derivedDataPath "$DD" \
+      >"$REL/xcodebuild-test.log" 2>&1 \
+      || { grep -E 'error:|failed|\*\* TEST' "$REL/xcodebuild-test.log" | tail -20 >&2; die "tests failed"; }
+    echo "ok: the test suite passed"
+  fi
 
   local branch
   branch="$(git rev-parse --abbrev-ref HEAD)"
