@@ -1,0 +1,94 @@
+# Risk register
+
+Bảng rủi ro của việc thay engine TypeScript bằng engine Swift native. Mỗi dòng
+có: id, mô tả, khả năng, tác động, cách giảm, dấu hiệu nhận biết sớm.
+
+Ràng buộc mà các rủi ro này bám vào nằm ở [constraints.md](constraints.md). Định
+dạng report — thứ nhiều rủi ro dưới đây dựa vào để phát hiện sớm — nằm ở
+[specs/report-format.md](specs/report-format.md).
+
+Thang đo: **khả năng** cao / vừa / thấp. **Tác động** ghi theo hệ quả, không ghi
+theo cảm giác.
+
+---
+
+## Bảng
+
+| ID | Rủi ro | Khả năng | Tác động | Cách giảm | Dấu hiệu nhận biết sớm |
+|---|---|---|---|---|---|
+| R-01 | **License.** Trong lúc viết engine, có người copy code từ Viaduct (PolyForm Shield cấm dùng để cạnh tranh) vì "chỉ một hàm thôi" | vừa | Không sửa được về sau. Phải viết lại phần đã nhiễm, hoặc tệ hơn: rủi ro pháp lý trên bản đã phát hành | Clean-room có kỷ luật: không ai mở source Viaduct khi đang viết engine; chỉ đọc output quan sát được. Ghi nguồn từng quirk trong registry. Review định kỳ tên hàm/struct xem có trùng khớp lạ | Một PR có comment "adapted from", "port of", "same as viaduct"; tên type trùng khớp với codebase Viaduct; ai đó thêm Viaduct vào `Package.swift` |
+| R-02 | **Thiếu tri thức Safari.** Đội chưa biết đủ quirk của Safari/WebKit; phải mất 4-6 tháng vừa làm vừa dò, trong lúc đó engine mới kém engine cũ | cao | 4-6 tháng đó là thời gian sản phẩm tệ đi so với hiện tại. Nếu không có ngưỡng dừng, dự án trôi | Không xoá engine cũ cho tới khi engine mới vượt ngưỡng đo được trên corpus thật. Mỗi quirk học được ghi thành **một bản ghi registry** kèm nguồn, để tri thức tích luỹ thay vì nằm trong đầu một người | Số bản ghi registry tăng chậm; cùng một lỗi Safari được sửa hai lần ở hai chỗ; câu hỏi "tại sao chỗ này có dòng if này" không ai trả lời được |
+| R-03 | **Tokenizer sai ngữ nghĩa.** Tokenizer tự viết tìm đúng span nhưng hiểu sai nghĩa, nên sửa ra code vẫn parse được mà hành vi đã khác | cao | Tệ nhất trong danh sách: lỗi im lặng. Parse check xanh, idempotency xanh, người dùng chỉ phát hiện khi extension chạy sai | Ba post-condition bắt buộc (parse check, idempotency, diff budget) chặn được phần lớn. Thêm: mọi transform phải khai báo span nó sửa, và report liệt kê span đó để người đọc đối chiếu | Diff budget bị vượt thường xuyên; một transform sửa số dòng nhiều hơn dự kiến; report có mục `unparsed[]` khác rỗng |
+| R-04 | **JSC crash hoặc OOM giết app.** JavaScriptCore dùng để kiểm tra parse, nhưng một file JS lớn hoặc bệnh lý làm JSC ăn hết bộ nhớ | vừa | Nếu JSC chạy in-process: app chết, người dùng mất cả phiên. Nếu chạy trong engine: engine chết, app sống nhưng run thất bại | JSC **chỉ** chạy trong tiến trình engine, không bao giờ trong app (ràng buộc C4). Đặt giới hạn kích thước file trước khi đưa vào JSC; file quá lớn thì bỏ parse check và ghi degradation thay vì thử | App crash log có `JavaScriptCore` trong backtrace; run thất bại với exit code do signal (không phải exit code engine tự trả); bộ nhớ engine vượt ngưỡng trên một extension cụ thể |
+| R-05 | **Xcode đổi format project.** Apple đổi định dạng project hoặc hành vi `xcodebuild`, làm bước build/ký hỏng | vừa | Mọi lần convert thất bại cùng lúc, trên mọi extension. Không phải lỗi của engine | Vì project sinh bằng XcodeGen (ràng buộc C8), thay đổi định dạng chỉ cần sửa `project.yml` và template, không phải migrate từng project người dùng. Ghim phiên bản Xcode tối thiểu và kiểm nó trong `ToolchainProbe` | Tỉ lệ thất bại tăng vọt sau một bản Xcode mới; lỗi build giống nhau trên mọi extension; `xcodebuild -version` khác bản đã test |
+| R-06 | **Corpus extension không đủ.** Bộ test toàn extension tự chế, nên engine xanh trong khi extension thật hỏng | cao | Mọi số liệu "đã test" đều vô nghĩa. Niềm tin vào engine dựa trên bằng chứng giả | Corpus phải có extension tải từ Chrome Web Store, ghim theo phiên bản, và có extension thật của người dùng (ràng buộc C5). Ghi rõ corpus có bao nhiêu extension và bao nhiêu loại manifest | Corpus chỉ có thư mục trong `Tests/Fixtures/`; không extension nào có content script phức tạp; tỉ lệ thành công trên extension thật không được đo ở đâu |
+| R-07 | **Người dùng thấy nhiều lỗi hơn nên đánh giá app kém ổn định hơn.** Report trung thực phơi ra mọi degradation mà engine cũ đã âm thầm bỏ qua | cao | Đây là rủi ro thương mại, không phải kỹ thuật: sản phẩm trung thực hơn bị đánh giá tệ hơn. Có thể dẫn tới quyết định ngược là bỏ report | Không giảm bằng cách bớt report. Giảm bằng cách định khung đúng: "convert được kèm N caveat" thay vì "thất bại" (xem [specs/report-format.md](specs/report-format.md)). Đo riêng "convert thành công" và "convert thành công không caveat" để không trộn hai thứ | Phản hồi người dùng kiểu "bản mới lỗi nhiều hơn" trong khi tỉ lệ convert thành công không đổi; ai đó đề xuất ẩn degradation để "cho gọn" |
+| R-08 | **Hai bên lệch contract version.** App và engine bundle trong cùng app nhưng lệch phiên bản giao thức, nên app đọc report sai | thấp | App hiển thị sai hoặc rỗng. Nguy hiểm vì trông như "convert thành công nhưng không có gì để báo" | Cờ `--contract-version` để hai bên thoả thuận trước khi chạy; app từ chối chạy khi lệch và nói rõ. Test một cặp app/engine lệch version | App báo "engine không tương thích"; report decode thất bại; `contractVersion` trong report khác hằng số app mong đợi |
+| R-09 | **Report quá dài nên người dùng bỏ qua.** Trung thực tới mức không đọc được thì cũng như im lặng | vừa | Ràng buộc C10 được thoả về chữ nhưng thất bại về mục đích | Phân tầng: kết luận một dòng, caveat theo mức độ, chi tiết sau một lần bấm. Giới hạn số mục hiển thị mặc định, không giới hạn số mục trong file | Người dùng hỏi "thế tóm lại có dùng được không"; report dài hơn log; không ai mở file Markdown |
+| R-10 | **Registry quirk phình thành code trá hình.** Quirk là data, nhưng dần dần mỗi bản ghi kéo theo một closure xử lý riêng | vừa | Mất toàn bộ lợi ích của quyết định "quirk là data": thêm quirk lại phải sửa pipeline | Registry chỉ chứa dữ liệu khai báo được (selector, pattern, cờ). Nếu một quirk cần logic, đó là dấu hiệu phải thêm **một loại transform mới**, không phải nhét closure vào bản ghi | Một bản ghi registry chứa closure hoặc tham chiếu tới type trong `Conversion/`; thêm quirk kéo theo sửa file pipeline |
+
+---
+
+## Ba rủi ro cần theo dõi sát nhất
+
+**R-03 (tokenizer sai ngữ nghĩa)** là rủi ro duy nhất mà ba post-condition có thể
+vẫn xanh trong khi sản phẩm sai. Parse check chỉ chứng minh code còn hợp lệ cú
+pháp; idempotency chỉ chứng minh chạy hai lần ra cùng kết quả; diff budget chỉ
+chứng minh không sửa quá nhiều. Không cái nào chứng minh *nghĩa* được giữ. Vì
+vậy report phải liệt kê span đã sửa để con người đối chiếu được — đó là lý do
+`transforms[].files[]` và `spans[]` là bắt buộc, không phải tuỳ chọn.
+
+**R-07 (người dùng đánh giá kém ổn định hơn)** là rủi ro dễ bị xử lý sai nhất.
+Phản xạ tự nhiên là bớt report cho đỡ ồn. Làm vậy là vi phạm C10 và che mất chính
+tín hiệu mà engine mới cần để cải thiện. Cách đúng là đổi cách định khung và đo
+hai chỉ số riêng.
+
+**R-02 (thiếu tri thức Safari)** quyết định thời gian. Nếu sau 4-6 tháng số bản
+ghi registry vẫn tăng chậm, đó là dấu hiệu đội đang sửa triệu chứng chứ không
+tích luỹ tri thức — và nên dừng lại đánh giá thay vì tiếp tục.
+
+---
+
+## Cách kiểm chứng tài liệu này còn đúng
+
+Mỗi rủi ro phải có ít nhất một phép đo. Nếu một dòng trong bảng không đo được,
+dòng đó là cảm tính và nên xoá.
+
+```bash
+# R-01 — không có dấu vết copy từ Viaduct
+grep -rniE "adapted from|port(ed)? from|same as viaduct|based on viaduct" Sources/ docs/
+grep -rn "viaduct" Package.swift Package.resolved 2>/dev/null   # phải rỗng
+
+# R-02 — tri thức tích luỹ thành data, không thành if
+#   đếm bản ghi registry; con số này phải tăng theo thời gian
+grep -c "id:" Sources/Conversion/QuirkRegistry.swift 2>/dev/null
+
+# R-03 — ba post-condition tồn tại và có test
+grep -rn "parseCheck\|idempotency\|diffBudget" Sources/ Tests/
+
+# R-04 — JSC chỉ trong engine, không trong app
+grep -rn "JavaScriptCore" Sources/ | grep -v "Engine/"   # phải rỗng
+
+# R-05 — project vẫn sinh từ project.yml
+git status --porcelain Vibeduck.xcodeproj   # phải rỗng
+grep -n "xcodegen" build.sh scripts/*.sh
+
+# R-06 — corpus có extension thật, không chỉ fixture tự chế
+ls Tests/Fixtures/ 2>/dev/null
+#   corpus thật phải nằm ngoài repo (bản quyền) và có manifest ghim version
+
+# R-07 — hai chỉ số được đo riêng
+grep -n "caveatCount\|convertible" Sources/Core/ConversionStats.swift
+
+# R-08 — contract version được kiểm trước khi chạy
+grep -rn "contract-version\|contractVersion" Sources/ Tests/
+
+# R-09 — report phân tầng, không đổ hết ra một chỗ
+grep -n "lineCount" Sources/Features/Shared/LogExcerpt.swift
+
+# R-10 — registry chỉ chứa data
+grep -n "-> Void\|closure\|((" Sources/Conversion/QuirkRegistry.swift 2>/dev/null
+```
+
+Với R-03 và R-06, kiểm chứng thật là chạy corpus và đọc report, không phải grep.
+Xem mục cuối của [specs/report-format.md](specs/report-format.md).

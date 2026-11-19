@@ -141,11 +141,16 @@ Vibeduck/
 ├── dmg/                          # Hình nền và script đóng gói DMG
 ├── scripts/                      # release.sh, test.sh, re-sign.sh, pin-engine.sh, gen-copy.py, …
 ├── plans/                        # Hồ sơ quyết định: plan, review, design system
+├── docs/                         # Kiến trúc, hợp đồng engine, ADR, ràng buộc, rủi ro
 ├── project.yml                   # Cấu hình XcodeGen
 ├── AGENTS.md                     # Quy ước làm việc trong repo
 ├── CHANGELOG.md · CHANGELOG.vi.md
 └── appcast.xml                   # Feed cập nhật Sparkle (bản gốc của appcast trong Vibeduck-releases)
 ```
+
+Bộ tài liệu kiến trúc nằm ở [`docs/`](docs/README.md): bốn tầng và chỗ engine chen
+vào, hợp đồng giữa app và engine, sáu giai đoạn thay engine, cùng mười ràng buộc
+và mười rủi ro. Mỗi tài liệu kết thúc bằng các lệnh kiểm chứng nó còn đúng.
 
 ---
 
