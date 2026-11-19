@@ -1,9 +1,9 @@
 # Lộ trình migration
 
-Tài liệu này chia việc thay engine thành sáu giai đoạn, mỗi giai đoạn có một điều
-kiện thoát kiểm được bằng lệnh. Đây là nơi định nghĩa **Giai đoạn B** mà
+Tài liệu này chia việc thay engine thành bảy giai đoạn, mỗi giai đoạn có một điều
+kiện thoát kiểm được bằng lệnh. Đây là nơi định nghĩa **Giai đoạn F** mà
 [../specs/engine-contract.md](../specs/engine-contract.md) §8 và §10 nhắc tới, và
-**Giai đoạn E** mà [../specs/compatibility-model.md](../specs/compatibility-model.md)
+**vòng quirk** mà [../specs/compatibility-model.md](../specs/compatibility-model.md)
 §6 nhắc tới.
 
 Kiến trúc đích ở [overview.md](overview.md). Pipeline tám stage ở
@@ -19,9 +19,9 @@ chia sai.
 **1. Mỗi giai đoạn ship một thứ đo được.** "Xong 60% engine" không phải điều kiện
 thoát. "Lệnh này trả về rỗng" là điều kiện thoát.
 
-**2. Không giai đoạn nào làm app tệ đi với người dùng hiện tại.** Đây là lý do
-Giai đoạn B đi trước phần lớn engine: nó là giai đoạn duy nhất chạm vào app mà
-không đổi hành vi quan sát được, nên làm sớm không rủi ro.
+**2. Không giai đoạn nào làm app tệ đi với người dùng hiện tại.** App tiếp tục
+chạy engine cũ cho tới Giai đoạn F. Không có giai đoạn nào ở giữa chạm vào đường
+chạy thật của người dùng.
 
 **3. App và engine tiến độc lập.** Ranh giới là hợp đồng JSONL, không phải tiến độ
 của bên kia. App không chờ engine xong mới được sửa, và engine không chờ app.
@@ -30,134 +30,116 @@ của bên kia. App không chờ engine xong mới được sửa, và engine kh
 duy nhất người dùng cảm nhận được ngay. Nó không được là hệ quả phụ của một
 giai đoạn khác.
 
+**Điều đã bị loại.** Bản trước của tài liệu này có một Giai đoạn B dựng shim bọc
+CLI cũ để dịch prose thành JSONL, nhằm bỏ sáu phép parse text trong app trước khi
+engine mới xong. Nó đã bị bỏ: shim là một lớp phải viết, phải giữ đúng suốt bốn
+giai đoạn, rồi phải xoá — và trong suốt thời gian đó engine thật vẫn là engine cũ.
+Đích là một engine native không dựa vào engine cũ, nên đường đi cũng không dựa vào
+nó. Cái giá phải trả: sáu phép parse text trong app sống lâu hơn, tới Giai đoạn F.
+Đổi lại, mỗi giai đoạn engine là một bước tiến thật, không phải một lớp đệm.
+
 ## 2. Bảng giai đoạn
 
 | # | Tên | Chạm vào | Người dùng thấy đổi? | Điều kiện thoát | Ước lượng |
 |---|---|---|---|---|---|
-| A | Hợp đồng và khung engine | `Engine/` | không | binary trả lời `--contract-version 1 --probe`; fixture JSONL decode được | 2–3 tuần |
-| B | Adapter: app đọc JSONL | `Sources/` | không | sáu phép parse text biến mất; bốn test ranh giới xanh | 1–2 tuần |
-| C | Transform và tokenizer | `Engine/` | không | mọi transform khai đủ ba post-condition | 6–10 tuần |
-| D | Report và verify | `Engine/` | không | report ghi cả khi run thất bại; `counts` khớp stdout | 2–3 tuần |
-| E | Vòng quirk | `Engine/` | không | mọi bản ghi registry có fixture xanh trên đĩa | liên tục |
-| F | Cắt engine cũ | `Sources/`, `project.yml`, `Resources/` | **có** | `Resources/bin/node` biến mất; DMG khoảng 25 MB | 1 tuần |
+| A | Hợp đồng và khung engine | `Engine/` | không | binary trả lời `--contract-version 1 --probe`; fixture JSONL decode được | **xong** |
+| B | Ingest, parse, model | `Engine/` | không | zip/crx thật giải nén bằng Swift, giới hạn chặn trước khi ghi; `manifest.json` parse thành model | 3–4 tuần |
+| C | Plan và transform | `Engine/` | không | mọi transform khai đủ ba post-condition; corpus thật chạy qua | 6–10 tuần |
+| D | Emit, verify, install | `Engine/` | không | một extension thật build ra `.app`, ký, cài được | 4–6 tuần |
+| E | Report | `Engine/` | không | report ghi cả khi run thất bại; `counts` khớp stdout | 2–3 tuần |
+| F | App đọc JSONL | `Sources/` | không | sáu phép parse text biến mất; bốn test ranh giới xanh | 1–2 tuần |
+| G | Cắt engine cũ | `Sources/`, `project.yml`, `Resources/` | **có** | `Resources/bin/node` biến mất; DMG khoảng 25 MB | 1 tuần |
 
 Tổng 4–6 tháng, khớp với ước lượng ở
 [../adr/0001-native-engine.md](../adr/0001-native-engine.md) §Hệ quả. Con số đó
 không phải thời gian viết code mà là thời gian học hành vi Safari.
 
-Thứ tự A → B → C → D → E → F là thứ tự **phụ thuộc**, không phải thứ tự lịch.
-A và B chạy song song được sau khi hợp đồng chốt. C và D cũng song song được, vì
-D chỉ đọc thứ C sinh ra.
+Thứ tự A → B → C → D → E → F → G là thứ tự **phụ thuộc**, không phải thứ tự lịch.
+B, C, D, E đều nằm trong `Engine/` và chạm các file khác nhau, nên chạy song song
+được sau khi B chốt model. F chỉ cần hợp đồng, không cần engine xong — nhưng nó
+chỉ có nghĩa khi engine đã phát event thật, nên đặt sau E.
 
 ## 3. Giai đoạn A — Hợp đồng và khung engine
+
+**Trạng thái: xong.** Commit `4289892` trên nhánh `feat/native-engine`.
 
 **Mục tiêu.** Chốt định dạng dòng và dựng được một binary trả lời đúng hợp đồng,
 chưa cần convert đúng.
 
-**Việc phải làm.**
+**Đã làm.**
 
-- Swift package ở `Engine/`, bảy module theo bảng ở [overview.md](overview.md) §5.
-  Module rỗng cũng được, miễn `swift build` xanh.
+- Swift package ở `Engine/`, bảy module theo bảng ở [overview.md](overview.md) §5,
+  cộng `EngineMain` là vỏ ba dòng để target test import được `EngineCLI`.
 - `EngineCLI` parse argv, nhận `--contract-version`, ghi JSONL ra stdout, map lỗi
   sang exit code theo [../specs/engine-contract.md](../specs/engine-contract.md) §6.
-- Tám stage tồn tại dưới dạng hàm, mỗi hàm phát đúng event `phase` của nó rồi
-  trả về "chưa cài đặt". Chạy một lượt phải kết thúc bằng `error` có mã, không
-  treo. Thứ tự sáu phase kiểm bằng test trên `Stage.phaseTrack`, **không** bằng
-  cách phát phase giả: một stub in `installing` khi chưa cài gì là nói dối trên
-  ống, và app sẽ hiện tiến trình đã xong.
-- `--probe`: in một dòng JSONL và exit 0. Đây là thứ dùng để kiểm binary có mặt
-  trong bundle ở Giai đoạn F.
+- Tám stage tồn tại dưới dạng enum, mỗi stage khai phase của nó. Thứ tự sáu phase
+  kiểm bằng test trên `Stage.phaseTrack`, **không** bằng cách phát phase giả.
+- `--probe`: in một dòng JSONL và exit 0.
 - Fixture `Engine/Tests/Fixtures/contract/session-ok.jsonl` chứa đúng khối stdout
-  ở [../specs/engine-contract.md](../specs/engine-contract.md) §9. Đặt trong
-  package chứ không ở `Tests/` của app: engine sở hữu hợp đồng, và test của nó
-  phải chạy được bằng `swift test` mà không cần Xcode.
-- **Không** đụng `project.yml` ở giai đoạn này. Copy binary vào
-  `Contents/Resources/engine/` là việc của Giai đoạn F, cùng lúc với việc app
-  thật sự gọi nó. Làm sớm hơn có ba cái giá mà không có lợi ích nào: mỗi lần
-  build app phải build cả package, một binary stub nằm trong bundle có thể bị
-  đường phân giải engine nhặt nhầm, và `project.yml` phải sửa hai lần.
+  ở [../specs/engine-contract.md](../specs/engine-contract.md) §9.
+- **Không** đụng `project.yml`. Copy binary vào `Contents/Resources/engine/` là
+  việc của Giai đoạn G, cùng lúc với việc app thật sự gọi nó.
 
-**Điều kiện thoát.**
+**Điều kiện thoát.** Tất cả đã xanh.
 
 1. `swift build --package-path Engine` xanh, không warning về concurrency.
 2. Binary build độc lập trả lời `--contract-version 1 --probe` bằng một dòng
-   JSONL hợp lệ, exit 0. Chưa cần nằm trong bundle — xem Giai đoạn F.
-3. Fixture `session-ok.jsonl` decode được bằng một test trong `Engine/Tests/`:
-   mọi dòng parse được, `seq` liên tục từ 1, `v` bằng nhau, `type` thuộc sáu loại.
+   JSONL hợp lệ, exit 0.
+3. Fixture `session-ok.jsonl` decode được bằng một test trong `Engine/Tests/`.
 4. Xin `--contract-version 0` thì binary từ chối bằng `CONTRACT_VERSION_UNSUPPORTED`,
    exit 2. Con số phải là **0**, không phải 99: §7 luật 1 trả version cao nhất
-   `<= N`, nên 99 thoả thuận xuống 1 và chạy tiếp ở chế độ degraded. Chỉ khi
-   không có version nào `<= N` mới là lỗi.
+   `<= N`, nên 99 thoả thuận xuống 1 và chạy tiếp ở chế độ degraded.
 
-**Không làm ở giai đoạn này.** Không transform, không report thật, không đụng
-`Sources/`. App vẫn chạy Viaduct và không biết engine mới tồn tại.
+## 4. Giai đoạn B — Ingest, parse, model
 
-## 4. Giai đoạn B — Adapter, chạy trên shim JSONL
+**Mục tiêu.** Engine đọc được một extension thật và dựng được model của nó, chưa
+sửa gì.
 
-Đây là giai đoạn quan trọng nhất về mặt thứ tự, và là chỗ dễ làm sai nhất.
+Ba stage đầu của [pipeline.md](pipeline.md): `ingest`, `parse`, `model`.
 
-**Vấn đề.** Cách hiển nhiên là chờ engine xong rồi mới sửa app. Nhưng như vậy
-toàn bộ phần app — sáu phép parse text, bảng `knownFailures`, bốn copy key còn
-thiếu — dồn vào cuối, cùng lúc với lần cắt engine. Hai thay đổi lớn trùng một
-thời điểm là cách chắc chắn nhất để không biết lỗi thuộc bên nào.
+**Đã làm (ingest).**
 
-**Cách làm.** Viết một shim mỏng bọc CLI cũ, dịch prose tiếng Anh của Viaduct
-thành JSONL đúng hợp đồng ở Giai đoạn A. Sửa app đọc JSONL. App chạy engine cũ
-qua shim, hành vi không đổi, nhưng app không còn parse tiếng Anh nữa.
+- `EngineArchive/Zip.swift` đọc central directory của zip. Không shell ra
+  `ditto`/`unzip`: đọc trước cho phép chặn giới hạn **trước khi ghi byte nào**,
+  thay vì phát hiện zip bomb lúc đĩa đã đầy.
+- `EngineArchive/Inflate.swift` giải nén bằng `Compression` của Apple. Đã kiểm
+  bằng zip thật của `/usr/bin/zip`: `COMPRESSION_ZLIB` đọc đúng deflate thô mà
+  zip lưu, không cần header zlib.
+- `EngineArchive/Crx.swift` bỏ header CRX v2 và v3 để lấy zip bên trong.
+- Chặn zip-slip bằng cách kiểm **tên entry** lúc đọc: `..`, đường dẫn tuyệt đối,
+  drive letter Windows, symlink. Engine cũ dựa vào `ditto` tự làm sạch rồi đi
+  tuần tra kết quả; kiểm tên không phụ thuộc hành vi của công cụ ngoài.
+- CRC32 kiểm từng entry. Một archive hỏng phải báo lỗi, không được đưa code hỏng
+  vào app.
+- Giới hạn 20 000 entry / 500 MB, tính trên **tổng**, không trên từng entry —
+  nhiều file nhỏ mới là hình dạng thật của zip bomb.
+- Lỗi archive map sang `INPUT_NOT_FOUND` / `INPUT_UNREADABLE` ở
+  `EngineCore/Pipeline.swift`.
 
-[../adr/0001-native-engine.md](../adr/0001-native-engine.md) đã loại "JSONL trên
-engine cũ" làm **đích**, và ghi rõ nó dùng được làm **bước đệm**. Đây chính là
-bước đệm đó.
+**Còn phải làm.**
 
-**Vì sao đáng làm.**
-
-- Sáu phép parse text biến mất sớm, khi chưa có engine mới. Đây là nợ kỹ thuật
-  lớn nhất trong app và nó độc lập với engine.
-- Khi engine mới xong, việc còn lại chỉ là đổi binary. Không sửa app lần hai.
-- Shim là thứ **kiểm được hợp đồng**: nếu hợp đồng ở Giai đoạn A sai, shim phát
-  hiện ngay, khi sửa còn rẻ.
-- Nếu dự án dừng giữa đường, app vẫn sạch hơn hiện tại.
-
-**Giá phải trả.** Khoảng 200 dòng shim phải viết rồi vứt ở Giai đoạn F, và phải
-giữ nó đúng suốt từ B tới F. Chấp nhận được: nó vài KB, không đáng kể so với
-`dist/cli.js` 38 KB và `Resources/bin/node` 284 MB.
-
-**Việc phải làm.**
-
-- Shim `Resources/bin/engine-jsonl-shim.sh` dịch stdout của `dist/cli.js` thành sáu
-  loại event. Đặt ở `Resources/bin/` vì folder reference đó đã có sẵn
-  (`project.yml:53-55`), nên shim vào bundle mà không phải sửa `project.yml` lần
-  nữa. Nó phải phát `phase` theo đúng thứ tự và `error` có `code` lấy từ bảng ở
-  [../specs/engine-contract.md](../specs/engine-contract.md) §5.
-- `ConversionPipeline.receive(_:generation:)` decode JSONL thay vì strip ANSI.
-  Xoá `ConversionOutput.stripANSI` và `installedPath(from:)`.
-- Xoá `ConvertPhase.detect(from:)` và `ConvertPhaseDetectTests` tương ứng; thay
-  bằng test decode fixture.
-- `ConversionPipeline.errorReason(in:)` và `knownFailures` biến mất; `FailureReason`
-  đổi thành `{code, message, fix}`.
-- `CompatibilityCheck.refusal(inLog:)` đọc danh sách `issue` đã nhận trong phiên
-  thay vì dò `blocking error(s)`.
-- `CLIRunner.Feature` / `cliAtLeast` đổi khoá từ semver engine sang số hiệu
-  contract.
-- Thêm bốn copy key `failure.fix.*` còn thiếu (`OPEN_XCODE_SETTINGS`,
-  `CHOOSE_INPUT`, `NONE`, `REINSTALL_APP`), chạy `python3 -I scripts/gen-copy.py`.
-- Đổi fixture của `ConversionPipelineTests` từ shell in prose sang shell in JSONL.
-  Bốn test phải giữ nguyên số lượng và ý nghĩa.
+- `parse`: model `manifest.json` cho cả MV2 và MV3, validate theo schema Chrome,
+  phân giải `__MSG_*__` qua `_locales/`. Engine cũ ở `manifest/manifest.js`.
+- `model`: model extension dùng chung cho các stage sau — danh sách file, loại
+  file, entry point, quyền, host permission. Đây là thứ `plan` đọc.
+- `INPUT_UNSUPPORTED` khi không có `manifest.json` ở gốc, `MANIFEST_INVALID` khi
+  nó không parse được. Hai lỗi này khác nhau và app hiện hai copy khác nhau.
 
 **Điều kiện thoát.**
 
-1. Lệnh grep ở [../specs/engine-contract.md](../specs/engine-contract.md) §10 mục 2
-   trả về rỗng.
-2. `bash scripts/test.sh` xanh; `ConversionPipelineTests` vẫn đúng bốn test.
-3. `python3 -I scripts/gen-copy.py --check` xanh và đúng năm key `failure.fix.*`.
-4. Cancel một run cho ra exit 130 và không có event `error`.
-5. Bảng ánh xạ ở [../specs/engine-contract.md](../specs/engine-contract.md) §8
-   không còn dòng nào trỏ tới code đã xoá.
+1. Một `.zip` và một `.crx` thật giải nén ra cây file khớp byte với `unzip -o`.
+2. Archive chứa `../escape` bị từ chối và **không** để lại file nào trên đĩa.
+3. `manifest.json` của một extension MV3 thật parse thành model, và model đó
+   round-trip lại đúng JSON gốc.
+4. Extension không có `manifest.json` cho ra `INPUT_UNSUPPORTED`, không phải
+   `INPUT_UNREADABLE`.
+5. `--contract-version 1` trên một extension thật phát `extracting` → `reading` →
+   `staging` rồi dừng ở `plan` với `INTERNAL`, không treo.
 
-**Không làm ở giai đoạn này.** Không xoá Node. Không xoá `Resources/engine`. App
-vẫn convert bằng Viaduct, chỉ khác là nó đọc JSON thay vì đọc tiếng Anh.
+**Không làm ở giai đoạn này.** Không sửa file nào của extension. Không gọi
+`xcodebuild`. Không đụng `Sources/`.
 
-## 5. Giai đoạn C — Transform và tokenizer
+## 5. Giai đoạn C — Plan và transform
 
 **Mục tiêu.** Engine sửa được file, và mọi phép sửa tự chứng minh được là đúng.
 
@@ -175,6 +157,8 @@ vẫn convert bằng Viaduct, chỉ khác là nó đọc JSON thay vì đọc ti
   loại ở [../specs/transform-contract.md](../specs/transform-contract.md) §7.
 - Bảy nguồn sửa bất khả kháng ở §5 của cùng tài liệu, mỗi nguồn một transform có
   post-condition riêng.
+- `plan` sinh danh sách transform sẽ chạy, từ model ở B cộng registry quirk. Một
+  plan rỗng là hợp lệ và phải nói ra, không được im lặng.
 
 **Điều kiện thoát.**
 
@@ -186,9 +170,47 @@ vẫn convert bằng Viaduct, chỉ khác là nó đọc JSON thay vì đọc ti
    (ngưỡng ở [../adr/0002-swift-over-rust.md](../adr/0002-swift-over-rust.md)).
 
 **Không làm ở giai đoạn này.** Không tối ưu tốc độ. Không thêm quirk chưa có
-fixture — đó là Giai đoạn E.
+fixture — đó là vòng quirk ở §10.
 
-## 6. Giai đoạn D — Report và verify
+## 6. Giai đoạn D — Emit, verify, install
+
+**Mục tiêu.** Từ một cây file đã sửa, sinh ra một `.app` cài được.
+
+Đây là giai đoạn duy nhất gọi công cụ ngoài: `xcodebuild`, `codesign`,
+`safari-web-extension-packager`. Chúng là công cụ hệ thống của Apple, không phải
+engine cũ — dùng chúng không phải "dựa hơi engine cũ". Hành vi tham chiếu nằm ở
+`Resources/engine/dist/build/packager.js` và `build/xcproj.js` của engine cũ, đọc
+để biết **phải làm gì**, không copy code.
+
+**Việc phải làm.**
+
+- `emit`: sinh Xcode project cho app và appex, sinh `Info.plist`, sinh app icon,
+  chạy packager và `xcodebuild`. Ba phase `packaging`, `building`, `installing`
+  thuộc stage này.
+- Invariant của emit: đọc lại `manifest.json` từ thư mục staging và kiểm từng
+  path nó khai báo, **trước** khi gọi packager. Chi tiết ở [pipeline.md](pipeline.md) §4.
+- `verify`: kiểm `.appex` tồn tại, bundle id khớp, `codesign --verify --deep`
+  xanh. Stage này không phát phase nào.
+- `install`: copy vào `/Applications`, chạy `lsregister`. Lỗi ở đây là
+  `INSTALL_FAILED`, không phải `BUILD_FAILED`.
+- Mọi lỗi của công cụ ngoài map sang bảng code ở
+  [../specs/engine-contract.md](../specs/engine-contract.md) §5, kèm `detail` là
+  output thô. App không parse `detail`.
+
+**Điều kiện thoát.**
+
+1. Một extension thật convert ra `.app` mở được trong Safari, extension hiện
+   trong Settings.
+2. `codesign --verify --deep --strict` xanh trên `.app` sinh ra.
+3. Xoá một file mà `manifest.json` khai báo, chạy lại: invariant của emit phải
+   đỏ **trước** khi `xcodebuild` chạy.
+4. `xcodebuild` fail cho ra `BUILD_FAILED` với `detail` chứa output thật, không
+   phải một câu chung.
+5. Cancel giữa `building` cho ra exit 130 và không có event `error`.
+
+**Không làm ở giai đoạn này.** Không notarize (ràng buộc C6). Không đổi UI.
+
+## 7. Giai đoạn E — Report
 
 **Mục tiêu.** Engine không im lặng được nữa, và app hiển thị đúng thứ engine báo.
 
@@ -198,14 +220,12 @@ fixture — đó là Giai đoạn E.
 **Việc phải làm.**
 
 - Model report và hai dạng render (JSON, Markdown) trong `EngineReport/`.
-- Invariant của emit: đọc lại `manifest.json` từ thư mục staging và kiểm từng
-  path nó khai báo, trước khi gọi packager. Stage verify kiểm lại sau packager.
-  Chi tiết ở [pipeline.md](pipeline.md) §4.
 - `counts.transforms` và `counts.degraded` tính từ chính các event đã phát, không
-  đếm riêng.
-- App: hiển thị "convert được kèm N caveat" thay vì "thất bại" khi
-  `convertible: true`. Đây là cách giảm rủi ro R-07 mà không vi phạm C10.
-- Report được ghi kể cả khi run thất bại.
+  đếm riêng. Hai nguồn đếm là hai nguồn lệch.
+- Report được ghi kể cả khi run thất bại. `result.reportPath` là bắt buộc, nên
+  một run không có report không được coi là thành công.
+- Mọi `transform` có `status: degraded` phải xuất hiện trong report như "tính
+  năng bị mất", kể cả khi `diffBytes` bằng 0.
 
 **Điều kiện thoát.**
 
@@ -214,53 +234,65 @@ fixture — đó là Giai đoạn E.
 3. Xoá một file trong fixture rồi chạy lại: test invariant của emit phải đỏ.
 4. Không còn chỗ nào trong app dùng `LogExcerpt` cho report.
 
-**Không làm ở giai đoạn này.** Không đổi UI ngoài phần hiển thị caveat. Không
+**Không làm ở giai đoạn này.** Không đổi UI ngoài phần hiển thị caveat ở F. Không
 thêm màn hình report mới.
 
-## 7. Giai đoạn E — Vòng quirk
+## 8. Giai đoạn F — App đọc JSONL
 
-**Mục tiêu.** Tri thức Safari tích luỹ thành dữ liệu, không thành `if`.
+**Mục tiêu.** App thôi parse prose tiếng Anh. Đây là lần đầu app chạm vào engine
+mới, và là lần duy nhất nó đổi cách đọc.
 
-Đây là giai đoạn không có ngày kết thúc. Điều kiện thoát của nó là một trạng thái
-được giữ, không phải một cột mốc được đạt. Vòng lặp bốn bước ở
-[../specs/compatibility-model.md](../specs/compatibility-model.md) §6.
+**Vì sao đặt ở đây chứ không sớm hơn.** Bản trước của tài liệu này đặt nó ở B, chạy
+trên một shim bọc engine cũ. Bỏ shim nghĩa là F chỉ có nghĩa khi engine đã phát
+event thật — tức sau E. Cái giá: sáu phép parse text sống lâu hơn. Cái lợi: F
+được viết một lần, đọc đúng thứ engine thật phát, không phải viết rồi sửa.
 
 **Việc phải làm.**
 
-- Registry quirk trong `EngineQuirks/`, chỉ chứa dữ liệu khai báo được. Một bản
-  ghi cần logic nghĩa là cần một loại transform mới, không phải một closure
-  (rủi ro R-10).
-- Mỗi bản ghi có `discoveredBy`, `confidence`, và `testFixture`.
-- Test registry chạy **mọi** fixture trong thư mục. Thêm bản ghi là thêm case,
-  không thêm code test.
-- Bản ghi `inferred` phải xuất hiện trong report với dấu phỏng đoán.
+- `ConversionPipeline.receive(_:generation:)` decode JSONL thay vì strip ANSI.
+  Xoá `ConversionOutput.stripANSI` và `installedPath(from:)`.
+- Xoá `ConvertPhase.detect(from:)` và `ConvertPhaseDetectTests` tương ứng; thay
+  bằng test decode fixture.
+- `ConversionPipeline.errorReason(in:)` và `knownFailures` biến mất; `FailureReason`
+  đổi thành `{code, message, fix}`.
+- `CompatibilityCheck.refusal(inLog:)` đọc danh sách `issue` đã nhận trong phiên
+  thay vì dò `blocking error(s)`.
+- `CLIRunner.Feature` / `cliAtLeast` đổi khoá từ semver engine sang số hiệu
+  contract.
+- Thêm bốn copy key `failure.fix.*` còn thiếu (`OPEN_XCODE_SETTINGS`,
+  `CHOOSE_INPUT`, `NONE`, `REINSTALL_APP`), chạy `python3 -I scripts/gen-copy.py`.
+- Đổi fixture của `ConversionPipelineTests` từ shell in prose sang shell in JSONL.
+  Bốn test phải giữ nguyên số lượng và ý nghĩa.
+- App hiển thị "convert được kèm N caveat" thay vì "thất bại" khi có `issue`
+  không blocking. Đây là cách giảm rủi ro R-07 mà không vi phạm C10.
 
-**Điều kiện thoát (giữ liên tục).**
+**Điều kiện thoát.**
 
-1. Mọi bản ghi có `testFixture` tồn tại trên đĩa.
-2. Mọi fixture chạy xanh.
-3. Mọi bản ghi `inferred` xuất hiện trong report.
+1. Lệnh grep ở [../specs/engine-contract.md](../specs/engine-contract.md) §10 mục 2
+   trả về rỗng.
+2. `bash scripts/test.sh` xanh; `ConversionPipelineTests` vẫn đúng bốn test.
+3. `python3 -I scripts/gen-copy.py --check` xanh và đúng năm key `failure.fix.*`.
+4. Cancel một run cho ra exit 130 và không có event `error`.
+5. Bảng ánh xạ ở [../specs/engine-contract.md](../specs/engine-contract.md) §8
+   không còn dòng nào trỏ tới code đã xoá.
 
-Ba điều kiện này là ba test, không phải ba lời hứa.
+**Không làm ở giai đoạn này.** Không xoá Node. Không xoá `Resources/engine`. App
+vẫn chạy được cả hai engine trong lúc chuyển.
 
-**Dấu hiệu giai đoạn này thất bại.** Số bản ghi registry tăng chậm trong khi số
-bug Safari được sửa vẫn đều — nghĩa là tri thức đang nằm trong code chứ không
-vào registry. Đây là dấu hiệu sớm của R-02, và là lúc dừng lại đánh giá thay vì
-tiếp tục.
+## 9. Giai đoạn G — Cắt engine cũ
 
-## 8. Giai đoạn F — Cắt engine cũ
-
-**Cổng chất lượng trước khi vào F.** Không có cổng này thì F là một canh bạc.
+**Cổng chất lượng trước khi vào G.** Không có cổng này thì G là một canh bạc.
 Engine mới phải convert đúng trên corpus extension thật ít nhất ngang engine cũ,
 đo trên cùng bộ extension, cùng phiên bản. Corpus phải nằm ngoài repo (bản quyền)
 và có manifest ghim phiên bản (ràng buộc C5, rủi ro R-06).
 
-Nếu chưa đạt, hoãn F. Hoãn F không chặn gì khác — A đến E đều đã ship giá trị.
+Nếu chưa đạt, hoãn G. Hoãn G không chặn gì khác — A đến F đều đã ship giá trị.
 
 **Việc phải làm.**
 
-- Đổi binary trong `Contents/Resources/engine/` từ shim sang `vibeduck-engine`.
-- Xoá shim, `Resources/bin/` (gồm `node`, `fetch-node.sh`, `fetch-engine.sh`),
+- Đổi binary trong `Contents/Resources/engine/` sang `vibeduck-engine`, và thêm
+  bước build engine vào `project.yml`.
+- Xoá `Resources/bin/` (gồm `node`, `fetch-node.sh`, `fetch-engine.sh`),
   `Resources/engine/` (gồm `LICENSE` của Viaduct, `README.md`, `dist/`,
   `package.json`, `.pinned`), và `Sources/Core/EnginePin.swift`.
 - `project.yml`: bỏ folder reference `Resources/bin`, bỏ hai pre-build script,
@@ -277,26 +309,60 @@ Nếu chưa đạt, hoãn F. Hoãn F không chặn gì khác — A đến E đ�
 5. `grep -rn "import Vibeduck" Engine/` rỗng.
 6. Một extension thật convert và cài được trên máy sạch, không có Xcode cache.
 
-**Rollback.** Bản phát hành trước F vẫn còn trên feed. Nếu F hỏng với người dùng,
+**Rollback.** Bản phát hành trước G vẫn còn trên feed. Nếu G hỏng với người dùng,
 phát hành lại bản đó và giữ nguyên nhánh engine. Không có migration dữ liệu người
-dùng nào để hoàn tác, nên rollback rẻ — đây là lý do F tách thành giai đoạn riêng.
+dùng nào để hoàn tác, nên rollback rẻ — đây là lý do G tách thành giai đoạn riêng.
 
-## 9. Cái gì không nằm trong lộ trình này
+## 10. Vòng quirk — chạy liên tục, không đánh số
+
+**Mục tiêu.** Tri thức Safari tích luỹ thành dữ liệu, không thành `if`.
+
+Đây không phải một giai đoạn mà là một trạng thái được giữ, bắt đầu từ C và không
+kết thúc. Vòng lặp bốn bước ở
+[../specs/compatibility-model.md](../specs/compatibility-model.md) §6.
+
+**Việc phải làm.**
+
+- Registry quirk trong `EngineQuirks/`, chỉ chứa dữ liệu khai báo được. Một bản
+  ghi cần logic nghĩa là cần một loại transform mới, không phải một closure
+  (rủi ro R-10).
+- Mỗi bản ghi có `discoveredBy`, `confidence`, và `testFixture`.
+- Test registry chạy **mọi** fixture trong thư mục. Thêm bản ghi là thêm case,
+  không thêm code test.
+- Bản ghi `inferred` phải xuất hiện trong report với dấu phỏng đoán.
+
+**Điều kiện giữ liên tục.**
+
+1. Mọi bản ghi có `testFixture` tồn tại trên đĩa.
+2. Mọi fixture chạy xanh.
+3. Mọi bản ghi `inferred` xuất hiện trong report.
+
+Ba điều kiện này là ba test, không phải ba lời hứa.
+
+**Dấu hiệu vòng này thất bại.** Số bản ghi registry tăng chậm trong khi số bug
+Safari được sửa vẫn đều — nghĩa là tri thức đang nằm trong code chứ không vào
+registry. Đây là dấu hiệu sớm của R-02, và là lúc dừng lại đánh giá thay vì tiếp
+tục.
+
+## 11. Cái gì không nằm trong lộ trình này
 
 Ghi ra để không ai tự thêm vào rồi ngạc nhiên vì phạm vi phình.
 
 - **Notarize.** App chưa notarize và lộ trình này không đổi điều đó (ràng buộc C6).
   Đừng viết trong tài liệu rằng app đã được Apple xác nhận.
-- **Đổi UI.** Ngoài phần hiển thị caveat ở D, không có thay đổi giao diện nào.
+- **Đổi UI.** Ngoài phần hiển thị caveat ở F, không có thay đổi giao diện nào.
 - **Đổi định dạng report của app.** Chỉ thêm trường, không đổi shape cũ.
-- **Nâng deployment target.** `project.yml:4-6` chọn 13.5 vì Node. Sau F, Node
+- **Nâng deployment target.** `project.yml:4-6` chọn 13.5 vì Node. Sau G, Node
   không còn, nên 13.5 thành lựa chọn tự do — nhưng nâng nó là quyết định sản phẩm
   (bỏ người dùng macOS 13), không phải hệ quả kỹ thuật. Không làm trong lộ trình.
 - **Sửa `Vibeduck.xcodeproj` hay `Info.plist`.** Cả hai bị `xcodegen generate` ghi
   đè (ràng buộc C8).
 - **Đa nền tảng.** macOS-only (ràng buộc C1).
+- **Port `runtime/safari-compat-shim.js` sang Swift.** Nó là JavaScript chạy
+  trong context của extension, bên trong Safari. Nó không thể là Swift, và nó là
+  **tài nguyên**, không phải logic engine. Nó ở lại dạng `.js` sau G.
 
-## 10. Rủi ro theo giai đoạn
+## 12. Rủi ro theo giai đoạn
 
 Bảng đầy đủ ở [../risk-register.md](../risk-register.md). Đây là rủi ro nào cắn
 ở giai đoạn nào.
@@ -304,11 +370,13 @@ Bảng đầy đủ ở [../risk-register.md](../risk-register.md). Đây là r�
 | Giai đoạn | Rủi ro chính | Vì sao ở đây |
 |---|---|---|
 | A | R-08 (lệch contract version) | Hợp đồng chốt sai thì mọi giai đoạn sau sai theo |
-| B | R-08, R-07 | Adapter là chỗ duy nhất đọc hợp đồng; định khung caveat bắt đầu từ đây |
+| B | R-01 (license), R-06 (corpus) | Ingest là chỗ đầu tiên đọc dữ liệu người dùng |
 | C | R-03 (tokenizer sai ngữ nghĩa), R-04 (JSC), R-01 (license) | Toàn bộ phần sửa file nằm ở đây |
-| D | R-07, R-09 (report quá dài) | Report là sản phẩm của giai đoạn này |
-| E | R-02 (thiếu tri thức), R-10 (registry thành code) | Vòng quirk là nơi hai rủi ro đó biểu hiện |
-| F | R-02, R-06 (corpus không đủ) | Cổng chất lượng của F dựa hoàn toàn vào corpus |
+| D | R-05 (Xcode), R-09 (report quá dài) | Giai đoạn duy nhất gọi công cụ ngoài |
+| E | R-07 (im lặng), R-09 | Report là sản phẩm của giai đoạn này |
+| F | R-07, R-08 | Adapter là chỗ duy nhất app đọc hợp đồng |
+| G | R-02, R-06 (corpus không đủ) | Cổng chất lượng của G dựa hoàn toàn vào corpus |
+| Vòng quirk | R-02 (thiếu tri thức), R-10 (registry thành code) | Vòng quirk là nơi hai rủi ro đó biểu hiện |
 
 ## Cách kiểm chứng tài liệu này còn đúng
 
@@ -322,34 +390,40 @@ swift build --package-path Engine
 Engine/.build/debug/vibeduck-engine --contract-version 1 --probe
 
 # A — fixture hợp đồng decode được.
-ls Tests/Fixtures/contract/session-ok.jsonl
+ls Engine/Tests/Fixtures/contract/session-ok.jsonl
 
-# B — không còn parse prose. Phải rỗng sau Giai đoạn B.
+# B — ingest giải nén được một zip thật và đi tiếp tới reading.
+Engine/.build/debug/vibeduck-engine /tmp/ext.zip --contract-version 1
+
+# B — zip-slip bị từ chối và không để lại file nào.
+swift test --package-path Engine --filter ArchiveTests
+
+# F — không còn parse prose. Phải rỗng sau Giai đoạn F.
 grep -rn 'line.contains("Extracting \|line.contains("Loaded \\"\|Installed → \|hasPrefix("✗")' Sources/
 
-# B — bốn test ranh giới vẫn là bốn.
+# F — bốn test ranh giới vẫn là bốn.
 grep -c "func test" Tests/ConversionPipelineTests.swift
 
-# B — đúng năm copy key failure.fix.*.
+# F — đúng năm copy key failure.fix.*.
 grep -o '"failure\.fix\.[a-z_]*"' Resources/Localization/copy/copy-main.json | sort -u
 
 # C — mọi transform khai đủ ba post-condition.
 grep -rn "postConditions" Engine/Sources/ | wc -l
 
-# D — report ghi cả khi run thất bại. Đường dẫn do engine quyết định và đi ra
+# E — report ghi cả khi run thất bại. Đường dẫn do engine quyết định và đi ra
 # trong event `result`, nên kiểm bằng test chứ không bằng một thư mục cố định.
 grep -rn "reportPath" Sources/ | head -3
 
-# E — mọi bản ghi registry có fixture trên đĩa.
+# Vòng quirk — mọi bản ghi registry có fixture trên đĩa.
 ls Engine/Tests/Fixtures/transforms/
 
-# F — Node đã biến mất và bundle đã nhỏ lại.
+# G — Node đã biến mất và bundle đã nhỏ lại.
 ls -la Resources/bin/node 2>&1
 du -sh Resources/bin/node 2>/dev/null
 grep -rn "allow-jit\|allow-unsigned-executable-memory" project.yml
 grep -rn "import Vibeduck" Engine/ || echo "sạch"
 ```
 
-Bốn lệnh cuối là lệnh của Giai đoạn F; chúng đỏ cho tới lúc đó. Nếu một lệnh của
+Bốn lệnh cuối là lệnh của Giai đoạn G; chúng đỏ cho tới lúc đó. Nếu một lệnh của
 giai đoạn đã xong mà vẫn đỏ, tài liệu này đã lệch và phải sửa trước khi dùng nó
 làm căn cứ.

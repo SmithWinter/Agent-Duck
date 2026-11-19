@@ -393,7 +393,7 @@ hai chiều. Một con số, một lần, ở argv.
 
 ## 8. Ánh xạ từ code hiện tại
 
-Bảng này là đầu vào cho adapter ở Giai đoạn B. Mỗi dòng là một chỗ đang parse text
+Bảng này là đầu vào cho adapter ở Giai đoạn F. Mỗi dòng là một chỗ đang parse text
 và thứ thay thế nó.
 
 | Vị trí hiện tại | Đang làm gì | Thay bằng |
@@ -519,7 +519,7 @@ xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
 thứ tự và `rawValue` tăng dần. Nếu ai thêm phase, test này đỏ trước khi tài liệu
 kịp sai.
 
-**2. Không còn chỗ nào parse prose.** Sau Giai đoạn B, lệnh này phải không ra gì:
+**2. Không còn chỗ nào parse prose.** Sau Giai đoạn F, lệnh này phải không ra gì:
 
 ```bash
 grep -rn 'line.contains("Extracting \|line.contains("Loaded \\"\|Installed → \|hasPrefix("✗")' Sources/
@@ -551,7 +551,7 @@ sang copy key `failure.fix.<id viết thường>`. Năm id được dùng — `O
 `RETRY_OR_REPORT`, `CHOOSE_INPUT`, `NONE`, `REINSTALL_APP` — nên cần năm key. Hôm
 nay bảng có bốn key, và chỉ một trong số đó nằm trong danh sách cần:
 
-| Key đang có | Nguồn | Sau Giai đoạn B |
+| Key đang có | Nguồn | Sau Giai đoạn F |
 |---|---|---|
 | `failure.fix.retry_or_report` | `knownFailures` (`ConversionPipeline.swift:186,188`) | giữ — trùng id `RETRY_OR_REPORT` |
 | `failure.fix.build_failed` | `knownFailures` (`ConversionPipeline.swift:184`) | xoá cùng `knownFailures` |
@@ -561,14 +561,14 @@ nay bảng có bốn key, và chỉ một trong số đó nằm trong danh sách
 Ba key bị xoá không phải việc dọn dẹp tuỳ chọn: chúng chỉ được tham chiếu từ
 `knownFailures`, nên để lại là ba key chết trong bảng copy, và
 `LocalizationParityTests` không bắt được vì key vẫn tồn tại ở cả hai ngôn ngữ.
-Bốn key còn thiếu Giai đoạn B phải thêm. Kiểm:
+Bốn key còn thiếu Giai đoạn F phải thêm. Kiểm:
 
 ```bash
 python3 -I scripts/gen-copy.py --check
 grep -o '"failure\.fix\.[a-z_]*"' Resources/Localization/copy/copy-main.json | sort -u
 ```
 
-Lệnh thứ hai hôm nay in ra bốn key ở bảng trên. Sau Giai đoạn B nó phải in ra đúng
+Lệnh thứ hai hôm nay in ra bốn key ở bảng trên. Sau Giai đoạn F nó phải in ra đúng
 năm key của bảng id, không thừa không thiếu — tức là năm key đó, và không còn
 `build_failed`, `packager`, `input_missing`.
 

@@ -105,28 +105,70 @@ final class RunnerTests: XCTestCase {
         XCTAssertFalse(output.stderr.isEmpty)
     }
 
-    /// Phase A: the skeleton emits the phase of the stage it is about to run,
-    /// then stops with a coded error. It must not hang, and it must not claim
-    /// phases it did not reach.
-    func testSkeletonRunEmitsOnePhaseThenACodedError() throws {
-        let output = run(["/tmp/demo.zip", "--contract-version", "1"])
+    /// A missing input is `INPUT_NOT_FOUND`, not a generic failure: the app shows
+    /// "choose another file" for one and "retry or report" for the other.
+    func testMissingInputEmitsInputNotFound() throws {
+        let output = run(["/tmp/definitely-not-here-\(UUID().uuidString).zip", "--contract-version", "1"])
         XCTAssertEqual(output.code, .engineError)
-        XCTAssertEqual(output.stdout.count, 2)
+        let line = try XCTUnwrap(output.jsonLines().last)
+        XCTAssertEqual(line["type"] as? String, "error")
+        XCTAssertEqual(line["code"] as? String, "INPUT_NOT_FOUND")
+        XCTAssertEqual(line["fix"] as? String, "CHOOSE_INPUT")
+    }
+
+    /// Ingest is real now: a valid archive is extracted, then the run stops at
+    /// `parse` because that stage is not written yet. It must not claim phases it
+    /// did not reach.
+    func testIngestExtractsThenStopsAtParse() throws {
+        var builder = ZipBuilder()
+        builder.add("manifest.json", #"{"manifest_version":3}"#)
+        let path = try writeTemporary(builder.build(), as: "ext.zip")
+
+        let output = run([path, "--contract-version", "1"])
+        XCTAssertEqual(output.code, .engineError)
 
         let lines = try output.jsonLines()
-        XCTAssertEqual(lines[0]["type"] as? String, "phase")
+        XCTAssertEqual(lines.map { $0["type"] as? String }, ["phase", "phase", "error"])
         XCTAssertEqual(lines[0]["phase"] as? String, "extracting")
-        XCTAssertEqual(lines[1]["type"] as? String, "error")
-        XCTAssertEqual(lines[1]["code"] as? String, "INTERNAL")
-        XCTAssertEqual(lines[1]["blocking"] as? Bool, true)
+        XCTAssertEqual(lines[0]["detail"] as? String, "ext.zip")
+        XCTAssertEqual(lines[1]["phase"] as? String, "reading")
+        XCTAssertEqual(lines[2]["code"] as? String, "INTERNAL")
+        XCTAssertEqual(lines[2]["phase"] as? String, "reading")
+    }
+
+    /// A corrupt archive is `INPUT_UNREADABLE`, and the run stops at `extracting`
+    /// without ever claiming to have read anything.
+    func testCorruptArchiveEmitsInputUnreadable() throws {
+        let path = try writeTemporary(Array("this is not a zip".utf8), as: "bad.zip")
+
+        let output = run([path, "--contract-version", "1"])
+        XCTAssertEqual(output.code, .engineError)
+
+        let lines = try output.jsonLines()
+        XCTAssertEqual(lines.map { $0["type"] as? String }, ["phase", "error"])
+        XCTAssertEqual(lines[1]["code"] as? String, "INPUT_UNREADABLE")
         XCTAssertEqual(lines[1]["phase"] as? String, "extracting")
     }
 
     /// §2: `seq` is 1-based, strictly increasing, no gaps — across every event
     /// the engine writes in one session.
     func testSequenceIsContinuous() throws {
-        let output = run(["/tmp/demo.zip", "--contract-version", "1"])
+        var builder = ZipBuilder()
+        builder.add("manifest.json", "{}")
+        let path = try writeTemporary(builder.build(), as: "ext.zip")
+
+        let output = run([path, "--contract-version", "1"])
         let sequences = try output.jsonLines().compactMap { $0["seq"] as? Int }
         XCTAssertEqual(sequences, Array(1...sequences.count))
+    }
+
+    private func writeTemporary(_ bytes: [UInt8], as name: String) throws -> String {
+        let directory = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("vibeduck-runner-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: directory) }
+        let url = directory.appendingPathComponent(name)
+        try Data(bytes).write(to: url)
+        return url.path
     }
 }
