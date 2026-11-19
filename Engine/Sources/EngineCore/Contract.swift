@@ -1,3 +1,4 @@
+import EngineManifest
 import Foundation
 
 /// The wire contract between the app and this engine.

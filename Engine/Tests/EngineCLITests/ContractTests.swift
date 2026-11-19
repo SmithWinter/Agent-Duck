@@ -1,4 +1,5 @@
 import XCTest
+import EngineManifest
 @testable import EngineCore
 
 /// The contract's own invariants. These are the tests that fail when someone

@@ -1,11 +1,12 @@
 import EngineArchive
+import EngineManifest
 import Foundation
 
 /// Runs the stages in order.
 ///
-/// `ingest` is implemented; the rest are not. The pipeline emits a phase only
-/// when it actually reaches that stage, so a run that stops at `parse` never
-/// claims to have packaged or installed anything.
+/// `ingest`, `parse` and `model` are implemented; the rest are not. The pipeline
+/// emits a phase only when it actually reaches that stage, so a run that stops at
+/// `plan` never claims to have packaged or installed anything.
 public struct Pipeline {
     private let emitter: Emitter
     private let workspace: URL
@@ -26,13 +27,32 @@ public struct Pipeline {
             throw Pipeline.failure(for: error, input: input)
         }
 
-        // Stage 2 — parse. Not implemented yet.
+        // Stage 2 — parse.
         emitter.emit(.phase(.reading))
+        // A zip of a folder puts manifest.json one level down; Chrome's own
+        // archives put it at the root. Resolve once, then everything downstream
+        // uses the real root.
+        let root = Manifest.resolveRoot(extensionRoot)
+        let manifest: Manifest
+        do {
+            manifest = try Manifest.load(from: root)
+        } catch let error as ManifestLoadError {
+            throw Pipeline.failure(for: error, input: input)
+        }
+
+        // Stage 3 — model. No phase of its own: the app has no phase for "build
+        // the model", and inventing one would change `ConvertPhase`.
+        let model = ExtensionModel(root: root, manifest: manifest)
+
+        // Stage 4 — plan. Not implemented yet.
+        emitter.emit(.phase(.staging))
         throw EngineError(
             code: .internalError,
-            message: "stage parse is not implemented",
-            detail: "the archive was extracted to \(extensionRoot.path)",
-            phase: .reading
+            message: "stage plan is not implemented",
+            detail: "\(model.displayName) \(manifest.versionString), "
+                + "\(model.referencedPaths.count) referenced files, "
+                + "\(model.scriptPaths.count) scripts",
+            phase: .staging
         )
     }
 
@@ -79,6 +99,56 @@ public struct Pipeline {
                 message: "cannot read the archive",
                 detail: "\(input): archive contains a symlink: \(path)",
                 phase: .extracting
+            )
+        }
+    }
+
+    /// Maps a manifest failure onto the contract's error table.
+    ///
+    /// "No manifest" and "broken manifest" are `INPUT_UNSUPPORTED` and
+    /// `MANIFEST_INVALID` respectively, because the app shows "choose another
+    /// file" for one and "retry or report" for the other.
+    static func failure(for error: ManifestLoadError, input: String) -> EngineError {
+        switch error {
+        case .missing(let root, let entries):
+            let listing = entries.isEmpty
+                ? "it is empty"
+                : "it contains: " + entries.prefix(12).joined(separator: ", ")
+                    + (entries.count > 12 ? ", … (\(entries.count) entries)" : "")
+            return EngineError(
+                code: .inputUnsupported,
+                message: "not a browser extension",
+                detail: "\(input): no manifest.json in \(root); \(listing)",
+                phase: .reading
+            )
+        case .unreadable(let path):
+            return EngineError(
+                code: .inputUnreadable,
+                message: "cannot read the archive",
+                detail: "\(input): cannot read \(path)",
+                phase: .reading
+            )
+        case .invalidJSON(let reason):
+            return EngineError(
+                code: .manifestInvalid,
+                message: "manifest.json is not valid JSON",
+                detail: "\(input): \(reason)",
+                phase: .reading
+            )
+        case .invalid(.unsupportedVersion(let version)):
+            return EngineError(
+                code: .inputUnsupported,
+                message: "not a browser extension",
+                detail: "\(input): manifest_version is \(version.map(String.init) ?? "missing"), "
+                    + "only 2 and 3 are supported",
+                phase: .reading
+            )
+        case .invalid(let reason):
+            return EngineError(
+                code: .manifestInvalid,
+                message: "manifest.json is not valid JSON",
+                detail: "\(input): \(reason)",
+                phase: .reading
             )
         }
     }

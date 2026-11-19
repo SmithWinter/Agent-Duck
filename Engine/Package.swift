@@ -33,7 +33,7 @@ let package = Package(
         .executableTarget(name: "EngineMain", dependencies: ["EngineCLI"]),
         .testTarget(
             name: "EngineCLITests",
-            dependencies: ["EngineCLI", "EngineCore", "EngineArchive"]
+            dependencies: ["EngineCLI", "EngineCore", "EngineArchive", "EngineManifest"]
         ),
     ]
 )
