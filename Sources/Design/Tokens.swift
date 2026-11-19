@@ -1,6 +1,6 @@
 import SwiftUI
 
-// Tokens from design/design-system.md that Theme does not define yet. Theme
+// Tokens from plans/261106-2105-v170-ui-ux-redesign/design/design-system.md that Theme does not define yet. Theme
 // keeps the colors, radii, type scale and spacing; this file adds what the spec
 // adds on top of them. Everything here is additive, so existing views compile
 // unchanged.

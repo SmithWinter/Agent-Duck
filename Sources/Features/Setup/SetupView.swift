@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// The first-launch checklist, drawn from design/mockups/setup-*: one card of
+/// The first-launch checklist, drawn from plans/261106-2105-v170-ui-ux-redesign/design/mockups/setup-*: one card of
 /// steps, the open step's explanation and fix, and the one primary below it.
 /// Past the last step it becomes the welcome screen. The checks, their order and
 /// "Later" on every step are the same as before; only the look and copy changed.

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768" width="768" height="768">
+  <!-- Agent D App Mark — Vibeduck Secret Agent Mascot
+       Undercover operative wearing the signature fedora, tipped back 5 degrees.
+       The body keeps a head-to-hat gap under the brim and the sly agent eye
+       as a cutout; the crown is cut by the hatband with a mask, so the band
+       reads as a slot between crown and brim.
+       Geometry matches design/logo-transform/icon-layered.svg.
+  -->
+  <defs>
+    <mask id="hatband-cut" maskUnits="userSpaceOnUse" x="0" y="0" width="768" height="768">
+      <rect x="0" y="0" width="768" height="768" fill="#ffffff" />
+      <path fill="#000000" d="M 604 182 C 552 176 476 178 424 184 L 422 206 C 482 200 550 200 602 206 Z" />
+    </mask>
+  </defs>
+
+  <!-- Body, head-to-hat gap, sly eye and arch as evenodd cutouts -->
+  <path fill="#000000" fill-rule="evenodd" d="
+    M 416.0 252.0
+    C 456.0 252.0 520.0 256.0 570.0 262.0
+    C 580.0 274.0 584.0 298.0 575.8 326.7
+    L 643.0 326.7
+    C 673.2 326.7 691.7 348.6 688.4 377.1
+    C 683.3 405.7 658.1 425.0 617.8 425.0
+    L 552.3 425.0
+    C 574.1 467.0 588.4 517.4 588.4 572.0
+    C 588.4 639.2 542.2 681.2 458.2 681.2
+    L 197.8 681.2
+    C 147.4 681.2 112.1 639.2 109.6 588.8
+    C 105.4 530.0 101.2 475.4 101.2 458.6
+    C 101.2 439.3 118.0 429.2 134.8 441.8
+    C 164.2 462.8 218.8 496.4 269.2 500.6
+    C 319.6 504.8 357.4 475.4 382.6 429.2
+    C 407.8 387.2 424.6 341.0 424.6 294.8
+    C 422.9 273.8 416.0 265.0 416.0 252.0
+    Z
+
+    M 473.0 292.0
+    C 485.0 288.0 515.0 292.0 528.0 297.0
+    C 522.0 312.0 495.0 316.0 473.0 292.0
+    Z
+
+    M 354.0 630.8
+    L 461.6 630.8
+    Q 475.0 630.8 475.0 617.4
+    L 475.0 546.8
+    C 475.0 509.0 445.6 479.6 407.8 479.6
+    C 370.0 479.6 340.6 509.0 340.6 546.8
+    L 340.6 617.4
+    Q 340.6 630.8 354.0 630.8
+    Z
+  "/>
+
+  <!-- Fedora, tipped back 5 degrees about the head apex -->
+  <g transform="rotate(-5 505 215)">
+    <path fill="#000000" mask="url(#hatband-cut)" d="M 602 206 C 608 170 604 130 590 108 C 574 96 546 98 524 110 C 502 118 474 106 446 110 C 432 114 428 132 428 150 C 428 170 424 190 422 206 C 482 200 550 200 602 206 Z" />
+    <path fill="#000000" d="M 682 202 C 686 192 674 188 658 192 C 610 198 552 204 502 206 C 440 208 380 210 332 222 C 316 226 316 242 332 242 C 382 238 442 230 502 228 C 562 226 622 222 664 216 C 678 214 684 210 682 202 Z" />
+  </g>
+</svg>

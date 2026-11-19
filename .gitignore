@@ -22,8 +22,13 @@ Vibeduck.dmg
 .release/
 sparkle-private-key.txt
 
-# Working plans and agent reports
-plans/
+# Plan artifacts that are generated output, not decisions. The plans
+# themselves are tracked: they are the only record of why the code looks
+# the way it does.
+plans/reports/agent-duck-portfolio.pdf
+plans/261108-2316-engine-flow/
+# A rendered screenshot of review.html, which is tracked alongside it.
+plans/261106-2105-v170-ui-ux-redesign/design/review.png
 
 # Agent worktrees
 .claude/worktrees/

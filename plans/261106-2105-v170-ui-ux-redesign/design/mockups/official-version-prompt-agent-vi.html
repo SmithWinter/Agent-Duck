@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+:root {
+    --canvas: #1A1A1C;
+    --surface: #222225;
+    --surface-elevated: #2A2A2E;
+    --surface-card: #323237;
+    --hairline: rgba(255, 255, 255, 0.12);
+    --hairline-soft: rgba(255, 255, 255, 0.06);
+    --hairline-strong: rgba(255, 255, 255, 0.22);
+    --ink: #F5F5F7;
+    --body: #D4D4D8;
+    --mute: #98989F;
+    --primary: #21AF9F;
+    --primary-pressed: #1B958A;
+    --on-primary: #0A1A1E;
+    --green: #30D158;
+    --yellow: #FFC53D;
+    --red: #FF6369;
+    --shadow: 0 24px 64px rgba(0,0,0,0.55);
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background-color: transparent;
+    color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+.window {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.window.agent {
+    background-image: radial-gradient(rgba(44, 213, 196, 0.04) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.titlebar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    position: relative;
+    user-select: none;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.traffic-lights {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.traffic-lights .light {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.light.red { background: #FF5F56; border: 1px solid #E0443E; }
+.light.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
+.light.green { background: #27C93F; border: 1px solid #1AAB29; }
+.window-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.badge-agent {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+}
+.btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+}
+.btn-destructive {
+    background: var(--red);
+    color: #FFFFFF;
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+}
+.btn-tertiary {
+    background: var(--surface-card);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.btn-ghost {
+    background: transparent;
+    color: var(--body);
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 12px;
+}
+.step-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 14px;
+    background: var(--surface);
+    border: 1px solid var(--hairline-soft);
+    border-radius: 8px;
+    margin-bottom: 8px;
+    text-align: left;
+}
+.step-num-badge {
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    background: rgba(33,175,159,0.15);
+    color: var(--primary);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 12px;
+    font-weight: 700;
+    flex-shrink: 0;
+}
+</style>
+</head>
+<body>
+  <div class="window agent" style="width: 480px; min-height: 380px;">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div class="window-title">Đã có bản Safari chính chủ <span class="badge-agent">AGENT</span></div>
+    </div>
+
+    <div class="content" style="padding: 28px; text-align: center;">
+      <div style="width: 52px; height: 52px; border-radius: 12px; background: rgba(48,209,88,0.15); border: 1.5px solid var(--green); display: inline-flex; align-items: center; justify-content: center; font-size: 26px; margin-bottom: 14px;">
+        🌟
+      </div>
+
+      <div style="font-size: 17px; font-weight: 600; color: var(--ink);">Hãng đã có sẵn bản chính chủ trên Mac App Store</div>
+      <div style="font-size: 13px; color: var(--mute); max-width: 380px; margin: 8px auto 22px auto; line-height: 1.5;">Dùng bản xịn của hãng sẽ tự động cập nhật và không lo hết hạn chứng chỉ. Bạn muốn tải bản chính chủ hay vẫn tuồn bản Chrome?</div>
+
+      <div style="background: var(--surface); border: 1px solid var(--hairline); border-radius: 10px; padding: 14px; text-align: left; margin-bottom: 24px; display: flex; align-items: center; gap: 12px;">
+        <span style="font-size: 24px;">🔑</span>
+        <div>
+          <div style="font-size: 13px; font-weight: 600; color: var(--ink);">Bitwarden - Password Manager</div>
+          <div style="font-size: 11px; color: var(--mute);">Bitwarden Inc. • Mac App Store Verified</div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 10px;">
+        <button class="btn-tertiary" style="flex: 1.2;">Vẫn tuồn bản Chrome</button>
+        <button class="btn-primary" style="flex: 1.5;">Tải trên App Store</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

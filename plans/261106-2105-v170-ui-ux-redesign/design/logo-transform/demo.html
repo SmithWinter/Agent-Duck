@@ -1,0 +1,1035 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Vibeduck Logo Transformation — Agent Mode (Suit Up / Suit Down)</title>
+  <style>
+    :root {
+      --bg: #14191d;
+      --surface: #1d252a;
+      --surface-elevated: #242f36;
+      --surface-card: #2c3841;
+      --hairline: rgba(255, 255, 255, 0.10);
+      --hairline-strong: rgba(255, 255, 255, 0.20);
+      --ink: #f5f5f7;
+      --mute: #98989f;
+      --teal-primary: #2CD5C4;
+      --teal-mid: #16A094;
+      --teal-deep: #0C625B;
+      --accent-green: #30D158;
+      --accent-red: #FF6369;
+      --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+      --font-mono: "SF Mono", Menlo, Monaco, Consolas, monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Window Chrome */
+    .window-frame {
+      width: 100%;
+      max-width: 820px;
+      background: var(--surface);
+      border-radius: 16px;
+      border: 1px solid var(--hairline-strong);
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .window-titlebar {
+      height: 48px;
+      background: var(--surface-elevated);
+      border-bottom: 1px solid var(--hairline);
+      display: flex;
+      align-items: center;
+      padding: 0 16px;
+      position: relative;
+    }
+
+    .traffic-lights {
+      display: flex;
+      gap: 8px;
+    }
+
+    .traffic-dot {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+    }
+    .traffic-dot.close { background: #ff5f56; }
+    .traffic-dot.min { background: #ffbd2e; }
+    .traffic-dot.max { background: #27c93f; }
+
+    .titlebar-text {
+      position: absolute;
+      left: 0;
+      right: 0;
+      text-align: center;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--mute);
+      pointer-events: none;
+    }
+
+    /* Main Container */
+    .window-content {
+      padding: 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Stage Area */
+    .stage-wrapper {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      position: relative;
+    }
+
+    .stage-squircle {
+      width: 320px;
+      height: 320px;
+      border-radius: 72px;
+      background: radial-gradient(circle at 50% 30%, #253139 0%, #171e22 100%);
+      border: 1.5px solid rgba(255, 255, 255, 0.12);
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45), inset 0 1px 1px rgba(255, 255, 255, 0.15);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Background tactical grid inside squircle */
+    .stage-squircle::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(44, 213, 196, 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(44, 213, 196, 0.04) 1px, transparent 1px);
+      background-size: 20px 20px;
+      pointer-events: none;
+    }
+
+    .stage-squircle svg {
+      width: 256px;
+      height: 256px;
+      overflow: visible;
+    }
+
+    /* Classified Stamp Overlay */
+    .classified-stamp {
+      position: absolute;
+      bottom: 24px;
+      right: 18px;
+      border: 3.5px solid var(--accent-red);
+      color: var(--accent-red);
+      font-family: Impact, "Arial Black", sans-serif;
+      font-size: 19px;
+      letter-spacing: 2.5px;
+      padding: 3px 10px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      opacity: 0;
+      transform: rotate(-12deg) scale(2.2);
+      pointer-events: none;
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.4));
+      transition: none;
+    }
+
+    .classified-stamp.stamped {
+      opacity: 0.95;
+      transform: rotate(-12deg) scale(1);
+      transition: transform 0.22s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.1s linear;
+    }
+
+    /* Phase Progress Indicator */
+    .timeline-bar {
+      margin-top: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--teal-primary);
+      background: rgba(44, 213, 196, 0.1);
+      padding: 4px 12px;
+      border-radius: 20px;
+      letter-spacing: 0.5px;
+    }
+
+    /* Settings Group Card */
+    .settings-card {
+      background: var(--surface-elevated);
+      border-radius: 12px;
+      border: 1px solid var(--hairline);
+      overflow: hidden;
+    }
+
+    .settings-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--hairline);
+    }
+    .settings-row:last-child {
+      border-bottom: none;
+    }
+
+    .row-meta {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+    }
+
+    .row-title {
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--ink);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .row-desc {
+      font-size: 12px;
+      color: var(--mute);
+    }
+
+    /* Badge */
+    .badge-agent {
+      font-size: 10px;
+      font-weight: 600;
+      letter-spacing: 0.5px;
+      background: rgba(44, 213, 196, 0.18);
+      color: var(--teal-primary);
+      padding: 2px 7px;
+      border-radius: 4px;
+      text-transform: uppercase;
+    }
+
+    /* macOS Toggle Switch */
+    .switch {
+      position: relative;
+      display: inline-block;
+      width: 44px;
+      height: 26px;
+      flex-shrink: 0;
+    }
+
+    .switch input {
+      opacity: 0;
+      width: 0;
+      height: 0;
+    }
+
+    .slider {
+      position: absolute;
+      cursor: pointer;
+      inset: 0;
+      background-color: rgba(255, 255, 255, 0.15);
+      transition: 0.22s cubic-bezier(0.25, 0.1, 0.25, 1);
+      border-radius: 26px;
+      border: 1px solid var(--hairline);
+    }
+
+    .slider:before {
+      position: absolute;
+      content: "";
+      height: 20px;
+      width: 20px;
+      left: 2px;
+      bottom: 2px;
+      background-color: #ffffff;
+      transition: 0.22s cubic-bezier(0.25, 0.1, 0.25, 1);
+      border-radius: 50%;
+      box-shadow: 0 2px 4px rgba(0, 0, 0, 0.35);
+    }
+
+    input:checked + .slider {
+      background-color: var(--accent-green);
+      border-color: rgba(48, 209, 88, 0.6);
+    }
+
+    input:checked + .slider:before {
+      transform: translateX(18px);
+    }
+
+    /* Checkbox & Button controls */
+    .control-group {
+      display: flex;
+      gap: 12px;
+      align-items: center;
+    }
+
+    .chk-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--mute);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .chk-label input {
+      cursor: pointer;
+      accent-color: var(--teal-primary);
+    }
+
+    .btn {
+      background: var(--surface-card);
+      border: 1px solid var(--hairline-strong);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 500;
+      padding: 6px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.12);
+      border-color: var(--teal-primary);
+    }
+    .btn.active {
+      background: rgba(44, 213, 196, 0.2);
+      border-color: var(--teal-primary);
+      color: var(--teal-primary);
+    }
+
+    /* Audio Sync Badges */
+    .sound-indicators {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+    }
+
+    .sound-pill {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      color: var(--mute);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--hairline);
+      padding: 5px 10px;
+      border-radius: 6px;
+      transition: 0.15s ease;
+    }
+
+    .sound-pill.flash {
+      background: rgba(44, 213, 196, 0.25);
+      border-color: var(--teal-primary);
+      color: var(--teal-primary);
+      box-shadow: 0 0 12px rgba(44, 213, 196, 0.4);
+    }
+    .sound-pill.stamp-flash {
+      background: rgba(255, 99, 105, 0.25);
+      border-color: var(--accent-red);
+      color: var(--accent-red);
+      box-shadow: 0 0 12px rgba(255, 99, 105, 0.4);
+    }
+
+    .sound-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: var(--mute);
+    }
+    .sound-pill.flash .sound-dot {
+      background: var(--teal-primary);
+    }
+    .sound-pill.stamp-flash .sound-dot {
+      background: var(--accent-red);
+    }
+
+    /* Animation Styles */
+    #body {
+      transform-origin: 395px 681px;
+    }
+    #eye {
+      transform-origin: 500.2px 294px;
+    }
+    #eye-sly {
+      transform-origin: 500.2px 294px;
+    }
+    #hat {
+      transform-origin: 500px 225px;
+    }
+    #hat-brim {
+      transform-origin: 500px 224px;
+    }
+    #ring {
+      transform-origin: 500px 225px;
+    }
+
+    /* Footer info */
+    .footer-note {
+      text-align: center;
+      font-size: 11px;
+      color: var(--mute);
+      line-height: 1.5;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="window-frame">
+    <!-- Window Titlebar -->
+    <div class="window-titlebar">
+      <div class="traffic-lights">
+        <div class="traffic-dot close"></div>
+        <div class="traffic-dot min"></div>
+        <div class="traffic-dot max"></div>
+      </div>
+      <div class="titlebar-text">Vibeduck Settings — General</div>
+    </div>
+
+    <!-- Window Body -->
+    <div class="window-content">
+
+      <!-- Interactive Stage -->
+      <div class="stage-wrapper">
+        <div class="stage-squircle" id="stageSquircle">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768" width="768" height="768" id="vibeduck-transform">
+  <!-- Vibeduck Layered Transformation Asset
+       Named layers for suit-up / suit-down animations between Standard & Agent mode.
+  -->
+  <defs>
+    <linearGradient id="vibeduckTeal" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#2CD5C4" />
+      <stop offset="50%" stop-color="#16A094" />
+      <stop offset="100%" stop-color="#0C625B" />
+    </linearGradient>
+
+    <linearGradient id="shineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2CD5C4" stop-opacity="0" />
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="65%" stop-color="#2CD5C4" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#2CD5C4" stop-opacity="0" />
+    </linearGradient>
+
+    <filter id="brimShadow" x="-10%" y="0%" width="120%" height="200%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#081014" flood-opacity="0.65" />
+    </filter>
+
+    <!-- Mask to confine the diagonal shine sweep strictly to the mascot silhouette -->
+    <mask id="shineMask">
+      <rect width="768" height="768" fill="#000000" />
+      <path fill="#ffffff" fill-rule="evenodd" d="    M 575.8 326.7
+    L 643.0 326.7
+    C 673.2 326.7 691.7 348.6 688.4 377.1
+    C 683.3 405.7 658.1 425.0 617.8 425.0
+    L 552.3 425.0
+    C 574.1 467.0 588.4 517.4 588.4 572.0
+    C 588.4 639.2 542.2 681.2 458.2 681.2
+    L 197.8 681.2
+    C 147.4 681.2 112.1 639.2 109.6 588.8
+    C 105.4 530.0 101.2 475.4 101.2 458.6
+    C 101.2 439.3 118.0 429.2 134.8 441.8
+    C 164.2 462.8 218.8 496.4 269.2 500.6
+    C 319.6 504.8 357.4 475.4 382.6 429.2
+    C 407.8 387.2 424.6 341.0 424.6 294.8
+    C 424.6 245.0 455.0 198.0 500.2 198.0
+    C 545.0 198.0 582.0 250.0 582.0 285.0
+    C 582.0 305.0 578.0 320.0 575.8 326.7
+    Z
+
+    M 354.0 630.8
+    L 461.6 630.8
+    Q 475.0 630.8 475.0 617.4
+    L 475.0 546.8
+    C 475.0 509.0 445.6 479.6 407.8 479.6
+    C 370.0 479.6 340.6 509.0 340.6 546.8
+    L 340.6 617.4
+    Q 340.6 630.8 354.0 630.8
+    Z" />
+      <path fill="#ffffff" d="M 424.0 176.0 C 434.0 144.0 450.0 106.0 474.0 98.0 C 494.0 92.0 514.0 114.0 536.0 114.0 C 552.0 114.0 568.0 102.0 584.0 118.0 C 596.0 134.0 604.0 166.0 600.0 194.0 C 538.0 186.0 475.0 186.0 424.0 176.0 Z" />
+      <path fill="#ffffff" d="M 326.0 214.0 C 310.0 190.0 328.0 178.0 352.0 178.0 C 380.0 178.0 406.0 186.0 428.0 192.0 L 422.0 196.0 C 475.0 206.0 538.0 212.0 602.0 214.0 L 662.0 214.0 C 684.0 220.0 690.0 236.0 678.0 248.0 C 662.0 260.0 640.0 256.0 612.0 248.0 C 552.0 232.0 482.0 224.0 405.0 224.0 C 365.0 224.0 334.0 224.0 326.0 214.0 Z" />
+      <!-- Subtract eye from shine mask -->
+      <circle cx="500.2" cy="294.0" r="28.6" fill="#000000" />
+    </mask>
+  </defs>
+
+  <!-- Outline pulse ring (animates on transformation) -->
+  <g id="ring" opacity="0">
+    <circle cx="500.0" cy="225.0" r="140" fill="none" stroke="#2CD5C4" stroke-width="4" stroke-dasharray="8 6" />
+  </g>
+
+  <!-- Mascot Body (Duck + Bill + Arch cutout) -->
+  <g id="body">
+    <path fill="url(#vibeduckTeal)" fill-rule="evenodd" d="
+    M 575.8 326.7
+    L 643.0 326.7
+    C 673.2 326.7 691.7 348.6 688.4 377.1
+    C 683.3 405.7 658.1 425.0 617.8 425.0
+    L 552.3 425.0
+    C 574.1 467.0 588.4 517.4 588.4 572.0
+    C 588.4 639.2 542.2 681.2 458.2 681.2
+    L 197.8 681.2
+    C 147.4 681.2 112.1 639.2 109.6 588.8
+    C 105.4 530.0 101.2 475.4 101.2 458.6
+    C 101.2 439.3 118.0 429.2 134.8 441.8
+    C 164.2 462.8 218.8 496.4 269.2 500.6
+    C 319.6 504.8 357.4 475.4 382.6 429.2
+    C 407.8 387.2 424.6 341.0 424.6 294.8
+    C 424.6 245.0 455.0 198.0 500.2 198.0
+    C 545.0 198.0 582.0 250.0 582.0 285.0
+    C 582.0 305.0 578.0 320.0 575.8 326.7
+    Z
+
+    M 354.0 630.8
+    L 461.6 630.8
+    Q 475.0 630.8 475.0 617.4
+    L 475.0 546.8
+    C 475.0 509.0 445.6 479.6 407.8 479.6
+    C 370.0 479.6 340.6 509.0 340.6 546.8
+    L 340.6 617.4
+    Q 340.6 630.8 354.0 630.8
+    Z
+    " />
+  </g>
+
+  <!-- Mascot Eye: Standard round eye -->
+  <g id="eye">
+    <circle cx="500.2" cy="294.0" r="28.6" fill="#1d252a" />
+  </g>
+
+  <!-- Mascot Eye: Agent mode sly / narrowed variant -->
+  <g id="eye-sly" opacity="0">
+    <path fill="#1d252a" d="M 473.0 292.0 C 485.0 288.0 515.0 292.0 528.0 297.0 C 522.0 312.0 495.0 316.0 473.0 292.0 Z" />
+  </g>
+
+  <!-- Fedora Hat Group (Hidden in plain state, shown in agent state) -->
+  <g id="hat" style="opacity: 0; transform-origin: 500px 225px;">
+    <path id="hat-crown" fill="url(#vibeduckTeal)" d="M 424.0 176.0 C 434.0 144.0 450.0 106.0 474.0 98.0 C 494.0 92.0 514.0 114.0 536.0 114.0 C 552.0 114.0 568.0 102.0 584.0 118.0 C 596.0 134.0 604.0 166.0 600.0 194.0 C 538.0 186.0 475.0 186.0 424.0 176.0 Z" />
+    <path id="hat-band" fill="#1d252a" d="M 424.0 176.0 C 475.0 186.0 538.0 186.0 600.0 194.0 L 602.0 214.0 C 538.0 212.0 475.0 206.0 422.0 196.0 Z" />
+    <path id="hat-brim" fill="url(#vibeduckTeal)" filter="url(#brimShadow)" d="M 326.0 214.0 C 310.0 190.0 328.0 178.0 352.0 178.0 C 380.0 178.0 406.0 186.0 428.0 192.0 L 422.0 196.0 C 475.0 206.0 538.0 212.0 602.0 214.0 L 662.0 214.0 C 684.0 220.0 690.0 236.0 678.0 248.0 C 662.0 260.0 640.0 256.0 612.0 248.0 C 552.0 232.0 482.0 224.0 405.0 224.0 C 365.0 224.0 334.0 224.0 326.0 214.0 Z" style="transform-origin: 500px 224px;" />
+  </g>
+
+  <!-- Diagonal highlight sheen (sweeps across mask during suit up) -->
+  <g id="shine" mask="url(#shineMask)" opacity="0">
+    <rect x="-350" y="-100" width="180" height="1200" fill="url(#shineGrad)" transform="rotate(-30 384 384)" />
+  </g>
+</svg>
+          <div class="classified-stamp" id="stampBadge">CLASSIFIED</div>
+        </div>
+        <div class="timeline-bar" id="timelineBar">STATUS: STANDARD MODE (PLAIN DUCK)</div>
+      </div>
+
+      <!-- Audio Event Monitoring -->
+      <div class="sound-indicators">
+        <div class="sound-pill" id="pillThunk">
+          <div class="sound-dot"></div>
+          <span>Sync Point 1: Hat Landing Thunk (650ms)</span>
+        </div>
+        <div class="sound-pill" id="pillStamp">
+          <div class="sound-dot"></div>
+          <span>Sync Point 2: Stamp Handoff (1400ms)</span>
+        </div>
+      </div>
+
+      <!-- Settings Row Controls -->
+      <div class="settings-card">
+        <!-- Main Toggle Row -->
+        <div class="settings-row">
+          <div class="row-meta">
+            <div class="row-title">
+              <span>Agent Mode</span>
+              <span class="badge-agent" id="modeBadge">Standard</span>
+            </div>
+            <div class="row-desc" id="modeDesc">
+              Calm native macOS utility mark. Standard conversion workflows.
+            </div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="agentToggle">
+            <span class="slider"></span>
+          </label>
+        </div>
+
+        <!-- Auxiliary Preferences Row -->
+        <div class="settings-row">
+          <div class="row-meta">
+            <div class="row-title">Motion &amp; Audio Preferences</div>
+            <div class="row-desc">Test accessibility fallback and automated playback.</div>
+          </div>
+          <div class="control-group">
+            <label class="chk-label">
+              <input type="checkbox" id="reduceMotionChk">
+              <span>Reduce Motion</span>
+            </label>
+            <label class="chk-label">
+              <input type="checkbox" id="audioChk" checked>
+              <span>UI Sounds</span>
+            </label>
+            <button class="btn" id="loopBtn">
+              <span>&#10227;</span> Loop (3s)
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="footer-note">
+        Vibeduck 1.7.0 Design System Motion Spec • Timing &amp; Audio Sync Verification Demo<br>
+        Tested on Safari 17+, Chrome 122+, macOS 13+ Ventura / Sonoma / Sequoia / Tahoe
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // --- Web Audio Synthesizer (Original tactile sounds) ---
+    class SoundEngine {
+      constructor() {
+        this.ctx = null;
+        this.enabled = true;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioContext = window.AudioContext || window.webkitAudioContext;
+          this.ctx = new AudioContext();
+        }
+        if (this.ctx.state === "suspended") {
+          this.ctx.resume();
+        }
+      }
+
+      // Hat landing tactile "thunk" (leather/felt impact + low desk thump)
+      playThunk() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        // Low pitched drop body
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(140, now);
+        osc.frequency.exponentialRampToValueAtTime(42, now + 0.12);
+
+        gain.gain.setValueAtTime(0.7, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.16);
+
+        // Filtered snap/noise click
+        const bufferSize = this.ctx.sampleRate * 0.04;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "bandpass";
+        filter.frequency.value = 350;
+        filter.Q.value = 2.5;
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.4, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.04);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+
+      // Rubber stamp impact thud ("CLASSIFIED" stamp handoff)
+      playStamp() {
+        if (!this.enabled) return;
+        this.init();
+        const now = this.ctx.currentTime;
+
+        // Heavy stamp body
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.setValueAtTime(180, now);
+        osc.frequency.exponentialRampToValueAtTime(38, now + 0.18);
+
+        gain.gain.setValueAtTime(0.85, now);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+
+        osc.connect(gain);
+        gain.connect(this.ctx.destination);
+        osc.start(now);
+        osc.stop(now + 0.22);
+
+        // Slap click
+        const bufferSize = this.ctx.sampleRate * 0.06;
+        const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+        const data = buffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+          data[i] = Math.random() * 2 - 1;
+        }
+        const noise = this.ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = this.ctx.createBiquadFilter();
+        filter.type = "lowpass";
+        filter.frequency.value = 900;
+
+        const noiseGain = this.ctx.createGain();
+        noiseGain.gain.setValueAtTime(0.5, now);
+        noiseGain.gain.exponentialRampToValueAtTime(0.001, now + 0.06);
+
+        noise.connect(filter);
+        filter.connect(noiseGain);
+        noiseGain.connect(this.ctx.destination);
+        noise.start(now);
+      }
+    }
+
+    const sound = new SoundEngine();
+
+    // --- DOM Elements ---
+    const toggle = document.getElementById("agentToggle");
+    const reduceMotionChk = document.getElementById("reduceMotionChk");
+    const audioChk = document.getElementById("audioChk");
+    const loopBtn = document.getElementById("loopBtn");
+    const timelineBar = document.getElementById("timelineBar");
+    const modeBadge = document.getElementById("modeBadge");
+    const modeDesc = document.getElementById("modeDesc");
+    const stampBadge = document.getElementById("stampBadge");
+    const pillThunk = document.getElementById("pillThunk");
+    const pillStamp = document.getElementById("pillStamp");
+
+    // SVG animated layers
+    const elBody = document.getElementById("body");
+    const elEye = document.getElementById("eye");
+    const elEyeSly = document.getElementById("eye-sly");
+    const elHat = document.getElementById("hat");
+    const elHatBrim = document.getElementById("hat-brim");
+    const elShine = document.getElementById("shine");
+    const elRing = document.getElementById("ring");
+
+    let isAgentMode = false;
+    let isLooping = false;
+    let loopTimer = null;
+    let currentAnimationTimeouts = [];
+
+    function clearTimeouts() {
+      currentAnimationTimeouts.forEach(t => clearTimeout(t));
+      currentAnimationTimeouts = [];
+      pillThunk.classList.remove("flash");
+      pillStamp.classList.remove("stamp-flash");
+    }
+
+    function registerTimeout(fn, delay) {
+      const t = setTimeout(fn, delay);
+      currentAnimationTimeouts.push(t);
+      return t;
+    }
+
+    audioChk.addEventListener("change", (e) => {
+      sound.enabled = e.target.checked;
+    });
+
+    // --- Spring helper for CSS transitions ---
+    function setTransition(element, prop, durationMs, ease) {
+      element.style.transition = `${prop} ${durationMs}ms ${ease}`;
+    }
+
+    function resetTransitions(...elements) {
+      elements.forEach(el => {
+        if (el) el.style.transition = "none";
+      });
+    }
+
+    // --- SUIT UP ANIMATION (1400 ms) ---
+    function playSuitUp() {
+      clearTimeouts();
+      isAgentMode = true;
+      const reduceMotion = reduceMotionChk.checked;
+
+      modeBadge.textContent = "Agent D";
+      modeBadge.style.color = "var(--teal-primary)";
+      modeDesc.textContent = "Covert operative mode. Smuggling extensions from Chromium City to Safari Zone.";
+
+      if (reduceMotion) {
+        // Reduce Motion: Instant cross-fade (150ms)
+        timelineBar.textContent = "REDUCE MOTION: 150MS OPACITY CROSSFADE";
+        elHat.style.transition = "opacity 150ms ease";
+        elEye.style.transition = "opacity 150ms ease";
+        elEyeSly.style.transition = "opacity 150ms ease";
+
+        elHat.style.transform = "none";
+        elHat.style.opacity = "1";
+        elHatBrim.style.transform = "rotate(5deg)";
+        elEye.style.opacity = "0";
+        elEyeSly.style.opacity = "1";
+
+        registerTimeout(() => {
+          stampBadge.classList.add("stamped");
+          sound.playStamp();
+          pillStamp.classList.add("stamp-flash");
+          timelineBar.textContent = "STATUS: AGENT MODE ACTIVE (CLASSIFIED)";
+        }, 150);
+        return;
+      }
+
+      // --- Full Motion Choreo ---
+      timelineBar.textContent = "0ms: ANTICIPATION & LOOK-AROUND";
+
+      // 0ms: Initial poses
+      resetTransitions(elBody, elEye, elEyeSly, elHat, elHatBrim, elRing, elShine);
+      stampBadge.classList.remove("stamped");
+
+      elHat.style.opacity = "0";
+      elHat.style.transform = "translate(0, -320px) rotate(-16deg) scale(0.9)";
+      elHatBrim.style.transform = "rotate(0deg)";
+      elEye.style.opacity = "1";
+      elEyeSly.style.opacity = "0";
+      elRing.style.opacity = "0";
+      elRing.style.transform = "scale(0.35)";
+      elShine.style.opacity = "0";
+
+      // 0-120ms: Pre-suit anticipation
+      setTransition(elBody, "transform", 120, "cubic-bezier(0.2, 0, 0, 1)");
+      elBody.style.transform = "rotate(-2deg)";
+
+      // 120-240ms: Duck blink
+      registerTimeout(() => {
+        timelineBar.textContent = "120ms: IDLE BLINK & PREPARATION";
+        setTransition(elEye, "transform", 60, "linear");
+        elEye.style.transform = "scale(1, 0.1)";
+
+        registerTimeout(() => {
+          elEye.style.transform = "scale(1, 1)";
+        }, 70);
+      }, 120);
+
+      // 250-650ms: Fedora drops in from above with slight spin
+      registerTimeout(() => {
+        timelineBar.textContent = "250ms: FEDORA INBOUND DROP";
+        setTransition(elBody, "transform", 380, "ease-out");
+        elBody.style.transform = "translate(0, 4px) rotate(0deg)";
+
+        setTransition(elHat, "transform", 400, "cubic-bezier(0.55, 0.05, 0.67, 0.19)");
+        setTransition(elHat, "opacity", 120, "linear");
+        elHat.style.opacity = "1";
+        elHat.style.transform = "translate(0, 0) rotate(0deg) scale(1)";
+      }, 250);
+
+      // 650ms: SYNC POINT 1: HAT LANDING IMPACT (Thunk sound!)
+      registerTimeout(() => {
+        timelineBar.textContent = "650ms: IMPACT SQUASH — HAT LANDING [THUNK]";
+        sound.playThunk();
+        pillThunk.classList.add("flash");
+
+        // Squash on impact
+        setTransition(elBody, "transform", 80, "cubic-bezier(0.2, 0, 0, 1)");
+        elBody.style.transform = "scale(1.06, 0.92)";
+
+        setTransition(elHat, "transform", 80, "cubic-bezier(0.2, 0, 0, 1)");
+        elHat.style.transform = "scale(1.08, 0.88)";
+      }, 650);
+
+      // 730-860ms: Rebound spring
+      registerTimeout(() => {
+        timelineBar.textContent = "730ms: SPRING REBOUND & SETTLE";
+        pillThunk.classList.remove("flash");
+
+        setTransition(elBody, "transform", 220, "cubic-bezier(0.175, 0.885, 0.32, 1.275)");
+        elBody.style.transform = "scale(1, 1)";
+
+        setTransition(elHat, "transform", 220, "cubic-bezier(0.175, 0.885, 0.32, 1.275)");
+        elHat.style.transform = "scale(1, 1)";
+      }, 730);
+
+      // 920-1060ms: Brim tips down & Eye switches to sly
+      registerTimeout(() => {
+        timelineBar.textContent = "920ms: BRIM TIPS DOWN • EYE SWITCHES TO SLY";
+        setTransition(elHatBrim, "transform", 180, "cubic-bezier(0.25, 0.1, 0.25, 1)");
+        elHatBrim.style.transform = "rotate(5.5deg)";
+
+        setTransition(elEye, "opacity", 120, "linear");
+        setTransition(elEyeSly, "opacity", 120, "linear");
+        elEye.style.opacity = "0";
+        elEyeSly.style.opacity = "1";
+      }, 920);
+
+      // 1050-1350ms: Teal highlight sweep & Ring shockwave pulse
+      registerTimeout(() => {
+        timelineBar.textContent = "1050ms: TEAL SHINE SWEEP & SHOCKWAVE PULSE";
+
+        // Shine sweep
+        setTransition(elShine, "opacity", 100, "linear");
+        elShine.style.opacity = "1";
+        const shineRect = elShine.querySelector("rect");
+        setTransition(shineRect, "transform", 300, "cubic-bezier(0.25, 0.1, 0.25, 1)");
+        shineRect.style.transform = "rotate(-30deg) translate(650px, 0)";
+
+        // Ring pulse
+        setTransition(elRing, "transform", 350, "cubic-bezier(0.1, 0.7, 0.1, 1)");
+        setTransition(elRing, "opacity", 350, "cubic-bezier(0.4, 0, 0.2, 1)");
+        elRing.style.opacity = "0.8";
+        elRing.style.transform = "scale(1.35)";
+
+        registerTimeout(() => {
+          elRing.style.opacity = "0";
+          elShine.style.opacity = "0";
+        }, 280);
+      }, 1050);
+
+      // 1400ms: SYNC POINT 2: CLASSIFIED STAMP HANDOFF
+      registerTimeout(() => {
+        timelineBar.textContent = "1400ms: AGENT SUIT-UP COMPLETE — STAMP HANDOFF [STAMP]";
+        sound.playStamp();
+        stampBadge.classList.add("stamped");
+        pillStamp.classList.add("stamp-flash");
+
+        registerTimeout(() => {
+          pillStamp.classList.remove("stamp-flash");
+          timelineBar.textContent = "STATUS: AGENT MODE ACTIVE (AGENT D)";
+        }, 600);
+      }, 1400);
+    }
+
+    // --- SUIT DOWN ANIMATION (800 ms) ---
+    function playSuitDown() {
+      clearTimeouts();
+      isAgentMode = false;
+      const reduceMotion = reduceMotionChk.checked;
+
+      modeBadge.textContent = "Standard";
+      modeBadge.style.color = "var(--teal-primary)";
+      modeDesc.textContent = "Calm native macOS utility mark. Standard conversion workflows.";
+      stampBadge.classList.remove("stamped");
+
+      if (reduceMotion) {
+        timelineBar.textContent = "REDUCE MOTION: 150MS OPACITY CROSSFADE";
+        elHat.style.transition = "opacity 150ms ease";
+        elEye.style.transition = "opacity 150ms ease";
+        elEyeSly.style.transition = "opacity 150ms ease";
+
+        elHat.style.opacity = "0";
+        elHatBrim.style.transform = "rotate(0deg)";
+        elEye.style.opacity = "1";
+        elEyeSly.style.opacity = "0";
+
+        registerTimeout(() => {
+          timelineBar.textContent = "STATUS: STANDARD MODE (PLAIN DUCK)";
+        }, 150);
+        return;
+      }
+
+      // --- Full Motion Choreo ---
+      timelineBar.textContent = "0ms: EYE RELAXES & BRIM LEVELS";
+
+      // 0-150ms: Eye relaxes, brim straightens
+      setTransition(elEye, "opacity", 120, "linear");
+      setTransition(elEyeSly, "opacity", 120, "linear");
+      elEye.style.opacity = "1";
+      elEyeSly.style.opacity = "0";
+
+      setTransition(elHatBrim, "transform", 150, "ease-out");
+      elHatBrim.style.transform = "rotate(0deg)";
+
+      // 150-350ms: Duck lifts the hat
+      registerTimeout(() => {
+        timelineBar.textContent = "150ms: DUCK LIFTS HAT";
+        setTransition(elHat, "transform", 200, "cubic-bezier(0.25, 0.1, 0.25, 1)");
+        elHat.style.transform = "translate(0, -42px) rotate(0deg)";
+
+        setTransition(elBody, "transform", 200, "ease-out");
+        elBody.style.transform = "scale(0.98, 1.02)";
+      }, 150);
+
+      // 350-500ms: Fedora tips salute
+      registerTimeout(() => {
+        timelineBar.textContent = "350ms: HAT TIP SALUTE";
+        setTransition(elHat, "transform", 150, "cubic-bezier(0.175, 0.885, 0.32, 1.275)");
+        elHat.style.transform = "translate(15px, -70px) rotate(16deg)";
+
+        setTransition(elBody, "transform", 150, "ease-out");
+        elBody.style.transform = "scale(1, 1)";
+      }, 350);
+
+      // 500-800ms: Fedora flies up and out of frame
+      registerTimeout(() => {
+        timelineBar.textContent = "500ms: FEDORA FLIES OUT OF FRAME";
+        setTransition(elHat, "transform", 300, "cubic-bezier(0.4, 0, 1, 1)");
+        setTransition(elHat, "opacity", 220, "linear");
+        elHat.style.transform = "translate(50px, -450px) rotate(35deg) scale(0.65)";
+        elHat.style.opacity = "0";
+      }, 500);
+
+      // 800ms: Settle back to plain duck
+      registerTimeout(() => {
+        timelineBar.textContent = "800ms: SUIT-DOWN COMPLETE — PLAIN DUCK RESTORED";
+        elBody.style.transform = "none";
+        registerTimeout(() => {
+          timelineBar.textContent = "STATUS: STANDARD MODE (PLAIN DUCK)";
+        }, 400);
+      }, 800);
+    }
+
+    // --- Toggle Event Listener ---
+    toggle.addEventListener("change", (e) => {
+      if (e.target.checked) {
+        playSuitUp();
+      } else {
+        playSuitDown();
+      }
+    });
+
+    // --- Loop Functionality ---
+    loopBtn.addEventListener("click", () => {
+      isLooping = !isLooping;
+      if (isLooping) {
+        loopBtn.classList.add("active");
+        loopBtn.innerHTML = "<span>&#9632;</span> Stop Loop";
+        runLoopStep();
+      } else {
+        loopBtn.classList.remove("active");
+        loopBtn.innerHTML = "<span>&#10227;</span> Loop (3s)";
+        clearTimeout(loopTimer);
+      }
+    });
+
+    function runLoopStep() {
+      if (!isLooping) return;
+      toggle.checked = !toggle.checked;
+      toggle.dispatchEvent(new Event("change"));
+      loopTimer = setTimeout(runLoopStep, 3000);
+    }
+
+    // Initialize initial state
+    elHat.style.opacity = "0";
+    elEyeSly.style.opacity = "0";
+  </script>
+</body>
+</html>

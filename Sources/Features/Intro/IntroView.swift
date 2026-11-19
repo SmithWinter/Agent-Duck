@@ -2,7 +2,7 @@ import SwiftUI
 import AppKit
 
 /// The Welcome (standard) / Mission Briefing (agent) window, drawn from
-/// design/mockups/briefing-*: the mark, a title, three short points on one card,
+/// plans/261106-2105-v170-ui-ux-redesign/design/mockups/briefing-*: the mark, a title, three short points on one card,
 /// and the primary action. A fresh install sees it once after setup; upgraders
 /// get What's New instead (see `WhatsNewView`). It can also be opened from the
 /// Help menu. Agent mode adds the CLASSIFIED stamp under the subtitle.

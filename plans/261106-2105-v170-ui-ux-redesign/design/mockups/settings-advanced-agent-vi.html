@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+
+        :root {
+            --canvas: #1A1A1C;
+            --surface: #222225;
+            --surface-elevated: #2A2A2E;
+            --surface-card: #323237;
+            --hairline: rgba(255, 255, 255, 0.12);
+            --hairline-soft: rgba(255, 255, 255, 0.06);
+            --hairline-strong: rgba(255, 255, 255, 0.22);
+            --ink: #F5F5F7;
+            --body: #D4D4D8;
+            --mute: #98989F;
+            --primary: #21AF9F;
+            --primary-pressed: #1B958A;
+            --on-primary: #0A1A1E;
+            --green: #30D158;
+            --yellow: #FFC53D;
+            --red: #FF6369;
+            --shadow: 0 24px 64px rgba(0,0,0,0.55);
+        }
+        
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background-color: transparent;
+    color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+.window {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.window.agent {
+    background-image: radial-gradient(rgba(44, 213, 196, 0.04) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.titlebar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    position: relative;
+    user-select: none;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.traffic-lights {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.traffic-lights .light {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.light.red { background: #FF5F56; border: 1px solid #E0443E; }
+.light.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
+.light.green { background: #27C93F; border: 1px solid #1AAB29; }
+.window-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.badge-agent {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+}
+.btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+}
+.btn-tertiary {
+    background: var(--surface-card);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.btn-ghost {
+    background: transparent;
+    color: var(--body);
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 12px;
+}
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.pill-green { background: rgba(48,209,88,0.15); color: var(--green); }
+.pill-yellow { background: rgba(255,197,61,0.15); color: var(--yellow); }
+.pill-red { background: rgba(255,99,105,0.15); color: var(--red); }
+.pill-blue { background: rgba(33,175,159,0.15); color: var(--primary); }
+
+.settings-layout {
+    display: flex;
+    width: 680px;
+    height: 520px;
+}
+.sidebar {
+    width: 190px;
+    background: var(--surface-elevated);
+    border-right: 1px solid var(--hairline-soft);
+    padding: 12px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+.sidebar-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--body);
+    cursor: pointer;
+}
+.sidebar-item.active {
+    background: rgba(33, 175, 159, 0.15);
+    color: var(--primary);
+    font-weight: 600;
+}
+.detail {
+    flex: 1;
+    padding: 24px 28px;
+    overflow-y: auto;
+    background: var(--canvas);
+}
+.section-title {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--ink);
+    margin-bottom: 18px;
+}
+.settings-card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    overflow: hidden;
+}
+.card-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.ext-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.seg-picker {
+    display: flex;
+    background: var(--surface-card);
+    border-radius: 6px;
+    padding: 2px;
+    border: 1px solid var(--hairline);
+}
+.seg-btn {
+    background: transparent;
+    border: none;
+    padding: 4px 12px;
+    font-size: 12px;
+    color: var(--body);
+    border-radius: 4px;
+    cursor: pointer;
+}
+.seg-btn.active {
+    background: var(--surface);
+    color: var(--ink);
+    font-weight: 600;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.toggle {
+    width: 36px;
+    height: 20px;
+    background: var(--surface-card);
+    border-radius: 999px;
+    border: 1px solid var(--hairline-strong);
+    position: relative;
+    cursor: pointer;
+}
+.toggle.active {
+    background: var(--green);
+    border-color: var(--green);
+}
+.toggle .thumb {
+    width: 16px;
+    height: 16px;
+    background: #FFFFFF;
+    border-radius: 50%;
+    position: absolute;
+    top: 1px;
+    left: 2px;
+    transition: transform 0.2s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.2);
+}
+.toggle.active .thumb {
+    transform: translateX(15px);
+}
+</style>
+</head>
+<body>
+  <div class="window agent" style="width: 680px; height: 520px;">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div class="window-title">Cài đặt <span class="badge-agent">AGENT</span></div>
+    </div>
+    
+    <div class="settings-layout">
+      <div class="sidebar">
+        
+        <div class="sidebar-item ">
+          <span>⚙️</span>
+          <span>Chung</span>
+        </div>
+        
+        <div class="sidebar-item ">
+          <span>🧩</span>
+          <span>Tiện ích mở rộng</span>
+        </div>
+        
+        <div class="sidebar-item active">
+          <span>🔧</span>
+          <span>Đồ nghề</span>
+        </div>
+        
+        <div class="sidebar-item ">
+          <span>ℹ️</span>
+          <span>Vỏ bọc</span>
+        </div>
+        
+      </div>
+      <div class="detail">
+        
+        <div class="section-title">Đồ nghề</div>
+
+        <!-- Engine Room Card -->
+        <div class="settings-card">
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Phòng máy</div>
+              <div style="font-size: 12px; color: var(--mute);">Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine tự cập nhật.</div>
+            </div>
+            <div style="display: flex; align-items: center; gap: 8px;">
+              <span style="font-family: ui-monospace, monospace; font-size: 12px; color: var(--primary);">v1.18.2</span>
+              <button class="btn-tertiary" style="font-size: 11px; padding: 5px 10px;">Kiểm tra động cơ</button>
+            </div>
+          </div>
+
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Gắn máy nghe lén (Debug)</div>
+              <div style="font-size: 12px; color: var(--mute);">Gắn máy nghe lén vào extension đã chuyển đổi để bạn đọc log. Chỉ dùng khi truy lùng lỗi.</div>
+            </div>
+            <div class="toggle"><div class="thumb"></div></div>
+          </div>
+
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Cảnh báo hải quan</div>
+              <div style="font-size: 12px; color: var(--mute);">Đừng nhắc mình về những chuyến hàng không có chữ ký</div>
+            </div>
+            <div class="toggle"><div class="thumb"></div></div>
+          </div>
+        </div>
+
+        <!-- Popovers & Scripts Card -->
+        <div class="settings-card" style="margin-top: 16px;">
+          <div class="card-row">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Đổi query của side panel</div>
+              <div style="font-size: 12px; color: var(--mute);">Truyền tham số truy vấn tùy chỉnh vào popover của Safari</div>
+            </div>
+            <input type="text" placeholder="?view=sidebar" style="background: var(--surface-card); border: 1px solid var(--hairline); color: var(--ink); padding: 5px 10px; border-radius: 6px; font-size: 12px; width: 140px;">
+          </div>
+          <div class="card-row" style="border: none;">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Lén cài page script</div>
+              <div style="font-size: 12px; color: var(--mute);">Lén chèn &lt;chrome-id&gt;.js từ ~/.viaduct/page-scripts</div>
+            </div>
+            <button class="btn-tertiary" style="font-size: 11px; padding: 5px 10px;">Mở thư mục cất giấu</button>
+          </div>
+        </div>
+
+        <!-- Mac Migration Card -->
+        <div class="settings-card" style="margin-top: 16px;">
+          <div class="card-row" style="border: none;">
+            <div>
+              <div style="font-weight: 500; color: var(--ink);">Chuyển căn cứ sang Mac khác</div>
+              <div style="font-size: 12px; color: var(--mute);">Chuyển giao các extension đã chuyển đổi và cài đặt sang máy Mac khác</div>
+            </div>
+            <div style="display: flex; gap: 8px;">
+              <button class="btn-tertiary" style="font-size: 11px; padding: 5px 10px;">Đóng gói dọn căn cứ…</button>
+              <button class="btn-tertiary" style="font-size: 11px; padding: 5px 10px;">Mở hàng ở căn cứ mới…</button>
+            </div>
+          </div>
+        </div>
+        
+      </div>
+    </div>
+  </div>
+</body>
+</html>

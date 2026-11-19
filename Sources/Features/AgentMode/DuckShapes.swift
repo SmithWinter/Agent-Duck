@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Geometry of the duck mark. Every shape is drawn in the 768 x 768 space of
-/// design/logo-transform/icon-layered.svg; `DuckMark` scales that canvas as a
+/// plans/261106-2105-v170-ui-ux-redesign/design/logo-transform/icon-layered.svg; `DuckMark` scales that canvas as a
 /// whole, so one layer list serves every size from 16 pt to 256 pt.
 enum DuckGeometry {
     static let canvas: CGFloat = 768

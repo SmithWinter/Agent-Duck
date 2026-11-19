@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+
+        :root {
+            --canvas: #1A1A1C;
+            --surface: #222225;
+            --surface-elevated: #2A2A2E;
+            --surface-card: #323237;
+            --hairline: rgba(255, 255, 255, 0.12);
+            --hairline-soft: rgba(255, 255, 255, 0.06);
+            --hairline-strong: rgba(255, 255, 255, 0.22);
+            --ink: #F5F5F7;
+            --body: #D4D4D8;
+            --mute: #98989F;
+            --primary: #21AF9F;
+            --primary-pressed: #1B958A;
+            --on-primary: #0A1A1E;
+            --green: #30D158;
+            --yellow: #FFC53D;
+            --red: #FF6369;
+            --shadow: 0 24px 64px rgba(0,0,0,0.55);
+        }
+        
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background-color: transparent;
+    color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+.window {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.window.agent {
+    background-image: radial-gradient(rgba(44, 213, 196, 0.04) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.titlebar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    position: relative;
+    user-select: none;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.traffic-lights {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.traffic-lights .light {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.light.red { background: #FF5F56; border: 1px solid #E0443E; }
+.light.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
+.light.green { background: #27C93F; border: 1px solid #1AAB29; }
+.window-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.badge-agent {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+}
+.btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+}
+.btn-tertiary {
+    background: var(--surface-card);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.btn-ghost {
+    background: transparent;
+    color: var(--body);
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 12px;
+}
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.pill-green { background: rgba(48,209,88,0.15); color: var(--green); }
+.pill-yellow { background: rgba(255,197,61,0.15); color: var(--yellow); }
+.pill-red { background: rgba(255,99,105,0.15); color: var(--red); }
+.pill-blue { background: rgba(33,175,159,0.15); color: var(--primary); }
+
+.queue-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 12px;
+    background: var(--surface-card);
+    border-radius: 6px;
+    margin-bottom: 6px;
+    font-size: 12px;
+}
+</style>
+</head>
+<body>
+  <div class="window agent" style="width: 480px; min-height: 420px;">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div class="window-title">Hàng đợi lô hàng</div>
+    </div>
+
+    <div class="content" style="padding: 24px;">
+      <div style="font-size: 16px; font-weight: 600; color: var(--ink);">Đang chuyển giao lô hàng (2/3)</div>
+      <div style="font-size: 12px; color: var(--mute); margin-top: 2px;">Đang tuồn Dark Reader từ Brave Browser…</div>
+
+      <!-- Progress Bar -->
+      <div style="width: 100%; height: 6px; background: var(--surface-card); border-radius: 999px; overflow: hidden; margin: 16px 0;">
+        <div style="width: 66%; height: 100%; background: var(--primary);"></div>
+      </div>
+
+      <div style="background: var(--surface); border: 1px solid var(--hairline); border-radius: 8px; padding: 10px;">
+        <div class="queue-row">
+          <span>🛡️ uBlock Origin</span>
+          <span style="color: var(--green);">✓ Đã giao</span>
+        </div>
+        <div class="queue-row" style="background: rgba(33,175,159,0.15); border: 1px solid var(--primary);">
+          <span>👁️ Dark Reader</span>
+          <span style="color: var(--primary);">⚙️ Đang làm và đóng dấu giấy tờ…</span>
+        </div>
+        <div class="queue-row" style="opacity: 0.5;">
+          <span>🔑 Bitwarden</span>
+          <span>Đang xếp hàng</span>
+        </div>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px;">
+        <button class="btn-tertiary">Hủy lô hàng</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 768 768" width="768" height="768" id="vibeduck-transform">
+  <!-- Vibeduck Layered Transformation Asset
+       Named layers for suit-up / suit-down animations between Standard & Agent mode.
+  -->
+  <defs>
+    <linearGradient id="vibeduckTeal" x1="15%" y1="5%" x2="85%" y2="95%">
+      <stop offset="0%" stop-color="#2CD5C4" />
+      <stop offset="50%" stop-color="#16A094" />
+      <stop offset="100%" stop-color="#0C625B" />
+    </linearGradient>
+
+    <linearGradient id="shineGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#2CD5C4" stop-opacity="0" />
+      <stop offset="35%" stop-color="#ffffff" stop-opacity="0.85" />
+      <stop offset="50%" stop-color="#ffffff" stop-opacity="0.95" />
+      <stop offset="65%" stop-color="#2CD5C4" stop-opacity="0.85" />
+      <stop offset="100%" stop-color="#2CD5C4" stop-opacity="0" />
+    </linearGradient>
+
+    <filter id="brimShadow" x="-10%" y="0%" width="120%" height="200%">
+      <feDropShadow dx="0" dy="8" stdDeviation="6" flood-color="#081014" flood-opacity="0.65" />
+    </filter>
+
+    <!-- Mask to confine the diagonal shine sweep strictly to the mascot silhouette -->
+    <mask id="shineMask">
+      <rect width="768" height="768" fill="#000000" />
+      <path fill="#ffffff" fill-rule="evenodd" d="    M 575.8 326.7
+    L 643.0 326.7
+    C 673.2 326.7 691.7 348.6 688.4 377.1
+    C 683.3 405.7 658.1 425.0 617.8 425.0
+    L 552.3 425.0
+    C 574.1 467.0 588.4 517.4 588.4 572.0
+    C 588.4 639.2 542.2 681.2 458.2 681.2
+    L 197.8 681.2
+    C 147.4 681.2 112.1 639.2 109.6 588.8
+    C 105.4 530.0 101.2 475.4 101.2 458.6
+    C 101.2 439.3 118.0 429.2 134.8 441.8
+    C 164.2 462.8 218.8 496.4 269.2 500.6
+    C 319.6 504.8 357.4 475.4 382.6 429.2
+    C 407.8 387.2 424.6 341.0 424.6 294.8
+    C 424.6 245.0 455.0 198.0 500.2 198.0
+    C 545.0 198.0 582.0 250.0 582.0 285.0
+    C 582.0 305.0 578.0 320.0 575.8 326.7
+    Z
+
+    M 354.0 630.8
+    L 461.6 630.8
+    Q 475.0 630.8 475.0 617.4
+    L 475.0 546.8
+    C 475.0 509.0 445.6 479.6 407.8 479.6
+    C 370.0 479.6 340.6 509.0 340.6 546.8
+    L 340.6 617.4
+    Q 340.6 630.8 354.0 630.8
+    Z" />
+      <g transform="rotate(-5 505 215)">
+        <path fill="#ffffff" d="M 602 206 C 608 170 604 130 590 108 C 574 96 546 98 524 110 C 502 118 474 106 446 110 C 432 114 428 132 428 150 C 428 170 424 190 422 206 C 482 200 550 200 602 206 Z" />
+        <path fill="#ffffff" d="M 682 202 C 686 192 674 188 658 192 C 610 198 552 204 502 206 C 440 208 380 210 332 222 C 316 226 316 242 332 242 C 382 238 442 230 502 228 C 562 226 622 222 664 216 C 678 214 684 210 682 202 Z" />
+      </g>
+      <!-- Subtract eye from shine mask -->
+      <path fill="#000000" d="M 473.0 292.0 C 485.0 288.0 515.0 292.0 528.0 297.0 C 522.0 312.0 495.0 316.0 473.0 292.0 Z" />
+    </mask>
+  </defs>
+
+  <!-- Outline pulse ring (animates on transformation) -->
+  <g id="ring" opacity="0">
+    <circle cx="500.0" cy="225.0" r="140" fill="none" stroke="#2CD5C4" stroke-width="4" stroke-dasharray="8 6" />
+  </g>
+
+  <!-- Mascot Body (Duck + Bill + Arch cutout) -->
+  <g id="body">
+    <path fill="url(#vibeduckTeal)" fill-rule="evenodd" d="
+    M 575.8 326.7
+    L 643.0 326.7
+    C 673.2 326.7 691.7 348.6 688.4 377.1
+    C 683.3 405.7 658.1 425.0 617.8 425.0
+    L 552.3 425.0
+    C 574.1 467.0 588.4 517.4 588.4 572.0
+    C 588.4 639.2 542.2 681.2 458.2 681.2
+    L 197.8 681.2
+    C 147.4 681.2 112.1 639.2 109.6 588.8
+    C 105.4 530.0 101.2 475.4 101.2 458.6
+    C 101.2 439.3 118.0 429.2 134.8 441.8
+    C 164.2 462.8 218.8 496.4 269.2 500.6
+    C 319.6 504.8 357.4 475.4 382.6 429.2
+    C 407.8 387.2 424.6 341.0 424.6 294.8
+    C 424.6 245.0 455.0 198.0 500.2 198.0
+    C 545.0 198.0 582.0 250.0 582.0 285.0
+    C 582.0 305.0 578.0 320.0 575.8 326.7
+    Z
+
+    M 354.0 630.8
+    L 461.6 630.8
+    Q 475.0 630.8 475.0 617.4
+    L 475.0 546.8
+    C 475.0 509.0 445.6 479.6 407.8 479.6
+    C 370.0 479.6 340.6 509.0 340.6 546.8
+    L 340.6 617.4
+    Q 340.6 630.8 354.0 630.8
+    Z
+    " />
+  </g>
+
+  <!-- Mascot Eye: Standard round eye -->
+  <g id="eye">
+    <circle cx="500.2" cy="294.0" r="28.6" fill="#1d252a" />
+  </g>
+
+  <!-- Mascot Eye: Agent mode sly / narrowed variant -->
+  <g id="eye-sly" opacity="0">
+    <path fill="#1d252a" d="M 473.0 292.0 C 485.0 288.0 515.0 292.0 528.0 297.0 C 522.0 312.0 495.0 316.0 473.0 292.0 Z" />
+  </g>
+
+  <!-- Fedora Hat Group (Hidden in plain state, shown in agent state).
+       Tipped back 5 degrees counterclockwise about the head apex (505, 215), the hatPivot. -->
+  <g id="hat" style="opacity: 0;" transform="rotate(-5 505 215)">
+    <path id="hat-crown" fill="url(#vibeduckTeal)" d="M 602 206 C 608 170 604 130 590 108 C 574 96 546 98 524 110 C 502 118 474 106 446 110 C 432 114 428 132 428 150 C 428 170 424 190 422 206 C 482 200 550 200 602 206 Z" />
+    <path id="hat-band" fill="#0C625B" d="M 604 182 C 552 176 476 178 424 184 L 422 206 C 482 200 550 200 602 206 Z" />
+    <path id="hat-brim" fill="url(#vibeduckTeal)" filter="url(#brimShadow)" d="M 682 202 C 686 192 674 188 658 192 C 610 198 552 204 502 206 C 440 208 380 210 332 222 C 316 226 316 242 332 242 C 382 238 442 230 502 228 C 562 226 622 222 664 216 C 678 214 684 210 682 202 Z" />
+  </g>
+
+  <!-- Diagonal highlight sheen (sweeps across mask during suit up) -->
+  <g id="shine" mask="url(#shineMask)" opacity="0">
+    <rect x="-350" y="-100" width="180" height="1200" fill="url(#shineGrad)" transform="rotate(-30 384 384)" />
+  </g>
+</svg>

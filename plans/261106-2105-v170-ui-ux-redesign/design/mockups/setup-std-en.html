@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+
+        :root {
+            --canvas: #1A1A1C;
+            --surface: #222225;
+            --surface-elevated: #2A2A2E;
+            --surface-card: #323237;
+            --hairline: rgba(255, 255, 255, 0.12);
+            --hairline-soft: rgba(255, 255, 255, 0.06);
+            --hairline-strong: rgba(255, 255, 255, 0.22);
+            --ink: #F5F5F7;
+            --body: #D4D4D8;
+            --mute: #98989F;
+            --primary: #21AF9F;
+            --primary-pressed: #1B958A;
+            --on-primary: #0A1A1E;
+            --green: #30D158;
+            --yellow: #FFC53D;
+            --red: #FF6369;
+            --shadow: 0 24px 64px rgba(0,0,0,0.55);
+        }
+        
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background-color: transparent;
+    color: var(--body);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    padding: 20px;
+    -webkit-font-smoothing: antialiased;
+}
+.window {
+    background: var(--canvas);
+    border: 1px solid var(--hairline-strong);
+    border-radius: 16px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+}
+.window.agent {
+    background-image: radial-gradient(rgba(44, 213, 196, 0.04) 1px, transparent 1px);
+    background-size: 20px 20px;
+}
+.titlebar {
+    height: 48px;
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    position: relative;
+    user-select: none;
+    border-bottom: 1px solid var(--hairline-soft);
+}
+.traffic-lights {
+    display: flex;
+    gap: 8px;
+    align-items: center;
+}
+.traffic-lights .light {
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+}
+.light.red { background: #FF5F56; border: 1px solid #E0443E; }
+.light.yellow { background: #FFBD2E; border: 1px solid #DEA123; }
+.light.green { background: #27C93F; border: 1px solid #1AAB29; }
+.window-title {
+    position: absolute;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+.badge-agent {
+    font-size: 9px;
+    font-weight: 700;
+    color: var(--primary);
+    border: 1px solid var(--primary);
+    padding: 1px 6px;
+    border-radius: 999px;
+    letter-spacing: 0.5px;
+}
+.btn-primary {
+    background: var(--primary);
+    color: var(--on-primary);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 9px 20px;
+    border-radius: 8px;
+    border: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    text-decoration: none;
+}
+.btn-tertiary {
+    background: var(--surface-card);
+    color: var(--ink);
+    border: 1px solid var(--hairline-strong);
+    font-size: 13px;
+    font-weight: 500;
+    padding: 8px 16px;
+    border-radius: 8px;
+    cursor: pointer;
+}
+.btn-ghost {
+    background: transparent;
+    color: var(--body);
+    border: none;
+    font-size: 13px;
+    cursor: pointer;
+    padding: 6px 12px;
+}
+.status-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 500;
+}
+.pill-green { background: rgba(48,209,88,0.15); color: var(--green); }
+.pill-yellow { background: rgba(255,197,61,0.15); color: var(--yellow); }
+.pill-red { background: rgba(255,99,105,0.15); color: var(--red); }
+.pill-blue { background: rgba(33,175,159,0.15); color: var(--primary); }
+
+.checklist-card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    overflow: hidden;
+    margin: 20px 0;
+}
+.check-step {
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--hairline-soft);
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+}
+.step-num {
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--surface-card);
+    border: 1px solid var(--hairline);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--mute);
+    margin-top: 2px;
+}
+.step-num.done {
+    background: rgba(48,209,88,0.2);
+    border-color: var(--green);
+    color: var(--green);
+}
+.step-num.current {
+    background: rgba(33,175,159,0.2);
+    border-color: var(--primary);
+    color: var(--primary);
+    box-shadow: 0 0 8px var(--primary);
+}
+</style>
+</head>
+<body>
+  <div class="window " style="width: 520px; min-height: 580px;">
+    <div class="titlebar">
+      <div class="traffic-lights">
+        <div class="light red"></div>
+        <div class="light yellow"></div>
+        <div class="light green"></div>
+      </div>
+      <div class="window-title">Setup </div>
+    </div>
+    
+    <div class="content" style="padding: 28px 32px;">
+      <div style="text-align: center; margin-bottom: 12px;">
+        <div style="font-size: 20px; font-weight: 600; color: var(--ink);">Welcome to Vibeduck</div>
+        <div style="font-size: 13px; color: var(--mute); margin-top: 4px;">Complete these quick steps to get your Mac ready for Safari extensions.</div>
+      </div>
+
+      <div class="checklist-card">
+        <!-- Step 1: Xcode -->
+        <div class="check-step">
+          <div class="step-num done">✓</div>
+          <div style="flex: 1;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-weight: 600; color: var(--ink); font-size: 14px;">Xcode Developer Tools</div>
+              <span class="status-pill pill-green">✓ Ready</span>
+            </div>
+            <div style="font-size: 12px; color: var(--mute); margin-top: 2px;">Building a Safari extension requires Apple's Xcode tools. Free on the App Store.</div>
+          </div>
+        </div>
+
+        <!-- Step 2: Apple ID / Certificate -->
+        <div class="check-step" style="background: rgba(33,175,159,0.04);">
+          <div class="step-num current">2</div>
+          <div style="flex: 1;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-weight: 600; color: var(--primary); font-size: 14px;">Apple Developer Certificate</div>
+              <button class="btn-primary" style="font-size: 11px; padding: 4px 10px;">Sign In to Xcode</button>
+            </div>
+            <div style="font-size: 12px; color: var(--body); margin-top: 4px;">Sign into Xcode (Xcode → Settings → Accounts) with any free Apple ID so extensions stay active after Safari restarts.</div>
+            <div style="font-size: 11px; color: var(--mute); margin-top: 6px; font-family: ui-monospace, monospace; background: rgba(0,0,0,0.25); padding: 6px 10px; border-radius: 6px;">
+              Xcode → Settings → Accounts → Manage Certificates → +
+            </div>
+          </div>
+        </div>
+
+        <!-- Step 3: Full Disk Access -->
+        <div class="check-step">
+          <div class="step-num">3</div>
+          <div style="flex: 1;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-weight: 500; color: var(--ink); font-size: 14px;">Full Disk Access</div>
+              <button class="btn-tertiary" style="font-size: 11px; padding: 4px 10px;">Grant Access</button>
+            </div>
+            <div style="font-size: 12px; color: var(--mute); margin-top: 2px;">Allows Vibeduck to scan installed extensions and bring their settings over.</div>
+          </div>
+        </div>
+
+        <!-- Step 4: Safari Extension -->
+        <div class="check-step" style="border: none;">
+          <div class="step-num">4</div>
+          <div style="flex: 1;">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+              <div style="font-weight: 500; color: var(--ink); font-size: 14px;">Safari Extension</div>
+              <span class="status-pill pill-yellow">Optional</span>
+            </div>
+            <div style="font-size: 12px; color: var(--mute); margin-top: 2px;">Enables the 'Add to Safari' button on Chrome Web Store pages.</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="display: flex; gap: 12px; margin-top: 8px;">
+        <button class="btn-primary" style="flex: 1; height: 38px;">Continue</button>
+        <button class="btn-ghost" style="height: 38px;">Later</button>
+      </div>
+    </div>
+  </div>
+</body>
+</html>
