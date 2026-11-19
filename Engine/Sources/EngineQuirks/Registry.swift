@@ -1,13 +1,139 @@
 import Foundation
 
-/// The Safari quirk registry: data, not code.
+/// A Safari quirk, as data.
 ///
-/// Spec: `docs/architecture/transform-registry.md` and
-/// `docs/specs/compatibility-model.md`.
+/// Spec: `docs/specs/compatibility-model.md` §2 and
+/// `docs/specs/transform-contract.md` §5.
 ///
-/// Phase A ships no registry. Every transform the engine performs must be
-/// traceable to a record here, because the `transform` event's `quirk` field and
-/// its `budgetBytes` both come from the record.
+/// Every transform the engine performs must be traceable to a record here: the
+/// `transform` event's `quirk` field and its `budgetBytes` both come from the
+/// record, so a transform with no record cannot report honestly and is not
+/// registered.
+public struct QuirkID: RawRepresentable, Hashable, Sendable, CustomStringConvertible {
+    public let rawValue: String
+
+    public init(rawValue: String) { self.rawValue = rawValue }
+    public init(_ rawValue: String) { self.rawValue = rawValue }
+
+    public var description: String { rawValue }
+}
+
+public struct Quirk: Sendable, Equatable {
+    public let id: QuirkID
+    /// One line, for the report. Vietnamese, like the rest of the docs.
+    public let title: String
+    /// The transform that implements the fix.
+    public let transform: String
+    /// The per-file allowance this quirk declares, reported as `budgetBytes`.
+    ///
+    /// It is a **floor** under the global 5% rule, not a ceiling: the enforced
+    /// budget is `max(budgetBytes, 5% of the file)`. On a large file the fraction
+    /// dominates; on a small one the fraction would be a handful of bytes and
+    /// would reject every legitimate rewrite.
+    public let budgetBytes: Int
+    /// Where the behaviour was observed. A quirk with no evidence is a guess.
+    public let evidence: String
+    /// Reason code emitted when the quirk is present but cannot be fixed.
+    public let degradation: String?
+
+    public init(
+        id: QuirkID,
+        title: String,
+        transform: String,
+        budgetBytes: Int,
+        evidence: String,
+        degradation: String? = nil
+    ) {
+        self.id = id
+        self.title = title
+        self.transform = transform
+        self.budgetBytes = budgetBytes
+        self.evidence = evidence
+        self.degradation = degradation
+    }
+}
+
 public enum Quirks {
-    public static let implemented = false
+    /// The seven quirks that force a source rewrite, in the order
+    /// `transform-contract.md` §5 lists them.
+    ///
+    /// Everything else the engine fixes lives in the runtime shim, because a
+    /// shim patch is reversible and a source rewrite is not. These seven are
+    /// here because no runtime surface exists to patch — each record's
+    /// `evidence` says which surface is missing.
+    public static let all: [Quirk] = [
+        Quirk(
+            id: QuirkID("RUNTIME_ID_ORIGIN"),
+            title: "runtime.id dùng dựng origin hoặc URL matcher",
+            transform: "quirk.runtime-id-origin",
+            budgetBytes: 512,
+            evidence: "MetaMask popup: BACKGROUND_INITIALIZED không bao giờ tới, "
+                + "\"Background initialization timeout\" sau 16 s. runtime.id là slot "
+                + "đóng băng nên shim không ghi đè được."
+        ),
+        Quirk(
+            id: QuirkID("SCRIPTING_EXECUTION_WORLD"),
+            title: "chrome.scripting.ExecutionWorld không tồn tại trên Safari",
+            transform: "quirk.scripting-execution-world",
+            budgetBytes: 1024,
+            evidence: "Bitwarden: \"undefined is not an object (evaluating "
+                + "'chrome.scripting.ExecutionWorld.ISOLATED')\". chrome.scripting là "
+                + "exotic host slot immutable: assign và defineProperty im lặng no-op."
+        ),
+        Quirk(
+            id: QuirkID("CHROME_SCHEME_LITERAL"),
+            title: "Literal chrome-extension: trong string hoặc CSS",
+            transform: "quirk.chrome-scheme-literal",
+            budgetBytes: 4096,
+            evidence: "Tampermonkey: INTERNAL_PAGE_PROTOCOLS chứa \"chrome-extension:\" "
+                + "nên dispatcher từ chối mọi RPC của popup, popup trắng. Cloaked: "
+                + "content.css, 18 webfont bị chặn mỗi lần inject."
+        ),
+        Quirk(
+            id: QuirkID("NATIVE_MESSAGING_CALL"),
+            title: "connectNative / sendNativeMessage không ghi đè được",
+            transform: "quirk.native-messaging-call",
+            budgetBytes: 512,
+            evidence: "connectNative là custom-value slot: assign, defineProperty và "
+                + "delete đều báo thành công và native vẫn đọc giá trị cũ. Global "
+                + "chrome phải giữ native, nếu không WebKit bỏ qua frame lúc dispatch.",
+            degradation: "NATIVE_MESSAGING_CALL_NOT_REWRITABLE"
+        ),
+        Quirk(
+            id: QuirkID("ANCESTOR_ORIGINS"),
+            title: "location.ancestorOrigins rỗng trên trang extension Safari",
+            transform: "quirk.ancestor-origins",
+            budgetBytes: 512,
+            evidence: "Salesforce Inspector Reloaded: popup.js dòng 1 ném ở top level "
+                + "vì ancestorOrigins[0] là undefined, popup trắng. Shim không patch "
+                + "được location của frame trước dòng đầu tiên của bundle."
+        ),
+        Quirk(
+            id: QuirkID("GECKO_SETTINGS"),
+            title: "browser_specific_settings.gecko đọc khi container tồn tại",
+            transform: "quirk.gecko-settings",
+            budgetBytes: 512,
+            evidence: "Bypass Paywalls Clean: background.js:260 ném, không đăng ký "
+                + "được DNR rule nào trong 802 rule và không inject content script. "
+                + "Converter tự thêm browser_specific_settings.safari nên container "
+                + "tồn tại sau convert."
+        ),
+        Quirk(
+            id: QuirkID("CONTENT_SCRIPT_LEXICAL"),
+            title: "Content script bị đánh giá lại, const/let khai báo trùng",
+            transform: "quirk.content-script-lexical",
+            budgetBytes: 4096,
+            evidence: "TWP: \"Can't create duplicate variable\" ở lần đánh giá thứ hai "
+                + "vào subframe about:blank, phần còn lại của group không chạy. Lỗi "
+                + "xảy ra ở declaration instantiation, trước mọi dòng code."
+        ),
+    ]
+
+    public static func quirk(_ id: QuirkID) -> Quirk? {
+        all.first { $0.id == id }
+    }
+
+    public static func quirk(forTransform transform: String) -> Quirk? {
+        all.first { $0.transform == transform }
+    }
 }

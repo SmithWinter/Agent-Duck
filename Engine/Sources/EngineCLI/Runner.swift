@@ -43,9 +43,10 @@ public struct Runner {
         }
 
         // No `--contract-version` means a human is driving. §2 keeps that mode
-        // prose-only, and stdout must not carry JSONL in it.
+        // prose-only, and stdout must not carry JSONL in it. The prose renderer
+        // is not written yet; the stages behind it are.
         guard let requested = invocation.contractVersion else {
-            stdout("vibeduck-engine: skeleton build, no stage is implemented yet.")
+            stdout("vibeduck-engine: prose output is not implemented yet.")
             stdout("Pass --contract-version \(Contract.version) for JSONL, or --help.")
             return .engineError
         }

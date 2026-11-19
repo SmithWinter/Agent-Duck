@@ -116,10 +116,11 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(line["fix"] as? String, "CHOOSE_INPUT")
     }
 
-    /// Ingest, parse and model are real now: a valid archive is extracted, its
-    /// manifest is parsed into a model, then the run stops at `plan` because that
-    /// stage is not written yet. It must not claim phases it did not reach.
-    func testIngestParseAndModelThenStopAtPlan() throws {
+    /// Ingest, parse, model, plan and transform are real now: a valid archive is
+    /// extracted, its manifest is parsed into a model, a plan is built, the
+    /// transforms run, then the run stops at `emit` because that stage is not
+    /// written yet. It must not claim phases it did not reach.
+    func testIngestParseModelPlanAndTransformThenStopAtEmit() throws {
         var builder = ZipBuilder()
         builder.add("manifest.json", #"{"manifest_version":3,"name":"Demo","version":"1.0"}"#)
         builder.add("bg.js", "console.log(1)")
@@ -131,19 +132,24 @@ final class RunnerTests: XCTestCase {
         let lines = try output.jsonLines()
         XCTAssertEqual(
             lines.map { $0["type"] as? String },
-            ["phase", "phase", "phase", "error"]
+            ["phase", "phase", "phase", "phase", "error"]
         )
         XCTAssertEqual(lines[0]["phase"] as? String, "extracting")
         XCTAssertEqual(lines[0]["detail"] as? String, "ext.zip")
         XCTAssertEqual(lines[1]["phase"] as? String, "reading")
         XCTAssertEqual(lines[2]["phase"] as? String, "staging")
-        XCTAssertEqual(lines[3]["code"] as? String, "INTERNAL")
-        XCTAssertEqual(lines[3]["phase"] as? String, "staging")
+        // The plan is real: six of the seven quirk transforms can touch a
+        // JavaScript file, and the lexical one cannot because `bg.js` is not a
+        // content script.
+        XCTAssertEqual(lines[2]["detail"] as? String, "6 transforms, 1 files")
+        XCTAssertEqual(lines[3]["phase"] as? String, "packaging")
+        XCTAssertEqual(lines[4]["code"] as? String, "INTERNAL")
+        XCTAssertEqual(lines[4]["phase"] as? String, "packaging")
         // The detail proves the model was actually built, not just that the
         // stages were entered.
         XCTAssertTrue(
-            (lines[3]["detail"] as? String ?? "").contains("Demo 1.0"),
-            lines[3]["detail"] as? String ?? ""
+            (lines[4]["detail"] as? String ?? "").contains("Demo 1.0"),
+            lines[4]["detail"] as? String ?? ""
         )
     }
 

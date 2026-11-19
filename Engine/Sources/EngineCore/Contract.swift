@@ -197,7 +197,7 @@ public struct Issue: Sendable {
     }
 }
 
-public struct Transform: Sendable {
+public struct TransformEvent: Sendable {
     public var id: String
     public var file: String
     public var quirk: String?
@@ -306,7 +306,7 @@ public struct EngineError: Sendable, Error {
 public enum Event: Sendable {
     case phase(Phase, detail: String? = nil)
     case issue(Issue)
-    case transform(Transform)
+    case transform(TransformEvent)
     case artifact(Artifact)
     case result(Result)
     case error(EngineError)
