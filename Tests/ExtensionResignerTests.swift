@@ -1,0 +1,234 @@
+import XCTest
+@testable import Vibeduck
+
+/// Builds throwaway app bundles at run time and signs them ad-hoc, so the health
+/// checks are exercised against real signatures instead of stubs. Ad-hoc signing
+/// needs no certificate, so these run anywhere.
+enum AppFixture {
+    /// A minimal app bundle with one extension per name in `appexes`.
+    static func makeApp(in base: URL, name: String = "Fixture.app",
+                        appexes: [String] = ["Ext.appex"]) throws -> URL {
+        let fm = FileManager.default
+        let app = base.appendingPathComponent(name, isDirectory: true)
+        let macos = app.appendingPathComponent("Contents/MacOS", isDirectory: true)
+        try fm.createDirectory(at: macos, withIntermediateDirectories: true)
+        try writeInfoPlist(at: app.appendingPathComponent("Contents/Info.plist"),
+                           identifier: "com.example.vibeduck.\(UUID().uuidString)",
+                           executable: "Fixture", packageType: "APPL")
+        try copyExecutable(to: macos.appendingPathComponent("Fixture"))
+
+        let plugIns = app.appendingPathComponent("Contents/PlugIns", isDirectory: true)
+        try fm.createDirectory(at: plugIns, withIntermediateDirectories: true)
+        for appex in appexes {
+            try makeAppex(at: plugIns.appendingPathComponent(appex, isDirectory: true))
+        }
+        return app
+    }
+
+    /// A minimal extension bundle with one resource file, which is what a broken
+    /// seal is made of.
+    static func makeAppex(at appex: URL) throws {
+        let fm = FileManager.default
+        let macos = appex.appendingPathComponent("Contents/MacOS", isDirectory: true)
+        let resources = appex.appendingPathComponent("Contents/Resources", isDirectory: true)
+        try fm.createDirectory(at: macos, withIntermediateDirectories: true)
+        try fm.createDirectory(at: resources, withIntermediateDirectories: true)
+        try writeInfoPlist(at: appex.appendingPathComponent("Contents/Info.plist"),
+                           identifier: "com.example.vibeduck.\(UUID().uuidString)",
+                           executable: "Ext", packageType: "XPC!")
+        try copyExecutable(to: macos.appendingPathComponent("Ext"))
+        try "payload".write(to: resources.appendingPathComponent("data.txt"),
+                            atomically: true, encoding: .utf8)
+    }
+
+    private static func writeInfoPlist(at url: URL, identifier: String,
+                                       executable: String, packageType: String) throws {
+        let plist: [String: Any] = [
+            "CFBundleIdentifier": identifier,
+            "CFBundleExecutable": executable,
+            "CFBundlePackageType": packageType,
+            "CFBundleName": executable,
+            "CFBundleShortVersionString": "1.0",
+            "CFBundleVersion": "1",
+        ]
+        let data = try PropertyListSerialization.data(fromPropertyList: plist, format: .xml, options: 0)
+        try data.write(to: url)
+    }
+
+    /// A real Mach-O, so codesign accepts the bundle. /bin/echo is the smallest
+    /// one that is always there.
+    private static func copyExecutable(to url: URL) throws {
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: "/bin/echo"), to: url)
+    }
+
+    /// Signs `target` ad-hoc with `entitlements`, or with none when it is nil.
+    static func sign(_ target: URL, entitlements: [String: Any]? = nil, in base: URL) throws {
+        var args = ["--force", "--sign", "-", "--timestamp=none"]
+        if let entitlements {
+            let file = base.appendingPathComponent("entitlements-\(UUID().uuidString).plist")
+            let data = try PropertyListSerialization.data(fromPropertyList: entitlements,
+                                                          format: .xml, options: 0)
+            try data.write(to: file)
+            args += ["--entitlements", file.path]
+        }
+        args.append(target.path)
+        try run("/usr/bin/codesign", args)
+    }
+
+    /// Signs every extension, then the app, the way the resigner does.
+    static func signApp(_ app: URL, appexEntitlements: [String: Any]?, in base: URL) throws {
+        for appex in appexes(in: app) {
+            try sign(appex, entitlements: appexEntitlements, in: base)
+        }
+        try sign(app, entitlements: nil, in: base)
+    }
+
+    static func appexes(in app: URL) -> [URL] {
+        let plugIns = app.appendingPathComponent("Contents/PlugIns")
+        let names = (try? FileManager.default.contentsOfDirectory(atPath: plugIns.path)) ?? []
+        return names.filter { $0.hasSuffix(".appex") }.sorted()
+            .map { plugIns.appendingPathComponent($0) }
+    }
+
+    static let sandboxOn: [String: Any] = ["com.apple.security.app-sandbox": true]
+
+    @discardableResult
+    static func run(_ tool: String, _ arguments: [String]) throws -> Int32 {
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: tool)
+        process.arguments = arguments
+        process.standardOutput = FileHandle.nullDevice
+        process.standardError = FileHandle.nullDevice
+        try process.run()
+        process.waitUntilExit()
+        guard process.terminationStatus == 0 else {
+            throw NSError(domain: "AppFixture", code: Int(process.terminationStatus),
+                          userInfo: [NSLocalizedDescriptionKey: "\(tool) exited \(process.terminationStatus)"])
+        }
+        return process.terminationStatus
+    }
+}
+
+final class ExtensionResignerTests: XCTestCase {
+    private var base: URL!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vibeduck-resign-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: base)
+        try super.tearDownWithError()
+    }
+
+    // MARK: - Health
+
+    /// The false-positive guard: a bundle that is signed and sandboxed must not be
+    /// reported as broken. The fixture's identifier is not registered with
+    /// PlugInKit, so the walk stops at `.notRegistered` — which is past both the
+    /// validity check and the sandbox check, and is the point.
+    func testHealthyBundleIsNotReportedAsBroken() throws {
+        let app = try AppFixture.makeApp(in: base)
+        try AppFixture.signApp(app, appexEntitlements: AppFixture.sandboxOn, in: base)
+
+        XCTAssertEqual(ExtensionResigner.health(appPath: app.path), .notRegistered)
+    }
+
+    /// A bundle whose contents changed after signing still has a readable
+    /// signature, so the old check called it fine. Only the validity check
+    /// notices the broken seal.
+    func testBundleModifiedAfterSigningIsNotHealthy() throws {
+        let app = try AppFixture.makeApp(in: base)
+        try AppFixture.signApp(app, appexEntitlements: AppFixture.sandboxOn, in: base)
+        let resource = AppFixture.appexes(in: app)[0]
+            .appendingPathComponent("Contents/Resources/data.txt")
+        let handle = try FileHandle(forWritingTo: resource)
+        try handle.seekToEnd()
+        try handle.write(contentsOf: Data("tampered".utf8))
+        try handle.close()
+
+        XCTAssertEqual(ExtensionResigner.health(appPath: app.path), .invalidSignature)
+    }
+
+    /// `app-sandbox = false` contains the key, so the old substring check passed
+    /// it. Safari hides an extension that is not sandboxed, so this has to fail.
+    func testAppexWithSandboxFalseIsNotHealthy() throws {
+        let app = try AppFixture.makeApp(in: base)
+        try AppFixture.signApp(app, appexEntitlements: ["com.apple.security.app-sandbox": false],
+                               in: base)
+
+        XCTAssertEqual(ExtensionResigner.health(appPath: app.path), .missingSandbox)
+    }
+
+    func testAppexWithNoSandboxKeyIsNotHealthy() throws {
+        let app = try AppFixture.makeApp(in: base)
+        try AppFixture.signApp(app, appexEntitlements: nil, in: base)
+
+        XCTAssertEqual(ExtensionResigner.health(appPath: app.path), .missingSandbox)
+    }
+
+    // MARK: - Re-sign
+
+    /// A failure halfway through used to leave the installed app with one
+    /// extension signed and the rest untouched. The copy-then-swap keeps the
+    /// original byte for byte.
+    func testResignFailureLeavesTheOriginalAppUntouched() async throws {
+        // A.appex sorts first and signs cleanly; Z.appex is a plain file, so
+        // codesign refuses it and the run stops after A was already signed.
+        let app = try AppFixture.makeApp(in: base, appexes: ["A.appex"])
+        try AppFixture.signApp(app, appexEntitlements: AppFixture.sandboxOn, in: base)
+        try "not a bundle".write(to: app.appendingPathComponent("Contents/PlugIns/Z.appex"),
+                                 atomically: true, encoding: .utf8)
+        let before = try treeDigest(app)
+
+        do {
+            _ = try await ExtensionResigner.resign(appPath: app.path)
+            XCTFail("resigning an app with an unreadable extension must fail")
+        } catch {
+            // Expected: the point is what the failure left behind.
+        }
+
+        XCTAssertEqual(try treeDigest(app), before, "the installed app must be untouched")
+        // The extension that would have been re-signed first still verifies. The
+        // app as a whole cannot, because Z.appex is deliberately not a bundle.
+        XCTAssertNoThrow(try AppFixture.run("/usr/bin/codesign",
+                                            ["--verify", AppFixture.appexes(in: app)[0].path]))
+    }
+
+    // MARK: - inspectBuild
+
+    /// `health` walks every extension, so `inspectBuild` has to as well: the
+    /// optimistic answer is the one the user sees right after a conversion.
+    func testInspectBuildReportsAdHocWhenAnyAppexIsAdHoc() throws {
+        let app = try AppFixture.makeApp(in: base, appexes: ["A.appex", "B.appex"])
+        let appexes = AppFixture.appexes(in: app)
+        // A stays unsigned, B is ad-hoc: reading only the first extension would
+        // report a team signature that is not there.
+        try AppFixture.sign(appexes[1], entitlements: AppFixture.sandboxOn, in: base)
+        try AppFixture.sign(app, entitlements: nil, in: base)
+
+        XCTAssertTrue(SigningAccount.inspectBuild(installedAppPath: app.path).adHoc)
+    }
+
+    // MARK: - Helpers
+
+    /// Path, size and modification time of everything under `root`, so a rewrite
+    /// of any file shows up as a difference.
+    private func treeDigest(_ root: URL) throws -> String {
+        let keys: [URLResourceKey] = [.isDirectoryKey, .fileSizeKey, .contentModificationDateKey]
+        guard let walker = FileManager.default.enumerator(at: root, includingPropertiesForKeys: keys) else {
+            return ""
+        }
+        var lines: [String] = []
+        for case let url as URL in walker {
+            let values = try? url.resourceValues(forKeys: Set(keys))
+            let relative = String(url.path.dropFirst(root.path.count))
+            let stamp = values?.contentModificationDate?.timeIntervalSince1970 ?? 0
+            lines.append("\(relative) \(values?.fileSize ?? 0) \(stamp)")
+        }
+        return lines.sorted().joined(separator: "\n")
+    }
+}

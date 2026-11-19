@@ -297,6 +297,7 @@
 "settings.extensions.check.up_to_date" = "%@ đã là phiên bản mới nhất.";
 "settings.extensions.check.updated" = "Đã cập nhật %@ lên phiên bản %@.";
 "settings.extensions.health.banner.count" = "Có extension cần chú ý (%d)";
+"settings.extensions.health.broken_signature" = "Chữ ký không còn khớp";
 "settings.extensions.health.fix_all" = "Sửa tất cả";
 "settings.extensions.health.lost_sandbox" = "Thiếu một quyền cần cho Safari";
 "settings.extensions.health.progress" = "Đang sửa %d/%d…";

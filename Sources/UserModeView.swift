@@ -1077,7 +1077,7 @@ struct RecentConversions: View {
         switch health {
         case .ok:                                        return ("checkmark.circle.fill", Theme.Colors.accentGreen)
         case .adHoc:                                     return ("exclamationmark.triangle.fill", Theme.Colors.accentYellow)
-        case .missingSandbox, .unsigned, .notRegistered: return ("xmark.circle.fill", Theme.Colors.accentRed)
+        case .missingSandbox, .invalidSignature, .unsigned, .notRegistered: return ("xmark.circle.fill", Theme.Colors.accentRed)
         }
     }
 

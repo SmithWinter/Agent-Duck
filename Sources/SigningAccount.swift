@@ -367,8 +367,14 @@ enum SigningAccount: String, Codable {
     /// artifact with no Apple signature at all. Read the artifact rather than
     /// trusting what the run asked for.
     static func inspectBuild(installedAppPath: String?) -> Build {
-        let signature = installedAppPath.flatMap { installedSignature(appPath: $0) }
-        return Build(adHoc: signature?.adHoc == true)
+        guard let appPath = installedAppPath else { return Build(adHoc: false) }
+        // Every extension, not just the first one the folder happens to list.
+        // `ExtensionResigner.health` walks them all, and the two must not disagree
+        // about the same app: the optimistic answer is the one the user sees right
+        // after a conversion. Sorted, so the result does not depend on directory order.
+        let appexes = appexBundles(inApp: appPath)
+        let targets = appexes.isEmpty ? [URL(fileURLWithPath: appPath)] : appexes
+        return Build(adHoc: targets.contains { signature(of: $0)?.adHoc == true })
     }
 
     /// How the installed extension is signed, or nil when nothing readable is
@@ -376,7 +382,10 @@ enum SigningAccount: String, Codable {
     /// container is what the user double-clicks, but the extension is the bundle
     /// Safari refuses when the signature is wrong.
     static func installedSignature(appPath: String) -> ArtifactSignature? {
-        let bundle = extensionBundle(inApp: appPath)
+        signature(of: extensionBundle(inApp: appPath))
+    }
+
+    private static func signature(of bundle: URL) -> ArtifactSignature? {
         var staticCode: SecStaticCode?
         guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &staticCode) == errSecSuccess,
               let code = staticCode else { return nil }
@@ -393,15 +402,18 @@ enum SigningAccount: String, Codable {
         return ArtifactSignature(adHoc: adHoc, teamID: team)
     }
 
+    /// Every .appex inside the built app, sorted by name.
+    private static func appexBundles(inApp appPath: String) -> [URL] {
+        let plugIns = URL(fileURLWithPath: appPath).appendingPathComponent("Contents/PlugIns")
+        let contents = (try? FileManager.default.contentsOfDirectory(atPath: plugIns.path)) ?? []
+        return contents.filter { $0.hasSuffix(".appex") }.sorted()
+            .map { plugIns.appendingPathComponent($0) }
+    }
+
     /// The bundle Safari actually loads: the .appex inside the built app, or the
     /// app itself when there is none to find.
     private static func extensionBundle(inApp appPath: String) -> URL {
-        let app = URL(fileURLWithPath: appPath)
-        let plugIns = app.appendingPathComponent("Contents/PlugIns")
-        let contents = (try? FileManager.default
-            .contentsOfDirectory(atPath: plugIns.path)) ?? []
-        guard let appex = contents.first(where: { $0.hasSuffix(".appex") }) else { return app }
-        return plugIns.appendingPathComponent(appex)
+        appexBundles(inApp: appPath).first ?? URL(fileURLWithPath: appPath)
     }
 
     /// The payload plist inside a `.provisionprofile`. The file is a CMS blob
