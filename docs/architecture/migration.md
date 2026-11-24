@@ -7,9 +7,11 @@ kiện thoát kiểm được bằng lệnh. Đây là nơi định nghĩa **Gia
 §6 nhắc tới.
 
 Kiến trúc đích ở [overview.md](overview.md). Pipeline tám stage ở
-[pipeline.md](pipeline.md). Quyết định thay engine ở
+[pipeline.md](pipeline.md). Cách engine vào bundle và cách app gọi nó ở
+[engine-subprocess.md](engine-subprocess.md). Quyết định thay engine ở
 [../adr/0001-native-engine.md](../adr/0001-native-engine.md). Ràng buộc không được
-vi phạm ở [../constraints.md](../constraints.md).
+vi phạm ở [../constraints.md](../constraints.md). Chạy engine bằng tay khi cần
+debug ở [../runbook/engine.md](../runbook/engine.md).
 
 ## 1. Nguyên tắc chia giai đoạn
 
@@ -58,6 +60,12 @@ Thứ tự A → B → C → D → E → F → G là thứ tự **phụ thuộc*
 B, C, D, E đều nằm trong `Engine/` và chạm các file khác nhau, nên chạy song song
 được sau khi B chốt model. F chỉ cần hợp đồng, không cần engine xong — nhưng nó
 chỉ có nghĩa khi engine đã phát event thật, nên đặt sau E.
+
+Trạng thái đo được hôm nay (nhánh `feat/native-engine`): A, B, C xong; D, E, F, G
+chưa bắt đầu. Bằng chứng: `swift test --package-path Engine` chạy 174 test, 0
+fail. Đường chạy thật của người dùng vẫn là engine cũ — pipeline native dừng ở
+stage `emit` với `INTERNAL` / `stage emit is not implemented`, đúng như tài liệu
+này mô tả cho giai đoạn D.
 
 ## 3. Giai đoạn A — Hợp đồng và khung engine
 
@@ -226,10 +234,10 @@ thu hẹp mà không ai biết.
 
 Phần bù vẫn giữ: một test dựng lại output chỉ từ các span mà transform khai, rồi
 so với output thật. Nó bắt đúng loại lỗi khiến report nói sai về việc nó đã làm
-gì. Corpus dày lên ở vòng quirk §10.
+gì. Corpus dày lên ở vòng quirk §12.
 
 **Không làm ở giai đoạn này.** Không tối ưu tốc độ. Không thêm quirk chưa có
-fixture — đó là vòng quirk ở §10.
+fixture — đó là vòng quirk ở §12.
 
 ## 6. Giai đoạn D — Emit, verify, install
 
@@ -335,10 +343,128 @@ event thật — tức sau E. Cái giá: sáu phép parse text sống lâu hơn.
 5. Bảng ánh xạ ở [../specs/engine-contract.md](../specs/engine-contract.md) §8
    không còn dòng nào trỏ tới code đã xoá.
 
-**Không làm ở giai đoạn này.** Không xoá Node. Không xoá `Resources/engine`. App
-vẫn chạy được cả hai engine trong lúc chuyển.
+**Không làm ở giai đoạn này.** Không xoá Node. Không xoá `Resources/engine`. Cả
+hai engine vẫn nằm trong bundle, nhưng chỉ engine mới được gọi — cùng tồn tại ở
+mức build, không phải mức runtime (§9). Rollback của giai đoạn này ở §10.
 
-## 9. Giai đoạn G — Cắt engine cũ
+## 9. Hai engine cùng tồn tại
+
+Giai đoạn F đổi cách app đọc engine. Câu hỏi đặt ra ngay: trong lúc chuyển, app
+có chạy được cả hai engine không?
+
+**Cùng tồn tại ở mức build thì được; cùng tồn tại ở mức runtime thì không.**
+Đây là câu trả lời của tài liệu này, và lý do là một bất đối xứng về dữ liệu:
+engine cũ chỉ nói prose, engine mới chỉ nói JSONL. Một app đã đọc JSONL mà chạy
+engine cũ sẽ nhận zero event rồi kết luận `ENGINE_PROTOCOL_VIOLATION` — đúng luật
+hợp đồng, nhưng sai thông điệp cho người dùng. Ngược lại, một app còn parse prose
+mà chạy engine mới thì mất cả phase lẫn lý do lỗi.
+
+Ba hệ quả thực tế:
+
+| Việc | Được phép | Vì sao |
+|---|---|---|
+| Cả hai engine nằm trong bundle | có | Hai đường dẫn khác nhau trong cùng thư mục: `engine/vibeduck-engine` và `engine/dist/cli.js`. Folder reference chép cả hai. |
+| Chọn engine lúc build | có | Đây là cách duy nhất còn đúng sau F: một nguồn sự thật cho "spawn cái gì" |
+| Fallback lúc runtime từ engine mới sang engine cũ | **không** | Fallback cần prose parser, mà F xoá nó. Fallback sau khi protocol hỏng cũng sai: nó biến một vi phạm hợp đồng thành một lần chạy thứ hai không ai ghi lại. |
+| Bật/tắt bằng một preference chọn argv trước khi spawn | có | Khác fallback: quyết định xảy ra **trước** `posix_spawn`, không phải sau khi một engine đã nói sai. Nhưng preference đó cũng cần prose parser, nên nó chỉ sống được nếu F chưa xoá prose. |
+
+### Trong lúc chuyển, ai chạy cái gì
+
+| Thời điểm | App spawn | Engine cũ trong bundle | Dùng để làm gì |
+|---|---|---|---|
+| Trước F | node + `dist/cli.js` | có | đường chạy thật của người dùng |
+| F xong, trước G | `vibeduck-engine` | có, không ai gọi | chạy tay để so kết quả trên cùng extension (cổng chất lượng của G) |
+| Sau G | `vibeduck-engine` | không còn | — |
+
+Dòng giữa là toàn bộ giá trị của việc cùng tồn tại: nó cho phép so hai engine
+trên cùng một input **trước** khi xoá cái cũ. Không có dòng này thì cổng chất
+lượng của G chỉ còn là một lời hứa.
+
+### Luật để cùng tồn tại không thành hai đường code
+
+1. **Đúng một chỗ quyết định engine nào được spawn.** Hôm nay đó là giá trị mặc
+   định `engine: ConversionEngine = CLIRunner.shared`
+   (`Sources/ConverterViewModel.swift:213`, `Sources/ExtensionUpdater.swift:80`).
+   Mỗi runner tự dựng argv và môi trường của nó; thứ không được có là hai nhánh
+   rẽ ở hai tầng khác nhau, vì đường thứ hai sẽ không được sửa khi đường thứ
+   nhất đổi.
+2. **Không có nhánh nào đọc output của engine kia.** Sau F, không còn chỗ nào
+   parse prose; sau G, không còn engine nào nói prose. Một `#available`-kiểu
+   "nếu engine cũ thì parse text" là chỗ bug nằm.
+3. **Engine cũ không được giữ lại để làm dự phòng cho lỗi của engine mới.** Nó
+   chỉ ở lại để so sánh trong lúc chuyển. Lý do: hai engine hỏng theo hai kiểu
+   khác nhau, nên "thử cái kia" không phải một phép sửa, chỉ là một lần chạy nữa.
+
+## 10. Rollback
+
+Rollback ở đây không phải một cơ chế chung mà là bốn cơ chế khác nhau, vì bốn
+giai đoạn chạm vào bốn thứ khác nhau. Điều quan trọng nhất để quyết định: **không
+giai đoạn nào trong A–F chạm vào người dùng**, nên rollback của chúng là revert
+commit, không phải phát hành bản mới. Chỉ G có giá thật.
+
+| Rollback từ | Cách làm | Thời gian | Người dùng thấy gì |
+|---|---|---|---|
+| A, B, C | revert commit trên nhánh `feat/native-engine` | phút | không gì — bước build dựng lại binary từ source, nên engine đi theo commit |
+| D, E | revert commit; app vẫn chạy engine cũ | phút | không gì |
+| F | revert commit adapter; prose parser sống lại vì engine cũ vẫn trong bundle | giờ | không gì, nếu bản phát hành chưa ra |
+| G (sau khi phát hành) | phát hành lại bản trước G từ feed (cơ chế ở §11) | ngày | app quay về bản cũ, đã cài sẵn extension vẫn chạy |
+
+### Vì sao F rollback được rẻ
+
+F là giai đoạn duy nhất sau này chạm `Sources/`, nhưng nó không xoá dữ liệu và
+không đổi shape nào của dữ liệu người dùng: history giữ đường dẫn app và đường
+dẫn report, cả hai là chuỗi tuyệt đối, và shape report mà
+`CompatibilityCheck.verdict(fromReport:)` decode
+(`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:72-87`) không đổi
+— chỉ thêm trường `blocking` (contract §8). Nghĩa là một bản app trước F đọc được
+dữ liệu một bản sau F đã ghi.
+
+### Vì sao G là chỗ duy nhất rollback đắt
+
+Sau G, `Resources/bin/node` và `Resources/engine` biến mất khỏi bundle. Không có
+đường nào để "bật lại engine cũ" trong một bản đã phát hành: engine cũ không còn
+trên đĩa. Rollback vì thế là **phát hành lại bản trước G**, và bản đó vẫn còn trên
+feed.
+
+Thêm một hệ quả ít người nghĩ tới: `Sources/Core/EnginePin.swift` bị xoá ở G, nên
+sau G **không còn pin engine riêng**. Version engine trùng version app. "Rollback
+engine" và "rollback app" là cùng một hành động — điều đó đơn giản hoá vận hành
+nhưng bỏ mất khả năng hạ cấp riêng engine mà không hạ cấp app.
+
+### Dấu hiệu phải rollback
+
+Bốn dấu hiệu, mỗi cái đọc được từ dữ liệu chứ không từ cảm giác:
+
+1. **Parity corpus dưới ngưỡng.** Engine mới convert đúng ít hơn engine cũ trên
+   cùng bộ extension, đo trước G. Đây là cổng của G, không phải phát hiện sau G.
+2. **`ENGINE_PROTOCOL_VIOLATION` trong log của người dùng.** Nghĩa là engine và
+   app lệch hợp đồng — đúng thứ mà cùng-bundle lẽ ra không cho phép.
+3. **DMG vượt ngân sách kích thước.** Ràng buộc của [0001](../adr/0001-native-engine.md)
+   là khoảng 25 MB; vượt xa nghĩa là có runtime hoặc asset quay lại bundle.
+4. **Một extension thật hỏng sau khi cài** mà report không nói gì. Đây là C10 bị
+   vi phạm, và nó nặng hơn một lần convert hỏng: report im lặng nghĩa là không có
+   cách nào chẩn đoán từ phía người dùng.
+
+### Sơ đồ: bảy cổng, sáu đường revert, một lần phát hành lại
+
+```
+A ──► B ──► C ──► D ──► E ──► F ──► [cổng corpus] ──► G ──► phát hành
+│     │     │     │     │     │                          │
+│     │     │     │     │     └──── revert F ────────────┤ (giờ)
+│     │     │     │     └────────── revert E ────────────┤
+│     │     │     └──────────────── revert D ────────────┤
+│     │     └────────────────────── revert C ────────────┤
+│     └──────────────────────────── revert B ────────────┤
+└────────────────────────────────── revert A ────────────┤
+                                                          ▼
+                                        phát hành lại bản trước G
+                                        (ngày, cần feed còn bản đó)
+```
+
+Cổng corpus đứng trước G chứ không sau G: nó là chỗ duy nhất mà việc hoãn có giá
+bằng 0. Hoãn G không chặn gì khác — A đến F đều đã ship giá trị.
+
+## 11. Giai đoạn G — Cắt engine cũ
 
 **Cổng chất lượng trước khi vào G.** Không có cổng này thì G là một canh bạc.
 Engine mới phải convert đúng trên corpus extension thật ít nhất ngang engine cũ,
@@ -368,11 +494,20 @@ Nếu chưa đạt, hoãn G. Hoãn G không chặn gì khác — A đến F đ�
 5. `grep -rn "import Vibeduck" Engine/` rỗng.
 6. Một extension thật convert và cài được trên máy sạch, không có Xcode cache.
 
+**Hệ quả cần biết.** `CorpusTests` dùng chính `Resources/engine/dist` làm corpus
+JavaScript thật — 32 bundle do toolchain khác viết
+(`Engine/Tests/EngineCLITests/CorpusTests.swift:28`), và nó `XCTSkip` khi thư mục
+đó vắng (`:34`). Xoá `Resources/engine` ở G làm test đó im lặng bỏ qua, nên điều
+kiện thoát của C mất bằng chứng đúng lúc G cần nó nhất. Cổng chất lượng của G vì
+thế phải dựa vào corpus ngoài repo (ràng buộc C5, rủi ro R-06), không dựa vào
+`CorpusTests`.
+
 **Rollback.** Bản phát hành trước G vẫn còn trên feed. Nếu G hỏng với người dùng,
 phát hành lại bản đó và giữ nguyên nhánh engine. Không có migration dữ liệu người
 dùng nào để hoàn tác, nên rollback rẻ — đây là lý do G tách thành giai đoạn riêng.
+Chi tiết và dấu hiệu phải rollback ở §10.
 
-## 10. Vòng quirk — chạy liên tục, không đánh số
+## 12. Vòng quirk — chạy liên tục, không đánh số
 
 **Mục tiêu.** Tri thức Safari tích luỹ thành dữ liệu, không thành `if`.
 
@@ -419,7 +554,7 @@ Safari được sửa vẫn đều — nghĩa là tri thức đang nằm trong c
 registry. Đây là dấu hiệu sớm của R-02, và là lúc dừng lại đánh giá thay vì tiếp
 tục.
 
-## 11. Cái gì không nằm trong lộ trình này
+## 13. Cái gì không nằm trong lộ trình này
 
 Ghi ra để không ai tự thêm vào rồi ngạc nhiên vì phạm vi phình.
 
@@ -437,7 +572,7 @@ Ghi ra để không ai tự thêm vào rồi ngạc nhiên vì phạm vi phình.
   trong context của extension, bên trong Safari. Nó không thể là Swift, và nó là
   **tài nguyên**, không phải logic engine. Nó ở lại dạng `.js` sau G.
 
-## 12. Rủi ro theo giai đoạn
+## 14. Rủi ro theo giai đoạn
 
 Bảng đầy đủ ở [../risk-register.md](../risk-register.md). Đây là rủi ro nào cắn
 ở giai đoạn nào.
@@ -460,15 +595,20 @@ Mỗi lệnh kiểm một điều kiện thoát. Giai đoạn nào chưa làm th
 
 ```bash
 # A — package engine build được và binary trả lời hợp đồng.
+# Đường ra lấy bằng --show-bin-path: nó đổi khi build có --arch, nên hardcode
+# .build/debug là một lệnh đỏ giả.
 ls Engine/Package.swift
 swift build --package-path Engine
-Engine/.build/debug/vibeduck-engine --contract-version 1 --probe
+"$(swift build --package-path Engine --show-bin-path)/vibeduck-engine" --contract-version 1 --probe
 
 # A — fixture hợp đồng decode được.
 ls Engine/Tests/Fixtures/contract/session-ok.jsonl
 
+# A — toàn bộ test engine xanh (hôm nay: 174 test).
+swift test --package-path Engine
+
 # B — ingest giải nén được một zip thật và đi tiếp tới reading.
-Engine/.build/debug/vibeduck-engine /tmp/ext.zip --contract-version 1
+"$(swift build --package-path Engine --show-bin-path)/vibeduck-engine" /tmp/ext.zip --contract-version 1
 
 # B — zip-slip bị từ chối và không để lại file nào.
 swift test --package-path Engine --filter ArchiveTests
@@ -502,8 +642,20 @@ ls -la Resources/bin/node 2>&1
 du -sh Resources/bin/node 2>/dev/null
 grep -rn "allow-jit\|allow-unsigned-executable-memory" project.yml
 grep -rn "import Vibeduck" Engine/ || echo "sạch"
+
+# §9 — chỉ một chỗ dựng argv cho engine. Kỳ vọng: đúng một hàm.
+grep -rn "static func invocation" Sources/
+
+# §9 — trước G, engine cũ vẫn còn nguyên để so kết quả trên cùng extension.
+ls Resources/engine/dist/cli.js Resources/bin/node
+
+# §9 — sau F, không còn đường nào resolve script của engine cũ.
+grep -rn "resolveCLIScript\|dist/cli.js" Sources/    # kỳ vọng: rỗng
+
+# §10 — rollback của F không đụng dữ liệu người dùng: shape report giữ nguyên,
+# chỉ thêm trường. Kỳ vọng: vẫn đọc severity/category/autoFixed như hợp đồng §8.
+grep -n "severity\|category\|autoFixed" Sources/Features/CompatibilityCheck/CompatibilityCheck.swift | head -5
 ```
 
-Bốn lệnh cuối là lệnh của Giai đoạn G; chúng đỏ cho tới lúc đó. Nếu một lệnh của
-giai đoạn đã xong mà vẫn đỏ, tài liệu này đã lệch và phải sửa trước khi dùng nó
-làm căn cứ.
+Bốn lệnh của khối G đỏ cho tới lúc làm Giai đoạn G. Nếu một lệnh của giai đoạn đã
+xong mà vẫn đỏ, tài liệu này đã lệch và phải sửa trước khi dùng nó làm căn cứ.

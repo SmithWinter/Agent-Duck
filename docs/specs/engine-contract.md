@@ -1,14 +1,18 @@
 # Contract giữa app và engine
 
-Trạng thái: **đề xuất, chưa implement**. Tài liệu này là ranh giới duy nhất giữa
-Agent Duck và engine chuyển đổi. Mọi thứ khác trong bộ tài liệu phải khớp với nó.
+Trạng thái: **v1 chốt; engine implement một phần, app chưa đọc JSONL**. Mục 11 là
+bảng trạng thái từng phần, kèm lệnh kiểm. Tài liệu này là ranh giới duy nhất giữa
+Agent Duck và engine chuyển đổi; mọi thứ khác trong bộ tài liệu phải khớp với nó,
+và khi code lệch với nó thì code là bug (xem ghi chú đầu
+`Engine/Sources/EngineCore/Contract.swift`).
 
 Tài liệu liên quan:
 
 - `../architecture/engine-subprocess.md` — engine là helper binary, cách đóng gói và gọi.
-- `../architecture/transform-registry.md` — quirk Safari là data, ba post-condition.
-- `../architecture/report.md` — report là sản phẩm chính.
-- `../migration/phase-b-adapter.md` — adapter thay chỗ parse text, dựa vào mục 8 ở đây.
+- `../specs/transform-contract.md` — quirk Safari là data, ba post-condition.
+- `../specs/report-format.md` — report là sản phẩm chính.
+- `../architecture/migration.md` §8 — adapter thay chỗ parse text, dựa vào mục 8 ở đây.
+- `../runbook/engine.md` — chạy engine tay, đọc JSONL, error code thường gặp.
 
 ## 1. Mục tiêu
 
@@ -435,10 +439,16 @@ Những gì **giữ nguyên**, không đụng:
 
 ## 9. Một phiên đầy đủ
 
+Phiên dưới đây là phiên **đích**, tức phiên phải chạy được khi Giai đoạn D và E
+xong. Nó không phải phiên hôm nay: engine hiện dừng sau nửa đầu stage `emit` với
+`error` `INTERNAL` / `stage verify is not implemented`, và không phát `artifact`
+hay `result`. Một phiên thật hôm nay, chép nguyên văn, ở
+[../runbook/engine.md](../runbook/engine.md) §3.
+
 ### Input
 
 ```
-/Applications/Agent Duck.app/Contents/Resources/viaduck-engine \
+/Applications/Agent Duck.app/Contents/Resources/engine/vibeduck-engine \
   /tmp/demo.zip \
   --install \
   --team auto \
@@ -584,3 +594,62 @@ app chạy tiếp và tắt tính năng cần `v >= 1`.
 dòng `transform` trong stdout (2) và `counts.degraded` bằng số dòng có
 `status: "degraded"` (1). Test đối chiếu hai con số này từ chính fixture — nếu
 engine bắt đầu bỏ event, test đỏ.
+
+## 11. Trạng thái implement
+
+Bảng này ghi theo cây làm việc ngày 2026-11-24 (HEAD `018170d`, cộng phần Giai
+đoạn D và F chưa commit). Cột "kiểm bằng" là lệnh đọc lại trạng thái thật — khi
+bảng và lệnh lệch nhau, lệnh đúng và bảng phải sửa.
+
+### Phía engine
+
+Cột "trạng thái" nói về **cấu trúc**: kiểu dữ liệu đã có, và stage nào phát nó.
+Phần nào của pipeline đã chạy được thì đọc bằng lệnh ở cột cuối — cây làm việc đổi
+nhanh hơn tài liệu.
+
+| Phần | Trạng thái | Ở đâu | Kiểm bằng |
+|---|---|---|---|
+| §2 transport: JSONL trên stdout, flush từng dòng, stderr thô, không đọc stdin | có | `Engine/Sources/EngineCore/Emitter.swift`, `Engine/Sources/EngineCLI/Runner.swift` | `swift test --package-path Engine --filter RunnerTests` |
+| §2 envelope `v`, `seq`, `type`, `phase` | có | `Engine/Sources/EngineCore/Contract.swift` | `--filter ContractTests` |
+| §3.1 `phase` | có | `Engine/Sources/EngineCore/Pipeline.swift` | phiên thật, runbook §3 |
+| §3.2 `issue` | có, hai nguồn: plan rỗng, và manifest rewrite | `Pipeline.swift`, `Engine/Sources/EngineCore/Emit.swift` | phiên thật |
+| §3.3 `transform` | có, kèm `diffBytes`/`budgetBytes` đo thật | `Pipeline.swift`, `Engine/Sources/EngineCore/TransformRunner.swift` | `--filter TransformTests` |
+| §3.4 `artifact` | kiểu và encoding có; phát từ stage `emit` | `Contract.swift`, `Packaging.swift` | `grep -rn "\.artifact(" Engine/Sources/` |
+| §3.5 `result` | kiểu và encoding có; phát ở cuối pipeline, sau `report` | `Contract.swift` | `grep -rn "\.result(" Engine/Sources/` |
+| §3.6 `error` | có, kể cả `fix` mặc định theo code | `Contract.swift`, `Runner.swift` | `--filter ContractTests` |
+| §4 enum phase khớp `ConvertPhase` | có, có test khẳng định thứ tự và `rawValue` | `Contract.swift`, `Stage.swift` | `--filter ContractTests` |
+| §5 bảng error code + `fix` + `blocking` | đủ 21 code dạng enum kèm default; code nào gặp được thì đọc theo **stage** ở runbook §7 | `Contract.swift` | `--filter ContractTests` |
+| §6 exit 0/1/2 | có | `Engine/Sources/EngineCLI/Runner.swift` | runbook §5 |
+| §6 exit 130 và dọn workspace | phụ thuộc signal handler; chưa có handler thì `SIGTERM` giết engine ngay và workspace ở lại | `Runner.swift` (`case cancelled = 130`) | `grep -rn "SIGTERM\|DispatchSourceSignal" Engine/Sources/` |
+| §7 version negotiation | có | `Runner.swift` | `--filter RunnerTests` |
+| §9 fixture phiên đầy đủ | có, và có test decode nó | `Engine/Tests/Fixtures/contract/session-ok.jsonl` | `--filter FixtureTests` |
+
+### Phía app
+
+| Phần | Trạng thái | Ở đâu |
+|---|---|---|
+| §8 decode JSONL, phát `Event` | **chưa nối vào đường chạy** — decoder có, mặc định vẫn `CLIRunner.shared` | `Sources/Conversion/EngineEvent.swift`, `Sources/Conversion/NativeEngine.swift` |
+| §8 xoá sáu phép parse text | **chưa** — `ConvertPhase.detect(from:)`, `knownFailures`, `stripANSI`, `installedPath(from:)` vẫn còn | `Sources/ConvertPhase.swift`, `Sources/Conversion/ConversionPipeline.swift`, `Sources/Core/ConversionRequest.swift` |
+| §5 `ENGINE_MISSING`, `ENGINE_PROTOCOL_VIOLATION` | **chưa** — chưa có đường nào phát hai code này | — |
+| Gate `CLIRunner.Feature` theo contract version | **chưa** — vẫn gate theo semver engine | `Sources/CLIRunner.swift:36-50` |
+
+### Ba khẳng định dễ kiểm nhất
+
+```bash
+cd /Users/merlindumbledore/Projects/Vibeduck
+
+# 1. Engine phát đúng sáu loại type trong enum, và chỉ bốn loại có đường phát.
+grep -n "case phase\|case issue\|case transform\|case artifact\|case result\|case error" \
+  Engine/Sources/EngineCore/Contract.swift
+
+# 2. App vẫn chạy engine cũ: mặc định là CLIRunner, không phải NativeEngine.
+grep -rn "engine: ConversionEngine = " Sources/
+
+# 3. Sáu phép parse prose vẫn còn — đây là danh sách Giai đoạn F xoá.
+grep -n "detect(from" Sources/ConvertPhase.swift
+grep -n "errorReason\|knownFailures\|installedPath" Sources/Conversion/ConversionPipeline.swift Sources/Core/ConversionRequest.swift
+```
+
+Sau Giai đoạn F, lệnh 2 phải trỏ `NativeEngine` và lệnh 3 phải rỗng. Sau Giai đoạn
+E, lệnh 1 phải có sáu loại type với sáu đường phát, và `artifact`/`result` phải
+xuất hiện trong một phiên thật.

@@ -1,8 +1,11 @@
 # Tài liệu kiến trúc
 
 Bộ tài liệu này mô tả app Agent Duck đang xếp tầng thế nào, engine Viaduct đang
-được thay bằng gì, và hợp đồng giữa hai bên. Nó là căn cứ để viết engine mới —
-không phải mô tả engine mới đã có.
+được thay bằng gì, và hợp đồng giữa hai bên. Phần lớn nó vẫn là **căn cứ để viết
+engine mới**, không phải mô tả engine đã có: engine native mới đi hết được phần
+đọc và sửa file, còn đóng gói, report và đường chạy thật của app thì chưa. Chỗ nào
+đã có thì tài liệu sở tại ghi rõ, kèm lệnh kiểm — đừng suy trạng thái từ một câu
+văn mô tả đích.
 
 ## Đọc theo thứ tự nào
 
@@ -10,7 +13,9 @@ không phải mô tả engine mới đã có.
 |---|---|
 | Người mới vào repo | [architecture/overview.md](architecture/overview.md) → [constraints.md](constraints.md) |
 | Người viết engine | [architecture/pipeline.md](architecture/pipeline.md) → [specs/engine-contract.md](specs/engine-contract.md) → [specs/transform-contract.md](specs/transform-contract.md) |
-| Người sửa phía app | [specs/engine-contract.md](specs/engine-contract.md) §8 → [architecture/migration.md](architecture/migration.md) §4 |
+| Người sửa phía app | [specs/engine-contract.md](specs/engine-contract.md) §8 → [architecture/migration.md](architecture/migration.md) §8 |
+| Người đóng gói app | [architecture/engine-subprocess.md](architecture/engine-subprocess.md) → [architecture/migration.md](architecture/migration.md) §11 |
+| Người đang debug engine | [runbook/engine.md](runbook/engine.md) |
 | Người lập kế hoạch | [architecture/migration.md](architecture/migration.md) → [risk-register.md](risk-register.md) |
 | Người hỏi "vì sao lại thế" | [adr/](adr/) |
 
@@ -22,7 +27,8 @@ không phải mô tả engine mới đã có.
 |---|---|
 | [architecture/overview.md](architecture/overview.md) | Bốn tầng hiện tại và chỗ engine chen vào, kiến trúc đích, ranh giới trách nhiệm app/engine, vì sao vẫn là subprocess, thành phần engine, license |
 | [architecture/pipeline.md](architecture/pipeline.md) | Tám stage của engine, hợp đồng vào/ra từng stage, invariant sau mỗi stage, luồng dữ liệu từ Convert tới cài xong |
-| [architecture/migration.md](architecture/migration.md) | Bảy giai đoạn A–G, điều kiện thoát kiểm được bằng lệnh, cổng chất lượng trước khi cắt engine cũ |
+| [architecture/engine-subprocess.md](architecture/engine-subprocess.md) | Engine là helper binary: trong bundle có gì, bước build và hai lần ký, cách app tìm và gọi nó, luật PATH safety, sơ đồ một lần Convert |
+| [architecture/migration.md](architecture/migration.md) | Bảy giai đoạn A–G, điều kiện thoát kiểm được bằng lệnh, hai engine cùng tồn tại, rollback theo từng cổng, cổng chất lượng trước khi cắt engine cũ |
 
 ### Hợp đồng (specs)
 
@@ -47,6 +53,7 @@ không phải mô tả engine mới đã có.
 
 | Tài liệu | Nội dung |
 |---|---|
+| [runbook/engine.md](runbook/engine.md) | Chạy engine bằng tay, đọc JSONL, version negotiation, error code theo stage, cancel và thư mục tạm, sự cố thường gặp |
 | [constraints.md](constraints.md) | Mười ràng buộc không thể thay đổi (C1–C10), mỗi cái có lý do, bằng chứng trong repo, dấu hiệu vi phạm |
 | [risk-register.md](risk-register.md) | Mười rủi ro (R-01–R-10) với khả năng, tác động, cách giảm, dấu hiệu nhận biết sớm |
 
