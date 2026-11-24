@@ -4,6 +4,39 @@
 - Ngày: 2026-11-19
 - Liên quan: [0002](0002-swift-over-rust.md), [0003](0003-subprocess-boundary.md), [0005](0005-license-path.md)
 
+## Trạng thái triển khai
+
+Quyết định đã chốt; việc thực hiện mới đi được một phần. Bảng dưới nói **năm vấn
+đề ở mục Bối cảnh đã đo lại được chưa** — không phải tiến độ code, mà là bằng
+chứng cho quyết định. Giai đoạn nào đang ở đâu xem
+[../architecture/migration.md](../architecture/migration.md) §2.
+
+| # | Vấn đề | Đo lại được chưa | Lệnh |
+|---|---|---|---|
+| 1 | Kích thước (284 MB Node) | chưa — Node vẫn trong bundle tới Giai đoạn G | `ls -la Resources/bin/node; du -sh Resources/engine` |
+| 2 | Cấu hình neo theo Node | chưa — hai entitlement của Node vẫn bật tới G | `grep -n "allow-jit\|allow-unsigned-executable-memory" project.yml` |
+| 3 | App parse prose tiếng Anh | chưa — sáu phép parse còn; phía engine đã nói JSONL | `grep -rn "detect(from\|knownFailures\|installedPath\|stripANSI" Sources/` |
+| 4 | Engine cũ không hội tụ | một phần — contract version có, nhưng `CLIRunner.Feature` vẫn gate theo semver engine tới F | `grep -n "static let .* = \"1\." Sources/CLIRunner.swift` |
+| 5 | License PolyForm Shield | chưa — `Resources/engine/LICENSE` vẫn nằm đó tới G | `head -3 Resources/engine/LICENSE` |
+
+Hai điều bảng này cố ý **không** nói, vì chúng chưa đúng:
+
+- Không nói app đã chạy engine native. `ConverterViewModel` và `ExtensionUpdater`
+  vẫn khởi tạo với `CLIRunner.shared`; engine mới có mặt trong bundle và có runner
+  riêng, nhưng chưa phải đường chạy thật.
+- Không nói bundle đã nhỏ lại. Kích thước chỉ đổi ở Giai đoạn G, khi `Resources/bin`
+  và `Resources/engine` biến mất.
+
+### Clean-room: một chỗ dễ hiểu nhầm
+
+`Engine/Tests/EngineCLITests/CorpusTests.swift` đọc JavaScript trong
+`Resources/engine/dist` — tức JavaScript của engine cũ — và chạy tokenizer cùng
+transform của engine mới trên đó. Đây là **dùng làm input để thử**, không phải
+copy: không dòng nào của engine cũ đi vào `Engine/Sources/`, và corpus đó biến mất
+cùng `Resources/engine` ở Giai đoạn G. Ràng buộc C3 kiểm bằng
+[0005](0005-license-path.md) §Quy trình clean-room, không bằng grep — lý do ở
+[../constraints.md](../constraints.md) mục "C3 không kiểm được bằng grep".
+
 ## Bối cảnh
 
 App đang bundle engine Viaduct 1.18.0 (`Sources/Core/EnginePin.swift:6`) cùng một

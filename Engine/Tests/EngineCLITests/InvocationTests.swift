@@ -1,0 +1,65 @@
+import XCTest
+@testable import EngineCLI
+
+final class InvocationTests: XCTestCase {
+    /// The exact argv from §9.
+    func testParsesTheContractExample() throws {
+        let invocation = try Invocation.parse([
+            "/tmp/demo.zip",
+            "--install",
+            "--team", "auto",
+            "--app-name", "Demo",
+            "--bundle-id", "com.vibeduck.demo",
+            "--contract-version", "1",
+        ])
+        XCTAssertEqual(invocation.inputPath, "/tmp/demo.zip")
+        XCTAssertTrue(invocation.install)
+        XCTAssertEqual(invocation.team, "auto")
+        XCTAssertEqual(invocation.appName, "Demo")
+        XCTAssertEqual(invocation.bundleID, "com.vibeduck.demo")
+        XCTAssertEqual(invocation.contractVersion, 1)
+        XCTAssertFalse(invocation.probe)
+        XCTAssertFalse(invocation.help)
+    }
+
+    /// §2: no `--contract-version` means prose mode, and that is a valid parse.
+    func testContractVersionIsOptional() throws {
+        let invocation = try Invocation.parse(["/tmp/demo.zip"])
+        XCTAssertNil(invocation.contractVersion)
+    }
+
+    func testProbeAndHelpNeedNoInput() throws {
+        XCTAssertTrue(try Invocation.parse(["--probe"]).probe)
+        XCTAssertTrue(try Invocation.parse(["--help"]).help)
+        XCTAssertTrue(try Invocation.parse(["-h"]).help)
+    }
+
+    /// An unknown flag means the app and the engine are out of step. Dropping it
+    /// would run a conversion the caller did not ask for.
+    func testUnknownFlagIsAnError() {
+        XCTAssertThrowsError(try Invocation.parse(["--nope"])) { error in
+            XCTAssertEqual(error as? InvocationError, .unknownFlag("--nope"))
+        }
+    }
+
+    func testMissingValueIsAnError() {
+        XCTAssertThrowsError(try Invocation.parse(["--team"])) { error in
+            XCTAssertEqual(error as? InvocationError, .missingValue("--team"))
+        }
+    }
+
+    func testNonNumericContractVersionIsAnError() {
+        XCTAssertThrowsError(try Invocation.parse(["--contract-version", "one"])) { error in
+            XCTAssertEqual(
+                error as? InvocationError,
+                .invalidValue(flag: "--contract-version", value: "one")
+            )
+        }
+    }
+
+    func testTwoInputsIsAnError() {
+        XCTAssertThrowsError(try Invocation.parse(["a.zip", "b.zip"])) { error in
+            XCTAssertEqual(error as? InvocationError, .tooManyInputs)
+        }
+    }
+}

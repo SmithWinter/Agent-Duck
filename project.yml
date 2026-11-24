@@ -2,7 +2,8 @@ name: Vibeduck
 options:
   bundleIdPrefix: com.smithwinter
   deploymentTarget:
-    # The bundled Node 26 runtime is built for macOS 13.5 (its LC_BUILD_VERSION minos).
+    # 13.5 keeps the app on every Mac the old engine's runtime supported, so the
+    # native engine swap drops nobody.
     macOS: "13.5"
   createIntermediateGroups: true
   # English is the source language and the lookup key; Vietnamese lives in
@@ -14,8 +15,10 @@ settings:
     # A beta carries the suffix people read; the build number stays numeric
     # because Sparkle orders updates by it and its comparator stops at the first
     # dash, which would make 2.0.5-beta compare equal to 2.0.5.
-    MARKETING_VERSION: "2.0.11-beta"
-    CURRENT_PROJECT_VERSION: "2.0.11"
+    MARKETING_VERSION: "2.0.12-beta"
+    CURRENT_PROJECT_VERSION: "2.0.12"
+    MARKETING_VERSION: "2.0.12-beta"
+    CURRENT_PROJECT_VERSION: "2.0.12"
     SWIFT_VERSION: "5.0"
     # Checks concurrency only where code opts in (@MainActor, Sendable, actors),
     # not the full Swift 6 rules. The complete mode reports more and is not enabled.
@@ -50,11 +53,8 @@ targets:
       - path: Assets.xcassets
       - path: icon.png
         buildPhase: resources
-      - path: Resources/bin
-        type: folder
-        buildPhase: resources
-      # The pinned converter engine, fetched at build by Resources/bin/fetch-engine.sh.
-      # A folder reference keeps its dist/ layout, so the app finds Contents/Resources/engine/dist/cli.js.
+      # The native converter engine, built at build by the "Build Engine" script below.
+      # A folder reference ships the binary, so the app finds Contents/Resources/engine/vibeduck-engine.
       - path: Resources/engine
         type: folder
         buildPhase: resources
@@ -121,16 +121,12 @@ targets:
     entitlements:
       path: Vibeduck.entitlements
       properties:
-        # NO app-sandbox. The app shells out to node/xcodebuild/lsregister/open;
-        # the sandbox blocks exec of those binaries entirely, breaking the whole pipeline.
-        # MAS distribution was never viable for a tool that drives the dev toolchain.
+        # NO app-sandbox. The app shells out to the engine binary, xcodebuild,
+        # lsregister and open; the sandbox blocks exec of those binaries
+        # entirely, breaking the whole pipeline. MAS distribution was never
+        # viable for a tool that drives the dev toolchain.
         com.apple.security.app-sandbox: false
         com.apple.security.network.client: true
-        # The hardened runtime blocks JIT and unsigned executable memory by
-        # default, and the bundled node runtime needs both. This is the pair
-        # README.md documents for shipping node inside a hardened app.
-        com.apple.security.cs.allow-jit: true
-        com.apple.security.cs.allow-unsigned-executable-memory: true
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck
@@ -153,17 +149,32 @@ targets:
           APP_DISPLAY_NAME: "Agent Duck Dev"
           PRODUCT_NAME: "Agent Duck Dev"
     preBuildScripts:
-      - name: Fetch Node
-        # Download a self-contained universal node into Resources/bin/node so the
-        # shipped .app carries its own runtime on either chip — the user never
-        # installs Node. Idempotent.
-        script: "\"$SRCROOT/Resources/bin/fetch-node.sh\""
-        basedOnDependencyAnalysis: false
-      - name: Fetch Engine
-        # Download the pinned converter engine from its private release and bundle it,
-        # so the first conversion needs no network. Verified against the pin; idempotent.
-        # Run through bash, so the script needs no execute bit in the checkout.
-        script: "/bin/bash \"$SRCROOT/Resources/bin/fetch-engine.sh\""
+      - name: Build Engine
+        # Build vibeduck-engine, the native replacement for the node CLI, and put the
+        # binary in Resources/engine — the folder reference in `sources` copies that
+        # directory into the .app, so the app runs the engine it was built with.
+        # Both arches are built because Intel Macs are supported, and the binary is
+        # signed ad-hoc because Apple Silicon refuses to launch an unsigned one and
+        # Xcode signs no resource. The folder is emptied first: the reference ships
+        # everything in it, so files left by an older engine would ship too.
+        # POSIX sh: Xcode runs this with /bin/sh.
+        script: |
+          set -eu
+          case "${CONFIGURATION:-Debug}" in
+            Release) config=release ;;
+            *) config=debug ;;
+          esac
+          build() {
+            /usr/bin/swift build -c "$config" --package-path "$SRCROOT/Engine" \
+              --arch arm64 --arch x86_64 "$@"
+          }
+          build
+          bin="$(build --show-bin-path)"
+          dest="$SRCROOT/Resources/engine"
+          /bin/rm -rf "$dest"
+          /bin/mkdir -p "$dest"
+          /usr/bin/install -m 755 "$bin/vibeduck-engine" "$dest/vibeduck-engine"
+          /usr/bin/codesign --force --sign - --options runtime "$dest/vibeduck-engine"
         basedOnDependencyAnalysis: false
     postBuildScripts:
       # Menu-bar template PNGs (1x and @2x) go in as plain files. Listed as

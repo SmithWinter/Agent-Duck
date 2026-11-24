@@ -1,0 +1,394 @@
+import EngineManifest
+import XCTest
+@testable import EngineCore
+
+/// The packaging stage with the tools scripted.
+///
+/// What is asserted here is everything the stage owns: the command lines it
+/// builds, the order of the phases and artifacts it emits, how it maps a tool
+/// failure onto a contract code, and what it refuses to accept from the build.
+/// The packaging itself — packager, `xcodebuild`, `codesign` — is exercised for
+/// real by `PackagingToolchainTests`.
+final class PackagingTests: XCTestCase {
+    private var workspace: URL!
+    private var extensionRoot: URL!
+    private var lines: [String] = []
+    private var toolchain: ScriptedToolchain!
+
+    override func setUpWithError() throws {
+        workspace = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("vibeduck-packaging-\(UUID().uuidString)")
+        extensionRoot = workspace.appendingPathComponent("staged", isDirectory: true)
+        try FileManager.default.createDirectory(at: extensionRoot, withIntermediateDirectories: true)
+        try """
+        {"manifest_version":3,"name":"Demo","version":"2.1.0.4",
+         "background":{"service_worker":"bg.js"}}
+        """.write(
+            to: extensionRoot.appendingPathComponent("manifest.json"),
+            atomically: true,
+            encoding: .utf8
+        )
+        try "console.log(1)".write(
+            to: extensionRoot.appendingPathComponent("bg.js"),
+            atomically: true,
+            encoding: .utf8
+        )
+        lines = []
+        toolchain = ScriptedToolchain()
+        addTeardownBlock { [workspace] in
+            if let workspace { try? FileManager.default.removeItem(at: workspace) }
+        }
+    }
+
+    private func model() throws -> ExtensionModel {
+        ExtensionModel(root: extensionRoot, manifest: try Manifest.load(from: extensionRoot))
+    }
+
+    private func stage(_ options: PackagingOptions = PackagingOptions()) -> PackagingStage {
+        PackagingStage(options: options, emitter: emitter(), launcher: toolchain.launcher)
+    }
+
+    private func emitter() -> Emitter {
+        Emitter(version: 1) { [self] line in lines.append(line) }
+    }
+
+    private func events() throws -> [[String: Any]] {
+        try lines.map { line in
+            let data = Data(line.utf8)
+            let object = try JSONSerialization.jsonObject(with: data)
+            return try XCTUnwrap(object as? [String: Any])
+        }
+    }
+
+    // MARK: - Command lines
+
+    /// `--bundle-identifier` is the flag the tool documents; `--bundle-id` does not
+    /// exist, and passing it makes the packager exit without a project.
+    func testPackagerArgvUsesTheDocumentedFlags() {
+        let arguments = PackagingStage.packagerArguments(
+            root: URL(fileURLWithPath: "/tmp/staged"),
+            projectLocation: URL(fileURLWithPath: "/tmp/project"),
+            appName: "Demo",
+            bundleID: "com.example.demo"
+        )
+
+        XCTAssertEqual(arguments.first, "safari-web-extension-packager")
+        XCTAssertEqual(arguments.last, "/tmp/staged")
+        XCTAssertTrue(arguments.contains("--bundle-identifier"))
+        XCTAssertFalse(arguments.contains("--bundle-id"))
+        XCTAssertEqual(arguments[arguments.firstIndex(of: "--bundle-identifier")! + 1], "com.example.demo")
+        XCTAssertEqual(arguments[arguments.firstIndex(of: "--app-name")! + 1], "Demo")
+        XCTAssertEqual(
+            arguments[arguments.firstIndex(of: "--project-location")! + 1],
+            "/tmp/project"
+        )
+        // Without --copy-resources the project references the staging tree, which
+        // is deleted when the run ends.
+        XCTAssertTrue(arguments.contains("--copy-resources"))
+        XCTAssertTrue(arguments.contains("--macos-only"))
+        for flag in ["--no-open", "--no-prompt", "--force"] {
+            XCTAssertTrue(arguments.contains(flag), flag)
+        }
+    }
+
+    /// Signing is off during the build so that the stage signs explicitly and a
+    /// signature failure maps to SIGNING_FAILED instead of a generic build error.
+    func testBuildArgvNamesTheSchemeAndDisablesImplicitSigning() {
+        let arguments = PackagingStage.buildArguments(
+            project: URL(fileURLWithPath: "/tmp/project/Demo.xcodeproj"),
+            name: "Demo",
+            derivedData: URL(fileURLWithPath: "/tmp/derived")
+        )
+
+        XCTAssertEqual(arguments[arguments.firstIndex(of: "-scheme")! + 1], "Demo")
+        XCTAssertEqual(arguments[arguments.firstIndex(of: "-project")! + 1], "/tmp/project/Demo.xcodeproj")
+        XCTAssertEqual(arguments[arguments.firstIndex(of: "-derivedDataPath")! + 1], "/tmp/derived")
+        XCTAssertEqual(arguments[arguments.firstIndex(of: "-configuration")! + 1], "Release")
+        XCTAssertTrue(arguments.contains("CODE_SIGNING_ALLOWED=NO"))
+        XCTAssertEqual(arguments.last, "build")
+    }
+
+    // MARK: - The happy path
+
+    func testStageEmitsPackagingThenBuildingThenArtifacts() throws {
+        let product = try stage().run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model()
+        )
+
+        let phases = try events().filter { $0["type"] as? String == "phase" }
+            .compactMap { $0["phase"] as? String }
+        XCTAssertEqual(phases, ["packaging", "building"])
+
+        let artifacts = try events().filter { $0["type"] as? String == "artifact" }
+        XCTAssertEqual(artifacts.compactMap { $0["kind"] as? String }, ["appex", "app"])
+        XCTAssertEqual(artifacts[0]["bundleID"] as? String, "com.vibeduck.demo.appex")
+        XCTAssertEqual(artifacts[1]["bundleID"] as? String, "com.vibeduck.demo")
+        XCTAssertEqual(artifacts[0]["path"] as? String, product.appexPath)
+        XCTAssertEqual(artifacts[1]["path"] as? String, product.appPath)
+        XCTAssertEqual(artifacts.allSatisfy { $0["signed"] as? Bool == true }, true)
+        XCTAssertEqual(artifacts.allSatisfy { $0["adhoc"] as? Bool == true }, true)
+
+        XCTAssertEqual(product.bundleID, "com.vibeduck.demo")
+        XCTAssertEqual(product.appexBundleID, "com.vibeduck.demo.appex")
+        XCTAssertTrue(product.adhoc)
+        XCTAssertFalse(product.installed)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: product.appPath))
+    }
+
+    /// The manifest's version is what the project declares, so the converted app
+    /// stops claiming Apple's hardcoded `1.0`.
+    func testStageWritesTheManifestVersionIntoTheProject() throws {
+        _ = try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+
+        let project = try XCTUnwrap(XcodeProject.project(in: workspace.appendingPathComponent("packaging")))
+        let document = try JSONC.parse(
+            String(contentsOf: project.appendingPathComponent("project.xcproj"), encoding: .utf8)
+        )
+        for target in document["targets"]?.arrayValue ?? [] {
+            XCTAssertEqual(target["build-settings"]?["MARKETING_VERSION"]?.stringValue, "2.1.0")
+            XCTAssertEqual(target["build-settings"]?["CURRENT_PROJECT_VERSION"]?.stringValue, "2.1.0.4")
+        }
+    }
+
+    /// Every external tool goes through the launcher, so PATH pinning is not
+    /// bypassed by an absolute path chosen at the call site.
+    func testStageRunsOnlyToolsFromTheSafePath() throws {
+        _ = try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+
+        let tools = Set(toolchain.invocations.map(\.tool))
+        XCTAssertEqual(tools, [SystemTool.xcodebuild, SystemTool.security, SystemTool.xcrun, SystemTool.codesign])
+        let safePath = Subprocess.safePATH.components(separatedBy: ":")
+        for tool in tools {
+            XCTAssertTrue(
+                safePath.contains((tool as NSString).deletingLastPathComponent),
+                "\(tool) is outside \(Subprocess.safePATH)"
+            )
+        }
+    }
+
+    func testRequestedNamesBecomeTheBundleIDs() throws {
+        let options = PackagingOptions(appName: "My Demo: Two", bundleID: "com.example.mine")
+        let product = try stage(options).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model()
+        )
+
+        XCTAssertEqual(product.bundleID, "com.example.mine")
+        XCTAssertEqual(product.appexBundleID, "com.example.mine.appex")
+        // A colon is not a legal file-name character and would break the scheme name.
+        let packager = try XCTUnwrap(
+            toolchain.invocation(of: SystemTool.xcrun, containing: "safari-web-extension-packager")
+        )
+        XCTAssertFalse(packager.arguments.contains("My Demo: Two"))
+        XCTAssertTrue(packager.arguments.contains("My Demo Two"))
+    }
+
+    // MARK: - Signing
+
+    func testAdhocSignatureWhenNoIdentityIsAvailable() throws {
+        toolchain.identities = []
+        _ = try stage(PackagingOptions(team: "auto")).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model()
+        )
+
+        let sign = try XCTUnwrap(toolchain.invocation(of: SystemTool.codesign))
+        XCTAssertEqual(sign.arguments[sign.arguments.firstIndex(of: "--sign")! + 1], "-")
+    }
+
+    func testNamedTeamIsTheIdentityThatSigns() throws {
+        _ = try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model()
+        )
+
+        let signs = toolchain.invocations.filter { $0.tool == SystemTool.codesign }
+        XCTAssertEqual(signs.count, 2)
+        for sign in signs {
+            XCTAssertEqual(
+                sign.arguments[sign.arguments.firstIndex(of: "--sign")! + 1],
+                "8B40E8ABFFCEF284AA29509642507AC600AFEE33"
+            )
+        }
+        // The extension is signed before the app that embeds it.
+        XCTAssertTrue(signs[0].arguments.last?.hasSuffix(".appex") == true)
+        XCTAssertTrue(signs[1].arguments.last?.hasSuffix(".app") == true)
+    }
+
+    func testUnknownTeamIsSigningNoIdentity() throws {
+        XCTAssertThrowsError(
+            try stage(PackagingOptions(team: "ZZZZZZZZZZ")).run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model()
+            )
+        ) { error in
+            guard let error = error as? EngineError else { return XCTFail("\(error)") }
+            XCTAssertEqual(error.code, .signingNoIdentity)
+            XCTAssertEqual(error.fix, .openXcodeSettings)
+        }
+    }
+
+    /// `security find-identity` output is parsed, not pattern-guessed.
+    func testIdentityOutputIsParsedWithItsTeam() {
+        let identities = PackagingStage.parseIdentities("""
+          1) 8B40E8ABFFCEF284AA29509642507AC600AFEE33 "Apple Development: Jane Doe (CS3U3MX3Z4)"
+          2) 1111111111111111111111111111111111111111 "Developer ID Application: Acme (ABCDE12345)"
+             2 valid identities found
+        """)
+
+        XCTAssertEqual(identities.count, 2)
+        XCTAssertEqual(identities[0].teamID, "CS3U3MX3Z4")
+        XCTAssertEqual(identities[0].hash, "8B40E8ABFFCEF284AA29509642507AC600AFEE33")
+        XCTAssertEqual(identities[1].teamID, "ABCDE12345")
+        XCTAssertTrue(identities[1].name.contains("Developer ID Application"))
+    }
+
+    // MARK: - Failure mapping
+
+    func testPackagerFailureIsPackagerNoOutput() throws {
+        toolchain.fail(.packager("error: could not read the extension"))
+
+        XCTAssertThrowsError(
+            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+        ) { error in
+            guard let error = error as? EngineError else { return XCTFail("\(error)") }
+            XCTAssertEqual(error.code, .packagerNoOutput)
+            XCTAssertEqual(error.phase, .packaging)
+            XCTAssertEqual(error.fix, .retryOrReport)
+            XCTAssertTrue(error.detail?.contains("could not read the extension") == true, error.detail ?? "")
+        }
+    }
+
+    /// A packager that names the developer directory is the "install Xcode" card,
+    /// which has a different fix from a refusal.
+    func testPackagerTalkingAboutXcodeIsXcodeNotReady() throws {
+        toolchain.fail(.packager("xcode-select: error: tool 'safari-web-extension-packager' requires Xcode"))
+
+        XCTAssertThrowsError(
+            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+        ) { error in
+            guard let error = error as? EngineError else { return XCTFail("\(error)") }
+            XCTAssertEqual(error.code, .xcodeNotReady)
+            XCTAssertEqual(error.fix, .openXcodeSettings)
+        }
+    }
+
+    func testBuildFailureKeepsTheToolOutput() throws {
+        toolchain.fail(.build("error: no such module 'SafariServices'"))
+
+        XCTAssertThrowsError(
+            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+        ) { error in
+            guard let error = error as? EngineError else { return XCTFail("\(error)") }
+            XCTAssertEqual(error.code, .buildFailed)
+            XCTAssertEqual(error.message, "xcodebuild exited 65")
+            XCTAssertTrue(error.detail?.contains("no such module") == true, error.detail ?? "")
+            XCTAssertEqual(error.phase, .building)
+        }
+    }
+
+    /// A build that failed while signing is a signing problem however it phrases
+    /// it, and the fix button is different.
+    func testSigningFailureInTheBuildIsSigningNoIdentity() throws {
+        toolchain.fail(.build("error: No signing certificate \"Mac Development\" found"))
+
+        XCTAssertThrowsError(
+            try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model()
+            )
+        ) { error in
+            guard let error = error as? EngineError else { return XCTFail("\(error)") }
+            XCTAssertEqual(error.code, .signingNoIdentity)
+            XCTAssertTrue(error.message.contains("CS3U3MX3Z4"), error.message)
+        }
+    }
+
+    func testCodesignFailureIsSigningFailed() throws {
+        toolchain.fail(.codesign("codesign: not signed at all"))
+
+        XCTAssertThrowsError(
+            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+        ) { error in
+            guard let error = error as? EngineError else { return XCTFail("\(error)") }
+            XCTAssertEqual(error.code, .signingFailed)
+            XCTAssertEqual(error.fix, .openXcodeSettings)
+        }
+    }
+
+    /// The build is the authority on what it produced. An appex that came out with
+    /// a different id would install and then never load, so it is refused here
+    /// rather than at verify time.
+    func testWrongAppexBundleIDIsBUNDLE_IDMismatch() throws {
+        toolchain.appexBundleIDOverride = "com.vibeduck.demo.Extension"
+
+        XCTAssertThrowsError(
+            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+        ) { error in
+            guard let error = error as? EngineError else { return XCTFail("\(error)") }
+            XCTAssertEqual(error.code, .bundleIDMismatch)
+            XCTAssertTrue(error.detail?.contains("com.vibeduck.demo.Extension") == true, error.detail ?? "")
+        }
+    }
+
+    // MARK: - Install
+
+    func testInstallCopiesTheAppAndClaimsTheInstallingPhase() throws {
+        let destination = workspace.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        let options = PackagingOptions(install: true, installDirectory: destination)
+
+        let product = try stage(options).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model()
+        )
+
+        XCTAssertTrue(product.installed)
+        XCTAssertEqual(product.appPath, destination.appendingPathComponent("Demo.app").path)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: product.appPath))
+
+        let phases = try events().filter { $0["type"] as? String == "phase" }
+            .compactMap { $0["phase"] as? String }
+        XCTAssertEqual(phases, ["packaging", "building", "installing"])
+        // The app artifact is reported at the installed path, which is what the
+        // app writes into history.
+        let artifacts = try events().filter { $0["type"] as? String == "artifact" }
+        XCTAssertEqual(artifacts[1]["path"] as? String, product.appPath)
+    }
+
+    // MARK: - Naming
+
+    func testAppNameIsUsableAsAFileNameTargetAndScheme() {
+        XCTAssertEqual(PackagingStage.resolveAppName(nil, displayName: "Demo"), "Demo")
+        XCTAssertEqual(PackagingStage.resolveAppName("A/B:C", displayName: "Demo"), "ABC")
+        XCTAssertEqual(PackagingStage.resolveAppName("   ", displayName: "Demo"), "Extension")
+        XCTAssertEqual(
+            PackagingStage.resolveAppName(String(repeating: "x", count: 200), displayName: "Demo").count,
+            60
+        )
+    }
+
+    func testDerivedBundleIDIsAValidSegment() {
+        XCTAssertEqual(
+            PackagingStage.resolveBundleID(nil, appName: "My Demo"),
+            "com.vibeduck.my-demo"
+        )
+        // Apple rejects a segment starting with a digit, so the slug is lexical.
+        XCTAssertEqual(
+            PackagingStage.resolveBundleID(nil, appName: "1Password"),
+            "com.vibeduck.1password"
+        )
+        XCTAssertEqual(
+            PackagingStage.resolveBundleID("com.example.mine", appName: "whatever"),
+            "com.example.mine"
+        )
+    }
+}

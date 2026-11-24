@@ -685,7 +685,7 @@ struct SettingsView: View {
                     .disabled(resignBusy)
                 Button(t("settings.extensions.row.reveal")) { reveal(rec) }
             }
-            if rec.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
+            if rec.debug == true, DebugLog.isAvailable {
                 Button(t("settings.extensions.row.debug_log")) {
                     Task { await DebugLog.open(rec) }
                 }

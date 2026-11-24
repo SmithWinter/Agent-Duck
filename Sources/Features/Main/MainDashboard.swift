@@ -5,8 +5,8 @@ import SwiftUI
 /// opens that page.
 struct MainStatusBar: View {
     @ObservedObject var vm: ConverterViewModel
-    /// The engine version is read from disk, so it is read here once and refreshed
-    /// when a run ends or the window goes idle, which is when an install can land.
+    /// The engine version comes from the engine the app ships, so it is read here
+    /// once and refreshed when a run ends or the window goes idle.
     @State private var engineVersion: String?
 
     var body: some View {
@@ -33,10 +33,10 @@ struct MainStatusBar: View {
             }
             .buttonStyle(.plain)
         }
-        .onAppear { engineVersion = CLIRunner.cliVersion }
+        .onAppear { engineVersion = NativeEngine.version }
         .onReceive(vm.$phase) { phase in
             if phase == .idle || phase == .done {
-                engineVersion = CLIRunner.cliVersion
+                engineVersion = NativeEngine.version
             }
         }
     }

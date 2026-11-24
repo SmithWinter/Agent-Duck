@@ -185,6 +185,13 @@ buộc — parse check, idempotency, diff budget
 ([./transform-contract.md](./transform-contract.md) §3). Một quirk không miễn trừ
 transform khỏi ba điều kiện đó; nó chỉ nói *vì sao* transform cần tồn tại.
 
+**Bản ghi trong code hôm nay là một tập con.** `EngineQuirks.Quirk` có `id`,
+`title`, `transform`, `budgetBytes`, `evidence`, `discoveredBy`, `confidence`,
+`testFixture`, `degradation`. Bảy trường còn lại của bảng trên — `capability`,
+`symptom`, `cause`, `mechanism`, `effect`, `stateAfter`, `safariVersions` — thuộc
+ma trận khả năng và report, và chưa có chỗ nào đọc chúng. Chúng vào cùng Giai đoạn
+E, khi report tồn tại; thêm bây giờ là thêm trường không ai kiểm.
+
 ### Ví dụ đầy đủ
 
 ```json
@@ -248,7 +255,7 @@ tính năng người dùng đang dùng.
 
 ## 6. Một quirk mới đi vào hệ thống thế nào
 
-Đây là vòng lặp của **Giai đoạn E**. Bốn bước, và bước 2 tách khỏi bước 3 có chủ đích.
+Đây là vòng lặp của **vòng quirk** (§10 của [../architecture/migration.md](../architecture/migration.md)). Bốn bước, và bước 2 tách khỏi bước 3 có chủ đích.
 
 ```
 phát hiện → ghi bản ghi → thêm fixture → test ─┐
@@ -268,7 +275,7 @@ phát hiện → ghi bản ghi → thêm fixture → test ─┐
 4. **Test.** Registry test chạy **mọi** fixture trong thư mục. Thêm record = thêm
    một case, không thêm code test.
 
-**Điều kiện thoát của Giai đoạn E:** mọi record có `testFixture` tồn tại trên đĩa;
+**Điều kiện giữ của vòng quirk:** mọi record có `testFixture` tồn tại trên đĩa;
 mọi fixture chạy xanh; mọi record còn `inferred` đều xuất hiện trong report với dấu
 phỏng đoán. Ba điều kiện này là ba test, không phải ba lời hứa.
 
@@ -322,13 +329,15 @@ còn lại.
 ### Phần mục tiêu kích thước (quyết định 8)
 
 ```bash
-du -h Resources/bin/node        # hiện 297.440.688 byte (~284 MiB)
-ls -l Agent-Duck-*.dmg          # hiện 101.670.827 byte (~97 MiB)
+ls Resources/bin 2>&1                    # "No such file or directory": node đã bị gỡ
+du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M: engine native thay chỗ node
+ls -l Agent-Duck-*.dmg                   # mới nhất 101.814.518 byte (~97 MiB), build TRƯỚC khi đổi engine
 ```
 
-Sau khi bỏ Node, cả hai phải giảm; mục tiêu DMG khoảng 25 MB
-([../constraints.md](../constraints.md)). Nếu DMG vẫn trên 90 MB sau khi engine
-native lên, model chưa được nối vào hoặc Node chưa bị bỏ.
+Node đã ra khỏi bundle; cái còn thiếu là phép đo trên một DMG build **sau** khi
+đổi engine — chưa có bản nào như vậy. Mục tiêu vẫn là khoảng 25 MB
+([../constraints.md](../constraints.md)); nếu DMG mới vẫn trên 90 MB thì model
+chưa được nối vào, hoặc có thứ khác phình.
 
 ### Phần nối vào app
 
