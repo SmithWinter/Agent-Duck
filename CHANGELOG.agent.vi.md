@@ -2,6 +2,15 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.12-beta — 2026-11-24
+
+**Phi vụ Engine Native.** Con vịt không còn mang nguyên một cái ao Node trong bụng nữa — engine chuyển đổi nay là một binary Swift đã biên dịch, được ấp sẵn trong app.
+
+### Thay đổi
+- **Engine là Swift đã biên dịch, không phải Node.** Các ca chuyển đổi chạy trong `vibeduck-engine`, một binary nằm trong app, được khởi động như một tiến trình riêng. Nếu nó vấp, vịt vẫn bơi tiếp; hủy một ca sẽ nhấn chìm cả process group của nó.
+- **Vịt nhẹ hơn hẳn.** Runtime Node bundled (hàng trăm MB) đã được gỡ khỏi .app, và chìa `allow-jit` mà Node cần đã được trả lại chùm chìa.
+- **Báo cáo tiến trình theo sự kiện có cấu trúc.** Giai đoạn, vấn đề, thay đổi và artifact được gửi qua một hợp đồng dòng JSON có phiên bản, không phải là văn bản thường phải có người đọc.
+
 ## 2.0.10-beta — 2026-11-11
 
 **Phi vụ Nắp Mở Khắp Nơi.** Cái nắp giờ mở được đè lên tổ full màn hình của con chim khác, và một cú gõ không còn lôi bạn ra khỏi đó.

@@ -66,10 +66,28 @@ struct ConversionRequest: Equatable {
                           advanced: advanced, backgroundLaunch: true)
     }
 
-    /// Argv without the leading cli.js path. `cliVersion` is the installed engine:
-    /// a flag it predates is left out rather than sent. The app name is cleaned
-    /// with `SafeName` here, the one place it reaches the engine. The display name
-    /// kept in history is not changed.
+    /// Argv for the native engine, `vibeduck-engine`. It rejects unknown flags
+    /// outright, so only the flags it implements are sent: the settings it has no
+    /// flag for (`force`, `backgroundLaunch`, the advanced page-script/panel/debug
+    /// options) are left to the engine's own defaults until it grows them.
+    func nativeArguments() -> [String] {
+        var args = [inputPath, "--install", "--team", team]
+        if !appName.isEmpty {
+            args += ["--app-name", SafeName.fileName(appName),
+                     "--bundle-id", Self.bundleID(for: appName)]
+        }
+        return args
+    }
+
+    // MARK: - Legacy argv (the node engine)
+
+    /// Argv for the node engine the app no longer ships, kept because
+    /// `ConversionPipeline`'s prose path is still covered against it (ADR-0003).
+    /// No live run reaches this: `nativeArguments()` is what a conversion and a
+    /// rebuild both send. `cliVersion` is the installed engine: a flag it predates
+    /// is left out rather than sent. The app name is cleaned with `SafeName` here,
+    /// the one place it reaches the engine. The display name kept in history is not
+    /// changed.
     func arguments(cliVersion: String?) -> [String] {
         var args = [inputPath, "--install", "--team", team]
         if !appName.isEmpty {

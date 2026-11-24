@@ -1,24 +1,45 @@
 import EngineArchive
 import EngineManifest
+import EngineReport
 import EngineQuirks
 import Foundation
 
 /// Runs the stages in order.
 ///
-/// `ingest`, `parse`, `model`, `plan` and `transform` are implemented; `emit`,
-/// `verify` and `report` are not. The pipeline emits a phase only when it
-/// actually reaches that stage, so a run that stops at `emit` never claims to
-/// have packaged or installed anything.
+/// All eight are implemented: `ingest`, `parse`, `model`, `plan`, `transform`,
+/// `emit` (both halves), `verify` and `report`. The pipeline emits a phase only
+/// when it actually reaches that stage, so a run that fails in packaging never
+/// claims to have installed anything.
 public struct Pipeline {
     private let emitter: Emitter
     private let workspace: URL
+    private let launcher: ToolLauncher
+    private let packaging: PackagingOptions
+    /// Where `CONVERSION_REPORT.{json,md}` go. Outside the workspace by default
+    /// because the workspace is deleted when the run ends, and the report is the
+    /// only thing the user keeps.
+    private let reportDirectory: URL
 
-    public init(emitter: Emitter, workspace: URL) {
+    /// `launcher` is the seam ADR 0003 keeps: one production implementation
+    /// (`Subprocess.system`) and a substitute in tests, so nothing here spawns a
+    /// real `xcodebuild`.
+    public init(
+        emitter: Emitter,
+        workspace: URL,
+        launcher: @escaping ToolLauncher = Subprocess.system,
+        packaging: PackagingOptions = .default,
+        reportDirectory: URL? = nil
+    ) {
         self.emitter = emitter
         self.workspace = workspace
+        self.launcher = launcher
+        self.packaging = packaging
+        self.reportDirectory = reportDirectory ?? workspace
     }
 
     public func run(input: String) throws {
+        let startedAt = Date()
+        var ledger = Ledger()
         let extensionRoot = workspace.appendingPathComponent("extension", isDirectory: true)
 
         // Stage 1 — ingest.
@@ -45,6 +66,7 @@ public struct Pipeline {
         // Stage 3 — model. No phase of its own: the app has no phase for "build
         // the model", and inventing one would change `ConvertPhase`.
         let model = ExtensionModel(root: root, manifest: manifest)
+        ledger.readFile("manifest.json")
 
         // Stage 4 — plan.
         let registry: TransformRegistry
@@ -61,33 +83,106 @@ public struct Pipeline {
 
         let facts = ManifestFacts(manifest: manifest)
         let plan = Planner.plan(model: model, registry: registry)
+        // Every file the planner looked at was read, changed or not. The report
+        // has to be able to say so, which is why they are recorded here rather
+        // than only where they are written.
+        for path in Planner.candidateFiles(root: root) { ledger.readFile(path) }
         emitter.emit(
             .phase(.staging, detail: "\(plan.transformCount) transforms, \(plan.fileCount) files")
         )
         if plan.isEmpty {
-            emitter.emit(
-                .issue(
-                    Issue(
-                        severity: .info,
-                        category: "plan",
-                        message: "no transform applies to this extension"
-                    )
-                )
+            let issue = Issue(
+                severity: .info,
+                category: "plan",
+                message: "no transform applies to this extension"
             )
+            emitter.emit(.issue(issue))
+            ledger.record(issue)
         }
 
         // Stage 5 — transform. No phase of its own: the app's ring is already at
         // `staging`, and the per-file `transform` events are the progress.
-        try runTransforms(plan: plan, registry: registry, root: root, facts: facts)
+        try runTransforms(
+            plan: plan,
+            registry: registry,
+            root: root,
+            facts: facts,
+            ledger: &ledger
+        )
 
-        // Stage 6 — emit. Not implemented yet.
-        emitter.emit(.phase(.packaging))
-        throw EngineError(
-            code: .internalError,
-            message: "stage emit is not implemented",
-            detail: "\(model.displayName) \(manifest.versionString), "
-                + "\(plan.transformCount) transforms over \(plan.fileCount) files",
-            phase: .packaging
+        // Stage 6 — emit, staging half: the rewritten tree plus the manifest
+        // Chrome needed turned into the one Safari reads.
+        let staged = try Emit(
+            emitter: emitter,
+            root: root,
+            staged: workspace.appendingPathComponent(Emit.stagedDirectoryName, isDirectory: true)
+        ).run(manifest: manifest, ledger: &ledger)
+
+        // Stage 6 — emit, packaging half: packager, project patch, build, sign.
+        // It emits `.packaging` itself, which is where that phase belongs: the
+        // staging half reads and writes files, and calling it packaging would put
+        // the app's ring one step ahead of the work.
+        let product = try PackagingStage(
+            options: packaging,
+            emitter: emitter,
+            launcher: launcher
+        ).run(root: staged, workspace: workspace, model: model)
+
+        // Stage 7 — verify. The bundles were built and signed by the stage above;
+        // this is the second opinion the spec insists on (`pipeline.md` §Stage 7:
+        // "không tin kết quả của stage 6"), read from the bundles on disk with the
+        // system's own tools. When `--install` was given, `product.appPath` is the
+        // installed copy, so this verifies what the user will actually open.
+        let verification = try Verifier(launcher: launcher).verify(
+            app: URL(fileURLWithPath: product.appPath),
+            appex: URL(fileURLWithPath: product.appexPath),
+            expectedBundleID: product.bundleID
+        )
+
+        // The packager's copy puts the bundle where Safari can see it; Launch
+        // Services still has to be told, or the extension never appears.
+        if packaging.install {
+            _ = try Installer.register(
+                app: URL(fileURLWithPath: product.appPath),
+                launcher: launcher
+            )
+        }
+
+        // Stage 8 — report. Written before the `result` event, because the event
+        // carries the path and a path to a file that does not exist yet would be
+        // a lie the app acts on.
+        let written: ConversionReport.Written
+        do {
+            written = try ReportStage(
+                ledger: ledger,
+                input: input,
+                manifest: manifest,
+                staged: staged,
+                product: product,
+                verification: verification,
+                startedAt: startedAt,
+                directory: reportDirectory
+            ).write()
+        } catch {
+            throw EngineError(
+                code: .reportWriteFailed,
+                message: "could not write the report",
+                detail: "\(error)",
+                phase: .finishing
+            )
+        }
+
+        emitter.emit(.artifact(Artifact(kind: .report, path: written.json.path)))
+        emitter.emit(
+            .result(
+                Result(
+                    appPath: product.appPath,
+                    bundleID: verification.bundleID,
+                    durationMs: Int(Date().timeIntervalSince(startedAt) * 1000),
+                    counts: ledger.counts,
+                    reportPath: written.json.path
+                )
+            )
         )
     }
 
@@ -104,7 +199,8 @@ public struct Pipeline {
         plan: Plan,
         registry: TransformRegistry,
         root: URL,
-        facts: ManifestFacts
+        facts: ManifestFacts,
+        ledger: inout Ledger
     ) throws {
         let runner = TransformRunner()
         var firstFailure: EngineError?
@@ -112,6 +208,7 @@ public struct Pipeline {
         for entry in plan.entries where !entry.files.isEmpty {
             guard let transform = registry.transform(entry.transform) else { continue }
             let fraction = TransformRunner.declaredFraction(transform)
+            var touchedAnything = false
 
             for path in entry.files {
                 let url = root.appendingPathComponent(path)
@@ -157,6 +254,15 @@ public struct Pipeline {
                             )
                         )
                     )
+                    touchedAnything = true
+                    ledger.record(
+                        id: entry.transform,
+                        quirk: entry.quirk,
+                        path: path,
+                        fileSize: input.bytes.count,
+                        budget: budget,
+                        outcome: .changed(output)
+                    )
                 } catch let rejection as TransformRejection {
                     let error = Pipeline.failure(
                         for: rejection,
@@ -178,11 +284,38 @@ public struct Pipeline {
                     )
                     emitter.emit(.error(error))
                     if firstFailure == nil { firstFailure = error }
+                    touchedAnything = true
+                    ledger.record(
+                        id: entry.transform,
+                        quirk: entry.quirk,
+                        path: path,
+                        fileSize: input.bytes.count,
+                        budget: budget,
+                        outcome: .rejected(rejection)
+                    )
                 }
+            }
+
+            // A transform that decided the extension needs nothing from it is a
+            // result, not an absence (§3.2). `skipped` is reported once for the
+            // transform, not once per file it walked.
+            if !touchedAnything {
+                ledger.recordSkipped(
+                    id: entry.transform,
+                    quirk: entry.quirk,
+                    files: entry.files
+                )
             }
         }
 
         if let firstFailure { throw firstFailure }
+    }
+
+    /// The `before`/`after` a report carries. Wider than the event excerpt: the
+    /// report is what a person reads to understand a change, so it keeps more of
+    /// the span while still refusing to paste a minified bundle into a document.
+    static func reportExcerpt(_ text: String, limit: Int = 400) -> String {
+        text.count <= limit ? text : String(text.prefix(limit)) + "…"
     }
 
     /// `before` and `after` on the wire are excerpts, not whole spans: a change

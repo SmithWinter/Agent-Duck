@@ -2,6 +2,15 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.12-beta — 2026-11-24
+
+Engine chuyển đổi nay là binary Swift native được build sẵn trong app. Agent Duck không còn đính kèm runtime Node bên trong nữa.
+
+### Thay đổi
+- **Engine chạy bằng Swift native.** Việc chuyển đổi chạy trong `vibeduck-engine` — một binary đã biên dịch nằm ở `Contents/Resources/engine/`, được khởi động như một tiến trình con chứ không phải trong Node. Nếu engine crash thì app không bị sập theo, và hủy một ca chạy sẽ kill cả process group của nó.
+- **App nhẹ hơn rất nhiều.** Runtime Node 26 bản bundled (hàng trăm MB) đã được gỡ; .app chỉ còn chứa engine đã biên dịch, và entitlement `allow-jit` mà Node cần cũng đã được xóa.
+- **Tiến trình báo cáo theo sự kiện có cấu trúc.** Engine báo các giai đoạn, vấn đề, thay đổi và artifact dưới dạng dòng JSON theo một hợp đồng có phiên bản, thay vì văn bản thường mà app phải tự phân tích.
+
 ## 2.0.10-beta — 2026-11-11
 
 Menu giờ mở được đè lên cửa sổ full màn hình của app khác, và bấm biểu tượng không còn kéo bạn ra khỏi đó.

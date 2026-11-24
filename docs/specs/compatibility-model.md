@@ -329,13 +329,15 @@ còn lại.
 ### Phần mục tiêu kích thước (quyết định 8)
 
 ```bash
-du -h Resources/bin/node        # hiện 297.440.688 byte (~284 MiB)
-ls -l Agent-Duck-*.dmg          # hiện 101.670.827 byte (~97 MiB)
+ls Resources/bin 2>&1                    # "No such file or directory": node đã bị gỡ
+du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M: engine native thay chỗ node
+ls -l Agent-Duck-*.dmg                   # mới nhất 101.814.518 byte (~97 MiB), build TRƯỚC khi đổi engine
 ```
 
-Sau khi bỏ Node, cả hai phải giảm; mục tiêu DMG khoảng 25 MB
-([../constraints.md](../constraints.md)). Nếu DMG vẫn trên 90 MB sau khi engine
-native lên, model chưa được nối vào hoặc Node chưa bị bỏ.
+Node đã ra khỏi bundle; cái còn thiếu là phép đo trên một DMG build **sau** khi
+đổi engine — chưa có bản nào như vậy. Mục tiêu vẫn là khoảng 25 MB
+([../constraints.md](../constraints.md)); nếu DMG mới vẫn trên 90 MB thì model
+chưa được nối vào, hoặc có thứ khác phình.
 
 ### Phần nối vào app
 

@@ -1,12 +1,26 @@
 import AppKit
 import Foundation
 
-/// Locates node + the bundled viaduct CLI and runs it,
-/// streaming combined stdout/stderr line-by-line.
+/// Legacy: the node engine. It locates `node` plus the bundled `viaduct` CLI and
+/// runs it, streaming combined stdout/stderr line-by-line.
+///
+/// The app no longer ships that engine (`C2`: no bundled runtime, `C3`: no Viaduct
+/// code), so the script, version and node it looks for are all absent from a real
+/// bundle and nothing live calls into the runner. `NativeEngine` is what runs a
+/// conversion now.
+///
+/// What is left is kept on purpose, in one place, for two reasons:
+/// - `ConversionPipeline` still reads a prose line for the shell fixtures that
+///   drive its tests (`Tests/ConversionPipelineTests.swift`, ADR-0003), and
+///   `RunError.cliNotFound` is the launch failure those fixtures throw.
+/// - the Xcode half of this file never belonged to the engine at all — probing,
+///   selecting and first-launching Xcode is live, shared with the native engine,
+///   and simply has not moved to `Sources/Core/` yet.
+///
+/// Do not add a caller. A feature that reads the old engine's version or spawns
+/// it is a feature the shipped app cannot run.
 // Invariant: the only mutable state, `activeRun`, is read and written under `lock`.
 final class CLIRunner: @unchecked Sendable {
-    static let shared = CLIRunner()
-
     /// Runs that `CLILease` callers start take the engine slot, so at most one is
     /// live. The lock exists because `cancel()` is reached from the lease's executor.
     private let lock = NSLock()
@@ -16,12 +30,12 @@ final class CLIRunner: @unchecked Sendable {
     /// hold the engine slot forever.
     static let runOnceTimeout: TimeInterval = 300
 
-    // MARK: - Paths
+    // MARK: - Legacy engine: the node package
 
-    /// The engine package Xcode copies into the app as `Contents/Resources/engine`:
-    /// `package.json`, `dist/cli.js` and the package's LICENSE, unchanged. The
-    /// engine is pinned at build time (`Resources/bin/fetch-engine.sh`) and is
-    /// never downloaded or replaced at runtime.
+    /// Where the node engine's package used to sit, `Contents/Resources/engine`:
+    /// `package.json`, `dist/cli.js` and the package's LICENSE. The folder is still
+    /// in the bundle, but it holds `vibeduck-engine` now — the native binary — so
+    /// nothing the readers below look for is there.
     static var bundledEngineDir: URL? {
         Bundle.main.resourceURL?.appendingPathComponent("engine", isDirectory: true)
     }
@@ -68,17 +82,19 @@ final class CLIRunner: @unchecked Sendable {
     /// The bundled cli.js, or nil when the app is missing its engine.
     static func resolveCLIScript() -> URL? { bundledEngineDir.flatMap(cliScript(inEngineDir:)) }
 
-    /// The self-contained node shipped inside the .app (Resources/bin/node).
-    /// Present in release builds; absent only if a dev build skipped fetch-node.sh.
+    /// The self-contained node the app used to ship at `Resources/bin/node`. It is
+    /// gone from the bundle, so this answers nil in a shipped build and only finds
+    /// anything in a checkout that still has the old fetch output.
     static var bundledNode: URL? {
         guard let url = Bundle.main.resourceURL?
             .appendingPathComponent("bin/node", isDirectory: false) else { return nil }
         return FileManager.default.isExecutableFile(atPath: url.path) ? url : nil
     }
 
-    /// Find a usable node binary. Prefers the node bundled inside the app so the
-    /// user needs nothing installed; falls back to a system node only if the
-    /// bundled one is missing (e.g. an unfetched dev build).
+    /// Find a node binary for a hand run of the old engine. Prefers the node the
+    /// app used to bundle, then a system node. Nothing in the app calls this: the
+    /// shipped engine is `NativeEngine`, and no feature may depend on a runtime the
+    /// user has to install.
     static func resolveNode() -> URL? {
         if let bundled = bundledNode { return bundled }
         let candidates = [
@@ -355,8 +371,11 @@ final class CLIRunner: @unchecked Sendable {
         return out.isEmpty ? nil : out
     }
 
-    // MARK: - Run
+    // MARK: - Legacy engine: the run
 
+    /// What a run of the old engine can fail on. `.cliNotFound` outlives the
+    /// engine: it is the launch failure `ConversionPipelineTests` throws to prove
+    /// the pipeline reports a launch failure and gives the engine slot back.
     enum RunError: LocalizedError {
         case nodeNotFound
         case cliNotFound
@@ -495,15 +514,3 @@ final class CLIRunner: @unchecked Sendable {
         lock.unlock()
     }
 }
-
-/// An engine that can bound a run. `CLIRunner` is the live one; a test fake may
-/// only implement `ConversionEngine`, so a caller that needs a deadline falls back
-/// to the unbounded run rather than refusing to start.
-protocol TimedConversionEngine: ConversionEngine {
-    func run(args: [String],
-             onLine: @escaping (String) -> Void,
-             onExit: @escaping (Int32) -> Void,
-             timeout: TimeInterval?) throws
-}
-
-extension CLIRunner: TimedConversionEngine {}

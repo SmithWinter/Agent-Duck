@@ -9,12 +9,12 @@ engine vào bundle và cách app gọi nó ở
 [../architecture/engine-subprocess.md](../architecture/engine-subprocess.md).
 Giai đoạn nào đang làm ở [../architecture/migration.md](../architecture/migration.md).
 
-Trạng thái ghi ngày 2026-11-24 (HEAD `018170d` cộng phần D và F chưa commit).
-Engine mới đang đi được tới hết stage `transform` và nửa đầu của `emit` (dựng thư
-mục staged), rồi dừng ở `verify`. Đường chạy thật của app vẫn là engine cũ. Vì
-vậy một phiên chạy tay hôm nay **không** kết thúc bằng `result`: nó kết thúc bằng
-`error` `INTERNAL` với `stage verify is not implemented`. Đó là trạng thái đúng
-của nhánh, không phải lỗi bạn vừa gây ra.
+Trạng thái ghi ngày 2026-11-24 (HEAD `e963f11` cộng phần docs chưa commit). Engine
+đi hết pipeline: `extracting → reading → staging → packaging → building`, gọi
+`xcodebuild`, ký ad-hoc, ghi report, rồi kết thúc bằng `result` với exit 0. Đường
+chạy thật của app là engine này (`NativeEngine`), không còn là engine node. Một
+phiên chạy tay mất khoảng 30 giây vì nó build một `.appex` thật, và nó ghi report
+vào `~/Library/Application Support/Vibeduck/reports/`.
 
 ## 1. Build binary
 
@@ -76,20 +76,27 @@ printf 'chrome.runtime.getURL("x");\n' > /tmp/demo-ext/background.js
 "$BIN" /tmp/demo.zip --contract-version 1
 ```
 
-Phiên đó in ra (nguyên văn, 2026-11-24):
+Phiên đó in ra (nguyên văn, chép ngày 2026-11-24; chỉ đoạn UUID và timestamp
+trong đường dẫn tạm được rút gọn thành `…`):
 
 ```
 {"v":1,"seq":1,"type":"phase","phase":"extracting","detail":"demo.zip"}
 {"v":1,"seq":2,"type":"phase","phase":"reading"}
 {"v":1,"seq":3,"type":"phase","phase":"staging","detail":"6 transforms, 1 files"}
-{"v":1,"seq":4,"type":"phase","phase":"packaging"}
-{"v":1,"seq":5,"type":"transform","phase":"packaging","id":"mv3.service-worker","file":"manifest.json","status":"applied","before":"\"background.js\"","after":"{\"scripts\":[\"background.js\"],\"persistent\":false}","diffBytes":63,"budgetBytes":5}
-{"v":1,"seq":6,"type":"transform","phase":"packaging","id":"manifest.safari-settings","file":"manifest.json","status":"applied","after":"{\"strict_min_version\":\"16.4\"}","diffBytes":29,"budgetBytes":5}
-{"v":1,"seq":7,"type":"issue","phase":"packaging","severity":"warning","category":"background","message":"\"background.js\" runs as a non-persistent background page: Safari has no service worker for extensions, so state held in memory is lost when it is unloaded","file":"manifest.json","autoFixed":false,"blocking":false}
-{"v":1,"seq":8,"type":"error","phase":"packaging","code":"INTERNAL","message":"stage verify is not implemented","detail":"Demo 1.0 staged at /var/folders/…/vibeduck-engine-…/staged","blocking":true,"fix":"RETRY_OR_REPORT"}
+{"v":1,"seq":4,"type":"transform","phase":"staging","id":"mv3.service-worker","file":"manifest.json","status":"applied","before":"\"background.js\"","after":"{\"scripts\":[\"background.js\"],\"persistent\":false}","diffBytes":63,"budgetBytes":5}
+{"v":1,"seq":5,"type":"transform","phase":"staging","id":"manifest.safari-settings","file":"manifest.json","status":"applied","after":"{\"strict_min_version\":\"16.4\"}","diffBytes":29,"budgetBytes":5}
+{"v":1,"seq":6,"type":"issue","phase":"staging","severity":"warning","category":"background","message":"\"background.js\" runs as a non-persistent background page: Safari has no service worker for extensions, so state held in memory is lost when it is unloaded","file":"manifest.json","autoFixed":false,"blocking":false}
+{"v":1,"seq":7,"type":"phase","phase":"packaging"}
+{"v":1,"seq":8,"type":"phase","phase":"building"}
+{"v":1,"seq":9,"type":"artifact","phase":"building","kind":"appex","path":"…/T/vibeduck-engine-…/build/Build/Products/Release/Demo.app/Contents/PlugIns/Demo Extension.appex","bundleID":"com.vibeduck.demo.appex","signed":true,"adhoc":true}
+{"v":1,"seq":10,"type":"artifact","phase":"building","kind":"app","path":"…/T/vibeduck-engine-…/build/Build/Products/Release/Demo.app","bundleID":"com.vibeduck.demo","signed":true,"adhoc":true}
+{"v":1,"seq":11,"type":"artifact","phase":"building","kind":"report","path":"/Users/…/Library/Application Support/Vibeduck/reports/20261124-154001/CONVERSION_REPORT.json"}
+{"v":1,"seq":12,"type":"result","phase":"building","ok":true,"appPath":"…/T/vibeduck-engine-…/build/Build/Products/Release/Demo.app","bundleID":"com.vibeduck.demo","durationMs":30824,"counts":{"transforms":2,"degraded":0,"issues":1,"blockingIssues":0},"reportPath":"/Users/…/Library/Application Support/Vibeduck/reports/20261124-154001/CONVERSION_REPORT.json"}
 ```
 
-Bốn thứ đáng đọc trong đó:
+exit 0.
+
+Năm thứ đáng đọc trong đó:
 
 - `seq` tăng 1, không nhảy. Nhảy nghĩa là có dòng bị mất giữa engine và người đọc.
 - `detail` của `staging` cho biết plan đã chọn bao nhiêu transform trên bao nhiêu
@@ -98,6 +105,13 @@ Bốn thứ đáng đọc trong đó:
   `budgetBytes` là `TRANSFORM_BUDGET_EXCEEDED`, không phải một cảnh báo.
 - `issue` với `blocking: false` không làm phiên hỏng. App phải hiện nó như caveat,
   không phải như lỗi (ràng buộc C10).
+- `counts` của `result` khớp số dòng `transform` và số `issue` đã phát (2 và 1).
+  Lệch nghĩa là engine bỏ event, và app không có cách nào biết ngoài con số này.
+
+Phiên này **không** có `installing`: không truyền `--install` thì engine dừng ở
+một `.app` trong thư mục tạm. Thêm `--install` là nó cài vào `/Applications` và
+phát thêm `artifact` `kind: "app"` trỏ tới đó — đừng thêm cờ đó khi chỉ đang đọc
+JSONL.
 
 Cùng fixture, ba kiểu hỏng hay gặp:
 
@@ -187,7 +201,7 @@ viết thì code của nó chưa gặp được; đừng đọc bảng này như
 | `INSTALL_FAILED` | copy vào `/Applications` thất bại | emit | kiểm quyền ghi `/Applications` |
 | `REPORT_WRITE_FAILED` | không ghi được report | report | kiểm dung lượng đĩa; report là sản phẩm chính nên đây là blocking |
 | `COMPAT_BLOCKING` | analyzer tìm thấy lỗi blocking | model | đọc các dòng `issue` có `blocking: true` cùng phiên |
-| `INTERNAL` | lỗi chưa phân loại, **và** là mã của stage chưa viết | mọi stage | nếu `message` nói `stage … is not implemented` thì là trạng thái nhánh, không phải lỗi của bạn |
+| `INTERNAL` | lỗi chưa phân loại. Không còn nghĩa "stage chưa viết": mọi stage đã có đường phát | mọi stage | đọc `message` và `detail`; nếu chúng trống, đó là bug engine |
 | `ENGINE_MISSING`, `ENGINE_PROTOCOL_VIOLATION` | app không tìm thấy binary, hoặc stdout có dòng không phải JSON | app phát | xem mục 9 và 3; engine không tự phát hai code này |
 
 Code nào thật sự gặp được hôm nay thì đọc từ một phiên thật (mục 3) hoặc từ test,
@@ -236,7 +250,7 @@ hành vi đúng: gating là việc của app (`Sources/Core/ToolchainProbe.swift
 ## 10. Test
 
 ```bash
-# Toàn bộ suite của engine. Hôm nay: 174 test, 0 fail.
+# Toàn bộ suite của engine. Hôm nay: 265 test, 0 fail, 3 skip.
 swift test --package-path Engine
 
 # Một nhóm.
@@ -256,8 +270,8 @@ swift test --package-path Engine
 
 `CorpusTests` đọc `Resources/engine/dist` làm corpus JavaScript thật
 (`Engine/Tests/EngineCLITests/CorpusTests.swift:28`) và tự `XCTSkip` khi thư mục
-đó vắng (`:34`). Sau Giai đoạn G nó sẽ im lặng bỏ qua — đừng đọc "xanh" thành
-"đã kiểm".
+đó vắng (`:34`). Hôm nay thư mục đó **đã bị gỡ** cùng đường node, nên ba test của
+nó là ba dòng skip trong con số 265 — đừng đọc "xanh" thành "đã kiểm".
 
 ## 11. Sự cố thường gặp
 
@@ -270,7 +284,7 @@ swift test --package-path Engine
 | `ENGINE_MISSING` trong app | binary không có trong bundle, hoặc không có bit thực thi | `ls -l "<app>/Contents/Resources/engine/vibeduck-engine"` |
 | Engine chết ngay khi spawn, không in gì | Mach-O không ký (Apple Silicon từ chối), hoặc sai arch | `codesign -dv <binary>`, `lipo -archs <binary>` |
 | Convert hỏng mà report không nói gì | vi phạm C10 — report phải liệt kê mọi thay đổi | mục 3, đối chiếu `transform` với `git diff` của thư mục staged |
-| `stage … is not implemented` | giai đoạn đó chưa làm trên nhánh | [../architecture/migration.md](../architecture/migration.md) §2 |
+| `INTERNAL` | lỗi engine chưa phân loại — không còn nghĩa "stage chưa viết", vì mọi stage đã có đường phát | `message` của dòng đó, cộng `Engine/Sources/EngineCore/` |
 
 ## 12. Cách kiểm chứng runbook này còn đúng
 

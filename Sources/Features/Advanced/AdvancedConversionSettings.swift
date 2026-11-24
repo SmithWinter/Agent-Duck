@@ -40,8 +40,18 @@ struct AdvancedConversionSettings: Equatable {
 /// Dumps the persisted debug log of an installed --debug build to a file in
 /// the caches folder and opens it. Failures go to an alert with whatever the
 /// engine printed, since that is usually the reason.
+///
+/// The read goes through the legacy node runner (`--logs`) and `isAvailable` is
+/// false, so no live path reaches it: both menus that offer the item ask first.
 @MainActor
 enum DebugLog {
+    /// Off. A debug log is written by a `--debug` build of the node engine, and
+    /// `--debug` and `--logs` are both gone with it: the native engine takes
+    /// neither flag, so no build writes a log and nothing can read one back. One
+    /// switch for the two menus that offer the item, so they cannot disagree, and
+    /// one line to turn it on if the engine grows the flag.
+    static let isAvailable = false
+
     static func open(_ record: ConversionRecord) async {
         let name = record.resolvedAppName
         let outcome = await CLIRunner.runOnce(args: ["--logs", name])

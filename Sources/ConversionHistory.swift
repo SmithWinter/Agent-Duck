@@ -458,10 +458,10 @@ final class ConversionHistory: ObservableObject {
     /// Drop a record AND delete its archived source + installed .app, so
     /// auto-update can never rebuild it. Best-effort
     /// on the file deletes — a stale .app left on disk is harmless.
-    /// The record and source go at once so the list updates immediately. The
-    /// .app goes through the engine's `--uninstall`, which also removes the login
-    /// item older engines registered for native-messaging hosts; the .app is
-    /// deleted directly when the engine is too old, missing, or fails.
+    /// The record and source go at once so the list updates immediately, and the
+    /// .app is deleted straight away: the node engine's `--uninstall`, which also
+    /// removed the login item older engines registered for native-messaging hosts,
+    /// went with the engine, and the native engine takes no `--uninstall`.
     private func removeImmediately(_ record: ConversionRecord) {
         ExtensionUpdater.discardArchivedSource(record.sourcePath)
         store.removeIcon(id: record.id)
@@ -470,26 +470,7 @@ final class ConversionHistory: ObservableObject {
         ExtensionHealthMonitor.shared.scan()
 
         guard let appPath = record.installedPath else { return }
-        guard CLIRunner.cliAtLeast(CLIRunner.Feature.uninstall, version: CLIRunner.cliVersion) else {
-            try? FileManager.default.removeItem(atPath: appPath)
-            return
-        }
-        let appName = record.resolvedAppName
-        Task {
-            // Only fall back when the engine failed: after a clean uninstall a
-            // .app at this path can be a re-conversion that started meanwhile.
-            let result = await CLIRunner.runOnce(args: Self.uninstallArguments(appName: appName))
-            if result?.0 != 0, FileManager.default.fileExists(atPath: appPath) {
-                try? FileManager.default.removeItem(atPath: appPath)
-            }
-        }
-    }
-
-    /// The argv for the engine's uninstall. The app name is cleaned the way a
-    /// conversion cleans it, so a name that a CLI parser would read as a flag never
-    /// reaches the engine as one.
-    static func uninstallArguments(appName: String) -> [String] {
-        ["--uninstall", SafeName.fileName(appName)]
+        try? FileManager.default.removeItem(atPath: appPath)
     }
 
     /// True if a store extension (by CWS id) is installed — a record exists and

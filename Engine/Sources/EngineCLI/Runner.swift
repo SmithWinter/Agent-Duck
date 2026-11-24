@@ -16,13 +16,28 @@ public enum ExitCode: Int32, Sendable {
 public struct Runner {
     private let stdout: (String) -> Void
     private let stderr: (String) -> Void
+    private let launcher: ToolLauncher
+    private let reportDirectoryOverride: URL?
+    private let installDirectoryOverride: URL?
 
+    /// `launcher` defaults to the real subprocess runner; tests inject a scripted
+    /// one so a full run never spawns `xcodebuild` (ADR 0003's seam, one level up).
+    /// `reportDirectory` defaults to the app's reports folder; tests inject a
+    /// temporary one so a run never writes into the real Application Support.
+    /// `installDirectory` defaults to `/Applications`; tests inject a temporary
+    /// one so a `--install` run never touches the real Applications folder.
     public init(
         stdout: @escaping (String) -> Void = Runner.writeToStandardOutput,
-        stderr: @escaping (String) -> Void = Runner.writeToStandardError
+        stderr: @escaping (String) -> Void = Runner.writeToStandardError,
+        launcher: @escaping ToolLauncher = Subprocess.system,
+        reportDirectory: URL? = nil,
+        installDirectory: URL? = nil
     ) {
         self.stdout = stdout
         self.stderr = stderr
+        self.launcher = launcher
+        self.reportDirectoryOverride = reportDirectory
+        self.installDirectoryOverride = installDirectory
     }
 
     public func run(arguments: [String]) -> ExitCode {
@@ -95,7 +110,28 @@ public struct Runner {
 
         do {
             try FileManager.default.createDirectory(at: workspace, withIntermediateDirectories: true)
-            try Pipeline(emitter: emitter, workspace: workspace).run(input: input)
+            // The names the app passes come from its own settings, not from the
+            // extension: it names the app, it owns its bundle id, and it knows
+            // which team to sign with and whether to install.
+            let packaging = PackagingOptions(
+                appName: invocation.appName,
+                bundleID: invocation.bundleID,
+                team: invocation.team,
+                install: invocation.install,
+                installDirectory: installDirectoryOverride ?? URL(fileURLWithPath: "/Applications")
+            )
+            // The report outlives the run: it is the product, and the workspace
+            // it was built in is deleted by the `defer` above. One directory per
+            // run keeps the JSON and its Markdown together.
+            let reportDirectory = reportDirectoryOverride ?? Runner.reportDirectory()
+            try Pipeline(
+                emitter: emitter,
+                workspace: workspace,
+                launcher: launcher,
+                packaging: packaging,
+                reportDirectory: reportDirectory
+            )
+            .run(input: input)
             return .ok
         } catch let error as EngineError {
             emitter.emit(.error(error))
@@ -124,6 +160,34 @@ public struct Runner {
         Without --contract-version the engine prints prose for a human. With it,
         stdout carries JSONL only — see docs/specs/engine-contract.md.
         """
+
+    /// Where this run's `CONVERSION_REPORT.{json,md}` go.
+    ///
+    /// The same tree the app keeps its own attachments in
+    /// (`Sources/Features/Health/ReportStore.swift`), so a user filing a bug finds
+    /// the conversion report and the app report side by side. One directory per
+    /// run: two conversions of the same extension must not overwrite each other's
+    /// evidence.
+    static func reportDirectory(
+        date: Date = Date(),
+        fileManager: FileManager = .default
+    ) -> URL {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.timeZone = TimeZone(identifier: "UTC")
+        formatter.dateFormat = "yyyyMMdd-HHmmss"
+
+        let base = fileManager
+            .urls(for: .applicationSupportDirectory, in: .userDomainMask)
+            .first
+            ?? fileManager.homeDirectoryForCurrentUser
+                .appendingPathComponent("Library/Application Support", isDirectory: true)
+
+        return base
+            .appendingPathComponent("Vibeduck", isDirectory: true)
+            .appendingPathComponent("reports", isDirectory: true)
+            .appendingPathComponent(formatter.string(from: date), isDirectory: true)
+    }
 
     public static func writeToStandardOutput(_ line: String) {
         write(line, to: .standardOutput)

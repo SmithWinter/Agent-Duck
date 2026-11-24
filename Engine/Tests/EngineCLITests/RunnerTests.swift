@@ -1,5 +1,6 @@
 import XCTest
 @testable import EngineCLI
+@testable import EngineCore
 
 final class RunnerTests: XCTestCase {
     private struct Output {
@@ -18,11 +19,23 @@ final class RunnerTests: XCTestCase {
     }
 
     private func run(_ arguments: [String]) -> Output {
+        run(arguments, launcher: nil)
+    }
+
+    /// A full conversion runs the real toolchain unless a scripted one is given:
+    /// `xcodebuild` takes tens of seconds and needs a signed-in Xcode, so tests
+    /// that reach the packaging stage inject `ScriptedToolchain` instead.
+    private func run(_ arguments: [String], launcher: ToolLauncher?) -> Output {
         var stdout: [String] = []
         var stderr: [String] = []
+        let reports = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("vibeduck-runner-reports-\(UUID().uuidString)")
+        addTeardownBlock { try? FileManager.default.removeItem(at: reports) }
         let runner = Runner(
             stdout: { stdout.append($0) },
-            stderr: { stderr.append($0) }
+            stderr: { stderr.append($0) },
+            launcher: launcher ?? Subprocess.system,
+            reportDirectory: reports
         )
         let code = runner.run(arguments: arguments)
         return Output(code: code, stdout: stdout, stderr: stderr)
@@ -116,23 +129,23 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(line["fix"] as? String, "CHOOSE_INPUT")
     }
 
-    /// Ingest, parse, model, plan and transform are real now: a valid archive is
-    /// extracted, its manifest is parsed into a model, a plan is built, the
-    /// transforms run, then the run stops at `emit` because that stage is not
-    /// written yet. It must not claim phases it did not reach.
-    func testIngestParseModelPlanAndTransformThenStopAtEmit() throws {
+    /// All eight stages are real now: a valid archive goes in, a full JSONL
+    /// session comes out and the exit code is 0. The toolchain is scripted, so
+    /// this asserts the session shape, not a real build.
+    func testFullConversionSucceedsEndToEnd() throws {
         var builder = ZipBuilder()
         builder.add("manifest.json", #"{"manifest_version":3,"name":"Demo","version":"1.0"}"#)
         builder.add("bg.js", "console.log(1)")
         let path = try writeTemporary(builder.build(), as: "ext.zip")
 
-        let output = run([path, "--contract-version", "1"])
-        XCTAssertEqual(output.code, .engineError)
+        let output = run([path, "--contract-version", "1"], launcher: ScriptedToolchain().launcher)
+        XCTAssertEqual(output.code, .ok)
+        XCTAssertTrue(output.stderr.isEmpty)
 
         let lines = try output.jsonLines()
         XCTAssertEqual(
             lines.map { $0["type"] as? String },
-            ["phase", "phase", "phase", "phase", "error"]
+            ["phase", "phase", "phase", "transform", "phase", "phase", "artifact", "artifact", "artifact", "result"]
         )
         XCTAssertEqual(lines[0]["phase"] as? String, "extracting")
         XCTAssertEqual(lines[0]["detail"] as? String, "ext.zip")
@@ -142,15 +155,22 @@ final class RunnerTests: XCTestCase {
         // JavaScript file, and the lexical one cannot because `bg.js` is not a
         // content script.
         XCTAssertEqual(lines[2]["detail"] as? String, "6 transforms, 1 files")
-        XCTAssertEqual(lines[3]["phase"] as? String, "packaging")
-        XCTAssertEqual(lines[4]["code"] as? String, "INTERNAL")
+        // The one manifest rewrite this extension needs, reported where it
+        // happened rather than after the fact.
+        XCTAssertEqual(lines[3]["id"] as? String, "manifest.safari-settings")
+        XCTAssertEqual(lines[3]["file"] as? String, "manifest.json")
+        XCTAssertEqual(lines[3]["status"] as? String, "applied")
         XCTAssertEqual(lines[4]["phase"] as? String, "packaging")
-        // The detail proves the model was actually built, not just that the
-        // stages were entered.
-        XCTAssertTrue(
-            (lines[4]["detail"] as? String ?? "").contains("Demo 1.0"),
-            lines[4]["detail"] as? String ?? ""
-        )
+        XCTAssertEqual(lines[5]["phase"] as? String, "building")
+        // §3.4: the appex first, then the app, then the report — and `result`
+        // last, carrying the app path and the report path.
+        XCTAssertEqual(lines[6]["kind"] as? String, "appex")
+        XCTAssertEqual(lines[7]["kind"] as? String, "app")
+        XCTAssertEqual(lines[8]["kind"] as? String, "report")
+        let result = lines[9]
+        XCTAssertEqual(result["ok"] as? Bool, true)
+        XCTAssertEqual(result["appPath"] as? String, lines[7]["path"] as? String)
+        XCTAssertEqual(result["reportPath"] as? String, lines[8]["path"] as? String)
     }
 
     /// An archive with no `manifest.json` is not an extension at all, which is a

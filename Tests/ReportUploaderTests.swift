@@ -86,7 +86,7 @@ final class ReportUploaderTests: XCTestCase {
                         "engineVersion", "stats"])
         XCTAssertEqual(json["title"], "Build failed")
         XCTAssertEqual(json["whatHappened"], "It stopped at signing.")
-        XCTAssertEqual(json["engineVersion"], CLIRunner.cliVersion ?? "unknown")
+        XCTAssertEqual(json["engineVersion"], NativeEngine.version ?? "unknown")
         XCTAssertEqual(json["macOS"], StatsEnvironment.macOS)
 
         let report = try XCTUnwrap(json["report"])

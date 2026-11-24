@@ -47,10 +47,10 @@ nó. Cái giá phải trả: sáu phép parse text trong app sống lâu hơn, t
 | A | Hợp đồng và khung engine | `Engine/` | không | binary trả lời `--contract-version 1 --probe`; fixture JSONL decode được | **xong** |
 | B | Ingest, parse, model | `Engine/` | không | zip/crx thật giải nén bằng Swift, giới hạn chặn trước khi ghi; `manifest.json` parse thành model | **xong** |
 | C | Plan và transform | `Engine/` | không | mọi transform khai đủ ba post-condition; corpus thật chạy qua | **xong** |
-| D | Emit, verify, install | `Engine/` | không | một extension thật build ra `.app`, ký, cài được | 4–6 tuần |
-| E | Report | `Engine/` | không | report ghi cả khi run thất bại; `counts` khớp stdout | 2–3 tuần |
-| F | App đọc JSONL | `Sources/` | không | sáu phép parse text biến mất; bốn test ranh giới xanh | 1–2 tuần |
-| G | Cắt engine cũ | `Sources/`, `project.yml`, `Resources/` | **có** | `Resources/bin/node` biến mất; DMG khoảng 25 MB | 1 tuần |
+| D | Emit, verify, install | `Engine/` | không | một extension thật build ra `.app`, ký, cài được | **xong** |
+| E | Report | `Engine/` | không | report ghi cả khi run thất bại; `counts` khớp stdout | **xong** |
+| F | App đọc JSONL | `Sources/` | không | sáu phép parse text biến mất; bốn test ranh giới xanh | **đọc xong, xoá chưa** |
+| G | Cắt engine cũ | `Sources/`, `project.yml`, `Resources/` | **có** | `Resources/bin/node` biến mất; DMG khoảng 25 MB | **cấu hình xong, DMG chưa đo** |
 
 Tổng 4–6 tháng, khớp với ước lượng ở
 [../adr/0001-native-engine.md](../adr/0001-native-engine.md) §Hệ quả. Con số đó
@@ -61,11 +61,15 @@ B, C, D, E đều nằm trong `Engine/` và chạm các file khác nhau, nên ch
 được sau khi B chốt model. F chỉ cần hợp đồng, không cần engine xong — nhưng nó
 chỉ có nghĩa khi engine đã phát event thật, nên đặt sau E.
 
-Trạng thái đo được hôm nay (nhánh `feat/native-engine`): A, B, C xong; D, E, F, G
-chưa bắt đầu. Bằng chứng: `swift test --package-path Engine` chạy 174 test, 0
-fail. Đường chạy thật của người dùng vẫn là engine cũ — pipeline native dừng ở
-stage `emit` với `INTERNAL` / `stage emit is not implemented`, đúng như tài liệu
-này mô tả cho giai đoạn D.
+Trạng thái đo được hôm nay (nhánh `feat/native-engine`, cây làm việc chưa commit
+hết): A, B, C, D, E xong; F đọc JSONL xong và còn phần xoá đường cũ; G xong phần
+cấu hình, còn phép đo kích thước. Bằng chứng: `swift test --package-path Engine`
+chạy **265 test, 0 fail, 3 skip** — ba skip là `CorpusTests`, vì `Resources/engine/dist`
+đã bị gỡ cùng đường node nên fixture đối chiếu không còn trên đĩa. Đường chạy thật của người dùng giờ là
+`vibeduck-engine`: `ConverterViewModel` và `ExtensionUpdater` mặc định
+`NativeEngine()` (`Sources/ConverterViewModel.swift:213`,
+`Sources/ExtensionUpdater.swift:80`), và `Resources/bin/node` không còn trong
+repo lẫn trong bundle. Phần còn lại của F nằm ở §8.
 
 ## 3. Giai đoạn A — Hợp đồng và khung engine
 
@@ -196,13 +200,14 @@ Ba stage đầu của [pipeline.md](pipeline.md): `ingest`, `parse`, `model`.
 
 **Đã làm.** Tokenizer, ba post-condition, registry, bảy transform, `plan` và
 `TransformRunner` — trong `Engine/Sources/EngineJSTokenizer/` và
-`Engine/Sources/EngineCore/`. 174 test xanh. Bốn điều kiện thoát ở trên đều có
-test tương ứng:
+`Engine/Sources/EngineCore/`. Suite engine chạy 265 test, 0 fail, 3 skip
+(`CorpusTests` không có `Resources/engine/dist` để chạy). Bốn điều kiện
+thoát ở trên đều có test tương ứng:
 
 | Điều kiện | Test |
 |---|---|
 | 1 | `TransformTests.testEveryRegisteredTransformDeclaresAllThreePostConditions` |
-| 2 | 34 test fixture trong `TransformTests`, cộng `QuirkFixtureTests` cho fixture trên đĩa |
+| 2 | `TransformTests` (66 test), cộng fixture trên đĩa: 7 thư mục trong `Engine/Tests/Fixtures/transforms/` và `QuirkFixtureTests` |
 | 3 | `testRunnerRejectsOutputThatDoesNotParse`, `…ThatIsNotIdempotent`, `…OverItsDiffBudget`, `testRegistryRejectsATransformMissingAPostCondition`, `testOverlappingEditsAreAContractViolationNotADegradation` |
 | 4 | `CorpusTests.testRealBundlesSurviveEveryTransform` |
 
@@ -241,6 +246,12 @@ fixture — đó là vòng quirk ở §12.
 
 ## 6. Giai đoạn D — Emit, verify, install
 
+**Trạng thái: code xong, một điều kiện thoát chưa đạt.** Cancel giữa `building`
+phải cho exit 130, nhưng engine chưa cài signal handler nên `SIGTERM` cho 143 —
+xem [engine-subprocess.md](engine-subprocess.md) §5.6. Điều kiện "một extension
+thật cài được" cần máy có Xcode và một extension thật, nên nó không kiểm được
+trong repo.
+
 **Mục tiêu.** Từ một cây file đã sửa, sinh ra một `.app` cài được.
 
 Đây là giai đoạn duy nhất gọi công cụ ngoài: `xcodebuild`, `codesign`,
@@ -264,6 +275,15 @@ engine cũ — dùng chúng không phải "dựa hơi engine cũ". Hành vi tham
   [../specs/engine-contract.md](../specs/engine-contract.md) §5, kèm `detail` là
   output thô. App không parse `detail`.
 
+**Đã làm.** `EngineCore/Emit.swift`, `Emitter.swift`, `Packaging.swift`,
+`XcodeProject.swift`, `Install.swift`, `Verify.swift`, `Subprocess.swift` —
+`Subprocess` là chỗ duy nhất engine gọi công cụ ngoài, và nó chỉ gọi bằng đường
+dẫn tuyệt đối từ PATH an toàn. Test tương ứng: `EmitTests` (7, gồm invariant
+"mọi path manifest khai đều có trên đĩa"), `PackagingTests` (19, gồm argv của
+packager và `xcodebuild`, chọn identity, ba nhánh lỗi), `InstallerTests`,
+`VerifierTests`, `XcodeProjectTests`, `EndToEndTests` (7, chạy cả phiên với
+toolchain giả lập ở `ScriptedToolchain.swift`).
+
 **Điều kiện thoát.**
 
 1. Một extension thật convert ra `.app` mở được trong Safari, extension hiện
@@ -278,6 +298,9 @@ engine cũ — dùng chúng không phải "dựa hơi engine cũ". Hành vi tham
 **Không làm ở giai đoạn này.** Không notarize (ràng buộc C6). Không đổi UI.
 
 ## 7. Giai đoạn E — Report
+
+**Trạng thái: xong.** Report được ghi cả khi run thất bại, và `counts` khớp số
+dòng trên stdout — cả hai khoá bằng test, không bằng lời hứa.
 
 **Mục tiêu.** Engine không im lặng được nữa, và app hiển thị đúng thứ engine báo.
 
@@ -294,6 +317,14 @@ engine cũ — dùng chúng không phải "dựa hơi engine cũ". Hành vi tham
 - Mọi `transform` có `status: degraded` phải xuất hiện trong report như "tính
   năng bị mất", kể cả khi `diffBytes` bằng 0.
 
+**Đã làm.** `EngineReport/Report.swift` là model và hai dạng render;
+`EngineCore/ReportStage.swift` là stage thứ tám, chạy sau `verify` và vẫn chạy
+khi session hỏng. Test: `ReportTests` (13, gồm "mọi section bắt buộc có mặt kể cả
+khi rỗng", "degradation nào cũng nói người dùng sẽ thấy gì", "cả hai dạng ghi
+cạnh nhau cùng stem") và `VerifyReportTests` (9, gồm
+`testResultCountsMatchTheEventsOnTheWire` và
+`testReportArtifactPrecedesResultAndNamesTheFileOnDisk`).
+
 **Điều kiện thoát.**
 
 1. Report có mặt trên đĩa sau một run thất bại.
@@ -305,6 +336,10 @@ engine cũ — dùng chúng không phải "dựa hơi engine cũ". Hành vi tham
 thêm màn hình report mới.
 
 ## 8. Giai đoạn F — App đọc JSONL
+
+**Trạng thái: xong phần đọc, chưa xong phần xoá.** App decode JSONL và
+`NativeEngine` là engine mặc định; sáu phép parse text vẫn còn trong code vì
+`CLIRunner` chưa bị xoá, nhưng chúng không chạy trên đường native.
 
 **Mục tiêu.** App thôi parse prose tiếng Anh. Đây là lần đầu app chạm vào engine
 mới, và là lần duy nhất nó đổi cách đọc.
@@ -343,23 +378,47 @@ event thật — tức sau E. Cái giá: sáu phép parse text sống lâu hơn.
 5. Bảng ánh xạ ở [../specs/engine-contract.md](../specs/engine-contract.md) §8
    không còn dòng nào trỏ tới code đã xoá.
 
-**Không làm ở giai đoạn này.** Không xoá Node. Không xoá `Resources/engine`. Cả
-hai engine vẫn nằm trong bundle, nhưng chỉ engine mới được gọi — cùng tồn tại ở
-mức build, không phải mức runtime (§9). Rollback của giai đoạn này ở §10.
+**Đã làm.** `Sources/Conversion/EngineEvent.swift` (180 dòng model sáu event, mỗi
+field theo contract §3), `receiveContractLine` trong `ConversionPipeline`
+(`Sources/Conversion/ConversionPipeline.swift:178-203`) kiểm `v`/`seq` và phát
+`ENGINE_PROTOCOL_VIOLATION` khi lệch, `NativeEngine.arguments` thêm
+`--contract-version`, và hai chỗ mặc định engine đã đổi sang `NativeEngine()`.
+`Tests/EngineEventTests.swift` (10 test) khoá phần decode.
+
+**Còn lại của F.**
+
+| Việc | Hôm nay |
+|---|---|
+| Xoá `ConvertPhase.detect(from:)` | còn (`Sources/ConvertPhase.swift:65-75`), chỉ dùng trên nhánh prose |
+| Xoá `ConversionOutput.stripANSI` / `installedPath(from:)` | còn (`Sources/Core/ConversionRequest.swift:129`, `:153`), cùng lý do |
+| Xoá nhánh prose trong `ConversionPipeline.receive` | còn (`Sources/Conversion/ConversionPipeline.swift:154-174`) |
+| Thay `CompatibilityCheck.run` bằng một analyzer của engine native | hôm nay nó trả `nil` **có chủ ý** và tự ghi lý do (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:44-55`): engine cũ không còn trong bundle, engine native chưa có analyzer. Từ chối vẫn tới được người dùng qua log/report của phiên |
+| Đổi hoặc xoá khoá `CLIRunner.Feature` / `cliAtLeast` | còn (`Sources/Core/ConversionRequest.swift:91-127`); `arguments(cliVersion:)` tự ghi "no live run reaches this" |
+| `--logs` | đã tắt bằng hằng số, không bằng đường chết: `DebugLog.isAvailable = false` (`Sources/Features/Advanced/AdvancedConversionSettings.swift`), hai menu hỏi cờ đó trước khi mời |
+| uninstall | đã bỏ đường engine: `ConversionHistory.removeImmediately` xoá `.app` trực tiếp, vì engine native không nhận `--uninstall` |
+| Gửi `--force`, `--background-launch`, `--debug`, `--panel-query`, `--page-script` | engine chưa nhận năm flag này, `nativeArguments()` không gửi. Hệ quả: tuỳ chọn nâng cao bị bỏ qua, và nhánh tự chạy lại với `--force` (`Sources/ConverterViewModel.swift:765-772`) nhận exit 2 |
+| Fixture của `ConversionPipelineTests` in JSONL | chưa: chúng vẫn in prose, nên bốn test ranh giới đang kiểm nhánh prose |
+| Xoá `scripts/pin-engine.sh` | còn, và nó sẽ dựng lại `Sources/Core/EnginePin.swift` — file đã bị xoá ở G. Đây là di tích, không phải tính năng |
+
+Vì thế bốn điều kiện thoát dưới đây **chưa đạt hết**: mục 1 chưa (parse text còn),
+mục 3 chưa (copy table có bốn key `failure.fix.*`, không phải năm), mục 4 chưa
+(cancel cho 143). Mục 2 đạt; mục 5 đạt vì bảng ánh xạ đã trỏ sang `EngineEvent`.
+
+**Không làm ở giai đoạn này.** Bản kế hoạch để việc xoá Node cho G, và G đã làm
+việc đó trong cùng nhánh: hôm nay không còn engine cũ trong bundle. Hệ quả là F
+và G không còn tách được về mặt rollback — xem §10.
 
 ## 9. Hai engine cùng tồn tại
 
-Giai đoạn F đổi cách app đọc engine. Câu hỏi đặt ra ngay: trong lúc chuyển, app
-có chạy được cả hai engine không?
+Giai đoạn F đổi cách app đọc engine, và câu hỏi đặt ra lúc đó là: trong lúc
+chuyển, app có chạy được cả hai engine không? Câu trả lời đã chốt và nhánh này đã
+đi qua nó: **cùng tồn tại ở mức build thì được, ở mức runtime thì không** — engine
+cũ chỉ nói prose, engine mới chỉ nói JSONL. Một app đã đọc JSONL mà chạy engine
+cũ sẽ nhận zero event rồi kết luận `ENGINE_PROTOCOL_VIOLATION` — đúng luật hợp
+đồng, nhưng sai thông điệp cho người dùng. Ngược lại, một app còn parse prose mà
+chạy engine mới thì mất cả phase lẫn lý do lỗi.
 
-**Cùng tồn tại ở mức build thì được; cùng tồn tại ở mức runtime thì không.**
-Đây là câu trả lời của tài liệu này, và lý do là một bất đối xứng về dữ liệu:
-engine cũ chỉ nói prose, engine mới chỉ nói JSONL. Một app đã đọc JSONL mà chạy
-engine cũ sẽ nhận zero event rồi kết luận `ENGINE_PROTOCOL_VIOLATION` — đúng luật
-hợp đồng, nhưng sai thông điệp cho người dùng. Ngược lại, một app còn parse prose
-mà chạy engine mới thì mất cả phase lẫn lý do lỗi.
-
-Ba hệ quả thực tế:
+Bốn hệ quả, giữ nguyên giá trị làm luật:
 
 | Việc | Được phép | Vì sao |
 |---|---|---|
@@ -370,52 +429,59 @@ Ba hệ quả thực tế:
 
 ### Trong lúc chuyển, ai chạy cái gì
 
+Bảng này là hồ sơ của quá trình; hai dòng cuối là trạng thái hiện tại.
+
 | Thời điểm | App spawn | Engine cũ trong bundle | Dùng để làm gì |
 |---|---|---|---|
 | Trước F | node + `dist/cli.js` | có | đường chạy thật của người dùng |
 | F xong, trước G | `vibeduck-engine` | có, không ai gọi | chạy tay để so kết quả trên cùng extension (cổng chất lượng của G) |
-| Sau G | `vibeduck-engine` | không còn | — |
+| Hiện tại (F và G trong cùng nhánh) | `vibeduck-engine` | không còn | — |
 
-Dòng giữa là toàn bộ giá trị của việc cùng tồn tại: nó cho phép so hai engine
-trên cùng một input **trước** khi xoá cái cũ. Không có dòng này thì cổng chất
-lượng của G chỉ còn là một lời hứa.
+Dòng giữa là toàn bộ giá trị của việc cùng tồn tại: nó cho phép so hai engine trên
+cùng một input **trước** khi xoá cái cũ. Nhánh này gộp F và G nên dòng đó không
+còn tồn tại nữa, và đó chính là lý do cổng chất lượng của G phải dựa vào corpus
+ngoài repo thay vì vào một lần chạy tay (§11).
 
 ### Luật để cùng tồn tại không thành hai đường code
 
 1. **Đúng một chỗ quyết định engine nào được spawn.** Hôm nay đó là giá trị mặc
-   định `engine: ConversionEngine = CLIRunner.shared`
+   định `engine: ConversionEngine = NativeEngine()`
    (`Sources/ConverterViewModel.swift:213`, `Sources/ExtensionUpdater.swift:80`).
    Mỗi runner tự dựng argv và môi trường của nó; thứ không được có là hai nhánh
    rẽ ở hai tầng khác nhau, vì đường thứ hai sẽ không được sửa khi đường thứ
    nhất đổi.
 2. **Không có nhánh nào đọc output của engine kia.** Sau F, không còn chỗ nào
    parse prose; sau G, không còn engine nào nói prose. Một `#available`-kiểu
-   "nếu engine cũ thì parse text" là chỗ bug nằm.
+   "nếu engine cũ thì parse text" là chỗ bug nằm. Hôm nay nhánh prose vẫn còn
+   nhưng không còn engine nào nói prose — nó là code chết, và là việc phải xoá.
 3. **Engine cũ không được giữ lại để làm dự phòng cho lỗi của engine mới.** Nó
    chỉ ở lại để so sánh trong lúc chuyển. Lý do: hai engine hỏng theo hai kiểu
    khác nhau, nên "thử cái kia" không phải một phép sửa, chỉ là một lần chạy nữa.
 
 ## 10. Rollback
 
-Rollback ở đây không phải một cơ chế chung mà là bốn cơ chế khác nhau, vì bốn
-giai đoạn chạm vào bốn thứ khác nhau. Điều quan trọng nhất để quyết định: **không
-giai đoạn nào trong A–F chạm vào người dùng**, nên rollback của chúng là revert
-commit, không phải phát hành bản mới. Chỉ G có giá thật.
+Rollback ở đây không phải một cơ chế chung mà là vài cơ chế khác nhau, vì các
+giai đoạn chạm vào những thứ khác nhau. Điều quan trọng nhất để quyết định:
+**A–E không chạm vào người dùng**, nên rollback của chúng là revert commit, không
+phải phát hành bản mới. F và G đã gộp trong cùng nhánh, nên chúng là một bước.
 
 | Rollback từ | Cách làm | Thời gian | Người dùng thấy gì |
 |---|---|---|---|
 | A, B, C | revert commit trên nhánh `feat/native-engine` | phút | không gì — bước build dựng lại binary từ source, nên engine đi theo commit |
-| D, E | revert commit; app vẫn chạy engine cũ | phút | không gì |
-| F | revert commit adapter; prose parser sống lại vì engine cũ vẫn trong bundle | giờ | không gì, nếu bản phát hành chưa ra |
-| G (sau khi phát hành) | phát hành lại bản trước G từ feed (cơ chế ở §11) | ngày | app quay về bản cũ, đã cài sẵn extension vẫn chạy |
+| D, E | revert commit | phút | không gì |
+| F + G (chưa phát hành) | revert cả hai cùng lúc; phải khôi phục `Resources/bin`, `EnginePin.swift`, hai pre-build script và `allow-jit` | giờ | không gì, vì bản phát hành chưa ra |
+| F + G (sau khi phát hành) | phát hành lại bản trước khi đổi engine từ feed | ngày | app quay về bản cũ, đã cài sẵn extension vẫn chạy |
 
-### Vì sao F rollback được rẻ
+Gộp F và G làm rollback đắt hơn bản kế hoạch, và đây là lý do: engine cũ không
+còn trong bundle, nên revert riêng phần adapter không làm prose parser có gì để
+đọc. Muốn quay lại engine cũ phải khôi phục cả bốn thứ đã xoá cùng lúc.
 
-F là giai đoạn duy nhất sau này chạm `Sources/`, nhưng nó không xoá dữ liệu và
-không đổi shape nào của dữ liệu người dùng: history giữ đường dẫn app và đường
-dẫn report, cả hai là chuỗi tuyệt đối, và shape report mà
-`CompatibilityCheck.verdict(fromReport:)` decode
-(`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:72-87`) không đổi
+### Vì sao dữ liệu người dùng không phải một phần của rollback
+
+F chạm `Sources/`, nhưng nó không xoá dữ liệu và không đổi shape nào của dữ liệu
+người dùng: history giữ đường dẫn app và đường dẫn report, cả hai là chuỗi tuyệt
+đối, và shape report mà `CompatibilityCheck.verdict(fromReport:)` decode
+(`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:60-68`) không đổi
 — chỉ thêm trường `blocking` (contract §8). Nghĩa là một bản app trước F đọc được
 dữ liệu một bản sau F đã ghi.
 
@@ -424,7 +490,8 @@ dữ liệu một bản sau F đã ghi.
 Sau G, `Resources/bin/node` và `Resources/engine` biến mất khỏi bundle. Không có
 đường nào để "bật lại engine cũ" trong một bản đã phát hành: engine cũ không còn
 trên đĩa. Rollback vì thế là **phát hành lại bản trước G**, và bản đó vẫn còn trên
-feed.
+feed. Vì F và G đã gộp trong cùng nhánh, câu này áp dụng cho cả hai: revert phải
+khôi phục bốn thứ đã xoá cùng lúc.
 
 Thêm một hệ quả ít người nghĩ tới: `Sources/Core/EnginePin.swift` bị xoá ở G, nên
 sau G **không còn pin engine riêng**. Version engine trùng version app. "Rollback
@@ -466,6 +533,14 @@ bằng 0. Hoãn G không chặn gì khác — A đến F đều đã ship giá t
 
 ## 11. Giai đoạn G — Cắt engine cũ
 
+**Trạng thái: xong phần cấu hình, chưa đo kích thước, chưa qua cổng corpus.** Bốn
+thay đổi về cấu hình đã land: `Resources/bin/` và hai script fetch bị xoá,
+`Sources/Core/EnginePin.swift` bị xoá, `project.yml` bỏ folder reference
+`Resources/bin` và bỏ hai entitlement JIT, và `scripts/release.sh` đổi
+`check_bundled_engine` (so `package.json` với pin) thành `check_native_engine`
+(`scripts/release.sh:487` — `lipo -archs` cộng `--probe`). Chưa có DMG nào được
+tạo sau khi đổi engine, nên điều kiện 2 dưới đây chưa đo.
+
 **Cổng chất lượng trước khi vào G.** Không có cổng này thì G là một canh bạc.
 Engine mới phải convert đúng trên corpus extension thật ít nhất ngang engine cũ,
 đo trên cùng bộ extension, cùng phiên bản. Corpus phải nằm ngoài repo (bản quyền)
@@ -487,20 +562,26 @@ Nếu chưa đạt, hoãn G. Hoãn G không chặn gì khác — A đến F đ�
 
 **Điều kiện thoát.**
 
-1. `ls Resources/bin/node` không còn file.
-2. `du -sh` của `.app` sau build dưới 40 MB; DMG khoảng 25 MB.
-3. `grep -rn "allow-jit\|allow-unsigned-executable-memory" project.yml` rỗng.
-4. `--probe` trên binary trong bundle trả lời đúng contract version.
-5. `grep -rn "import Vibeduck" Engine/` rỗng.
-6. Một extension thật convert và cài được trên máy sạch, không có Xcode cache.
+1. `ls Resources/bin/node` không còn file. — **đạt**
+2. `du -sh` của `.app` sau build dưới 40 MB; DMG khoảng 25 MB. — **chưa đo**: chưa
+   có DMG nào sau khi đổi engine
+3. `grep -rn "allow-jit\|allow-unsigned-executable-memory" project.yml` rỗng. —
+   **đạt**
+4. `--probe` trên binary trong bundle trả lời đúng contract version. — **chưa**:
+   `check_native_engine` chạy `--probe` mà không kèm `--contract-version`, và
+   engine thoát 1 ở chế độ prose
+5. `grep -rn "import Vibeduck" Engine/` rỗng. — **đạt**
+6. Một extension thật convert và cài được trên máy sạch, không có Xcode cache. —
+   **chưa kiểm**
 
 **Hệ quả cần biết.** `CorpusTests` dùng chính `Resources/engine/dist` làm corpus
 JavaScript thật — 32 bundle do toolchain khác viết
-(`Engine/Tests/EngineCLITests/CorpusTests.swift:28`), và nó `XCTSkip` khi thư mục
-đó vắng (`:34`). Xoá `Resources/engine` ở G làm test đó im lặng bỏ qua, nên điều
-kiện thoát của C mất bằng chứng đúng lúc G cần nó nhất. Cổng chất lượng của G vì
-thế phải dựa vào corpus ngoài repo (ràng buộc C5, rủi ro R-06), không dựa vào
-`CorpusTests`.
+(`Engine/Tests/EngineCLITests/CorpusTests.swift:27`), và nó `XCTSkip` khi thư mục
+đó vắng (`:36`). Script `Build Engine` **xoá sạch** `Resources/engine` trước mỗi
+lần build, nên sau lần build đầu tiên thư mục đó không còn `dist/` và test này im
+lặng bỏ qua — điều kiện thoát của C mất bằng chứng đúng lúc G cần nó nhất. Cổng
+chất lượng của G vì thế phải dựa vào corpus ngoài repo (ràng buộc C5, rủi ro
+R-06), không dựa vào `CorpusTests`.
 
 **Rollback.** Bản phát hành trước G vẫn còn trên feed. Nếu G hỏng với người dùng,
 phát hành lại bản đó và giữ nguyên nhánh engine. Không có migration dữ liệu người
@@ -543,11 +624,11 @@ mục, không sửa file test nào.
 2. Mọi fixture chạy xanh.
 3. Mọi bản ghi `inferred` xuất hiện trong report.
 
-Điều kiện 1 và 2 là `QuirkFixtureTests`. Điều kiện 3 chờ report ở Giai đoạn E —
-`confidence` đã có trong bản ghi, nhưng chưa có chỗ nào đọc nó ra.
+Điều kiện 1 và 2 là `QuirkFixtureTests`. Điều kiện 3 đã kiểm được từ khi report
+xong (Giai đoạn E): `ReportTests.testAnInferredClaimIsMarkedAsAGuessInBothForms`
+và `testTheMarkdownListsEveryTransformWithItsConfidence` khoá cả hai dạng render.
 
-Ba điều kiện này là ba test, không phải ba lời hứa. Điều kiện 3 chưa kiểm được vì
-report chưa tồn tại.
+Ba điều kiện này là ba test, không phải ba lời hứa.
 
 **Dấu hiệu vòng này thất bại.** Số bản ghi registry tăng chậm trong khi số bug
 Safari được sửa vẫn đều — nghĩa là tri thức đang nằm trong code chứ không vào
@@ -591,7 +672,8 @@ Bảng đầy đủ ở [../risk-register.md](../risk-register.md). Đây là r�
 ## Cách kiểm chứng tài liệu này còn đúng
 
 Mỗi lệnh kiểm một điều kiện thoát. Giai đoạn nào chưa làm thì lệnh của nó còn đỏ
-— đó là trạng thái đúng, không phải tài liệu sai.
+— đó là trạng thái đúng, không phải tài liệu sai. Chỗ nào dưới đây ghi "kỳ vọng"
+thì kỳ vọng đó là trạng thái hôm nay.
 
 ```bash
 # A — package engine build được và binary trả lời hợp đồng.
@@ -604,7 +686,7 @@ swift build --package-path Engine
 # A — fixture hợp đồng decode được.
 ls Engine/Tests/Fixtures/contract/session-ok.jsonl
 
-# A — toàn bộ test engine xanh (hôm nay: 174 test).
+# A — toàn bộ test engine xanh (hôm nay: 265 test, 3 skip là CorpusTests).
 swift test --package-path Engine
 
 # B — ingest giải nén được một zip thật và đi tiếp tới reading.
@@ -613,14 +695,22 @@ swift test --package-path Engine
 # B — zip-slip bị từ chối và không để lại file nào.
 swift test --package-path Engine --filter ArchiveTests
 
-# F — không còn parse prose. Phải rỗng sau Giai đoạn F.
-grep -rn 'line.contains("Extracting \|line.contains("Loaded \\"\|Installed → \|hasPrefix("✗")' Sources/
+# D — invariant của emit: một path manifest khai mà thiếu trên đĩa phải đỏ trước
+# khi packager chạy.
+swift test --package-path Engine --filter EmitTests
+
+# F — còn parse prose hay không. Hôm nay KHÔNG rỗng: đây là việc còn lại của F.
+grep -rn "detect(from\|stripANSI\|installedPath(from\|blocking error" Sources/
 
 # F — bốn test ranh giới vẫn là bốn.
 grep -c "func test" Tests/ConversionPipelineTests.swift
 
-# F — đúng năm copy key failure.fix.*.
+# F — số copy key failure.fix.*. Hôm nay: bốn, không phải năm.
 grep -o '"failure\.fix\.[a-z_]*"' Resources/Localization/copy/copy-main.json | sort -u
+
+# F — app decode JSONL chứ không chỉ giữ đường cũ.
+grep -n "receiveContractLine\|EngineEnvelope.parse" Sources/Conversion/ConversionPipeline.swift
+grep -c "func test" Tests/EngineEventTests.swift        # kỳ vọng: 10
 
 # C — mọi transform khai đủ ba post-condition. Ba case dưới đây là ba điều kiện,
 # và mặc định trong protocol extension khai đủ cả ba; phép kiểm thật là
@@ -630,6 +720,7 @@ grep -c "Transform()," Engine/Sources/EngineCore/Transforms.swift
 
 # E — report ghi cả khi run thất bại. Đường dẫn do engine quyết định và đi ra
 # trong event `result`, nên kiểm bằng test chứ không bằng một thư mục cố định.
+swift test --package-path Engine --filter VerifyReportTests
 grep -rn "reportPath" Sources/ | head -3
 
 # Vòng quirk — mọi bản ghi registry có fixture trên đĩa. Hai con số phải bằng
@@ -637,25 +728,33 @@ grep -rn "reportPath" Sources/ | head -3
 grep -c "id: QuirkID(" Engine/Sources/EngineQuirks/Registry.swift
 ls -d Engine/Tests/Fixtures/transforms/*/ | wc -l
 
-# G — Node đã biến mất và bundle đã nhỏ lại.
-ls -la Resources/bin/node 2>&1
-du -sh Resources/bin/node 2>/dev/null
-grep -rn "allow-jit\|allow-unsigned-executable-memory" project.yml
+# G — Node đã biến mất, và cấu hình build không còn dấu vết của nó.
+ls Resources/bin 2>&1                                  # "No such file or directory"
+grep -rn "fetch-node\|fetch-engine\|Resources/bin" project.yml scripts/ .gitignore   # rỗng
+grep -rn "allow-jit\|allow-unsigned-executable-memory" project.yml Vibeduck.entitlements  # rỗng
+grep -rn "EnginePin" Sources/ scripts/                 # rỗng
 grep -rn "import Vibeduck" Engine/ || echo "sạch"
 
-# §9 — chỉ một chỗ dựng argv cho engine. Kỳ vọng: đúng một hàm.
-grep -rn "static func invocation" Sources/
+# G — bước kiểm của script phát hành trỏ vào binary native, không vào package.json.
+grep -n "check_native_engine\|vibeduck-engine" scripts/release.sh | head -5
 
-# §9 — trước G, engine cũ vẫn còn nguyên để so kết quả trên cùng extension.
-ls Resources/engine/dist/cli.js Resources/bin/node
+# §9 — chỉ một chỗ quyết định engine nào được spawn, và đó là engine native.
+grep -rn "engine: ConversionEngine = " Sources/         # kỳ vọng: hai dòng NativeEngine()
 
-# §9 — sau F, không còn đường nào resolve script của engine cũ.
-grep -rn "resolveCLIScript\|dist/cli.js" Sources/    # kỳ vọng: rỗng
+# §9 — engine cũ không còn trong bundle: đường resolve của nó phải về rỗng trong
+# một app đã build. Trong repo, code cũ vẫn còn — đó là việc của F.
+ls Resources/engine/dist/cli.js 2>&1                    # không còn sau lần build đầu
+grep -rn "resolveCLIScript\|dist/cli.js" Sources/ | head -5   # còn, và là code chết
 
-# §10 — rollback của F không đụng dữ liệu người dùng: shape report giữ nguyên,
-# chỉ thêm trường. Kỳ vọng: vẫn đọc severity/category/autoFixed như hợp đồng §8.
+# §10 — rollback không đụng dữ liệu người dùng: shape report giữ nguyên, chỉ thêm
+# trường. Kỳ vọng: vẫn đọc severity/category/autoFixed như hợp đồng §8.
 grep -n "severity\|category\|autoFixed" Sources/Features/CompatibilityCheck/CompatibilityCheck.swift | head -5
 ```
 
-Bốn lệnh của khối G đỏ cho tới lúc làm Giai đoạn G. Nếu một lệnh của giai đoạn đã
-xong mà vẫn đỏ, tài liệu này đã lệch và phải sửa trước khi dùng nó làm căn cứ.
+Khối lệnh ở trên xanh hết, kể cả khối G — nhưng ba điều kiện thoát của G thì
+chưa: chưa có DMG nào sau khi đổi engine để đo, `check_native_engine` chạy
+`--probe` không kèm `--contract-version` nên bước đó chưa qua, và chưa ai convert
+một extension thật trên máy sạch. Ba điều đó cần máy có Xcode và một lần build
+phát hành, không kiểm được bằng lệnh grep. Nếu một lệnh của một giai đoạn đã xong
+mà vẫn đỏ vì lý do khác, tài liệu này đã lệch và phải sửa trước khi dùng nó làm
+căn cứ.

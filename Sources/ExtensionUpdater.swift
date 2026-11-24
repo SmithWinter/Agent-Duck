@@ -77,7 +77,7 @@ final class ExtensionUpdater: ObservableObject {
     private var rebuildToken: CLILease.Token?
 
     init(history: ConversionHistory,
-         engine: ConversionEngine = CLIRunner.shared,
+         engine: ConversionEngine = NativeEngine(),
          lease: CLILease = .shared,
          probe: ToolchainProbe = .shared,
          rebuildTimeout: TimeInterval = 20 * 60,
@@ -299,7 +299,7 @@ final class ExtensionUpdater: ObservableObject {
     /// no-op most days even though it's called on the daily tick. Auto-update
     /// enablement is checked by the caller (ConverterViewModel).
     func updateIfNeeded() {
-        guard !isRunning, CLIRunner.resolveCLIScript() != nil else { return }
+        guard !isRunning, NativeEngine.bundledBinary != nil else { return }
         history.pruneDeleted()
         let due = dueForUpdateCheck()
         guard !due.isEmpty else { return }
@@ -334,7 +334,7 @@ final class ExtensionUpdater: ObservableObject {
     /// not come from the store.
     func checkNow(_ rec: ConversionRecord) async -> StoreCheck? {
         guard rec.storeId != nil else { return nil }
-        guard CLIRunner.resolveCLIScript() != nil else { return .failed }
+        guard NativeEngine.bundledBinary != nil else { return .failed }
         return await update(rec)
     }
 
@@ -425,9 +425,14 @@ final class ExtensionUpdater: ObservableObject {
         // A cancel that arrived while the rebuild waited for the slot starts nothing.
         if attached && !stopping {
             code = await withCheckedContinuation { cont in
-                let args = request.arguments(cliVersion: CLIRunner.cliVersion)
+                let args = request.nativeArguments()
                 let onLine: (String) -> Void = { line in
-                    if let path = ConversionOutput.installedPath(from: line) {
+                    // The native engine reports the built app as a JSONL artifact
+                    // event; a fixture engine still speaks prose, so both are read.
+                    if let event = EngineEvent.decode(line),
+                       case let .artifact(artifact) = event, artifact.kind == .app {
+                        installedPath = artifact.path
+                    } else if let path = ConversionOutput.installedPath(from: line) {
                         installedPath = path
                     }
                 }

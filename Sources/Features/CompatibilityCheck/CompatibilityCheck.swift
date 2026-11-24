@@ -41,34 +41,21 @@ struct CompatibilityVerdict: Equatable {
 }
 
 enum CompatibilityCheck {
-    /// Analyze `path` with the installed CLI. Nil when it passes, when the
-    /// engine isn't installed yet, when the analyzer can't read the input (the
-    /// conversion reports those itself), or when the task was cancelled.
-    /// Cancelling also stops the analyzer if it has started.
+    /// Always nil, on purpose. The pre-flight check ran the node engine's
+    /// `--analyze`; the node engine is no longer in the bundle, and the native
+    /// engine has no analyzer yet, so there is nothing to ask. The call is kept —
+    /// and answers "no verdict" rather than being deleted — so the caller needs no
+    /// branch and the day the engine grows an analyzer there is one place to fill
+    /// in. A refusal still reaches the user through the run's own output
+    /// (`verdict(fromLog:)`). `path` stays in the signature for the caller that
+    /// hands over the input it just picked.
     static func run(path: String) async -> CompatibilityVerdict? {
-        let launch = await Task.detached(priority: .utility) { () -> (node: URL, cli: URL)? in
-            guard let node = CLIRunner.resolveNode(),
-                  let cli = CLIRunner.resolveCLIScript() else { return nil }
-            return (node, cli)
-        }.value
-        guard let launch else { return nil }
-        // Same working dir as a conversion, so the CLI finds its templates. The
-        // supervisor stops the analyzer when this task is cancelled, and a run
-        // that times out throws, so both come back as nil.
-        let cwd = launch.cli.deletingLastPathComponent().deletingLastPathComponent()
-        guard let result = try? await ProcessSupervisor.shared.run(
-            launch.node,
-            args: [launch.cli.path, path, "--analyze", "--json"],
-            cwd: cwd,
-            timeout: analyzeTimeout) else { return nil }
-        return Task.isCancelled ? nil : Self.verdict(fromReport: result.stdout)
+        nil
     }
 
-    /// Seconds the analyzer may run before it is stopped and the check gives up.
-    private static let analyzeTimeout: TimeInterval = 120
-
-    /// Read `--analyze --json` output. The CLI exits 1 when it finds blocking
-    /// errors, so the exit code says nothing the report doesn't.
+    /// Read the `issues` array out of a report (`docs/specs/report-format.md`): the
+    /// engine leaves the exit code to say nothing the report doesn't, so a report
+    /// full of blocking errors and a clean one arrive with the same status.
     static func verdict(fromReport data: Data) -> CompatibilityVerdict? {
         struct Report: Decodable {
             struct Issue: Decodable {

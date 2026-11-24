@@ -58,9 +58,15 @@ final class PipelineTransformTests: XCTestCase {
 
         var lines: [String] = []
         let emitter = Emitter(version: 1) { lines.append($0) }
-        // The run stops at `emit`, which is not written yet. Everything before it
-        // has already happened, including the writes.
-        XCTAssertThrowsError(try Pipeline(emitter: emitter, workspace: workspace).run(input: archive))
+        // The full pipeline runs to `result` now; the toolchain is scripted so no
+        // real `xcodebuild` is spawned. Everything before `emit` has already
+        // happened by then, including the writes and the staged tree.
+        let toolchain = ScriptedToolchain()
+        try Pipeline(
+            emitter: emitter,
+            workspace: workspace,
+            launcher: toolchain.launcher
+        ).run(input: archive)
 
         let root = workspace.appendingPathComponent("extension")
         func read(_ path: String) throws -> String {
@@ -96,8 +102,12 @@ final class PipelineTransformTests: XCTestCase {
 
         // Every rewrite is on the wire. Nine events across seven transforms:
         // `runtime-id-origin` fires on two files and `chrome-scheme-literal` on
-        // two, because a transform is reported per file it changed.
-        let transformLines = lines.filter { $0.contains(#""type":"transform""#) }
+        // two, because a transform is reported per file it changed. The manifest
+        // rewrite is reported the same way but is not a script transform, so it is
+        // counted on its own below.
+        let transformLines = lines.filter {
+            $0.contains(#""type":"transform""#) && !$0.contains(#""file":"manifest.json""#)
+        }
         XCTAssertEqual(transformLines.count, 9, lines.joined(separator: "\n"))
         let ids = Set(
             transformLines.compactMap { line in
@@ -108,6 +118,15 @@ final class PipelineTransformTests: XCTestCase {
         )
         XCTAssertEqual(ids.count, 7, ids.joined(separator: "\n"))
         XCTAssertFalse(lines.contains { $0.contains(#""status":"failed""#) })
+
+        // And the manifest this extension needs for Safari was rewritten in the
+        // same run: the MV3 service worker became a background page.
+        XCTAssertTrue(
+            lines.contains {
+                $0.contains(#""file":"manifest.json""#) && $0.contains(#""id":"mv3.service-worker""#)
+            },
+            lines.joined(separator: "\n")
+        )
     }
 
     /// A file the manifest never names is still a candidate: the old engine
@@ -125,7 +144,11 @@ final class PipelineTransformTests: XCTestCase {
         addTeardownBlock { try? FileManager.default.removeItem(at: workspace) }
 
         let emitter = Emitter(version: 1) { _ in }
-        XCTAssertThrowsError(try Pipeline(emitter: emitter, workspace: workspace).run(input: archive))
+        try Pipeline(
+            emitter: emitter,
+            workspace: workspace,
+            launcher: ScriptedToolchain().launcher
+        ).run(input: archive)
 
         let rewritten = try String(
             contentsOf: workspace

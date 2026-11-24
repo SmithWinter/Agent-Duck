@@ -18,7 +18,10 @@ let package = Package(
         .target(name: "EngineManifest"),
         .target(name: "EngineJSTokenizer"),
         .target(name: "EngineQuirks"),
-        .target(name: "EngineReport"),
+        // `EngineReport` depends on `EngineManifest` for `JSONValue`: the report's
+        // JSON form and the wire events are written by the same ordered encoder,
+        // so a field the app reads looks the same in both.
+        .target(name: "EngineReport", dependencies: ["EngineManifest"]),
         .target(
             name: "EngineCore",
             dependencies: [
@@ -35,7 +38,7 @@ let package = Package(
             name: "EngineCLITests",
             dependencies: [
                 "EngineCLI", "EngineCore", "EngineArchive", "EngineManifest",
-                "EngineJSTokenizer", "EngineQuirks",
+                "EngineJSTokenizer", "EngineQuirks", "EngineReport",
             ]
         ),
     ]

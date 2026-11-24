@@ -544,7 +544,7 @@ swift test --package-path Engine
 - `TransformTests.testModuleNeutralisationPreservesEveryByteOffset` — §3.1: offset
   báo lỗi phải trỏ đúng byte.
 - `TransformTests.testRunnerHasNoWritePath` — §2: `run` không nhận URL.
-- `TransformTests` — 34 test fixture, mỗi transform một cặp dương/âm.
+- `TransformTests` — 66 test, mỗi idiom một cặp dương/âm.
 - `QuirkFixtureTests` — §5 và `migration.md` §10: mọi bản ghi registry có fixture
   trên đĩa, và fixture đó vẫn sinh ra đúng thứ bản ghi khai.
 - `CorpusTests.testRealBundlesSurviveEveryTransform` — §3.1 trên code thật.
@@ -554,11 +554,13 @@ swift test --package-path Engine
 ### C. Khẳng định về kích thước
 
 ```bash
-du -sh Resources/bin/node Resources/engine   # hôm nay: 284M và 1,3M
-ls -lh Agent-Duck-*.dmg | tail -1            # hôm nay: 97 MiB
+du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M — không phải 284M node
+ls Resources/bin 2>&1                         # "No such file or directory": node đã bị gỡ
+ls -lh Agent-Duck-*.dmg | tail -1             # hôm nay: 97 MiB — DMG đó build TRƯỚC khi đổi engine
 ```
 
-Sau migration, lệnh đầu phải không còn `Resources/bin/node` để đo, và DMG phải
-về khoảng 25 MB. Nếu DMG vẫn trên 50 MB sau khi bỏ Node, một thứ khác đang phình
-và mục "Bối cảnh" của [../adr/0001-native-engine.md](../adr/0001-native-engine.md)
-cần đọc lại.
+Phần nguồn đã đúng: node không còn trong repo lẫn trong bundle. Phần **chưa đo**
+là DMG sau khi đổi engine — chưa có bản nào như vậy, nên ngân sách khoảng 25 MB
+vẫn là mục tiêu chứ không phải kết quả. Khi có DMG mới, nếu nó vẫn trên 50 MB thì
+một thứ khác đang phình và mục "Bối cảnh" của
+[../adr/0001-native-engine.md](../adr/0001-native-engine.md) cần đọc lại.

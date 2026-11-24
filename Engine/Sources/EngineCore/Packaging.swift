@@ -1,0 +1,458 @@
+import EngineManifest
+import Foundation
+
+/// What the app asked the emit stage to produce, parsed from argv by `Runner`.
+public struct PackagingOptions: Sendable, Equatable {
+    public var appName: String?
+    public var bundleID: String?
+    /// Signing team id, `"auto"` to pick the first development identity, or nil
+    /// for an ad-hoc signature.
+    public var team: String?
+    public var install: Bool
+    /// Where the built `.app` is copied when `install` is set. Injected so a
+    /// test never touches the real Applications folder.
+    public var installDirectory: URL
+
+    public init(
+        appName: String? = nil,
+        bundleID: String? = nil,
+        team: String? = nil,
+        install: Bool = false,
+        installDirectory: URL = URL(fileURLWithPath: "/Applications")
+    ) {
+        self.appName = appName
+        self.bundleID = bundleID
+        self.team = team
+        self.install = install
+        self.installDirectory = installDirectory
+    }
+
+    public static let `default` = PackagingOptions()
+}
+
+/// What the packaging half of the emit stage produced.
+public struct PackagedApp: Sendable, Equatable {
+    public var appPath: String
+    public var appexPath: String
+    public var bundleID: String
+    public var appexBundleID: String
+    public var signed: Bool
+    public var adhoc: Bool
+    public var installed: Bool
+}
+
+/// One valid codesigning identity, parsed from `security find-identity`.
+public struct SigningIdentity: Sendable, Equatable {
+    public var hash: String
+    public var name: String
+    public var teamID: String
+}
+
+// MARK: - Packaging stage
+
+/// Stage 6 (`emit`) of `docs/architecture/pipeline.md`, second half: turn the
+/// staged tree into a signed `.app` that Safari can load.
+///
+/// This is the only stage that runs external tools, and every one of them goes
+/// through `Subprocess.run`, which pins PATH to `Subprocess.safePATH`. The
+/// tools, in order:
+///
+/// 1. `xcodebuild -version` — preflight, maps to `XCODE_NOT_READY`.
+/// 2. `security find-identity` — lists the signing identities.
+/// 3. `xcrun safari-web-extension-packager` — generates the Xcode project; a
+///    refusal maps to `PACKAGER_NO_OUTPUT`, a refusal that names Xcode maps to
+///    `XCODE_NOT_READY`.
+/// 4. `XcodeProject.patch` — rewrites bundle ids and versions in the generated
+///    project.
+/// 5. `xcodebuild … build` — builds the `.app` with its `.appex`, maps to
+///    `BUILD_FAILED`; a signing complaint inside the build maps to
+///    `SIGNING_NO_IDENTITY`; missing products map to `PACKAGER_NO_OUTPUT`; a
+///    wrong bundle id maps to `BUNDLE_ID_MISMATCH`.
+/// 6. `codesign` — ad-hoc (`-`) or with the chosen identity, maps to
+///    `SIGNING_FAILED`.
+/// 7. Optional copy into the install directory, maps to `INSTALL_FAILED`.
+///
+/// The stage emits the `.packaging` and `.building` phases itself (the staging
+/// half of emit runs before it and has no phase of its own), the `artifact`
+/// events, and `.installing` when an install was asked for.
+public struct PackagingStage {
+    public let options: PackagingOptions
+    public let emitter: Emitter
+    public let launcher: ToolLauncher
+
+    public init(
+        options: PackagingOptions,
+        emitter: Emitter,
+        launcher: @escaping ToolLauncher = Subprocess.system
+    ) {
+        self.options = options
+        self.emitter = emitter
+        self.launcher = launcher
+    }
+
+    /// The packager's argv. The tool documents `--bundle-identifier` (there is
+    /// no `--bundle-id`), takes the extension directory as the last argument,
+    /// and needs `--copy-resources` so the project does not reference the
+    /// staging tree, which is deleted when the run ends.
+    public static func packagerArguments(
+        root: URL,
+        projectLocation: URL,
+        appName: String,
+        bundleID: String
+    ) -> [String] {
+        [
+            "safari-web-extension-packager",
+            "--project-location", projectLocation.path,
+            "--app-name", appName,
+            "--bundle-identifier", bundleID,
+            "--copy-resources",
+            "--macos-only",
+            "--force",
+            "--no-open",
+            "--no-prompt",
+            root.path,
+        ]
+    }
+
+    /// The build's argv. Signing is off during the build so that the stage signs
+    /// explicitly and a signature failure maps to `SIGNING_FAILED` instead of a
+    /// generic build error.
+    public static func buildArguments(
+        project: URL,
+        name: String,
+        derivedData: URL
+    ) -> [String] {
+        [
+            "-project", project.path,
+            "-scheme", name,
+            "-configuration", "Release",
+            "-destination", "platform=macOS",
+            "-derivedDataPath", derivedData.path,
+            "CODE_SIGNING_ALLOWED=NO",
+            "build",
+        ]
+    }
+
+    /// Runs the stage. Emits `.packaging` → `.building` → (`artifact` appex) →
+    /// (`.installing`) → (`artifact` app); throws a contract `EngineError` on
+    /// any tool failure.
+    public func run(root: URL, workspace: URL, model: ExtensionModel) throws -> PackagedApp {
+        let fileManager = FileManager.default
+
+        emitter.emit(.phase(.packaging))
+
+        let appName = PackagingStage.resolveAppName(options.appName, displayName: model.displayName)
+        let bundleID = PackagingStage.resolveBundleID(options.bundleID, appName: appName)
+        // Safari requires the appex id to be prefixed by the app's bundle id.
+        let identifiers = XcodeProject.Identifiers(
+            app: bundleID,
+            appex: bundleID + XcodeProject.extensionSuffix
+        )
+        let version = XcodeProject.Version(manifestVersion: model.manifest.versionString)
+
+        // 1. Preflight: Xcode must be installed, selected and past first launch.
+        let versionCheck = try Subprocess.run(
+            SystemTool.xcodebuild, ["-version"], launcher: launcher
+        )
+        guard versionCheck.exitCode == 0 else {
+            throw EngineError(
+                code: .xcodeNotReady,
+                detail: PackagingStage.tail(versionCheck),
+                phase: .packaging
+            )
+        }
+
+        // 2. List the signing identities, then pick per the requested team.
+        let identities = try Subprocess.run(
+            SystemTool.security,
+            ["find-identity", "-v", "-p", "codesigning"],
+            launcher: launcher
+        )
+        let signing = try PackagingStage.signingIdentity(
+            team: options.team,
+            identities: Self.parseIdentities(identities.stdout)
+        )
+
+        // 3. Generate the Xcode project around the staged tree.
+        let packageDir = workspace.appendingPathComponent("packaging", isDirectory: true)
+        try fileManager.createDirectory(at: packageDir, withIntermediateDirectories: true)
+        let packager = try Subprocess.run(
+            SystemTool.xcrun,
+            Self.packagerArguments(
+                root: root,
+                projectLocation: packageDir,
+                appName: appName,
+                bundleID: bundleID
+            ),
+            in: packageDir,
+            launcher: launcher
+        )
+        guard packager.exitCode == 0,
+              let project = XcodeProject.project(in: packageDir)
+        else {
+            // A packager that talks about Xcode is the "install Xcode" card,
+            // which has a different fix from a plain refusal.
+            let output = PackagingStage.tail(packager)
+            if packager.exitCode != 0, output.contains("requires Xcode") {
+                throw EngineError(code: .xcodeNotReady, detail: output, phase: .packaging)
+            }
+            throw EngineError(code: .packagerNoOutput, detail: output, phase: .packaging)
+        }
+
+        // 4. Patch the generated project: bundle ids and versions.
+        do {
+            try XcodeProject.patch(project: project, identifiers: identifiers, version: version)
+        } catch {
+            throw EngineError(
+                code: .packagerNoOutput,
+                message: "the generated project cannot be patched",
+                detail: "\(project.path): \(error)",
+                phase: .packaging
+            )
+        }
+
+        // 5. Build.
+        emitter.emit(.phase(.building))
+        let buildDir = workspace.appendingPathComponent("build", isDirectory: true)
+        let build = try Subprocess.run(
+            SystemTool.xcodebuild,
+            Self.buildArguments(project: project, name: appName, derivedData: buildDir),
+            in: packageDir,
+            launcher: launcher
+        )
+        guard build.exitCode == 0 else {
+            let output = PackagingStage.tail(build)
+            // A build that failed while signing is a signing problem however it
+            // phrases it, and the fix button is different.
+            if output.contains("signing certificate") || output.contains("signing identity") {
+                throw EngineError(
+                    code: .signingNoIdentity,
+                    message: "no signing identity for team \(options.team ?? "auto")",
+                    detail: output,
+                    phase: .building
+                )
+            }
+            throw EngineError(
+                code: .buildFailed,
+                message: "xcodebuild exited \(build.exitCode)",
+                detail: output,
+                phase: .building
+            )
+        }
+
+        // Locate the products and check their bundle ids against what was asked.
+        let products = buildDir.appendingPathComponent("Build/Products/Release", isDirectory: true)
+        let app = products.appendingPathComponent("\(appName).app", isDirectory: true)
+        guard fileManager.fileExists(atPath: app.path) else {
+            throw EngineError(
+                code: .packagerNoOutput,
+                detail: "no .app at \(app.path)",
+                phase: .building
+            )
+        }
+        let plugins = app.appendingPathComponent("Contents/PlugIns", isDirectory: true)
+        let appex = try fileManager.contentsOfDirectory(at: plugins, includingPropertiesForKeys: nil)
+            .first { $0.pathExtension == "appex" }
+        guard let appex else {
+            throw EngineError(
+                code: .packagerNoOutput,
+                detail: "no .appex in \(plugins.path)",
+                phase: .building
+            )
+        }
+        let appIDOnDisk = PackagingStage.bundleID(of: app)
+        let appexIDOnDisk = PackagingStage.bundleID(of: appex)
+        guard appIDOnDisk == identifiers.app, appexIDOnDisk == identifiers.appex else {
+            throw EngineError(
+                code: .bundleIDMismatch,
+                detail: "app is \(appIDOnDisk ?? "<unreadable>"), appex is "
+                    + "\(appexIDOnDisk ?? "<unreadable>"); expected \(identifiers.app) / \(identifiers.appex)",
+                phase: .building
+            )
+        }
+
+        // 6. Sign: the appex first, then the app deeply over it. `-` means ad-hoc.
+        let signIdentity = signing.hash ?? "-"
+        let signAppex = try Subprocess.run(
+            SystemTool.codesign,
+            ["--force", "--sign", signIdentity, appex.path],
+            launcher: launcher
+        )
+        guard signAppex.exitCode == 0 else {
+            throw EngineError(
+                code: .signingFailed,
+                message: "codesign exited \(signAppex.exitCode)",
+                detail: PackagingStage.tail(signAppex),
+                phase: .building
+            )
+        }
+        let signApp = try Subprocess.run(
+            SystemTool.codesign,
+            ["--force", "--deep", "--sign", signIdentity, app.path],
+            launcher: launcher
+        )
+        guard signApp.exitCode == 0 else {
+            throw EngineError(
+                code: .signingFailed,
+                message: "codesign exited \(signApp.exitCode)",
+                detail: PackagingStage.tail(signApp),
+                phase: .building
+            )
+        }
+
+        emitter.emit(.artifact(Artifact(
+            kind: .appex,
+            path: appex.path,
+            bundleID: identifiers.appex,
+            signed: true,
+            adhoc: signing.adhoc
+        )))
+
+        // 7. Optionally install into the install directory.
+        var finalAppPath = app.path
+        var installed = false
+        if options.install {
+            emitter.emit(.phase(.installing))
+            let destination = options.installDirectory
+                .appendingPathComponent("\(appName).app", isDirectory: true)
+            do {
+                try fileManager.createDirectory(
+                    at: options.installDirectory,
+                    withIntermediateDirectories: true
+                )
+                if fileManager.fileExists(atPath: destination.path) {
+                    try fileManager.removeItem(at: destination)
+                }
+                try fileManager.copyItem(at: app, to: destination)
+            } catch {
+                throw EngineError(
+                    code: .installFailed,
+                    detail: "\(destination.path): \(error)",
+                    phase: .installing
+                )
+            }
+            finalAppPath = destination.path
+            installed = true
+        }
+
+        emitter.emit(.artifact(Artifact(
+            kind: .app,
+            path: finalAppPath,
+            bundleID: identifiers.app,
+            signed: true,
+            adhoc: signing.adhoc
+        )))
+
+        return PackagedApp(
+            appPath: finalAppPath,
+            appexPath: appex.path,
+            bundleID: identifiers.app,
+            appexBundleID: identifiers.appex,
+            signed: true,
+            adhoc: signing.adhoc,
+            installed: installed
+        )
+    }
+
+    // MARK: - Helpers
+
+    /// The app name: the requested one, or derived from the manifest's display
+    /// name. Path-hostile characters are removed because the name becomes a
+    /// `.xcodeproj`, a `.app` and a scheme name, and it is capped at 60
+    /// characters, the practical limit for a target name.
+    public static func resolveAppName(_ requested: String?, displayName: String) -> String {
+        let base = (requested?.isEmpty == false ? requested : nil) ?? displayName
+        let cleaned = base
+            .components(separatedBy: CharacterSet(charactersIn: "/\\:\n\r"))
+            .joined()
+            .trimmingCharacters(in: .whitespaces)
+        guard !cleaned.isEmpty else { return "Extension" }
+        return String(cleaned.prefix(60))
+    }
+
+    /// The app bundle id: the requested one, or `com.vibeduck.<slug>` derived
+    /// from the app name.
+    public static func resolveBundleID(_ requested: String?, appName: String) -> String {
+        if let requested, !requested.isEmpty { return requested }
+        let slug = appName.lowercased()
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: "-")
+        return "com.vibeduck.\(slug.isEmpty ? "extension" : slug)"
+    }
+
+    /// Picks the signing identity from the parsed `find-identity` list.
+    ///
+    /// An explicit team must have a matching identity or the run stops with
+    /// `SIGNING_NO_IDENTITY`. `"auto"` takes the first Apple Development
+    /// identity and falls back to ad-hoc when there is none. A nil team means
+    /// no team signing was requested at all: ad-hoc.
+    public static func signingIdentity(
+        team: String?,
+        identities: [SigningIdentity]
+    ) throws -> (hash: String?, team: String?, adhoc: Bool) {
+        if let team, team != "auto" {
+            guard let match = identities.first(where: { $0.teamID == team }) else {
+                throw EngineError(
+                    code: .signingNoIdentity,
+                    message: "no signing identity for team \(team)",
+                    phase: .packaging
+                )
+            }
+            return (match.hash, match.teamID, false)
+        }
+        if team == "auto",
+           let match = identities.first(where: { $0.name.contains("Apple Development") }) {
+            return (match.hash, match.teamID, false)
+        }
+        return (nil, nil, true)
+    }
+
+    /// Parses `security find-identity -v -p codesigning` output lines like
+    /// `  1) ABCDEF… "Apple Development: Jane Doe (TEAMID123)"`.
+    public static func parseIdentities(_ output: String) -> [SigningIdentity] {
+        guard let lineRegex = try? NSRegularExpression(
+            pattern: #"\d+\)\s+([0-9A-Fa-f]+)\s+"([^"]+)""#
+        ) else { return [] }
+        guard let teamRegex = try? NSRegularExpression(
+            pattern: #"\(([0-9A-Z]{6,})\)\s*$"#
+        ) else { return [] }
+
+        var identities: [SigningIdentity] = []
+        for line in output.split(separator: "\n") {
+            let text = String(line)
+            let range = NSRange(text.startIndex..., in: text)
+            guard let match = lineRegex.firstMatch(in: text, range: range) else { continue }
+            let hash = (text as NSString).substring(with: match.range(at: 1))
+            let name = (text as NSString).substring(with: match.range(at: 2))
+            var teamID = ""
+            if let teamMatch = teamRegex.firstMatch(in: name, range: NSRange(name.startIndex..., in: name)) {
+                teamID = (name as NSString).substring(with: teamMatch.range(at: 1))
+            }
+            identities.append(SigningIdentity(hash: hash, name: name, teamID: teamID))
+        }
+        return identities
+    }
+
+    /// `CFBundleIdentifier` from a bundle's `Info.plist`, read in-process. Both
+    /// a `.app` and an `.appex` keep it under `Contents/` in the layout the
+    /// packager produces.
+    public static func bundleID(of bundle: URL) -> String? {
+        let plist = bundle.appendingPathComponent("Contents/Info.plist")
+        guard let data = try? Data(contentsOf: plist),
+              let object = try? PropertyListSerialization.propertyList(
+                  from: data, options: [], format: nil
+              ),
+              let dictionary = object as? [String: Any],
+              let id = dictionary["CFBundleIdentifier"] as? String
+        else { return nil }
+        return id
+    }
+
+    /// The tail of a tool's combined output, for `error.detail`. The app never
+    /// parses it; it is there for the report.
+    public static func tail(_ result: ToolResult, limit: Int = 2000) -> String {
+        let text = (result.stdout + result.stderr).trimmingCharacters(in: .whitespacesAndNewlines)
+        return text.count <= limit ? text : String(text.suffix(limit))
+    }
+}

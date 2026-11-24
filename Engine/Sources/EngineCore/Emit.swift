@@ -26,7 +26,7 @@ struct Emit {
     /// Writes the staged tree and returns its root, so the caller hands the same
     /// path to the verify stage instead of rebuilding it.
     @discardableResult
-    func run(manifest: Manifest) throws -> URL {
+    func run(manifest: Manifest, ledger: inout Ledger) throws -> URL {
         let rewrite = ManifestTransform.apply(manifest)
         // Same budget rule as a file transform, measured on the manifest itself:
         // one number for "how much of this file may be rewritten" across the
@@ -51,19 +51,26 @@ struct Emit {
                 diffBytes: change.diffBytes,
                 budgetBytes: budget
             )))
+            // The wire event and the report row are the same fact (§10.8:
+            // `result.counts` must equal the events emitted, and the report
+            // must list every transform that ran), so both are recorded here.
+            ledger.recordManifestChange(change, fileSize: manifestBytes().count, budget: budget)
         }
         for issue in rewrite.issues {
             emitter.emit(.issue(issue))
+            ledger.record(issue)
         }
         if !skipped.isEmpty {
-            emitter.emit(.issue(Issue(
+            let issue = Issue(
                 severity: .info,
                 category: "emit",
                 message: "left \(skipped.count) development "
                     + (skipped.count == 1 ? "path" : "paths")
                     + " out of the staged extension",
                 file: skipped.prefix(4).joined(separator: ", ")
-            )))
+            )
+            emitter.emit(.issue(issue))
+            ledger.record(issue)
         }
 
         // Last, because a broken tree must still produce the events above: the
