@@ -210,7 +210,7 @@ final class ConverterViewModel: ObservableObject {
     /// The app's view model uses the defaults. Tests pass a temporary history, a
     /// fake engine, and a probe.
     init(history: ConversionHistory? = nil,
-         engine: ConversionEngine = CLIRunner.shared,
+         engine: ConversionEngine = NativeEngine(),
          lease: CLILease = CLILease.shared,
          probe: ToolchainProbe = ToolchainProbe.shared,
          measure: @escaping (FinishedRun) async -> RunRecording.Facts = RunRecording.measure,
@@ -434,18 +434,20 @@ final class ConverterViewModel: ObservableObject {
         settingsNotice = tooLargeNotice
         if let note = carried?.note ?? tooLargeNotice { appendLog("→ \(note)") }
         runStaged = carried?.staged
-        // The run analyzes it anyway, and a refusal is read off its log.
+        // There is no pre-flight analyzer any more: a refusal is read off the run's
+        // own log.
         compatibilityCheck?.cancel()
         phase = .extracting
         options.advanced = AdvancedConversionSettings.current
         // The engine converts the seeded copy when there is one. `options.inputPath`
         // stays the source, which is what history archives.
-        // Ask the CLI to launch the host app hidden (it still registers with
-        // Safari) so its window doesn't pop over the converting card, which
-        // `completeFinishing()` opens once the run is done. The request only
-        // sends the flag to an engine that knows it.
+        // The request asks for the host app to launch hidden (it still registers
+        // with Safari) so its window doesn't pop over the converting card, which
+        // `completeFinishing()` opens once the run is done. The native engine has no
+        // flag for it yet, so `nativeArguments()` leaves it out and the app opens the
+        // way the engine opens it.
         let request = options.request(inputPath: carried?.input.path, backgroundLaunch: true)
-        runCLI { request.arguments(cliVersion: CLIRunner.cliVersion) }
+        runCLI { request.nativeArguments() }
     }
 
     /// The run in flight has ended, or never started. Deletes its seeded settings
@@ -545,7 +547,7 @@ final class ConverterViewModel: ObservableObject {
             build: StatsEnvironment.build,
             macOS: StatsEnvironment.macOS,
             arch: StatsEnvironment.arch,
-            engineVersion: CLIRunner.cliVersion,
+            engineVersion: NativeEngine.version,
             outcome: outcome,
             // The key already names the kind; the prefix belongs to the copy table.
             // A failure the table doesn't know is the most interesting one, so it is
@@ -721,7 +723,7 @@ final class ConverterViewModel: ObservableObject {
         let generation = pipeline.beginAttempt()
         let args = makeArgs()
         runUsedDebug = args.contains("--debug")
-        appendLog("$ viaduct \(args.joined(separator: " "))")
+        appendLog("$ vibeduck-engine \(args.joined(separator: " "))")
         Task { @MainActor [weak self] in
             await self?.pipeline.start(args: args, generation: generation)
         }

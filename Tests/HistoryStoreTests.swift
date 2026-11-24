@@ -327,16 +327,6 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertTrue(try HistoryStore(root: root).read()?.isEmpty ?? false, "the pruned list is saved")
     }
 
-    /// The engine's uninstall takes the app name, so it is cleaned the way a
-    /// conversion cleans it: a name that a CLI parser would read as a flag never
-    /// reaches the engine as one.
-    func testUninstallArgumentsCleanTheAppName() {
-        XCTAssertEqual(ConversionHistory.uninstallArguments(appName: "--force"),
-                       ["--uninstall", "force"])
-        XCTAssertEqual(ConversionHistory.uninstallArguments(appName: "Dark Reader"),
-                       ["--uninstall", "Dark Reader"])
-    }
-
     // MARK: - Files that can't be read or written
 
     /// A history.json that goes bad while the app runs (a disk error, another process

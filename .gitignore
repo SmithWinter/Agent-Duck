@@ -6,10 +6,7 @@ DerivedData/
 .DS_Store
 .build/
 
-# Bundled node runtime (fetched at build by Resources/bin/fetch-node.sh)
-Resources/bin/node
-
-# Bundled converter engine (fetched at build by Resources/bin/fetch-engine.sh)
+# Bundled converter engine (built at build by the "Build Engine" Xcode script)
 Resources/engine/
 
 # Artifacts

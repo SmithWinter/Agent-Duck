@@ -59,7 +59,7 @@ dòng đó là cảm tính và nên xoá.
 grep -rniE "adapted from|\bport(ed)? from|same as viaduct|based on viaduct" Sources/
 git ls-files | grep -i viaduct        # phải rỗng: không có source Viaduct trong repo
 
-# R-02 — tri thức tích luỹ thành data, không thành if. Đỏ tới Giai đoạn E.
+# R-02 — tri thức tích luỹ thành data, không thành if. Đỏ tới vòng quirk.
 #   Đếm bản ghi registry; con số này phải tăng theo thời gian.
 ls Engine/Sources/EngineQuirks/ && grep -c '"id"' Engine/Sources/EngineQuirks/*.json
 
@@ -77,22 +77,22 @@ grep -n "xcodegen" build.sh scripts/*.sh
 ls Tests/Fixtures/
 #   corpus thật phải nằm ngoài repo (bản quyền) và có manifest ghim version
 
-# R-07 — hai chỉ số được đo riêng. Đỏ tới Giai đoạn D.
+# R-07 — hai chỉ số được đo riêng. Đỏ tới Giai đoạn E.
 grep -n "caveatCount\|convertible" Sources/Core/ConversionStats.swift
 
-# R-08 — contract version được kiểm trước khi chạy. Đỏ tới Giai đoạn A.
+# R-08 — contract version được kiểm trước khi chạy. Đỏ tới Giai đoạn F.
 grep -rn "contract-version\|contractVersion" Sources/ Tests/
 
 # R-09 — report phân tầng, không đổ hết ra một chỗ. Xanh hôm nay.
 grep -n "lineCount" Sources/Features/Shared/LogExcerpt.swift
 
-# R-10 — registry chỉ chứa data. Đỏ tới Giai đoạn E.
+# R-10 — registry chỉ chứa data. Đỏ tới vòng quirk.
 grep -n "\-> Void\|closure\|((" Engine/Sources/EngineQuirks/
 ```
 
 **Đỏ không phải hỏng.** Năm phép đo trên đỏ hôm nay vì thứ chúng đo chưa tồn tại
-— registry quirk là Giai đoạn E, ba post-condition là C, `contractVersion` là A,
-hai chỉ số caveat là D. Đỏ là trạng thái đúng của một phép đo trỏ vào việc chưa
+— registry quirk là vòng quirk, ba post-condition là C, `contractVersion` là F,
+hai chỉ số caveat là E. Đỏ là trạng thái đúng của một phép đo trỏ vào việc chưa
 làm, và nó tự xanh khi giai đoạn đó xong.
 
 Điều không được làm là **làm cho nó xanh giả**. Ba phép đo cũ ở đây grep vào

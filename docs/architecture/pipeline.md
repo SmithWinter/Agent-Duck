@@ -97,18 +97,30 @@ xác nhận file vẫn parse được — nó là post-condition, không phải 
 Mỗi transform phải qua ba post-condition, kiểm ngay sau khi transform đó chạy
 xong, không đợi tới stage 7:
 
-1. **Parse check** — file kết quả vẫn parse được (`JSContext` cho JS, parser nội
-   bộ cho JSON/HTML).
+1. **Parse check** — file kết quả vẫn parse được. `JSCheckScriptSyntax` cho JS;
+   với ES module, khai báo `import`/`export` được trung hoà trước rồi phần còn
+   lại parse như script. `JSONSerialization` cho JSON. CSS kiểm cấu trúc — ngoặc,
+   chuỗi, comment cân bằng. HTML không có parser nên ghi
+   `PARSE_CHECK_UNAVAILABLE`, và đó là ngôn ngữ duy nhất ở trạng thái đó.
 2. **Idempotency** — chạy transform lần hai trên kết quả phải không đổi gì.
 3. **Diff budget** — số byte thay đổi không vượt ngưỡng khai báo của transform.
 
-Trượt post-condition nào thì transform đó bị **huỷ và ghi degradation**, không
-phải làm hỏng cả run. Đây là điểm khác biệt lớn nhất so với engine cũ: một
-transform sai không kéo cả conversion xuống, nhưng nó cũng không được im lặng.
+Trượt post-condition nào thì transform đó bị **huỷ**: file giữ nguyên byte cũ,
+không byte nào của nó được ghi. Nhưng run không dừng ngay — nó chạy tiếp để report
+liệt kê **mọi** chỗ hỏng, rồi mới ném lỗi đầu tiên. Đây là điểm khác biệt lớn
+nhất so với engine cũ: một transform sai không làm mất phần chẩn đoán, và cũng
+không được im lặng.
 
-Lỗi: transform ném lỗi, trượt parse check, trượt idempotency, vượt diff budget.
-Báo bằng `degradation` (không phải `error`) trừ khi không còn transform nào chạy
-được.
+Phân biệt hai thứ, vì chúng khác nhau về hậu quả:
+
+- **Rejection** — trượt parse check, trượt idempotency, hoặc vượt diff budget.
+  Phát `transform` với `status: failed` cộng một event `error`, và **run thất
+  bại**. Một file không sửa được nghĩa là `.app` sinh ra sẽ thiếu đúng phép sửa
+  đó, nên không có đường nào để coi là thành công.
+- **Degradation** — phép sửa đã làm nhưng không kiểm được, ví dụ
+  `PARSE_CHECK_UNAVAILABLE` trên một ES module. Phát `transform` với
+  `status: degraded` và `reason`, và **run vẫn thành công**. Đây là chỗ duy nhất
+  mà "không kiểm được" không đồng nghĩa với "hỏng".
 
 ### Stage 6 — emit
 

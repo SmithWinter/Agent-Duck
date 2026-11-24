@@ -1,14 +1,18 @@
 # Contract giữa app và engine
 
-Trạng thái: **đề xuất, chưa implement**. Tài liệu này là ranh giới duy nhất giữa
-Agent Duck và engine chuyển đổi. Mọi thứ khác trong bộ tài liệu phải khớp với nó.
+Trạng thái: **v1 chốt; engine implement một phần, app chưa đọc JSONL**. Mục 11 là
+bảng trạng thái từng phần, kèm lệnh kiểm. Tài liệu này là ranh giới duy nhất giữa
+Agent Duck và engine chuyển đổi; mọi thứ khác trong bộ tài liệu phải khớp với nó,
+và khi code lệch với nó thì code là bug (xem ghi chú đầu
+`Engine/Sources/EngineCore/Contract.swift`).
 
 Tài liệu liên quan:
 
 - `../architecture/engine-subprocess.md` — engine là helper binary, cách đóng gói và gọi.
-- `../architecture/transform-registry.md` — quirk Safari là data, ba post-condition.
-- `../architecture/report.md` — report là sản phẩm chính.
-- `../migration/phase-b-adapter.md` — adapter thay chỗ parse text, dựa vào mục 8 ở đây.
+- `../specs/transform-contract.md` — quirk Safari là data, ba post-condition.
+- `../specs/report-format.md` — report là sản phẩm chính.
+- `../architecture/migration.md` §8 — adapter thay chỗ parse text, dựa vào mục 8 ở đây.
+- `../runbook/engine.md` — chạy engine tay, đọc JSONL, error code thường gặp.
 
 ## 1. Mục tiêu
 
@@ -45,6 +49,15 @@ Contract này được suy ra từ hành vi của chính code trong repo — ba 
 dòng nào ở đây lấy từ source của Viaduct; engine cũ chỉ được quan sát qua output
 của nó, và output đó là thứ tài liệu này thay thế.
 
+**Trạng thái hôm nay.** Ba chỗ parse prose ở trên không còn là đường chạy thật:
+mặc định là `NativeEngine` (`Sources/ConverterViewModel.swift:213`,
+`Sources/ExtensionUpdater.swift:80`), và `ConversionPipeline` chọn cách đọc theo
+hình dạng dòng — dòng mở đầu bằng `{` là JSONL
+(`Sources/Conversion/ConversionPipeline.swift:154-208`). Nhánh prose còn sống vì
+bốn test ranh giới dùng fixture in prose, không phải vì có người dùng nào đi qua
+nó. Việc còn lại của Giai đoạn F ở
+[../architecture/migration.md](../architecture/migration.md) §8.
+
 ## 2. Transport
 
 | Thuộc tính | Giá trị |
@@ -62,9 +75,11 @@ Luật cứng:
   trống, không banner, không tiến trình dạng `Copying 42 files`, không ANSI. Một
   dòng không parse được là vi phạm contract, và app coi cả phiên là hỏng
   (`ENGINE_PROTOCOL_VIOLATION`, mục 5).
-- **Không có `--contract-version` thì engine in prose như hôm nay.** Đây là chế độ
-  cho người gõ tay trong terminal, không phải cho app. Nó tồn tại để debug engine
-  không cần app, và để `--help` đọc được.
+- **Không có `--contract-version` thì engine rơi vào chế độ prose — và chế độ đó
+  chưa viết.** Engine in hai dòng `prose output is not implemented yet.` /
+  `Pass --contract-version 1 for JSONL, or --help.` rồi thoát 1
+  (`Engine/Sources/EngineCLI/Runner.swift:64`). Chế độ này là cho người gõ tay
+  trong terminal, không phải cho app; hôm nay nó chỉ có `--help` là đọc được.
 - Mỗi dòng phải **flushed ngay**. App đọc theo dòng và cập nhật UI theo từng dòng;
   một buffer 4KB giữ lại sẽ làm progress bar đứng im rồi nhảy.
 - stderr không bị parse. App gắn nó vào log với tiền tố riêng, không suy ra gì từ nó.
@@ -393,7 +408,7 @@ hai chiều. Một con số, một lần, ở argv.
 
 ## 8. Ánh xạ từ code hiện tại
 
-Bảng này là đầu vào cho adapter ở Giai đoạn B. Mỗi dòng là một chỗ đang parse text
+Bảng này là đầu vào cho adapter ở Giai đoạn F. Mỗi dòng là một chỗ đang parse text
 và thứ thay thế nó.
 
 | Vị trí hiện tại | Đang làm gì | Thay bằng |
@@ -420,25 +435,34 @@ và thứ thay thế nó.
 
 Những gì **giữ nguyên**, không đụng:
 
-- `CLIRunner` — vẫn là class spawn subprocess và stream từng dòng, vẫn conform
-  `ConversionEngine`. Cái đổi là **nó spawn cái gì**: helper binary thay cho
-  `node + dist/cli.js`, nên `resolveNode` biến mất và `invocation` dựng argv khác.
-  Không viết lại class này, không thay bằng lớp khác.
-- `ConversionEngine` protocol (`ConversionPipeline.swift:7-12`) — chữ ký đủ dùng,
+- `CLIRunner` — kế hoạch là giữ class spawn subprocess này và chỉ đổi thứ nó
+  spawn. Code đã đi khác: `CLIRunner` **không còn conform `ConversionEngine`**,
+  đường chạy thật là `NativeEngine`, và các resolver node của nó trả `nil` trong
+  một bundle đã build.
+- `ConversionEngine` protocol (`ConversionPipeline.swift:9`) — chữ ký đủ dùng,
   `onLine` chỉ đổi nghĩa từ "một dòng log" sang "một dòng JSONL".
 - `CLILease` (`Sources/Core/CLILease.swift:16`) — slot engine vẫn là một, vẫn
   `flock` xuyên process.
 - `ProcessSupervisor` — vẫn là nơi spawn, vẫn SIGTERM rồi SIGKILL.
-- `ConversionPipelineTests` — vẫn chạy, chỉ đổi fixture từ shell in prose sang
-  shell in JSONL.
+- `ConversionPipelineTests` — vẫn là bốn test, nhưng fixture **chưa** đổi: chúng
+  vẫn in prose, nên bốn test đó đang kiểm nhánh prose. Đổi fixture là việc còn lại
+  của Giai đoạn F ([../architecture/migration.md](../architecture/migration.md) §8).
 - `ConversionStats.Outcome` — `engineLaunchFailed` vẫn dùng cho `ENGINE_MISSING`.
 
 ## 9. Một phiên đầy đủ
 
+Phiên dưới đây là **ví dụ chuẩn của hợp đồng**, không phải bản chép nguyên văn:
+nó viết tay để cho thấy đủ sáu loại event cùng nhánh `--install`. Một phiên thật
+hôm nay đi hết `extracting → reading → staging → packaging → building`, sinh
+`.appex`, `.app` và report rồi kết thúc bằng `result` với exit 0; bản chép nguyên
+văn ở [../runbook/engine.md](../runbook/engine.md) §3, và chỗ nào hai bên lệch thì
+runbook đúng. Nhánh `installing` là phần duy nhất ở đây chưa ai chạy lại trên máy
+sạch — chạy nó là cài một app Demo thật vào `/Applications`.
+
 ### Input
 
 ```
-/Applications/Agent Duck.app/Contents/Resources/viaduck-engine \
+/Applications/Agent Duck.app/Contents/Resources/engine/vibeduck-engine \
   /tmp/demo.zip \
   --install \
   --team auto \
@@ -519,7 +543,7 @@ xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
 thứ tự và `rawValue` tăng dần. Nếu ai thêm phase, test này đỏ trước khi tài liệu
 kịp sai.
 
-**2. Không còn chỗ nào parse prose.** Sau Giai đoạn B, lệnh này phải không ra gì:
+**2. Không còn chỗ nào parse prose.** Sau Giai đoạn F, lệnh này phải không ra gì:
 
 ```bash
 grep -rn 'line.contains("Extracting \|line.contains("Loaded \\"\|Installed → \|hasPrefix("✗")' Sources/
@@ -527,7 +551,7 @@ grep -rn 'line.contains("Extracting \|line.contains("Loaded \\"\|Installed → \
 
 Còn kết quả nghĩa là adapter chưa xong, và mục 8 chưa đúng.
 
-**3. Fixture JSONL khớp contract.** Thêm `Tests/Fixtures/contract/session-ok.jsonl`
+**3. Fixture JSONL khớp contract.** Thêm `Engine/Tests/Fixtures/contract/session-ok.jsonl`
 chứa đúng khối stdout ở mục 9. Test decode từng dòng, khẳng định: mọi dòng parse
 được, `seq` liên tục từ 1, `v` bằng nhau, `type` thuộc sáu loại, và dựng lại được
 `[.extracting, .reading, .staging, .packaging, .building, .installing]`. Đó là sáu
@@ -551,7 +575,7 @@ sang copy key `failure.fix.<id viết thường>`. Năm id được dùng — `O
 `RETRY_OR_REPORT`, `CHOOSE_INPUT`, `NONE`, `REINSTALL_APP` — nên cần năm key. Hôm
 nay bảng có bốn key, và chỉ một trong số đó nằm trong danh sách cần:
 
-| Key đang có | Nguồn | Sau Giai đoạn B |
+| Key đang có | Nguồn | Sau Giai đoạn F |
 |---|---|---|
 | `failure.fix.retry_or_report` | `knownFailures` (`ConversionPipeline.swift:186,188`) | giữ — trùng id `RETRY_OR_REPORT` |
 | `failure.fix.build_failed` | `knownFailures` (`ConversionPipeline.swift:184`) | xoá cùng `knownFailures` |
@@ -561,14 +585,14 @@ nay bảng có bốn key, và chỉ một trong số đó nằm trong danh sách
 Ba key bị xoá không phải việc dọn dẹp tuỳ chọn: chúng chỉ được tham chiếu từ
 `knownFailures`, nên để lại là ba key chết trong bảng copy, và
 `LocalizationParityTests` không bắt được vì key vẫn tồn tại ở cả hai ngôn ngữ.
-Bốn key còn thiếu Giai đoạn B phải thêm. Kiểm:
+Bốn key còn thiếu Giai đoạn F phải thêm. Kiểm:
 
 ```bash
 python3 -I scripts/gen-copy.py --check
 grep -o '"failure\.fix\.[a-z_]*"' Resources/Localization/copy/copy-main.json | sort -u
 ```
 
-Lệnh thứ hai hôm nay in ra bốn key ở bảng trên. Sau Giai đoạn B nó phải in ra đúng
+Lệnh thứ hai hôm nay in ra bốn key ở bảng trên. Sau Giai đoạn F nó phải in ra đúng
 năm key của bảng id, không thừa không thiếu — tức là năm key đó, và không còn
 `build_failed`, `packager`, `input_missing`.
 
@@ -584,3 +608,62 @@ app chạy tiếp và tắt tính năng cần `v >= 1`.
 dòng `transform` trong stdout (2) và `counts.degraded` bằng số dòng có
 `status: "degraded"` (1). Test đối chiếu hai con số này từ chính fixture — nếu
 engine bắt đầu bỏ event, test đỏ.
+
+## 11. Trạng thái implement
+
+Bảng này ghi theo cây làm việc ngày 2026-11-24 (HEAD `e963f11`, cộng phần docs
+chưa commit). Cột "kiểm bằng" là lệnh đọc lại trạng thái thật — khi bảng và lệnh
+lệch nhau, lệnh đúng và bảng phải sửa.
+
+### Phía engine
+
+Cột "trạng thái" nói về **cấu trúc**: kiểu dữ liệu đã có, và stage nào phát nó.
+Phần nào của pipeline đã chạy được thì đọc bằng lệnh ở cột cuối — cây làm việc đổi
+nhanh hơn tài liệu.
+
+| Phần | Trạng thái | Ở đâu | Kiểm bằng |
+|---|---|---|---|
+| §2 transport: JSONL trên stdout, flush từng dòng, stderr thô, không đọc stdin | có | `Engine/Sources/EngineCore/Emitter.swift`, `Engine/Sources/EngineCLI/Runner.swift` | `swift test --package-path Engine --filter RunnerTests` |
+| §2 envelope `v`, `seq`, `type`, `phase` | có | `Engine/Sources/EngineCore/Contract.swift` | `--filter ContractTests` |
+| §3.1 `phase` | có | `Engine/Sources/EngineCore/Pipeline.swift` | phiên thật, runbook §3 |
+| §3.2 `issue` | có, hai nguồn: plan rỗng, và manifest rewrite | `Pipeline.swift`, `Engine/Sources/EngineCore/Emit.swift` | phiên thật |
+| §3.3 `transform` | có, kèm `diffBytes`/`budgetBytes` đo thật | `Pipeline.swift`, `Engine/Sources/EngineCore/TransformRunner.swift` | `--filter TransformTests` |
+| §3.4 `artifact` | có; một phiên thật phát ba `kind`: `appex`, `app`, `report`, cả ba ở phase `building` | `Contract.swift`, `Packaging.swift` | phiên thật, runbook §3 |
+| §3.5 `result` | có; dòng cuối phiên, phase `building`, kèm `counts` và `reportPath` | `Contract.swift` | phiên thật, runbook §3 |
+| §3.6 `error` | có, kể cả `fix` mặc định theo code | `Contract.swift`, `Runner.swift` | `--filter ContractTests` |
+| §4 enum phase khớp `ConvertPhase` | có, có test khẳng định thứ tự và `rawValue` | `Contract.swift`, `Stage.swift` | `--filter ContractTests` |
+| §5 bảng error code + `fix` + `blocking` | đủ 21 code dạng enum kèm default; code nào gặp được thì đọc theo **stage** ở runbook §7 | `Contract.swift` | `--filter ContractTests` |
+| §6 exit 0/1/2 | có | `Engine/Sources/EngineCLI/Runner.swift` | runbook §5 |
+| §6 exit 130 và dọn workspace | phụ thuộc signal handler; chưa có handler thì `SIGTERM` giết engine ngay và workspace ở lại | `Runner.swift` (`case cancelled = 130`) | `grep -rn "SIGTERM\|DispatchSourceSignal" Engine/Sources/` |
+| §7 version negotiation | có | `Runner.swift` | `--filter RunnerTests` |
+| §9 fixture phiên đầy đủ | có, và có test decode nó | `Engine/Tests/Fixtures/contract/session-ok.jsonl` | `--filter FixtureTests` |
+
+### Phía app
+
+| Phần | Trạng thái | Ở đâu |
+|---|---|---|
+| §8 decode JSONL, phát `Event` | **có, và là đường chạy thật** — `receive(_ line:)` chọn nhánh JSONL theo hình dạng dòng; `NativeEngine()` là mặc định | `Sources/Conversion/EngineEvent.swift`, `Sources/Conversion/NativeEngine.swift` |
+| §8 xoá sáu phép parse text | **chưa** — `ConvertPhase.detect(from:)`, `knownFailures`, `stripANSI`, `installedPath(from:)` vẫn còn, chỉ chạy trên nhánh prose của fixture | `Sources/ConvertPhase.swift`, `Sources/Conversion/ConversionPipeline.swift`, `Sources/Core/ConversionRequest.swift` |
+| §5 `ENGINE_MISSING`, `ENGINE_PROTOCOL_VIOLATION` | **có** — `ENGINE_MISSING` khi bundle không có binary, `ENGINE_PROTOCOL_VIOLATION` khi envelope sai `v`, `seq` nhảy, hoặc dòng không phải envelope | `Sources/Conversion/NativeEngine.swift:54`, `Sources/Conversion/ConversionPipeline.swift:176-208` |
+| Gate `CLIRunner.Feature` theo contract version | **không còn trên đường chạy**: `nativeArguments()` chỉ gửi cờ engine có, không đọc semver | `Sources/Core/ConversionRequest.swift:73-81` |
+
+### Ba khẳng định dễ kiểm nhất
+
+```bash
+cd /Users/merlindumbledore/Projects/Vibeduck
+
+# 1. Engine phát đúng sáu loại type trong enum, và chỉ bốn loại có đường phát.
+grep -n "case phase\|case issue\|case transform\|case artifact\|case result\|case error" \
+  Engine/Sources/EngineCore/Contract.swift
+
+# 2. App chạy engine native: mặc định là NativeEngine ở cả hai chỗ khởi tạo.
+grep -rn "engine: ConversionEngine = " Sources/          # kỳ vọng: hai dòng NativeEngine()
+
+# 3. Sáu phép parse prose còn, nhưng chỉ trên nhánh prose của fixture.
+grep -n "detect(from" Sources/ConvertPhase.swift
+grep -n "errorReason\|knownFailures\|installedPath" Sources/Conversion/ConversionPipeline.swift Sources/Core/ConversionRequest.swift
+ls Tests/Fixtures/fake-cli/                     # fixture vẫn in prose: đây là việc còn lại của F
+```
+
+Lệnh 2 và 3 khớp trạng thái hôm nay. Khi Giai đoạn F xong (fixture đổi sang JSONL
+và nhánh prose bị xoá), lệnh 3 phải rỗng.

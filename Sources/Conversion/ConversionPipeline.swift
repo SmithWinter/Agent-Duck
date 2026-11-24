@@ -1,9 +1,11 @@
 import Foundation
 
-/// The engine a run is driven through. `CLIRunner` is the live one. The caller
-/// holds the engine slot for the whole run, and `onLine` and `onExit` arrive on
-/// the main queue. `cancel()` is called from the engine lease's executor, so it
-/// must be safe to call from any thread.
+/// The engine a run is driven through. `NativeEngine` is the one that ships,
+/// driving the Swift engine; `CLIRunner` — the node engine it replaced — is gone
+/// from the bundle and is no longer wired as an engine here. The caller holds the
+/// engine slot for the whole run, and `onLine` and `onExit` arrive on the main
+/// queue. `cancel()` is called from the engine lease's executor, so it must be
+/// safe to call from any thread.
 protocol ConversionEngine: AnyObject, Sendable {
     func run(args: [String],
              onLine: @escaping (String) -> Void,
@@ -11,7 +13,15 @@ protocol ConversionEngine: AnyObject, Sendable {
     func cancel()
 }
 
-extension CLIRunner: ConversionEngine {}
+/// An engine that can bound a run. A test fake may only implement
+/// `ConversionEngine`, so a caller that needs a deadline falls back to the
+/// unbounded run rather than refusing to start.
+protocol TimedConversionEngine: ConversionEngine {
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void,
+             timeout: TimeInterval?) throws
+}
 
 /// A `✗` line the CLI printed. `raw` is always the CLI's own text. `causeKey` and
 /// `fixKey` are copy keys, set only when the line is one the failure table knows.
@@ -62,6 +72,11 @@ final class ConversionPipeline {
     /// run that follows another never mistakes the slot it just left for someone else's.
     private var releasing: Task<Void, Never>?
     private var lastFailure: FailureReason?
+    /// JSONL contract state for the run in flight: the version negotiated on the
+    /// first envelope, and the last `seq` seen. A version change mid-run or a seq
+    /// jump is ENGINE_PROTOCOL_VIOLATION (contract §2, §7).
+    private var engineContractVersion: Int?
+    private var lastEngineSeq = 0
 
     init(engine: ConversionEngine,
          lease: CLILease,
@@ -83,6 +98,8 @@ final class ConversionPipeline {
     /// newer attempt, that arrives during the wait gives the slot straight back.
     func start(args: [String], generation: Int) async {
         lastFailure = nil
+        engineContractVersion = nil
+        lastEngineSeq = 0
         await releasing?.value
         // Only a background job is worth the wait line. The slot can still be the
         // previous conversion's, while its engine winds down.
@@ -129,11 +146,18 @@ final class ConversionPipeline {
         }
     }
 
-    /// Reads one line of engine output: the log line, then the installed path and
-    /// the phase it names, in that order.
+    /// Reads one line of engine output. A native-engine line is one JSON event; a
+    /// node-engine line is prose. Both reach this callback the same way, so the
+    /// shape of the line decides which reading applies: a line that opens as a JSON
+    /// object is a contract line (contract §2: with `--contract-version` on, stdout
+    /// is JSONL only) and is never prose.
     private func receive(_ line: String, generation: Int) {
         guard generation == self.generation else { return }
         let clean = ConversionOutput.stripANSI(line)
+        if clean.trimmingCharacters(in: .whitespaces).hasPrefix("{") {
+            receiveContractLine(clean)
+            return
+        }
         onEvent(.line(clean))
         // Keep the CLI's own reason for failing. The log stays hidden, so without
         // this every failure reads as the same generic sentence, and a specific,
@@ -142,6 +166,70 @@ final class ConversionPipeline {
         if let path = ConversionOutput.installedPath(from: clean) { onEvent(.installed(path)) }
         if let next = ConvertPhase.detect(from: clean), next.rawValue > currentPhase().rawValue {
             onEvent(.phase(next))
+        }
+    }
+
+    /// Reads one JSONL contract line: the envelope is checked first — one `v` for the
+    /// whole session and never above what this build speaks, `seq` strictly
+    /// consecutive from 1 (contract §2, §7) — then the event decodes and is applied.
+    /// A line that opens as JSON but is not a valid envelope is an
+    /// ENGINE_PROTOCOL_VIOLATION; a valid envelope with a `type` this build does not
+    /// know decodes to nil and is skipped, exactly as §7 requires.
+    private func receiveContractLine(_ line: String) {
+        guard let envelope = EngineEnvelope.parse(line) else {
+            noteProtocolViolation("stdout line is not a JSONL envelope")
+            return
+        }
+        if let negotiated = engineContractVersion {
+            guard envelope.v == negotiated else {
+                noteProtocolViolation("contract version changed mid-run (\(negotiated) → \(envelope.v))")
+                return
+            }
+        } else {
+            guard envelope.v <= NativeEngine.contractVersion else {
+                noteProtocolViolation("engine speaks contract \(envelope.v), app needs \(NativeEngine.contractVersion)")
+                return
+            }
+            engineContractVersion = envelope.v
+        }
+        guard envelope.seq == lastEngineSeq + 1 else {
+            noteProtocolViolation("seq jumped \(lastEngineSeq) → \(envelope.seq)")
+            return
+        }
+        lastEngineSeq = envelope.seq
+        if let event = EngineEvent.decode(line) { receive(event) }
+    }
+
+    /// Records a contract break as the run's failure reason, so the exit that ends
+    /// the session carries it (ENGINE_PROTOCOL_VIOLATION, contract §5).
+    private func noteProtocolViolation(_ what: String) {
+        lastFailure = FailureReason(raw: "ENGINE_PROTOCOL_VIOLATION: \(what)",
+                                    causeKey: nil, fixKey: nil)
+    }
+
+    /// Applies one contract event. The phase guard holds for both engines: a run
+    /// never moves backward, whatever the engine claims.
+    private func receive(_ event: EngineEvent) {
+        switch event {
+        case let .phase(phase, detail):
+            // The engine's words for the step, for the log it drives.
+            if let detail, !detail.isEmpty { onEvent(.line(detail)) }
+            if phase.rawValue > currentPhase().rawValue { onEvent(.phase(phase)) }
+        case let .artifact(artifact):
+            if artifact.kind == .app { onEvent(.installed(artifact.path)) }
+        case let .failure(failure):
+            onEvent(.line(failure.message))
+            // A non-blocking failure is one the engine recovered from, so the run
+            // goes on and must not be reported as failed.
+            guard failure.blocking else { return }
+            let keys = Self.knownCodes[failure.code]
+            lastFailure = FailureReason(raw: failure.message,
+                                        causeKey: keys?.causeKey,
+                                        fixKey: keys?.fixKey)
+        case .issue, .transform, .result:
+            // The report writes these down and the compatibility check reads the
+            // blocking issues; the pipeline only drives the screen.
+            break
         }
     }
 
@@ -180,11 +268,25 @@ final class ConversionPipeline {
 
     /// Known CLI failures, matched by the start of the reason text. Each maps to
     /// copy keys in the copy tables (see `failure.cause.*` and `failure.fix.*`).
+    /// This table exists for the prose engine only; the native engine names its
+    /// failures by code, and `knownCodes` is the same five in that vocabulary.
     private static let knownFailures: [(prefix: String, causeKey: String, fixKey: String)] = [
         ("Build failed", "failure.cause.build_failed", "failure.fix.build_failed"),
         ("Packager did not produce", "failure.cause.packager", "failure.fix.packager"),
         ("Bundle identifier mismatch", "failure.cause.bundle_id", "failure.fix.retry_or_report"),
         ("Input not found", "failure.cause.input_missing", "failure.fix.input_missing"),
         ("Conversion did not complete", "failure.cause.incomplete", "failure.fix.retry_or_report"),
+    ]
+
+    /// The failure codes the copy tables carry, with the keys they read. The
+    /// contract's other codes are absent here, so a failure the tables don't know
+    /// shows the engine's own sentence; the tables grow the rest as their copy
+    /// lands, and a code with no entry costs nobody an error path.
+    private static let knownCodes: [String: (causeKey: String, fixKey: String)] = [
+        "BUILD_FAILED": ("failure.cause.build_failed", "failure.fix.build_failed"),
+        "PACKAGER_NO_OUTPUT": ("failure.cause.packager", "failure.fix.packager"),
+        "BUNDLE_ID_MISMATCH": ("failure.cause.bundle_id", "failure.fix.retry_or_report"),
+        "INPUT_NOT_FOUND": ("failure.cause.input_missing", "failure.fix.input_missing"),
+        "CONVERSION_INCOMPLETE": ("failure.cause.incomplete", "failure.fix.retry_or_report"),
     ]
 }

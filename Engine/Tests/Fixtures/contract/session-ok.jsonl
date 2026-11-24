@@ -1,0 +1,11 @@
+{"v":1,"seq":1,"type":"phase","phase":"extracting","detail":"demo.zip"}
+{"v":1,"seq":2,"type":"phase","phase":"reading"}
+{"v":1,"seq":3,"type":"issue","severity":"warning","category":"api","message":"chrome.tabs.executeScript is deprecated","file":"background.js","line":12,"autoFixed":false,"blocking":false}
+{"v":1,"seq":4,"type":"phase","phase":"staging"}
+{"v":1,"seq":5,"type":"transform","id":"manifest.background.service_worker","file":"manifest.json","quirk":"MV3_SERVICE_WORKER","status":"applied","diffBytes":42,"budgetBytes":4096}
+{"v":1,"seq":6,"type":"transform","id":"api.webRequest.blocking","file":"background.js","quirk":"WEBREQUEST_BLOCKING","status":"degraded","reason":"NO_SAFARI_EQUIVALENT","diffBytes":0,"budgetBytes":0}
+{"v":1,"seq":7,"type":"phase","phase":"packaging"}
+{"v":1,"seq":8,"type":"phase","phase":"building"}
+{"v":1,"seq":9,"type":"phase","phase":"installing"}
+{"v":1,"seq":10,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","signed":true,"adhoc":true}
+{"v":1,"seq":11,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/Users/me/Library/Application Support/Vibeduck/reports/2026-01-01T10-00-00.json"}

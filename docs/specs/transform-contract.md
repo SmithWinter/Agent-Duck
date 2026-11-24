@@ -77,6 +77,13 @@ span đã đổi, kèm lý do. Report lấy từ danh sách đó, và diff budge
 protocol Transform: Sendable {
     var id: TransformID { get }
 
+    /// Ngôn ngữ transform này xử lý được. Rỗng thì nó không chạy ở đâu cả.
+    var languages: Set<ScriptLanguage> { get }
+
+    /// Lọc thô theo đuôi file và sự kiện manifest, không đọc nội dung. Dùng để
+    /// dựng `plan` mà không phải mở từng file.
+    func mayApply(to path: String, language: ScriptLanguage, facts: ManifestFacts) -> Bool
+
     /// Chỉ những file mà transform này có việc. False thì runner bỏ qua,
     /// không gọi `apply`, và report ghi "không áp dụng".
     func appliesWhen(_ input: TransformInput) -> Bool
@@ -104,6 +111,10 @@ struct TransformInput: Sendable {
 struct TransformOutput: Sendable {
     let bytes: [UInt8]
     let changes: [Change]
+    /// Những chỗ phép sửa này không kiểm được. Rỗng nghĩa là đã kiểm hết.
+    /// Không rỗng **không** phải lỗi, nhưng cũng không phải pass — report phải
+    /// ghi ra (xem §3.1).
+    let degradations: [Degradation]
 }
 
 struct Change: Sendable, Equatable {
@@ -129,13 +140,23 @@ Runner là nơi duy nhất biết cả ba post-condition, và là nơi duy nhấ
 struct TransformRunner {
     /// Trả về output đã qua đủ ba post-condition, hoặc ném lỗi.
     /// Không có quyền ghi file — chữ ký hàm không nhận URL.
-    func run(_ transform: Transform, on input: TransformInput) throws -> TransformOutput
+    ///
+    /// `quirkBudget` là ngân sách quirk khai; bỏ trống thì runner tự tra registry.
+    /// Ngân sách thực thi là `max(fraction × kích thước file, quirkBudget)` —
+    /// xem §3.3.
+    func run(
+        _ transform: some Transform,
+        on input: TransformInput,
+        quirkBudget: Int? = nil
+    ) throws -> TransformOutput
 }
 
 enum TransformRejection: Error, Equatable {
     case doesNotParse(path: String, offset: Int)
     case notIdempotent(path: String, secondPassChanges: Int)
-    case diffBudgetExceeded(path: String, fraction: Double)
+    /// `changed` và `budget` đi kèm để thông điệp `TRANSFORM_BUDGET_EXCEEDED`
+    /// điền được mà không phải tính lại.
+    case diffBudgetExceeded(path: String, fraction: Double, changed: Int, budget: Int)
 }
 ```
 
@@ -146,6 +167,14 @@ post-condition thì transform đó bị huỷ, file giữ nguyên byte cũ, và 
 `Degradation` được ghi vào report — không phải `error`, trừ khi không còn
 transform nào chạy được
 ([../architecture/pipeline.md](../architecture/pipeline.md#stage-5--transform)).
+
+**Hai edit chồng lên nhau là contract violation, không phải degradation.** Một
+transform dựng output qua `EditList`, và `EditList` từ chối áp nếu hai edit giành
+cùng một byte. Bỏ qua edit thứ hai sẽ ship một extension thiếu đúng phép sửa đó
+trong khi run báo thành công — đúng cái thất bại mà engine này tồn tại để chặn.
+Nên nó ném `TransformContractViolation.overlappingEdits` và run dừng. Hai
+transform chồng nhau là bug ở `plan`; một transform tự chồng là bug ở transform.
+Cả hai đều là "sửa code", không phải "extension này có tính chất lạ".
 
 ## 3. Ba post-condition bắt buộc
 
@@ -163,10 +192,38 @@ sai chỗ, sinh ra `foo((…))` mất cân bằng ngoặc (`input/stage.js:498`)
 
 Cách kiểm: `JSCheckScriptSyntax` của JavaScriptCore — API C công khai parse mà
 không chạy, nên code của extension không được thực thi trong tiến trình engine.
-Với file là ES module, `import`/`export` không kiểm được bằng đường script; file
-đó phải kiểm theo đường module, và nếu không kiểm được thì ghi
-`parseCheckUnavailable` như một degradation — không được báo pass
-(§6, và C10 ở [../constraints.md](../constraints.md)).
+
+**ES module.** Không có API JavaScriptCore công khai nào parse cú pháp module mà
+không chạy nó, và `JSCheckScriptSyntax` từ chối `import`/`export` thẳng thừng.
+Nhưng **không transform nào trong engine chạm vào một khai báo module** — chúng
+sửa idiom `chrome.*` bên trong biểu thức. Nên khai báo được thay bằng dấu cách
+cùng độ dài, rồi phần còn lại parse như script. Đó đúng là vùng mà một phép sửa
+có thể làm hỏng.
+
+Thay bằng dấu cách cùng độ dài, không phải xoá: mọi byte offset trong kết quả vẫn
+là offset trong bản gốc, nên một lỗi được báo vẫn trỏ đúng byte.
+
+Dạng duy nhất không xử lý được là `export default function () {}` và
+`export default class {}` ẩn danh — payload của chúng chỉ hợp lệ như một khai báo.
+Những file đó ghi `PARSE_CHECK_UNAVAILABLE` như một degradation, không được báo
+pass và cũng không được báo fail (§6, và C10 ở
+[../constraints.md](../constraints.md)).
+
+Nhận diện module phải theo **nội dung**, không theo đuôi file: một `.js` có
+`import`/`export` ở top level là module, và nếu đọc nó như script cổ điển thì
+`JSCheckScriptSyntax` từ chối **mọi** phép sửa hợp lệ trên đó — biến một
+degradation trung thực thành một thất bại giả, và chặn mọi extension hiện đại.
+`ScriptLanguage.detect(path:bytes:)` làm việc đó; `import(` động và `obj.import`
+không tính.
+
+**CSS.** Không có parser CSS ở đây, nhưng một phép sửa vẫn phá được cấu trúc của
+stylesheet: một `{`, `(`, `[`, dấu nháy hay comment không cân bằng làm trình duyệt
+bỏ phần còn lại của file, im lặng. `ParseCheck.checkCSS` kiểm đúng chuyện đó —
+ngoặc, chuỗi và comment cân bằng, bỏ qua nội dung chuỗi và comment.
+
+**HTML.** Không có parser, và một phép đếm thẻ cân bằng không phải parser: nó sẽ
+cho qua một tài liệu sai cấu trúc và đánh trượt một tài liệu đúng. Nên HTML ghi
+`PARSE_CHECK_UNAVAILABLE`. Đây là ngôn ngữ duy nhất còn lại ở trạng thái đó.
 
 ### 3.2 Idempotency — bắt pattern khớp vào chính output của nó
 
@@ -194,6 +251,14 @@ transform nhỏ hơn, không được nâng ngưỡng.
 Đo bằng `tổng độ dài các span trong changes / số byte gốc`, không phải net size
 delta: thay 100 byte bằng 100 byte khác có net delta bằng 0 và vẫn là một thảm
 hoạ.
+
+**Ngân sách của quirk là sàn, không phải trần.** Ngân sách thực thi là
+`max(fraction × kích thước file, budgetBytes của quirk)`. Lý do: 5% của một file
+26 byte là 1 byte, sẽ từ chối mọi phép sửa hợp lệ — một fixture 26 byte với một
+phép thay 40 byte là 150%. Trên file lớn thì tỉ lệ lấn át và sàn thành vô nghĩa,
+nên quy tắc 5% vẫn giữ nguyên tác dụng ở đúng chỗ nó cần. Trần 5% vẫn do registry
+ép trên `fraction` mà transform khai trong `postConditions`; `budgetBytes` của
+quirk là một khoản tuyệt đối riêng, không đi qua phép kiểm đó.
 
 Bắt được gì: trường hợp parse check cho pass nhưng kết quả sai về nghĩa.
 `TOPLEVEL_LEXICAL_RE = /^(const|let)([ \t]+[$A-Za-z_])/gm` (`input/stage.js:691`)
@@ -457,32 +522,45 @@ Nếu lệnh thứ hai trả về bất kỳ dòng nào, engine đã có parse c
 
 ### B. Khẳng định về hợp đồng mới — chỉ đúng khi các test này tồn tại và xanh
 
-Chưa có file nào trong danh sách dưới đây; chúng là điều kiện để §2-§7 có hiệu
-lực, không phải mô tả hiện trạng.
+Các test dưới đây đã tồn tại trong `Engine/Tests/EngineCLITests/TransformTests.swift`
+và `CorpusTests.swift`. Chúng là căn cứ cho §2-§7: nếu một cái biến mất, mục tương
+ứng ở trên mất căn cứ.
 
 ```bash
 swift test --package-path Engine
 ```
 
-- `TransformContractTests.testEveryRegisteredTransformDeclaresAllThreePostConditions`
+- `TransformTests.testEveryRegisteredTransformDeclaresAllThreePostConditions`
   — §6.
-- `TransformContractTests.testATransformThatBreaksParsingIsRejectedAndNothingIsWritten`
-  — §3.1, và quy tắc "TỪ CHỐI GHI" ở §2.
-- `TransformContractTests.testRunningATransformTwiceProducesTheSameBytes` — §3.2.
-- `TransformContractTests.testATransformOverTheDiffBudgetIsRejected` — §3.3.
-- `TransformFixtureTests` — mỗi thư mục trong `Engine/Tests/Fixtures/transforms/`
-  có `before.*` và `after.*`, và fixture âm `unchanged.*` phải ra đúng byte đầu
-  vào (§4, lớp 3).
-- `TransformRunnerTests.testRunnerHasNoWritePath` — §2: `run` không nhận URL.
+- `TransformTests.testRunnerRejectsOutputThatDoesNotParse` — §3.1, và quy tắc
+  "TỪ CHỐI GHI" ở §2.
+- `TransformTests.testRunnerRejectsATransformThatIsNotIdempotent` — §3.2.
+- `TransformTests.testRunnerRejectsATransformOverItsDiffBudget` — §3.3.
+- `TransformTests.testOverlappingEditsAreAContractViolationNotADegradation` — §2.
+- `TransformTests.testAnUncheckedRewriteIsReportedAsADegradation` — §3.1: một
+  rewrite không kiểm được thì phải ra degradation, không được ra pass.
+- `TransformTests.testACheckedModuleRewriteCarriesNoDegradation` — §3.1: và một
+  module kiểm được thì **không** được mang degradation.
+- `TransformTests.testModuleNeutralisationPreservesEveryByteOffset` — §3.1: offset
+  báo lỗi phải trỏ đúng byte.
+- `TransformTests.testRunnerHasNoWritePath` — §2: `run` không nhận URL.
+- `TransformTests` — 66 test, mỗi idiom một cặp dương/âm.
+- `QuirkFixtureTests` — §5 và `migration.md` §10: mọi bản ghi registry có fixture
+  trên đĩa, và fixture đó vẫn sinh ra đúng thứ bản ghi khai.
+- `CorpusTests.testRealBundlesSurviveEveryTransform` — §3.1 trên code thật.
+- `CorpusTests.testEveryRewriteIsConfinedToItsReportedSpans` — §2: `changes` phải
+  mô tả đúng byte đã đổi, kiểm bằng cách dựng lại output chỉ từ các span.
 
 ### C. Khẳng định về kích thước
 
 ```bash
-du -sh Resources/bin/node Resources/engine   # hôm nay: 284M và 1,3M
-ls -lh Agent-Duck-*.dmg | tail -1            # hôm nay: 97 MiB
+du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M — không phải 284M node
+ls Resources/bin 2>&1                         # "No such file or directory": node đã bị gỡ
+ls -lh Agent-Duck-*.dmg | tail -1             # hôm nay: 97 MiB — DMG đó build TRƯỚC khi đổi engine
 ```
 
-Sau migration, lệnh đầu phải không còn `Resources/bin/node` để đo, và DMG phải
-về khoảng 25 MB. Nếu DMG vẫn trên 50 MB sau khi bỏ Node, một thứ khác đang phình
-và mục "Bối cảnh" của [../adr/0001-native-engine.md](../adr/0001-native-engine.md)
-cần đọc lại.
+Phần nguồn đã đúng: node không còn trong repo lẫn trong bundle. Phần **chưa đo**
+là DMG sau khi đổi engine — chưa có bản nào như vậy, nên ngân sách khoảng 25 MB
+vẫn là mục tiêu chứ không phải kết quả. Khi có DMG mới, nếu nó vẫn trên 50 MB thì
+một thứ khác đang phình và mục "Bối cảnh" của
+[../adr/0001-native-engine.md](../adr/0001-native-engine.md) cần đọc lại.

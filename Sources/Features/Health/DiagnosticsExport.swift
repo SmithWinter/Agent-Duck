@@ -103,7 +103,7 @@ enum DiagnosticsExport {
             build: Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "unknown",
             macOS: ProcessInfo.processInfo.operatingSystemVersionString,
             arch: architecture,
-            engineVersion: CLIRunner.cliVersion,
+            engineVersion: NativeEngine.version,
             xcodeStatus: xcodeStatusText(vm.xcodeStatus),
             signingTeam: vm.signingTeam?.id,
             records: vm.history.records,
