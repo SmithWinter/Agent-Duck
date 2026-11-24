@@ -2,6 +2,15 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.12-beta — 2026-11-24
+
+The converter engine is now a native Swift binary built into the app. The bundled Node runtime no longer ships inside Agent Duck.
+
+### Changed
+- **The engine is native Swift.** Conversion runs in `vibeduck-engine`, a compiled binary at `Contents/Resources/engine/`, started as a subprocess — not in Node. A crash inside it cannot take the app down, and cancelling kills its whole process group.
+- **The app is much smaller.** The bundled Node 26 runtime (hundreds of MB) is gone; the .app carries only the compiled engine, and the `allow-jit` entitlement Node needed is removed too.
+- **Progress arrives as structured events.** The engine reports phases, findings, transforms and artifacts as JSON lines on a versioned contract, instead of prose the app has to parse.
+
 ## 2.0.10-beta — 2026-11-11
 
 The menu bar menu now opens over another app's full-screen window, and clicking the icon no longer pulls you away from it.

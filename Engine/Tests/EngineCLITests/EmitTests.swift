@@ -12,12 +12,16 @@ import XCTest
 /// of the `artifact` and `result` events the stage will one day emit are already
 /// fixed by `docs/specs/engine-contract.md` §3.4 and §3.5.
 final class EmitTests: XCTestCase {
-    private func run(_ arguments: [String]) -> (code: ExitCode, stdout: [String], stderr: [String]) {
+    private func run(
+        _ arguments: [String],
+        launcher: @escaping ToolLauncher = ScriptedToolchain().launcher
+    ) -> (code: ExitCode, stdout: [String], stderr: [String]) {
         var stdout: [String] = []
         var stderr: [String] = []
         let runner = Runner(
             stdout: { stdout.append($0) },
-            stderr: { stderr.append($0) }
+            stderr: { stderr.append($0) },
+            launcher: launcher
         )
         let code = runner.run(arguments: arguments)
         return (code, stdout, stderr)
@@ -50,52 +54,59 @@ final class EmitTests: XCTestCase {
         return try writeTemporary(builder.build(), as: "demo.zip")
     }
 
-    /// The run stops at the emit stage with `INTERNAL`, blocking, at phase
-    /// `packaging` — §5's last row, `RETRY_OR_REPORT` fix. Exit 1 per §6.
-    func testRunStopsAtEmitWithBlockingInternalError() throws {
+    /// The emit stage is implemented end to end: with the toolchain scripted, a
+    /// valid archive runs to `result`, exit 0 per §6, and the last event is the
+    /// `result` — never an `error`.
+    func testScriptedRunCompletesWithAResultEvent() throws {
         let output = run([try demoZip(), "--contract-version", "1"])
-        XCTAssertEqual(output.code, .engineError)
+        XCTAssertEqual(output.code, .ok)
         XCTAssertTrue(output.stderr.isEmpty)
 
         let lines = try jsonLines(output.stdout)
         let last = try XCTUnwrap(lines.last)
-        XCTAssertEqual(last["type"] as? String, "error")
-        XCTAssertEqual(last["code"] as? String, "INTERNAL")
-        XCTAssertEqual(last["blocking"] as? Bool, true)
-        XCTAssertEqual(last["fix"] as? String, "RETRY_OR_REPORT")
-        XCTAssertEqual(last["phase"] as? String, "packaging")
-        XCTAssertEqual(last["message"] as? String, "stage emit is not implemented")
+        XCTAssertEqual(last["type"] as? String, "result")
+        XCTAssertEqual(last["ok"] as? Bool, true)
+        XCTAssertEqual(last["bundleID"] as? String, "com.vibeduck.demo")
+        XCTAssertFalse(lines.contains { $0["type"] as? String == "error" })
     }
 
     /// §4 and pipeline.md: a stage emits only the phases it actually reached.
-    /// Emit has not run, so `building` and `installing` must not appear.
-    func testEmitNeverClaimsBuildingOrInstalling() throws {
+    /// Without `--install` the run stops after `building`; `installing` must not
+    /// appear.
+    func testScriptedRunEmitsPackagingAndBuildingButNotInstalling() throws {
         let output = run([try demoZip(), "--contract-version", "1"])
         let phases = try jsonLines(output.stdout)
             .filter { $0["type"] as? String == "phase" }
             .compactMap { $0["phase"] as? String }
-        XCTAssertEqual(phases, ["extracting", "reading", "staging", "packaging"])
+        XCTAssertEqual(phases, ["extracting", "reading", "staging", "packaging", "building"])
     }
 
-    /// §3.5 makes `reportPath` required on `result`, and the report stage is not
-    /// written (`Report.implemented == false`), so no run may emit `result` —
-    /// and no `artifact` either, because no `.app`/`.appex` exists. Claiming
-    /// either would be the silent path §1.4 forbids, in reverse.
-    func testNoArtifactOrResultIsClaimedBeforeEmitCompletes() throws {
+    /// §3.4/§3.5: the stage claims exactly what it produced — the `appex` and the
+    /// `app`, then the report, and a `result` that carries the report's path.
+    func testScriptedRunEmitsAppexAppAndReportArtifacts() throws {
         let output = run([try demoZip(), "--contract-version", "1"])
-        XCTAssertFalse(output.stdout.contains { $0.contains(#""type":"artifact""#) })
-        XCTAssertFalse(output.stdout.contains { $0.contains(#""type":"result""#) })
-        XCTAssertFalse(output.stdout.contains { $0.contains("reportPath") })
+        let lines = try jsonLines(output.stdout)
+        let artifacts = lines.filter { $0["type"] as? String == "artifact" }
+            .compactMap { $0["kind"] as? String }
+        XCTAssertEqual(artifacts, ["appex", "app", "report"])
+        let result = try XCTUnwrap(lines.last)
+        XCTAssertTrue((result["reportPath"] as? String ?? "").hasSuffix("CONVERSION_REPORT.json"))
     }
 
-    /// The error's `detail` carries the model (`Demo 1.0`), which is the proof
-    /// that ingest → parse → model → plan → transform really happened before the
-    /// run stopped at emit.
-    func testErrorDetailProvesTheModelReachedEmit() throws {
+    /// The staged manifest is rewritten before packaging starts: the transform
+    /// event for `manifest.json` is on the wire, which is the proof that
+    /// ingest → parse → model → plan → transform → staging really happened.
+    func testStagingRewroteTheManifestBeforePackaging() throws {
         let output = run([try demoZip(), "--contract-version", "1"])
-        let last = try XCTUnwrap(try jsonLines(output.stdout).last)
-        let detail = try XCTUnwrap(last["detail"] as? String)
-        XCTAssertTrue(detail.contains("Demo 1.0"), detail)
+        let lines = try jsonLines(output.stdout)
+        let manifestTransforms = lines.filter {
+            $0["type"] as? String == "transform" && $0["file"] as? String == "manifest.json"
+        }
+        XCTAssertFalse(manifestTransforms.isEmpty, output.stdout.joined(separator: "\n"))
+        XCTAssertTrue(
+            manifestTransforms.contains { $0["id"] as? String == "mv3.service-worker" },
+            output.stdout.joined(separator: "\n")
+        )
     }
 
     /// §3.4, field order pinned: `kind`, `path`, then the optional `bundleID`,

@@ -1048,7 +1048,7 @@ struct RecentConversions: View {
         .buttonStyle(.plain)
         .onHover { hovered = $0 ? rec.id : (hovered == rec.id ? nil : hovered) }
         .contextMenu {
-            if rec.debug == true, CLIRunner.cliAtLeast(CLIRunner.Feature.debugBuild, version: CLIRunner.cliVersion) {
+            if rec.debug == true, DebugLog.isAvailable {
                 Button(copy("settings.extensions.row.debug_log", mode: mode)) {
                     Task { await DebugLog.open(rec) }
                 }

@@ -22,13 +22,16 @@ Xcode đầy đủ (không phải Command Line Tools), vì bước build và ký
 **Lý do.** Sản phẩm đầu ra là một Safari Web Extension đã ký, nằm trong một `.app`
 mà Safari đăng ký được. Việc đó chỉ làm được bằng toolchain của Apple.
 
-**Bằng chứng.** Cho vế macOS-only: `project.yml:4-6` đặt deployment target macOS
-13.5, và comment ngay trên nói vì sao — đó là minos của runtime Node đi kèm. Cho
-vế Xcode: `Sources/Core/ToolchainProbe.swift` tồn tại để phát hiện toolchain
-thiếu, và `Sources/Features/Main/MainCards.swift:210` (`FailedCard`) có nhánh
-`vm.needsXcode` với `xcodeHeadlineKey` phân biệt ba trạng thái
-(`notSelected`, `setupIncomplete`, `installIncomplete`) — tức app đã coi Xcode là
-điều kiện tiên quyết, không phải tính năng phụ.
+**Bằng chứng.** Cho vế macOS-only: `project.yml:7` đặt deployment target macOS
+13.5. Comment ngay trên (`:4-6`) nói vì sao vẫn là 13.5 sau khi bỏ Node: đó là
+mức cũ của runtime Node, giữ nguyên để việc đổi engine không bỏ ai lại phía sau.
+Nâng lên là quyết định sản phẩm, không phải hệ quả kỹ thuật
+([architecture/migration.md](architecture/migration.md) §13). Cho vế Xcode:
+`Sources/Core/ToolchainProbe.swift` tồn tại để phát hiện toolchain thiếu, và
+`Sources/Features/Main/MainCards.swift:210` (`FailedCard`) có nhánh `vm.needsXcode`
+với `xcodeHeadlineKey` phân biệt ba trạng thái (`notSelected`, `setupIncomplete`,
+`installIncomplete`) — tức app đã coi Xcode là điều kiện tiên quyết, không phải
+tính năng phụ.
 
 **Dấu hiệu vi phạm.** Có đề xuất "chạy được trên Linux/CI không cần Xcode", hoặc
 một test giả lập bước build thay vì gọi toolchain thật.
@@ -40,24 +43,31 @@ một test giả lập bước build thay vì gọi toolchain thật.
 **Nội dung.** Bundle `.app` không được chứa Node, Python, Deno, Bun, hay bất kỳ
 runtime thông dịch nào. Chỉ được dùng framework có sẵn của hệ điều hành.
 
-**Lý do.** Đây là toàn bộ lý do tồn tại của engine mới. Hiện tại
-`Resources/bin/node` nặng **284 MB** (`du -sh Resources/bin/node`), và DMG thành
-phẩm khoảng **97 MiB** (`Agent-Duck-2.0.10-beta.dmg` = 101 670 827 byte). Mục
-tiêu là DMG khoảng 25 MB.
+**Lý do.** Đây là toàn bộ lý do tồn tại của engine mới. Trước khi đổi engine,
+`Resources/bin/node` nặng **284 MB** và DMG thành phẩm khoảng **97 MiB**
+(bản mới nhất, `Agent-Duck-2.0.11-beta.dmg`, = 101 814 518 byte). Engine native thay vào đó là
+một binary **1 591 200 byte**. Ngân sách DMG khoảng 25 MB vẫn là ngân sách chưa
+đo lại — chưa có bản phát hành nào sau khi đổi engine.
 
-**Bằng chứng.** `project.yml:156` có pre-build script `Fetch Node` tải node vào
-`Resources/bin/node`; `project.yml:162` có `Fetch Engine` tải engine TypeScript.
-`project.yml:132-133` bật `com.apple.security.cs.allow-jit` và
-`com.apple.security.cs.allow-unsigned-executable-memory` — hai entitlement này
-chỉ tồn tại để Node chạy được trong hardened runtime. Bỏ Node thì bỏ được cả hai.
+**Bằng chứng.** Ràng buộc này **đang được giữ**. `Resources/bin/` không còn trong
+repo, cùng hai script `fetch-node.sh` và `fetch-engine.sh`. `project.yml:149-176`
+là bước build duy nhất: `swift build` package `Engine/` cả hai arch, `install -m
+755` binary vào `Resources/engine/vibeduck-engine`, ký ad-hoc. `.gitignore:9-10`
+ignore `Resources/engine/`, nên không có runtime nào vào history. Và
+`Vibeduck.entitlements` chỉ còn `app-sandbox: false` cộng `network.client: true`:
+hai entitlement `com.apple.security.cs.allow-jit` và
+`com.apple.security.cs.allow-unsigned-executable-memory` — thứ chỉ tồn tại để
+Node chạy được trong hardened runtime — đã bị xoá khỏi cả file lẫn
+`project.yml:122-127`.
 
 **Ranh giới quan trọng.** JavaScriptCore là framework của hệ điều hành, không
 phải runtime bundle. Dùng JSC để kiểm tra cú pháp là hợp lệ với C2. Nhúng một bản
 JavaScriptCore tự build, hay nhúng acorn/quickjs/esbuild, là vi phạm.
 
-**Dấu hiệu vi phạm.** `Resources/bin/` còn file thực thi nào khác ngoài script
-`.sh`; `du -sh` của `.app` sau build vẫn > 40 MB; `project.yml` còn
-`allow-jit`/`allow-unsigned-executable-memory`.
+**Dấu hiệu vi phạm.** `Resources/bin/` xuất hiện lại; `.app` sau build vượt 40 MB
+vì có runtime quay lại; `project.yml` hoặc `Vibeduck.entitlements` có lại
+`allow-jit`/`allow-unsigned-executable-memory`; một target SwiftPM mới kéo theo
+dependency binary không viết trong repo.
 
 ---
 
@@ -71,14 +81,19 @@ JavaScriptCore tự build, hay nhúng acorn/quickjs/esbuild, là vi phạm.
 Duck là sản phẩm cạnh tranh trực tiếp. Copy code không chỉ là vấn đề license mà
 còn là rủi ro pháp lý không thể sửa về sau.
 
-**Bằng chứng.** `Sources/Core/EnginePin.swift:6` pin `version = "1.18.0"` và
-`:9` pin SRI của release asset — engine hiện tại là **binary tải về**, không phải
-source trong repo. Đó là lý do hợp pháp khiến việc bundle nó chấp nhận được, và
-cũng là lý do engine mới phải viết lại chứ không fork.
+**Bằng chứng.** `Engine/` là source viết trong repo này, nên không còn chuyện
+"engine là binary tải về" để dẫn ra như trước — `Sources/Core/EnginePin.swift`,
+thứ pin version và SRI của release asset, đã bị xoá cùng engine cũ. Cái thay thế
+là hai thứ đọc được: `git log -- Engine/` cho thấy từng bước viết mới, và mỗi bản
+ghi quirk trong `Engine/Sources/EngineQuirks/Registry.swift` mang `evidence` (nguồn
+quan sát được), `discoveredBy` và `confidence`. Bản ghi `inferred` nói thẳng là
+suy đoán thay vì bịa một tên extension.
 
-**Dấu hiệu vi phạm.** Một file trong `Sources/` hoặc target engine mới có comment
-kiểu "adapted from viaduct/…", hoặc tên hàm/struct trùng khớp lạ thường với
-codebase Viaduct, hoặc có ai đó thêm Viaduct vào `Package.swift` như dependency.
+**Dấu hiệu vi phạm.** Một file trong `Sources/` hoặc `Engine/` có comment kiểu
+"adapted from viaduct/…"; tên hàm/struct trùng khớp lạ thường với codebase
+Viaduct; có ai đó thêm Viaduct vào `Engine/Package.swift` như dependency; hoặc ai
+đó chép `dist/cli.js` vào repo để tham chiếu — engine cũ không còn trong bundle,
+nên một bản copy trong repo là vi phạm nặng hơn trước, không nhẹ hơn.
 
 ---
 
@@ -93,20 +108,25 @@ framework, không gọi qua XPC.
 được report. Cách ly vòng đời: `CLILease` đã có sẵn mô hình một tiến trình tại
 một thời điểm. Cách ly build: engine build được và test được độc lập.
 
-**Bằng chứng.** `Sources/Conversion/ConversionPipeline.swift:7-12` định nghĩa
+**Bằng chứng.** `Sources/Conversion/ConversionPipeline.swift:9-14` định nghĩa
 protocol `ConversionEngine` với `run(args:onLine:onExit:)` và `cancel()` —
-hợp đồng này không giả định engine là gì, nên một binary mới cắm vào được mà
-không sửa pipeline. `Sources/CLIRunner.swift` là implementation hiện tại.
-`Sources/Core/CLILease.swift` giữ slot engine.
+hợp đồng này không giả định engine là gì, nên engine native cắm vào mà không phải
+sửa pipeline. `Sources/Conversion/NativeEngine.swift:15` là implementation duy
+nhất: nó spawn `Contents/Resources/engine/vibeduck-engine`, đặt lại PATH, và thêm
+`--contract-version` vào argv. `Sources/Core/CLILease.swift:81` giữ slot engine.
 
-**Hệ quả bắt buộc.** `CLIRunner` và `Tests/ConversionPipelineTests.swift` được
-giữ nguyên. Engine mới phải nói cùng ngôn ngữ với chúng, hoặc `CLIRunner` được
-thay bằng một implementation khác của cùng protocol — nhưng protocol thì không
-đổi.
+**Hệ quả bắt buộc.** Protocol `ConversionEngine` và
+`Tests/ConversionPipelineTests.swift` (bốn test) được giữ nguyên. `CLIRunner`
+**không còn** conform protocol đó: nó chỉ giữ resolver node (trả `nil` trong
+bundle), `RunError.cliNotFound` cho fixture prose, và nửa Xcode đang sống —
+`Sources/CLIRunner.swift:4-18` ghi rõ điều này kèm câu "do not add a caller".
+Việc dọn nốt phần legacy là phần còn lại của Giai đoạn F. Dọn được nó mà bốn test
+ranh giới vẫn xanh là phép thử đúng của ràng buộc này.
 
 **Dấu hiệu vi phạm.** Có ai đó đề xuất `import EngineCore` trong target app;
 `ConversionPipeline` bị sửa để gọi thẳng hàm của engine; engine chạy trên main
-thread.
+thread; hoặc engine được gọi bằng một đường thứ hai ngoài protocol (XPC, dylib,
+`dlopen`).
 
 ---
 
@@ -121,8 +141,14 @@ corpus toàn extension tự chế sẽ xanh trong khi sản phẩm hỏng.
 
 **Bằng chứng.** `Sources/Features/ChromeImport/BrowserExtensionScanner.swift` đọc
 extension đã cài trong máy người dùng — tức app đã được thiết kế quanh extension
-thật. `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:61` gọi
-`--analyze --json` trên input thật trước khi convert.
+thật. Đường phân tích trước khi convert hôm nay trả `nil` **có chủ ý**:
+`CompatibilityCheck.run` ghi rõ trong comment rằng engine cũ không còn trong
+bundle và engine native chưa có analyzer
+(`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:44-55`). Một lời
+từ chối vẫn tới được người dùng qua log và report của chính phiên. Việc thay nó
+bằng analyzer của engine native là một lỗ hổng đã biết của Giai đoạn F, không
+phải lý do hạ chuẩn nghiệm thu: corpus extension thật phải nằm ngoài repo, có
+manifest ghim phiên bản.
 
 **Dấu hiệu vi phạm.** Corpus test chỉ gồm thư mục trong `Tests/Fixtures/` do nhóm
 tự tạo; không có extension nào tải từ store; tỉ lệ convert thành công trên
@@ -143,8 +169,8 @@ chặn ở lần mở đầu tiên — đúng như tài liệu đã cảnh báo.
 **Bằng chứng.** `AGENTS.md:60` ghi rõ: "App bật hardened runtime nhưng **chưa
 notarize**. Đừng viết trong tài liệu rằng app đã được Apple xác nhận."
 `README.md:66` nói cùng điều với người dùng: ký bằng chứng chỉ Apple Development
-miễn phí, chưa notarize, Gatekeeper sẽ chặn lần mở đầu. `project.yml:137` bật
-`ENABLE_HARDENED_RUNTIME: YES`; `project.yml:127` đặt
+miễn phí, chưa notarize, Gatekeeper sẽ chặn lần mở đầu. `project.yml:131` bật
+`ENABLE_HARDENED_RUNTIME: YES`; `project.yml:126` đặt
 `com.apple.security.app-sandbox: false`.
 
 **Dấu hiệu vi phạm.** Bất kỳ câu nào chứa "notarized", "Apple đã xác nhận",
@@ -217,13 +243,16 @@ mà không ghi lại.
 **Lý do.** Người dùng đang tin một công cụ sửa code của người khác. Im lặng về
 một thay đổi là dối trá về bản chất, kể cả khi thay đổi đó đúng.
 
-**Bằng chứng.** Đây là ràng buộc mới, chưa có trong code hiện tại — và đó chính
-là lý do phải viết ra. Trạng thái hiện tại là phản ví dụ: app suy ra kết quả bằng
-cách **parse text tiếng Anh** (`Sources/ConvertPhase.swift:65-71` dò các chuỗi
-`"Extracting "`, `"Loaded \""`, `"Staging clean"`, `"Building ("`;
-`Sources/Core/ConversionRequest.swift:140-141` dò `"Installed → "`), và
-`Sources/Conversion/ConversionPipeline.swift:162-167` nhận lỗi bằng tiền tố `✗`.
-Không có cấu trúc nào ở đó đảm bảo một thay đổi được báo cáo.
+**Bằng chứng.** Engine native báo cáo bằng cấu trúc, không bằng câu chữ: mỗi thay
+đổi là một event `transform` có `id`, `status`, `diffBytes`, `budgetBytes`, và
+mọi event của phiên đi vào report ở `Engine/Sources/EngineCore/ReportStage.swift`.
+`VerifyReportTests.testResultCountsMatchTheEventsOnTheWire` khoá điều kiện "hai
+nguồn đếm phải khớp"; `ReportTests.testEveryDegradationStatesWhatTheUserWillSee`
+khoá điều kiện "degradation nào cũng nói người dùng mất gì". Phần parse text tiếng
+Anh vẫn còn (`Sources/ConvertPhase.swift:65-75`,
+`Sources/Conversion/ConversionPipeline.swift:154-174`) nhưng chỉ trên nhánh prose
+của `CLIRunner`, thứ engine native không đi qua — nó là code chết phải xoá, không
+phải cơ chế báo cáo.
 
 **Dấu hiệu vi phạm.** Một transform chạy mà `transforms[]` trong report rỗng;
 một file bị sửa mà không xuất hiện trong `files[]` của bất kỳ mục nào.
@@ -242,41 +271,52 @@ thì tài liệu đã lỗi thời.
 grep -n "needsXcode\|xcodeHeadlineKey" Sources/Features/Main/MainCards.swift
 
 # C2 — không còn runtime ngoài trong bundle
-ls Resources/bin/            # chỉ được có *.sh
-du -sh Resources/bin/node    # nếu còn file này, C2 đang bị vi phạm
-grep -n "allow-jit\|allow-unsigned-executable-memory" project.yml
+ls Resources/bin             # "No such file or directory"
+grep -rn "fetch-node\|fetch-engine\|Resources/bin" project.yml .gitignore scripts/   # rỗng
+grep -n "allow-jit\|allow-unsigned-executable-memory" project.yml Vibeduck.entitlements  # rỗng
+lipo -archs Resources/engine/vibeduck-engine        # x86_64 arm64
+# Bản trong Resources/engine là bản build gần nhất: release ~1,6 MB, debug ~4 MB.
+# Đo bản release bằng đường dẫn build, đừng đo bản copy:
+du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M
 
-# C3 — engine là binary tải về, không phải source fork
-grep -n "version\|integrity" Sources/Core/EnginePin.swift
-git ls-files Resources/engine | wc -l        # phải là 0: engine không nằm trong repo
-git check-ignore -v Resources/engine/        # phải khớp .gitignore
-grep -rn "viaduct" Package.swift Engine/Package.swift 2>/dev/null   # phải rỗng: không có dependency
+# C3 — engine là source viết mới trong repo, không phải bản chép
+git log --oneline -- Engine/ | head -5
+grep -rn "viaduct" Engine/Package.swift             # rỗng: không có dependency
+grep -rc "discoveredBy\|evidence" Engine/Sources/EngineQuirks/Registry.swift   # > 0
 
 # C4 — hợp đồng engine vẫn là protocol, không phải import
 grep -n "protocol ConversionEngine" Sources/Conversion/ConversionPipeline.swift
+grep -rn "engine: ConversionEngine = " Sources/     # kỳ vọng: hai dòng NativeEngine()
 grep -rn "import EngineCore\|import ViaductEngine" Sources/   # phải rỗng
+
+# C5 — đường phân tích trước khi convert; hôm nay nó trả nil có chủ ý, kèm lý do
+grep -n "static func run(path" -A 4 Sources/Features/CompatibilityCheck/CompatibilityCheck.swift
 
 # C6 — chưa notarize
 grep -n "ENABLE_HARDENED_RUNTIME" project.yml
 grep -rn "notariz" README.md AGENTS.md docs/
 
-# C8 — project sinh ra không bị sửa tay
-git status --porcelain Vibeduck.xcodeproj Info.plist   # phải rỗng
+# C8 — project sinh ra không bị sửa tay. Đỏ ở đây chỉ là vi phạm khi project.yml
+# KHÔNG đổi; XcodeGen sinh lại pbxproj sau khi thêm file là kết quả, không phải
+# nguyên nhân. Hôm nay nó đỏ vì nhánh này đã thêm file qua project.yml.
+git status --porcelain Vibeduck.xcodeproj Info.plist
+git diff --stat project.yml
 
 # C9 — chiều phụ thuộc
 grep -rn "import SwiftUI" Sources/Core Sources/Conversion   # phải rỗng
 grep -rn "ConverterViewModel" Sources/Core Sources/Conversion  # phải rỗng
 
 # C10 — report có mặt trong luồng chạy
-bash scripts/test.sh   # phải xanh, gồm ConversionPipelineTests
+swift test --package-path Engine --filter VerifyReportTests
+grep -n "ReportStage" Engine/Sources/EngineCore/Pipeline.swift
 ```
 
-**C3 không kiểm được bằng grep.** Bốn lệnh trên chứng minh được engine là binary
-tải về chứ không phải source trong repo, và không có dependency Viaduct. Chúng
-**không** chứng minh được "không copy một dòng code nào" — code bị copy sẽ không
-chứa chữ "viaduct". Một lệnh grep cho chữ đó chỉ bắt được định danh cũ hợp pháp
-(bundle id `com.viaduct.`, tên CLI `$ viaduct`, khoá storage `__c2s|viaduct`), tức
-là báo động giả, và danh sách loại trừ sẽ dài mãi mà không bao giờ đủ.
+**C3 không kiểm được bằng grep.** Lệnh ở trên chứng minh `Engine/` là source viết
+trong repo này và không kéo Viaduct vào như dependency. Chúng **không** chứng minh
+được "không copy một dòng code nào" — code bị copy sẽ không chứa chữ "viaduct".
+Một lệnh grep cho chữ đó chỉ bắt được định danh cũ hợp pháp (bundle id
+`com.viaduct.`, tên CLI `$ viaduct`, khoá storage `__c2s|viaduct`), tức là báo
+động giả, và danh sách loại trừ sẽ dài mãi mà không bao giờ đủ.
 
 Cơ chế thật của C3 là quy trình review ở
 [adr/0005-license-path.md](adr/0005-license-path.md) §Quy trình clean-room: người

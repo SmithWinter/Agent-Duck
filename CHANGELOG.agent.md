@@ -2,6 +2,15 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.12-beta — 2026-11-24
+
+**Mission Native Engine.** The duck no longer carries a whole Node pond inside its belly — the converter is a compiled Swift engine, hatched into the app itself.
+
+### Changed
+- **The engine is compiled Swift, not Node.** Conversions run in `vibeduck-engine`, a binary inside the app, started as its own process. If it trips, the duck keeps swimming; a cancel drowns its whole process group.
+- **The duck is much lighter.** The bundled Node runtime (hundreds of MB) is gone from the .app, and the `allow-jit` key Node needed is returned to the keyring.
+- **Progress reports arrive as structured events.** Phases, findings, transforms and artifacts come over a versioned JSON line contract, not as prose someone has to read.
+
 ## 2.0.10-beta — 2026-11-11
 
 **Mission Hatch Anywhere.** The hatch opens over another bird's full-screen nest now, and a knock no longer drags you out of it.

@@ -38,12 +38,12 @@ struct AdvancedSettingsPage: View {
 
     // MARK: - Engine
 
-    /// Read-only: the engine ships inside the app at its pinned version, so there
-    /// is nothing to install, update or repair from here.
+    /// Read-only: the engine is built into the app at the app's own version, so
+    /// there is nothing to install, update or repair from here.
     private var engineRow: some View {
         SettingsRow(title: t("settings.advanced.engine.title"),
                     caption: t("settings.advanced.engine.subtitle")) {
-            if let version = CLIRunner.cliVersion {
+            if let version = NativeEngine.version {
                 Text(verbatim: copy("settings.advanced.engine.bundled", mode: mode, args: [version]))
                     .font(Theme.Font.mono())
                     .foregroundStyle(Theme.Colors.primary)

@@ -455,23 +455,6 @@ version_gt() {
   }'
 }
 
-# The bundled node must run on the app's minimum macOS. Every architecture slice
-# counts: the newest slice sets the floor.
-check_node_minos() {
-  local node="$1" minimum="$2" minos
-  minos="$(otool -l "$node" | awk '
-    /LC_BUILD_VERSION/ { armed = 1; next }
-    /LC_VERSION_MIN_MACOSX/ { armed = 2; next }
-    armed == 1 && $1 == "minos" { print $2; armed = 0 }
-    armed == 2 && $1 == "version" { print $2; armed = 0 }
-  ' | sort -V | tail -1)"
-  [ -n "$minos" ] || die "could not read the minimum macOS of $node (otool shows no build version)"
-  if version_gt "$minos" "$minimum"; then
-    die "bundled node needs macOS $minos but the app declares LSMinimumSystemVersion $minimum; raise it in project.yml"
-  fi
-  echo "node minos: $minos (app minimum $minimum)"
-}
-
 # True when the app's designated requirement names an Apple anchor, which means a
 # certificate signed it. The ad-hoc form is "designated => cdhash H\"...\"" with no anchor.
 has_anchored_requirement() {
@@ -498,24 +481,22 @@ verify_dmg() {
   echo "dmg contents: signed, version $VERSION"
 }
 
-# The engine version EnginePin.swift pins: the one every built app must carry.
-pinned_engine_version() {
-  sed -nE 's/^[[:space:]]*static let version = "([^"]+)".*/\1/p' "$ROOT/Sources/Core/EnginePin.swift" | head -1
-}
-
-# Fails unless the app bundles the pinned engine (dist/cli.js and a package.json of that version).
-check_bundled_engine() {
-  local app="$1" pinned found
-  pinned="$(pinned_engine_version)"
-  [ -n "$pinned" ] || { echo "no engine version in Sources/Core/EnginePin.swift" >&2; return 1; }
-  [ -f "$app/Contents/Resources/engine/dist/cli.js" ] \
-    || { echo "the app has no bundled engine at Contents/Resources/engine/dist/cli.js" >&2; return 1; }
-  found="$(python3 -I -c 'import json, sys; print(json.load(open(sys.argv[1], encoding="utf-8"))["version"])' \
-    "$app/Contents/Resources/engine/package.json")" \
-    || { echo "the bundled engine has no readable package.json" >&2; return 1; }
-  [ "$found" = "$pinned" ] \
-    || { echo "the bundled engine is $found, expected the pinned $pinned" >&2; return 1; }
-  echo "bundled engine: $found"
+# Fails unless the app carries a universal vibeduck-engine that runs. There is no
+# pinned version to compare against: the binary is the engine, so a successful
+# probe is the proof that it was built and bundled.
+check_native_engine() {
+  local app="$1" archs
+  local engine="$app/Contents/Resources/engine/vibeduck-engine"
+  [ -f "$engine" ] \
+    || { echo "the app has no engine at Contents/Resources/engine/vibeduck-engine" >&2; return 1; }
+  [ -x "$engine" ] || { echo "the bundled engine is not executable" >&2; return 1; }
+  archs="$(lipo -archs "$engine" 2>/dev/null)" \
+    || { echo "could not read the architectures of the bundled engine" >&2; return 1; }
+  [[ " $archs " == *" arm64 "* && " $archs " == *" x86_64 "* ]] \
+    || { echo "the bundled engine is not universal (archs: ${archs:-none})" >&2; return 1; }
+  "$engine" --contract-version 1 --probe >/dev/null 2>&1 \
+    || { echo "the bundled engine did not exit 0 from --contract-version 1 --probe" >&2; return 1; }
+  echo "bundled engine: universal ($archs), probe ok"
 }
 
 check_mounted_app() {
@@ -527,7 +508,7 @@ check_mounted_app() {
     || return 1
   [ "$version" = "$VERSION" ] \
     || { echo "the app in the image is version $version, expected $VERSION" >&2; return 1; }
-  check_bundled_engine "$app" || return 1
+  check_native_engine "$app" || return 1
   if ! has_anchored_requirement "$app"; then
     if [ "$DRY_RUN" = 1 ]; then
       warn "the app in the image is ad-hoc signed; a real release would stop here"
@@ -557,9 +538,9 @@ sign_app() {
   codesign --verify --deep --strict "$app"
   echo "verify: ok"
 
-  # The hardened runtime is what blocks DYLD_INSERT_LIBRARIES into an app that
-  # runs node with the user's own rights. A build that quietly lost the flag
-  # would still verify, so read it back instead of trusting the command above.
+  # The hardened runtime is a release requirement, and a build that quietly lost
+  # the flag would still verify, so read it back instead of trusting the command
+  # above.
   local runtime_flags
   runtime_flags="$(codesign -d --verbose=2 "$app" 2>&1 | grep -o 'flags=0x[0-9a-f]*([^)]*)' || true)"
   [[ "$runtime_flags" == *runtime* ]] \
@@ -583,16 +564,14 @@ sign_app() {
   build="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Contents/Info.plist")"
   [ "$build" = "$SPARKLE_VERSION" ] \
     || die "bundle build number is $build, expected $SPARKLE_VERSION (CURRENT_PROJECT_VERSION in project.yml)"
-  [ -x "$app/Contents/Resources/bin/node" ] || die "bundled node runtime is missing"
-  check_bundled_engine "$app" || die "the built app does not carry the pinned engine"
+  check_native_engine "$app" || die "the built app does not carry a runnable engine"
   MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")"
-  check_node_minos "$app/Contents/Resources/bin/node" "$MIN_OS"
   entitlements="$(codesign -d --entitlements :- "$appex" 2>/dev/null || true)"
   [[ "$entitlements" == *app-sandbox* ]] || die "Safari extension lost its sandbox entitlement"
   echo "archs: $archs"
   echo "version: $version"
   echo "minimum macOS: $MIN_OS"
-  echo "node: $(stat -f%z "$app/Contents/Resources/bin/node") bytes"
+  echo "engine: $(stat -f%z "$app/Contents/Resources/engine/vibeduck-engine") bytes"
 }
 
 build_app() {
@@ -600,8 +579,9 @@ build_app() {
   rm -rf "$REL" "$DD"
   mkdir -p "$REL/stage"
 
-  # The engine folder must exist before XcodeGen adds it to the project.
-  /bin/bash "$ROOT/Resources/bin/fetch-engine.sh" || die "could not fetch the pinned engine"
+  # The engine folder must exist before XcodeGen adds it to the project; the
+  # "Build Engine" pre-build script empties and refills it during the build.
+  mkdir -p "$ROOT/Resources/engine"
   xcodegen generate >/dev/null
   # Fresh derived data: the repo's cache points at a stale path and fails.
   xcodebuild -project Vibeduck.xcodeproj -scheme Vibeduck -configuration Release \

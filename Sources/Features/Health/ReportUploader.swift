@@ -53,9 +53,9 @@ enum ReportUploader {
     /// the same string: a failure summary can carry an absolute path, and the title
     /// is the most visible part of the report.
     ///
-    /// `engineVersion` is the engine that actually ran, not the pin: the two differ
-    /// whenever the bundled engine is missing or was replaced, and that difference
-    /// is exactly what a report is read for.
+    /// `engineVersion` is the engine that actually ran: the binary ships in the
+    /// bundle, so a missing engine reads as `unknown` here, and that difference is
+    /// exactly what a report is read for.
     static func payload(title: String,
                         whatHappened: String,
                         entries: [ConversionStat],
@@ -68,7 +68,7 @@ enum ReportUploader {
             "report": report,
             "appVersion": StatsEnvironment.appVersion,
             "macOS": StatsEnvironment.macOS,
-            "engineVersion": CLIRunner.cliVersion ?? "unknown",
+            "engineVersion": NativeEngine.version ?? "unknown",
             "stats": StatsReport.statsBlock(entries),
         ]
     }
