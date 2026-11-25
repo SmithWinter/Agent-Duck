@@ -2,6 +2,14 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.14 — 2026-11-25
+
+Vịt giờ cho bạn tự chọn cách ký khi chuyển đổi: tự động với team tốt nhất, một team cụ thể, hoặc ad-hoc.
+
+### Thêm mới
+- **Picker Chữ ký trong Cài đặt.** Tự động (mặc định) ký bằng team tốt nhất trong keychain — trả phí trước, cá nhân sau — và chuyển sang ad-hoc nếu máy không có signing identity. Bạn cũng có thể chọn một team cụ thể, hoặc Ad-hoc có chủ đích; chọn Ad-hoc sẽ không hiện cảnh báo vì đó chính là điều bạn yêu cầu.
+- **`--team adhoc` trên engine.** Ép ký ad-hoc kể cả khi máy có identity. `--team auto` và team id cụ thể giữ nguyên hành vi cũ.
+
 ## 2.0.13 — 2026-11-25
 
 Bản chính thức của dòng 2.0.12-beta: engine chuyển đổi là Swift đã biên dịch, và việc chọn team ký chỉ đọc từ keychain.

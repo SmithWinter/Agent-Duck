@@ -2,6 +2,14 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.14 — 2026-11-25
+
+You can now choose how conversions sign: automatically with the best team, with one specific team, or ad-hoc.
+
+### Added
+- **A Signing picker in Settings.** Automatic (the default) signs with the best team in your keychain — paid membership first, personal team after — and falls back to ad-hoc on a Mac with no signing identity. You can also pick one named team, or Ad-hoc explicitly; picking Ad-hoc skips the ad-hoc warning, since that is exactly what you chose.
+- **`--team adhoc` on the engine.** Forces an ad-hoc signature even on a Mac that holds signing identities. `--team auto` and named team ids behave as before.
+
 ## 2.0.13 — 2026-11-25
 
 The official release of the 2.0.12-beta line: a native Swift converter engine, and signing that picks its team from the keychain only.
