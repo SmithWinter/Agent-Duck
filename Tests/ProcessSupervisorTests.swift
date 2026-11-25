@@ -494,6 +494,26 @@ final class ToolchainProbeTests: XCTestCase {
         let value = await ToolchainProbe.measureOffMain { 42 }
         XCTAssertEqual(value, 42)
     }
+
+    /// The measurement launches tools and scans the keychain, each of which blocks
+    /// the thread it waits on; a cooperative-pool thread parked there is lost for
+    /// the whole measurement. The snapshot must therefore measure on a thread of
+    /// its own, which is what the off-pool thread name proves.
+    func testSnapshotMeasuresOnAnOffPoolThread() async {
+        let events = EventLog()
+        let probe = ToolchainProbe(measure: {
+            events.record(Thread.current.name ?? "")
+            return ToolchainProbeTests.sample
+        })
+
+        _ = await probe.snapshot()
+        XCTAssertEqual(events.entries, ["com.smithwinter.vibeduck.off-pool"])
+    }
+
+    func testMeasureOffMainRunsTheWorkOnAnOffPoolThread() async {
+        let name = await ToolchainProbe.measureOffMain { Thread.current.name }
+        XCTAssertEqual(name, "com.smithwinter.vibeduck.off-pool")
+    }
 }
 
 // MARK: - Log buffer
