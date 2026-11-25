@@ -79,15 +79,21 @@ final class ExtensionHealthMonitor: ObservableObject {
             return (rec.id, path)
         }
         scanTask = Task {
-            let found = await Task.detached(priority: .utility) { () -> [ConversionRecord.ID: ExtensionResigner.Health] in
+            // Each health check spawns `pluginkit` and blocks the thread it waits
+            // on, so the sweep gets a thread of its own instead of a pool thread
+            // the re-sign's own continuation needs.
+            let found = try? await ProcessSupervisor.offPool { () -> [ConversionRecord.ID: ExtensionResigner.Health] in
                 var result: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
                 for target in targets {
                     let health = ExtensionResigner.health(appPath: target.path)
                     if health != .ok { result[target.id] = health }
                 }
                 return result
-            }.value
+            }
             scanTask = nil
+            // A sweep that was stopped before it read anything leaves the badges as
+            // they are rather than reporting every extension healthy.
+            guard let found else { return }
             apply(found)
             if rescanQueued {
                 rescanQueued = false

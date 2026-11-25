@@ -161,6 +161,35 @@ final class ProcessSupervisorTests: XCTestCase {
         }
     }
 
+    /// `runSync` parks its thread until its child exits. Tasks must not be the ones
+    /// parking: a cooperative-pool thread lost that way is never replaced, so more
+    /// callers than the pool is wide queue up in waves instead of overlapping. This
+    /// is the shape of the extensions list checking every row while a bulk re-sign
+    /// runs, and the reason those callers wait on a thread of their own.
+    func testBlockingCallsOffThePoolOverlapInsteadOfQueueingInWaves() async throws {
+        let width = ProcessInfo.processInfo.activeProcessorCount
+        let callers = width + 6
+        let seconds = 2.0
+        let sleeper = self.sleeper
+
+        let started = Date()
+        await withTaskGroup(of: Void.self) { group in
+            for _ in 0..<callers {
+                group.addTask {
+                    _ = try? await ProcessSupervisor.offPool {
+                        try ProcessSupervisor.shared.runSync(sleeper, args: ["2"])
+                    }
+                }
+            }
+        }
+        let elapsed = Date().timeIntervalSince(started)
+
+        // Every caller's child runs for the same two seconds, so callers that
+        // overlap finish in one wave. One wave per pool width would be two.
+        XCTAssertLessThan(elapsed, seconds * 1.5,
+                          "\(callers) blocking calls of \(seconds)s took \(elapsed)s: they did not overlap")
+    }
+
     /// Polls until no process is left in `pgid`, or the time runs out.
     private static func waitForGroupToEmpty(_ pgid: pid_t, within seconds: TimeInterval) -> Bool {
         let deadline = Date().addingTimeInterval(seconds)

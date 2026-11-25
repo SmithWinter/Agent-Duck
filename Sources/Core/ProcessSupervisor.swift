@@ -167,6 +167,27 @@ final class ProcessSupervisor {
         return try Self.settle(result, timeout: timeout).get()
     }
 
+    /// Runs blocking `work` on a thread of its own and awaits its result.
+    ///
+    /// `runSync` parks its thread until the child exits, and a cooperative-pool
+    /// thread parked there is lost for the whole run: the pool does not grow to
+    /// replace it. Enough of them at once therefore leave no thread free to resume
+    /// any continuation, and unrelated awaiting work stands still until a child
+    /// happens to exit. The extensions list asks every row's bundle that way, and
+    /// a re-sign held on its last step is what the user sees as a loader that never
+    /// moves. Waiting on a thread we own keeps the pool for tasks that are only
+    /// awaiting.
+    static func offPool<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async throws -> T {
+        let job = OffPoolJob(work: work)
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                job.attach(continuation)
+            }
+        } onCancel: {
+            job.cancel()
+        }
+    }
+
     // MARK: - Quitting
 
     /// Stops every live group with SIGTERM, waits up to `wait` seconds for the
@@ -540,6 +561,58 @@ private final class RunHandle: @unchecked Sendable {
         let current = run
         lock.unlock()
         current?.cancel()
+    }
+}
+
+/// One `offPool` call: carries the answer from the thread that blocks to the task
+/// that awaits, and resumes exactly once even when a cancel lands before the work
+/// has finished.
+private final class OffPoolJob<T: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private let work: @Sendable () throws -> T
+    private var continuation: CheckedContinuation<T, Error>?
+    /// Set when the cancel arrived before the thread was attached.
+    private var cancelledEarly = false
+
+    init(work: @escaping @Sendable () throws -> T) {
+        self.work = work
+    }
+
+    /// Starts the thread that makes the blocking call.
+    func attach(_ continuation: CheckedContinuation<T, Error>) {
+        lock.lock()
+        if cancelledEarly {
+            lock.unlock()
+            continuation.resume(throwing: CancellationError())
+            return
+        }
+        self.continuation = continuation
+        lock.unlock()
+
+        let thread = Thread { [self] in run() }
+        thread.name = "com.smithwinter.vibeduck.off-pool"
+        thread.qualityOfService = .userInitiated
+        thread.start()
+    }
+
+    /// Stops the wait, not the child: the work keeps running under the supervisor's
+    /// own timeout, and its answer is dropped.
+    func cancel() {
+        lock.lock()
+        let waiting = continuation
+        continuation = nil
+        if waiting == nil { cancelledEarly = true }
+        lock.unlock()
+        waiting?.resume(throwing: CancellationError())
+    }
+
+    private func run() {
+        let result = Result { try work() }
+        lock.lock()
+        let waiting = continuation
+        continuation = nil
+        lock.unlock()
+        waiting?.resume(with: result)
     }
 }
 

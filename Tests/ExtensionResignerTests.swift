@@ -242,6 +242,46 @@ final class ExtensionResignerTests: XCTestCase {
         XCTAssertTrue(SigningAccount.inspectBuild(installedAppPath: app.path).adHoc)
     }
 
+    // MARK: - Re-sign under load
+
+    /// The re-sign parks its thread on every tool it runs. Run on a cooperative-pool
+    /// thread, that thread is gone for the whole re-sign, and the extensions page
+    /// parks one per row it checks the same way; enough of them and the run has no
+    /// thread left to continue on. The loader stops on the last step of the first
+    /// record and stays there. Its work belongs on a thread of its own.
+    func testResignRunsOnAThreadOfItsOwn() async throws {
+        let app = try AppFixture.makeApp(in: base)
+        try AppFixture.signApp(app, appexEntitlements: AppFixture.sandboxOn, in: base)
+        let threads = ThreadNames()
+
+        _ = try await ExtensionResigner.resign(appPath: app.path) { _ in
+            threads.record(Thread.current.name)
+        }
+
+        XCTAssertFalse(threads.names.isEmpty, "the run reported no progress at all")
+        XCTAssertEqual(Set(threads.names), ["com.smithwinter.vibeduck.off-pool"],
+                       "the run parked a cooperative-pool thread for its whole length")
+    }
+
+    /// The last step of a re-sign reads the finished bundle's signature in-process,
+    /// where no tool timeout applies: a read that never returns holds a run that has
+    /// already swapped the app in, and the loader never moves again. It gets a
+    /// deadline instead.
+    func testReadBackGivesUpRatherThanHoldAFinishedResign() throws {
+        let app = try AppFixture.makeApp(in: base)
+        try AppFixture.signApp(app, appexEntitlements: AppFixture.sandboxOn, in: base)
+
+        // The signature is read on a normal deadline: ad-hoc, because the fixture is.
+        let signed = try XCTUnwrap(ExtensionResigner.readBack(appPath: app.path, timeout: 10))
+        XCTAssertTrue(signed.adHoc)
+
+        // A deadline that has already passed reports "not read" and returns, which
+        // is what a hung Security call must end as.
+        let started = Date()
+        XCTAssertNil(ExtensionResigner.readBack(appPath: app.path, timeout: 0))
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1)
+    }
+
     // MARK: - Helpers
 
     /// Path, size and modification time of everything under `root`, so a rewrite
@@ -259,5 +299,25 @@ final class ExtensionResignerTests: XCTestCase {
             lines.append("\(relative) \(values?.fileSize ?? 0) \(stamp)")
         }
         return lines.sorted().joined(separator: "\n")
+    }
+}
+
+/// The threads a run reported progress from, in order. The callback arrives on the
+/// thread doing the work, so its name says which thread that was.
+private final class ThreadNames: @unchecked Sendable {
+    private let lock = NSLock()
+    private var recorded: [String] = []
+
+    var names: [String] {
+        lock.lock()
+        defer { lock.unlock() }
+        return recorded
+    }
+
+    func record(_ name: String?) {
+        guard let name, !name.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        if recorded.last != name { recorded.append(name) }
     }
 }

@@ -201,9 +201,9 @@ struct ExtensionDetailSheet: View {
             inspection = nil
             return
         }
-        inspection = await Task.detached(priority: .userInitiated) {
+        inspection = try? await ProcessSupervisor.offPool {
             Inspection(health: ExtensionResigner.health(appPath: path),
                        signature: SigningAccount.installedSignature(appPath: path))
-        }.value
+        }
     }
 }

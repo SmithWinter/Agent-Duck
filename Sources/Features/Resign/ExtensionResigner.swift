@@ -64,6 +64,12 @@ enum ExtensionResigner {
     private static let identityTimeout: TimeInterval = 30
     private static let registerTimeout: TimeInterval = 30
 
+    /// Seconds the read-back of the swapped-in bundle may take. Every tool the
+    /// re-sign runs is stopped when it overruns; that step is in-process Security
+    /// API, which cannot be interrupted and has no timeout of its own, so it is
+    /// given a deadline rather than trusted to return.
+    private static let readBackTimeout: TimeInterval = 15
+
     // MARK: - Re-sign
 
     /// Signs the app and its extensions with the Apple Development identity, or
@@ -72,9 +78,9 @@ enum ExtensionResigner {
     /// receives 0…1 as the steps complete, for a percent loader on the sheet.
     static func resign(appPath: String,
                        progress: (@Sendable (Double) -> Void)? = nil) async throws -> SigningAccount.ArtifactSignature? {
-        try await Task.detached(priority: .userInitiated) {
+        try await ProcessSupervisor.offPool {
             try ExtensionResigner.resignBlocking(appPath: appPath, progress: progress)
-        }.value
+        }
     }
 
     private static func resignBlocking(appPath: String,
@@ -138,7 +144,25 @@ enum ExtensionResigner {
         }
         _ = try? run(lsregister, ["-f", appPath], timeout: metadataTimeout)
         progress?(1.0)
-        return SigningAccount.installedSignature(appPath: appPath)
+        return readBack(appPath: appPath)
+    }
+
+    /// What the app now installed is signed with, or nil when the read did not
+    /// arrive in time. A re-sign whose last step is a call it cannot stop reports
+    /// an unknown signature instead of holding a finished run open on it — the
+    /// loader sitting at the last step of the first record.
+    static func readBack(appPath: String,
+                         timeout: TimeInterval = readBackTimeout) -> SigningAccount.ArtifactSignature? {
+        let done = DispatchSemaphore(value: 0)
+        let box = SignatureBox()
+        // A dispatch queue, not a task: this wait must not land on the cooperative
+        // pool, whose threads the rest of the app needs to resume its own work.
+        DispatchQueue.global(qos: .userInitiated).async {
+            box.value = SigningAccount.installedSignature(appPath: appPath)
+            done.signal()
+        }
+        guard done.wait(timeout: .now() + timeout) == .success else { return nil }
+        return box.value
     }
 
     /// Signs one bundle (an extension or the app), keeping its entitlements when
@@ -294,9 +318,9 @@ enum ExtensionResigner {
     /// Services, which is what "Fix" does for an extension Safari doesn't know about.
     /// Runs off the main thread.
     static func register(appPath: String) async throws {
-        try await Task.detached(priority: .userInitiated) {
+        try await ProcessSupervisor.offPool {
             try ExtensionResigner.registerBlocking(appPath: appPath)
-        }.value
+        }
     }
 
     private static func registerBlocking(appPath: String) throws {
@@ -380,6 +404,12 @@ enum ExtensionResigner {
                 detail: detail.isEmpty ? "exit status \(result.status)" : detail)
         }
     }
+}
+
+/// Carries a finished signature back from the queue that read it to the thread
+/// that gave up waiting for it, or nil when nothing was read.
+private final class SignatureBox: @unchecked Sendable {
+    var value: SigningAccount.ArtifactSignature?
 }
 
 /// Outcome alerts for re-signing, shown after the work has finished.

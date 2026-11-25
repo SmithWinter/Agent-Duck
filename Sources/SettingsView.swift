@@ -850,13 +850,21 @@ struct SettingsView: View {
     // MARK: - Re-signing and fixing
 
     /// Computes a record's signature state off the main thread. A record whose app
-    /// is gone clears its state rather than reporting it as unsigned.
+    /// is gone clears its state rather than reporting it as unsigned. The read runs
+    /// `pluginkit`, which blocks the thread it waits on, so it takes a thread of its
+    /// own: one parked pool thread per row would leave nothing to run the rest of
+    /// the page, a re-sign included.
     private func refreshHealth(_ rec: ConversionRecord) async {
         guard let path = rec.installedPath, FileManager.default.fileExists(atPath: path) else {
             health[rec.id] = nil
             return
         }
-        health[rec.id] = await Task.detached { ExtensionResigner.health(appPath: path) }.value
+        // A read that was stopped before it answered leaves the row without a
+        // verdict rather than reporting it healthy.
+        guard let state = try? await ProcessSupervisor.offPool({ ExtensionResigner.health(appPath: path) }) else {
+            return
+        }
+        health[rec.id] = state
     }
 
     /// Any re-sign in progress, single or bulk. Only one runs at a time, since
@@ -907,7 +915,10 @@ struct SettingsView: View {
             outcome = .failed(error)
         }
         resigningIDs.remove(rec.id)
-        await refreshHealth(rec)
+        // Read the row's health after the run, not inside it: a check that answers
+        // slowly must not hold the run on the record it has just finished, which is
+        // a percent loader frozen at the last step of the first record.
+        Task { await refreshHealth(rec) }
         return outcome
     }
 
