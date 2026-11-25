@@ -1,7 +1,8 @@
 ---
 title: "Vibeduck 3.0 — Multi-drop workspace + Command Palette (nâng UI/UX major trên nền design system hiện có)"
-status: planning
+status: in-progress (phase 0 done, review done — xem review.md)
 created: 2026-11-25
+reviewed: 2026-11-25 (Mistral delegate, verdict SHIP with changes — đã hợp nhất các objection vào plan này)
 ---
 
 ## Outcome
@@ -27,8 +28,8 @@ Lên bản 3.0 bằng các thay đổi UI/UX có tính "major" nhưng **xây tr�
 ### Làm
 
 - **Phase 0 — design**: Gemini delegate tạo mockup PNG (main workspace + command palette, cả standard/agent, light/dark) vào `design/` + một `review.png` tổng hợp, nhất quán với `plans/261106-2105-v170-ui-ux-redesign/design/design-system.md`.
-- **Phase 1 — Command Palette**: thư mục mới `Sources/Features/CommandPalette/`; danh sách lệnh từ các action hiện có (convert, resign-all, fix-all, mở log, health check, mở từng trang Settings qua `SettingsNavigation`); gõ để lọc; hỗ trợ VoiceOver + Reduce Motion; phím tắt ⌘K.
-- **Phase 2 — Multi-drop workspace**: `UserModeView` nhận nhiều input; `MainCards` thành grid theo từng extension; `ConversionQueueView` thành inline panel trong main window; khi chỉ có 1 file thì giữ nguyên flow single-drop hiện tại.
+- **Phase 1 — Command Palette**: thư mục mới `Sources/Features/CommandPalette/` + `CommandRegistry` ở `Sources/Core/` (palette và menu bar cùng chia sẻ lệnh — S1); **tách `resignAll`/`fixAll` ra controller chung** `Sources/Features/Health/BulkActions.swift` để cả `SettingsView` và palette gọi một chỗ (O1); lệnh "Nhật ký" = mở debug log của extension đã chọn (khi `debug` bật) hoặc Export Diagnostics qua Help — KHÔNG làm log viewer app-level trong Phase 1 (O2); deep-link vào trang Settings qua `SettingsNavigation` + `SettingsWindowController.show(vm:)`; palette mở dạng **sheet** (`.interactiveDismissDisabled`, theo pattern `App.swift:639`) để không đụng `handlePasteCommand` (S1); gõ để lọc; VoiceOver + Reduce Motion; phím tắt ⌘K (đang còn trống — `App.swift:521` mới tới ⌘O `:563`). Files Phase 1: `Sources/Features/CommandPalette/`, `Sources/Core/CommandRegistry.swift`, `Sources/Features/Health/BulkActions.swift`, `Sources/SettingsView.swift`, `Sources/App.swift`, `Resources/Localization/copy/*.json`, `Tests/CommandPaletteTests.swift`.
+- **Phase 2 — Multi-drop workspace** (tách 2a/2b theo S4): **2a** `ConversionQueueView` thành inline panel trong main window, panel đọc `isRunning`/`items` trực tiếp (không đi qua `isPresented` — O4), giữ thẻ đơn khi chỉ có 1 file; **2b** grid nhiều thẻ đọc từ `queue.items`, khi `ConversionQueue.shared.isRunning` thì `UserModeView` ẩn thẻ đơn/CTA và hiện grid (nhánh queue-running rõ ràng — O3), view layer only, `ConverterViewModel` không đổi. Giới hạn rõ: **một lô tại một điểm** — không thả thêm file khi queue đang chạy (O5); queue vẫn chạy **tuần tự** từng mục (`CLILease` là single owner của engine slot — O6, sửa cả wording acceptance). Files Phase 2: `Sources/UserModeView.swift`, `Sources/App.swift` (điểm present sheet ở `App.swift:637-640`), `Sources/Features/Main/MainCards.swift`, `Sources/Features/Shared/ConversionQueueView.swift`.
 - **Phase 3 — phản biện + document**: Mistral delegate viết `review.md` (phản biện plan) trong thư mục plan này, viết/cập nhật `docs/features/command-palette.md`, `docs/features/batch-convert.md`, `docs/user-guide/convert-extension.md` + `docs/features/README.md` theo đúng quy ước bộ doc.
 
 ### Không làm
@@ -43,7 +44,7 @@ Lên bản 3.0 bằng các thay đổi UI/UX có tính "major" nhưng **xây tr�
 
 | Phase | Nội dung | Files chính | Validation |
 |---|---|---|---|
-| 0 | Mockup PNG | `plans/261125-2356-v30-workspace-command-palette/design/` | review board xem được bằng tay |
+| 0 | Mockup PNG (bổ sung state cửa sổ min-size 760×600 với 2+ thẻ grid — O7) | `plans/261125-2356-v30-workspace-command-palette/design/` | review board xem được bằng tay |
 | 1 | Command palette ⌘K | `Sources/Features/CommandPalette/`, `Tests/CommandPaletteTests.swift` | `bash scripts/test.sh`, `gen-copy.py --check` |
 | 2 | Multi-drop workspace | `Sources/UserModeView.swift`, `Sources/Features/Main/MainCards.swift`, `Sources/Features/Shared/ConversionQueueView.swift`, `Sources/ConverterViewModel.swift` | `bash scripts/test.sh` giữ xanh, không regression resign đồng loạt |
 | 3 | Review + docs | `review.md`, `docs/features/`, `docs/user-guide/`, `docs/features/README.md` | link hợp lệ, mục kiểm chứng bằng lệnh chạy được |
@@ -55,7 +56,7 @@ Lên bản 3.0 bằng các thay đổi UI/UX có tính "major" nhưng **xây tr�
 
 ## Acceptance criteria
 
-- [ ] Kéo nhiều file vào main window → grid card từng extension, convert song song với queue inline (không modal sheet).
+- [ ] Kéo nhiều file vào main window → grid card từng extension, hàng đợi hiển thị inline trong cửa sổ chính (không modal sheet), các mục vẫn chạy **tuần tự** từng cái (O6).
 - [ ] ⌘K mở palette, gõ lọc được lệnh, chạy lệnh được, deep-link đúng trang Settings.
 - [ ] Cả 2 mode (standard/agent), light/dark, Reduce Motion, VoiceOver đều hoạt động.
 - [ ] `bash scripts/test.sh` xanh (762+ test), `python3 -I scripts/gen-copy.py --check` pass.
