@@ -923,6 +923,10 @@ struct SettingsView: View {
 
     private func resignOne(_ rec: ConversionRecord) {
         guard !resignBusy else { return }
+        // Claim the run synchronously, before the task's first hop: the guard above
+        // reads resignBusy, and without an insert here a second click in that window
+        // would start a second codesign pass over the same bundle.
+        resigningIDs.insert(rec.id)
         Task {
             let outcome = await resignRecord(rec)
             ExtensionHealthMonitor.shared.scan()
