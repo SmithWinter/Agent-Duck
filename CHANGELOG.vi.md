@@ -2,6 +2,17 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.13 — 2026-11-25
+
+Bản chính thức của dòng 2.0.12-beta: engine chuyển đổi chạy bằng Swift native, và việc chọn team ký chỉ dựa vào keychain.
+
+### Thay đổi
+- **Engine chạy bằng Swift native.** Việc chuyển đổi chạy trong `vibeduck-engine` — một binary đã biên dịch nằm ở `Contents/Resources/engine/`, khởi động như một tiến trình con chứ không phải trong Node. Engine crash không làm sập app, và hủy một ca chạy sẽ kill cả process group của nó. Runtime Node bundled đã được gỡ nên app nhẹ hơn hẳn, và entitlement `allow-jit` cũng đã được xóa.
+- **Tiến trình báo cáo theo sự kiện có cấu trúc.** Engine báo các giai đoạn, vấn đề, thay đổi và artifact dưới dạng dòng JSON theo một hợp đồng có phiên bản, thay vì văn bản thường mà app phải tự phân tích.
+
+### Sửa lỗi
+- **Team ký lấy từ cache của Xcode chứ không phải keychain.** App có thể truyền cho engine một team id trong cache mà máy chưa từng cài certificate, và mọi ca chuyển đổi sau đó đều chết với lỗi "no signing identity for team". Giờ chỉ những team có signing identity trong keychain mới được chọn — trả phí trước, cá nhân sau — và ký ad-hoc chỉ là phương án cuối cùng khi máy không có identity nào.
+
 ## 2.0.12-beta — 2026-11-24
 
 Engine chuyển đổi nay là binary Swift native được build sẵn trong app. Agent Duck không còn đính kèm runtime Node bên trong nữa.
