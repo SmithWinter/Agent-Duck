@@ -384,8 +384,8 @@ struct NativeMessagingCallTransform: Transform {
     let languages: Set<ScriptLanguage> = [.javascript, .module]
 
     private static let methods: [String: String] = [
-        "connectNative": "__viaductConnectNative",
-        "sendNativeMessage": "__viaductSendNativeMessage",
+        "connectNative": "__vibeduckConnectNative",
+        "sendNativeMessage": "__vibeduckSendNativeMessage",
     ]
 
     func appliesWhen(_ input: TransformInput) -> Bool {

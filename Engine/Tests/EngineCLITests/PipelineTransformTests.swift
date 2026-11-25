@@ -82,7 +82,7 @@ final class PipelineTransformTests: XCTestCase {
             background.contains(#"new URL(chrome.runtime.getURL("/")).origin"#),
             background
         )
-        XCTAssertTrue(background.contains("__viaductConnectNative"), background)
+        XCTAssertTrue(background.contains("__vibeduckConnectNative"), background)
 
         // Only the two top-level declarations; the ones inside a function and a
         // `for` header are untouched.

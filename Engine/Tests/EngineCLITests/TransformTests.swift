@@ -174,14 +174,14 @@ final class TransformTests: XCTestCase {
     func testConnectNativeCallSiteIsRedirected() throws {
         XCTAssertEqual(
             try apply(NativeMessagingCallTransform(), #"chrome.runtime.connectNative("host")"#),
-            #"chrome.runtime.__viaductConnectNative("host")"#
+            #"chrome.runtime.__vibeduckConnectNative("host")"#
         )
     }
 
     func testSendNativeMessageCallSiteIsRedirected() throws {
         XCTAssertEqual(
             try apply(NativeMessagingCallTransform(), #"chrome.runtime.sendNativeMessage("h", m)"#),
-            #"chrome.runtime.__viaductSendNativeMessage("h", m)"#
+            #"chrome.runtime.__vibeduckSendNativeMessage("h", m)"#
         )
     }
 

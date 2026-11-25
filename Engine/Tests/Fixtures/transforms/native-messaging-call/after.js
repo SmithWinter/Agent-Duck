@@ -1,1 +1,1 @@
-const port = chrome.runtime.__viaductConnectNative("com.example.host");
+const port = chrome.runtime.__vibeduckConnectNative("com.example.host");
