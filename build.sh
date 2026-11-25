@@ -19,8 +19,7 @@ DEST="/Applications/Agent Duck.app"
 VERSION="$(sed -nE 's/^[[:space:]]*MARKETING_VERSION:[[:space:]]*"?([^"]+)"?.*/\1/p' "$ROOT/project.yml" | head -1)"
 [ -n "$VERSION" ] || { echo "error: MARKETING_VERSION not found in $ROOT/project.yml" >&2; exit 1; }
 
-echo "==> 1. Fetching the pinned engine, then generating the Xcode project..."
-/bin/bash "$ROOT/Resources/bin/fetch-engine.sh"
+echo "==> 1. Generating the Xcode project (the native engine builds with it)..."
 xcodegen generate
 
 echo "==> 2. Building Agent Duck v$VERSION (Universal arm64 + x86_64)..."
