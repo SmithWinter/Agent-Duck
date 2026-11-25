@@ -376,8 +376,10 @@ struct ChromeSchemeLiteralTransform: Transform {
 /// Both are custom-value slots: assignment, `defineProperty` and `delete` all
 /// report success and the native side reads back the old value. The one binding
 /// that is reassignable — the global `chrome` — must stay native, or WebKit skips
-/// the frame at message dispatch. So the shim publishes its bridge under two new
-/// members and the call sites are pointed at them.
+/// the frame at message dispatch. So the call sites are pointed at two private
+/// members instead. Nothing in this engine publishes those members — only the
+/// retired Node-based engine's runtime shim did — which is a known gap: until a
+/// bridge ships, a converted extension that calls `connectNative` throws.
 struct NativeMessagingCallTransform: Transform {
     let id = TransformID("quirk.native-messaging-call")
     let quirk = QuirkID("NATIVE_MESSAGING_CALL")
