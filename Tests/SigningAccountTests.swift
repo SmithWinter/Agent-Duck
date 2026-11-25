@@ -7,13 +7,6 @@ import XCTest
 final class SigningAccountTests: XCTestCase {
     private typealias Team = SigningAccount.Team
 
-    /// A source the case does not expect to be consulted. Passed where an
-    /// autoclosure should never run, so an evaluation fails the test.
-    private static func unreachable() -> [Team] {
-        XCTFail("a source that should have been skipped was read")
-        return []
-    }
-
     // MARK: - teams(inTeamDump:)
 
     func testDumpPairsEachVerdictWithTheNextTeamOnly() {
@@ -81,12 +74,28 @@ final class SigningAccountTests: XCTestCase {
 
     // MARK: - merge(cached:certs:provisioned:)
 
-    func testCachedTeamLeadsAndTheOthersFollow() {
+    func testAccountCacheAloneCannotNominateATeam() {
+        // The cache named two teams but the keychain holds an identity for
+        // neither: they are not offered, because handing one to the engine as
+        // `--team <id>` is a guaranteed "no signing identity for team" failure.
+        // Only the certificate's team is.
         let merged = SigningAccount.merge(
             cached: [Team(id: "AAAAAAAAAA", account: .free), Team(id: "BBBBBBBBBB", account: .paid)],
             certs: [Team(id: "CCCCCCCCCC", account: nil)],
             provisioned: [])
-        XCTAssertEqual(merged.map(\.id), ["AAAAAAAAAA", "BBBBBBBBBB", "CCCCCCCCCC"])
+        XCTAssertEqual(merged.map(\.id), ["CCCCCCCCCC"])
+    }
+
+    func testMergedListLeadsWithPaidTeams() {
+        // Priority inside the list: paid membership, then personal team, then
+        // unclassified — ad-hoc never appears here.
+        let merged = SigningAccount.merge(
+            cached: [],
+            certs: [Team(id: "FFFFFFFFFF", account: .free),
+                    Team(id: "PPPPPPPPPP", account: .paid),
+                    Team(id: "UUUUUUUUUU", account: nil)],
+            provisioned: [])
+        XCTAssertEqual(merged.map(\.id), ["PPPPPPPPPP", "FFFFFFFFFF", "UUUUUUUUUU"])
     }
 
     func testAccountClassIsPooledAcrossSources() {
@@ -123,12 +132,48 @@ final class SigningAccountTests: XCTestCase {
 
     // MARK: - pick(cached:certs:provisioned:)
 
-    func testCacheAnswersWithoutTouchingTheKeychainOrProfiles() {
+    func testCachedTeamWithoutAKeychainIdentityIsNotPicked() {
+        // Regression: a team Xcode cached but whose certificate is not in the
+        // keychain must never reach the engine as `--team <id>` — the engine
+        // hard-fails "no signing identity for team" on it. The keychain's own
+        // team is picked instead, even though the cache ranked its team paid.
         let picked = SigningAccount.pick(
+            cached: [Team(id: "DVCPG68JM5", account: .paid)],
+            certs: [Team(id: "CS3U3MX3X4", account: nil)],
+            provisioned: [])
+        XCTAssertEqual(picked?.id, "CS3U3MX3X4")
+    }
+
+    func testNoKeychainIdentityMeansNoTeamSoSigningFallsBackToAdHoc() {
+        // With no signing identity there is no team to pass as `--team <id>`.
+        // The empty answer is the caller's signal to pass "auto", where ad-hoc
+        // signing lives — strictly the last resort.
+        XCTAssertNil(SigningAccount.pick(
             cached: [Team(id: "AAAAAAAAAA", account: .free)],
-            certs: Self.unreachable(),
-            provisioned: Self.unreachable())
-        XCTAssertEqual(picked, Team(id: "AAAAAAAAAA", account: .free))
+            certs: [],
+            provisioned: []))
+        XCTAssertEqual(SigningAccount.merge(
+            cached: [Team(id: "AAAAAAAAAA", account: .free)],
+            certs: [],
+            provisioned: []), [])
+    }
+
+    func testPaidMembershipIsPickedAheadOfAPersonalTeam() {
+        let picked = SigningAccount.pick(
+            cached: [],
+            certs: [Team(id: "FFFFFFFFFF", account: .free), Team(id: "PPPPPPPPPP", account: nil)],
+            provisioned: [Team(id: "PPPPPPPPPP", account: .paid)])
+        XCTAssertEqual(picked, Team(id: "PPPPPPPPPP", account: .paid))
+    }
+
+    func testPaidVerdictFromTheCacheCountsToo() {
+        // The certificate class says nothing about PPPPPPPPPP, but the account
+        // cache's paid verdict pools in and wins over the free team.
+        let picked = SigningAccount.pick(
+            cached: [Team(id: "PPPPPPPPPP", account: .paid)],
+            certs: [Team(id: "FFFFFFFFFF", account: .free), Team(id: "PPPPPPPPPP", account: nil)],
+            provisioned: [])
+        XCTAssertEqual(picked, Team(id: "PPPPPPPPPP", account: .paid))
     }
 
     func testNoSourceMeansNoTeam() {
