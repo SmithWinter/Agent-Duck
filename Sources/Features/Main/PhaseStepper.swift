@@ -40,6 +40,39 @@ struct ConvertingCard: View {
         return ConvertPhase.track.firstIndex(of: vm.phase) ?? 0
     }
 
+    /// The run's progress as 0…1 for the percent loader. A failed run freezes at
+    /// the step it stopped on, the same place the route's crate stops.
+    private var progress: Double {
+        if vm.phase == .failed { return vm.lastReachedTrackPhase?.fraction ?? 0 }
+        return vm.phase.fraction
+    }
+
+    /// The loader: a slim bar filling under the step list, with the percentage
+    /// spelled out next to it so the number is readable, not just the fill.
+    private var percentLoader: some View {
+        HStack(spacing: Theme.Space.sm) {
+            GeometryReader { geo in
+                let width = geo.size.width
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(Theme.Colors.hairlineSoft)
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(Theme.Colors.primary)
+                        .frame(width: max(width * CGFloat(progress), 4))
+                }
+            }
+            .frame(height: 4)
+            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: progress)
+            Text(verbatim: "\(Int(progress * 100))%")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .monospacedDigit()
+                .frame(width: 40, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(verbatim: "\(Int(progress * 100))%"))
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.md) {
             HStack(spacing: Theme.Space.sm) {
@@ -72,6 +105,8 @@ struct ConvertingCard: View {
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                     .strokeBorder(Theme.Colors.hairlineSoft, lineWidth: 1))
+
+            percentLoader
 
             ElapsedLine(since: startedAt, buildSince: buildStartedAt)
         }

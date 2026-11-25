@@ -78,7 +78,7 @@ final class ScriptedToolchain: @unchecked Sendable {
 
     /// The launcher to hand to `PackagingStage`.
     var launcher: ToolLauncher {
-        { [self] tool, arguments, directory, _ in
+        { [self] tool, arguments, directory, _, _ in
             try respond(tool: tool, arguments: arguments, directory: directory)
         }
     }

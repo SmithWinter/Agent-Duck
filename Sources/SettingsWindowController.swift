@@ -105,21 +105,6 @@ enum MainWindow {
 
     static func show() { show(using: openAction) }
 
-    /// What a headless store install does with the app's own window. The store
-    /// page renders the progress bar itself, so an app that is already visible
-    /// hides; an app that is off (window closed or hidden) is turned on instead,
-    /// because a conversion running invisibly cannot answer the questions it
-    /// raises (signing, official version) and the page would poll forever.
-    /// Pure, so a test can hold it.
-    enum HeadlessPresentation: Equatable {
-        case hide
-        case show
-    }
-
-    static func headlessPresentation(windowVisible: Bool) -> HeadlessPresentation {
-        windowVisible ? .hide : .show
-    }
-
     /// The main window, when the app has one.
     static func mainWindow() -> NSWindow? { mainWindow(among: NSApp.windows) }
 

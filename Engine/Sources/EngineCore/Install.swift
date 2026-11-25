@@ -143,7 +143,7 @@ public enum Installer {
         environment: [String: String]
     ) throws -> ToolResult {
         do {
-            return try launcher(tool, arguments, nil, environment)
+            return try launcher(tool, arguments, nil, environment, 120)
         } catch {
             throw EngineError(
                 code: .installFailed,

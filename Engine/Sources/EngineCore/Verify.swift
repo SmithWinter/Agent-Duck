@@ -128,7 +128,8 @@ public struct Verifier: Sendable {
                 Verifier.plutil,
                 ["-extract", "CFBundleIdentifier", "raw", "-o", "-", plist.path],
                 nil,
-                environment
+                environment,
+                30
             )
         } catch {
             throw EngineError(
@@ -171,7 +172,8 @@ public struct Verifier: Sendable {
                 SystemTool.codesign,
                 ["--verify", "--deep", "--strict", app.path],
                 nil,
-                environment
+                environment,
+                300
             )
         } catch {
             throw EngineError(
@@ -195,7 +197,8 @@ public struct Verifier: Sendable {
             SystemTool.codesign,
             ["-dvv", app.path],
             nil,
-            environment
+            environment,
+            60
         )
         let description = display.map { $0.stderr + "\n" + $0.stdout } ?? ""
 

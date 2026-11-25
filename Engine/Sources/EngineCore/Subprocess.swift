@@ -14,14 +14,18 @@ public struct ToolResult: Sendable, Equatable {
 }
 
 /// How the engine runs an external tool: `(tool, arguments, working directory,
-/// environment)`. Injected everywhere so a test can substitute a fake and never
+/// environment, timeout)`. `timeout` is nil for "wait forever" (a build can
+/// legitimately take many minutes) or a number of seconds after which the
+/// production launcher kills the child — `codesign` and friends can hang on a
+/// stuck keychain or timestamp server, and a hung tool must not hang the whole
+/// conversion. Injected everywhere so a test can substitute a fake and never
 /// spawn a real `xcodebuild` (ADR 0003 keeps the process boundary; the launcher
 /// is the seam that makes it testable).
 ///
 /// `@Sendable` because the production launcher is a `static let`: without it the
 /// shared closure could capture mutable state, and the compiler refuses the
 /// declaration.
-public typealias ToolLauncher = @Sendable (String, [String], URL?, [String: String]) throws -> ToolResult
+public typealias ToolLauncher = @Sendable (String, [String], URL?, [String: String], TimeInterval?) throws -> ToolResult
 
 /// Absolute paths of the Apple tools the emit stage drives. They all live in
 /// `/usr/bin`, which is on the safe PATH, so pinning PATH is also what lets
@@ -56,8 +60,18 @@ public enum Subprocess {
         return environment
     }
 
-    /// The production launcher: a real `Process`.
-    public static let system: ToolLauncher = { tool, arguments, directory, environment in
+    /// The production launcher: a real `Process`, killed when `timeout` passes.
+    public static let system: ToolLauncher = { tool, arguments, directory, environment, timeout in
+        try runProcess(tool, arguments, directory, environment, timeout: timeout)
+    }
+
+    private static func runProcess(
+        _ tool: String,
+        _ arguments: [String],
+        _ directory: URL?,
+        _ environment: [String: String],
+        timeout: TimeInterval?
+    ) throws -> ToolResult {
         let process = Process()
         process.executableURL = URL(fileURLWithPath: tool)
         process.arguments = arguments
@@ -71,6 +85,28 @@ public enum Subprocess {
 
         try process.run()
 
+        // Watchdog: after `timeout` seconds a still-running child gets SIGTERM,
+        // and SIGKILL five seconds later if it ignored that. Without a timeout
+        // (a build) the watchdog is never armed. It is cancelled only after the
+        // child has exited — a `defer` here would fire at the end of the `if`
+        // scope and disarm it immediately.
+        let buffer = OutputBuffer()
+        var watchdog: DispatchSourceTimer?
+        if let timeout {
+            let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global())
+            timer.schedule(deadline: .now() + timeout)
+            timer.setEventHandler {
+                guard process.isRunning else { return }
+                buffer.setTimedOut()
+                process.terminate()
+                DispatchQueue.global().asyncAfter(deadline: .now() + 5) {
+                    if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+                }
+            }
+            timer.resume()
+            watchdog = timer
+        }
+
         // Drain both pipes on background queues before waiting. Reading only
         // after `waitUntilExit` would deadlock a chatty `xcodebuild` once the
         // 64 KB pipe buffer fills.
@@ -78,7 +114,6 @@ public enum Subprocess {
         // The two read blocks run at once and each writes its own channel, so the
         // buffers live behind a lock instead of being captured `var`s.
         let drained = DispatchGroup()
-        let buffer = OutputBuffer()
         drained.enter()
         DispatchQueue.global().async {
             buffer.setStandard(stdoutPipe.fileHandleForReading.readDataToEndOfFile())
@@ -91,32 +126,41 @@ public enum Subprocess {
         }
         process.waitUntilExit()
         drained.wait()
+        watchdog?.cancel()
 
+        var stderr = String(decoding: buffer.error, as: UTF8.self)
+        if buffer.timedOut, let timeout {
+            stderr += "\nvibeduck-engine: \(tool) timed out after \(Int(timeout))s and was killed"
+        }
         return ToolResult(
             exitCode: process.terminationStatus,
             stdout: String(decoding: buffer.standard, as: UTF8.self),
-            stderr: String(decoding: buffer.error, as: UTF8.self)
+            stderr: stderr
         )
     }
 
     /// Runs `tool` with `arguments`, pinning PATH to `safePATH` unless a whole
-    /// environment is supplied explicitly.
+    /// environment is supplied explicitly. `timeout` kills a child that runs
+    /// longer than that; nil waits forever.
     public static func run(
         _ tool: String,
         _ arguments: [String],
         in directory: URL? = nil,
         environment: [String: String]? = nil,
+        timeout: TimeInterval? = nil,
         launcher: ToolLauncher = system
     ) throws -> ToolResult {
-        try launcher(tool, arguments, directory, environment ?? safeEnvironment())
+        try launcher(tool, arguments, directory, environment ?? safeEnvironment(), timeout)
     }
 }
 
-/// Collects the two channels of one child process from two threads.
+/// Collects the two channels of one child process from two threads, plus the
+/// watchdog's flag.
 private final class OutputBuffer: @unchecked Sendable {
     private let lock = NSLock()
     private var standardData = Data()
     private var errorData = Data()
+    private var didTimeOut = false
 
     func setStandard(_ data: Data) {
         lock.lock()
@@ -130,6 +174,12 @@ private final class OutputBuffer: @unchecked Sendable {
         lock.unlock()
     }
 
+    func setTimedOut() {
+        lock.lock()
+        didTimeOut = true
+        lock.unlock()
+    }
+
     var standard: Data {
         lock.lock()
         defer { lock.unlock() }
@@ -140,5 +190,11 @@ private final class OutputBuffer: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         return errorData
+    }
+
+    var timedOut: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return didTimeOut
     }
 }

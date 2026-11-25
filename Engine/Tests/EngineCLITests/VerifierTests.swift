@@ -70,7 +70,7 @@ final class VerifierTests: XCTestCase {
         verifyOutput: String = "",
         display: String = "Signature=adhoc\nTeamIdentifier=not set"
     ) -> ToolLauncher {
-        { tool, arguments, _, _ in
+        { tool, arguments, _, _, _ in
             if tool == Verifier.plutil {
                 guard let path = arguments.last else {
                     return ToolResult(exitCode: 1, stdout: "", stderr: "no path")

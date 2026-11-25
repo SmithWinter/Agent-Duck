@@ -43,7 +43,7 @@ final class InstallerTests: XCTestCase {
     }
 
     private func launcher(_ recorder: Recorder) -> ToolLauncher {
-        { tool, arguments, _, _ in
+        { tool, arguments, _, _, _ in
             recorder.calls.append((tool, arguments))
             if tool == Installer.ditto {
                 guard recorder.copyExit == 0 else {

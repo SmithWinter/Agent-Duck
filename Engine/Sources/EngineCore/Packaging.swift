@@ -161,7 +161,7 @@ public struct PackagingStage {
 
         // 1. Preflight: Xcode must be installed, selected and past first launch.
         let versionCheck = try Subprocess.run(
-            SystemTool.xcodebuild, ["-version"], launcher: launcher
+            SystemTool.xcodebuild, ["-version"], timeout: 30, launcher: launcher
         )
         guard versionCheck.exitCode == 0 else {
             throw EngineError(
@@ -175,6 +175,7 @@ public struct PackagingStage {
         let identities = try Subprocess.run(
             SystemTool.security,
             ["find-identity", "-v", "-p", "codesigning"],
+            timeout: 30,
             launcher: launcher
         )
         let signing = PackagingStage.signingIdentity(
@@ -206,6 +207,7 @@ public struct PackagingStage {
                 bundleID: bundleID
             ),
             in: packageDir,
+            timeout: 300,
             launcher: launcher
         )
         guard packager.exitCode == 0,
@@ -292,11 +294,16 @@ public struct PackagingStage {
             )
         }
 
-        // 6. Sign: the appex first, then the app deeply over it. `-` means ad-hoc.
+        // 6. Sign: the appex first, then the app over it. The appex keeps its own
+        // signature, so the app does not need `--deep` (deprecated, and it re-walks
+        // and re-signs the appex a second time). `-` means ad-hoc. Each call gets a
+        // timeout: a codesign stuck on the keychain or the timestamp server must
+        // fail the run, not hang it.
         let signIdentity = signing.hash ?? "-"
         let signAppex = try Subprocess.run(
             SystemTool.codesign,
             ["--force", "--sign", signIdentity, appex.path],
+            timeout: 300,
             launcher: launcher
         )
         guard signAppex.exitCode == 0 else {
@@ -309,7 +316,8 @@ public struct PackagingStage {
         }
         let signApp = try Subprocess.run(
             SystemTool.codesign,
-            ["--force", "--deep", "--sign", signIdentity, app.path],
+            ["--force", "--sign", signIdentity, app.path],
+            timeout: 600,
             launcher: launcher
         )
         guard signApp.exitCode == 0 else {

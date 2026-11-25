@@ -275,18 +275,13 @@ struct VibeduckApp: App {
                 guard ExternalRequestDialog.confirmInstall(chromeId: id, name: name ?? id.rawValue) else { return }
             }
             OfficialVersionPrompt.shared.checkBeforeStoreInstall(chromeId: id.rawValue) {
-                // A headless install comes from the Safari extension on the store
-                // page, which renders the progress bar (via InstallProgressBridge),
-                // so an app that is already up stays out of the user's way. An app
-                // that is off must not convert invisibly — a user's click turns it
-                // on, so the run and any question it raises can actually be answered.
-                if headless {
-                    switch MainWindow.headlessPresentation(
-                        windowVisible: MainWindow.mainWindow()?.isVisible == true) {
-                    case .hide: NSApp.hide(nil)
-                    case .show: MainWindow.show()
-                    }
-                } else { MainWindow.show() }
+                // The store page renders its own progress bar (via
+                // InstallProgressBridge), but the app window still comes forward
+                // every time: a conversion can raise a question (signing, official
+                // version) that only the window can answer, and hiding a running
+                // app leaves the user staring at a page whose poll they cannot see
+                // progressing. An app that was off is turned on the same way.
+                MainWindow.show()
                 vm.resetUserFlow()
                 InstallProgressBridge.shared.downloading = true
                 downloadAndConvert(extensionId: id, displayName: name, vm: vm)
