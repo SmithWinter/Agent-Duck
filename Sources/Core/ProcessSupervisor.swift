@@ -188,6 +188,16 @@ final class ProcessSupervisor {
         }
     }
 
+    /// `offPool` for callers that want a `Result` instead of a throw, such as a UI
+    /// task that reports either outcome. Cancellation arrives as a failure.
+    static func offPoolResult<T: Sendable>(_ work: @escaping @Sendable () throws -> T) async -> Result<T, Error> {
+        do {
+            return .success(try await offPool(work))
+        } catch {
+            return .failure(error)
+        }
+    }
+
     // MARK: - Quitting
 
     /// Stops every live group with SIGTERM, waits up to `wait` seconds for the
