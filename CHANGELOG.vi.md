@@ -2,6 +2,14 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.16 — 2026-11-25
+
+Cài từ trang store không còn convert "vô hình" nữa, và số đếm trong kết quả của engine đã khớp với các event nó phát ra.
+
+### Sửa
+- **Cài từ trang store sẽ tự bật app lên khi app đang tắt.** `vibeduck://install` headless trước đây luôn ẩn app; khi cửa sổ đã đóng (chỉ còn trên menu-bar) mà extension bên store vẫn chạy, lần convert chạy ngầm và mọi câu hỏi nó đưa ra (ký, bản chính thức) không thể trả lời được — trang store poll mãi. Giờ chỉ ẩn app khi đang có cửa sổ hiện; app đang tắt thì cửa sổ chính được đưa lên để convert chạy thấy được.
+- **Số đếm trong `result` của engine khớp với các event của phiên.** Các issue ở stage packaging (ví dụ cảnh báo fallback signing) nay được ghi vào ledger của report lẫn phát ra, nên `counts.issues` trong result đúng bằng những gì run đã báo.
+
 ## 2.0.15 — 2026-11-25
 
 Team id "cũ" không còn làm hỏng cả lần chuyển đổi nữa: engine tự fallback và báo cho bạn biết.

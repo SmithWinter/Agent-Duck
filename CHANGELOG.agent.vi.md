@@ -2,6 +2,14 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.16 — 2026-11-25
+
+Phi vụ từ trang store không còn chạy ngầm nữa, và số đếm trong kết quả của engine đã khớp với báo cáo của chính nó.
+
+### Sửa
+- **Cài từ trang store sẽ đánh thức Vịt khi Vịt đang "ngủ".** `vibeduck://install` headless trước đây luôn ẩn app; khi cửa sổ đã đóng (chỉ còn trên menu-bar) mà extension bên store vẫn đang bơi, phi vụ chạy ngầm và mọi câu hỏi nó đưa ra không ai trả lời được — trang poll mãi. Giờ app chỉ ẩn khi đang có cửa sổ; đang tắt thì cửa sổ chính được đưa lên để phi vụ chạy công khai.
+- **Số đếm trong `result` của engine khớp với các event của phiên.** Issue ở stage packaging (cảnh báo fallback signing) nay được ghi vào ledger của report lẫn phát ra, nên `counts.issues` đúng bằng những gì run đã nói.
+
 ## 2.0.15 — 2026-11-25
 
 Một team id mà keychain không còn nhận ra từng làm chết cả phi vụ. Giờ Vịt vẫn bơi tiếp bằng identity nào có trong máy, và ghi cảnh báo vào báo cáo.

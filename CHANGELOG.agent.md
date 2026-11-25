@@ -2,6 +2,14 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.16 — 2026-11-25
+
+A store-page job no longer runs in the dark, and the engine's tally now matches its own report.
+
+### Fixed
+- **A store-page install wakes the duck when it is asleep.** A headless `vibeduck://install` used to hide the app outright; with the window closed (menu-bar only) and the store extension still swimming, the job ran invisibly and any question it raised could never be answered — the page polled forever. Now the app hides only while a window is up; asleep, the window is raised so the job runs in the open.
+- **The engine's `result` counts equal the session's events.** Packaging-stage issues (the signing-fallback warning) now land in the report ledger as well as the event stream, so `counts.issues` matches what the run actually said.
+
 ## 2.0.15 — 2026-11-25
 
 A team id the keychain no longer recognizes used to drown the whole job. Now the duck swims on with whatever identity it has, and files a warning.

@@ -2,6 +2,14 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.16 — 2026-11-25
+
+A store-page install no longer converts in the dark, and the engine's result counts now match its own events.
+
+### Fixed
+- **A store-page install turns the app on when the app is off.** A headless `vibeduck://install` used to hide the app unconditionally; with the window closed (menu-bar only) but the store extension still running, the conversion ran invisibly and any question it raised (signing, official version) could never be answered — the store page polled forever. Now an install hides the app only while a window is visible; when the app is off, the main window is brought forward so the conversion runs visibly.
+- **The engine's `result` counts equal the events of the session.** Packaging-stage issues (such as the signing-fallback warning) are now recorded in the report ledger as well as emitted, so `counts.issues` in the result event matches what the run actually reported.
+
 ## 2.0.15 — 2026-11-25
 
 A stale team id no longer kills a conversion: the engine falls back and tells you.
