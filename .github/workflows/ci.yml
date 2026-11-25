@@ -1,11 +1,9 @@
 # Runs the same four checks as scripts/test.sh on every push to main and every
 # pull request, so a red test cannot reach main unnoticed.
 #
-# The build fetches the pinned converter engine from SmithWinter/Viaduct-CLI,
-# which is private, so the job needs a repository secret named VIADUCT_TOKEN: a
-# fine-grained PAT with Contents: Read on that one repo. The default
-# GITHUB_TOKEN cannot read another repository. A pull request from a fork gets
-# no secrets, so it fails at the fetch step; that is expected, not a bug.
+# Nothing is fetched: the converter engine is built from Engine/ in the checkout,
+# so the job needs no repository secret and a pull request from a fork runs the
+# same as a push to main.
 #
 # The test bundle links the macOS 14 XCTest, so the runner cannot go below
 # macos-14 even though the app itself runs on 13.5.
@@ -26,21 +24,8 @@ jobs:
       - name: Install XcodeGen
         run: brew install xcodegen
 
-      # The engine tarball and the pinned node are ~200 MB together and change
-      # only when their pins do, so the key hashes the two files that hold the
-      # pins.
-      - name: Cache engine and node
-        uses: actions/cache@v4
-        with:
-          path: |
-            Resources/engine
-            Resources/bin/node
-          key: engine-${{ hashFiles('Sources/Core/EnginePin.swift', 'Resources/bin/fetch-node.sh') }}
-
       - name: Generate project
         run: xcodegen generate
 
       - name: Test
-        env:
-          GH_TOKEN: ${{ secrets.VIADUCT_TOKEN }}
         run: bash scripts/test.sh

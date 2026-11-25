@@ -101,7 +101,7 @@ Test bundle link XCTest của macOS 14, nên **chạy test cần macOS 14+** dù
 
 `scripts/release.sh` gọi chính bộ test này trong `preflight()`, ở cả đường thật lẫn `--dry-run`, nên test đỏ thì không phát hành được.
 
-CI trên GitHub Actions chạy đúng `scripts/test.sh` cho mọi push vào `main` và mọi pull request. Build cần tải engine từ repo private `SmithWinter/Viaduct-CLI`, nên repo phải có secret `VIADUCT_TOKEN`: fine-grained PAT, quyền `Contents: Read`, chỉ repo đó. `GITHUB_TOKEN` mặc định không đọc được repo khác. Pull request từ fork không có secret nên sẽ đỏ ở bước tải engine — đó là hành vi đúng.
+CI trên GitHub Actions chạy đúng `scripts/test.sh` cho mọi push vào `main` và mọi pull request. Job không tải gì từ mạng: engine được dựng từ `Engine/` ngay trong checkout, nên không cần secret nào và pull request từ fork cũng xanh như push vào `main`.
 
 ---
 
@@ -139,7 +139,7 @@ Vibeduck/
 ├── Extension/                    # Extension Safari đi kèm ("Add to Safari")
 ├── Resources/                    # Node đi kèm, icon thanh menu, bản dịch
 ├── dmg/                          # Hình nền và script đóng gói DMG
-├── scripts/                      # release.sh, test.sh, re-sign.sh, pin-engine.sh, gen-copy.py, …
+├── scripts/                      # release.sh, test.sh, re-sign.sh, gen-copy.py, …
 ├── plans/                        # Hồ sơ quyết định: plan, review, design system
 ├── docs/                         # Kiến trúc, hợp đồng engine, ADR, ràng buộc, rủi ro
 ├── project.yml                   # Cấu hình XcodeGen
