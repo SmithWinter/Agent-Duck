@@ -184,7 +184,17 @@ struct PercentLoader: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    /// The progress as the loader can draw it: 0…1, and 0 for a value that isn't a
+    /// number. The producers are all divisions, and one of them fed an empty list
+    /// would be `0 / 0`: NaN reaching `Int(progress * 100)` traps, and a value above
+    /// 1 draws the fill past the end of its track and prints a percentage over 100.
+    static func clamped(_ progress: Double) -> Double {
+        guard progress.isFinite else { return 0 }
+        return min(max(progress, 0), 1)
+    }
+
     var body: some View {
+        let value = Self.clamped(progress)
         HStack(spacing: Theme.Space.sm) {
             GeometryReader { geo in
                 let width = geo.size.width
@@ -193,18 +203,18 @@ struct PercentLoader: View {
                         .fill(Theme.Colors.hairlineSoft)
                     RoundedRectangle(cornerRadius: 2, style: .continuous)
                         .fill(Theme.Colors.primary)
-                        .frame(width: max(width * CGFloat(progress), 4))
+                        .frame(width: max(width * CGFloat(value), 4))
                 }
             }
             .frame(height: 4)
-            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: progress)
-            Text(verbatim: "\(Int(progress * 100))%")
+            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: value)
+            Text(verbatim: "\(Int(value * 100))%")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
                 .monospacedDigit()
                 .frame(width: labelWidth, alignment: .trailing)
         }
         .accessibilityElement(children: .combine)
-        .accessibilityValue(Text(verbatim: "\(Int(progress * 100))%"))
+        .accessibilityValue(Text(verbatim: "\(Int(value * 100))%"))
     }
 }
