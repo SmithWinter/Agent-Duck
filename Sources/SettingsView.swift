@@ -911,6 +911,16 @@ struct SettingsView: View {
         return outcome
     }
 
+    /// The slice of an overall 0…1 run that record `index` of `count` occupies, so
+    /// one continuous loader covers a bulk re-sign instead of one bar per row.
+    /// An empty list maps to the whole run rather than dividing by it: `0 / 0` is a
+    /// not-a-number, and a range built from one poisons every percentage after it.
+    static func bulkRange(index: Int, count: Int) -> Range<Double> {
+        guard count > 0 else { return 0.0..<1.0 }
+        let total = Double(count)
+        return Double(index) / total ..< Double(index + 1) / total
+    }
+
     private func resignOne(_ rec: ConversionRecord) {
         guard !resignBusy else { return }
         Task {
@@ -934,14 +944,18 @@ struct SettingsView: View {
             rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
         }
         guard !resignBusy, !targets.isEmpty else { return }
+        // Claim the run before the task starts: `bulkStatus` is what makes
+        // `resignBusy` true, and a click that lands before the task's first pass
+        // would otherwise read the flag as clear and start a second pass over the
+        // same bundles, two codesigns deep, on the same files.
+        bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [1, targets.count])
         Task {
             var signed = 0
             var adHoc = 0
             var failures: [(name: String, error: Error)] = []
-            let count = Double(targets.count)
             for (index, rec) in targets.enumerated() {
                 bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [index + 1, targets.count])
-                let range = Double(index) / count ..< Double(index + 1) / count
+                let range = Self.bulkRange(index: index, count: targets.count)
                 switch await resignRecord(rec, progressRange: range) {
                 case .signed: signed += 1
                 case .adHoc: adHoc += 1
@@ -965,12 +979,13 @@ struct SettingsView: View {
         let issues = healthMonitor.issues
         let targets = history.records.filter { issues[$0.id] != nil }
         guard !resignBusy, !targets.isEmpty else { return }
+        // Claimed before the task starts, for the same reason `resignAll` does.
+        bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [1, targets.count])
         Task {
             var failures: [(name: String, error: Error)] = []
-            let count = Double(targets.count)
             for (index, rec) in targets.enumerated() {
                 bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, targets.count])
-                let range = Double(index) / count ..< Double(index + 1) / count
+                let range = Self.bulkRange(index: index, count: targets.count)
                 if issues[rec.id] == .notRegistered {
                     do {
                         try await registerRecord(rec)
