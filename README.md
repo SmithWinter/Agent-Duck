@@ -42,7 +42,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 - 🗑️ **Gỡ sạch sẽ** qua `viaduct --uninstall`, dọn luôn login item mà engine cũ để lại.
 
 **Dành cho dân vọc**
-- 🐞 Debug build kèm trình xem log, đổi query của side panel, nạp page script cho từng extension (`~/.viaduct/page-scripts/<chrome-id>.js`).
+- 🐞 Debug build kèm trình xem log, đổi query của side panel, nạp page script cho từng extension (`~/.vibeduck/page-scripts/<chrome-id>.js`).
 
 **Tiện nghi**
 - 🇻🇳 Giao diện tiếng Việt và tiếng Anh, đổi ngay trong Settings.

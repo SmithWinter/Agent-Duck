@@ -30,8 +30,20 @@ struct AdvancedConversionSettings: Equatable {
 
     /// Where the engine looks for `<chrome-id>.js` page scripts (CLI 1.18.0+).
     static var pageScriptsDirectory: URL {
-        FileManager.default.homeDirectoryForCurrentUser
-            .appendingPathComponent(".viaduct/page-scripts", isDirectory: true)
+        resolvedPageScriptsDirectory(home: FileManager.default.homeDirectoryForCurrentUser)
+    }
+
+    /// The folder a user actually has. An install from before the folder was
+    /// renamed keeps its scripts in `~/.viaduct/page-scripts`; opening the empty
+    /// new folder instead would hide every script already sitting there, so the
+    /// old one stays in use until the new one exists.
+    ///
+    /// `home` is a parameter so a test can build both folders in a temporary one.
+    static func resolvedPageScriptsDirectory(home: URL) -> URL {
+        let current = home.appendingPathComponent(".vibeduck/page-scripts", isDirectory: true)
+        if FileManager.default.fileExists(atPath: current.path) { return current }
+        let legacy = home.appendingPathComponent(".viaduct/page-scripts", isDirectory: true)
+        return FileManager.default.fileExists(atPath: legacy.path) ? legacy : current
     }
 }
 

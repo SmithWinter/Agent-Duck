@@ -284,7 +284,7 @@
 "settings.advanced.page_script.none" = "None";
 "settings.advanced.page_script.open_folder" = "Open Stash Folder";
 "settings.advanced.page_script.pick_message" = "Pick the script to slip into every page of that crate.";
-"settings.advanced.page_script.subtitle" = "Slip a <chrome-id>.js from ~/.viaduct/page-scripts into its pages";
+"settings.advanced.page_script.subtitle" = "Slip a <chrome-id>.js from ~/.vibeduck/page-scripts into its pages";
 "settings.advanced.page_script.title" = "Slip in Page Scripts";
 "settings.advanced.panel_query.subtitle" = "Pass custom query parameters into the popovers Safari shows";
 "settings.advanced.panel_query.title" = "Override side-panel query";
