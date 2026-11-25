@@ -162,6 +162,8 @@ struct HealthBanner: View {
     let items: [ExtensionIssueItem]
     /// "Fixing 2 of 5…" while a Fix all runs.
     let progress: String?
+    /// Overall 0…1 progress of the bulk run, shown as a loader under the status text.
+    let progressValue: Double?
     let busy: Bool
     let fixAll: () -> Void
 
@@ -186,6 +188,9 @@ struct HealthBanner: View {
                     Text(verbatim: progress)
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
+                    if let progressValue {
+                        PercentLoader(progress: progressValue)
+                    }
                 }
             }
         } actions: {

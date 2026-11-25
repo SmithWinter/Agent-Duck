@@ -480,7 +480,9 @@ struct SettingsView: View {
     private var extensionsPage: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
             if !healthItems.isEmpty {
-                HealthBanner(items: healthItems, progress: bulkStatus, busy: resignBusy, fixAll: fixAll)
+                HealthBanner(items: healthItems, progress: bulkStatus,
+                             progressValue: bulkStatus == nil ? nil : resignProgress,
+                             busy: resignBusy, fixAll: fixAll)
                     .transition(bannerTransition)
             }
             storeCard
@@ -578,7 +580,7 @@ struct SettingsView: View {
             }
             // Progress lines under the row, so the header's width never changes mid-run.
             if let bulkStatus {
-                statusLine(bulkStatus)
+                statusLine(bulkStatus, progress: resignProgress)
             }
             if let storeCheckStatus {
                 statusLine(storeCheckStatus)
@@ -615,13 +617,18 @@ struct SettingsView: View {
     }
 
     /// A progress or result line under the extensions header.
-    private func statusLine(_ text: String) -> some View {
-        Text(verbatim: text)
-            .font(Theme.Font.caption())
-            .foregroundStyle(Theme.Colors.mute)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(.horizontal, Theme.Space.lg)
-            .padding(.bottom, Theme.Space.sm)
+    private func statusLine(_ text: String, progress: Double? = nil) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            Text(verbatim: text)
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if let progress {
+                PercentLoader(progress: progress)
+            }
+        }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.bottom, Theme.Space.sm)
     }
 
     /// The records with the ones the health monitor flagged first. Each group keeps
@@ -885,13 +892,16 @@ struct SettingsView: View {
     }
 
     /// Re-signs one record and refreshes its health. The caller decides how to report it.
-    private func resignRecord(_ rec: ConversionRecord) async -> ResignOutcome {
+    /// `progressRange` maps the record's own 0…1 progress into the run's overall 0…1,
+    /// so a bulk run can show one continuous loader across all its rows.
+    private func resignRecord(_ rec: ConversionRecord, progressRange: Range<Double> = 0.0..<1.0) async -> ResignOutcome {
         resigningIDs.insert(rec.id)
-        resignProgress = 0
+        resignProgress = progressRange.lowerBound
+        let span = progressRange.upperBound - progressRange.lowerBound
         let outcome: ResignOutcome
         do {
             outcome = try await history.resign(rec, progress: { value in
-                Task { @MainActor in self.resignProgress = value }
+                Task { @MainActor in self.resignProgress = progressRange.lowerBound + value * span }
             }) ? .adHoc : .signed
         } catch {
             outcome = .failed(error)
@@ -928,9 +938,11 @@ struct SettingsView: View {
             var signed = 0
             var adHoc = 0
             var failures: [(name: String, error: Error)] = []
+            let count = Double(targets.count)
             for (index, rec) in targets.enumerated() {
                 bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [index + 1, targets.count])
-                switch await resignRecord(rec) {
+                let range = Double(index) / count ..< Double(index + 1) / count
+                switch await resignRecord(rec, progressRange: range) {
                 case .signed: signed += 1
                 case .adHoc: adHoc += 1
                 case .failed(let error): failures.append((rec.name, error))
@@ -955,15 +967,18 @@ struct SettingsView: View {
         guard !resignBusy, !targets.isEmpty else { return }
         Task {
             var failures: [(name: String, error: Error)] = []
+            let count = Double(targets.count)
             for (index, rec) in targets.enumerated() {
                 bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, targets.count])
+                let range = Double(index) / count ..< Double(index + 1) / count
                 if issues[rec.id] == .notRegistered {
                     do {
                         try await registerRecord(rec)
+                        resignProgress = range.upperBound
                     } catch {
                         failures.append((rec.name, error))
                     }
-                } else if case .failed(let error) = await resignRecord(rec) {
+                } else if case .failed(let error) = await resignRecord(rec, progressRange: range) {
                     failures.append((rec.name, error))
                 }
             }

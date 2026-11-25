@@ -54,6 +54,16 @@ enum ExtensionResigner {
     private static let codesign = "/usr/bin/codesign"
     private static let lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
 
+    /// Per-tool timeouts, mirroring the engine's watchdog. Without them a hung
+    /// tool would block its supervisor thread forever and the re-sign would sit
+    /// on one step with no loader movement, looking like a frozen UI.
+    private static let signTimeout: TimeInterval = 300
+    private static let verifyTimeout: TimeInterval = 300
+    private static let copyTimeout: TimeInterval = 120
+    private static let metadataTimeout: TimeInterval = 60
+    private static let identityTimeout: TimeInterval = 30
+    private static let registerTimeout: TimeInterval = 30
+
     // MARK: - Re-sign
 
     /// Signs the app and its extensions with the Apple Development identity, or
@@ -91,10 +101,10 @@ enum ExtensionResigner {
         try fm.createDirectory(at: staging, withIntermediateDirectories: true)
         defer { try? fm.removeItem(at: staging) }
         let staged = staging.appendingPathComponent(name, isDirectory: true)
-        try checked("/usr/bin/ditto", [appPath, staged.path])
+        try checked("/usr/bin/ditto", [appPath, staged.path], timeout: copyTimeout)
 
         // Extended attributes (quarantine, Finder info) make codesign refuse the bundle.
-        try checked("/usr/bin/xattr", ["-cr", staged.path])
+        try checked("/usr/bin/xattr", ["-cr", staged.path], timeout: metadataTimeout)
         progress?(0.15)
 
         // Inside-out: each extension is signed before the app that contains it.
@@ -106,7 +116,7 @@ enum ExtensionResigner {
         try signBundle(staged.path, identity: identity, workDir: workDir)
         progress?(0.7)
 
-        try checked(codesign, ["--verify", "--deep", staged.path])
+        try checked(codesign, ["--verify", "--deep", staged.path], timeout: verifyTimeout)
 
         // Safari hides an extension that isn't sandboxed, so fail here rather than
         // hand back an app that looks signed but won't load.
@@ -124,9 +134,9 @@ enum ExtensionResigner {
 
         for appex in appexPaths(in: appPath) {
             // Makes Safari re-read the extension; not fatal when it fails.
-            _ = try? run("/usr/bin/pluginkit", ["-a", appex])
+            _ = try? run("/usr/bin/pluginkit", ["-a", appex], timeout: registerTimeout)
         }
-        _ = try? run(lsregister, ["-f", appPath])
+        _ = try? run(lsregister, ["-f", appPath], timeout: metadataTimeout)
         progress?(1.0)
         return SigningAccount.installedSignature(appPath: appPath)
     }
@@ -145,13 +155,13 @@ enum ExtensionResigner {
                                                       format: .xml, options: 0)
         try data.write(to: file)
         try checked(codesign, ["--force", "--sign", identity, "--timestamp=none",
-                               "--entitlements", file.path, target])
+                               "--entitlements", file.path, target], timeout: signTimeout)
     }
 
     /// The bundle's entitlements as an XML plist. Empty when there are none:
     /// codesign prints nothing for an unsigned bundle, and that is not an error here.
     private static func entitlements(of bundle: String) throws -> String {
-        let result = try run(codesign, ["-d", "--entitlements", ":-", bundle])
+        let result = try run(codesign, ["-d", "--entitlements", ":-", bundle], timeout: metadataTimeout)
         return String(decoding: result.stdout, as: UTF8.self)
     }
 
@@ -188,7 +198,7 @@ enum ExtensionResigner {
 
     /// SHA-1 hashes of the valid Apple Development identities, in `security` order.
     private static func validIdentityHashes() throws -> [String] {
-        let listing = try run("/usr/bin/security", ["find-identity", "-v", "-p", "codesigning"])
+        let listing = try run("/usr/bin/security", ["find-identity", "-v", "-p", "codesigning"], timeout: identityTimeout)
         let text = String(decoding: listing.stdout, as: UTF8.self)
         let notHex = CharacterSet(charactersIn: "0123456789ABCDEF").inverted
         return text.split(separator: "\n")
@@ -275,7 +285,7 @@ enum ExtensionResigner {
     /// a tool failure never shows up as a problem.
     private static func isRegistered(_ appex: String) -> Bool {
         guard let identifier = Bundle(path: appex)?.bundleIdentifier,
-              let listing = try? run("/usr/bin/pluginkit", ["-m", "-i", identifier]) else { return true }
+              let listing = try? run("/usr/bin/pluginkit", ["-m", "-i", identifier], timeout: registerTimeout) else { return true }
         return !String(decoding: listing.stdout, as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
@@ -291,10 +301,10 @@ enum ExtensionResigner {
 
     private static func registerBlocking(appPath: String) throws {
         for appex in appexPaths(in: appPath) {
-            try checked("/usr/bin/pluginkit", ["-a", appex])
+            try checked("/usr/bin/pluginkit", ["-a", appex], timeout: registerTimeout)
         }
         // Launch Services is best-effort, the same as after a re-sign.
-        _ = try? run(lsregister, ["-f", appPath])
+        _ = try? run(lsregister, ["-f", appPath], timeout: metadataTimeout)
     }
 
     /// The signing dictionary for a bundle, or nil when it is unreadable or has no
@@ -332,18 +342,19 @@ enum ExtensionResigner {
     }
 
     /// Runs a tool and collects its output. The supervisor drains stdout and stderr
-    /// concurrently, so a child that fills either pipe first cannot stall.
+    /// concurrently, so a child that fills either pipe first cannot stall. A run that
+    /// passes `timeout` is stopped and throws instead of blocking forever.
     @discardableResult
-    private static func run(_ tool: String, _ args: [String]) throws -> CommandResult {
-        let result = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: tool), args: args)
+    private static func run(_ tool: String, _ args: [String], timeout: TimeInterval) throws -> CommandResult {
+        let result = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: tool), args: args, timeout: timeout)
         return CommandResult(status: result.exitCode,
                              stdout: result.stdout,
                              stderr: result.stderrText)
     }
 
     /// Runs a tool that must succeed; a non-zero exit becomes an error carrying its stderr.
-    private static func checked(_ tool: String, _ args: [String]) throws {
-        let result = try run(tool, args)
+    private static func checked(_ tool: String, _ args: [String], timeout: TimeInterval) throws {
+        let result = try run(tool, args, timeout: timeout)
         guard result.status == 0 else {
             let detail = result.stderr.trimmingCharacters(in: .whitespacesAndNewlines)
             throw ResignError.commandFailed(
