@@ -211,7 +211,10 @@ final class ExtensionResignerTests: XCTestCase {
             return XCTFail("a stopped tool must be reported as a tool failure")
         }
         let text = try XCTUnwrap(error.errorDescription)
-        XCTAssertTrue(text.hasPrefix("codesign failed:"), text)
+        // The tool name leads the message in every locale ("%@ failed: %@" and its
+        // translations all put the tool first), so assert on that, not on the
+        // English words: this key is translated, and a translated run must pass too.
+        XCTAssertTrue(text.hasPrefix("codesign"), text)
         XCTAssertTrue(text.contains(timeout.localizedDescription), text)
     }
 
@@ -224,7 +227,8 @@ final class ExtensionResignerTests: XCTestCase {
             return XCTFail("a tool that cannot start must be reported as a tool failure")
         }
         let text = try XCTUnwrap(error.errorDescription)
-        XCTAssertTrue(text.hasPrefix("ditto failed:"), text)
+        // Locale-independent for the same reason as the stopped-tool test above.
+        XCTAssertTrue(text.hasPrefix("ditto"), text)
     }
 
     // MARK: - inspectBuild
