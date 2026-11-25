@@ -348,15 +348,22 @@ final class CLIRunner: @unchecked Sendable {
         "'" + s.replacingOccurrences(of: "'", with: "'\\''") + "'"
     }
 
+    /// Seconds a toolchain probe may take. These are local commands that answer in
+    /// milliseconds; one still running after this is stuck, and without a bound it
+    /// would park the thread waiting on it for as long as the tool hangs.
+    private static let probeTimeout: TimeInterval = 30
+
     /// Run a tool with its output discarded and report the exit status, or nil if
     /// it couldn't be launched at all.
     private static func exitStatus(_ path: String, _ args: [String]) -> Int32? {
-        (try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path), args: args))?.exitCode
+        (try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path), args: args,
+                                                timeout: probeTimeout))?.exitCode
     }
 
     /// Run a tool and capture stdout, or nil if it can't be launched.
     private static func runCapturing(_ path: String, _ args: [String]) -> String? {
-        (try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path), args: args))?.stdoutText
+        (try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path), args: args,
+                                                timeout: probeTimeout))?.stdoutText
     }
 
     /// Resolve `tool` through a login shell, so nvm and fnm shims count. Gives up
@@ -442,11 +449,14 @@ final class CLIRunner: @unchecked Sendable {
     /// the engine slot like any other run, so it waits behind a conversion instead
     /// of overlapping one, and it gives up after `runOnceTimeout`.
     static func runOnce(args: [String]) async -> (Int32, String)? {
-        let paths = await Task.detached(priority: .userInitiated) { () -> (node: URL, cli: URL)? in
+        // Resolving node shells out to `which` through a login shell, which blocks
+        // the thread it waits on, so it runs on a thread of its own rather than a
+        // cooperative-pool thread.
+        let paths = await (try? ProcessSupervisor.offPool { () -> (node: URL, cli: URL)? in
             guard let node = CLIRunner.resolveNode(),
                   let cli = CLIRunner.resolveCLIScript() else { return nil }
             return (node, cli)
-        }.value
+        }) ?? nil
         guard let paths else { return nil }
 
         let invocation = invocation(node: paths.node, cli: paths.cli, args: args)
