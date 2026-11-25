@@ -67,3 +67,34 @@ trong `body`.
   private; **rà `plans/reports/` trước khi chuyển sang public**.
 - App bật hardened runtime nhưng **chưa notarize**. Đừng viết trong tài liệu rằng
   app đã được Apple xác nhận.
+
+## Điều phối đa agent (trước khi publish)
+
+Trước mỗi lần publish bản mới, bắt buộc chạy một vòng rà soát đa agent:
+
+1. **DeepSeek thực thi** (`delegate_task`, provider `acpRegistry_mistral_vibe`,
+   model `deepseek-v4-1-flash-1017`): deep-review diff kể từ tag bản trước, săn
+   bug chưa được test nào đếm, fix + thêm test, commit **local, không push**,
+   chạy app + engine tests, báo cáo FINDINGS/TESTS/OBJECTIONS.
+2. **GLM 5.3 giám sát/QC** (model `zai-glm-5-3`, cùng provider): audit các fix ở
+   trên, **read-only** (không sửa code), chấm từng fix, ruling các objection, ra
+   verdict SHIP/NO-SHIP + danh sách remaining risks.
+3. **Mistral Large 4 làm quản lý dự án**: tổng hợp verdict, tự fix các finding
+   nhỏ của QC (không tách thêm delegate cho fix nhỏ), chạy lại full suite, rồi
+   mới bump version + changelog + `xcodegen generate` + `scripts/release.sh`.
+
+Quy tắc mechanics: gọi `orchestrator_capabilities` một lần mỗi thread trước
+`delegate_task` đầu tiên; delegate chạy `mode: "async"`, không poll — completion
+tự đánh thức thread; child không bao giờ push hay watch PR. Lệnh test app khi
+`/Applications/Agent Duck.app` đang chạy phải truyền
+`PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost` như một **argument**
+của xcodebuild (env var không ăn).
+
+## Clean-room với Viaduct (cả code lẫn UI/UX)
+
+ADR-0005 chọn clean-room cho engine: không dùng Viaduct (đối thủ) làm tài liệu
+tham chiếu hành vi. Quy tắc này áp dụng cả với giao diện: không soi/sao chép
+UI của Viaduct để né hay để làm khác — khác biệt phải đến từ token/design gốc
+của app. Không để tên đối thủ lọt vào artifact ship: không identifier
+`__viaduct*` trong JS convert, không path `~/.viaduct` trong hướng dẫn,
+không script/CI/secret còn móc vào repo `SmithWinter/Viaduct-CLI`.
