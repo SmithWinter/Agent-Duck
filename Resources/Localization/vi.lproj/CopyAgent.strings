@@ -192,6 +192,11 @@
 "official.version.description" = "Dùng bản xịn của hãng sẽ tự động cập nhật và không lo hết hạn chứng chỉ.";
 "official.version.headline" = "Hãng đã có sẵn bản chính chủ trên Mac App Store";
 "official.version.headline_web" = "Hãng đã có sẵn bản Safari chính chủ";
+"palette.hint" = "↑↓ để chọn · ↵ để thực thi · esc để thoát";
+"palette.menu.open" = "Bảng điều khiển…";
+"palette.no_results" = "Không có mệnh lệnh phù hợp";
+"palette.placeholder" = "Gõ một mệnh lệnh…";
+"palette.title" = "Bảng điều khiển";
 "progress.phase.building.subtitle" = "Đoạn chậm nhất. Đợi giấy tờ thêm một hai phút nhé.";
 "progress.phase.building.title" = "Đang làm và đóng dấu giấy tờ";
 "progress.phase.checking.subtitle" = "Đảm bảo xưởng có thể đóng thùng hàng";

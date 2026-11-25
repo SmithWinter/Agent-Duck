@@ -1,582 +1,32 @@
 {
-  "menubar.deliveries.empty": {
+  "adhoc.guide.done": {
     "standard": {
-      "en": "No converted extensions yet",
-      "vi": "Chưa có extension nào được chuyển đổi"
+      "en": "Done",
+      "vi": "Xong"
     },
     "agent": {
-      "en": "Nothing delivered yet",
-      "vi": "Chưa có hàng nào được giao"
+      "en": "Got It",
+      "vi": "Đã hiểu"
     }
   },
-  "menubar.deliveries.more": {
+  "adhoc.guide.note": {
     "standard": {
-      "en": "…and %d more",
-      "vi": "…và %d nữa"
+      "en": "Safari turns Allow unsigned extensions off every time it quits. If the extension stops working after a restart, turn it on again.",
+      "vi": "Safari tắt Cho phép phần mở rộng chưa xác thực mỗi lần thoát. Nếu extension ngừng hoạt động sau khi khởi động lại, hãy bật lại."
     },
     "agent": {
-      "en": "…and %d more crates",
-      "vi": "…và %d kiện hàng nữa"
+      "en": "Safari forgets Allow unsigned extensions on every quit. After a restart, switch it on again.",
+      "vi": "Safari quên Cho phép phần mở rộng chưa xác thực mỗi lần thoát. Sau khi khởi động lại, hãy bật lại."
     }
   },
-  "menubar.deliveries.update_failed": {
+  "adhoc.guide.open_safari": {
     "standard": {
-      "en": "⚠︎ %@: update failed",
-      "vi": "⚠︎ %@: cập nhật thất bại"
+      "en": "Open Safari",
+      "vi": "Mở Safari"
     },
     "agent": {
-      "en": "⚠︎ %@: update failed",
-      "vi": "⚠︎ %@: cập nhật thất bại"
-    }
-  },
-  "updates.dev_off.title": {
-    "standard": {
-      "en": "Updates are off in Agent Duck Dev",
-      "vi": "Đã tắt cập nhật trong Agent Duck Dev"
-    },
-    "agent": {
-      "en": "Updates are off in Agent Duck Dev",
-      "vi": "Agent Duck Dev đang tắt nhận cập nhật"
-    }
-  },
-  "updates.dev_off.body": {
-    "standard": {
-      "en": "Test builds don't check the release feed. Install a release build to get updates.",
-      "vi": "Bản thử nghiệm không kiểm tra kênh phát hành. Hãy cài bản phát hành để nhận cập nhật."
-    },
-    "agent": {
-      "en": "Test builds stay off the release feed. Use the real build to get updates.",
-      "vi": "Bản thử nghiệm không ghé kênh phát hành. Muốn cập nhật thì dùng bản thật."
-    }
-  },
-  "updates.dev_off.ok": {
-    "standard": {
-      "en": "OK",
-      "vi": "OK"
-    },
-    "agent": {
-      "en": "Roger",
-      "vi": "Rõ"
-    }
-  },
-  "import.status.in_safari": {
-    "standard": {
-      "en": "Already in Safari",
-      "vi": "Đã có trong Safari"
-    },
-    "agent": {
-      "en": "Already in the Safari Operation Base",
-      "vi": "Đã có trong Căn cứ Tác chiến Safari"
-    }
-  },
-  "import.status.off": {
-    "standard": {
-      "en": "Off in %@",
-      "vi": "Đang tắt trong %@"
-    },
-    "agent": {
-      "en": "Switched off in %@",
-      "vi": "Đang tắt trong %@"
-    }
-  },
-  "import.status.unpacked": {
-    "standard": {
-      "en": "Loaded unpacked",
-      "vi": "Nạp dạng thư mục"
-    },
-    "agent": {
-      "en": "Unpacked, not from the store",
-      "vi": "Thư mục chưa đóng gói, không từ store"
-    }
-  },
-  "import.row.safari_version": {
-    "standard": {
-      "en": "Safari version",
-      "vi": "Bản Safari"
-    },
-    "agent": {
-      "en": "Official Safari build",
-      "vi": "Bản Safari chính chủ"
-    }
-  },
-  "import.row.settings_found": {
-    "standard": {
-      "en": "Settings found",
-      "vi": "Có dữ liệu cài đặt"
-    },
-    "agent": {
-      "en": "Settings in tow",
-      "vi": "Kèm dữ liệu cài đặt"
-    }
-  },
-  "import.blocked.title": {
-    "standard": {
-      "en": "macOS is keeping Agent Duck out of %@",
-      "vi": "macOS đang chặn Agent Duck truy cập %@"
-    },
-    "agent": {
-      "en": "macOS is keeping Agent Duck out of %@",
-      "vi": "macOS đang chặn Agent Duck vào %@"
-    }
-  },
-  "import.blocked.body": {
-    "standard": {
-      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Agent Duck on under Full Disk Access, then come back here.",
-      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Agent Duck trong Quyền truy cập toàn bộ ổ đĩa rồi quay lại đây."
-    },
-    "agent": {
-      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Agent Duck on under Full Disk Access.",
-      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Agent Duck trong Full Disk Access."
-    }
-  },
-  "import.blocked.open_settings": {
-    "standard": {
-      "en": "Open Privacy & Security",
-      "vi": "Mở Quyền riêng tư & Bảo mật"
-    },
-    "agent": {
-      "en": "Open Privacy & Security",
-      "vi": "Mở Quyền riêng tư & Bảo mật"
-    }
-  },
-  "import.empty.none": {
-    "standard": {
-      "en": "No extensions found in Chrome, Brave, Edge, Arc, Vivaldi or Opera.",
-      "vi": "Không tìm thấy extension nào trong Chrome, Brave, Edge, Arc, Vivaldi hoặc Opera."
-    },
-    "agent": {
-      "en": "Chromium City is empty. Chrome, Brave, Edge, Arc, Vivaldi and Opera have nothing to grab.",
-      "vi": "Thành phố Chromium trống trơn. Chrome, Brave, Edge, Arc, Vivaldi và Opera không có gì để lấy."
-    }
-  },
-  "import.empty.blocked": {
-    "standard": {
-      "en": "Nothing to show until Agent Duck can read your browsers.",
-      "vi": "Chưa có gì để hiển thị cho đến khi Agent Duck đọc được trình duyệt của bạn."
-    },
-    "agent": {
-      "en": "No intel until Agent Duck can read your browsers.",
-      "vi": "Chưa có thông tin cho đến khi Agent Duck đọc được trình duyệt."
-    }
-  },
-  "import.scouting": {
-    "standard": {
-      "en": "Looking for extensions in your browsers…",
-      "vi": "Đang tìm extension trong trình duyệt của bạn…"
-    },
-    "agent": {
-      "en": "Scouting Chromium City…",
-      "vi": "Đang do thám Thành phố Chromium…"
-    }
-  },
-  "import.action.convert_count": {
-    "standard": {
-      "en": "Convert Selected (%d)",
-      "vi": "Chuyển đổi mục đã chọn (%d)"
-    },
-    "agent": {
-      "en": "Smuggle Selected (%d)",
-      "vi": "Tuồn mục đã chọn (%d)"
-    }
-  },
-  "queue.progress.count": {
-    "standard": {
-      "en": "(%1$d of %2$d)",
-      "vi": "(%1$d/%2$d)"
-    },
-    "agent": {
-      "en": "(%1$d of %2$d)",
-      "vi": "(%1$d/%2$d)"
-    }
-  },
-  "queue.subtitle.converting": {
-    "standard": {
-      "en": "Converting %@…",
-      "vi": "Đang chuyển đổi %@…"
-    },
-    "agent": {
-      "en": "Moving %@ across the border…",
-      "vi": "Đang tuồn %@ qua biên giới…"
-    }
-  },
-  "queue.summary.delivered": {
-    "standard": {
-      "en": "%d converted",
-      "vi": "%d đã chuyển đổi"
-    },
-    "agent": {
-      "en": "%d delivered",
-      "vi": "%d đã giao"
-    }
-  },
-  "queue.summary.failed": {
-    "standard": {
-      "en": "%d failed",
-      "vi": "%d lỗi"
-    },
-    "agent": {
-      "en": "%d failed",
-      "vi": "%d lỗi"
-    }
-  },
-  "queue.summary.xcode": {
-    "standard": {
-      "en": "install Xcode, then run the rest again",
-      "vi": "cài Xcode rồi chạy lại phần còn lại"
-    },
-    "agent": {
-      "en": "install Xcode, then send the rest again",
-      "vi": "cài Xcode rồi gửi lại phần còn lại"
-    }
-  },
-  "queue.summary.turn_on": {
-    "standard": {
-      "en": "Turn them on in Safari's Extensions settings.",
-      "vi": "Bật chúng trong mục Phần mở rộng của Cài đặt Safari."
-    },
-    "agent": {
-      "en": "Switch them on in Safari's Extensions settings.",
-      "vi": "Bật chúng trong mục Phần mở rộng của Cài đặt Safari."
-    }
-  },
-  "queue.finish.delivered": {
-    "standard": {
-      "en": "All extensions converted",
-      "vi": "Đã chuyển đổi xong tất cả extension"
-    },
-    "agent": {
-      "en": "Every crate delivered",
-      "vi": "Đã giao đủ mọi kiện hàng"
-    }
-  },
-  "queue.finish.xcode": {
-    "standard": {
-      "en": "Xcode is needed",
-      "vi": "Cần có Xcode"
-    },
-    "agent": {
-      "en": "Xcode is needed",
-      "vi": "Cần Xcode"
-    }
-  },
-  "queue.finish.stopped": {
-    "standard": {
-      "en": "Stopped",
-      "vi": "Đã dừng"
-    },
-    "agent": {
-      "en": "Stopped",
-      "vi": "Đã dừng"
-    }
-  },
-  "queue.status.queued": {
-    "standard": {
-      "en": "Queued",
-      "vi": "Đang chờ"
-    },
-    "agent": {
-      "en": "In line",
-      "vi": "Đang xếp hàng"
-    }
-  },
-  "queue.status.preparing": {
-    "standard": {
-      "en": "Preparing…",
-      "vi": "Đang chuẩn bị…"
-    },
-    "agent": {
-      "en": "Loading the crate…",
-      "vi": "Đang nạp hàng…"
-    }
-  },
-  "queue.status.starting": {
-    "standard": {
-      "en": "Starting…",
-      "vi": "Đang bắt đầu…"
-    },
-    "agent": {
-      "en": "Setting off…",
-      "vi": "Đang xuất phát…"
-    }
-  },
-  "queue.action.close": {
-    "standard": {
-      "en": "Close",
-      "vi": "Đóng"
-    },
-    "agent": {
-      "en": "Close",
-      "vi": "Đóng"
-    }
-  },
-  "queue.reason.needs_xcode": {
-    "standard": {
-      "en": "Needs Xcode",
-      "vi": "Cần Xcode"
-    },
-    "agent": {
-      "en": "Needs Xcode",
-      "vi": "Cần Xcode"
-    }
-  },
-  "queue.reason.cancelled": {
-    "standard": {
-      "en": "Cancelled",
-      "vi": "Đã hủy"
-    },
-    "agent": {
-      "en": "Aborted",
-      "vi": "Đã hủy"
-    }
-  },
-  "queue.reason.xcode_required": {
-    "standard": {
-      "en": "Xcode is required.",
-      "vi": "Cần có Xcode."
-    },
-    "agent": {
-      "en": "Xcode is required for this run.",
-      "vi": "Nhiệm vụ này cần Xcode."
-    }
-  },
-  "queue.reason.failed": {
-    "standard": {
-      "en": "Conversion failed.",
-      "vi": "Chuyển đổi thất bại."
-    },
-    "agent": {
-      "en": "Conversion failed.",
-      "vi": "Chuyển đổi thất bại."
-    }
-  },
-  "queue.reason.not_started": {
-    "standard": {
-      "en": "The conversion didn't start.",
-      "vi": "Không thể bắt đầu chuyển đổi."
-    },
-    "agent": {
-      "en": "The conversion didn't start.",
-      "vi": "Chuyển đổi chưa bắt đầu."
-    }
-  },
-  "store.prompt.body": {
-    "standard": {
-      "en": "To place the 'Add to Safari' button on Chrome Web Store pages, enable the extension in Safari Settings.",
-      "vi": "Để đặt nút 'Add to Safari' lên trang Chrome Web Store, hãy bật extension trong Cài đặt Safari."
-    },
-    "agent": {
-      "en": "To plant the 'Add to Safari' button on Chrome Web Store pages, switch the extension on in Safari Settings.",
-      "vi": "Để cắm nút 'Add to Safari' lên trang Chrome Web Store, hãy bật extension trong Cài đặt Safari."
-    }
-  },
-  "official.banner.title": {
-    "standard": {
-      "en": "%@ has an official Safari version",
-      "vi": "%@ có bản Safari chính thức"
-    },
-    "agent": {
-      "en": "%@ has a legit Safari version",
-      "vi": "%@ có bản Safari chính chủ"
-    }
-  },
-  "official.version.headline_web": {
-    "standard": {
-      "en": "The maker publishes its own Safari version",
-      "vi": "Hãng tự phát hành bản Safari riêng"
-    },
-    "agent": {
-      "en": "The maker already runs a Safari build",
-      "vi": "Hãng đã có sẵn bản Safari chính chủ"
-    }
-  },
-  "official.version.action.get_web": {
-    "standard": {
-      "en": "Get the Safari Version",
-      "vi": "Lấy bản Safari"
-    },
-    "agent": {
-      "en": "Grab the Safari Build",
-      "vi": "Lấy bản Safari chính chủ"
-    }
-  },
-  "download.failed": {
-    "standard": {
-      "en": "Failed to download extension: %@",
-      "vi": "Không tải được extension: %@"
-    },
-    "agent": {
-      "en": "Failed to download extension: %@",
-      "vi": "Không tải được extension: %@"
-    }
-  },
-  "signing.cancelled": {
-    "standard": {
-      "en": "Install cancelled.",
-      "vi": "Đã hủy cài đặt."
-    },
-    "agent": {
-      "en": "Install cancelled.",
-      "vi": "Đã hủy cài đặt."
-    }
-  },
-  "signing.alert.cert.title": {
-    "standard": {
-      "en": "Xcode hasn't issued a signing certificate",
-      "vi": "Xcode chưa cấp chứng chỉ ký"
-    },
-    "agent": {
-      "en": "Xcode hasn't issued a signing certificate",
-      "vi": "Xcode chưa cấp chứng chỉ ký"
-    }
-  },
-  "signing.alert.cert.message": {
-    "standard": {
-      "en": "Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again.",
-      "vi": "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại."
-    },
-    "agent": {
-      "en": "Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again.",
-      "vi": "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại."
-    }
-  },
-  "signing.alert.account.title": {
-    "standard": {
-      "en": "No Apple account in Xcode",
-      "vi": "Chưa có tài khoản Apple trong Xcode"
-    },
-    "agent": {
-      "en": "No Apple account in Xcode",
-      "vi": "Chưa có tài khoản Apple trong Xcode"
-    }
-  },
-  "signing.alert.account.message": {
-    "standard": {
-      "en": "Agent Duck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
-      "vi": "Agent Duck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
-    },
-    "agent": {
-      "en": "Agent Duck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
-      "vi": "Agent Duck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
-    }
-  },
-  "signing.alert.convert_anyway": {
-    "standard": {
-      "en": "Convert Anyway",
-      "vi": "Vẫn chuyển đổi"
-    },
-    "agent": {
-      "en": "Convert Anyway",
-      "vi": "Vẫn chuyển đổi"
-    }
-  },
-  "signing.alert.open_xcode": {
-    "standard": {
-      "en": "Open Xcode",
-      "vi": "Mở Xcode"
-    },
-    "agent": {
-      "en": "Open Xcode",
-      "vi": "Mở Xcode"
-    }
-  },
-  "signing.instructions.cert": {
-    "standard": {
-      "en": "In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates, click +, and choose Apple Development. Then install again.",
-      "vi": "Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates, nhấn +, rồi chọn Apple Development. Sau đó cài đặt lại."
-    },
-    "agent": {
-      "en": "In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates, click +, and choose Apple Development. Then install again.",
-      "vi": "Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates, nhấn +, rồi chọn Apple Development. Sau đó cài đặt lại."
-    }
-  },
-  "signing.instructions.account": {
-    "standard": {
-      "en": "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again.",
-      "vi": "Đăng nhập Xcode (Settings → Accounts) bằng bất kỳ Apple ID miễn phí nào, rồi cài đặt lại."
-    },
-    "agent": {
-      "en": "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again.",
-      "vi": "Đăng nhập Xcode (Settings → Accounts) bằng bất kỳ Apple ID miễn phí nào, rồi cài đặt lại."
-    }
-  },
-  "health.notify.headline_one": {
-    "standard": {
-      "en": "1 extension needs attention",
-      "vi": "1 extension cần chú ý"
-    },
-    "agent": {
-      "en": "1 extension needs attention",
-      "vi": "1 extension cần chú ý"
-    }
-  },
-  "health.notify.headline_many": {
-    "standard": {
-      "en": "%d extensions need attention",
-      "vi": "%d extension cần chú ý"
-    },
-    "agent": {
-      "en": "%d extensions need attention",
-      "vi": "%d extension cần chú ý"
-    }
-  },
-  "cert.notify.expired.title": {
-    "standard": {
-      "en": "Your Apple Development certificate has expired",
-      "vi": "Chứng chỉ Apple Development của bạn đã hết hạn"
-    },
-    "agent": {
-      "en": "Your Apple Development certificate has expired",
-      "vi": "Chứng chỉ Apple Development đã hết hạn"
-    }
-  },
-  "quit.running.message": {
-    "standard": {
-      "en": "A conversion is running. Quit anyway?",
-      "vi": "Đang có một lần chuyển đổi. Vẫn thoát?"
-    },
-    "agent": {
-      "en": "A conversion is running. Quit anyway?",
-      "vi": "Đang có một lần chuyển đổi. Vẫn thoát?"
-    }
-  },
-  "quit.running.informative": {
-    "standard": {
-      "en": "Quitting cancels the conversion in progress. Extensions already delivered stay installed.",
-      "vi": "Thoát sẽ hủy lần chuyển đổi đang chạy. Các extension đã chuyển đổi xong vẫn được giữ lại."
-    },
-    "agent": {
-      "en": "Quitting aborts the run in progress. Crates already delivered stay where they landed.",
-      "vi": "Thoát sẽ hủy phi vụ đang chạy. Các thùng hàng đã giao vẫn được giữ lại."
-    }
-  },
-  "quit.running.confirm": {
-    "standard": {
-      "en": "Quit Anyway",
-      "vi": "Vẫn thoát"
-    },
-    "agent": {
-      "en": "Quit Anyway",
-      "vi": "Vẫn thoát"
-    }
-  },
-  "adhoc.guide.title": {
-    "standard": {
-      "en": "Let Safari load this extension",
-      "vi": "Cho phép Safari tải extension này"
-    },
-    "agent": {
-      "en": "Clear the checkpoint for this crate",
-      "vi": "Mở chốt kiểm tra cho thùng hàng này"
-    }
-  },
-  "adhoc.guide.subtitle": {
-    "standard": {
-      "en": "This build isn't signed with an Apple account, so Safari needs two settings changed first.",
-      "vi": "Bản build này chưa được ký bằng tài khoản Apple, nên Safari cần đổi hai cài đặt trước."
-    },
-    "agent": {
-      "en": "This crate has no Apple signature, so Safari needs two switches flipped first.",
-      "vi": "Thùng hàng này không có chữ ký Apple, nên Safari cần bật hai công tắc trước."
+      "en": "Open Safari",
+      "vi": "Mở Safari"
     }
   },
   "adhoc.guide.step1": {
@@ -609,34 +59,304 @@
       "vi": "Bật extension trong Cài đặt → Phần mở rộng."
     }
   },
-  "adhoc.guide.note": {
+  "adhoc.guide.subtitle": {
     "standard": {
-      "en": "Safari turns Allow unsigned extensions off every time it quits. If the extension stops working after a restart, turn it on again.",
-      "vi": "Safari tắt Cho phép phần mở rộng chưa xác thực mỗi lần thoát. Nếu extension ngừng hoạt động sau khi khởi động lại, hãy bật lại."
+      "en": "This build isn't signed with an Apple account, so Safari needs two settings changed first.",
+      "vi": "Bản build này chưa được ký bằng tài khoản Apple, nên Safari cần đổi hai cài đặt trước."
     },
     "agent": {
-      "en": "Safari forgets Allow unsigned extensions on every quit. After a restart, switch it on again.",
-      "vi": "Safari quên Cho phép phần mở rộng chưa xác thực mỗi lần thoát. Sau khi khởi động lại, hãy bật lại."
+      "en": "This crate has no Apple signature, so Safari needs two switches flipped first.",
+      "vi": "Thùng hàng này không có chữ ký Apple, nên Safari cần bật hai công tắc trước."
     }
   },
-  "adhoc.guide.open_safari": {
+  "adhoc.guide.title": {
     "standard": {
-      "en": "Open Safari",
-      "vi": "Mở Safari"
+      "en": "Let Safari load this extension",
+      "vi": "Cho phép Safari tải extension này"
     },
     "agent": {
-      "en": "Open Safari",
-      "vi": "Mở Safari"
+      "en": "Clear the checkpoint for this crate",
+      "vi": "Mở chốt kiểm tra cho thùng hàng này"
     }
   },
-  "adhoc.guide.done": {
+  "cert.notify.expired.title": {
     "standard": {
-      "en": "Done",
-      "vi": "Xong"
+      "en": "Your Apple Development certificate has expired",
+      "vi": "Chứng chỉ Apple Development của bạn đã hết hạn"
     },
     "agent": {
-      "en": "Got It",
-      "vi": "Đã hiểu"
+      "en": "Your Apple Development certificate has expired",
+      "vi": "Chứng chỉ Apple Development đã hết hạn"
+    }
+  },
+  "download.failed": {
+    "standard": {
+      "en": "Failed to download extension: %@",
+      "vi": "Không tải được extension: %@"
+    },
+    "agent": {
+      "en": "Failed to download extension: %@",
+      "vi": "Không tải được extension: %@"
+    }
+  },
+  "health.notify.headline_many": {
+    "standard": {
+      "en": "%d extensions need attention",
+      "vi": "%d extension cần chú ý"
+    },
+    "agent": {
+      "en": "%d extensions need attention",
+      "vi": "%d extension cần chú ý"
+    }
+  },
+  "health.notify.headline_one": {
+    "standard": {
+      "en": "1 extension needs attention",
+      "vi": "1 extension cần chú ý"
+    },
+    "agent": {
+      "en": "1 extension needs attention",
+      "vi": "1 extension cần chú ý"
+    }
+  },
+  "import.action.convert_count": {
+    "standard": {
+      "en": "Convert Selected (%d)",
+      "vi": "Chuyển đổi mục đã chọn (%d)"
+    },
+    "agent": {
+      "en": "Smuggle Selected (%d)",
+      "vi": "Tuồn mục đã chọn (%d)"
+    }
+  },
+  "import.blocked.body": {
+    "standard": {
+      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Agent Duck on under Full Disk Access, then come back here.",
+      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Agent Duck trong Quyền truy cập toàn bộ ổ đĩa rồi quay lại đây."
+    },
+    "agent": {
+      "en": "Reading a browser's extensions needs your OK. If you didn't see the question or said no, turn Agent Duck on under Full Disk Access.",
+      "vi": "Đọc extension của trình duyệt cần bạn cho phép. Nếu bạn chưa thấy câu hỏi hoặc đã từ chối, hãy bật Agent Duck trong Full Disk Access."
+    }
+  },
+  "import.blocked.open_settings": {
+    "standard": {
+      "en": "Open Privacy & Security",
+      "vi": "Mở Quyền riêng tư & Bảo mật"
+    },
+    "agent": {
+      "en": "Open Privacy & Security",
+      "vi": "Mở Quyền riêng tư & Bảo mật"
+    }
+  },
+  "import.blocked.title": {
+    "standard": {
+      "en": "macOS is keeping Agent Duck out of %@",
+      "vi": "macOS đang chặn Agent Duck truy cập %@"
+    },
+    "agent": {
+      "en": "macOS is keeping Agent Duck out of %@",
+      "vi": "macOS đang chặn Agent Duck vào %@"
+    }
+  },
+  "import.empty.blocked": {
+    "standard": {
+      "en": "Nothing to show until Agent Duck can read your browsers.",
+      "vi": "Chưa có gì để hiển thị cho đến khi Agent Duck đọc được trình duyệt của bạn."
+    },
+    "agent": {
+      "en": "No intel until Agent Duck can read your browsers.",
+      "vi": "Chưa có thông tin cho đến khi Agent Duck đọc được trình duyệt."
+    }
+  },
+  "import.empty.none": {
+    "standard": {
+      "en": "No extensions found in Chrome, Brave, Edge, Arc, Vivaldi or Opera.",
+      "vi": "Không tìm thấy extension nào trong Chrome, Brave, Edge, Arc, Vivaldi hoặc Opera."
+    },
+    "agent": {
+      "en": "Chromium City is empty. Chrome, Brave, Edge, Arc, Vivaldi and Opera have nothing to grab.",
+      "vi": "Thành phố Chromium trống trơn. Chrome, Brave, Edge, Arc, Vivaldi và Opera không có gì để lấy."
+    }
+  },
+  "import.row.safari_version": {
+    "standard": {
+      "en": "Safari version",
+      "vi": "Bản Safari"
+    },
+    "agent": {
+      "en": "Official Safari build",
+      "vi": "Bản Safari chính chủ"
+    }
+  },
+  "import.row.settings_found": {
+    "standard": {
+      "en": "Settings found",
+      "vi": "Có dữ liệu cài đặt"
+    },
+    "agent": {
+      "en": "Settings in tow",
+      "vi": "Kèm dữ liệu cài đặt"
+    }
+  },
+  "import.scouting": {
+    "standard": {
+      "en": "Looking for extensions in your browsers…",
+      "vi": "Đang tìm extension trong trình duyệt của bạn…"
+    },
+    "agent": {
+      "en": "Scouting Chromium City…",
+      "vi": "Đang do thám Thành phố Chromium…"
+    }
+  },
+  "import.status.in_safari": {
+    "standard": {
+      "en": "Already in Safari",
+      "vi": "Đã có trong Safari"
+    },
+    "agent": {
+      "en": "Already in the Safari Operation Base",
+      "vi": "Đã có trong Căn cứ Tác chiến Safari"
+    }
+  },
+  "import.status.off": {
+    "standard": {
+      "en": "Off in %@",
+      "vi": "Đang tắt trong %@"
+    },
+    "agent": {
+      "en": "Switched off in %@",
+      "vi": "Đang tắt trong %@"
+    }
+  },
+  "import.status.unpacked": {
+    "standard": {
+      "en": "Loaded unpacked",
+      "vi": "Nạp dạng thư mục"
+    },
+    "agent": {
+      "en": "Unpacked, not from the store",
+      "vi": "Thư mục chưa đóng gói, không từ store"
+    }
+  },
+  "menubar.deliveries.empty": {
+    "standard": {
+      "en": "No converted extensions yet",
+      "vi": "Chưa có extension nào được chuyển đổi"
+    },
+    "agent": {
+      "en": "Nothing delivered yet",
+      "vi": "Chưa có hàng nào được giao"
+    }
+  },
+  "menubar.deliveries.more": {
+    "standard": {
+      "en": "…and %d more",
+      "vi": "…và %d nữa"
+    },
+    "agent": {
+      "en": "…and %d more crates",
+      "vi": "…và %d kiện hàng nữa"
+    }
+  },
+  "menubar.deliveries.update_failed": {
+    "standard": {
+      "en": "⚠︎ %@: update failed",
+      "vi": "⚠︎ %@: cập nhật thất bại"
+    },
+    "agent": {
+      "en": "⚠︎ %@: update failed",
+      "vi": "⚠︎ %@: cập nhật thất bại"
+    }
+  },
+  "official.banner.title": {
+    "standard": {
+      "en": "%@ has an official Safari version",
+      "vi": "%@ có bản Safari chính thức"
+    },
+    "agent": {
+      "en": "%@ has a legit Safari version",
+      "vi": "%@ có bản Safari chính chủ"
+    }
+  },
+  "official.version.action.get_web": {
+    "standard": {
+      "en": "Get the Safari Version",
+      "vi": "Lấy bản Safari"
+    },
+    "agent": {
+      "en": "Grab the Safari Build",
+      "vi": "Lấy bản Safari chính chủ"
+    }
+  },
+  "official.version.headline_web": {
+    "standard": {
+      "en": "The maker publishes its own Safari version",
+      "vi": "Hãng tự phát hành bản Safari riêng"
+    },
+    "agent": {
+      "en": "The maker already runs a Safari build",
+      "vi": "Hãng đã có sẵn bản Safari chính chủ"
+    }
+  },
+  "palette.hint": {
+    "standard": {
+      "en": "↑↓ to navigate · ↵ to run · esc to close",
+      "vi": "↑↓ để chọn · ↵ để chạy · esc để đóng"
+    },
+    "agent": {
+      "en": "↑↓ to pick · ↵ to run · esc to dismiss",
+      "vi": "↑↓ để chọn · ↵ để thực thi · esc để thoát"
+    }
+  },
+  "palette.menu.open": {
+    "standard": {
+      "en": "Command Palette…",
+      "vi": "Bảng lệnh…"
+    },
+    "agent": {
+      "en": "Mission Console…",
+      "vi": "Bảng điều khiển…"
+    }
+  },
+  "palette.no_results": {
+    "standard": {
+      "en": "No matching commands",
+      "vi": "Không có lệnh phù hợp"
+    },
+    "agent": {
+      "en": "No matching orders",
+      "vi": "Không có mệnh lệnh phù hợp"
+    }
+  },
+  "palette.placeholder": {
+    "standard": {
+      "en": "Type a command…",
+      "vi": "Gõ một lệnh…"
+    },
+    "agent": {
+      "en": "Type an order…",
+      "vi": "Gõ một mệnh lệnh…"
+    }
+  },
+  "palette.title": {
+    "standard": {
+      "en": "Command Palette",
+      "vi": "Bảng lệnh"
+    },
+    "agent": {
+      "en": "Mission Console",
+      "vi": "Bảng điều khiển"
+    }
+  },
+  "queue.action.close": {
+    "standard": {
+      "en": "Close",
+      "vi": "Đóng"
+    },
+    "agent": {
+      "en": "Close",
+      "vi": "Đóng"
     }
   },
   "queue.action.retry_failed": {
@@ -657,6 +377,336 @@
     "agent": {
       "en": "Check the Log",
       "vi": "Kiểm tra nhật ký"
+    }
+  },
+  "queue.finish.delivered": {
+    "standard": {
+      "en": "All extensions converted",
+      "vi": "Đã chuyển đổi xong tất cả extension"
+    },
+    "agent": {
+      "en": "Every crate delivered",
+      "vi": "Đã giao đủ mọi kiện hàng"
+    }
+  },
+  "queue.finish.stopped": {
+    "standard": {
+      "en": "Stopped",
+      "vi": "Đã dừng"
+    },
+    "agent": {
+      "en": "Stopped",
+      "vi": "Đã dừng"
+    }
+  },
+  "queue.finish.xcode": {
+    "standard": {
+      "en": "Xcode is needed",
+      "vi": "Cần có Xcode"
+    },
+    "agent": {
+      "en": "Xcode is needed",
+      "vi": "Cần Xcode"
+    }
+  },
+  "queue.progress.count": {
+    "standard": {
+      "en": "(%1$d of %2$d)",
+      "vi": "(%1$d/%2$d)"
+    },
+    "agent": {
+      "en": "(%1$d of %2$d)",
+      "vi": "(%1$d/%2$d)"
+    }
+  },
+  "queue.reason.cancelled": {
+    "standard": {
+      "en": "Cancelled",
+      "vi": "Đã hủy"
+    },
+    "agent": {
+      "en": "Aborted",
+      "vi": "Đã hủy"
+    }
+  },
+  "queue.reason.failed": {
+    "standard": {
+      "en": "Conversion failed.",
+      "vi": "Chuyển đổi thất bại."
+    },
+    "agent": {
+      "en": "Conversion failed.",
+      "vi": "Chuyển đổi thất bại."
+    }
+  },
+  "queue.reason.needs_xcode": {
+    "standard": {
+      "en": "Needs Xcode",
+      "vi": "Cần Xcode"
+    },
+    "agent": {
+      "en": "Needs Xcode",
+      "vi": "Cần Xcode"
+    }
+  },
+  "queue.reason.not_started": {
+    "standard": {
+      "en": "The conversion didn't start.",
+      "vi": "Không thể bắt đầu chuyển đổi."
+    },
+    "agent": {
+      "en": "The conversion didn't start.",
+      "vi": "Chuyển đổi chưa bắt đầu."
+    }
+  },
+  "queue.reason.xcode_required": {
+    "standard": {
+      "en": "Xcode is required.",
+      "vi": "Cần có Xcode."
+    },
+    "agent": {
+      "en": "Xcode is required for this run.",
+      "vi": "Nhiệm vụ này cần Xcode."
+    }
+  },
+  "queue.status.preparing": {
+    "standard": {
+      "en": "Preparing…",
+      "vi": "Đang chuẩn bị…"
+    },
+    "agent": {
+      "en": "Loading the crate…",
+      "vi": "Đang nạp hàng…"
+    }
+  },
+  "queue.status.queued": {
+    "standard": {
+      "en": "Queued",
+      "vi": "Đang chờ"
+    },
+    "agent": {
+      "en": "In line",
+      "vi": "Đang xếp hàng"
+    }
+  },
+  "queue.status.starting": {
+    "standard": {
+      "en": "Starting…",
+      "vi": "Đang bắt đầu…"
+    },
+    "agent": {
+      "en": "Setting off…",
+      "vi": "Đang xuất phát…"
+    }
+  },
+  "queue.subtitle.converting": {
+    "standard": {
+      "en": "Converting %@…",
+      "vi": "Đang chuyển đổi %@…"
+    },
+    "agent": {
+      "en": "Moving %@ across the border…",
+      "vi": "Đang tuồn %@ qua biên giới…"
+    }
+  },
+  "queue.summary.delivered": {
+    "standard": {
+      "en": "%d converted",
+      "vi": "%d đã chuyển đổi"
+    },
+    "agent": {
+      "en": "%d delivered",
+      "vi": "%d đã giao"
+    }
+  },
+  "queue.summary.failed": {
+    "standard": {
+      "en": "%d failed",
+      "vi": "%d lỗi"
+    },
+    "agent": {
+      "en": "%d failed",
+      "vi": "%d lỗi"
+    }
+  },
+  "queue.summary.turn_on": {
+    "standard": {
+      "en": "Turn them on in Safari's Extensions settings.",
+      "vi": "Bật chúng trong mục Phần mở rộng của Cài đặt Safari."
+    },
+    "agent": {
+      "en": "Switch them on in Safari's Extensions settings.",
+      "vi": "Bật chúng trong mục Phần mở rộng của Cài đặt Safari."
+    }
+  },
+  "queue.summary.xcode": {
+    "standard": {
+      "en": "install Xcode, then run the rest again",
+      "vi": "cài Xcode rồi chạy lại phần còn lại"
+    },
+    "agent": {
+      "en": "install Xcode, then send the rest again",
+      "vi": "cài Xcode rồi gửi lại phần còn lại"
+    }
+  },
+  "quit.running.confirm": {
+    "standard": {
+      "en": "Quit Anyway",
+      "vi": "Vẫn thoát"
+    },
+    "agent": {
+      "en": "Quit Anyway",
+      "vi": "Vẫn thoát"
+    }
+  },
+  "quit.running.informative": {
+    "standard": {
+      "en": "Quitting cancels the conversion in progress. Extensions already delivered stay installed.",
+      "vi": "Thoát sẽ hủy lần chuyển đổi đang chạy. Các extension đã chuyển đổi xong vẫn được giữ lại."
+    },
+    "agent": {
+      "en": "Quitting aborts the run in progress. Crates already delivered stay where they landed.",
+      "vi": "Thoát sẽ hủy phi vụ đang chạy. Các thùng hàng đã giao vẫn được giữ lại."
+    }
+  },
+  "quit.running.message": {
+    "standard": {
+      "en": "A conversion is running. Quit anyway?",
+      "vi": "Đang có một lần chuyển đổi. Vẫn thoát?"
+    },
+    "agent": {
+      "en": "A conversion is running. Quit anyway?",
+      "vi": "Đang có một lần chuyển đổi. Vẫn thoát?"
+    }
+  },
+  "signing.alert.account.message": {
+    "standard": {
+      "en": "Agent Duck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
+      "vi": "Agent Duck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
+    },
+    "agent": {
+      "en": "Agent Duck couldn't find an Apple account in Xcode. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nSign into Xcode with any free Apple ID (Xcode → Settings → Accounts), then convert again. Signing in under System Settings → Apple Account is a different thing and won't work.",
+      "vi": "Agent Duck không tìm thấy tài khoản Apple nào trong Xcode. Thiếu tài khoản, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nĐăng nhập Xcode bằng bất kỳ Apple ID miễn phí nào (Xcode → Settings → Accounts), rồi chuyển đổi lại. Đăng nhập trong System Settings → Apple Account là việc khác và không có tác dụng ở đây."
+    }
+  },
+  "signing.alert.account.title": {
+    "standard": {
+      "en": "No Apple account in Xcode",
+      "vi": "Chưa có tài khoản Apple trong Xcode"
+    },
+    "agent": {
+      "en": "No Apple account in Xcode",
+      "vi": "Chưa có tài khoản Apple trong Xcode"
+    }
+  },
+  "signing.alert.cert.message": {
+    "standard": {
+      "en": "Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again.",
+      "vi": "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại."
+    },
+    "agent": {
+      "en": "Your Apple ID is in Xcode, but Xcode hasn't issued a signing certificate yet. Without one, Safari turns this extension off every time it quits and you have to turn Allow unsigned extensions back on in Settings → Developer.\n\nXcode only issues the certificate when you ask for it. In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates at the bottom right, click + at the bottom left, and choose Apple Development. Then convert again.",
+      "vi": "Apple ID của bạn đã có trong Xcode, nhưng Xcode chưa cấp chứng chỉ ký. Thiếu chứng chỉ này, Safari sẽ tắt extension này mỗi khi thoát và bạn phải bật lại Cho phép phần mở rộng chưa xác thực trong Cài đặt → Nhà phát triển.\n\nXcode chỉ cấp chứng chỉ khi bạn yêu cầu. Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates ở góc dưới bên phải, nhấn + ở góc dưới bên trái, rồi chọn Apple Development. Sau đó chuyển đổi lại."
+    }
+  },
+  "signing.alert.cert.title": {
+    "standard": {
+      "en": "Xcode hasn't issued a signing certificate",
+      "vi": "Xcode chưa cấp chứng chỉ ký"
+    },
+    "agent": {
+      "en": "Xcode hasn't issued a signing certificate",
+      "vi": "Xcode chưa cấp chứng chỉ ký"
+    }
+  },
+  "signing.alert.convert_anyway": {
+    "standard": {
+      "en": "Convert Anyway",
+      "vi": "Vẫn chuyển đổi"
+    },
+    "agent": {
+      "en": "Convert Anyway",
+      "vi": "Vẫn chuyển đổi"
+    }
+  },
+  "signing.alert.open_xcode": {
+    "standard": {
+      "en": "Open Xcode",
+      "vi": "Mở Xcode"
+    },
+    "agent": {
+      "en": "Open Xcode",
+      "vi": "Mở Xcode"
+    }
+  },
+  "signing.cancelled": {
+    "standard": {
+      "en": "Install cancelled.",
+      "vi": "Đã hủy cài đặt."
+    },
+    "agent": {
+      "en": "Install cancelled.",
+      "vi": "Đã hủy cài đặt."
+    }
+  },
+  "signing.instructions.account": {
+    "standard": {
+      "en": "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again.",
+      "vi": "Đăng nhập Xcode (Settings → Accounts) bằng bất kỳ Apple ID miễn phí nào, rồi cài đặt lại."
+    },
+    "agent": {
+      "en": "Sign into Xcode (Settings → Accounts) with any free Apple ID, then install again.",
+      "vi": "Đăng nhập Xcode (Settings → Accounts) bằng bất kỳ Apple ID miễn phí nào, rồi cài đặt lại."
+    }
+  },
+  "signing.instructions.cert": {
+    "standard": {
+      "en": "In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates, click +, and choose Apple Development. Then install again.",
+      "vi": "Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates, nhấn +, rồi chọn Apple Development. Sau đó cài đặt lại."
+    },
+    "agent": {
+      "en": "In Xcode: Settings → Accounts, select your Apple ID, click Manage Certificates, click +, and choose Apple Development. Then install again.",
+      "vi": "Trong Xcode: Settings → Accounts, chọn Apple ID của bạn, nhấn Manage Certificates, nhấn +, rồi chọn Apple Development. Sau đó cài đặt lại."
+    }
+  },
+  "store.prompt.body": {
+    "standard": {
+      "en": "To place the 'Add to Safari' button on Chrome Web Store pages, enable the extension in Safari Settings.",
+      "vi": "Để đặt nút 'Add to Safari' lên trang Chrome Web Store, hãy bật extension trong Cài đặt Safari."
+    },
+    "agent": {
+      "en": "To plant the 'Add to Safari' button on Chrome Web Store pages, switch the extension on in Safari Settings.",
+      "vi": "Để cắm nút 'Add to Safari' lên trang Chrome Web Store, hãy bật extension trong Cài đặt Safari."
+    }
+  },
+  "updates.dev_off.body": {
+    "standard": {
+      "en": "Test builds don't check the release feed. Install a release build to get updates.",
+      "vi": "Bản thử nghiệm không kiểm tra kênh phát hành. Hãy cài bản phát hành để nhận cập nhật."
+    },
+    "agent": {
+      "en": "Test builds stay off the release feed. Use the real build to get updates.",
+      "vi": "Bản thử nghiệm không ghé kênh phát hành. Muốn cập nhật thì dùng bản thật."
+    }
+  },
+  "updates.dev_off.ok": {
+    "standard": {
+      "en": "OK",
+      "vi": "OK"
+    },
+    "agent": {
+      "en": "Roger",
+      "vi": "Rõ"
+    }
+  },
+  "updates.dev_off.title": {
+    "standard": {
+      "en": "Updates are off in Agent Duck Dev",
+      "vi": "Đã tắt cập nhật trong Agent Duck Dev"
+    },
+    "agent": {
+      "en": "Updates are off in Agent Duck Dev",
+      "vi": "Agent Duck Dev đang tắt nhận cập nhật"
     }
   }
 }

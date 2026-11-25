@@ -192,6 +192,11 @@
 "official.version.description" = "Official extensions receive automatic updates directly from Apple and don't require self-signing certificates.";
 "official.version.headline" = "An official version exists on the Mac App Store";
 "official.version.headline_web" = "The maker publishes its own Safari version";
+"palette.hint" = "↑↓ to navigate · ↵ to run · esc to close";
+"palette.menu.open" = "Command Palette…";
+"palette.no_results" = "No matching commands";
+"palette.placeholder" = "Type a command…";
+"palette.title" = "Command Palette";
 "progress.phase.building.subtitle" = "This is the slow part. A minute or two is normal.";
 "progress.phase.building.title" = "Building and signing";
 "progress.phase.checking.subtitle" = "Making sure Xcode can build Safari extensions";

@@ -192,6 +192,11 @@
 "official.version.description" = "Using the official store version gives automatic updates without certificate renewal headaches.";
 "official.version.headline" = "The maker already has a legal pass into Safari";
 "official.version.headline_web" = "The maker already runs a Safari build";
+"palette.hint" = "↑↓ to pick · ↵ to run · esc to dismiss";
+"palette.menu.open" = "Mission Console…";
+"palette.no_results" = "No matching orders";
+"palette.placeholder" = "Type an order…";
+"palette.title" = "Mission Console";
 "progress.phase.building.subtitle" = "The slow part. Give the papers a minute or two.";
 "progress.phase.building.title" = "Building and stamping the papers";
 "progress.phase.checking.subtitle" = "Making sure the workshop can pack the crate";

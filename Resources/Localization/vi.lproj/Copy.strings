@@ -192,6 +192,11 @@
 "official.version.description" = "Extension chính thức sẽ được Apple tự động cập nhật và không cần chứng chỉ tự ký.";
 "official.version.headline" = "Đã có bản phát hành chính thức trên Mac App Store";
 "official.version.headline_web" = "Hãng tự phát hành bản Safari riêng";
+"palette.hint" = "↑↓ để chọn · ↵ để chạy · esc để đóng";
+"palette.menu.open" = "Bảng lệnh…";
+"palette.no_results" = "Không có lệnh phù hợp";
+"palette.placeholder" = "Gõ một lệnh…";
+"palette.title" = "Bảng lệnh";
 "progress.phase.building.subtitle" = "Đây là bước chậm nhất. Mất một hai phút là bình thường.";
 "progress.phase.building.title" = "Đang build và ký";
 "progress.phase.checking.subtitle" = "Đảm bảo Xcode có thể build extension Safari";
