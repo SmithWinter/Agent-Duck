@@ -2,6 +2,13 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.15 — 2026-11-25
+
+A stale team id no longer kills a conversion: the engine falls back and tells you.
+
+### Fixed
+- **The engine treats `--team <id>` as a preference, not a requirement.** If no signing identity in your keychain matches the id — Xcode's account cache can outlive the certificate it remembers — the run no longer exits 1 with `SIGNING_NO_IDENTITY`. It falls back exactly like `auto` (first Apple Development identity, ad-hoc if there is none), emits a warning issue naming the team it could not use, and still finishes with exit 0. `SIGNING_NO_IDENTITY` remains only for builds that fail on signing inside `xcodebuild` itself.
+
 ## 2.0.14 — 2026-11-25
 
 You can now choose how conversions sign: automatically with the best team, with one specific team, or ad-hoc.

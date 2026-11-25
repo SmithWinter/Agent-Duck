@@ -2,6 +2,13 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.15 — 2026-11-25
+
+Team id "cũ" không còn làm hỏng cả lần chuyển đổi nữa: engine tự fallback và báo cho bạn biết.
+
+### Sửa
+- **Engine coi `--team <id>` là nguyện vọng, không phải điều kiện.** Nếu không signing identity nào trong keychain khớp với id — cache tài khoản của Xcode có thể sống lâu hơn certificate mà nó nhớ — thì chạy không còn exit 1 với `SIGNING_NO_IDENTITY` nữa. Engine rơi về đúng như `auto` (identity Apple Development đầu tiên, không có thì ad-hoc), bắn một issue cảnh báo nêu rõ team không dùng được, và vẫn hoàn thành với exit 0. `SIGNING_NO_IDENTITY` nay chỉ còn xuất hiện khi bản build mismo trong `xcodebuild` hỏng vì ký.
+
 ## 2.0.14 — 2026-11-25
 
 Bạn có thể tự chọn cách ký khi chuyển đổi: tự động với team tốt nhất, một team cụ thể, hoặc ad-hoc.

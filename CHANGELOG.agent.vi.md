@@ -2,6 +2,13 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.15 — 2026-11-25
+
+Một team id mà keychain không còn nhận ra từng làm chết cả phi vụ. Giờ Vịt vẫn bơi tiếp bằng identity nào có trong máy, và ghi cảnh báo vào báo cáo.
+
+### Sửa
+- **`--team <id>` là nguyện vọng, không phải mệnh lệnh.** Không identity nào trong keychain khớp id (cache tài khoản Xcode sống lâu hơn certificate) không còn đồng nghĩa với exit 1 và `SIGNING_NO_IDENTITY`: engine rơi về như `auto` — identity Apple Development đầu tiên, không có thì ad-hoc — bắn cảnh báo ký nêu rõ team bị bỏ qua, và vẫn hoàn thành exit 0. `SIGNING_NO_IDENTITY` nay chỉ đến từ một bản `xcodebuild` tự nó hỏng vì ký.
+
 ## 2.0.14 — 2026-11-25
 
 Vịt giờ cho bạn tự chọn cách ký khi chuyển đổi: tự động với team tốt nhất, một team cụ thể, hoặc ad-hoc.

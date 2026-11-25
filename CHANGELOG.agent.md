@@ -2,6 +2,13 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.15 — 2026-11-25
+
+A team id the keychain no longer recognizes used to drown the whole job. Now the duck swims on with whatever identity it has, and files a warning.
+
+### Fixed
+- **`--team <id>` is a wish, not a demand.** No keychain identity matching the id (Xcode's account cache outliving its certificate) no longer means exit 1 and `SIGNING_NO_IDENTITY`: the engine falls back like `auto` — first Apple Development identity, ad-hoc when none — emits a signing warning naming the ignored team, and still finishes exit 0. `SIGNING_NO_IDENTITY` now comes only from an `xcodebuild` build that itself fails on signing.
+
 ## 2.0.14 — 2026-11-25
 
 The duck now lets you pick how conversions sign: automatically with the best team, one named team, or ad-hoc.
