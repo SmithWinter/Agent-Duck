@@ -10,7 +10,8 @@ struct ConversionRequest: Equatable {
     /// What the engine converts: the source, or a seeded copy of it.
     var inputPath: String
     var appName: String
-    /// Apple team id to sign with, or "auto" to let the engine detect one.
+    /// Apple team id to sign with, "auto" to let the engine detect one, or
+    /// "adhoc" when the user chose ad-hoc signing.
     var team: String
     var force: Bool
     var advanced: AdvancedConversionSettings

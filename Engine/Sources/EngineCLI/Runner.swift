@@ -152,7 +152,7 @@ public struct Runner {
           --contract-version <N>  speak JSONL at contract version N (the app's mode)
           --probe                 emit one event and exit 0, to prove the engine runs
           --install               copy the built app into /Applications
-          --team <id>             signing team, or "auto"
+          --team <id>             signing team id, "auto" to detect one, "adhoc" to sign ad-hoc
           --app-name <name>       name of the app to build
           --bundle-id <id>        bundle id of the app to build
           --help, -h              this text

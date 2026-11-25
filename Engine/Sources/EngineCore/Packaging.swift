@@ -6,7 +6,8 @@ public struct PackagingOptions: Sendable, Equatable {
     public var appName: String?
     public var bundleID: String?
     /// Signing team id, `"auto"` to pick the first development identity, or nil
-    /// for an ad-hoc signature.
+    /// for an ad-hoc signature. The CLI keyword `adhoc` parses to nil, so a Mac
+    /// with identities can still ask for an ad-hoc build.
     public var team: String?
     public var install: Bool
     /// Where the built `.app` is copied when `install` is set. Injected so a

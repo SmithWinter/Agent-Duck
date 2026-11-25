@@ -151,6 +151,11 @@ final class ConverterViewModel: ObservableObject {
         SigningAccount.signingTeam(from: signingTeams)
     }
 
+    /// The user's signing pick: `SigningSelection.autoRaw`, `adhocRaw`, or a team
+    /// id. The default is auto, so a Mac that never opens Settings signs with the
+    /// best team it has, as before the pick existed.
+    @AppStorage("signingSelection") var signingSelectionRaw = SigningSelection.autoRaw
+
     /// Auto-update installed store extensions when the Chrome Web Store ships a
     /// newer version. Off by default — it polls the CWS, so it's opt-in.
     @AppStorage("autoUpdate") var autoUpdate = false
@@ -396,8 +401,11 @@ final class ConverterViewModel: ObservableObject {
 
         // The CLI silently falls back to ad-hoc signing when Xcode has no Apple
         // account — and Safari disables ad-hoc extensions on every quit. Warn
-        // up front instead of letting the extension quietly vanish later.
-        if !adhocAcknowledged, !adhocBypassOnce, !signingWarningAnsweredForBatch, signingTeams.isEmpty {
+        // up front instead of letting the extension quietly vanish later. A user
+        // who picked ad-hoc signing already accepted exactly that, so the warning
+        // would only tell them what they chose.
+        if !adhocAcknowledged, !adhocBypassOnce, !signingWarningAnsweredForBatch,
+           SigningSelection(raw: signingSelectionRaw) != .adhoc, signingTeams.isEmpty {
             carried?.staged?.finish()
             if batchActive {
                 // A batch settles the signing question when it starts. An item that
@@ -421,10 +429,12 @@ final class ConverterViewModel: ObservableObject {
         adhocBypassOnce = false
         adhocDespiteAccount = false
 
-        // Sign with the best team this Mac has. The id goes to the CLI explicitly:
-        // left to detect a team itself it takes whichever Xcode cached first, which
-        // on a Mac with a personal team and a paid one isn't the paid one.
-        options.useTeam(signingTeam?.id)
+        // Sign with the team the user picked. Auto means the best team this Mac
+        // has, and the id goes to the CLI explicitly: left to detect a team itself
+        // it takes whichever Xcode cached first, which on a Mac with a personal
+        // team and a paid one isn't the paid one.
+        options.useTeam(SigningSelection.teamArgument(selection: signingSelectionRaw,
+                                                      teams: signingTeams))
 
         installedAppPath = nil
         failureSummary = nil
