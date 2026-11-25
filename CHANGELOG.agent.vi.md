@@ -2,6 +2,17 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.13 — 2026-11-25
+
+Bản chính thức của dòng 2.0.12-beta: engine chuyển đổi là Swift đã biên dịch, và việc chọn team ký chỉ đọc từ keychain.
+
+### Thay đổi
+- **Engine là Swift đã biên dịch, không phải Node.** Các ca chuyển đổi chạy trong `vibeduck-engine`, một binary nằm trong app, khởi động như một tiến trình riêng. Nếu nó vấp, vịt vẫn bơi tiếp; hủy một ca sẽ nhấn chìm cả process group của nó. Ao Node bundled đã được tát cạn, nên .app nhẹ hơn hẳn và chìa `allow-jit` đã được trả lại chùm chìa.
+- **Báo cáo tiến trình theo sự kiện có cấu trúc.** Giai đoạn, vấn đề, thay đổi và artifact được gửi qua một hợp đồng dòng JSON có phiên bản, không phải là văn bản thường phải có người đọc.
+
+### Sửa lỗi
+- **Team ký được đọc từ cache của Xcode chứ không phải keychain.** Con vịt có thể đưa cho engine một team id trong cache mà chưa từng cài certificate, và mọi ca chuyển đổi sau đó đều chìm với lỗi "no signing identity for team". Giờ chỉ những team có signing identity trong keychain mới được chọn — trả phí trước, cá nhân sau — và ký ad-hoc chỉ là phương án cuối cùng khi máy không có identity nào.
+
 ## 2.0.12-beta — 2026-11-24
 
 **Phi vụ Engine Native.** Con vịt không còn mang nguyên một cái ao Node trong bụng nữa — engine chuyển đổi nay là một binary Swift đã biên dịch, được ấp sẵn trong app.

@@ -2,6 +2,17 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.13 — 2026-11-25
+
+The official release of the 2.0.12-beta line: a native Swift converter engine, and signing that picks its team from the keychain only.
+
+### Changed
+- **The engine is native Swift.** Conversion runs in `vibeduck-engine`, a compiled binary at `Contents/Resources/engine/`, started as a subprocess — not in Node. A crash inside it cannot take the app down, and cancelling kills its whole process group. The bundled Node runtime is gone, so the .app is much smaller and the `allow-jit` entitlement is removed too.
+- **Progress arrives as structured events.** The engine reports phases, findings, transforms and artifacts as JSON lines on a versioned contract, instead of prose the app has to parse.
+
+### Fixed
+- **The signing team came from Xcode's cache, not the keychain.** The app could hand the engine a cached team id whose certificate was never installed, and every conversion then died with "no signing identity for team". Only teams that hold a signing identity in the keychain are offered now — paid membership first, personal team after — and ad-hoc signing is strictly the last resort when no identity exists at all.
+
 ## 2.0.12-beta — 2026-11-24
 
 The converter engine is now a native Swift binary built into the app. The bundled Node runtime no longer ships inside Agent Duck.
