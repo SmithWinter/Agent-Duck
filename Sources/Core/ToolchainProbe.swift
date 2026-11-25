@@ -48,7 +48,14 @@ final class ToolchainProbe: @unchecked Sendable {
         let claim: (value: Snapshot?, task: Task<Snapshot, Never>?, epoch: Int) = locked {
             if let cached { return (cached, nil, epoch) }
             if let inFlight { return (nil, inFlight, epoch) }
-            let task = Task.detached(priority: .userInitiated) { [measure] in measure() }
+            let task = Task.detached(priority: .userInitiated) { [measure] in
+                // The measurement launches tools and scans the keychain, each of
+                // which blocks the thread it waits on, so the blocking runs on a
+                // thread of its own and this task only awaits it. The in-flight
+                // task is never cancelled, so the inline fallback is unreachable;
+                // it exists so a cancelled wait still returns an answer.
+                await (try? ProcessSupervisor.offPool(measure)) ?? measure()
+            }
             inFlight = task
             return (nil, task, epoch)
         }
@@ -73,10 +80,11 @@ final class ToolchainProbe: @unchecked Sendable {
         await Self.measureOffMain { CLIRunner.installedXcodeApp() }
     }
 
-    /// Runs blocking `work` on a detached task and returns its value, so the main
-    /// actor never waits on a process launch or a disk scan.
+    /// Runs blocking `work` on a thread of its own and returns its value, so the
+    /// main actor never waits on a process launch or a disk scan — and neither
+    /// does a cooperative-pool thread, which a parked `runSync` would starve.
     static func measureOffMain<T: Sendable>(_ work: @escaping @Sendable () -> T) async -> T {
-        await Task.detached(priority: .userInitiated) { work() }.value
+        await (try? ProcessSupervisor.offPool(work)) ?? work()
     }
 
     /// Forgets the cached answer. The next `snapshot()` measures again, and a
