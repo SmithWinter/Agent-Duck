@@ -22,6 +22,15 @@ final class MainWindowTests: XCTestCase {
         XCTAssertNil(MainWindow.mainWindow(among: []))
     }
 
+    /// A headless store install hides the app only while a window is visible.
+    /// When the app is off (window closed or hidden), the install turns it on,
+    /// so a conversion started from the store page never runs invisibly and
+    /// leaves the page polling a run it cannot see or answer.
+    func testHeadlessInstallTurnsAnOffAppOn() {
+        XCTAssertEqual(MainWindow.headlessPresentation(windowVisible: true), .hide)
+        XCTAssertEqual(MainWindow.headlessPresentation(windowVisible: false), .show)
+    }
+
     /// A window that is never ordered front, so the test host shows nothing.
     private func window(identifier: String?) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 120),
