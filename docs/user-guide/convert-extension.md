@@ -15,12 +15,17 @@ Trên thẻ lớn giữa cửa sổ chính (**"Chọn hoặc kéo thả extensio
   `Sources/Features/Main/DropRejection.swift:28`).
 - Bấm **"Chọn tệp…"** (hoặc menu **File → "Chuyển đổi extension…"**, phím tắt
   ⌘O) để chọn qua hộp thoại; hộp thoại cho phép **chọn nhiều mục cùng lúc**
-  (`Sources/ConverterViewModel.swift:938`).
+  (`Sources/ConverterViewModel.swift:943`).
 - **Dán (⌘V)** một liên kết Chrome Web Store khi không có ô nhập nào đang focus
   (`Sources/Features/Main/WebStoreLinkPaste.swift:11`).
 
 Thả nhiều mục một lúc (hoặc chọn nhiều tệp) sẽ đưa tất cả vào **hàng đợi chuyển
 đổi** (xem mục 4).
+
+> **Đã lên kế hoạch cho bản 3.0 (chưa có trong app hiện tại):** thêm một **Command
+> Palette** mở bằng **⌘K** trong cửa sổ chính, gom mọi tác vụ (convert, nhập từ trình
+> duyệt, dán link Web Store, ký lại tất cả, kiểm tra sức khoẻ, mở từng trang Cài đặt)
+> vào một ô tìm kiếm. Xem tài liệu kỹ thuật ở `docs/features/command-palette.md`.
 
 Nếu thả nhầm thứ không phải extension, thẻ sẽ báo lý do: **"Không thể chuyển
 đổi mục này"** kèm một trong các giải thích: không phải extension Chrome
@@ -127,6 +132,15 @@ nút thử lại cho từng dòng.
 Trong một lượt chuyển đổi đơn lẻ, nút duy nhất là **"Hủy chuyển đổi"**; hủy sẽ
 giết cả nhóm tiến trình của engine và không để lại app dở dang.
 
+> **Đã lên kế hoạch cho bản 3.0 (chưa có trong app hiện tại):** thay vì sheet riêng,
+> cửa sổ chính sẽ hiện **lưới thẻ theo từng extension** với hàng đợi ngay trong cửa
+> sổ (multi-drop workspace, plan
+> `plans/261125-2356-v30-workspace-command-palette/plan.md`). Các mục vẫn chuyển
+> **tuần tự từng cái** — chỉ phần hiển thị thành inline. Giới hạn của bản 3.0: mỗi
+> thời điểm chỉ nhận một lô, không thả thêm file khi hàng đợi đang chạy. Khi chỉ
+> thả một file thì giao diện giữ nguyên như hiện tại. Chi tiết kỹ thuật ở
+> `docs/features/batch-convert.md` mục "Đã lên kế hoạch (bản 3.0)".
+
 ## 5. Kết quả sau khi convert
 
 Khi xong, thẻ chính hiện **"Chuyển đổi hoàn tất"** và **"Mở Cài đặt Safari để
@@ -159,7 +173,7 @@ cd /Users/merlindumbledore/Projects/Vibeduck
 
 # 1. Các cách đưa extension vào khớp với code nhận drop/pick/paste.
 grep -n "private func handleDrop" Sources/UserModeView.swift          # 692
-grep -n "func pickInput(allowBatch" Sources/ConverterViewModel.swift  # 938
+grep -n "func pickInput(allowBatch" Sources/ConverterViewModel.swift  # 943
 grep -n "static func parse" Sources/Features/Main/WebStoreLink.swift  # 33
 grep -n "enum WebStorePaste" Sources/Features/Main/WebStoreLinkPaste.swift
 
@@ -185,4 +199,9 @@ for k in main.drop.idle.title main.browse.button main.webstore.button main.impor
   grep -rq "\"$k\"" Resources/Localization/copy/ || echo "THIẾU: $k"
 done; echo "đã kiểm các key"
 python3 -I scripts/gen-copy.py --check   # exit 0
+
+# 7. Phần "đã lên kế hoạch (bản 3.0)" trỏ đúng plan và tài liệu feature tương ứng;
+#    hiện queue vẫn đang là sheet present từ RootView.
+grep -n 'sheet(isPresented: \$queue.isPresented)' Sources/App.swift   # 637
+ls plans/261125-2356-v30-workspace-command-palette/plan.md docs/features/command-palette.md docs/features/batch-convert.md
 ```

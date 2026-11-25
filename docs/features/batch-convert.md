@@ -5,17 +5,18 @@ mà vào hàng đợi `ConversionQueue` và được convert lần lượt, mỗ
 Feature mỏng: `Sources/Features/BatchConvert/BatchConvert.swift` chỉ đổi input thành
 `QueueItem`, còn hàng đợi và sheet nằm ở `Sources/Features/Shared/ConversionQueue.swift`
 và `ConversionQueueView.swift` (thuộc feature Shared, xem [shared.md](shared.md)).
+Sheet hàng đợi hiện được present từ `RootView` (`Sources/App.swift:637-640`).
 
 ## Người dùng thấy gì
 
 1. **Bắt đầu một lô.** Ba đường vào: thả nhiều file lên cửa sổ chính
    (`handleDrop` với `providers.count > 1`, `Sources/UserModeView.swift:692`, gọi
-   `BatchConvert.loadURLs` `:697` rồi `startBatch` `:736`); chọn nhiều file trong bảng
+   `BatchConvert.loadURLs` `:697` rồi `startBatch` `:741`); chọn nhiều file trong bảng
    chọn (`pickInput(allowBatch:)` với `panel.urls.count > 1`,
-   `Sources/ConverterViewModel.swift:938-956`, gọi `BatchConvert.start`); hoặc chọn nhiều
-   extension từ sheet nhập trình duyệt (xem [chrome-import.md](chrome-import.md)). Cả ba
-   đều kết thúc ở `ConversionQueue.shared.start(items, vm:)`
-   (`Sources/Features/BatchConvert/BatchConvert.swift:14`).
+   `Sources/ConverterViewModel.swift:943-962`, gọi `BatchConvert.start` ở `:957`); hoặc chọn
+   nhiều extension từ sheet nhập trình duyệt (xem [chrome-import.md](chrome-import.md)).
+   Cả ba đều kết thúc ở `ConversionQueue.shared.start(items, vm:)`
+   (`Sources/Features/BatchConvert/BatchConvert.swift:13`).
 2. **Item bị từ chối vẫn thành một hàng lỗi.** `DropRejection.queueItems`
    (`Sources/Features/Main/DropRejection.swift:42`) biến mỗi URL bị từ chối thành một
    `QueueItem` mà bước prepare sẽ ném `DroppedItemError` kèm lý do — nên trên sheet, vật
@@ -40,12 +41,13 @@ và `ConversionQueueView.swift` (thuộc feature Shared, xem [shared.md](shared.
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
-| `Sources/Features/BatchConvert/BatchConvert.swift` | Đổi nhiều URL thành `QueueItem` và vào queue | `start` `:7`, `loadURLs` `:19`, gọi `ConversionQueue.shared.start` `:14` |
+| `Sources/Features/BatchConvert/BatchConvert.swift` | Đổi nhiều URL thành `QueueItem` và vào queue | `start` `:7`, `loadURLs` `:18`, gọi `ConversionQueue.shared.start` `:13` |
 | `Sources/Features/Shared/ConversionQueue.swift` | Hàng đợi: chạy từng mục một, park chờ trả lời signing, retry, hủy | `QueueItem` `:6`, `QueueItem.file` `:59`, `ConversionQueue` `:71`, `StopReason` `:74`, `start` `:167`, `asksSigningQuestion` `:205`, `confirmParkedBatch` `:211`, `retryFailed` `:227`, `cancel` `:243`, `runNext` `:283`, `convert` `:311`, `markFailed` `:341`, `runEnded` `:349`, `openSafariExtensionSettings` `:410` |
 | `Sources/Features/Shared/ConversionQueueView.swift` | Sheet hiển thị hàng đợi | struct `:6`, tiêu đề `:49` |
 | `Sources/Features/Main/DropRejection.swift` | Hàng lỗi cho vật bị từ chối khi thả nhiều | `queueItems` `:42`, `DroppedItemError` `:56` |
-| `Sources/UserModeView.swift` | Điểm vào thả nhiều từ cửa sổ chính | `handleDrop` `:692`, `startBatch` `:736` (gọi queue ở `:745`) |
-| `Sources/ConverterViewModel.swift` | Mỗi mục trong lô chạy một phiên convert như luồng đơn | `pickInput(allowBatch:)` `:938`, `userConvert` `:333`, `userRunEnded` để queue nhận kết thúc |
+| `Sources/UserModeView.swift` | Điểm vào thả nhiều từ cửa sổ chính | `handleDrop` `:692`, `startBatch` `:741` (gọi queue ở `:752`) |
+| `Sources/ConverterViewModel.swift` | Mỗi mục trong lô chạy một phiên convert như luồng đơn | `pickInput(allowBatch:)` `:943`, `userConvert` `:333`, `userRunEnded` để queue nhận kết thúc |
+| `Sources/App.swift` | Nơi present sheet hàng đợi hiện tại | `.sheet(isPresented: $queue.isPresented)` `:637-640` |
 
 ## Trạng thái hiện tại
 
@@ -57,6 +59,31 @@ và `ConversionQueueView.swift` (thuộc feature Shared, xem [shared.md](shared.
   (`asksSigningQuestion` `:205`, `confirmParkedBatch` `:211`, `discardParkedBatch` `:218`) —
   đang hoạt động.
 
+## Đã lên kế hoạch (bản 3.0 — chưa implement): multi-drop workspace inline
+
+**Trạng thái: đã lên kế hoạch** trong
+`plans/261125-2356-v30-workspace-command-palette/plan.md` (Phase 2), chưa có code. Khi
+xong Phase 2, hành vi dự kiến là:
+
+- Khi thả hoặc chọn **nhiều** mục cùng lúc, cửa sổ chính không mở sheet modal nữa mà
+  hiện **lưới thẻ theo từng extension** ngay trong main window, với hàng đợi chạy
+  **inline** (không còn `ConversionQueueView` ở `frame(width: 480)`,
+  `Sources/Features/Shared/ConversionQueueView.swift:39`). Khi chỉ có **một** file thì giữ
+  nguyên flow single-drop hiện tại (thẻ đơn + CTA như mô tả ở trên).
+- Các mục **vẫn chạy tuần tự từng cái** (engine chỉ chạy một process,
+  `Sources/Core/CLILease.swift:3`) — "inline" là về hiển thị, không phải chạy song song.
+- Giới hạn của bản 3.0: workspace nhận **một lô tại một điểm** — khi queue đang chạy,
+  thả thêm file bị từ chối vì `canReselect`/`canPickInput` false
+  (`Sources/UserModeView.swift:693`, `Sources/ConverterViewModel.swift:271-275`).
+- Câu hỏi signing vẫn hỏi **một lần cho cả lô** (`signingWarningAnsweredForBatch`,
+  `ConversionQueue.swift:185-201`).
+
+Xem thêm phản biện ở
+`plans/261125-2356-v30-workspace-command-palette/review.md` (O3–O5: cần thêm nhánh
+queue-running trong `UserModeView` và đụng `Sources/App.swift` khi chuyển sheet thành
+panel inline). Command Palette ⌘K của cùng plan 3.0 có tài liệu riêng ở
+[command-palette.md](command-palette.md).
+
 ## Cách kiểm chứng tài liệu này còn đúng
 
 Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
@@ -65,7 +92,7 @@ Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 # 1. Feature chỉ có đúng một file, và cả ba đường vào đều gọi cùng một queue.
 ls Sources/Features/BatchConvert                  # chỉ có BatchConvert.swift
 grep -n "ConversionQueue.shared.start" Sources/Features/BatchConvert/BatchConvert.swift Sources/UserModeView.swift
-# phải ra: BatchConvert.swift:14 và UserModeView.swift:745
+# phải ra: BatchConvert.swift:13 và UserModeView.swift:752
 
 # 2. Các điểm vào trong ConversionQueue đúng chỗ đã trích dẫn.
 grep -n "static func file\|enum StopReason\|func start\|func retryFailed\|private func runNext\|private func convert\|private func markFailed" Sources/Features/Shared/ConversionQueue.swift
@@ -81,5 +108,11 @@ done                                            # mỗi dòng phải là 1
 grep -n "static func queueItems\|struct DroppedItemError" Sources/Features/Main/DropRejection.swift   # :42 và :56
 
 # 5. Chọn nhiều file qua bảng chọn cũng vào batch.
-grep -n "BatchConvert.start" Sources/ConverterViewModel.swift   # :952, trong pickInput
+grep -n "BatchConvert.start" Sources/ConverterViewModel.swift   # :957, trong pickInput (bắt đầu :943)
+
+# 6. Sheet hàng đợi đang được present từ RootView; bản 3.0 (đã lên kế hoạch) chuyển
+#    thành panel inline trong cửa sổ chính — kiểm trạng thái "đã lên kế hoạch".
+grep -n "sheet(isPresented: \$queue.isPresented)" Sources/App.swift   # :637
+ls plans/261125-2356-v30-workspace-command-palette/plan.md           # phải tồn tại
+ls -d Sources/Features/CommandPalette 2>&1                            # hiện là "No such file or directory"
 ```
