@@ -5,7 +5,8 @@ import Foundation
 struct ConvertOptions {
     var inputPath: String = ""
     var appName: String = ""
-    /// Apple team id to sign with, or "auto" to let the CLI detect one.
+    /// Apple team id to sign with, "auto" to let the CLI detect one, or
+    /// "adhoc" when the user chose ad-hoc signing.
     var team: String = "auto"
     var force: Bool = false              // --force
     /// Advanced flags from Settings. Defaults are all off, so a caller that
@@ -20,8 +21,8 @@ struct ConvertOptions {
                           backgroundLaunch: backgroundLaunch)
     }
 
-    /// Sign with a named Apple team, or let the CLI detect one when there is
-    /// nothing to name.
+    /// Sign with a named Apple team or "adhoc", or let the CLI detect a team when
+    /// there is nothing to name.
     mutating func useTeam(_ id: String?) {
         team = ConversionRequest.teamArgument(for: id)
     }

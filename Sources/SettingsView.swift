@@ -35,6 +35,10 @@ struct SettingsView: View {
     @ObservedObject private var certificate = CertificateExpiryMonitor.shared
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// What the next conversion signs with: the best team, ad-hoc, or a named team.
+    /// Stored as the string SigningSelection reads rather than an index, so a team
+    /// detected or lost under it never shifts the choice onto a different team.
+    @AppStorage("signingSelection") private var signingSelection = SigningSelection.autoRaw
 
     /// Back/forward through the pages visited, like System Settings.
     @State private var visited: [SettingsTab] = [.general]
@@ -266,6 +270,9 @@ struct SettingsView: View {
                 SettingsDivider()
                 setupRow
             }
+            SettingsCard {
+                signingSection
+            }
             SettingsCard(tint: mode == .agent ? Theme.Colors.primary : nil) {
                 agentModeRow
             }
@@ -318,6 +325,45 @@ struct SettingsView: View {
         .onChange(of: language) { choice in
             choice.apply()
             languageChanged = choice != AppLanguage.launchedWith
+        }
+    }
+
+    /// What the next conversion signs with. A popup rather than a segmented
+    /// control: the middle rows are the teams this Mac can sign with, and that
+    /// list changes with the keychain, while the two named choices stay fixed.
+    private var signingSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            SettingsRow(title: t("settings.signing.title")) {
+                Picker(t("settings.signing.title"), selection: $signingSelection) {
+                    Text(verbatim: t("settings.signing.auto"))
+                        .tag(SigningSelection.autoRaw)
+                    ForEach(vm.signingTeams) { team in
+                        Text(verbatim: signingTeamLabel(team)).tag(team.id)
+                    }
+                    Text(verbatim: t("settings.signing.adhoc"))
+                        .tag(SigningSelection.adhocRaw)
+                }
+                .labelsHidden()
+                .pickerStyle(.menu)
+                .fixedSize()
+            }
+            SettingsDivider()
+            SettingsRow(title: t("settings.signing.note"),
+                        titleFont: Theme.Font.caption(),
+                        titleColor: Theme.Colors.mute) {
+                EmptyView()
+            }
+        }
+    }
+
+    /// A team row: the id the engine gets as `--team`, and which kind of
+    /// membership it is where the keychain could tell them apart.
+    private func signingTeamLabel(_ team: SigningAccount.Team) -> String {
+        let name = copy("settings.signing.team", mode: mode, args: [team.id])
+        switch team.account {
+        case .paid?: return "\(name) · \(t("settings.signing.paid"))"
+        case .free?: return "\(name) · \(t("settings.signing.free"))"
+        case nil:   return name
         }
     }
 

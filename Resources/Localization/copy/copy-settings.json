@@ -19,6 +19,76 @@
       "vi": "Khởi động lại ngay"
     }
   },
+  "settings.signing.title": {
+    "standard": {
+      "en": "Signing",
+      "vi": "Chữ ký"
+    },
+    "agent": {
+      "en": "Signing",
+      "vi": "Chữ ký"
+    }
+  },
+  "settings.signing.auto": {
+    "standard": {
+      "en": "Automatic — best team, paid first",
+      "vi": "Tự động — team tốt nhất, ưu tiên trả phí"
+    },
+    "agent": {
+      "en": "Automatic — I'll take the best team I can sign with",
+      "vi": "Tự động — mình chọn team tốt nhất có thể ký"
+    }
+  },
+  "settings.signing.adhoc": {
+    "standard": {
+      "en": "Ad-hoc (no team)",
+      "vi": "Ad-hoc (không có team)"
+    },
+    "agent": {
+      "en": "Ad-hoc — no team, just a signature",
+      "vi": "Ad-hoc — không cần team, chỉ cần chữ ký"
+    }
+  },
+  "settings.signing.team": {
+    "standard": {
+      "en": "Team %@",
+      "vi": "Team %@"
+    },
+    "agent": {
+      "en": "Team %@",
+      "vi": "Team %@"
+    }
+  },
+  "settings.signing.paid": {
+    "standard": {
+      "en": "Paid",
+      "vi": "Trả phí"
+    },
+    "agent": {
+      "en": "Paid",
+      "vi": "Trả phí"
+    }
+  },
+  "settings.signing.free": {
+    "standard": {
+      "en": "Personal",
+      "vi": "Cá nhân"
+    },
+    "agent": {
+      "en": "Personal",
+      "vi": "Cá nhân"
+    }
+  },
+  "settings.signing.note": {
+    "standard": {
+      "en": "Signing with a team needs a signing certificate in your keychain. Safari disables ad-hoc extensions on every quit.",
+      "vi": "Ký bằng team cần có chứng chỉ ký trong keychain. Safari sẽ tắt extension ad-hoc mỗi khi thoát."
+    },
+    "agent": {
+      "en": "Team signing needs a certificate in your keychain. Ad-hoc extensions leave Safari every time it quits — Safari's rule, not mine.",
+      "vi": "Ký bằng team cần có chứng chỉ trong keychain. Extension ad-hoc sẽ bị Safari tắt mỗi khi thoát — luật của Safari, không phải của mình."
+    }
+  },
   "settings.general.updates.version": {
     "standard": {
       "en": "Version %@",

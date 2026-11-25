@@ -82,7 +82,11 @@ extension Invocation {
             case "--install":
                 invocation.install = true
             case "--team":
-                invocation.team = try value(for: argument)
+                let raw = try value(for: argument)
+                // `adhoc` is the only way to force an ad-hoc signature on a Mac
+                // that has identities, and nil is what the packaging stage reads
+                // as ad-hoc. Mapping it here keeps that meaning in one place.
+                invocation.team = raw.caseInsensitiveCompare("adhoc") == .orderedSame ? nil : raw
             case "--app-name":
                 invocation.appName = try value(for: argument)
             case "--bundle-id":

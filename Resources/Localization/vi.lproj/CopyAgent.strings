@@ -354,6 +354,13 @@
 "settings.general.updates.version" = "Đang chạy phiên bản %@";
 "settings.nav.back" = "Quay lại";
 "settings.nav.forward" = "Tiến tới";
+"settings.signing.adhoc" = "Ad-hoc — không cần team, chỉ cần chữ ký";
+"settings.signing.auto" = "Tự động — mình chọn team tốt nhất có thể ký";
+"settings.signing.free" = "Cá nhân";
+"settings.signing.note" = "Ký bằng team cần có chứng chỉ trong keychain. Extension ad-hoc sẽ bị Safari tắt mỗi khi thoát — luật của Safari, không phải của mình.";
+"settings.signing.paid" = "Trả phí";
+"settings.signing.team" = "Team %@";
+"settings.signing.title" = "Chữ ký";
 "settings.tab.about" = "Vỏ bọc";
 "settings.tab.advanced" = "Đồ nghề";
 "settings.tab.extensions" = "Extensions";
