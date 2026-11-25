@@ -28,6 +28,20 @@ final class InvocationTests: XCTestCase {
         XCTAssertNil(invocation.contractVersion)
     }
 
+    /// `adhoc` is the only way to force an ad-hoc signature on a Mac that has
+    /// identities, so it has to reach the packaging stage as nil — the value it
+    /// already reads as ad-hoc.
+    func testAdhocTeamKeywordBecomesNil() throws {
+        XCTAssertNil(try Invocation.parse(["--team", "adhoc"]).team)
+        XCTAssertNil(try Invocation.parse(["--team", "ADHOC"]).team)
+    }
+
+    /// An explicit team id is not a keyword: it must survive parsing untouched,
+    /// or the packaging stage would sign with the wrong certificate.
+    func testExplicitTeamPassesThrough() throws {
+        XCTAssertEqual(try Invocation.parse(["--team", "CS3U3MX3Z4"]).team, "CS3U3MX3Z4")
+    }
+
     func testProbeAndHelpNeedNoInput() throws {
         XCTAssertTrue(try Invocation.parse(["--probe"]).probe)
         XCTAssertTrue(try Invocation.parse(["--help"]).help)

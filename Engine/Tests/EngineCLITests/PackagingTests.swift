@@ -200,6 +200,21 @@ final class PackagingTests: XCTestCase {
         XCTAssertEqual(sign.arguments[sign.arguments.firstIndex(of: "--sign")! + 1], "-")
     }
 
+    /// Explicit ad-hoc beats an identity that is sitting right there: a Mac with a
+    /// real certificate still has to be able to ask for an ad-hoc build, and nil
+    /// team is how `--team adhoc` arrives here.
+    func testNilTeamSignsAdhocEvenWithAnIdentity() throws {
+        let identities = PackagingStage.parseIdentities("""
+          1) 8B40E8ABFFCEF284AA29509642507AC600AFEE33 "Apple Development: Jane Doe (CS3U3MX3Z4)"
+        """)
+
+        let signing = try PackagingStage.signingIdentity(team: nil, identities: identities)
+
+        XCTAssertNil(signing.hash)
+        XCTAssertNil(signing.team)
+        XCTAssertTrue(signing.adhoc)
+    }
+
     func testNamedTeamIsTheIdentityThatSigns() throws {
         _ = try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(
             root: extensionRoot,
