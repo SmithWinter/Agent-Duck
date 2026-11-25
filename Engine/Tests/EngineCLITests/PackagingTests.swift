@@ -282,6 +282,43 @@ final class PackagingTests: XCTestCase {
         XCTAssertEqual(plist["com.apple.security.network.client"] as? Bool, true)
     }
 
+    /// The Safari set is what an extension gets when it declares nothing. An
+    /// extension that does declare entitlements signs with those and the sandbox,
+    /// and no more: granting network access or file access it never asked for is a
+    /// permission the user never saw in the extension's own listing.
+    func testAppexEntitlementsDoNotAddWhatTheExtensionNeverDeclared() throws {
+        let package = workspace.appendingPathComponent("pkg/Demo/macOS (Extension)", isDirectory: true)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        let file = package.appendingPathComponent("Demo Extension.entitlements")
+        try PropertyListSerialization
+            .data(fromPropertyList: ["com.apple.security.app-sandbox": false] as [String: Any],
+                  format: .xml, options: 0)
+            .write(to: file)
+
+        let out = try PackagingStage.appexEntitlements(
+            packageDir: workspace.appendingPathComponent("pkg"), workspace: workspace)
+        let plist = try XCTUnwrap(
+            try PropertyListSerialization.propertyList(from: Data(contentsOf: out), format: nil) as? [String: Any]
+        )
+        XCTAssertEqual(plist["com.apple.security.app-sandbox"] as? Bool, true,
+                       "the sandbox is the one key the file cannot switch off")
+        XCTAssertNil(plist["com.apple.security.network.client"],
+                     "network access is granted only when the extension declares it")
+        XCTAssertNil(plist["com.apple.security.files.user-selected.read-only"])
+    }
+
+    /// With no file to read, the fallback still has to sandbox the appex — that is
+    /// the whole point of signing it with entitlements when the build is unsigned.
+    func testAppexEntitlementsFallBackToTheSafariSetWithNoFile() throws {
+        let out = try PackagingStage.appexEntitlements(
+            packageDir: workspace.appendingPathComponent("missing"), workspace: workspace)
+        let plist = try XCTUnwrap(
+            try PropertyListSerialization.propertyList(from: Data(contentsOf: out), format: nil) as? [String: Any]
+        )
+        XCTAssertEqual(plist["com.apple.security.app-sandbox"] as? Bool, true)
+        XCTAssertEqual(plist["com.apple.security.network.client"] as? Bool, true)
+    }
+
     func testNamedTeamIsTheIdentityThatSigns() throws {
         var ledger = Ledger()
         _ = try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(

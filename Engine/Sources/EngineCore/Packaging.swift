@@ -93,12 +93,16 @@ public struct PackagingStage {
 
     /// The entitlements to embed in the built `.appex`, written to the workspace
     /// and returned as a file URL. The packager puts the extension target's
-    /// entitlements in the generated project; that file wins when it exists, but
+    /// entitlements in the generated project; that file is used when it exists, but
     /// the sandbox key is forced on either way — a missing or explicit `false`
     /// there is exactly what Safari hides the extension for. With no entitlements
     /// file at all, a minimal Safari set is used, so the signed appex is always
     /// sandboxed (the build itself runs with CODE_SIGNING_ALLOWED=NO, so without
     /// this the signature would carry no entitlements).
+    ///
+    /// The Safari set is the fallback, not an addition: an extension that declares
+    /// its own entitlements signs with exactly those plus the sandbox, so nothing
+    /// is granted that it never asked for.
     public static func appexEntitlements(packageDir: URL, workspace: URL) throws -> URL {
         let fm = FileManager.default
         let safariMinimum: [String: Any] = [
@@ -115,7 +119,7 @@ public struct PackagingStage {
            let data = try? Data(contentsOf: file),
            let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
            let dict = plist as? [String: Any] {
-            merged = dict.merging(safariMinimum) { current, _ in current }
+            merged = dict
         }
         merged["com.apple.security.app-sandbox"] = true
         let out = workspace.appendingPathComponent("appex.entitlements")
