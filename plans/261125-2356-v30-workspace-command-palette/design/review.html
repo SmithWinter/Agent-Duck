@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+:root {
+    --canvas: #121316;
+    --surface: #1E2024;
+    --surface-card: #272A30;
+    --hairline: rgba(255, 255, 255, 0.14);
+    --ink: #F5F5F7;
+    --mute: #9FA2AC;
+    --primary: #21AF9F;
+    --accent-green: #30D158;
+    --accent-yellow: #FFC53D;
+    --accent-red: #FF6369;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", system-ui, sans-serif;
+    padding: 32px;
+    -webkit-font-smoothing: antialiased;
+}
+.header-board {
+    margin-bottom: 28px;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 20px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+}
+.header-board h1 {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--ink);
+}
+.header-board p {
+    font-size: 13px;
+    color: var(--mute);
+    margin-top: 4px;
+}
+.review-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 24px;
+}
+.screen-card {
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 16px 36px rgba(0,0,0,0.4);
+    display: flex;
+    flex-direction: column;
+}
+.screen-card-header {
+    padding: 12px 18px;
+    background: var(--surface-card);
+    border-bottom: 1px solid var(--hairline);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+.screen-title {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--ink);
+}
+.screen-tag {
+    font-size: 10px;
+    font-weight: 700;
+    padding: 2px 8px;
+    border-radius: 999px;
+    text-transform: uppercase;
+}
+.tag-standard { background: rgba(255,255,255,0.1); color: #fff; }
+.tag-agent { background: rgba(44,213,196,0.15); color: var(--primary); border: 1px solid var(--primary); }
+.screen-frame {
+    height: 480px;
+    overflow: hidden;
+    position: relative;
+    background: #000;
+}
+.screen-frame iframe {
+    width: 1000px;
+    height: 700px;
+    transform: scale(0.68);
+    transform-origin: top left;
+    border: none;
+    pointer-events: none;
+}
+.screen-footer {
+    padding: 10px 16px;
+    font-size: 11px;
+    color: var(--mute);
+    border-top: 1px solid var(--hairline);
+    background: var(--surface);
+    display: flex;
+    justify-content: space-between;
+}
+.spec-box {
+    margin-top: 28px;
+    background: var(--surface);
+    border: 1px solid var(--hairline);
+    border-radius: 12px;
+    padding: 20px;
+    font-size: 12px;
+    line-height: 1.6;
+}
+.spec-box h3 {
+    font-size: 14px;
+    color: var(--primary);
+    margin-bottom: 8px;
+}
+</style>
+</head>
+<body>
+
+<div class="header-board">
+    <div>
+        <h1>Vibeduck 3.0 — Master Design Review Board</h1>
+        <p>Multi-Drop Workspace Grid, Inline Batch Queue & Command Palette (⌘K) — Standard vs. Agent Mode Visual Verification</p>
+    </div>
+    <div style="text-align:right;">
+        <span style="font-size:12px; font-weight:700; color:var(--primary); background:rgba(33,175,159,0.15); padding:4px 12px; border-radius:6px; border:1px solid var(--primary);">VERSION 3.0.0 MOCKUPS</span>
+    </div>
+</div>
+
+<div class="review-grid">
+    <!-- Card 1: Multi-Drop Idle Standard Light -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">01. Multi-Drop Idle Workspace (Standard Light)</span>
+            <span class="screen-tag tag-standard">Standard • Light</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/01-workspace-idle-standard-light.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Empty state multi-file drop area with Finder drag hint</span>
+            <span>File: 01-workspace-idle-standard-light.png</span>
+        </div>
+    </div>
+
+    <!-- Card 2: Multi-Drop Idle Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">01. Multi-Drop Idle Workspace (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/01-workspace-idle-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Smuggle route row + tactical shipping crate drop card</span>
+            <span>File: 01-workspace-idle-agent-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 3: Workspace Grid Standard Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">02. Multi-Card Workspace Grid (Standard Dark)</span>
+            <span class="screen-tag tag-standard">Standard • Dark</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/02-workspace-grid-standard-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>4-card grid showing pending / converting / done / failed states</span>
+            <span>File: 02-workspace-grid-standard-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 4: Workspace Grid Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">02. Multi-Card Workspace Grid (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/02-workspace-grid-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Crate status matrix with batch actions and route monitoring</span>
+            <span>File: 02-workspace-grid-agent-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 5: Inline Batch Queue Standard Light -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">03. Inline Conversion Queue (Standard Light)</span>
+            <span class="screen-tag tag-standard">Standard • Light</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/03-inline-queue-standard-light.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Integrated inline batch queue replacing old modal sheet</span>
+            <span>File: 03-inline-queue-standard-light.png</span>
+        </div>
+    </div>
+
+    <!-- Card 6: Inline Batch Queue Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">03. Inline Conversion Queue (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/03-inline-queue-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Smuggling run queue with live console drawer</span>
+            <span>File: 03-inline-queue-agent-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 7: Command Palette Standard Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">04. Command Palette Overlay ⌘K (Standard Dark)</span>
+            <span class="screen-tag tag-standard">Standard • Dark</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/04-command-palette-standard-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Raycast-style floating palette with keyboard shortcut triggers</span>
+            <span>File: 04-command-palette-standard-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 8: Command Palette Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">04. Command Palette Overlay ⌘K (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/04-command-palette-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Operative commands, filtered query "resign", tactical styling</span>
+            <span>File: 04-command-palette-agent-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 9: Delivered Success Standard Light -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">05. Delivered Success Screen (Standard Light)</span>
+            <span class="screen-tag tag-standard">Standard • Light</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/05-delivered-success-standard-light.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Clean HIG completion banner with 1-click Safari settings activation</span>
+            <span>File: 05-delivered-success-standard-light.png</span>
+        </div>
+    </div>
+
+    <!-- Card 10: Delivered Success Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">05. Delivered Success Screen (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame">
+            <iframe src="mockups/05-delivered-success-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Rubber stamp CLASSIFIED / TUYỆT MẬT at -12° and delivery manifest</span>
+            <span>File: 05-delivered-success-agent-dark.png</span>
+        </div>
+    </div>
+</div>
+
+<div class="spec-box">
+    <h3>Design System Compliance & Architecture Notes</h3>
+    <p>• <strong>Two UIs over One Layout:</strong> Standard Mode and Agent Mode share identical geometry (1000×700pt baseline), ensuring zero layout shift when switching modes.</p>
+    <p>• <strong>Palette Adherence:</strong> Brand Teal (#2CD5C4 → #16A094 → #0C625B) applied consistently as interactive accent over neutral Charcoal (#1A1A1C) in dark and Apple Grey (#F5F5F7) in light.</p>
+    <p>• <strong>Modal Sheet Elimination:</strong> Batch queue is now fully inline in the main window column, preserving user context and sidebar visibility during batch operations.</p>
+    <p>• <strong>Clean-Room Status:</strong> 100% clean-room native implementation; zero competitor identifiers or assets.</p>
+</div>
+
+</body>
+</html>
