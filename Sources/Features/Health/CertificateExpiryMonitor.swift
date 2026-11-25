@@ -61,9 +61,19 @@ final class CertificateExpiryMonitor: ObservableObject {
         guard !checking else { return }
         checking = true
         Task {
-            let found = await Task.detached(priority: .utility) {
-                SigningAccount.developmentCertificateExpiry()
-            }.value
+            // The keychain scan and the `defaults` reads behind it block the thread
+            // they wait on, so they run on a thread of their own; this task only
+            // awaits the answer. A nil answer (no certificate) is a real result and
+            // must still reach `apply`, so only a cancelled wait returns early.
+            let found: SigningAccount.DevelopmentCertificate?
+            do {
+                found = try await ProcessSupervisor.offPool {
+                    SigningAccount.developmentCertificateExpiry()
+                }
+            } catch {
+                checking = false
+                return
+            }
             checking = false
             apply(found)
         }

@@ -4,7 +4,12 @@ import Foundation
 /// com.magicelk235.viaduct). Every step is best-effort: a failure is logged and
 /// skipped, never a crash, and never blocks launch. Each step is idempotent, so
 /// it is safe for the relaunched copy to run them again.
-@MainActor
+///
+/// Not main-actor isolated on purpose: `run()` is called from the app's `init`,
+/// and only its first two steps are synchronous — they must finish before
+/// anything reads defaults or Application Support. The old-app cleanup spawns
+/// `pluginkit` per extension and trashes a whole `.app`, so it is dispatched to
+/// a thread of its own inside `run()` instead of blocking launch.
 enum LegacyMigration {
     static let legacyBundleID = "com.magicelk235.viaduct"
     /// The shipped app. Other builds (the Dev configuration) use their own ids.
@@ -21,12 +26,19 @@ enum LegacyMigration {
         // installed app. Carrying the pre-rename data over there would move the
         // installed app's folder, so Dev skips every step.
         guard !AppPaths.isDevBuild else { return }
+        // Fast and ordering-sensitive: these two must complete before anything
+        // else reads defaults or Application Support, so they stay synchronous.
         migrateDefaults()
         migrateApplicationSupport()
         // Only the release app removes the old Viaduct copies. The Dev build
         // runs beside the installed app and must not trash or unregister it.
         if Bundle.main.bundleIdentifier == releaseBundleID {
-            removeOldAppCopies()
+            // Trashing a whole .app and unregistering each of its extensions can
+            // take seconds (one `pluginkit` run per extension, each with its own
+            // timeout), so it must not block launch: run it on a thread of its own.
+            Task.detached(priority: .utility) {
+                _ = try? await ProcessSupervisor.offPool { removeOldAppCopies() }
+            }
         }
     }
 

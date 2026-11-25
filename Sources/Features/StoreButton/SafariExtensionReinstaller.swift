@@ -16,9 +16,10 @@ enum SafariExtensionReinstaller {
     /// Runs the re-registration off the main thread. Returns one line per step
     /// that failed; an empty array means everything registered.
     static func reinstall(appPath: String) async -> [String] {
-        await Task.detached(priority: .userInitiated) {
-            SafariExtensionReinstaller.reinstallBlocking(appPath: appPath)
-        }.value
+        // Every step waits on a tool, so the run blocks on a thread of its own
+        // rather than a cooperative-pool thread. A cancelled caller gets an empty
+        // report, which it reads only after it has stopped waiting.
+        await (try? ProcessSupervisor.offPool { reinstallBlocking(appPath: appPath) }) ?? []
     }
 
     private static func reinstallBlocking(appPath: String) -> [String] {

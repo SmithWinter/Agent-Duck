@@ -318,10 +318,9 @@ struct MigrationSection: View {
         work.isBusy = true
         status = copy("settings.advanced.migration.exporting", mode: mode)
         Task { @MainActor in
-            // Copying every source and zipping them takes a while on a long history.
-            let result = await Task.detached(priority: .userInitiated) {
-                Result { try MigrationArchive.export(records, to: url) }
-            }.value
+            // Copying every source and zipping them takes a while on a long history;
+            // `ditto` blocks the thread it waits on, so it runs on a thread of its own.
+            let result = await ProcessSupervisor.offPoolResult { try MigrationArchive.export(records, to: url) }
             work.isBusy = false
             switch result {
             case let .success(n):
@@ -346,14 +345,14 @@ struct MigrationSection: View {
         work.isBusy = true
         status = copy("settings.advanced.migration.unpacking", mode: mode)
         Task { @MainActor in
-            let result = await Task.detached(priority: .userInitiated) {
-                Result { () throws -> MigrationArchive.Unpacked in
-                    // No batch is pending or running, so nothing an earlier
-                    // import unpacked is still waiting to be converted.
-                    MigrationArchive.removeExtracted(keeping: kept)
-                    return try MigrationArchive.unpack(url)
-                }
-            }.value
+            // Unpacking runs `unzip` under the watchdog, which blocks the thread it
+            // waits on, so the whole step runs on a thread of its own.
+            let result = await ProcessSupervisor.offPoolResult { () throws -> MigrationArchive.Unpacked in
+                // No batch is pending or running, so nothing an earlier
+                // import unpacked is still waiting to be converted.
+                MigrationArchive.removeExtracted(keeping: kept)
+                return try MigrationArchive.unpack(url)
+            }
             work.isBusy = false
             let unpacked: MigrationArchive.Unpacked
             switch result {
@@ -390,9 +389,9 @@ struct MigrationSection: View {
             await queue.awaitBatchEnd()
             let stillUsed = history.records.map(\.sourcePath)
             let folder = unpacked.folder
-            await Task.detached(priority: .utility) {
+            _ = try? await ProcessSupervisor.offPool {
                 MigrationArchive.removeExtracted(folder, keeping: stillUsed)
-            }.value
+            }
         }
     }
 }

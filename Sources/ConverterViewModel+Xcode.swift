@@ -68,11 +68,14 @@ extension ConverterViewModel {
     /// happened. Reporting the command's own output matters: a fix that cannot
     /// work otherwise looks exactly like one the user cancelled, which is how a
     /// stuck machine ends up clicking the same button forever.
-    private func runXcodeFix(_ fix: @escaping () -> CLIRunner.FixOutcome) {
+    private func runXcodeFix(_ fix: @escaping @Sendable () -> CLIRunner.FixOutcome) {
         guard !xcodeFixing else { return }
         xcodeFixing = true
         Task.detached(priority: .userInitiated) {
-            let outcome = fix()
+            // The fix can sit in the admin password prompt or run
+            // `-runFirstLaunch` for minutes, so it blocks on a thread of its own:
+            // a pool thread parked in that prompt is lost until the user answers.
+            let outcome = await (try? ProcessSupervisor.offPool(fix)) ?? fix()
             await MainActor.run { self.applyXcodeFix(outcome) }
         }
     }

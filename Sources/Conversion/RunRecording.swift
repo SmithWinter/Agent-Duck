@@ -27,9 +27,13 @@ enum RunRecording {
     }
 
     static func measure(_ run: FinishedRun) async -> Facts {
-        await Task.detached(priority: .userInitiated) {
+        // The chrome id read may unpack the source archive, which blocks the thread
+        // it waits on: run the measurement on a thread of its own. The fallback only
+        // answers a cancelled wait, and drops the id rather than recompute it inline.
+        await (try? ProcessSupervisor.offPool {
             Facts(build: SigningAccount.inspectBuild(installedAppPath: run.installedPath),
                   chromeId: run.chromeId == nil ? ExtensionIdentity.chromeId(forSource: run.sourcePath) : nil)
-        }.value
+        }) ?? Facts(build: SigningAccount.inspectBuild(installedAppPath: run.installedPath),
+                    chromeId: run.chromeId)
     }
 }

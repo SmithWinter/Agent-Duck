@@ -6,11 +6,10 @@ enum BatchConvert {
     @MainActor
     static func start(_ urls: [URL], vm: ConverterViewModel) {
         Task {
-            // Reading each manifest (and unzipping archives to do it) is slow
-            // enough to keep off the main thread.
-            let items = await Task.detached(priority: .userInitiated) {
-                urls.map { QueueItem.file($0) }
-            }.value
+            // Reading each manifest (and unzipping archives to do it) blocks the
+            // thread it waits on, so it runs on a thread of its own rather than a
+            // cooperative-pool thread.
+            guard let items = try? await ProcessSupervisor.offPool({ urls.map { QueueItem.file($0) } }) else { return }
             ConversionQueue.shared.start(items, vm: vm)
         }
     }

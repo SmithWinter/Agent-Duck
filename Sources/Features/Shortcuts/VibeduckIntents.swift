@@ -28,7 +28,11 @@ struct ConvertExtensionIntent: AppIntent {
         // The queue sheet and the signing question live on the main window,
         // which is closed if the app is sitting in the menu bar.
         MainWindow.show()
-        queue.start([QueueItem.file(url)], vm: vm)
+        // Building the queue item reads the manifest, extracting the archive when
+        // the source is one — that blocks the thread it waits on, so it must not
+        // run on the main actor this intent performs on.
+        let item = try await ProcessSupervisor.offPool { QueueItem.file(url) }
+        queue.start([item], vm: vm)
         // The batch drives the window; wait it out so the shortcut can act on
         // the result.
         while queue.isRunning {

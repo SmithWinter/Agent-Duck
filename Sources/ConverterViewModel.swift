@@ -316,9 +316,11 @@ final class ConverterViewModel: ObservableObject {
             if let storeId {
                 chromeId = storeId
             } else {
-                chromeId = await Task.detached(priority: .userInitiated) {
+                // Reading the manifest key may extract the archive, which blocks
+                // the thread it waits on: run it on a thread of its own.
+                chromeId = (try? await ProcessSupervisor.offPool {
                     ExtensionIdentity.chromeId(forSource: path)
-                }.value
+                }) ?? nil
             }
             guard let self else { return }
             OfficialVersionPrompt.shared.checkBeforeLocalConvert(chromeId: chromeId) { [weak self] in
@@ -369,9 +371,12 @@ final class ConverterViewModel: ObservableObject {
     private func carryPendingSettings() async -> SettingsCarryOver.Outcome? {
         guard let carry = pendingSettingsCarry else { return nil }
         let source = URL(fileURLWithPath: options.inputPath)
-        return await Task.detached(priority: .userInitiated) {
+        // Staging seeds the snapshot into a copy of the input, which unpacks the
+        // source archive: that blocks the thread it waits on, so it runs on a
+        // thread of its own. A cancelled caller gets no carry-over, which is safe.
+        return await (try? ProcessSupervisor.offPool {
             SettingsCarryOver.apply(to: source, carry: carry)
-        }.value
+        }) ?? nil
     }
 
     /// The Xcode gate, the signing gate and the start of the run, once the toolchain

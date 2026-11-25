@@ -717,11 +717,16 @@ struct UserModeView: View {
             return
         }
         Task {
-            let rejection = await Task.detached(priority: .userInitiated) {
-                DropRejection.check(url)
-            }.value
+            // Reading a .zip/.crx extracts it, which blocks the thread it waits on:
+            // wait on a thread of its own instead of a cooperative-pool thread.
+            let verdict: DropRejection?
+            do {
+                verdict = try await ProcessSupervisor.offPool { DropRejection.check(url) }
+            } catch {
+                return
+            }
             guard canReselect else { return }
-            if let rejection {
+            if let rejection = verdict {
                 refuseDrop(rejection)
                 return
             }
@@ -739,9 +744,11 @@ struct UserModeView: View {
         vm.resetUserFlow()
         let messages = Dictionary(uniqueKeysWithValues: DropRejection.allCases.map { ($0, copy($0.messageKey, mode: mode)) })
         Task {
-            let items = await Task.detached(priority: .userInitiated) {
+            // Each item may be an archive that has to be extracted first; the reads
+            // block the thread they wait on, so they run on a thread of their own.
+            guard let items = try? await ProcessSupervisor.offPool({
                 DropRejection.queueItems(for: urls, messages: messages)
-            }.value
+            }) else { return }
             ConversionQueue.shared.start(items, vm: vm)
         }
     }

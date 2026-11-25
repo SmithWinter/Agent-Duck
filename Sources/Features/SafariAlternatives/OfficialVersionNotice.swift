@@ -22,9 +22,11 @@ struct OfficialVersionBanner: View {
         }
         .task(id: path) {
             let known = storeId
-            alternative = await Task.detached(priority: .utility) {
+            // Deriving the id may unpack the source archive, which blocks the
+            // thread it waits on: run it on a thread of its own.
+            alternative = try? await ProcessSupervisor.offPool {
                 (known ?? ExtensionIdentity.chromeId(forSource: path)).flatMap { SafariAlternatives.lookup(chromeId: $0) }
-            }.value
+            }
         }
     }
 }
