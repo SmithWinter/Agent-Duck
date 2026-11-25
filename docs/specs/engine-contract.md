@@ -471,6 +471,12 @@ sạch — chạy nó là cài một app Demo thật vào `/Applications`.
   --contract-version 1
 ```
 
+`--team` nhận ba dạng: một team id cụ thể (phải khớp identity đang có, không thì
+`SIGNING_NO_IDENTITY`), `auto` để lấy identity Apple Development đầu tiên rồi
+fallback ad-hoc khi máy không có cái nào, và `adhoc` để **ép** ký ad-hoc kể cả khi
+máy có identity — `adhoc` được parse thành nil, đúng giá trị mà stage packaging
+vốn đã hiểu là ad-hoc.
+
 ### stdout
 
 ```

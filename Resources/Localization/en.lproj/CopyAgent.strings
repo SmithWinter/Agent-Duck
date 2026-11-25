@@ -354,6 +354,13 @@
 "settings.general.updates.version" = "Running version %@";
 "settings.nav.back" = "Back";
 "settings.nav.forward" = "Forward";
+"settings.signing.adhoc" = "Ad-hoc — no team, just a signature";
+"settings.signing.auto" = "Automatic — I'll take the best team I can sign with";
+"settings.signing.free" = "Personal";
+"settings.signing.note" = "Team signing needs a certificate in your keychain. Ad-hoc extensions leave Safari every time it quits — Safari's rule, not mine.";
+"settings.signing.paid" = "Paid";
+"settings.signing.team" = "Team %@";
+"settings.signing.title" = "Signing";
 "settings.tab.about" = "Cover Story";
 "settings.tab.advanced" = "Gadgets";
 "settings.tab.extensions" = "Extensions";
