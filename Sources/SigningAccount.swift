@@ -29,8 +29,15 @@ enum SigningAccount: String, Codable {
     /// A team id lying on disk is not proof this Mac can sign for it. Profiles
     /// outlive the account that installed them, and installers drop profiles for
     /// their own vendor's team, so the CLI stopped letting a profile nominate a
-    /// team (its issue #15: every build died on "No Account for Team"). Xcode's
-    /// account cache and the keychain nominate; profiles only pick between them.
+    /// team (its issue #15: every build died on "No Account for Team"). The
+    /// account cache has the same flaw — it can name a team whose certificate
+    /// was never installed — so only the keychain nominates; the cache and the
+    /// profiles pick between the teams the keychain can actually sign with.
+    ///
+    /// Priority: certificate-backed teams first, paid memberships ahead of
+    /// personal ones. An empty list means this Mac holds no signing identity,
+    /// and the caller then passes "auto" so the engine signs ad-hoc — strictly
+    /// the last resort, never a choice alongside a real team.
     static func availableTeams() -> [Team] {
         merge(cached: cachedTeams(), certs: certificateTeams(), provisioned: provisionedTeams())
     }
@@ -43,36 +50,63 @@ enum SigningAccount: String, Codable {
         if let best = pick(cached: cached, certs: certs, provisioned: provisioned) {
             ordered.append(best)
         }
-        // Then everything else a nominating source named. Profiles stay out of
-        // the list for the same reason they can't nominate: they name teams this
-        // Mac may hold no account for, and offering one is offering an ad-hoc
-        // build dressed up as a choice.
-        for team in cached + certs where !ordered.contains(where: { $0.id == team.id }) {
+        // Then every other team the keychain can sign with. The account cache
+        // and profiles stay out of the list for the same reason they can't
+        // nominate: they name teams this Mac may hold no identity for, and
+        // offering one is offering the engine a `--team` it must hard-fail on.
+        for team in certs where !ordered.contains(where: { $0.id == team.id }) {
             ordered.append(team)
         }
         // A team is often named by two sources and classified by only one, so
         // the free/paid verdict is pooled across all three rather than taken
         // from whichever source happened to list it first.
         let known = cached + certs + provisioned
-        return ordered.map { team in
+        let classified = ordered.map { team in
             Team(id: team.id,
                  account: team.account
                      ?? known.first { $0.id == team.id && $0.account != nil }?.account)
         }
+        // A paid membership signs ahead of a personal team, so the list leads
+        // with it. Ad-hoc signing is never in this list: with no signable team
+        // the list is empty and the caller passes "auto", which is where
+        // ad-hoc signing lives — strictly the last resort.
+        var paid: [Team] = []
+        var rest: [Team] = []
+        for team in classified {
+            if team.account == .paid { paid.append(team) } else { rest.append(team) }
+        }
+        return paid + rest
     }
 
     /// The pick itself, kept free of IO so it can be asserted against the cases
-    /// that matter (a profile-only Mac, a profile choosing among certificates).
-    /// The two later sources are autoclosures: nothing touches the keychain or
-    /// the profiles on disk when the account cache already answered.
+    /// that matter (a stale cache naming a team with no identity, a profile
+    /// choosing among certificates).
     static func pick(cached: [Team],
                      certs: @autoclosure () -> [Team],
                      provisioned: @autoclosure () -> [Team]) -> Team? {
-        // The account cache comes first, and it's the only source carrying
-        // Apple's own free/paid verdict.
-        if let cached = cached.first { return cached }
         let certs = certs()
-        guard !certs.isEmpty else { return nil }
+        // The keychain decides: a signing identity always carries its private
+        // key, so every team it names can actually sign. With none, there is no
+        // team to hand the engine as `--team <id>` — the caller passes "auto"
+        // and the engine signs ad-hoc instead of dying on a cached id.
+        guard let firstCert = certs.first else { return nil }
+        // A paid membership signs ahead of a personal team whatever source named
+        // the teams, so the free/paid verdict is pooled across all three before
+        // comparing.
+        let known = cached + certs + provisioned()
+        func verdict(of team: Team) -> SigningAccount? {
+            team.account ?? known.first { $0.id == team.id && $0.account != nil }?.account
+        }
+        if let paid = certs.first(where: { verdict(of: $0) == .paid }) {
+            return Team(id: paid.id, account: .paid)
+        }
+        // The account cache may pick among the signable teams and carries
+        // Apple's own free/paid verdict, but it can no longer answer alone: a
+        // cached id with no certificate behind it is not signable.
+        if let cached = cached.first(where: { c in certs.contains(where: { $0.id == c.id }) }) {
+            return Team(id: cached.id,
+                        account: cached.account ?? certs.first { $0.id == cached.id }?.account)
+        }
         // Newest profile first, so when the keychain holds several teams the
         // pick is the one most recently provisioned for.
         if let profiled = provisioned().first(where: { p in certs.contains { $0.id == p.id } }) {
