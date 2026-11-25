@@ -88,6 +88,57 @@ final class SeedScriptBuilderTests: XCTestCase {
         XCTAssertTrue(seed.contains("local: {}"))
     }
 
+    // MARK: - Own-key prefixes
+
+    func testSeedWritesWhenStorageHoldsOnlyOwnPrefixedKeys() throws {
+        for prefix in ["__c2s", "__viaduct", "__vibeduck"] {
+            let written = try runSeed(currentLocal: #"{"\#(prefix)Session": "1"}"#,
+                                      seedLocal: ["theme": "\"dark\""])
+            XCTAssertEqual(written, try canonical(#"{"theme":"dark"}"#),
+                           "prefix \(prefix) must count as the converter's own bookkeeping")
+        }
+    }
+
+    func testSeedSkipsWhenStorageHoldsAUserKey() throws {
+        let written = try runSeed(currentLocal: #"{"__vibeduckSession": "1", "theme": "light"}"#,
+                                  seedLocal: ["theme": "\"dark\""])
+        XCTAssertEqual(written, "__none__")
+    }
+
+    func testSeedSkipsWhenOwnPrefixIsNotAtTheStart() throws {
+        let written = try runSeed(currentLocal: #"{"x__vibeduck": "1"}"#,
+                                  seedLocal: ["theme": "\"dark\""])
+        XCTAssertEqual(written, "__none__")
+    }
+
+    /// Runs the seed against a mock `chrome.storage` whose local area currently
+    /// holds `currentLocal`, and returns what the seed wrote ("__none__" if nothing).
+    private func runSeed(currentLocal: String, seedLocal: [String: String]) throws -> String {
+        let seed = try XCTUnwrap(SeedScriptBuilder.seed(
+            for: ExtensionStorageSnapshot(local: seedLocal, sync: [:])))
+        let context = try makeContext()
+        try evaluate("""
+            var written = null;
+            var chrome = {
+              storage: {
+                local: {
+                  get: function (keys, cb) { cb(\(currentLocal)); },
+                  set: function (items, cb) { written = items; if (cb) cb(); },
+                  remove: function () {}, clear: function () {}, getBytesInUse: function () {}
+                },
+                sync: {
+                  get: function (keys, cb) { cb({}); },
+                  set: function (items, cb) { if (cb) cb(); },
+                  remove: function () {}, clear: function () {}, getBytesInUse: function () {}
+                }
+              },
+              runtime: {}
+            };
+            """, in: context)
+        try evaluate(seed, in: context)
+        return try evaluate("written === null ? \"__none__\" : JSON.stringify(written)", in: context)
+    }
+
     // MARK: - Helpers
 
     private func makeContext() throws -> JSContext {
