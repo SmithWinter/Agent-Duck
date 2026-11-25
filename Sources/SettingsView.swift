@@ -340,6 +340,14 @@ struct SettingsView: View {
                     ForEach(vm.signingTeams) { team in
                         Text(verbatim: signingTeamLabel(team)).tag(team.id)
                     }
+                    // A stored team id the keychain no longer answers to still
+                    // needs its row, or the menu would render nothing selected.
+                    // The resolver signs with the best team in that case.
+                    if case .team(let id) = SigningSelection(raw: signingSelection),
+                       !vm.signingTeams.contains(where: { $0.id == id }) {
+                        Text(verbatim: copy("settings.signing.team", mode: mode, args: [id]))
+                            .tag(id)
+                    }
                     Text(verbatim: t("settings.signing.adhoc"))
                         .tag(SigningSelection.adhocRaw)
                 }
