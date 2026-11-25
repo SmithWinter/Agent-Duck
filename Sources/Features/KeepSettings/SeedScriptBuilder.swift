@@ -40,10 +40,10 @@ enum SeedScriptBuilder {
             sync: \#(sync)
           };
 
-          // Viaduct's runtime keeps a few bookkeeping keys of its own in storage and
-          // may write them before this runs. They don't mean the extension has saved
-          // anything.
-          var OWN_KEY = /^__(c2s|viaduct)/;
+          // The converter's runtime keeps a few bookkeeping keys of its own in storage
+          // and may write them before this runs. They don't mean the extension has
+          // saved anything.
+          var OWN_KEY = /^__(c2s|viaduct|vibeduck)/;
           var METHODS = ["get", "set", "remove", "clear", "getBytesInUse"];
           // The extension is never held up longer than this, even by a request the
           // browser leaves unanswered.

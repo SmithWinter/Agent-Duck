@@ -1,13 +1,13 @@
 import AppKit
 import Foundation
 
-/// Legacy: the node engine. It locates `node` plus the bundled `viaduct` CLI and
-/// runs it, streaming combined stdout/stderr line-by-line.
+/// Legacy: the retired node engine. It located `node` plus a bundled converter
+/// CLI and ran it, streaming combined stdout/stderr line-by-line.
 ///
-/// The app no longer ships that engine (`C2`: no bundled runtime, `C3`: no Viaduct
-/// code), so the script, version and node it looks for are all absent from a real
-/// bundle and nothing live calls into the runner. `NativeEngine` is what runs a
-/// conversion now.
+/// The app no longer ships that engine (`C2`: no bundled runtime, `C3`: no
+/// third-party converter code), so the script, version and node it looks for are
+/// all absent from a real bundle and nothing live calls into the runner.
+/// `NativeEngine` is what runs a conversion now.
 ///
 /// What is left is kept on purpose, in one place, for two reasons:
 /// - `ConversionPipeline` still reads a prose line for the shell fixtures that

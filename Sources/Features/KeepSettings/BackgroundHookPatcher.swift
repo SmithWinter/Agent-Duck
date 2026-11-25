@@ -4,8 +4,8 @@ import Foundation
 /// extension's own code. Pure: the manifest and the background files come in as
 /// bytes, and the files to write come out as bytes. Nothing here touches the disk.
 ///
-/// Viaduct's converter rewrites backgrounds, and each hook here is chosen to
-/// survive that:
+/// The converter rewrites backgrounds, and each hook here is chosen to survive
+/// that:
 /// - MV3 `service_worker`: the converter turns the worker into a generated
 ///   background page that runs its own runtime scripts and then the worker
 ///   file, as a classic script or, when it has import/export syntax, as a

@@ -1,8 +1,8 @@
 import Foundation
 
-/// The single owner of the engine slot. The engine (node plus viaduct) runs one
-/// job at a time, and every job holds the slot for its whole life: user
-/// conversions, store auto-update rebuilds and one-off queries.
+/// The single owner of the engine slot. The engine runs one job at a time, and
+/// every job holds the slot for its whole life: user conversions, store
+/// auto-update rebuilds and one-off queries.
 ///
 /// A caller takes the slot with `acquire`, gives it back with `release`, and
 /// stops only its own job with `cancel(_:)`.

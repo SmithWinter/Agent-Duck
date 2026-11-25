@@ -20,10 +20,9 @@ enum SigningAccount: String, Codable {
         let account: SigningAccount?
     }
 
-    /// Every team this Mac can sign with, best first — index 0 is the team the
-    /// CLI's own detection would land on. Mirrors viaduct's `detectXcodeTeam()`
-    /// (`src/build/packager.ts`, as of 1.11.4), with the difference that the app
-    /// hands the chosen id back as `--team <id>`: once there is a list, the two
+    /// Every team this Mac can sign with, best first — index 0 is the team
+    /// automatic detection would land on. The app hands the chosen id back as
+    /// `--team <id>`, so once there is a list the picker and the signing step
     /// cannot disagree about which account signed.
     ///
     /// A team id lying on disk is not proof this Mac can sign for it. Profiles
