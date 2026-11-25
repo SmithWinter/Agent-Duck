@@ -1,6 +1,6 @@
 ---
 title: "Vibeduck 3.0 — Multi-drop workspace + Command Palette (nâng UI/UX major trên nền design system hiện có)"
-status: in-progress (phase 0 done, review done — xem review.md)
+status: in-progress (phase 0 done, review done, phase 1 done — xem review.md)
 created: 2026-11-25
 reviewed: 2026-11-25 (Mistral delegate, verdict SHIP with changes — đã hợp nhất các objection vào plan này)
 ---
@@ -45,7 +45,7 @@ Lên bản 3.0 bằng các thay đổi UI/UX có tính "major" nhưng **xây tr�
 | Phase | Nội dung | Files chính | Validation |
 |---|---|---|---|
 | 0 | Mockup PNG (bổ sung state cửa sổ min-size 760×600 với 2+ thẻ grid — O7) | `plans/261125-2356-v30-workspace-command-palette/design/` | review board xem được bằng tay |
-| 1 | Command palette ⌘K | `Sources/Features/CommandPalette/`, `Tests/CommandPaletteTests.swift` | `bash scripts/test.sh`, `gen-copy.py --check` |
+| 1 | Command palette ⌘K — **xong** (769 test xanh) | `Sources/Features/CommandPalette/`, `Sources/Core/CommandRegistry.swift`, `Sources/Features/Health/BulkActions.swift`, `Tests/CommandPaletteTests.swift` | `bash scripts/test.sh`, `gen-copy.py --check` (478 keys) |
 | 2 | Multi-drop workspace | `Sources/UserModeView.swift`, `Sources/Features/Main/MainCards.swift`, `Sources/Features/Shared/ConversionQueueView.swift`, `Sources/ConverterViewModel.swift` | `bash scripts/test.sh` giữ xanh, không regression resign đồng loạt |
 | 3 | Review + docs | `review.md`, `docs/features/`, `docs/user-guide/`, `docs/features/README.md` | link hợp lệ, mục kiểm chứng bằng lệnh chạy được |
 
