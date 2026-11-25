@@ -481,9 +481,19 @@ enum SigningAccount: String, Codable {
         return out.range(of: #"identifier\s*="#, options: .regularExpression) != nil
     }
 
-    /// Run a tool and return stdout, or nil if it fails to launch or exits non-zero.
-    private static func shellOutput(_ path: String, _ args: [String]) -> String? {
-        guard let result = try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path), args: args),
+    /// Seconds a read of Xcode's state or the keychain may take. Both are local
+    /// commands that answer in milliseconds; one still running after this is stuck.
+    private static let shellTimeout: TimeInterval = 30
+
+    /// Run a tool and return stdout, or nil if it fails to launch, exits non-zero,
+    /// or runs past `timeout`. Both callers are local commands, and a re-sign asks
+    /// for the team on every run, so one that hangs would hold the re-sign on a step
+    /// that never finishes instead of failing it.
+    static func shellOutput(_ path: String, _ args: [String],
+                            timeout: TimeInterval = shellTimeout) -> String? {
+        guard let result = try? ProcessSupervisor.shared.runSync(URL(fileURLWithPath: path),
+                                                                args: args,
+                                                                timeout: timeout),
               result.exitCode == 0 else { return nil }
         return String(data: result.stdout, encoding: .utf8)
     }

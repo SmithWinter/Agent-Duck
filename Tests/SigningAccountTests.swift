@@ -240,4 +240,21 @@ final class SigningAccountTests: XCTestCase {
     func testZeroSpanIsFree() {
         XCTAssertEqual(SigningAccount.account(profileSpan: 0), .free)
     }
+
+    // MARK: - shellOutput(_:_:timeout:)
+
+    func testShellOutputReturnsWhatTheToolPrinted() {
+        XCTAssertEqual(SigningAccount.shellOutput("/bin/echo", ["ABCDEFGHIJ"], timeout: 10), "ABCDEFGHIJ\n")
+    }
+
+    /// A tool that never answers must come back as no answer. These reads sit on the
+    /// re-sign path, which asks for the signing team on every run, so a hung
+    /// `defaults` or `security` would hold the re-sign on a step that never ends —
+    /// the frozen loader the step timeouts were added to prevent.
+    func testShellOutputGivesUpWhenTheToolRunsPastItsTimeout() {
+        let started = Date()
+        XCTAssertNil(SigningAccount.shellOutput("/bin/sleep", ["30"], timeout: 0.2))
+        XCTAssertLessThan(Date().timeIntervalSince(started), ProcessSupervisor.killGrace,
+                          "a stopped tool must not be waited out")
+    }
 }
