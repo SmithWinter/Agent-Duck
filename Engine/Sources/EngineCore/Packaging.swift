@@ -91,6 +91,40 @@ public struct PackagingStage {
         self.launcher = launcher
     }
 
+    /// The entitlements to embed in the built `.appex`, written to the workspace
+    /// and returned as a file URL. The packager puts the extension target's
+    /// entitlements in the generated project; that file wins when it exists, but
+    /// the sandbox key is forced on either way — a missing or explicit `false`
+    /// there is exactly what Safari hides the extension for. With no entitlements
+    /// file at all, a minimal Safari set is used, so the signed appex is always
+    /// sandboxed (the build itself runs with CODE_SIGNING_ALLOWED=NO, so without
+    /// this the signature would carry no entitlements).
+    public static func appexEntitlements(packageDir: URL, workspace: URL) throws -> URL {
+        let fm = FileManager.default
+        let safariMinimum: [String: Any] = [
+            "com.apple.security.app-sandbox": true,
+            "com.apple.security.files.user-selected.read-only": true,
+            "com.apple.security.network.client": true,
+        ]
+        var merged = safariMinimum
+        if let enumerator = fm.enumerator(at: packageDir, includingPropertiesForKeys: nil),
+           let file = enumerator.allObjects.compactMap({ $0 as? URL })
+               .filter({ $0.pathExtension == "entitlements" && $0.path.contains("Extension") })
+               .sorted(by: { $0.path.count < $1.path.count })
+               .first,
+           let data = try? Data(contentsOf: file),
+           let plist = try? PropertyListSerialization.propertyList(from: data, format: nil),
+           let dict = plist as? [String: Any] {
+            merged = dict.merging(safariMinimum) { current, _ in current }
+        }
+        merged["com.apple.security.app-sandbox"] = true
+        let out = workspace.appendingPathComponent("appex.entitlements")
+        try PropertyListSerialization
+            .data(fromPropertyList: merged, format: .xml, options: 0)
+            .write(to: out)
+        return out
+    }
+
     /// The packager's argv. The tool documents `--bundle-identifier` (there is
     /// no `--bundle-id`), takes the extension directory as the last argument,
     /// and needs `--copy-resources` so the project does not reference the
@@ -299,10 +333,16 @@ public struct PackagingStage {
         // and re-signs the appex a second time). `-` means ad-hoc. Each call gets a
         // timeout: a codesign stuck on the keychain or the timestamp server must
         // fail the run, not hang it.
+        //
+        // The appex is signed WITH entitlements: the build runs unsigned
+        // (CODE_SIGNING_ALLOWED=NO), so a plain `--sign` would embed none, and an
+        // appex without com.apple.security.app-sandbox is one Safari hides.
+        let appexEntitlements = try PackagingStage.appexEntitlements(
+            packageDir: packageDir, workspace: workspace)
         let signIdentity = signing.hash ?? "-"
         let signAppex = try Subprocess.run(
             SystemTool.codesign,
-            ["--force", "--sign", signIdentity, appex.path],
+            ["--force", "--sign", signIdentity, "--entitlements", appexEntitlements.path, appex.path],
             timeout: 300,
             launcher: launcher
         )

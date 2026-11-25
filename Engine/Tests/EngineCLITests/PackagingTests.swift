@@ -234,6 +234,54 @@ final class PackagingTests: XCTestCase {
         XCTAssertNil(signing.fellBackFrom)
     }
 
+    /// The appex is signed with entitlements that switch the sandbox on: the build
+    /// runs unsigned (CODE_SIGNING_ALLOWED=NO), so a plain `--sign` would leave the
+    /// appex without com.apple.security.app-sandbox — which is what Safari hides
+    /// the extension for. The app itself stays signed without entitlements.
+    func testAppexIsSignedWithSandboxedEntitlements() throws {
+        var ledger = Ledger()
+        _ = try stage().run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
+
+        let signs = toolchain.invocations.filter { $0.tool == SystemTool.codesign }
+        let appexSign = try XCTUnwrap(signs.first { $0.arguments.last?.hasSuffix(".appex") == true })
+        let flag = try XCTUnwrap(appexSign.arguments.firstIndex(of: "--entitlements"))
+        let plist = try XCTUnwrap(
+            try PropertyListSerialization.propertyList(
+                from: Data(contentsOf: URL(fileURLWithPath: appexSign.arguments[flag + 1])),
+                format: nil
+            ) as? [String: Any]
+        )
+        XCTAssertEqual(plist["com.apple.security.app-sandbox"] as? Bool, true)
+
+        let appSign = try XCTUnwrap(signs.first { $0.arguments.last?.hasSuffix(".app") == true })
+        XCTAssertFalse(appSign.arguments.contains("--entitlements"))
+    }
+
+    /// The packager's own entitlements file wins when the generated project has
+    /// one, but the sandbox key is forced on even if the file omits it.
+    func testAppexEntitlementsPreferThePackagerFileButForceSandboxOn() throws {
+        let package = workspace.appendingPathComponent("pkg/Demo/macOS (Extension)", isDirectory: true)
+        try FileManager.default.createDirectory(at: package, withIntermediateDirectories: true)
+        let file = package.appendingPathComponent("Demo Extension.entitlements")
+        try PropertyListSerialization
+            .data(fromPropertyList: ["com.apple.security.network.client": true] as [String: Any],
+                  format: .xml, options: 0)
+            .write(to: file)
+
+        let out = try PackagingStage.appexEntitlements(
+            packageDir: workspace.appendingPathComponent("pkg"), workspace: workspace)
+        let plist = try XCTUnwrap(
+            try PropertyListSerialization.propertyList(from: Data(contentsOf: out), format: nil) as? [String: Any]
+        )
+        XCTAssertEqual(plist["com.apple.security.app-sandbox"] as? Bool, true)
+        XCTAssertEqual(plist["com.apple.security.network.client"] as? Bool, true)
+    }
+
     func testNamedTeamIsTheIdentityThatSigns() throws {
         var ledger = Ledger()
         _ = try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(
