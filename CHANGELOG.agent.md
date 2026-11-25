@@ -10,6 +10,9 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 - **The engine is compiled Swift, not Node.** Conversions run in `vibeduck-engine`, a binary inside the app, started as its own process. If it trips, the duck keeps swimming; a cancel drowns its whole process group.
 - **The duck is much lighter.** The bundled Node runtime (hundreds of MB) is gone from the .app, and the `allow-jit` key Node needed is returned to the keyring.
 - **Progress reports arrive as structured events.** Phases, findings, transforms and artifacts come over a versioned JSON line contract, not as prose someone has to read.
+
+### Fixed (hotfix, 2026-11-25)
+- **The signing team was read from Xcode's cache, not the keychain.** The duck could hand the engine a cached team id with no certificate installed, and every conversion drowned with "no signing identity for team". Only teams holding a signing identity in the keychain are offered now — paid membership first, personal team after — and ad-hoc signing is strictly the last resort when no identity exists at all.
 ## 2.0.11-beta — 2026-11-19
 
 **Mission Sealed Hatch.** The duck flies with armour now, two ducks can no longer work the same hatch at once, and a crate that lied about its size can no longer fill the pond. One real leak is plugged: a crate's saved settings could ride out in an export.

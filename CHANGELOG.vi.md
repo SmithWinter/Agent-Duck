@@ -10,6 +10,9 @@ Engine chuyển đổi nay là binary Swift native được build sẵn trong ap
 - **Engine chạy bằng Swift native.** Việc chuyển đổi chạy trong `vibeduck-engine` — một binary đã biên dịch nằm ở `Contents/Resources/engine/`, được khởi động như một tiến trình con chứ không phải trong Node. Nếu engine crash thì app không bị sập theo, và hủy một ca chạy sẽ kill cả process group của nó.
 - **App nhẹ hơn rất nhiều.** Runtime Node 26 bản bundled (hàng trăm MB) đã được gỡ; .app chỉ còn chứa engine đã biên dịch, và entitlement `allow-jit` mà Node cần cũng đã được xóa.
 - **Tiến trình báo cáo theo sự kiện có cấu trúc.** Engine báo các giai đoạn, vấn đề, thay đổi và artifact dưới dạng dòng JSON theo một hợp đồng có phiên bản, thay vì văn bản thường mà app phải tự phân tích.
+
+### Sửa lỗi (hotfix, 2026-11-25)
+- **Team ký lấy từ cache của Xcode chứ không phải keychain.** App có thể truyền cho engine một team id trong cache mà máy chưa từng cài certificate, và mọi ca chuyển đổi sau đó đều chết với lỗi "no signing identity for team". Giờ chỉ những team có signing identity trong keychain mới được chọn — trả phí trước, cá nhân sau — và ký ad-hoc chỉ là phương án cuối cùng khi máy không có identity nào.
 ## 2.0.11-beta — 2026-11-19
 
 Bản gia cố. Hai bản app không còn chạy engine cùng lúc được, app chạy với hardened runtime, và engine không còn tìm công cụ trong thư mục ai cũng ghi được. Một lỗ rò thật đã được bịt: settings đã lưu của extension có thể lọt vào file export.

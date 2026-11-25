@@ -10,6 +10,9 @@ The converter engine is now a native Swift binary built into the app. The bundle
 - **The engine is native Swift.** Conversion runs in `vibeduck-engine`, a compiled binary at `Contents/Resources/engine/`, started as a subprocess — not in Node. A crash inside it cannot take the app down, and cancelling kills its whole process group.
 - **The app is much smaller.** The bundled Node 26 runtime (hundreds of MB) is gone; the .app carries only the compiled engine, and the `allow-jit` entitlement Node needed is removed too.
 - **Progress arrives as structured events.** The engine reports phases, findings, transforms and artifacts as JSON lines on a versioned contract, instead of prose the app has to parse.
+
+### Fixed (hotfix, 2026-11-25)
+- **The signing team came from Xcode's cache, not the keychain.** The app could hand the engine a cached team id whose certificate was never installed, and every conversion then died with "no signing identity for team". Only teams that hold a signing identity in the keychain are offered now — paid membership first, personal team after — and ad-hoc signing is strictly the last resort when no identity exists at all.
 ## 2.0.11-beta — 2026-11-19
 
 A hardening release. Two copies of the app can no longer run the engine at once, the app runs with the hardened runtime, and the engine no longer searches a folder anyone can write to. One real leak is fixed: a converted extension's saved settings could end up in an export.
