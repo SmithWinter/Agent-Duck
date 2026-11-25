@@ -149,7 +149,7 @@ struct SettingsView: View {
                                     set: { if !$0 { detailID = nil } })) {
             if let rec = detailRecord {
                 ExtensionDetailSheet(record: rec, isBusy: resignBusy,
-                                     resignProgress: resigningIDs.contains(rec.id) ? resignProgress : 0,
+                                     resignProgress: resigningIDs.contains(rec.id) ? resignProgress : nil,
                                      resign: { resignOne(rec) },
                                      close: { detailID = nil })
             }

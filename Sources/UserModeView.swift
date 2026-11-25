@@ -873,7 +873,7 @@ struct RecentConversions: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(item: $selected) { rec in
             ExtensionDetailSheet(record: rec, isBusy: resigningID != nil,
-                                 resignProgress: resigningID == rec.id ? resignProgress : 0,
+                                 resignProgress: resigningID == rec.id ? resignProgress : nil,
                                  resign: { resign(rec) },
                                  close: { selected = nil })
         }
