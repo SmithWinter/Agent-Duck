@@ -16,6 +16,8 @@ kiểm — đừng suy trạng thái từ một câu văn mô tả đích.
 
 | Nếu bạn là | Đọc |
 |---|---|
+| Người dùng cuối (không đụng code) | [user-guide/README.md](user-guide/README.md) |
+| Agent hoặc người cần tổng thể trong 5 phút | [../documentation/README.md](../documentation/README.md) (7 sơ đồ mermaid) |
 | Người mới vào repo | [architecture/overview.md](architecture/overview.md) → [constraints.md](constraints.md) |
 | Người viết engine | [architecture/pipeline.md](architecture/pipeline.md) → [specs/engine-contract.md](specs/engine-contract.md) → [specs/transform-contract.md](specs/transform-contract.md) |
 | Người sửa phía app | [specs/engine-contract.md](specs/engine-contract.md) §8 → [architecture/migration.md](architecture/migration.md) §8 |
@@ -25,6 +27,19 @@ kiểm — đừng suy trạng thái từ một câu văn mô tả đích.
 | Người hỏi "vì sao lại thế" | [adr/](adr/) |
 
 ## Bản đồ
+
+### Tổng hợp và hướng dẫn
+
+| Tài liệu | Nội dung |
+|---|---|
+| [../documentation/README.md](../documentation/README.md) | Điểm vào duy nhất cho cả người và agent: bản đồ toàn bộ tài liệu + 7 sơ đồ mermaid minh hoạ kiến trúc và các luồng chính |
+| [user-guide/README.md](user-guide/README.md) | Hướng dẫn người dùng cuối bằng tiếng Việt: cài đặt, convert, sức khoẻ/ký lại/gỡ, cài đặt nâng cao, FAQ |
+
+### Tài liệu từng feature
+
+Bản đồ 22 feature nằm ở [features/README.md](features/README.md); mỗi feature có một
+file riêng trong `features/` mô tả hành vi người dùng thấy, file chính kèm số dòng,
+trạng thái hiện tại và cách kiểm chứng.
 
 ### Kiến trúc
 
