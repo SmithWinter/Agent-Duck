@@ -2,6 +2,14 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.18 — 2026-11-25
+
+### Sửa lỗi
+- Engine ký từng appex của extension kèm entitlement sandbox (`--entitlements`), nên extension sau khi convert vẫn giữ quyền `com.apple.security.app-sandbox` — nguyên nhân gốc khiến Safari báo extension bị mất quyền sandbox cho tới khi tắt hẳn app rồi mở lại.
+- Ký lại extension trong sheet chi tiết nay có loader phần trăm trong lúc app được chép, ký, kiểm tra, thay thế và đăng ký.
+
+### Thay đổi
+- Kế tiếp bản 2.0.17: cài từ store luôn hiện cửa sổ app, các lệnh công cụ ngoài trong engine có timeout kèm watchdog, và thẻ đang convert có loader phần trăm.
 ## 2.0.17 — 2026-11-25
 
 Convert từ trang store không còn tự ẩn app đang chạy, một process ký bị treo không còn làm đơ cả lần convert, và card đang convert giờ có thanh phần trăm.

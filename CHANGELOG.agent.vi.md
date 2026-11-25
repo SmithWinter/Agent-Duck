@@ -2,6 +2,14 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.18 — 2026-11-25
+
+### Sửa lỗi
+- Engine ký appex kèm `--entitlements` (gộp file của packager để sandbox luôn true, nếu không có thì tự tạo bộ tối thiểu cho Safari), sửa lỗi appex không có entitlement khiến Safari báo extension mất sandbox sau khi convert.
+- `ExtensionResigner.resign`/`resignBlocking` thêm callback `progress` (0.15 chép/xattr, 0.15–0.5 ký appex, 0.7 ký app, 0.8 kiểm tra sandbox, 0.9 thay thế, 1.0 đăng ký); `ExtensionDetailSheet` hiện `PercentLoader` chung khi đang bận; `PhaseStepper` dùng lại component này.
+
+### Thay đổi
+- Chỉ bump version; kế tiếp bản 2.0.17 (cài store luôn hiện cửa sổ, watchdog timeout cho tiến trình con trong engine, loader phần trăm cho thẻ đang convert).
 ## 2.0.17 — 2026-11-25
 
 Phi vụ từ trang store không còn ẩn Vịt đang thức, một process công cụ bị treo không còn làm đóng băng cả phi vụ, và card đang chạy giờ có thanh phần trăm.

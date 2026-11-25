@@ -2,6 +2,14 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.18 — 2026-11-25
+
+### Fixed
+- Engine signs each appex with `--entitlements` (packager file merged so sandbox is always true, else a synthesized minimal Safari set), fixing empty appex entitlements that made Safari report the extension as sandbox-less after conversion.
+- `ExtensionResigner.resign`/`resignBlocking` gained a `progress` callback (0.15 copy/xattr, 0.15–0.5 appex signs, 0.7 app sign, 0.8 verify/sandbox check, 0.9 swap, 1.0 register); `ExtensionDetailSheet` shows the shared `PercentLoader` while busy; `PhaseStepper` reuses the same component.
+
+### Changed
+- Version bump only; builds on 2.0.17 (store install always shows window, engine subprocess watchdog timeouts, converting-card loader).
 ## 2.0.17 — 2026-11-25
 
 A store-page job no longer hides a waking duck, a stuck tool can no longer freeze the run forever, and the converting card now shows a percentage.

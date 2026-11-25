@@ -2,6 +2,14 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.18 — 2026-11-25
+
+### Fixed
+- Engine signs each extension appex with its sandbox entitlement (`--entitlements`), so a converted extension keeps `com.apple.security.app-sandbox` after conversion — the root cause of Safari reporting the extension as losing its sandbox permission until the app was fully quit and relaunched.
+- Re-signing an extension from the detail sheet now shows a percent loader while the app is copied, signed, verified, swapped and registered.
+
+### Changed
+- Builds on 2.0.17: store installs always show the app window, external tool calls in the engine have timeouts with a watchdog, and the converting card shows a percent loader.
 ## 2.0.17 — 2026-11-25
 
 A store-page conversion no longer hides a running app, a hung signing process can no longer freeze a conversion forever, and the converting card now shows a percentage.
