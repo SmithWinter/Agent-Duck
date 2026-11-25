@@ -90,6 +90,8 @@ public enum ErrorCode: String, Sendable, CaseIterable {
     case inputUnsupported = "INPUT_UNSUPPORTED"
     case manifestInvalid = "MANIFEST_INVALID"
     case compatBlocking = "COMPAT_BLOCKING"
+    /// Raised only when the build itself fails on signing. A `--team` id that no
+    /// identity matches is a warning, not this: the run falls back and finishes.
     case signingNoIdentity = "SIGNING_NO_IDENTITY"
     case signingFailed = "SIGNING_FAILED"
     case xcodeNotReady = "XCODE_NOT_READY"
