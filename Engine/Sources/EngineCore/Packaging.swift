@@ -169,10 +169,20 @@ public struct PackagingStage {
             ["find-identity", "-v", "-p", "codesigning"],
             launcher: launcher
         )
-        let signing = try PackagingStage.signingIdentity(
+        let signing = PackagingStage.signingIdentity(
             team: options.team,
             identities: Self.parseIdentities(identities.stdout)
         )
+        // A stale team id is worth a word, not a dead end: the account that
+        // remembers it can outlive the certificate it points at.
+        if let requested = signing.fellBackFrom {
+            let replacement = signing.adhoc ? "ad-hoc" : "team \(signing.team ?? "?")"
+            emitter.emit(.issue(Issue(
+                severity: .warning,
+                category: "signing",
+                message: "no signing identity for team \(requested); signing \(replacement) instead"
+            )))
+        }
 
         // 3. Generate the Xcode project around the staged tree.
         let packageDir = workspace.appendingPathComponent("packaging", isDirectory: true)
@@ -384,29 +394,39 @@ public struct PackagingStage {
 
     /// Picks the signing identity from the parsed `find-identity` list.
     ///
-    /// An explicit team must have a matching identity or the run stops with
-    /// `SIGNING_NO_IDENTITY`. `"auto"` takes the first Apple Development
-    /// identity and falls back to ad-hoc when there is none. A nil team means
-    /// no team signing was requested at all: ad-hoc.
+    /// An explicit team is a preference, not a requirement. A team id that no
+    /// identity in the keychain matches — Xcode's account cache outlives the
+    /// certificate it remembers — falls back exactly like `"auto"` and reports
+    /// the requested team in `fellBackFrom`, so the caller warns instead of
+    /// failing the run. `"auto"` takes the first Apple Development identity and
+    /// falls back to ad-hoc when there is none. A nil team means no team
+    /// signing was requested at all: ad-hoc.
     public static func signingIdentity(
         team: String?,
         identities: [SigningIdentity]
-    ) throws -> (hash: String?, team: String?, adhoc: Bool) {
+    ) -> (hash: String?, team: String?, adhoc: Bool, fellBackFrom: String?) {
         if let team, team != "auto" {
-            guard let match = identities.first(where: { $0.teamID == team }) else {
-                throw EngineError(
-                    code: .signingNoIdentity,
-                    message: "no signing identity for team \(team)",
-                    phase: .packaging
-                )
+            if let match = identities.first(where: { $0.teamID == team }) {
+                return (match.hash, match.teamID, false, nil)
             }
-            return (match.hash, match.teamID, false)
+            return PackagingStage.developmentIdentity(identities, requestedTeam: team)
         }
-        if team == "auto",
-           let match = identities.first(where: { $0.name.contains("Apple Development") }) {
-            return (match.hash, match.teamID, false)
+        if team == "auto" {
+            return PackagingStage.developmentIdentity(identities, requestedTeam: nil)
         }
-        return (nil, nil, true)
+        return (nil, nil, true, nil)
+    }
+
+    /// The first Apple Development identity, else ad-hoc. `requestedTeam` rides
+    /// back to the caller, which warns about it when this was a fallback.
+    private static func developmentIdentity(
+        _ identities: [SigningIdentity],
+        requestedTeam: String?
+    ) -> (hash: String?, team: String?, adhoc: Bool, fellBackFrom: String?) {
+        if let match = identities.first(where: { $0.name.contains("Apple Development") }) {
+            return (match.hash, match.teamID, false, requestedTeam)
+        }
+        return (nil, nil, true, requestedTeam)
     }
 
     /// Parses `security find-identity -v -p codesigning` output lines like

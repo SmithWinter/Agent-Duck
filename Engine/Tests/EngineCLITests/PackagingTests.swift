@@ -208,11 +208,12 @@ final class PackagingTests: XCTestCase {
           1) 8B40E8ABFFCEF284AA29509642507AC600AFEE33 "Apple Development: Jane Doe (CS3U3MX3Z4)"
         """)
 
-        let signing = try PackagingStage.signingIdentity(team: nil, identities: identities)
+        let signing = PackagingStage.signingIdentity(team: nil, identities: identities)
 
         XCTAssertNil(signing.hash)
         XCTAssertNil(signing.team)
         XCTAssertTrue(signing.adhoc)
+        XCTAssertNil(signing.fellBackFrom)
     }
 
     func testNamedTeamIsTheIdentityThatSigns() throws {
@@ -235,18 +236,94 @@ final class PackagingTests: XCTestCase {
         XCTAssertTrue(signs[1].arguments.last?.hasSuffix(".app") == true)
     }
 
-    func testUnknownTeamIsSigningNoIdentity() throws {
-        XCTAssertThrowsError(
-            try stage(PackagingOptions(team: "ZZZZZZZZZZ")).run(
-                root: extensionRoot,
-                workspace: workspace,
-                model: try model()
+    /// A team id that no identity matches is Xcode's account cache outliving the
+    /// certificate. The run still finishes, on the identity the Mac does have,
+    /// and says so out loud.
+    func testUnknownTeamFallsBackToTheAvailableIdentity() throws {
+        let product = try stage(PackagingOptions(team: "ZZZZZZZZZZ")).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model()
+        )
+
+        let signs = toolchain.invocations.filter { $0.tool == SystemTool.codesign }
+        XCTAssertEqual(signs.count, 2)
+        for sign in signs {
+            XCTAssertEqual(
+                sign.arguments[sign.arguments.firstIndex(of: "--sign")! + 1],
+                "8B40E8ABFFCEF284AA29509642507AC600AFEE33"
             )
-        ) { error in
-            guard let error = error as? EngineError else { return XCTFail("\(error)") }
-            XCTAssertEqual(error.code, .signingNoIdentity)
-            XCTAssertEqual(error.fix, .openXcodeSettings)
         }
+        XCTAssertFalse(product.adhoc)
+
+        let warnings = try events().filter {
+            $0["type"] as? String == "issue"
+                && $0["severity"] as? String == "warning"
+                && $0["category"] as? String == "signing"
+        }
+        XCTAssertEqual(warnings.count, 1)
+        let message = try XCTUnwrap(warnings.first?["message"] as? String)
+        XCTAssertTrue(message.contains("ZZZZZZZZZZ"), message)
+        XCTAssertTrue(message.contains("CS3U3MX3Z4"), message)
+    }
+
+    /// The same stale team on a Mac with no identities at all: ad-hoc, still a
+    /// finished run, still a warning.
+    func testUnknownTeamWithNoIdentitiesFallsBackToAdhoc() throws {
+        toolchain.identities = []
+
+        let product = try stage(PackagingOptions(team: "ZZZZZZZZZZ")).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model()
+        )
+
+        let sign = try XCTUnwrap(toolchain.invocation(of: SystemTool.codesign))
+        XCTAssertEqual(sign.arguments[sign.arguments.firstIndex(of: "--sign")! + 1], "-")
+        XCTAssertTrue(product.adhoc)
+
+        let warnings = try events().filter {
+            $0["type"] as? String == "issue"
+                && $0["severity"] as? String == "warning"
+                && $0["category"] as? String == "signing"
+        }
+        XCTAssertEqual(warnings.count, 1)
+        let message = try XCTUnwrap(warnings.first?["message"] as? String)
+        XCTAssertTrue(message.contains("ZZZZZZZZZZ"), message)
+        XCTAssertTrue(message.contains("ad-hoc"), message)
+    }
+
+    /// The fallback itself, without the tools in the way.
+    func testUnknownTeamReportsWhatItFellBackFrom() {
+        let identities = PackagingStage.parseIdentities("""
+          1) 8B40E8ABFFCEF284AA29509642507AC600AFEE33 "Apple Development: Jane Doe (CS3U3MX3Z4)"
+        """)
+
+        let fellBack = PackagingStage.signingIdentity(team: "ZZZZZZZZZZ", identities: identities)
+
+        XCTAssertEqual(fellBack.fellBackFrom, "ZZZZZZZZZZ")
+        XCTAssertFalse(fellBack.adhoc)
+        XCTAssertEqual(fellBack.team, "CS3U3MX3Z4")
+        XCTAssertEqual(fellBack.hash, "8B40E8ABFFCEF284AA29509642507AC600AFEE33")
+
+        let adhoc = PackagingStage.signingIdentity(team: "ZZZZZZZZZZ", identities: [])
+
+        XCTAssertEqual(adhoc.fellBackFrom, "ZZZZZZZZZZ")
+        XCTAssertTrue(adhoc.adhoc)
+        XCTAssertNil(adhoc.team)
+        XCTAssertNil(adhoc.hash)
+    }
+
+    /// A team that does match is not a fallback, so nothing is warned about.
+    func testNamedTeamDoesNotReportAFallback() {
+        let identities = PackagingStage.parseIdentities("""
+          1) 8B40E8ABFFCEF284AA29509642507AC600AFEE33 "Apple Development: Jane Doe (CS3U3MX3Z4)"
+        """)
+
+        let signing = PackagingStage.signingIdentity(team: "CS3U3MX3Z4", identities: identities)
+
+        XCTAssertNil(signing.fellBackFrom)
+        XCTAssertEqual(signing.team, "CS3U3MX3Z4")
     }
 
     /// `security find-identity` output is parsed, not pattern-guessed.

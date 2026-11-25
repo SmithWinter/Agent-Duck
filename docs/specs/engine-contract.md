@@ -133,7 +133,7 @@ app bóc bullet từ log.
 | Field | Kiểu | Bắt buộc | Ghi chú |
 |---|---|---|---|
 | `severity` | String | có | `error` \| `warning` \| `info` |
-| `category` | String | có | từ vựng cố định, ví dụ `icons`, `api`, `manifest`, `content-blocker` |
+| `category` | String | có | từ vựng cố định, ví dụ `icons`, `api`, `manifest`, `content-blocker`, `signing` |
 | `message` | String | có | tiếng Anh, cho report; app không hiện trực tiếp |
 | `file` | String | không | đường dẫn tương đối trong extension |
 | `line` | Int | không | chỉ khi `file` là text |
@@ -299,7 +299,7 @@ của `error.blocking`.
 | `INPUT_UNSUPPORTED` | không có `manifest.json` ở gốc | `not a browser extension` | `CHOOSE_INPUT` | có |
 | `MANIFEST_INVALID` | `manifest.json` không parse được | `manifest.json is not valid JSON` | `RETRY_OR_REPORT` | có |
 | `COMPAT_BLOCKING` | analyzer tìm thấy lỗi blocking | `the extension has blocking errors` | `NONE` | có |
-| `SIGNING_NO_IDENTITY` | không có certificate ký được | `no signing identity for team <id>` | `OPEN_XCODE_SETTINGS` | có |
+| `SIGNING_NO_IDENTITY` | `xcodebuild` hỏng vì lý do ký (log có "signing certificate" hoặc "signing identity") | `no signing identity for team <id>` | `OPEN_XCODE_SETTINGS` | có |
 | `SIGNING_FAILED` | `codesign` khác 0 | `codesign exited <code>` | `OPEN_XCODE_SETTINGS` | có |
 | `XCODE_NOT_READY` | Xcode thiếu, chưa chọn, chưa first-launch | `Xcode is not ready` | `OPEN_XCODE_SETTINGS` | có |
 | `INSTALL_FAILED` | copy vào `/Applications` thất bại | `could not install to /Applications` | `RETRY_OR_REPORT` | có |
@@ -471,11 +471,19 @@ sạch — chạy nó là cài một app Demo thật vào `/Applications`.
   --contract-version 1
 ```
 
-`--team` nhận ba dạng: một team id cụ thể (phải khớp identity đang có, không thì
-`SIGNING_NO_IDENTITY`), `auto` để lấy identity Apple Development đầu tiên rồi
-fallback ad-hoc khi máy không có cái nào, và `adhoc` để **ép** ký ad-hoc kể cả khi
-máy có identity — `adhoc` được parse thành nil, đúng giá trị mà stage packaging
-vốn đã hiểu là ad-hoc.
+`--team` nhận ba dạng: một team id cụ thể, `auto` để lấy identity Apple
+Development đầu tiên, và `adhoc` để **ép** ký ad-hoc kể cả khi máy có identity —
+`adhoc` được parse thành nil, đúng giá trị mà stage packaging vốn đã hiểu là
+ad-hoc.
+
+Team id cụ thể là một **nguyện vọng**, không phải điều kiện: nếu không identity
+nào trong keychain khớp (id còn trong cache tài khoản Xcode nhưng certificate đã
+mất — cache sống lâu hơn cert), engine rơi về đúng đường của `auto` — identity
+Apple Development đầu tiên, không có thì ad-hoc — và bắn một `issue` severity
+`warning`, category `signing`, message
+`no signing identity for team <id>; signing <ad-hoc | team <id>> instead`. Phiên
+vẫn exit 0. Vì vậy `SIGNING_NO_IDENTITY` giờ chỉ còn đến từ một lần build hỏng vì
+ký, không còn từ tham số dòng lệnh.
 
 ### stdout
 
