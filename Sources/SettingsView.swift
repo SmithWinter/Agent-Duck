@@ -49,6 +49,8 @@ struct SettingsView: View {
     @State private var health: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
     /// Rows with a re-sign in flight; their menu becomes a spinner.
     @State private var resigningIDs: Set<ConversionRecord.ID> = []
+    /// 0…1 progress of the re-sign currently running, for the sheet's percent loader.
+    @State private var resignProgress: Double = 0
     /// "Re-signing 2 of 6…" while Re-sign all or Fix all runs.
     @State private var bulkStatus: String?
     /// True while the Safari extension is being registered again.
@@ -147,6 +149,7 @@ struct SettingsView: View {
                                     set: { if !$0 { detailID = nil } })) {
             if let rec = detailRecord {
                 ExtensionDetailSheet(record: rec, isBusy: resignBusy,
+                                     resignProgress: resigningIDs.contains(rec.id) ? resignProgress : 0,
                                      resign: { resignOne(rec) },
                                      close: { detailID = nil })
             }
@@ -884,9 +887,12 @@ struct SettingsView: View {
     /// Re-signs one record and refreshes its health. The caller decides how to report it.
     private func resignRecord(_ rec: ConversionRecord) async -> ResignOutcome {
         resigningIDs.insert(rec.id)
+        resignProgress = 0
         let outcome: ResignOutcome
         do {
-            outcome = try await history.resign(rec) ? .adHoc : .signed
+            outcome = try await history.resign(rec, progress: { value in
+                Task { @MainActor in self.resignProgress = value }
+            }) ? .adHoc : .signed
         } catch {
             outcome = .failed(error)
         }

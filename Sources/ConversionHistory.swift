@@ -274,9 +274,10 @@ final class ConversionHistory: ObservableObject {
     /// with, so the ad-hoc flag clears only when the bundle really is team-signed.
     /// Returns true when the app had to be signed ad-hoc for lack of a certificate.
     @discardableResult
-    func resign(_ record: ConversionRecord) async throws -> Bool {
+    func resign(_ record: ConversionRecord,
+                progress: (@Sendable (Double) -> Void)? = nil) async throws -> Bool {
         guard let path = record.installedPath else { return false }
-        let signature = try await ExtensionResigner.resign(appPath: path)
+        let signature = try await ExtensionResigner.resign(appPath: path, progress: progress)
         let build = SigningAccount.Build(adHoc: signature?.adHoc == true)
         if let i = records.firstIndex(where: { $0.id == record.id }) {
             records[i].adHoc = build.adHoc

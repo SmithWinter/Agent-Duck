@@ -8,6 +8,8 @@ struct ExtensionDetailSheet: View {
     let record: ConversionRecord
     /// A re-sign or fix is running for this extension or the whole list.
     let isBusy: Bool
+    /// 0…1 progress of the running re-sign, shown as a percent loader while busy.
+    let resignProgress: Double
     let resign: () -> Void
     let close: () -> Void
 
@@ -49,6 +51,14 @@ struct ExtensionDetailSheet: View {
                 }
                 .padding(Theme.Space.lg)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
+            // While a re-sign runs, the percent loader shows where it is — the
+            // steps (copy, sign each extension, sign the app, swap, register) can
+            // take a while on a big extension, and a disabled button alone says
+            // nothing about that.
+            if isBusy {
+                PercentLoader(progress: resignProgress)
             }
 
             actionButtons

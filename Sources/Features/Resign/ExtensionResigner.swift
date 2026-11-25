@@ -58,14 +58,17 @@ enum ExtensionResigner {
 
     /// Signs the app and its extensions with the Apple Development identity, or
     /// ad-hoc when no such identity exists, and returns the signature read back
-    /// from the extension Safari loads. Runs off the main thread.
-    static func resign(appPath: String) async throws -> SigningAccount.ArtifactSignature? {
+    /// from the extension Safari loads. Runs off the main thread. `progress`
+    /// receives 0…1 as the steps complete, for a percent loader on the sheet.
+    static func resign(appPath: String,
+                       progress: (@Sendable (Double) -> Void)? = nil) async throws -> SigningAccount.ArtifactSignature? {
         try await Task.detached(priority: .userInitiated) {
-            try ExtensionResigner.resignBlocking(appPath: appPath)
+            try ExtensionResigner.resignBlocking(appPath: appPath, progress: progress)
         }.value
     }
 
-    private static func resignBlocking(appPath: String) throws -> SigningAccount.ArtifactSignature? {
+    private static func resignBlocking(appPath: String,
+                                       progress: (@Sendable (Double) -> Void)? = nil) throws -> SigningAccount.ArtifactSignature? {
         let fm = FileManager.default
         let appURL = URL(fileURLWithPath: appPath)
         let name = appURL.lastPathComponent
@@ -92,13 +95,16 @@ enum ExtensionResigner {
 
         // Extended attributes (quarantine, Finder info) make codesign refuse the bundle.
         try checked("/usr/bin/xattr", ["-cr", staged.path])
+        progress?(0.15)
 
         // Inside-out: each extension is signed before the app that contains it.
         let appexes = appexPaths(in: staged.path)
-        for appex in appexes {
+        for (index, appex) in appexes.enumerated() {
             try signBundle(appex, identity: identity, workDir: workDir)
+            progress?(0.15 + 0.35 * Double(index + 1) / Double(max(appexes.count, 1)))
         }
         try signBundle(staged.path, identity: identity, workDir: workDir)
+        progress?(0.7)
 
         try checked(codesign, ["--verify", "--deep", staged.path])
 
@@ -109,16 +115,19 @@ enum ExtensionResigner {
                 throw ResignError.missingSandbox(URL(fileURLWithPath: appex).lastPathComponent)
             }
         }
+        progress?(0.8)
 
         // Atomic at the filesystem level: either the old app or the new one is in
         // place, never a mix of the two.
         _ = try fm.replaceItemAt(appURL, withItemAt: staged)
+        progress?(0.9)
 
         for appex in appexPaths(in: appPath) {
             // Makes Safari re-read the extension; not fatal when it fails.
             _ = try? run("/usr/bin/pluginkit", ["-a", appex])
         }
         _ = try? run(lsregister, ["-f", appPath])
+        progress?(1.0)
         return SigningAccount.installedSignature(appPath: appPath)
     }
 

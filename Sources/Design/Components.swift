@@ -171,3 +171,40 @@ extension View {
         modifier(AgentDecorationModifier(alignment: alignment, decoration: decoration))
     }
 }
+
+// MARK: - Percent loader
+
+/// A slim progress bar with the percentage spelled out next to it, so the number
+/// is readable, not just the fill. `progress` is 0…1; the bar animates to it.
+/// Used by the converting card and by the re-sign sheet while a run is busy.
+struct PercentLoader: View {
+    var progress: Double
+    /// Fixed width for the numeric label so the bar doesn't jiggle as digits change.
+    var labelWidth: CGFloat = 40
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        HStack(spacing: Theme.Space.sm) {
+            GeometryReader { geo in
+                let width = geo.size.width
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(Theme.Colors.hairlineSoft)
+                    RoundedRectangle(cornerRadius: 2, style: .continuous)
+                        .fill(Theme.Colors.primary)
+                        .frame(width: max(width * CGFloat(progress), 4))
+                }
+            }
+            .frame(height: 4)
+            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: progress)
+            Text(verbatim: "\(Int(progress * 100))%")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .monospacedDigit()
+                .frame(width: labelWidth, alignment: .trailing)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(Text(verbatim: "\(Int(progress * 100))%"))
+    }
+}

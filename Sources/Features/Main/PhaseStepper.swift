@@ -50,27 +50,7 @@ struct ConvertingCard: View {
     /// The loader: a slim bar filling under the step list, with the percentage
     /// spelled out next to it so the number is readable, not just the fill.
     private var percentLoader: some View {
-        HStack(spacing: Theme.Space.sm) {
-            GeometryReader { geo in
-                let width = geo.size.width
-                ZStack(alignment: .leading) {
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(Theme.Colors.hairlineSoft)
-                    RoundedRectangle(cornerRadius: 2, style: .continuous)
-                        .fill(Theme.Colors.primary)
-                        .frame(width: max(width * CGFloat(progress), 4))
-                }
-            }
-            .frame(height: 4)
-            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: progress)
-            Text(verbatim: "\(Int(progress * 100))%")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-                .monospacedDigit()
-                .frame(width: 40, alignment: .trailing)
-        }
-        .accessibilityElement(children: .combine)
-        .accessibilityValue(Text(verbatim: "\(Int(progress * 100))%"))
+        PercentLoader(progress: progress)
     }
 
     var body: some View {

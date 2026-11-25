@@ -830,6 +830,8 @@ struct RecentConversions: View {
     @State private var hovered: UUID?
     /// The record being re-signed from its dossier, so the sheet shows it busy.
     @State private var resigningID: UUID?
+    /// 0…1 progress of that re-sign, for the sheet's percent loader.
+    @State private var resignProgress: Double = 0
     /// The record waiting on the remove confirmation, the same sheet Settings uses.
     @State private var pendingRemoval: ConversionRecord?
     /// The panel's search text.
@@ -871,6 +873,7 @@ struct RecentConversions: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .sheet(item: $selected) { rec in
             ExtensionDetailSheet(record: rec, isBusy: resigningID != nil,
+                                 resignProgress: resigningID == rec.id ? resignProgress : 0,
                                  resign: { resign(rec) },
                                  close: { selected = nil })
         }
@@ -889,9 +892,12 @@ struct RecentConversions: View {
     private func resign(_ rec: ConversionRecord) {
         guard resigningID == nil else { return }
         resigningID = rec.id
+        resignProgress = 0
         Task {
             do {
-                if try await history.resign(rec) {
+                if try await history.resign(rec, progress: { value in
+                    Task { @MainActor in resignProgress = value }
+                }) {
                     ResignReport.adHocNotice(name: rec.name)
                 }
             } catch {
