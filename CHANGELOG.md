@@ -2,6 +2,15 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.17 — 2026-11-25
+
+A store-page conversion no longer hides a running app, a hung signing process can no longer freeze a conversion forever, and the converting card now shows a percentage.
+
+### Fixed
+- **A store-page install no longer hides the app while it is running.** The window now always comes forward on `vibeduck://install`, because a conversion can raise a question (signing identity, official version) that only the app window can answer — a hidden app leaves the store page polling a run the user cannot see.
+- **A hung tool process fails the run instead of hanging it.** The engine now caps the subprocesses that can stall on a locked keychain or an unreachable timestamp server (`codesign`, `security find-identity`, `plutil`, `codesign --verify`, `lsregister`/`ditto`) and kills them after the timeout (SIGTERM, then SIGKILL). The app signature also drops the deprecated `--deep` — the `.appex` is signed on its own, so the second full pass only made signing slower.
+- **The converting card shows a percent loader.** A slim progress bar with the percentage spelled out now sits under the step list, driven by the phase progress; a failed run freezes at the step it stopped on.
+
 ## 2.0.16 — 2026-11-25
 
 A store-page install no longer converts in the dark, and the engine's result counts now match its own events.

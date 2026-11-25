@@ -2,6 +2,15 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.17 — 2026-11-25
+
+A store-page job no longer hides a waking duck, a stuck tool can no longer freeze the run forever, and the converting card now shows a percentage.
+
+### Fixed
+- **A store-page install no longer hides the duck while it is awake.** The window always comes forward on `vibeduck://install`, because a job can raise a question (signing identity, official version) that only the window can answer — a hidden duck leaves the page polling a run nobody can see.
+- **A hung tool fails the run instead of hanging it.** The engine now caps the subprocesses that can stall on a locked keychain or an unreachable timestamp server (`codesign`, `security find-identity`, `plutil`, `codesign --verify`, `lsregister`/`ditto`) and kills them after the timeout (SIGTERM, then SIGKILL). The app signature also drops the deprecated `--deep` — the `.appex` is signed on its own, so the second full pass only made signing slower.
+- **The converting card shows a percent loader.** A slim progress bar with the percentage spelled out sits under the step list, driven by the phase progress; a failed run freezes at the step it stopped on.
+
 ## 2.0.16 — 2026-11-25
 
 A store-page job no longer runs in the dark, and the engine's tally now matches its own report.

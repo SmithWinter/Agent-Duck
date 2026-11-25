@@ -2,6 +2,15 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.17 — 2026-11-25
+
+Phi vụ từ trang store không còn ẩn Vịt đang thức, một process công cụ bị treo không còn làm đóng băng cả phi vụ, và card đang chạy giờ có thanh phần trăm.
+
+### Sửa
+- **Cài từ trang store không còn tự ẩn Vịt khi đang chạy.** Cửa sổ app luôn được đưa lên khi nhận `vibeduck://install`, vì một phi vụ vẫn có thể phát sinh câu hỏi (ký bằng identity nào, dùng bản official không) mà chỉ cửa sổ app mới trả lời được — Vịt bị ẩn thì trang store cứ poll một phi vụ không ai thấy.
+- **Process công cụ bị treo sẽ làm fail cả phi vụ thay vì treo luôn.** Engine giờ giới hạn thời gian cho các subprocess dễ treo trên keychain bị khóa hoặc timestamp server không tới được (`codesign`, `security find-identity`, `plutil`, `codesign --verify`, `lsregister`/`ditto`) và kill chúng sau timeout (SIGTERM, rồi SIGKILL). Lần ký app cũng bỏ `--deep` (đã deprecated) — `.appex` đã được ký riêng, ký lại toàn bộ lần nữa chỉ chậm thêm.
+- **Card đang chạy có thanh phần trăm.** Một thanh progress mảnh kèm số phần trăm nằm dưới danh sách các bước, chạy theo tiến độ phase; nếu fail thì đóng băng ở đúng bước bị lỗi.
+
 ## 2.0.16 — 2026-11-25
 
 Phi vụ từ trang store không còn chạy ngầm nữa, và số đếm trong kết quả của engine đã khớp với báo cáo của chính nó.
