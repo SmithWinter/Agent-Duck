@@ -2,6 +2,14 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.14 — 2026-11-25
+
+The duck now lets you pick how conversions sign: automatically with the best team, one named team, or ad-hoc.
+
+### Added
+- **A Signing picker in Settings.** Automatic (the default) signs with the best team in the keychain — paid membership first, personal team after — and falls back to ad-hoc on a Mac with no signing identity. You can also name one team, or choose Ad-hoc explicitly; choosing Ad-hoc skips the ad-hoc warning, because that is exactly what you asked for.
+- **`--team adhoc` on the engine.** Forces an ad-hoc signature even on a Mac that holds identities. `--team auto` and named team ids behave as before.
+
 ## 2.0.13 — 2026-11-25
 
 The official stamp on the 2.0.12-beta line: a compiled Swift converter engine, and signing that reads the team from the keychain only.
