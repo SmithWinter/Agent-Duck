@@ -346,10 +346,28 @@ enum ExtensionResigner {
     /// passes `timeout` is stopped and throws instead of blocking forever.
     @discardableResult
     private static func run(_ tool: String, _ args: [String], timeout: TimeInterval) throws -> CommandResult {
-        let result = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: tool), args: args, timeout: timeout)
+        let result: ProcessResult
+        do {
+            result = try ProcessSupervisor.shared.runSync(URL(fileURLWithPath: tool), args: args, timeout: timeout)
+        } catch is CancellationError {
+            // The user gave up, not the tool: that is not a step that failed.
+            throw CancellationError()
+        } catch {
+            throw toolError(tool, error)
+        }
         return CommandResult(status: result.exitCode,
                              stdout: result.stdout,
                              stderr: result.stderrText)
+    }
+
+    /// The error a tool that never ran or never answered reports. The supervisor
+    /// names no tool in its own message, so without this the alert a stopped re-sign
+    /// shows says "The process didn't finish within 300 seconds" and leaves the user
+    /// to guess which of copy, sign, verify or swap hung — the one thing they could
+    /// act on.
+    static func toolError(_ tool: String, _ error: Error) -> Error {
+        ResignError.commandFailed(tool: (tool as NSString).lastPathComponent,
+                                  detail: error.localizedDescription)
     }
 
     /// Runs a tool that must succeed; a non-zero exit becomes an error carrying its stderr.

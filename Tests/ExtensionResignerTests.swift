@@ -198,6 +198,35 @@ final class ExtensionResignerTests: XCTestCase {
                                             ["--verify", AppFixture.appexes(in: app)[0].path]))
     }
 
+    // MARK: - Re-sign errors
+
+    /// A step the supervisor stopped has to name the tool. Its own message says only
+    /// that "the process didn't finish in time", and that message is all the alert
+    /// has: the user cannot tell whether the copy, the signing, the verify or the
+    /// swap hung, which is the one thing they could act on.
+    func testAStoppedToolNamesTheToolInItsError() throws {
+        let timeout = ProcessError.timedOut(seconds: 300)
+        guard let error = ExtensionResigner.toolError("/usr/bin/codesign", timeout)
+                as? ExtensionResigner.ResignError else {
+            return XCTFail("a stopped tool must be reported as a tool failure")
+        }
+        let text = try XCTUnwrap(error.errorDescription)
+        XCTAssertTrue(text.hasPrefix("codesign failed:"), text)
+        XCTAssertTrue(text.contains(timeout.localizedDescription), text)
+    }
+
+    /// The same for a tool that cannot be started at all: the supervisor's message
+    /// names the reason but not the step, so the step has to come from here.
+    func testAToolThatCannotStartNamesTheToolInItsError() throws {
+        let launch = ProcessError.launchFailed(tool: "ditto", code: EPERM)
+        guard let error = ExtensionResigner.toolError("/usr/bin/ditto", launch)
+                as? ExtensionResigner.ResignError else {
+            return XCTFail("a tool that cannot start must be reported as a tool failure")
+        }
+        let text = try XCTUnwrap(error.errorDescription)
+        XCTAssertTrue(text.hasPrefix("ditto failed:"), text)
+    }
+
     // MARK: - inspectBuild
 
     /// `health` walks every extension, so `inspectBuild` has to as well: the
