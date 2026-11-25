@@ -126,7 +126,7 @@ public struct Pipeline {
             options: packaging,
             emitter: emitter,
             launcher: launcher
-        ).run(root: staged, workspace: workspace, model: model)
+        ).run(root: staged, workspace: workspace, model: model, ledger: &ledger)
 
         // Stage 7 — verify. The bundles were built and signed by the stage above;
         // this is the second opinion the spec insists on (`pipeline.md` §Stage 7:

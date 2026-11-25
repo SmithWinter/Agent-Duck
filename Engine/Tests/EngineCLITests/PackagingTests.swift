@@ -111,10 +111,12 @@ final class PackagingTests: XCTestCase {
     // MARK: - The happy path
 
     func testStageEmitsPackagingThenBuildingThenArtifacts() throws {
+        var ledger = Ledger()
         let product = try stage().run(
             root: extensionRoot,
             workspace: workspace,
-            model: try model()
+            model: try model(),
+            ledger: &ledger
         )
 
         let phases = try events().filter { $0["type"] as? String == "phase" }
@@ -140,7 +142,13 @@ final class PackagingTests: XCTestCase {
     /// The manifest's version is what the project declares, so the converted app
     /// stops claiming Apple's hardcoded `1.0`.
     func testStageWritesTheManifestVersionIntoTheProject() throws {
-        _ = try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+        var ledger = Ledger()
+        _ = try stage().run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
 
         let project = try XCTUnwrap(XcodeProject.project(in: workspace.appendingPathComponent("packaging")))
         let document = try JSONC.parse(
@@ -155,7 +163,13 @@ final class PackagingTests: XCTestCase {
     /// Every external tool goes through the launcher, so PATH pinning is not
     /// bypassed by an absolute path chosen at the call site.
     func testStageRunsOnlyToolsFromTheSafePath() throws {
-        _ = try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+        var ledger = Ledger()
+        _ = try stage().run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
 
         let tools = Set(toolchain.invocations.map(\.tool))
         XCTAssertEqual(tools, [SystemTool.xcodebuild, SystemTool.security, SystemTool.xcrun, SystemTool.codesign])
@@ -170,10 +184,12 @@ final class PackagingTests: XCTestCase {
 
     func testRequestedNamesBecomeTheBundleIDs() throws {
         let options = PackagingOptions(appName: "My Demo: Two", bundleID: "com.example.mine")
+        var ledger = Ledger()
         let product = try stage(options).run(
             root: extensionRoot,
             workspace: workspace,
-            model: try model()
+            model: try model(),
+            ledger: &ledger
         )
 
         XCTAssertEqual(product.bundleID, "com.example.mine")
@@ -190,10 +206,12 @@ final class PackagingTests: XCTestCase {
 
     func testAdhocSignatureWhenNoIdentityIsAvailable() throws {
         toolchain.identities = []
+        var ledger = Ledger()
         _ = try stage(PackagingOptions(team: "auto")).run(
             root: extensionRoot,
             workspace: workspace,
-            model: try model()
+            model: try model(),
+            ledger: &ledger
         )
 
         let sign = try XCTUnwrap(toolchain.invocation(of: SystemTool.codesign))
@@ -217,10 +235,12 @@ final class PackagingTests: XCTestCase {
     }
 
     func testNamedTeamIsTheIdentityThatSigns() throws {
+        var ledger = Ledger()
         _ = try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(
             root: extensionRoot,
             workspace: workspace,
-            model: try model()
+            model: try model(),
+            ledger: &ledger
         )
 
         let signs = toolchain.invocations.filter { $0.tool == SystemTool.codesign }
@@ -240,10 +260,12 @@ final class PackagingTests: XCTestCase {
     /// certificate. The run still finishes, on the identity the Mac does have,
     /// and says so out loud.
     func testUnknownTeamFallsBackToTheAvailableIdentity() throws {
+        var ledger = Ledger()
         let product = try stage(PackagingOptions(team: "ZZZZZZZZZZ")).run(
             root: extensionRoot,
             workspace: workspace,
-            model: try model()
+            model: try model(),
+            ledger: &ledger
         )
 
         let signs = toolchain.invocations.filter { $0.tool == SystemTool.codesign }
@@ -265,6 +287,15 @@ final class PackagingTests: XCTestCase {
         let message = try XCTUnwrap(warnings.first?["message"] as? String)
         XCTAssertTrue(message.contains("ZZZZZZZZZZ"), message)
         XCTAssertTrue(message.contains("CS3U3MX3Z4"), message)
+
+        // The same warning has to reach the ledger: `counts` in the result event
+        // and the report are built from it, so an emitted-only issue makes both
+        // under-count the session.
+        XCTAssertEqual(ledger.counts.issues, 1)
+        XCTAssertEqual(ledger.counts.blockingIssues, 0)
+        let recorded = try XCTUnwrap(ledger.issues.first)
+        XCTAssertEqual(recorded.category, "signing")
+        XCTAssertTrue(recorded.message.contains("ZZZZZZZZZZ"), recorded.message)
     }
 
     /// The same stale team on a Mac with no identities at all: ad-hoc, still a
@@ -272,10 +303,12 @@ final class PackagingTests: XCTestCase {
     func testUnknownTeamWithNoIdentitiesFallsBackToAdhoc() throws {
         toolchain.identities = []
 
+        var ledger = Ledger()
         let product = try stage(PackagingOptions(team: "ZZZZZZZZZZ")).run(
             root: extensionRoot,
             workspace: workspace,
-            model: try model()
+            model: try model(),
+            ledger: &ledger
         )
 
         let sign = try XCTUnwrap(toolchain.invocation(of: SystemTool.codesign))
@@ -291,6 +324,12 @@ final class PackagingTests: XCTestCase {
         let message = try XCTUnwrap(warnings.first?["message"] as? String)
         XCTAssertTrue(message.contains("ZZZZZZZZZZ"), message)
         XCTAssertTrue(message.contains("ad-hoc"), message)
+
+        XCTAssertEqual(ledger.counts.issues, 1)
+        XCTAssertEqual(ledger.counts.blockingIssues, 0)
+        let recorded = try XCTUnwrap(ledger.issues.first)
+        XCTAssertEqual(recorded.category, "signing")
+        XCTAssertTrue(recorded.message.contains("ZZZZZZZZZZ"), recorded.message)
     }
 
     /// The fallback itself, without the tools in the way.
@@ -346,8 +385,14 @@ final class PackagingTests: XCTestCase {
     func testPackagerFailureIsPackagerNoOutput() throws {
         toolchain.fail(.packager("error: could not read the extension"))
 
+        var ledger = Ledger()
         XCTAssertThrowsError(
-            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+            try stage().run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model(),
+                ledger: &ledger
+            )
         ) { error in
             guard let error = error as? EngineError else { return XCTFail("\(error)") }
             XCTAssertEqual(error.code, .packagerNoOutput)
@@ -362,8 +407,14 @@ final class PackagingTests: XCTestCase {
     func testPackagerTalkingAboutXcodeIsXcodeNotReady() throws {
         toolchain.fail(.packager("xcode-select: error: tool 'safari-web-extension-packager' requires Xcode"))
 
+        var ledger = Ledger()
         XCTAssertThrowsError(
-            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+            try stage().run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model(),
+                ledger: &ledger
+            )
         ) { error in
             guard let error = error as? EngineError else { return XCTFail("\(error)") }
             XCTAssertEqual(error.code, .xcodeNotReady)
@@ -374,8 +425,14 @@ final class PackagingTests: XCTestCase {
     func testBuildFailureKeepsTheToolOutput() throws {
         toolchain.fail(.build("error: no such module 'SafariServices'"))
 
+        var ledger = Ledger()
         XCTAssertThrowsError(
-            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+            try stage().run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model(),
+                ledger: &ledger
+            )
         ) { error in
             guard let error = error as? EngineError else { return XCTFail("\(error)") }
             XCTAssertEqual(error.code, .buildFailed)
@@ -390,11 +447,13 @@ final class PackagingTests: XCTestCase {
     func testSigningFailureInTheBuildIsSigningNoIdentity() throws {
         toolchain.fail(.build("error: No signing certificate \"Mac Development\" found"))
 
+        var ledger = Ledger()
         XCTAssertThrowsError(
             try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(
                 root: extensionRoot,
                 workspace: workspace,
-                model: try model()
+                model: try model(),
+                ledger: &ledger
             )
         ) { error in
             guard let error = error as? EngineError else { return XCTFail("\(error)") }
@@ -406,8 +465,14 @@ final class PackagingTests: XCTestCase {
     func testCodesignFailureIsSigningFailed() throws {
         toolchain.fail(.codesign("codesign: not signed at all"))
 
+        var ledger = Ledger()
         XCTAssertThrowsError(
-            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+            try stage().run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model(),
+                ledger: &ledger
+            )
         ) { error in
             guard let error = error as? EngineError else { return XCTFail("\(error)") }
             XCTAssertEqual(error.code, .signingFailed)
@@ -421,8 +486,14 @@ final class PackagingTests: XCTestCase {
     func testWrongAppexBundleIDIsBUNDLE_IDMismatch() throws {
         toolchain.appexBundleIDOverride = "com.vibeduck.demo.Extension"
 
+        var ledger = Ledger()
         XCTAssertThrowsError(
-            try stage().run(root: extensionRoot, workspace: workspace, model: try model())
+            try stage().run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model(),
+                ledger: &ledger
+            )
         ) { error in
             guard let error = error as? EngineError else { return XCTFail("\(error)") }
             XCTAssertEqual(error.code, .bundleIDMismatch)
@@ -437,10 +508,12 @@ final class PackagingTests: XCTestCase {
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
         let options = PackagingOptions(install: true, installDirectory: destination)
 
+        var ledger = Ledger()
         let product = try stage(options).run(
             root: extensionRoot,
             workspace: workspace,
-            model: try model()
+            model: try model(),
+            ledger: &ledger
         )
 
         XCTAssertTrue(product.installed)

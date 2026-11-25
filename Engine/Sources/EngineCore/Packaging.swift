@@ -137,7 +137,15 @@ public struct PackagingStage {
     /// Runs the stage. Emits `.packaging` → `.building` → (`artifact` appex) →
     /// (`.installing`) → (`artifact` app); throws a contract `EngineError` on
     /// any tool failure.
-    public func run(root: URL, workspace: URL, model: ExtensionModel) throws -> PackagedApp {
+    ///
+    /// Every issue emitted here is also recorded in `ledger`, because the
+    /// result event's `counts` has to equal the events of the session.
+    func run(
+        root: URL,
+        workspace: URL,
+        model: ExtensionModel,
+        ledger: inout Ledger
+    ) throws -> PackagedApp {
         let fileManager = FileManager.default
 
         emitter.emit(.phase(.packaging))
@@ -177,11 +185,13 @@ public struct PackagingStage {
         // remembers it can outlive the certificate it points at.
         if let requested = signing.fellBackFrom {
             let replacement = signing.adhoc ? "ad-hoc" : "team \(signing.team ?? "?")"
-            emitter.emit(.issue(Issue(
+            let issue = Issue(
                 severity: .warning,
                 category: "signing",
                 message: "no signing identity for team \(requested); signing \(replacement) instead"
-            )))
+            )
+            emitter.emit(.issue(issue))
+            ledger.record(issue)
         }
 
         // 3. Generate the Xcode project around the staged tree.
