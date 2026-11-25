@@ -2,6 +2,18 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 2.0.19 — 2026-11-25
+
+### Sửa lỗi
+- Mọi lệnh công cụ trên đường ký lại (ditto, xattr, codesign, security, pluginkit, lsregister, và cả các bước đọc signing-account) đều có timeout, nên tool bị treo chỉ làm lỗi đúng bước đó thay vì làm cả đợt ký đứng yên.
+- Khi một bước bị dừng, cảnh báo lỗi nay nêu tên công cụ bị treo thay vì chỉ "không hoàn thành trong N giây".
+- "Ký lại tất cả" / "Sửa tất cả" chiếm quyền chạy ngay trước khi spawn task, nên bấm hai lần không còn sinh hai lượt codesign chạy đua trên cùng một bundle; đồng thời có loader phần trăm theo cả đợt thay vì chỉ dòng chữ "1/8…".
+- Loader phần trăm chung giờ clamp giá trị về 0…1, không thể tràn thanh hoặc crash vì giá trị NaN.
+- Sheet chi tiết của một extension không phải đang được ký lại không còn hiện loader đứng ở 0%.
+- Engine chỉ cấp cho appex đúng các entitlement mà extension tự khai báo, chỉ ép riêng khóa sandbox — extension chỉ khai báo sandbox không còn bị ký kèm quyền network và đọc file.
+
+### Thay đổi
+- Kế tiếp bản 2.0.18 (appex được ký kèm entitlement sandbox, loader phần trăm trên sheet ký lại).
 ## 2.0.18 — 2026-11-25
 
 ### Sửa lỗi

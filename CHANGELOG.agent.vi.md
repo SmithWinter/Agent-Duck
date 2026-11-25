@@ -2,6 +2,18 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 2.0.19 — 2026-11-25
+
+### Sửa lỗi
+- ExtensionResigner bọc ProcessError.timedOut/launchFailed thành ResignError.commandFailed để cảnh báo nêu tên tool (50041d1).
+- SigningAccount.shellOutput (defaults/security) có timeout; được gọi từ developmentIdentity() trước bước progress đầu tiên (f9fc683).
+- PercentLoader clamp progress về 0...1 (dad79aa); thêm Tests/PercentLoaderTests.swift.
+- resignAll/fixAll set bulkStatus đồng bộ trước khi spawn task, khép race bấm đúp (55f45a9); thêm Tests/BulkResignRangeTests.swift.
+- Packaging.appexEntitlements merge theo từng key của file packager, chỉ ép app-sandbox — không còn cấp thêm network/files (2dbf29a); test engine mới fail trên code cũ.
+- ExtensionDetailSheet/UserModeView: dossier không phải đang ký không hiện bar 0% (5f87bfd).
+
+### Test
+- App 751 pass (+12), engine 279 pass (+2, 3 skip sẵn có).
 ## 2.0.18 — 2026-11-25
 
 ### Sửa lỗi

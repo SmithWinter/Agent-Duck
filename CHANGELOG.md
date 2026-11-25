@@ -2,6 +2,18 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 2.0.19 — 2026-11-25
+
+### Fixed
+- Every tool call on the re-sign path (ditto, xattr, codesign, security, pluginkit, lsregister, and the signing-account lookups) now runs with a timeout, so a hung tool fails that step instead of freezing the run with the loader never moving.
+- A stopped step now names the tool in the failure alert instead of a bare "didn't finish within N seconds".
+- "Re-sign all" / "Fix all" claim the run before spawning its task, so a double-click can no longer start two codesign passes over the same bundle, and show a percent loader tracking the whole run instead of only a "1/8…" text line.
+- The shared percent loader clamps its input to 0…1, so an out-of-range or NaN value can't overflow the bar or crash the label.
+- A dossier for an extension that isn't the one re-signing no longer shows a loader pinned at 0%.
+- The engine now grants the built appex only the entitlements the extension itself declares, forcing on just the sandbox key — an extension declaring only the sandbox is no longer signed with network and file access it never asked for.
+
+### Changed
+- Builds on 2.0.18 (appex signed with the sandbox entitlement, percent loader on the re-sign sheet).
 ## 2.0.18 — 2026-11-25
 
 ### Fixed

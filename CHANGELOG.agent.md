@@ -2,6 +2,18 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 2.0.19 — 2026-11-25
+
+### Fixed
+- ExtensionResigner wraps ProcessError.timedOut/launchFailed as ResignError.commandFailed so alerts name the tool (50041d1).
+- SigningAccount.shellOutput (defaults/security) gained timeouts; reached from developmentIdentity() before the first progress step (f9fc683).
+- PercentLoader clamps progress to 0...1 (dad79aa); new Tests/PercentLoaderTests.swift.
+- resignAll/fixAll set bulkStatus synchronously before spawning the task, closing the double-click race on one bundle (55f45a9); new Tests/BulkResignRangeTests.swift.
+- Packaging.appexEntitlements merges so the packager file wins per key and only app-sandbox is forced on — no more blanket network/files grants (2dbf29a); new engine test fails on pre-fix code.
+- ExtensionDetailSheet/UserModeView: non-resigning dossier shows no 0% bar (5f87bfd).
+
+### Tests
+- App 751 pass (+12), engine 279 pass (+2, 3 pre-existing skips).
 ## 2.0.18 — 2026-11-25
 
 ### Fixed
