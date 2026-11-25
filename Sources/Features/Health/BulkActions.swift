@@ -1,0 +1,228 @@
+import Foundation
+
+/// Bulk re-sign / fix-all runs, shared by the Settings page and the command
+/// palette so both drive the same state instead of two copies of the logic
+/// drifting apart. Owns the busy flag, the per-row progress and the status
+/// line; views observe it.
+@MainActor
+final class BulkActions: ObservableObject {
+    static let shared = BulkActions(vm: ConverterViewModel.shared)
+
+    private let vm: ConverterViewModel
+    private var history: ConversionHistory { vm.history }
+
+    init(vm: ConverterViewModel) {
+        self.vm = vm
+    }
+
+    /// Signature state per converted extension, computed off the main thread and
+    /// refreshed when the row appears or after it is re-signed.
+    @Published var health: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
+    /// Rows with a re-sign in flight; their menu becomes a spinner.
+    @Published var resigningIDs: Set<ConversionRecord.ID> = []
+    /// 0…1 progress of the re-sign currently running, for the percent loader.
+    @Published var resignProgress: Double = 0
+    /// "Re-signing 2 of 6…" while Re-sign all or Fix all runs.
+    @Published var bulkStatus: String?
+    /// True while the Safari extension is being registered again.
+    @Published var reinstallingSafariExtension = false
+
+    /// Any re-sign in progress, single or bulk. Only one runs at a time, since
+    /// two codesign passes over the same bundle would race.
+    var resignBusy: Bool {
+        bulkStatus != nil || !resigningIDs.isEmpty
+    }
+
+    /// Records whose installed app is still on disk — the targets of Re-sign all.
+    var resignAllTargets: [ConversionRecord] {
+        history.records.filter { rec in
+            rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
+        }
+    }
+
+    var canResignAll: Bool {
+        !resignBusy && !resignAllTargets.isEmpty
+    }
+
+    /// Records the health monitor flagged — the targets of Fix all.
+    var fixAllTargets: [ConversionRecord] {
+        let issues = ExtensionHealthMonitor.shared.issues
+        return history.records.filter { issues[$0.id] != nil }
+    }
+
+    var canFixAll: Bool {
+        !resignBusy && !fixAllTargets.isEmpty
+    }
+
+    /// How one re-sign ended. `adHoc` means it succeeded without an Apple
+    /// Development certificate, which Safari only accepts with unsigned extensions allowed.
+    enum ResignOutcome {
+        case signed
+        case adHoc
+        case failed(Error)
+    }
+
+    /// Computes a record's signature state off the main thread. A record whose app
+    /// is gone clears its state rather than reporting it as unsigned. The read runs
+    /// `pluginkit`, which blocks the thread it waits on, so it takes a thread of its
+    /// own: one parked pool thread per row would leave nothing to run the rest of the
+    /// page, a re-sign included.
+    func refreshHealth(_ rec: ConversionRecord) async {
+        guard let path = rec.installedPath, FileManager.default.fileExists(atPath: path) else {
+            health[rec.id] = nil
+            return
+        }
+        // A read that was stopped before it answered leaves the row without a
+        // verdict rather than reporting it healthy.
+        guard let state = try? await ProcessSupervisor.offPool({ ExtensionResigner.health(appPath: path) }) else {
+            return
+        }
+        health[rec.id] = state
+    }
+
+    /// Re-signs one record and refreshes its health. The caller decides how to report it.
+    /// `progressRange` maps the record's own 0…1 progress into the run's overall 0…1,
+    /// so a bulk run can show one continuous loader across all its rows.
+    func resignRecord(_ rec: ConversionRecord, progressRange: Range<Double> = 0.0..<1.0) async -> ResignOutcome {
+        resigningIDs.insert(rec.id)
+        resignProgress = progressRange.lowerBound
+        let span = progressRange.upperBound - progressRange.lowerBound
+        let outcome: ResignOutcome
+        do {
+            outcome = try await history.resign(rec, progress: { value in
+                Task { @MainActor in self.resignProgress = progressRange.lowerBound + value * span }
+            }) ? .adHoc : .signed
+        } catch {
+            outcome = .failed(error)
+        }
+        resigningIDs.remove(rec.id)
+        // Read the row's health after the run, not inside it: a check that answers
+        // slowly must not hold the run on the record it has just finished, which is
+        // a percent loader frozen at the last step of the first record.
+        Task { await refreshHealth(rec) }
+        return outcome
+    }
+
+    /// The slice of an overall 0…1 run that record `index` of `count` occupies, so
+    /// one continuous loader covers a bulk re-sign instead of one bar per row.
+    /// An empty list maps to the whole run rather than dividing by it: `0 / 0` is a
+    /// not-a-number, and a range built from one poisons every percentage after it.
+    nonisolated static func bulkRange(index: Int, count: Int) -> Range<Double> {
+        guard count > 0 else { return 0.0..<1.0 }
+        let total = Double(count)
+        return Double(index) / total ..< Double(index + 1) / total
+    }
+
+    func resignOne(_ rec: ConversionRecord) {
+        guard !resignBusy else { return }
+        // Claim the run synchronously, before the task's first hop: the guard above
+        // reads resignBusy, and without an insert here a second click in that window
+        // would start a second codesign pass over the same bundle.
+        resigningIDs.insert(rec.id)
+        Task {
+            let outcome = await resignRecord(rec)
+            ExtensionHealthMonitor.shared.scan()
+            switch outcome {
+            case .signed:
+                break
+            case .adHoc:
+                ResignReport.adHocNotice(name: rec.name)
+            case .failed(let error):
+                ResignReport.failure(name: rec.name, error: error)
+            }
+        }
+    }
+
+    /// Re-signs every record whose installed app is still on disk, one at a time,
+    /// and reports how many worked and which did not.
+    func resignAll() {
+        let targets = resignAllTargets
+        guard !resignBusy, !targets.isEmpty else { return }
+        let mode = ModeStore.shared.mode
+        // Claim the run before the task starts: `bulkStatus` is what makes
+        // `resignBusy` true, and a click that lands before the task's first pass
+        // would otherwise read the flag as clear and start a second pass over the
+        // same bundles, two codesigns deep, on the same files.
+        bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [1, targets.count])
+        Task {
+            var signed = 0
+            var adHoc = 0
+            var failures: [(name: String, error: Error)] = []
+            for (index, rec) in targets.enumerated() {
+                bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [index + 1, targets.count])
+                let range = Self.bulkRange(index: index, count: targets.count)
+                switch await resignRecord(rec, progressRange: range) {
+                case .signed: signed += 1
+                case .adHoc: adHoc += 1
+                case .failed(let error): failures.append((rec.name, error))
+                }
+            }
+            bulkStatus = nil
+            // Only a run that put the new certificate on every extension retires the renewal notice.
+            if failures.isEmpty, adHoc == 0 {
+                CertificateExpiryMonitor.shared.renewalResigned()
+            }
+            ExtensionHealthMonitor.shared.scan()
+            ResignReport.summary(signed: signed, adHoc: adHoc, failures: failures)
+        }
+    }
+
+    /// Repairs every extension the monitor flagged, one at a time. A signature
+    /// problem is re-signed, and a registration problem is registered again. Only
+    /// failures are reported, and then the monitor rescans so the banner shows what is left.
+    func fixAll() {
+        let issues = ExtensionHealthMonitor.shared.issues
+        let targets = history.records.filter { issues[$0.id] != nil }
+        guard !resignBusy, !targets.isEmpty else { return }
+        let mode = ModeStore.shared.mode
+        // Claimed before the task starts, for the same reason `resignAll` does.
+        bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [1, targets.count])
+        Task {
+            var failures: [(name: String, error: Error)] = []
+            for (index, rec) in targets.enumerated() {
+                bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, targets.count])
+                let range = Self.bulkRange(index: index, count: targets.count)
+                if issues[rec.id] == .notRegistered {
+                    do {
+                        try await registerRecord(rec)
+                        resignProgress = range.upperBound
+                    } catch {
+                        failures.append((rec.name, error))
+                    }
+                } else if case .failed(let error) = await resignRecord(rec, progressRange: range) {
+                    failures.append((rec.name, error))
+                }
+            }
+            bulkStatus = nil
+            ResignReport.fixFailures(failures)
+            ExtensionHealthMonitor.shared.scan()
+        }
+    }
+
+    /// Registers one record's extensions with Safari again. The row shows a spinner meanwhile.
+    func registerRecord(_ rec: ConversionRecord) async throws {
+        guard let path = rec.installedPath else { return }
+        resigningIDs.insert(rec.id)
+        defer { resigningIDs.remove(rec.id) }
+        try await ExtensionResigner.register(appPath: path)
+        await refreshHealth(rec)
+    }
+
+    /// Registers the app's extension again, then opens Safari's Extensions page
+    /// and refreshes the store-button state. Safari's page opens even after a
+    /// failure so the user can see where the extension stands.
+    func reinstallSafariExtension() {
+        guard !reinstallingSafariExtension else { return }
+        reinstallingSafariExtension = true
+        Task {
+            let failures = await SafariExtensionReinstaller.reinstall(appPath: Bundle.main.bundlePath)
+            reinstallingSafariExtension = false
+            StoreButton.openSafariSettings()
+            vm.refreshStoreButton()
+            ExtensionHealthMonitor.shared.scan()
+            if !failures.isEmpty {
+                SafariExtensionReinstaller.showFailures(failures)
+            }
+        }
+    }
+}
