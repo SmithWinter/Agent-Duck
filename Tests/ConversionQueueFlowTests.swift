@@ -463,6 +463,30 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.queue.closingTitle, T("queue.finish.partial", 1, 1))
     }
 
+    /// The batch panel's state across a real batch: it comes up once the batch starts,
+    /// keeps its rows after the batch ends so the results can be read, and only goes
+    /// away when it is dismissed.
+    func testBatchPanelHoldsTheRowsUntilItIsDismissed() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+        XCTAssertFalse(harness.queue.isPanelVisible)
+
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+        let shown = await waitUntil { harness.queue.isPanelVisible }
+        XCTAssertTrue(shown, "the panel must come up once the batch starts")
+
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertTrue(harness.queue.isPanelVisible, "a finished batch keeps its rows on screen")
+        XCTAssertEqual(harness.queue.items.count, 2)
+
+        harness.queue.dismiss()
+        XCTAssertFalse(harness.queue.isPanelVisible)
+        XCTAssertTrue(harness.queue.items.isEmpty)
+        XCTAssertNil(harness.queue.stopReason)
+    }
+
     // MARK: - Helpers
 
     private struct Harness {
