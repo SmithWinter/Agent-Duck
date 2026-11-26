@@ -18,6 +18,13 @@ final class ConversionLog {
 
     /// `var` only because the ring buffer's `append` is mutating.
     private var buffer = LogRingBuffer(capacity: ConversionLog.capacity)
+    /// Every line ever appended, including ones the ring has since dropped.
+    private var totalAppended = 0
+    /// The absolute index `beginAttempt` started the current attempt at. Kept
+    /// outside the ring because the marker line itself is dropped once the ring
+    /// wraps — past that point the marker-based read would return prior attempts'
+    /// lines as this attempt's.
+    private var attemptStart = 0
     /// The pending debounced publish, when one is scheduled.
     private var flush: Task<Void, Never>?
     /// Called on the main actor whenever the published view should refresh.
@@ -28,6 +35,7 @@ final class ConversionLog {
     func append(_ line: String) -> String {
         let clean = ConversionOutput.stripANSI(line)
         buffer.append(clean)
+        totalAppended += 1
         if flush == nil {
             flush = Task { [weak self] in
                 do {
@@ -45,6 +53,8 @@ final class ConversionLog {
     /// this attempt's lines from here on.
     func beginAttempt() {
         buffer.append(Self.attemptMarker)
+        totalAppended += 1
+        attemptStart = totalAppended
         publishNow()
     }
 
@@ -56,9 +66,15 @@ final class ConversionLog {
         onPublish?()
     }
 
-    /// The lines that belong to the current attempt.
+    /// The lines that belong to the current attempt. The attempt start is tracked
+    /// as an absolute index outside the ring, so the answer stays correct after the
+    /// ring wraps and the marker line itself is gone: everything still in the
+    /// buffer that came after that index is this attempt's, and nothing else.
     var attemptLines: [String] {
-        Self.attemptLines(of: buffer.lines)
+        let lines = buffer.lines
+        let dropped = totalAppended - lines.count
+        let start = max(0, attemptStart - dropped)
+        return Array(lines[min(start, lines.count)...])
     }
 
     /// The lines of the attempt a log listing belongs to: everything after the
