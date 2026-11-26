@@ -62,6 +62,21 @@ final class BulkActionsTests: XCTestCase {
         XCTAssertEqual(targets.map(\.name), ["OneTab", "VozNext"])
     }
 
+    /// The re-sign guard is pure logic, so a test pins which flows block it: a
+    /// store rebuild installing over the same bundles blocks a re-sign exactly
+    /// like a user conversion or a batch does — overlapping them can swap the
+    /// pre-update app back over the freshly installed one.
+    func testNoExternalFlowBlocksResignWhenAnyFlowRuns() {
+        XCTAssertTrue(BulkActions.noExternalFlow(hasActiveAttempt: false, batchActive: false,
+                                                 updatingExtensions: false))
+        XCTAssertFalse(BulkActions.noExternalFlow(hasActiveAttempt: true, batchActive: false,
+                                                  updatingExtensions: false))
+        XCTAssertFalse(BulkActions.noExternalFlow(hasActiveAttempt: false, batchActive: true,
+                                                  updatingExtensions: false))
+        XCTAssertFalse(BulkActions.noExternalFlow(hasActiveAttempt: false, batchActive: false,
+                                                  updatingExtensions: true))
+    }
+
     private func record(name: String, path: String?) -> ConversionRecord {
         ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: name,
                          installedPath: path, date: Date())

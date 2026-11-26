@@ -68,8 +68,17 @@ final class ExtensionUpdater: ObservableObject {
     /// Mac; the bound sits far above that, and exists only so a hung engine cannot
     /// hold the engine slot for the life of the app.
     let rebuildTimeout: TimeInterval
-    /// Whether a poll pass is running. Published so the UI reads the live value.
+    /// Whether a poll pass or a manual rebuild is running. Published so the UI
+    /// reads the live value, and read by the quit guard and Sparkle's busy hook.
     @Published private(set) var isRunning = false
+    /// How many flows currently hold `isRunning`. A manual "Check for updates"
+    /// rebuild and a sweep pass can overlap, and each clearing the flag would
+    /// leave the other invisible to quit.
+    private var inFlight = 0
+    /// True while a re-sign writes installed bundles. Installed by `BulkActions`.
+    /// A rebuild installs over the installed app, so it must not start in the
+    /// window where a re-sign is about to swap that same bundle.
+    var resignInFlight: () -> Bool = { false }
     /// Set by `cancelRunningUpdate`. Quitting is final, so once set this updater starts
     /// no further rebuild and the poll loop stops, until `resumeAllUpdates` clears it.
     private var stopping = false
@@ -298,14 +307,28 @@ final class ExtensionUpdater: ObservableObject {
     /// changed. Silent, best-effort. The per-record weekly gate means this is a
     /// no-op most days even though it's called on the daily tick. Auto-update
     /// enablement is checked by the caller (ConverterViewModel).
+    /// Marks one flow (sweep pass or manual check) as started. Returns false when
+    /// quit asked this updater to stop, so nothing new begins.
+    private func beginFlow() -> Bool {
+        guard !stopping else { return false }
+        inFlight += 1
+        isRunning = true
+        return true
+    }
+
+    private func endFlow() {
+        inFlight = max(0, inFlight - 1)
+        if inFlight == 0 { isRunning = false }
+    }
+
     func updateIfNeeded() {
         guard !isRunning, NativeEngine.bundledBinary != nil else { return }
         history.pruneDeleted()
         let due = dueForUpdateCheck()
         guard !due.isEmpty else { return }
-        isRunning = true
+        guard beginFlow() else { return }
         Task { @MainActor in
-            defer { isRunning = false }
+            defer { endFlow() }
             for rec in due {
                 guard !stopping else { break }
                 _ = await update(rec)
@@ -335,6 +358,12 @@ final class ExtensionUpdater: ObservableObject {
     func checkNow(_ rec: ConversionRecord) async -> StoreCheck? {
         guard rec.storeId != nil else { return nil }
         guard NativeEngine.bundledBinary != nil else { return .failed }
+        // A manual check rebuilds through the same engine path as the sweep, so it
+        // counts as in-flight exactly like one: the quit guard and Sparkle must see
+        // it (otherwise Cmd+Q kills the rebuild with no confirmation), and it must
+        // not overlap the sweep's own pass.
+        guard beginFlow() else { return .cancelled }
+        defer { endFlow() }
         return await update(rec)
     }
 
@@ -368,6 +397,11 @@ final class ExtensionUpdater: ObservableObject {
     func rebuildRecord(_ rec: ConversionRecord, crxPath: String, version latest: String) async -> StoreCheck {
         // Quit already asked for updates to stop, so nothing is archived or started.
         guard !stopping else { return .cancelled }
+        // A re-sign is about to swap this record's installed bundle. Installing over
+        // it now could be rolled back by that swap, leaving a stale app behind a
+        // history record that claims the new version. Skip without stamping, so the
+        // next launch checks again.
+        guard !resignInFlight() else { return .cancelled }
         let sourcePath = Self.archiveSource(crxPath, recordID: rec.id, appName: rec.resolvedAppName) ?? crxPath
         history.updateSource(id: rec.id, path: sourcePath)
         switch await rebuild(sourcePath: sourcePath, appName: rec.resolvedAppName) {
@@ -460,6 +494,10 @@ final class ExtensionUpdater: ObservableObject {
         rebuildToken = nil
         await lease.release(token)
         if code == 0 { return .installed(installedPath: installedPath) }
+        // A deadline stop is not the extension's fault and nothing was installed:
+        // leave the record unmarked, like a quit cancel, so the next launch retries
+        // instead of stamping a failure the store cannot fix.
+        if runner.lastOutcome == .timedOut { return .cancelled }
         return stopping ? .cancelled : .failed
     }
 

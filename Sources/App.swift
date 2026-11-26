@@ -94,8 +94,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func confirmQuitIfRunning() -> Bool {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
+        // A re-sign counts too: it swaps installed bundles, and killing it mid-run
+        // leaves its staging folder behind (the launch sweep clears it, but the
+        // user should still be asked first).
         guard vm.hasActiveAttempt || queue.isRunning || vm.isUpdatingExtensions
-            || WebStoreDownloadState.shared.isDownloading else { return true }
+            || WebStoreDownloadState.shared.isDownloading || BulkActions.shared.resignBusy else { return true }
 
         let alert = NSAlert()
         alert.messageText = T("quit.running.message")
@@ -108,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         if vm.hasActiveAttempt { vm.cancel() }
         ExtensionUpdater.cancelAllRunningUpdates()
         WebStoreDownloadState.shared.cancel()
+        BulkActions.shared.cancelRunning()
         return true
     }
 

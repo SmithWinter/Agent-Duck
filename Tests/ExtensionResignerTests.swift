@@ -345,6 +345,29 @@ final class ExtensionResignerTests: XCTestCase {
         XCTAssertLessThan(Date().timeIntervalSince(started), 1)
     }
 
+    /// A re-sign or an engine install that was killed before it could clean up
+    /// leaves its staging folder beside the apps. The launch sweep removes exactly
+    /// those dot-folders and nothing else.
+    func testTheStagingSweepRemovesOnlyOurDotFolders() throws {
+        let fm = FileManager.default
+        let apps = base.appendingPathComponent("Applications", isDirectory: true)
+        try fm.createDirectory(at: apps, withIntermediateDirectories: true)
+        let app = try AppFixture.makeApp(in: apps, name: "Demo.app")
+        let resignStaging = apps.appendingPathComponent(".vibeduck-resign-\(UUID().uuidString)", isDirectory: true)
+        let installStaging = apps.appendingPathComponent(".vibeduck-install-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: resignStaging, withIntermediateDirectories: true)
+        try fm.createDirectory(at: installStaging, withIntermediateDirectories: true)
+        try "keep".write(to: apps.appendingPathComponent(".keep"), atomically: true, encoding: .utf8)
+
+        ExtensionResigner.removeStaleStagingFolders(in: [apps])
+
+        XCTAssertFalse(fm.fileExists(atPath: resignStaging.path), "resign staging is swept")
+        XCTAssertFalse(fm.fileExists(atPath: installStaging.path), "engine install staging is swept")
+        XCTAssertTrue(fm.fileExists(atPath: app.path), "the installed app is not staging")
+        XCTAssertTrue(fm.fileExists(atPath: apps.appendingPathComponent(".keep").path),
+                      "unrelated dot-files stay")
+    }
+
     // MARK: - Helpers
 
     /// Path, size and modification time of everything under `root`, so a rewrite

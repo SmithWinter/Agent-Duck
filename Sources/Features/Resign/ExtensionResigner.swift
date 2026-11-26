@@ -74,6 +74,32 @@ enum ExtensionResigner {
     /// given a deadline rather than trusted to return.
     private static let readBackTimeout: TimeInterval = 15
 
+    // MARK: - Staging sweep
+
+    /// Removes staging folders a killed run left beside the user's apps:
+    /// `.vibeduck-resign-*` from a re-sign that died before its `defer`, and
+    /// `.vibeduck-install-*` from an engine install that died mid-copy. Only this
+    /// app's own dot-folders are touched; the installed apps stay as they are.
+    /// `roots` defaults to the real install folders; tests pass temporary ones.
+    static func removeStaleStagingFolders(in roots: [URL]? = nil) {
+        let fm = FileManager.default
+        let folders: [URL]
+        if let roots {
+            folders = roots
+        } else {
+            folders = [
+                fm.homeDirectoryForCurrentUser.appendingPathComponent("Applications", isDirectory: true),
+                URL(fileURLWithPath: "/Applications"),
+            ]
+        }
+        for root in folders {
+            guard let entries = try? fm.contentsOfDirectory(atPath: root.path) else { continue }
+            for entry in entries where entry.hasPrefix(".vibeduck-resign-") || entry.hasPrefix(".vibeduck-install-") {
+                try? fm.removeItem(at: root.appendingPathComponent(entry))
+            }
+        }
+    }
+
     // MARK: - Re-sign
 
     /// Signs the app and its extensions with the Apple Development identity, or

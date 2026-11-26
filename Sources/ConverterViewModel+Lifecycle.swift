@@ -15,6 +15,9 @@ extension ConverterViewModel {
         Task { @MainActor in await ExtensionRecovery.run(history: history) }
         // Settings copies left by a run that never finished. No run exists yet.
         ExtensionSettingsTransfer.removeLeftoverSeeds()
+        // Staging folders left by a re-sign or an engine install that was killed
+        // before it could clean up after itself.
+        ExtensionResigner.removeStaleStagingFolders()
         refreshSigningTeams()
         refreshStoreButton()
         startAutoUpdate()

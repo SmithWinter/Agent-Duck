@@ -11,6 +11,13 @@ final class BulkActions: ObservableObject {
 
     init(vm: ConverterViewModel) {
         self.vm = vm
+        // A re-sign and a store rebuild write the same installed bundles, so each
+        // reads the other's busy flag through a hook: the rebuild must not install
+        // over a bundle a re-sign is about to swap, and the quit guard and Sparkle
+        // must see a re-sign as busy. Closures resolve at call time, so wiring them
+        // here cannot recurse into the singletons' initialisation.
+        vm.extensionUpdater.resignInFlight = { [weak self] in self?.resignBusy ?? false }
+        vm.extensionResignInFlight = { [weak self] in self?.resignBusy ?? false }
     }
 
     /// Signature state per converted extension, computed off the main thread and
@@ -31,6 +38,17 @@ final class BulkActions: ObservableObject {
         bulkStatus != nil || !resigningIDs.isEmpty
     }
 
+    /// Set when quit was confirmed: bulk runs stop after the record they are on.
+    /// A single re-sign cannot be interrupted mid-codesign, so it finishes; the
+    /// launch sweep in `ExtensionResigner.removeStaleStagingFolders` clears any
+    /// staging folder a killed run leaves behind.
+    private var stopRequested = false
+
+    /// Quit calls this after the user confirms: stop starting new bulk records.
+    func cancelRunning() {
+        stopRequested = true
+    }
+
     /// Records whose installed app is still on disk — the targets of Re-sign all.
     var resignAllTargets: [ConversionRecord] {
         Self.resignTargets(history.records)
@@ -47,11 +65,22 @@ final class BulkActions: ObservableObject {
         }
     }
 
+    /// Which flows block a re-sign, as pure logic so a test pins it: a user
+    /// conversion, a batch, or a store rebuild installing over the same bundles.
+    /// A re-sign overlapping a rebuild can swap the pre-update app back over the
+    /// freshly installed one while the history already claims the new version.
+    static func noExternalFlow(hasActiveAttempt: Bool, batchActive: Bool, updatingExtensions: Bool) -> Bool {
+        !hasActiveAttempt && !batchActive && !updatingExtensions
+    }
+
     /// A bulk run signs bundles on disk, so it must not overlap any conversion
-    /// flow: a batch in flight, a single run, or a parked signing question would
-    /// race the codesign passes with the flow's own.
+    /// flow: a batch in flight, a single run, a parked signing question, or a
+    /// store rebuild writing the same bundle would race the codesign passes with
+    /// the flow's own.
     private var noFlowRunning: Bool {
-        !vm.hasActiveAttempt && !ConversionQueue.shared.isBatchPendingOrRunning
+        Self.noExternalFlow(hasActiveAttempt: vm.hasActiveAttempt,
+                            batchActive: ConversionQueue.shared.isBatchPendingOrRunning,
+                            updatingExtensions: vm.isUpdatingExtensions)
     }
 
     var canResignAll: Bool {
@@ -165,11 +194,13 @@ final class BulkActions: ObservableObject {
         // would otherwise read the flag as clear and start a second pass over the
         // same bundles, two codesigns deep, on the same files.
         bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [1, targets.count])
+        stopRequested = false
         Task {
             var signed = 0
             var adHoc = 0
             var failures: [(name: String, error: Error)] = []
             for (index, rec) in targets.enumerated() {
+                guard !stopRequested else { break }
                 bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [index + 1, targets.count])
                 let range = Self.bulkRange(index: index, count: targets.count)
                 switch await resignRecord(rec, progressRange: range) {
@@ -198,9 +229,11 @@ final class BulkActions: ObservableObject {
         let mode = ModeStore.shared.mode
         // Claimed before the task starts, for the same reason `resignAll` does.
         bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [1, targets.count])
+        stopRequested = false
         Task {
             var failures: [(name: String, error: Error)] = []
             for (index, rec) in targets.enumerated() {
+                guard !stopRequested else { break }
                 bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, targets.count])
                 let range = Self.bulkRange(index: index, count: targets.count)
                 if issues[rec.id] == .notRegistered {
