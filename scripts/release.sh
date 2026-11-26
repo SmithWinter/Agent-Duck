@@ -188,8 +188,12 @@ LEN=""
 
 TMP="$(mktemp -d)"
 APPCAST_PENDING=0
+BUILD_PENDING=0
 cleanup() {
   local status=$? feed backup
+  # A die() inside this trap re-enters EXIT under set -e; run the body once.
+  if [ -n "${IN_CLEANUP:-}" ]; then exit "$status"; fi
+  IN_CLEANUP=1
   # Until the appcast commit lands, every feed is restored to its original bytes.
   if [ "$APPCAST_PENDING" = 1 ]; then
     for feed in "${FEEDS[@]}"; do
@@ -198,6 +202,12 @@ cleanup() {
       cp "$backup" "$feed"
       echo "$(basename "$feed") restored to its original content" >&2
     done
+  fi
+  # A build that never reached a verified public DMG leaves half-written
+  # artifacts behind; remove them so a retry cannot mistake them for a
+  # complete release. Dry runs keep them, as before.
+  if [ "$BUILD_PENDING" = 1 ] && [ "$DRY_RUN" != 1 ]; then
+    rm -rf "$REL" "$DD"
   fi
   rm -rf "$TMP"
   exit "$status"
@@ -577,12 +587,20 @@ sign_app() {
 build_app() {
   step "2. Build and sign Agent Duck $VERSION"
   rm -rf "$REL" "$DD"
+  BUILD_PENDING=1
   mkdir -p "$REL/stage"
 
   # The engine folder must exist before XcodeGen adds it to the project; the
   # "Build Engine" pre-build script empties and refills it during the build.
   mkdir -p "$ROOT/Resources/engine"
   xcodegen generate >/dev/null
+  # xcodegen regenerates Info.plist from project.yml, so check the generated
+  # file: a bump that missed MARKETING_VERSION would silently build the old
+  # version and only fail later, at the DMG name or the appcast.
+  local plist_version
+  plist_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/Info.plist" 2>/dev/null || true)"
+  [ "$plist_version" = "$VERSION" ] \
+    || die "generated Info.plist has CFBundleShortVersionString '${plist_version:-none}' but this release is $VERSION; check MARKETING_VERSION in project.yml"
   # Fresh derived data: the repo's cache points at a stale path and fails.
   xcodebuild -project Vibeduck.xcodeproj -scheme Vibeduck -configuration Release \
     -derivedDataPath "$DD" -destination 'generic/platform=macOS' \
@@ -787,6 +805,9 @@ publish_dmg() {
   verify_retry verify_dmg_download \
     || die "RELEASE VERIFICATION FAILED: $DMG_URL does not serve $DMG. No feed points at it yet."
   echo "dmg: 200 and identical to $DMG"
+  # The DMG is public and verified, so the local artifacts now form a complete
+  # release; a later failure must not delete them (resume relies on them).
+  BUILD_PENDING=0
 }
 
 # Commits the feeds, tags that commit and pushes both to the source repo. The tag
@@ -823,6 +844,10 @@ publish_feeds() {
     step "8. Publish $(feed_names) to $PUBLIC_REPO and the legacy Gist feed"
   fi
   if dry_run_skip "push $(feed_names) to $PUBLIC_REPO"; then return 0; fi
+  # The feeds about to be pushed point at $DMG_URL; re-check the download so a
+  # DMG that vanished since publish_dmg cannot leave clients with a dead link.
+  verify_retry verify_dmg_download \
+    || die "RELEASE VERIFICATION FAILED: $DMG_URL no longer serves $DMG; feeds not published."
   local pub="$RELEASE_ROOT/public-repo"
   mkdir -p "$RELEASE_ROOT"
   rm -rf "$pub"

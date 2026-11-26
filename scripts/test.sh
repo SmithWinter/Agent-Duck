@@ -26,7 +26,8 @@ step "xcodebuild test"
 # bundle id or xcodebuild cannot launch the tests. The setting has to be passed as
 # an argument (an env var does not reach it); CI has no installed app, so adds none.
 TESTHOST_ARG=""
-if [ -d "/Applications/Agent Duck.app" ]; then
+installed_app="$(find /Applications "$HOME/Applications" -maxdepth 1 -name 'Agent Duck.app' -type d 2>/dev/null | head -1 || true)"
+if [ -n "$installed_app" ]; then
   TESTHOST_ARG="PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost"
 fi
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
