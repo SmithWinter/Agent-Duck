@@ -601,6 +601,16 @@ struct SettingsView: View {
                     extensionRow(rec)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
                 }
+                .onChange(of: healthMonitor.issues) { new in
+                    // A problem the monitor just cleared must not keep its pill from
+                    // the stale signature check: re-derive the health of every row
+                    // that no longer has a finding but still shows one.
+                    for rec in history.records where new[rec.id] == nil {
+                        if let health = bulk.health[rec.id], health.isIssue {
+                            Task { await bulk.refreshHealth(rec) }
+                        }
+                    }
+                }
             }
         }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
@@ -641,8 +651,18 @@ struct SettingsView: View {
                                   issues: healthMonitor.issues)
     }
 
+    /// The pill's state: the monitor's finding wins. While the monitor is holding a
+    /// finding back for its confirming scan the row shows no problem — the monitor
+    /// hid it deliberately, and the signature fallback must not contradict it.
+    /// Otherwise the last signature check stands in until a scan change refreshes it.
+    private func rowState(_ rec: ConversionRecord) -> ExtensionResigner.Health {
+        if let issue = healthMonitor.issues[rec.id] { return issue }
+        if healthMonitor.pendingConfirmation.contains(rec.id) { return .ok }
+        return bulk.health[rec.id] ?? .ok
+    }
+
     private func extensionRow(_ rec: ConversionRecord) -> some View {
-        let state = healthMonitor.issues[rec.id] ?? bulk.health[rec.id] ?? .ok
+        let state = rowState(rec)
         let installed = rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
         return VStack(spacing: 0) {
             SettingsDivider()

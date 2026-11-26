@@ -35,6 +35,10 @@ final class ExtensionHealthMonitor: ObservableObject {
     /// Safari's own extensions are not in it: their state is reported on the row,
     /// and nothing about them needs the user's attention.
     @Published private(set) var issues: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
+    /// Records whose `notRegistered` finding is held back pending the confirming
+    /// scan. Rows read this so the pill does not flash the unconfirmed finding
+    /// through the signature fallback while the monitor deliberately hides it.
+    @Published private(set) var pendingConfirmation: Set<ConversionRecord.ID> = []
 
     /// The "record:problem" pairs already announced, so a problem that stays
     /// put is not announced again, on this launch or the next.
@@ -49,17 +53,53 @@ final class ExtensionHealthMonitor: ObservableObject {
     /// this long after it: PlugInKit's database can be mid-rescan and list nothing
     /// for a registered extension, and one empty listing would otherwise stick as
     /// a false pill until the next six-hour scan.
-    private static let confirmDelay: UInt64 = 5_000_000_000
+    private static let defaultConfirmDelay: UInt64 = 5_000_000_000
 
     private var history: ConversionHistory?
     private var timer: Timer?
-    private var scanTask: Task<Void, Never>?
+    var scanTask: Task<Void, Never>?
     private var rescanQueued = false
+    private var rescanConfirming = false
     private var delayedScan: Task<Void, Never>?
     private var confirmScan: Task<Void, Never>?
-    private let defaults = UserDefaults.standard
+    private let defaults: UserDefaults
 
-    private init() {}
+    /// The health sweep over the installed apps. A test replaces it, so the
+    /// confirm flow can be driven without spawning pluginkit.
+    var sweep: @Sendable ([(id: ConversionRecord.ID, path: String)]) async throws
+        -> [ConversionRecord.ID: ExtensionResigner.Health] = { targets in
+        try await ProcessSupervisor.offPool {
+            var result: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
+            for target in targets {
+                let health = ExtensionResigner.health(appPath: target.path)
+                if health.isIssue { result[target.id] = health }
+            }
+            return result
+        }
+    }
+    /// Where announcements go. A test counts them instead of posting.
+    var postNotification: @Sendable (String, String, String) -> Void = { id, title, body in
+        HealthNotifications.post(id: id, title: title, body: body)
+    }
+    /// The delay before the confirming scan. An instance property so a test can
+    /// shrink it.
+    var confirmDelay: UInt64 = ExtensionHealthMonitor.defaultConfirmDelay
+
+    private init() {
+        self.defaults = .standard
+    }
+
+    /// Test seam: a monitor with its own history, defaults store, sweep and
+    /// notification sink.
+    init(history: ConversionHistory, defaults: UserDefaults,
+         sweep: @escaping @Sendable ([(id: ConversionRecord.ID, path: String)]) async throws
+            -> [ConversionRecord.ID: ExtensionResigner.Health],
+         post: @escaping @Sendable (String, String, String) -> Void) {
+        self.history = history
+        self.defaults = defaults
+        self.sweep = sweep
+        self.postNotification = post
+    }
 
     /// Starts the launch scan and the six-hour timer. Idempotent.
     func start(history: ConversionHistory) {
@@ -91,6 +131,10 @@ final class ExtensionHealthMonitor: ObservableObject {
         guard let history else { return }
         guard scanTask == nil else {
             rescanQueued = true
+            // A confirming pass that arrives mid-scan must stay confirming when it
+            // is replayed: replayed as non-confirming, the held-back finding would be
+            // suppressed a second time and a new confirmation scheduled for it.
+            if confirming { rescanConfirming = true }
             return
         }
         let targets = history.records.compactMap { rec -> (id: ConversionRecord.ID, path: String)? in
@@ -101,53 +145,76 @@ final class ExtensionHealthMonitor: ObservableObject {
             // Each health check spawns `pluginkit` and blocks the thread it waits
             // on, so the sweep gets a thread of its own instead of a pool thread
             // the re-sign's own continuation needs.
-            let found = try? await ProcessSupervisor.offPool { () -> [ConversionRecord.ID: ExtensionResigner.Health] in
-                var result: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
-                for target in targets {
-                    let health = ExtensionResigner.health(appPath: target.path)
-                    if health.isIssue { result[target.id] = health }
-                }
-                return result
-            }
+            let found = try? await sweep(targets)
             scanTask = nil
             // A sweep that was stopped before it read anything leaves the badges as
             // they are rather than reporting every extension healthy.
             guard let found else { return }
             var toApply = found
+            var heldBack: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
             if !confirming, toApply.values.contains(.notRegistered) {
+                heldBack = toApply.filter { $0.value == .notRegistered }
                 toApply = toApply.filter { $0.value != .notRegistered }
                 confirmScan?.cancel()
                 confirmScan = Task { @MainActor in
-                    try? await Task.sleep(nanoseconds: Self.confirmDelay)
+                    try? await Task.sleep(nanoseconds: self.confirmDelay)
                     guard !Task.isCancelled else { return }
                     self.scan(confirming: true)
                 }
             }
-            apply(toApply)
+            apply(toApply, heldBack: heldBack)
             if rescanQueued {
+                let replayConfirming = rescanConfirming
                 rescanQueued = false
-                scan()
+                rescanConfirming = false
+                scan(confirming: replayConfirming)
             }
         }
     }
 
-    private func apply(_ found: [ConversionRecord.ID: ExtensionResigner.Health]) {
+    /// Applies one scan's findings. `heldBack` are the `notRegistered` findings this
+    /// pass is holding back for the confirming scan. Internal so a test can drive
+    /// the confirm contract directly.
+    func apply(_ found: [ConversionRecord.ID: ExtensionResigner.Health],
+               heldBack: [ConversionRecord.ID: ExtensionResigner.Health] = [:]) {
         guard let history else { return }
         // A record removed while the scan ran must not keep its badge.
         let live = Set(history.records.map(\.id))
-        let current = found.filter { live.contains($0.key) }
+        var current = found.filter { live.contains($0.key) }
+        let held = heldBack.filter { live.contains($0.key) }
+        let announced = Set(defaults.stringArray(forKey: Self.announcedKey) ?? [])
+        // A held-back finding the user was already told about — or that is already
+        // on screen — stays visible through the confirmation window, so the pill
+        // does not flap on every scan. Only a first-ever finding is hidden until
+        // the second scan confirms it.
+        for (id, health) in held {
+            if issues[id] == health || announced.contains(Self.pair(id, health)) {
+                current[id] = health
+            } else {
+                current[id] = nil
+            }
+        }
         issues = current
-        announce(current, records: history.records)
+        pendingConfirmation = Set(held.filter { current[$0.key] == nil }.map(\.key))
+        announce(current, heldBack: held, records: history.records)
+    }
+
+    private static func pair(_ id: ConversionRecord.ID, _ health: ExtensionResigner.Health) -> String {
+        "\(id.uuidString):\(health.rawValue)"
     }
 
     /// Notifies only when a problem is new since the last announcement. Problems
     /// that have cleared are dropped from the stored set, so one that comes back
-    /// is announced again.
+    /// is announced again. A held-back pair the user was already told about stays
+    /// in the stored set, so the confirming scan does not read it as new and post
+    /// the notification a second time.
     private func announce(_ current: [ConversionRecord.ID: ExtensionResigner.Health],
+                          heldBack: [ConversionRecord.ID: ExtensionResigner.Health],
                           records: [ConversionRecord]) {
-        let pairs = Set(current.map { "\($0.key.uuidString):\($0.value.rawValue)" })
+        let pairs = Set(current.map { Self.pair($0.key, $0.value) })
         let announced = Set(defaults.stringArray(forKey: Self.announcedKey) ?? [])
-        defaults.set(pairs.sorted(), forKey: Self.announcedKey)
+        let heldPairs = Set(heldBack.map { Self.pair($0.key, $0.value) })
+        defaults.set(pairs.union(announced.intersection(heldPairs)).sorted(), forKey: Self.announcedKey)
         guard !current.isEmpty, !pairs.subtracting(announced).isEmpty else { return }
 
         let lines = records.compactMap { rec -> String? in
@@ -156,9 +223,9 @@ final class ExtensionHealthMonitor: ObservableObject {
         }
         var body = lines.prefix(3).joined(separator: "\n")
         if lines.count > 3 { body += "\n" + T("menubar.deliveries.more", lines.count - 3) }
-        HealthNotifications.post(id: HealthNotifications.extensionsID,
-                                 title: Self.headline(count: current.count),
-                                 body: body)
+        postNotification(HealthNotifications.extensionsID,
+                         Self.headline(count: current.count),
+                         body)
     }
 
     /// "1 extension needs attention" or "N extensions need attention", in the active mode's voice.
