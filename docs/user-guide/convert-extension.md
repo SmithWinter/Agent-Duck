@@ -11,7 +11,7 @@ chiếu là ngôn ngữ Tiếng Việt; tên nút ghi trong ngoặc kép là ngu
 Trên thẻ lớn giữa cửa sổ chính (**"Chọn hoặc kéo thả extension"**), bạn có thể:
 
 - **Kéo thả** tệp `.crx`, `.zip`, `.xpi` hoặc **thư mục extension đã giải nén**
-  (unpacked) vào cửa sổ (`Sources/UserModeView.swift:692`, kiểm tra ở
+  (unpacked) vào cửa sổ (`Sources/UserModeView.swift:77`, kiểm tra ở
   `Sources/Features/Main/DropRejection.swift:28`).
 - Bấm **"Chọn tệp…"** (hoặc menu **File → "Chuyển đổi extension…"**, phím tắt
   ⌘O) để chọn qua hộp thoại; hộp thoại cho phép **chọn nhiều mục cùng lúc**
@@ -21,11 +21,6 @@ Trên thẻ lớn giữa cửa sổ chính (**"Chọn hoặc kéo thả extensio
 
 Thả nhiều mục một lúc (hoặc chọn nhiều tệp) sẽ đưa tất cả vào **hàng đợi chuyển
 đổi** (xem mục 4).
-
-> **Có trong app (bản 3.0, Phase 1):** **Command Palette** mở bằng **⌘K** trong cửa sổ
-> chính, gom mọi tác vụ (convert, nhập từ trình duyệt, dán link Web Store, ký lại tất cả,
-> kiểm tra sức khoẻ, mở từng trang Cài đặt) vào một ô tìm kiếm. Xem tài liệu kỹ thuật ở
-> `docs/features/command-palette.md`.
 
 Nếu thả nhầm thứ không phải extension, thẻ sẽ báo lý do: **"Không thể chuyển
 đổi mục này"** kèm một trong các giải thích: không phải extension Chrome
@@ -122,7 +117,7 @@ vẫn chạy nhưng không có settings, kèm ghi chú trong log.
 Khi đưa vào nhiều extension cùng lúc (thả nhiều file, chọn nhiều file, hoặc nhập
 từ trình duyệt), cửa sổ chính **không mở sheet** nữa: hàng đợi hiện **ngay trong
 cột hành động của cửa sổ** và chuyển **tuần tự từng cái**
-(`ConversionQueue.start`, `Sources/Features/Shared/ConversionQueue.swift:231`),
+(`ConversionQueue.start`, `Sources/Features/BatchConvert/ConversionQueue.swift:231`),
 vì mỗi lượt build chỉ chạy một tiến trình engine. Có hai bề mặt, tuỳ lô đang chạy
 hay đã xong:
 
@@ -190,7 +185,7 @@ grep -n "enum WebStorePaste" Sources/Features/Main/WebStoreLinkPaste.swift
 sed -n '5,8p' Sources/Features/Shared/ChromiumBrowsers.swift   # case chrome, chromeBeta, chromeCanary, chromium, brave, edge, arc, vivaldi, opera
 
 # 3. Hàng đợi chạy tuần tự và có đúng các dòng kết thúc đã trích dẫn.
-grep -n "func start(_ newItems" Sources/Features/Shared/ConversionQueue.swift   # 210
+grep -n "func start(_ newItems" Sources/Features/BatchConvert/ConversionQueue.swift   # 210
 grep -rho '"queue.finish.delivered"\|"queue.finish.partial"\|"queue.finish.stopped"\|"queue.finish.xcode"' Resources/Localization/copy/ | sort -u | wc -l   # kỳ vọng: 4
 
 # 4. Giới hạn mang settings và đường dẫn report.
@@ -215,5 +210,5 @@ python3 -I scripts/gen-copy.py --check   # exit 0
 grep -c 'sheet(isPresented: $queue.isPresented)' Sources/App.swift      # 0
 grep -n "struct WorkspaceGrid" Sources/Features/Main/WorkspaceGrid.swift # 11
 grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # 204
-ls plans/261125-2356-v30-workspace-command-palette/plan.md docs/features/command-palette.md docs/features/batch-convert.md
+ls plans/261125-2356-v30-workspace-command-palette/plan.md docs/features/batch-convert.md
 ```

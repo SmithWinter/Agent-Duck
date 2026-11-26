@@ -88,7 +88,8 @@ Quy tắc mechanics: gọi `orchestrator_capabilities` một lần mỗi thread 
 tự đánh thức thread; child không bao giờ push hay watch PR. Lệnh test app khi
 `/Applications/Agent Duck.app` đang chạy phải truyền
 `PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost` như một **argument**
-của xcodebuild (env var không ăn).
+của xcodebuild (env var không ăn). `scripts/test.sh` tự truyền argument này khi
+app đang được cài ở `/Applications/Agent Duck.app`.
 
 ## Clean-room với Viaduct (cả code lẫn UI/UX)
 

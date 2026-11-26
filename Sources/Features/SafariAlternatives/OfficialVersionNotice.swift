@@ -15,7 +15,7 @@ struct OfficialVersionBanner: View {
                 Button { NSWorkspace.shared.open(alternative.url) } label: {
                     Label(ModeCopy(mode: mode)("official.banner.title", alternative.name), systemImage: "safari")
                         .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.accentBlue)
+                        .foregroundStyle(Theme.Colors.primary)
                 }
                 .buttonStyle(.plain)
             }

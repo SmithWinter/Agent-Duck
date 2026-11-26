@@ -10,8 +10,8 @@ storage của Safari rồi tự gỡ. Toàn bộ cơ chế nằm ở `Sources/Fe
 
 ## Người dùng thấy gì
 
-1. Convert từ link Chrome Web Store (`Sources/App.swift:422`) hoặc một mục trong
-   batch import có `chromeId` (`Sources/Features/Shared/ConversionQueue.swift:392`)
+1. Convert từ link Chrome Web Store (`Sources/App.swift424`) hoặc một mục trong
+   batch import có `chromeId` (`Sources/Features/BatchConvert/ConversionQueue.swift:392`)
    đều đặt `pendingSettingsCarry` (`Sources/ConverterViewModel.swift:103`).
 2. Ngay trước khi chạy engine, `carryPendingSettings()`
    (`Sources/ConverterViewModel.swift:369-375`) gọi `SettingsCarryOver.apply`
@@ -49,7 +49,7 @@ storage của Safari rồi tự gỡ. Toàn bộ cơ chế nằm ở `Sources/Fe
 | `Sources/Features/KeepSettings/SeedScriptBuilder.swift:8` | Dựng seed script: `fileName` ở `:8`, `seedMarker` ở `:13` (dấu vết để `holdsSeed` tìm theo byte), `seed(for:)` ở `:17`; `jsLiteral` ở `:265` và `jsString` ở `:242` re-emit JSON thành JavaScript an toàn (kể cả `__proto__`, `</script>`, U+2028/2029) |
 | `Sources/Features/KeepSettings/Stager.swift:12` | Phía file-system: `seededRoot` (thư mục `seeded` trong Caches) ở `:12`, `holdsSeed` ở `:25` (tìm marker theo byte trong file js/mjs/html/htm), `removeLeftoverSeeds` ở `:39`, `stage(...)` ở `:53` giải nén vào thư mục scratch rồi mới move vào chỗ, xoá `_metadata` của Web Store |
 | `Sources/Features/KeepSettings/BackgroundHookPatcher.swift:39` | Pure function: `hookSeed(_:manifest:readFile:)` ở `:39` trả về các file cần ghi để seed chạy đầu background, tuỳ loại MV3 service worker (classic/module/importScripts), MV2 `scripts`, MV2 `page`; `directivePrologueEnd` ở `:119`, `insertingSeedTag` ở `:167` |
-| `Sources/Features/KeepSettings/LegacySeedScrub.swift:32` | Dọn một lần ở launch các bản lưu có chứa seed của các bản app trước 2.0: tải lại `.crx` cho record từ store, xoá bản sao seeded với record khác; cờ `legacySeedScrubCompleted` ở `:19`; được gọi ở `Sources/App.swift:236` |
+| `Sources/Features/KeepSettings/LegacySeedScrub.swift:32` | Dọn một lần ở launch các bản lưu có chứa seed của các bản app trước 2.0: tải lại `.crx` cho record từ store, xoá bản sao seeded với record khác; cờ `legacySeedScrubCompleted` ở `:19`; được gọi ở `Sources/App.swift238` |
 
 Tham chiếu chéo: `BrowserProfile`/`BrowserProfiles` (bao gồm `blocked()`) ở
 `Sources/Features/Shared/ChromiumBrowsers.swift:52`, `:71`, `:88`;
@@ -83,8 +83,8 @@ grep -n "static func apply" Sources/Features/KeepSettings/SettingsCarryOver.swif
 grep -n "SettingsCarryOver.apply" Sources/ConverterViewModel.swift                    # :373
 
 # 3. Hai caller đặt pendingSettingsCarry: store link và batch queue.
-grep -n "pendingSettingsCarry = SettingsCarry" Sources/App.swift Sources/Features/Shared/ConversionQueue.swift
-# kỳ vọng: Sources/App.swift:422 và Sources/Features/Shared/ConversionQueue.swift:392
+grep -n "pendingSettingsCarry = SettingsCarry" Sources/App.swift Sources/Features/BatchConvert/ConversionQueue.swift
+# kỳ vọng: Sources/App.swift424 và Sources/Features/BatchConvert/ConversionQueue.swift:392
 
 # 4. Dọn seed sót lại ở launch, scrub một lần ở bootstrap.
 grep -n "removeLeftoverSeeds" Sources/ConverterViewModel+Lifecycle.swift   # :17
@@ -106,7 +106,7 @@ grep -c "func test" Tests/LegacySeedScrubTests.swift          # 7
 grep -n '"settings.carry.too_large"' Resources/Localization/copy/copy-main.json   # :562
 grep -n '"Bringing %lld saved settings over' Resources/Localization/vi.lproj/Localizable.strings   # :34
 grep -n '"Settings stay behind: %@"' Resources/Localization/vi.lproj/Localizable.strings           # :232
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (477 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (472 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–7 cho kết quả khác mô tả, tài liệu này đã lệch và

@@ -192,11 +192,6 @@
 "official.version.description" = "Using the official store version gives automatic updates without certificate renewal headaches.";
 "official.version.headline" = "The maker already has a legal pass into Safari";
 "official.version.headline_web" = "The maker already runs a Safari build";
-"palette.hint" = "↑↓ to pick · ↵ to run · esc to dismiss";
-"palette.menu.open" = "Mission Console…";
-"palette.no_results" = "No matching orders";
-"palette.placeholder" = "Type an order…";
-"palette.title" = "Mission Console";
 "progress.phase.building.subtitle" = "The slow part. Give the papers a minute or two.";
 "progress.phase.building.title" = "Building and stamping the papers";
 "progress.phase.checking.subtitle" = "Making sure the workshop can pack the crate";
@@ -292,7 +287,7 @@
 "settings.advanced.page_script.none" = "None";
 "settings.advanced.page_script.open_folder" = "Open Stash Folder";
 "settings.advanced.page_script.pick_message" = "Pick the script to slip into every page of that crate.";
-"settings.advanced.page_script.subtitle" = "Slip a <chrome-id>.js from ~/.vibeduck/page-scripts into its pages";
+"settings.advanced.page_script.subtitle" = "Slip a <chrome-id>.js from %@ into its pages";
 "settings.advanced.page_script.title" = "Slip in Page Scripts";
 "settings.advanced.panel_query.subtitle" = "Pass custom query parameters into the popovers Safari shows";
 "settings.advanced.panel_query.title" = "Override side-panel query";
@@ -322,6 +317,7 @@
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.remove" = "Remove";
 "settings.extensions.row.resign" = "Re-sign";
+"settings.extensions.row.resign_native" = "Safari's own extension — not mine to sign";
 "settings.extensions.row.reveal" = "Reveal in Finder";
 "settings.extensions.row.signed_via" = "Signed via Apple Development";
 "settings.extensions.row.update_failed" = "The new store version didn't clear customs. The one you have still works.";
@@ -329,6 +325,7 @@
 "settings.extensions.status.adhoc" = "Not signed with an Apple account";
 "settings.extensions.status.expired" = "Certificate Expired";
 "settings.extensions.status.healthy" = "Papers in order";
+"settings.extensions.status.native" = "Native";
 "settings.extensions.status.needs_resign" = "Needs Re-sign";
 "settings.extensions.status.unregistered" = "Not turned on in Safari";
 "settings.extensions.store_button.open_store" = "Head to the Chrome Web Store";
@@ -473,6 +470,4 @@
 "whatsnew.item1.title" = "A whole convoy at once";
 "whatsnew.item2.desc" = "The convoy runs in the main window. When it lands, the panel offers Retry the Failed Crates, Open Safari and Close.";
 "whatsnew.item2.title" = "No more pop-up drawer";
-"whatsnew.item3.desc" = "Press ⌘K and every order sits in one box — convert a crate, re-sign the fleet, check the log. Type to narrow it down; the Settings pages take orders too.";
-"whatsnew.item3.title" = "Mission Console on ⌘K";
 "whatsnew.window.title" = "Field Notes";

@@ -1,0 +1,69 @@
+import XCTest
+@testable import Vibeduck
+
+/// Which records a bulk re-sign may touch. The list is built on the main thread
+/// while the page draws, so what it leaves out decides whether a click reaches an
+/// app this app did not build.
+@MainActor
+final class BulkActionsTests: XCTestCase {
+    private var base: URL!
+
+    override func setUpWithError() throws {
+        try super.setUpWithError()
+        base = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vibeduck-bulk-tests-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: base, withIntermediateDirectories: true)
+    }
+
+    override func tearDownWithError() throws {
+        try? FileManager.default.removeItem(at: base)
+        try super.tearDownWithError()
+    }
+
+    /// A record whose app is on disk under one of this app's bundle ids is a
+    /// re-sign target.
+    func testAConvertedExtensionOnDiskIsATarget() throws {
+        let app = try AppFixture.makeApp(in: base, name: "OneTab.app")
+
+        XCTAssertEqual(BulkActions.resignTargets([record(name: "OneTab", path: app.path)]).map(\.name),
+                       ["OneTab"])
+    }
+
+    /// Another developer's extension is on disk too, and has a PlugIns folder, so
+    /// the old check picked it up and the run failed on their signature. It is not
+    /// a target.
+    func testAnotherDevelopersExtensionIsNotATarget() throws {
+        let app = try AppFixture.makeApp(in: base, name: "TwoFactor.app",
+                                         bundleID: "com.example.native.\(UUID().uuidString)")
+
+        XCTAssertTrue(BulkActions.resignTargets([record(name: "TwoFactor", path: app.path)]).isEmpty)
+    }
+
+    /// A record whose app is gone is still not a target: there is nothing to sign.
+    func testARecordWhoseAppIsGoneIsNotATarget() {
+        let missing = base.appendingPathComponent("Gone.app").path
+
+        XCTAssertTrue(BulkActions.resignTargets([record(name: "Gone", path: missing)]).isEmpty)
+        XCTAssertTrue(BulkActions.resignTargets([record(name: "NoPath", path: nil)]).isEmpty)
+    }
+
+    /// One list, both kinds: only this app's extensions come back, in order.
+    func testTheListKeepsOnlyThisAppsExtensions() throws {
+        let converted = try AppFixture.makeApp(in: base, name: "OneTab.app")
+        let native = try AppFixture.makeApp(in: base, name: "TwoFactor.app",
+                                            bundleID: "com.example.native.\(UUID().uuidString)")
+
+        let targets = BulkActions.resignTargets([
+            record(name: "OneTab", path: converted.path),
+            record(name: "TwoFactor", path: native.path),
+            record(name: "VozNext", path: converted.path),
+        ])
+
+        XCTAssertEqual(targets.map(\.name), ["OneTab", "VozNext"])
+    }
+
+    private func record(name: String, path: String?) -> ConversionRecord {
+        ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: name,
+                         installedPath: path, date: Date())
+    }
+}

@@ -21,8 +21,8 @@ suy ra bằng cách parse text tiếng Anh:
 | Việc app suy ra | Cách suy ra | Vị trí |
 |---|---|---|
 | Đang ở phase nào | `line.contains("Extracting ")`, `contains("Loaded \"")`, … | `Sources/ConvertPhase.swift:65-73` |
-| Vì sao fail | dòng bắt đầu bằng `✗` | `Sources/Conversion/ConversionPipeline.swift:162-171` |
-| Fail thuộc loại nào | so khớp **tiền tố tiếng Anh** với bảng 5 mục | `Sources/Conversion/ConversionPipeline.swift:183-189` |
+| Vì sao fail | dòng bắt đầu bằng `✗` | `Sources/Conversion/ConversionPipeline.swift:173-182` |
+| Fail thuộc loại nào | so khớp **tiền tố tiếng Anh** với bảng 5 mục | `Sources/Conversion/ConversionPipeline.swift:194-200` |
 | Extension có bị từ chối không | tìm dòng `blocking error(s)` rồi parse `• [category]` | `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-124` |
 
 Ba đường đầu đều gãy nếu engine đổi một chữ trong thông điệp. Đường thứ tư còn tệ

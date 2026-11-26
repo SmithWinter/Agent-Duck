@@ -94,7 +94,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func confirmQuitIfRunning() -> Bool {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
-        guard vm.hasActiveAttempt || queue.isRunning || vm.isUpdatingExtensions else { return true }
+        guard vm.hasActiveAttempt || queue.isRunning || vm.isUpdatingExtensions
+            || WebStoreDownloadState.shared.isDownloading else { return true }
 
         let alert = NSAlert()
         alert.messageText = T("quit.running.message")
@@ -106,6 +107,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         queue.cancel()
         if vm.hasActiveAttempt { vm.cancel() }
         ExtensionUpdater.cancelAllRunningUpdates()
+        WebStoreDownloadState.shared.cancel()
         return true
     }
 
@@ -520,15 +522,6 @@ private struct AppMenuCommands: Commands {
             Button(copy("menubar.menu.settings", mode: modes.mode)) { SettingsWindowController.show(vm: vm) }
                 .keyboardShortcut(",", modifiers: .command)
         }
-        // The ⌘K palette opens over the main window, like the picker does.
-        CommandGroup(after: .newItem) {
-            Button(copy("palette.menu.open", mode: modes.mode)) {
-                MainWindow.show()
-                // Off this menu's own pass, so the window is up before the sheet opens over it.
-                DispatchQueue.main.async { CommandPaletteState.shared.isPresented = true }
-            }
-            .keyboardShortcut("k")
-        }
         // The default Help menu is replaced by the entries the app has: the intro and
         // What's New, which are how someone finds them again later, and the troubleshooting page.
         CommandGroup(replacing: .help) {
@@ -621,8 +614,6 @@ struct RootView: View {
     /// The report form. It hangs off the root, not the main window's content, so the
     /// Help item and the Settings button both reach it during setup too.
     @ObservedObject private var feedback = FeedbackSheetState.shared
-    /// The ⌘K command palette, presented as a sheet over whatever is up.
-    @ObservedObject private var palette = CommandPaletteState.shared
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -646,9 +637,6 @@ struct RootView: View {
         }
         .sheet(isPresented: $feedback.isPresented) {
             FeedbackSheet { feedback.isPresented = false }
-        }
-        .sheet(isPresented: $palette.isPresented) {
-            CommandPaletteView(registry: .shared)
         }
         .background(
             Color.clear.sheet(isPresented: $chromeImport.isPresented) {

@@ -92,6 +92,61 @@ final class ExtensionRecoveryTests: XCTestCase {
         XCTAssertNil(ExtensionRecovery.read(appAt: app)?.version)
     }
 
+    // MARK: - Classifying origin
+
+    /// An app this app built is classified as converted, so a scanner can say
+    /// what it is instead of only that it is not native.
+    func testClassifiesThisAppsExtensionAsConverted() throws {
+        let app = try makeApp(named: "OneTab", version: "2.24")
+
+        XCTAssertEqual(ExtensionOrigin.of(appAt: app.path), .converted)
+    }
+
+    func testClassifiesTheEnginePrefixAsConverted() throws {
+        let app = try makeApp(named: "OneTab", version: "2.24", bundleID: "com.viaduct.OneTab")
+
+        XCTAssertEqual(ExtensionOrigin.of(appAt: app.path), .converted)
+    }
+
+    /// A native extension is the same shape of bundle under another developer's
+    /// bundle id. The signature cannot tell them apart — an App Store app is
+    /// signed too — so the bundle id does.
+    func testClassifiesAnotherDevelopersExtensionAsNative() throws {
+        let app = try makeApp(named: "TwoFactor", version: "1.0",
+                              bundleID: "com.twofas.org.browser", converted: true)
+
+        XCTAssertEqual(ExtensionOrigin.of(appAt: app.path), .native)
+    }
+
+    /// A plain app is neither: no Safari web-extension appex means Safari never
+    /// lists it, so it is not an extension host at all.
+    func testAnAppWithNoSafariExtensionHasNoOrigin() throws {
+        let app = try makeApp(named: "Calculator", version: "1.0", safariExtension: false)
+
+        XCTAssertNil(ExtensionOrigin.of(appAt: app.path))
+    }
+
+    func testAMissingAppHasNoOrigin() {
+        XCTAssertNil(ExtensionOrigin.of(appAt: base.appendingPathComponent("Gone.app").path))
+    }
+
+    /// The cheap check the row and the re-sign target list use: one Info.plist
+    /// read, no PlugIns walk, and the same answer as the full classification.
+    func testTheCheapCheckAgreesWithTheFullClassification() throws {
+        let converted = try makeApp(named: "OneTab", version: "2.24")
+        let native = try makeApp(named: "TwoFactor", version: "1.0", bundleID: "com.twofas.org.browser")
+
+        XCTAssertFalse(ExtensionOrigin.isNative(appAt: converted.path))
+        XCTAssertTrue(ExtensionOrigin.isNative(appAt: native.path))
+    }
+
+    /// A bundle whose id cannot be read is not turned into a native app: the app
+    /// this app built must stay a re-sign target when a read fails.
+    func testAnUnreadableBundleIDIsNotNative() {
+        XCTAssertFalse(ExtensionOrigin.isNative(bundleID: ""))
+        XCTAssertFalse(ExtensionOrigin.isNative(appAt: base.appendingPathComponent("Gone.app").path))
+    }
+
     // MARK: - Scanning a folder
 
     func testScanFindsEveryConvertedExtensionAndSkipsKnownPaths() throws {
@@ -112,6 +167,19 @@ final class ExtensionRecoveryTests: XCTestCase {
         let missing = base.appendingPathComponent("nowhere", isDirectory: true)
 
         XCTAssertTrue(ExtensionRecovery.scan(folders: [missing]).isEmpty)
+    }
+
+    /// The scan that rebuilds the history adopts this app's extensions only. A
+    /// native host sitting in the same folder is classified and left out, so
+    /// nothing is adopted that this app can neither rebuild nor re-sign.
+    func testScanLeavesAnotherDevelopersExtensionOut() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let native = try makeApp(named: "TwoFactor", version: "1.0",
+                                 in: folder, bundleID: "com.twofas.org.browser")
+
+        XCTAssertTrue(ExtensionRecovery.scan(folders: [folder]).isEmpty)
+        XCTAssertEqual(ExtensionOrigin.of(appAt: native.path), .native)
     }
 
     // MARK: - Adopting into the history

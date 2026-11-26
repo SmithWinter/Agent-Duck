@@ -19,57 +19,75 @@ bản shell cùng quy trình nằm ở `scripts/re-sign.sh` để chạy tay.
    lại; nếu phải ký ad-hoc (không có chứng chỉ) thì hiện cảnh báo
    `Đã ký ad-hoc: không tìm thấy chứng chỉ Apple Development…` (chuỗi trong
    `vi.lproj/Localizable.strings`, key `Signed ad-hoc: …`, định nghĩa ở
-   `ExtensionResigner.swift:418`). Nếu lỗi thì dialog `Không ký lại được %@`
+   `ExtensionResigner.swift:434`). Nếu lỗi thì dialog `Không ký lại được %@`
    kèm lý do; chạy hàng loạt thì có dialog tổng kết `Đã ký lại xong` với số
-   lượng signed / ad-hoc / failed (`ResignReport`, `ExtensionResigner.swift:417-457`).
+   lượng signed / ad-hoc / failed (`ResignReport`, `ExtensionResigner.swift:433-473`).
 4. Ý nghĩa của ad-hoc với người dùng: Safari chỉ tải extension ký ad-hoc khi
    bật Allow Unsigned Extensions trong menu Develop, và tắt nó mỗi lần Safari
    thoát (đúng như pill `Chưa ký bằng tài khoản Apple` trong health).
 
 ## Quy trình ký lại (đúng thứ tự trong code)
 
-`resignBlocking` (`ExtensionResigner.swift:86-152`) bám sát `scripts/re-sign.sh`:
+`resignBlocking` (`ExtensionResigner.swift:90-163`) bám sát `scripts/re-sign.sh`,
+với một cửa chặn mà script không có:
 
+0. **Từ chối app không phải do app tạo.** Nếu bundle id của host app đọc được mà
+   không thuộc `com.vibeduck.`/`com.viaduct.` (`ExtensionOrigin.isNative(appAt:)`,
+   `ExtensionResigner.swift:100`) thì throw `ResignError.notConverted` **ngay tại
+   đây** — trước cả guard `Contents/PlugIns`, trước `ditto`/`xattr`/`codesign`.
+   Lý do: extension gốc của Safari (app từ App Store) cũng có `Contents/PlugIns`,
+   nên guard cũ để nó lọt vào một lượt ký sẽ fail trên receipt của họ; và vì lần
+   kiểm nằm trước bước copy nên một lượt bị từ chối không tạo thư mục staging
+   cạnh app, không đổi gì trên đĩa. Bundle id không đọc được thì **không** bị coi
+   là native: app vẫn là target ký lại như trước.
 1. Tìm identity: `security find-identity -v -p codesigning`, chỉ lấy dòng có
    `Apple Development`; ưu tiên chứng chỉ của team mà app ký (`SigningAccount.signingTeam()`),
    nếu không có thì lấy cái đầu tiên; không có thì ad-hoc `"-"`
-   (`developmentIdentity`, `:212-224`).
+   (`developmentIdentity`, `:222-231`).
 2. Copy cả `.app` sang một thư mục staging **cùng volume** (để swap được atomic),
    rồi `xattr -cr` xoá quarantine (`ditto` + `xattr`, `:108-113`).
 3. Ký **inside-out**: từng `.appex` trong `Contents/PlugIns` trước, rồi tới app
-   (`signBundle`, `:170-183`). Entitlements được **giữ nguyên** nếu bundle đã có
+   (`signBundle`, `:180-193`). Entitlements được **giữ nguyên** nếu bundle đã có
    `com.apple.security.app-sandbox = true`; nếu không thì merge thêm bộ Safari
    (`app-sandbox`, `files.user-selected.read-only`, `network.client` —
-   `safariEntitlements` ở `:48-52`) để Safari không ẩn extension.
+   `safariEntitlements` ở `:52-56`) để Safari không ẩn extension.
 4. `codesign --verify --deep` bản staging; sau đó đọc lại entitlements của từng
    appex, nếu thiếu sandbox thì báo lỗi và **không** swap (`:140-147`) — Safari
    sẽ không tải extension không sandbox.
 5. Swap atomic bằng `FileManager.replaceItemAt` (cùng lúc hoặc app cũ hoặc app
    mới, không bao giờ trộn), rồi `pluginkit -a` từng appex (để Safari đọc lại,
    lỗi không fatal) và `lsregister -f` (`:149-156`).
-6. Đọc lại chữ ký thật trên bundle Safari tải (`readBack`, `:154-168`) với
+6. Đọc lại chữ ký thật trên bundle Safari tải (`readBack`, `:164-176`) với
    deadline 15 giây, trả về `SigningAccount.ArtifactSignature` (adHoc + teamID)
    để biết kết quả là Apple Development hay ad-hoc.
 
 Mỗi tool chạy qua `ProcessSupervisor` với timeout riêng: sign 300s, verify 300s,
-copy 120s, metadata 60s, identity 30s, register 30s (`:55-63`) — một tool treo
+copy 120s, metadata 60s, identity 30s, register 30s (`:64-69`) — một tool treo
 sẽ làm lỗi thay vì treo cả sheet.
 
-`register(appPath:)` (`:320-331`) là đường dùng riêng cho lỗi `notRegistered`:
+`register(appPath:)` (`:336-340`) là đường dùng riêng cho lỗi `notRegistered`:
 chỉ chạy `pluginkit -a` + `lsregister`, không ký lại.
 
-`health(appPath:)` (`:272-303`) là hàm mà monitor dùng để phát hiện sự cố: đọc
+`health(appPath:)` (`:282-308`) là hàm mà monitor dùng để phát hiện sự cố: đọc
 chữ ký trong process bằng Security API (không spawn `codesign`), kiểm seal bằng
 `SecStaticCodeCheckValidity`, kiểm sandbox trong entitlements, kiểm ad-hoc bằng
 cờ trong signing information, và hỏi `pluginkit -m -i <bundleID>` xem còn đăng ký
 không. Thứ tự ưu tiên khi có nhiều lỗi: `unsigned` → `invalidSignature` →
 `missingSandbox` → `notRegistered` → `adHoc` → `ok`.
 
+Trước tất cả các bước đó, `health` trả `.native` khi bundle id của host app
+không thuộc `com.vibeduck.`/`com.viaduct.` (`:288`): extension gốc của Safari
+được chữ ký của chính nhà phát triển nó ký, nên đọc chữ ký của nó không nói gì
+về app này. `.native` là trạng thái thông tin, không phải lỗi — nó không vào
+`issues` của monitor (xem [health.md](health.md)) và `resignAllTargets` loại
+app native ra khỏi danh sách ký lại (`BulkActions.resignTargets`,
+`BulkActions.swift:45`).
+
 ## File chính
 
 | File | Vai trò | Neo đã kiểm tra |
 |---|---|---|
-| `Sources/Features/Resign/ExtensionResigner.swift` | Toàn bộ resign + health check + `ResignReport` | enum `:10`, `Health` `:11`, `safariEntitlements` `:48`, `resign` `:79`, `resignBlocking` `:86`, `readBack` `:154`, `signBundle` `:170`, `developmentIdentity` `:212`, `health` `:272`, `register` `:320`, `ResignReport` `:417` |
+| `Sources/Features/Resign/ExtensionResigner.swift` | Toàn bộ resign + health check + `ResignReport` | enum `:10`, `Health` `:11`, `native` `:29`, `safariEntitlements` `:52`, `resign` `:83`, `resignBlocking` `:90`, `readBack` `:164`, `signBundle` `:180`, `developmentIdentity` `:222`, `health` `:282`, `register` `:336`, `ResignReport` `:433` |
 | `Sources/SigningAccount.swift` | Team nào ký được, loại tài khoản free/paid, cert Apple Development và chữ ký trên app đã cài | `availableTeams` `:40`, `developmentCertificateExpiry` `:283`, `ArtifactSignature` `:384`, `installedSignature` `:417`, `shellOutput` `:491` |
 | `scripts/re-sign.sh` | Bản shell cùng quy trình, chạy tay: `scripts/re-sign.sh <App.app>…` hoặc không tham số thì quét `~/Applications/*.app` có `Contents/PlugIns` | `SIGN_ID` từ `security find-identity` `:14`, fallback ad-hoc `"-"` `:21`, `sign_bundle` giữ entitlements `:59-71`, `resign_app` `:73-113` (`xattr` → appex → app → `codesign --verify --deep` `:97` → kiểm tra sandbox → `lsregister` `:110`) |
 
@@ -82,10 +100,17 @@ nhật cờ `adHoc` của bản ghi và lưu lại history.
 - **Xong, chạy thật trong app.** `ExtensionResigner.resign` được gọi từ Cài đặt
   (ký lại từng cái / hàng loạt / Sửa tất cả) qua `ConversionHistory.resign`;
   `register` dùng cho Fix All với lỗi `notRegistered`. `scripts/re-sign.sh` vẫn
-  còn trong repo và chạy được bằng tay (file executable, 4374 byte).
-- **Test:** `Tests/ExtensionResignerTests.swift` có 10 test dựng app bundle thật
+  còn trong repo và chạy được bằng tay (file executable, 5355 byte).
+- **Test:** `Tests/ExtensionResignerTests.swift` có 13 test dựng app bundle thật
   bằng tay rồi ký ad-hoc để kiểm các health check; `Tests/SigningAccountTests.swift`
   có 30 test cho việc chọn team và đọc chữ ký.
+- **Script tay cũng có cửa chặn native:** `scripts/re-sign.sh` đọc
+  `CFBundleIdentifier` của host app và từ chối (exit 1, trước khi đụng bundle)
+  mọi app có bundle id đọc được mà không thuộc `com.vibeduck.*`/`com.viaduct.*`
+  — cùng rule với `ExtensionOrigin.isNative` trong app. Id đọc không được thì
+  không từ chối (giống app). Đã kiểm bằng các app thật trên máy: 2FAS,
+  OneTab, Downsize.pics (native) bị từ chối; các app đã chuyển trong
+  `~/Applications` thì được ký.
 - **Hạn chế thật:** trên máy không có chứng chỉ Apple Development, resign chỉ
   ký được ad-hoc — kết quả vẫn trả về thành công nhưng Safari chỉ tải khi bật
   Allow Unsigned Extensions, và app đã cảnh báo đúng như vậy qua
@@ -104,10 +129,10 @@ bash -n scripts/re-sign.sh && echo "cú pháp OK"   # kỳ vọng: cú pháp OK
 
 # 2. Các neo dòng chốt trong ExtensionResigner.swift.
 grep -n "enum ExtensionResigner\|enum Health\|static let safariEntitlements\|static func resign(\|private static func resignBlocking\|static func health(\|static func register(\|enum ResignReport" Sources/Features/Resign/ExtensionResigner.swift
-# kỳ vọng: 10, 11, 48, 79, 86, 272, 320, 417
+# kỳ vọng: 10, 11, 52, 83, 90, 282, 336, 433
 
 # 3. Entitlements được giữ nguyên nếu đã có sandbox (merge chứ không thay).
-grep -n "sandboxEnabled(in: current)" Sources/Features/Resign/ExtensionResigner.swift   # 174
+grep -n "sandboxEnabled(in: current)" Sources/Features/Resign/ExtensionResigner.swift   # 184
 
 # 4. Script shell giữ đúng bộ entitlements Safari như code.
 grep -n "com.apple.security.app-sandbox\|files.user-selected.read-only\|network.client" scripts/re-sign.sh | head -5
@@ -122,7 +147,7 @@ grep -n "func resign(" Sources/ConversionHistory.swift   # 277
 
 # 7. Số test.
 grep -c "func test" Tests/ExtensionResignerTests.swift Tests/SigningAccountTests.swift
-# kỳ vọng: 10 và 30
+# kỳ vọng: 13 và 30
 ```
 
 Nếu lệnh nào ở mục 1-7 cho kết quả khác mô tả, tài liệu này đã lệch và phải sửa

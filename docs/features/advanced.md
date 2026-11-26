@@ -8,7 +8,7 @@ side-panel và page script, và phần chuyển máy Mac (thuộc feature Migrat
 
 ## Người dùng thấy gì
 
-- **Hàng engine** (`AdvancedSettingsPage.swift:43-58`): chỉ đọc. Hiện
+- **Hàng engine** (`AdvancedSettingsPage.swift43-58`): chỉ đọc. Hiện
   "Engine %@ (đi kèm app)" với version đọc từ `NativeEngine.version`
   (`Sources/Conversion/NativeEngine.swift:43`), hoặc "Thiếu engine trong app" nếu
   bundle không có binary — không có nút cài/sửa engine nào.
@@ -27,13 +27,13 @@ side-panel và page script, và phần chuyển máy Mac (thuộc feature Migrat
   `:144-152`) và "Xóa"; nhãn hiện "Không có", tên file đã chọn, hoặc
   "%@ (không tìm thấy tệp)" nếu file không còn (`pageScriptLabel` `:136-142`).
 - **Chuyển sang máy Mac khác**: `MigrationSection` nhúng nguyên trang
-  (`AdvancedSettingsPage.swift:32`), xem tài liệu feature Migration.
+  (`AdvancedSettingsPage.swift32`), xem tài liệu feature Migration.
 
 ## File chính
 
 | File | Vai trò |
 |---|---|
-| `Sources/Features/Advanced/AdvancedSettingsPage.swift:9` | Toàn bộ trang: bốn `SettingsCard` và các hàng ở trên |
+| `Sources/Features/Advanced/AdvancedSettingsPage.swift9` | Toàn bộ trang: bốn `SettingsCard` và các hàng ở trên |
 | `Sources/Features/Advanced/AdvancedConversionSettings.swift:8-50` | Model đọc/ghi bốn key `advanced.*` vào UserDefaults (`Key` `:8-13`, `current` `:22-30`); `pageScriptsDirectory` / `resolvedPageScriptsDirectory(home:)` (`:32-48`) quyết định thư mục page script — nếu thư mục mới `~/.vibeduck/page-scripts` chưa có mà một thư mục kế thừa ở home vẫn còn thì dùng thư mục cũ (chi tiết và tên đường dẫn xem trong code, test ở `Tests/PageScriptsDirectoryTests.swift`) |
 | `Sources/Core/ConversionRequest.swift:73-80` | `nativeArguments()` — argv thật gửi cho engine native |
 | `Sources/Core/ConversionRequest.swift:110-127` | `advancedArguments(cliVersion:)` — nhánh legacy của engine cũ, nơi duy nhất các flag `--debug` / `--panel-query` / `--page-script` còn được ghép |
@@ -57,7 +57,7 @@ side-panel và page script, và phần chuyển máy Mac (thuộc feature Migrat
 - **Code chết — xem log debug:** `DebugLog.isAvailable = false`
   (`AdvancedConversionSettings.swift:65`), nên menu "Xem nhật ký gỡ lỗi"
   (`settings.extensions.row.debug_log`) không bao giờ hiện ở cả hai chỗ chèn nó
-  (`Sources/UserModeView.swift:1057`, `Sources/SettingsView.swift:752`). Ngoài ra
+  (`Sources/UserModeView.swift:1096`, `Sources/SettingsView.swift:752`). Ngoài ra
   `runUsedDebug = args.contains("--debug")` (`Sources/ConverterViewModel.swift:735`)
   luôn `false` trên đường native vì `--debug` không bao giờ được gửi, nên
   `record.debug` không bao giờ thành `true`. Bản thân `DebugLog.open` đi qua

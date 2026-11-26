@@ -18,9 +18,10 @@ lên) và **mỗi 6 giờ** một lần (`ExtensionHealthMonitor`,
 | `missingSandbox` | Chữ ký bị mất entitlement sandbox — Safari ẩn extension | **"Cần ký lại"** |
 | `invalidSignature` / `unsigned` | Chữ ký không còn khớp hoặc mất hẳn | **"Cần ký lại"** |
 | `notRegistered` | Chữ ký tốt nhưng Safari không liệt kê (đăng ký PlugInKit bị mất) | **"Chưa bật trong Safari"** |
+| `native` | Extension gốc của Safari (bundle id không phải `com.vibeduck.`/`com.viaduct.`) — không phải lỗi, không ký lại được | **"Bản gốc"** |
 
 Bảng trên khớp với enum `ExtensionResigner.Health`
-(`Sources/Features/Resign/ExtensionResigner.swift:11-18`) và các pill
+(`Sources/Features/Resign/ExtensionResigner.swift:11-30`) và các pill
 `settings.extensions.status.*`.
 
 Khi phát hiện vấn đề **mới**, app báo ba cách cùng lúc: một **thông báo** của
@@ -35,13 +36,13 @@ menu cũng mở thẳng trang Extensions (`StatusItemController.makeMenu`,
 
 - **"Sửa tất cả"** sửa lần lượt từng extension bị gắn cờ: loại `notRegistered`
   thì **đăng ký lại** với Safari (`pluginkit -a` + đọc lại Launch Services), các
-  loại còn lại thì **ký lại** (`fixAll`, `Sources/SettingsView.swift:993-1016`).
+  loại còn lại thì **ký lại** (`fixAll`, `Sources/Features/Health/BulkActions.swift:196-224`).
 - **"Ký lại"** ở menu ba chấm của từng dòng, hoặc **"Ký lại extension"** trong
-  sheet **"Chi tiết…"** (`Sources/SettingsView.swift:935`), hoặc **"Ký lại tất cả"**
-  ở đầu danh sách (`resignAll`, `Sources/SettingsView.swift:957`).
+  sheet **"Chi tiết…"** (`Sources/SettingsView.swift:143`), hoặc **"Ký lại tất cả"**
+  ở đầu danh sách (`resignAll`, `Sources/SettingsView.swift:554`).
 
 Quá trình ký lại (`ExtensionResigner.resign`,
-`Sources/Features/Resign/ExtensionResigner.swift:79-140`): app sao chép cả `.app`
+`Sources/Features/Resign/ExtensionResigner.swift:83-163`): app sao chép cả `.app`
 ra chỗ tạm, gỡ thuộc tính mở rộng, ký **từng `.appex` trước rồi mới tới app**
 (theo thứ tự inside-out), **giữ nguyên entitlements** (nếu thiếu sandbox thì bổ
 sung bộ entitlements Safari cần), verify sâu, rồi thay nguyên khối app cũ bằng

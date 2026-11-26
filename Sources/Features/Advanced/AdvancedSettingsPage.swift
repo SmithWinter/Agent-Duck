@@ -98,6 +98,7 @@ struct AdvancedSettingsPage: View {
                 Spacer(minLength: Theme.Space.sm)
                 TextField("", text: $panelQuery, prompt: Text(verbatim: "?view=sidebar"))
                     .textFieldStyle(GlassTextFieldStyle())
+                    .accessibilityLabel(title)
                     .frame(width: 180)
                     .disabled(!overridePanelQuery)
             }
@@ -109,7 +110,7 @@ struct AdvancedSettingsPage: View {
     private var pageScriptRows: some View {
         VStack(alignment: .leading, spacing: 0) {
             SettingsRow(title: t("settings.advanced.page_script.title"),
-                        caption: t("settings.advanced.page_script.subtitle")) {
+                        caption: pageScriptsFolderCaption) {
                 Button(t("settings.advanced.page_script.open_folder"), action: openPageScriptsFolder)
                     .buttonStyle(.raycastTertiary)
                     .fixedSize()
@@ -127,6 +128,16 @@ struct AdvancedSettingsPage: View {
                 }
             }
         }
+    }
+
+    /// The subtitle names the folder the engine actually reads. An install from
+    /// before the folder was renamed still resolves to the legacy folder, so the
+    /// path is rendered, not hardcoded — otherwise the caption would name a folder
+    /// the app is not using. Shown with `~` for the home directory.
+    private var pageScriptsFolderCaption: String {
+        let path = AdvancedConversionSettings.pageScriptsDirectory.path
+        let tilde = (path as NSString).abbreviatingWithTildeInPath
+        return copy("settings.advanced.page_script.subtitle", mode: mode, args: [tilde])
     }
 
     private var pageScriptMissing: Bool {

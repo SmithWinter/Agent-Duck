@@ -457,6 +457,19 @@ final class ProcessRun: @unchecked Sendable {
         source.resume()
     }
 
+    /// Per-buffer capture cap. A chatty child must not grow app memory for the whole
+    /// run: past twice the cap the middle is dropped, keeping head and tail — the
+    /// tail is where the useful error usually sits.
+    private static let captureCap = 256 * 1024
+
+    /// Appends to a captured buffer, dropping the middle once it passes 2× the cap.
+    private func appendCapped(_ bytes: ArraySlice<UInt8>, to buffer: inout Data) {
+        buffer.append(contentsOf: bytes)
+        if buffer.count > Self.captureCap * 2 {
+            buffer = Data(buffer.prefix(Self.captureCap)) + Data(buffer.suffix(Self.captureCap))
+        }
+    }
+
     private func readAvailable(_ reader: PipeReader) {
         guard !reader.finished else { return }
         var chunk = [UInt8](repeating: 0, count: Self.readChunk)
@@ -465,8 +478,8 @@ final class ProcessRun: @unchecked Sendable {
         }
         if count > 0 {
             let bytes = chunk[0..<count]
-            reader.captured.append(contentsOf: bytes)
-            output.append(contentsOf: bytes)
+            appendCapped(bytes, to: &reader.captured)
+            appendCapped(bytes, to: &output)
             collectLines(reader, bytes)
         } else if count < 0, errno == EINTR || errno == EAGAIN {
             return
@@ -478,6 +491,11 @@ final class ProcessRun: @unchecked Sendable {
 
     private func collectLines(_ reader: PipeReader, _ bytes: ArraySlice<UInt8>) {
         reader.partialLine.append(contentsOf: bytes)
+        // A line with no newline must not grow without bound either; only its tail
+        // can still matter when the newline finally arrives.
+        if reader.partialLine.count > Self.captureCap {
+            reader.partialLine.removeFirst(reader.partialLine.count - Self.captureCap)
+        }
         var start = 0
         while let newline = reader.partialLine[start...].firstIndex(of: UInt8(ascii: "\n")) {
             emit(reader.stream, reader.partialLine[start..<newline])

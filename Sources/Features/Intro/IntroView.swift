@@ -29,7 +29,10 @@ struct IntroView: View {
             IntroHeader(titleKey: "briefing.header.title",
                         subtitleKey: "briefing.header.subtitle",
                         markSize: 88, shown: shown)
-            IntroItemCard(items: Self.items, shown: shown, firstIndex: 1)
+            ScrollView {
+                IntroItemCard(items: Self.items, shown: shown, firstIndex: 1)
+            }
+            .frame(maxHeight: .infinity)
             IntroCloseButton(titleKey: "briefing.action.cta", shown: shown,
                              index: Self.items.count + 2, action: dismiss)
         }
@@ -189,9 +192,9 @@ struct Staggered: ViewModifier {
     }
 }
 
-/// The window chrome both intro windows share. The window keeps the size it is
-/// given, because the scroll-less layout has no intrinsic height and the hosting
-/// controller must not resize the window.
+/// The window chrome both intro windows share. The hosting controller must not
+/// resize the window (sizingOptions is empty); host() clamps the content size to
+/// the visible frame, and scrollable content keeps the buttons reachable.
 @MainActor
 enum IntroWindowChrome {
     static func makeWindow(size: NSSize) -> NSWindow {
@@ -210,8 +213,19 @@ enum IntroWindowChrome {
         let hosting = NSHostingController(rootView: root.tint(Theme.Colors.primary).withAppMode())
         hosting.sizingOptions = []
         window.contentViewController = hosting
-        window.setContentSize(size)
+        let frame = window.screen?.visibleFrame ?? NSScreen.main?.visibleFrame
+        window.setContentSize(Self.clampedSize(size, visibleFrame: frame))
         window.center()
+    }
+
+    /// The content size capped to the screen's visible frame, which already excludes
+    /// the menu bar and Dock. Without the cap, a window taller than the display —
+    /// the 680 pt What's New window on a 720 pt screen — could push its buttons out
+    /// of view. A window with no screen keeps its requested size.
+    static func clampedSize(_ size: NSSize, visibleFrame: NSRect?) -> NSSize {
+        guard let frame = visibleFrame else { return size }
+        return NSSize(width: min(size.width, frame.width),
+                     height: min(size.height, frame.height))
     }
 }
 

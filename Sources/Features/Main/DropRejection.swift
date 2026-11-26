@@ -37,7 +37,7 @@ enum DropRejection: CaseIterable, Hashable, Sendable {
 
     /// Queue entries for a multi-item drop. A refused item is queued as well, and
     /// its prepare step fails with the refusal, so it shows as a failed row in the
-    /// batch sheet instead of vanishing. Blocking, like `check`. `messages` holds
+    /// batch panel instead of vanishing. Blocking, like `check`. `messages` holds
     /// the text for each refusal, looked up on the main actor beforehand.
     static func queueItems(for urls: [URL], messages: [DropRejection: String]) -> [QueueItem] {
         urls.map { url in
@@ -52,7 +52,7 @@ enum DropRejection: CaseIterable, Hashable, Sendable {
     }
 }
 
-/// The failure a refused item reports to the batch sheet.
+/// The failure a refused item reports to the batch panel.
 struct DroppedItemError: LocalizedError {
     let errorDescription: String?
 }

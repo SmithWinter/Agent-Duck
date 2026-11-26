@@ -63,7 +63,7 @@ và engine native chưa có analyzer (`Sources/Features/CompatibilityCheck/Compa
 
 Đường chạy thật không còn đọc text. App **decode JSONL**: mỗi dòng stdout là một
 event, envelope `v`/`seq` kiểm ở `ConversionPipeline.receiveContractLine`
-(`Sources/Conversion/ConversionPipeline.swift:178-203`), rồi `EngineEvent.decode`
+(`Sources/Conversion/ConversionPipeline.swift:189-214`), rồi `EngineEvent.decode`
 (`Sources/Conversion/EngineEvent.swift`) biến dòng đó thành một trong sáu case.
 Sáu phép parse text cũ vẫn nằm trong code, nhưng chỉ trên nhánh prose của
 `CLIRunner` mà `NativeEngine` không đi qua:
@@ -71,9 +71,9 @@ Sáu phép parse text cũ vẫn nằm trong code, nhưng chỉ trên nhánh pros
 | App suy ra gì | Từ đâu | Ở đâu |
 |---|---|---|
 | Phase đang chạy | chuỗi tiếng Anh `"Extracting "`, `"Staging clean"`, `"Building ("` | `Sources/ConvertPhase.swift:65-75` |
-| Phase chỉ tiến, không lùi | so `rawValue` | `Sources/Conversion/ConversionPipeline.swift:217` |
-| Lý do thất bại | dòng bắt đầu bằng `✗` | `Sources/Conversion/ConversionPipeline.swift:161-165` |
-| Cause/fix của lỗi | bảng tiền tố tiếng Anh | `Sources/Conversion/ConversionPipeline.swift:273-279` |
+| Phase chỉ tiến, không lùi | so `rawValue` | `Sources/Conversion/ConversionPipeline.swift:228` |
+| Lý do thất bại | dòng bắt đầu bằng `✗` | `Sources/Conversion/ConversionPipeline.swift:172-176` |
+| Cause/fix của lỗi | bảng tiền tố tiếng Anh | `Sources/Conversion/ConversionPipeline.swift:284-290` |
 | Đường dẫn app đã cài | `"Installed → "` / `"Installed: "` | `Sources/Core/ConversionRequest.swift:153-160` |
 | Extension có bị từ chối vì compatibility | dòng `"blocking error(s)"` trong log | `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:87-91` |
 
@@ -188,10 +188,10 @@ Chạy riêng thì app thấy exit code khác 0 và một dòng `type: "error"` 
 rồi hiện failure card. Người dùng mất một lần convert, không mất app.
 
 **Cancel bằng kill.** `ConversionPipeline.cancel()`
-(`Sources/Conversion/ConversionPipeline.swift:133`) đi qua `CLILease.cancel`
+(`Sources/Conversion/ConversionPipeline.swift:144`) đi qua `CLILease.cancel`
 xuống `NativeEngine.cancel()` rồi `ProcessRun.cancel()`
 (`Sources/Conversion/NativeEngine.swift:113-119`,
-`Sources/Core/ProcessSupervisor.swift:361-380`). Kill một process group là huỷ
+`Sources/Core/ProcessSupervisor.swift361-380`). Kill một process group là huỷ
 được thật: mọi thứ engine đã spawn — `xcodebuild`, `codesign`, `ditto` — chết
 theo. Trong-process thì cancel là cooperative: mỗi vòng lặp trong tokenizer và
 mỗi bước transform phải tự kiểm tra, và một chỗ quên là app treo ở trạng thái

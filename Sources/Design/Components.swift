@@ -62,51 +62,11 @@ struct StatusPill: View {
 
 // MARK: - Buttons
 
-/// The primary action: a solid teal pill, dark teal in light mode and bright
-/// teal in dark mode (both come from the adaptive primary tokens).
-struct PrimaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Theme.Font.button())
-            .foregroundStyle(Theme.Colors.onPrimary)
-            .padding(.horizontal, Theme.Space.lg)
-            .frame(height: 36)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .fill(configuration.isPressed ? Theme.Colors.primaryPressed : Theme.Colors.primary))
-            .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .opacity(isEnabled ? 1 : 0.4)
-            .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
-                       value: configuration.isPressed)
-    }
-}
-
-/// The secondary action: clear Liquid Glass with a hairline edge and ink label.
-struct SecondaryButtonStyle: ButtonStyle {
-    @Environment(\.isEnabled) private var isEnabled
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(Theme.Font.button())
-            .foregroundStyle(Theme.Colors.ink)
-            .padding(.horizontal, Theme.Space.lg)
-            .frame(height: 36)
-            .background(Color.clear.liquidGlass(radius: Theme.Radius.md, interactive: true))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .strokeBorder(Theme.Colors.hairlineStrong, lineWidth: 1))
-            .contentShape(Rectangle())
-            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .opacity(isEnabled ? 1 : 0.4)
-            .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
-                       value: configuration.isPressed)
-    }
-}
+/// The button styles live in Theme.swift as the Raycast family (interactive Liquid
+/// Glass on macOS 26+, solid fill before it). These aliases point the older names
+/// at that single implementation, so the two families cannot drift apart again.
+typealias PrimaryButtonStyle = RaycastPrimaryButtonStyle
+typealias SecondaryButtonStyle = RaycastTertiaryButtonStyle
 
 extension ButtonStyle where Self == PrimaryButtonStyle {
     static var primary: PrimaryButtonStyle { .init() }

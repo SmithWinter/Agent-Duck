@@ -1,6 +1,53 @@
 import AppKit
 import Foundation
 
+/// What an installed Safari extension host app is, as far as this app is
+/// concerned.
+///
+/// Both kinds are host apps carrying a `com.apple.Safari.web-extension` appex,
+/// which is what Safari lists. The bundle id is the whole difference: this app
+/// names every app it builds `com.vibeduck.<name>` — and builds before that used
+/// the engine's `com.viaduct.<name>` — while someone else's Safari extension, an
+/// App Store app or a hand-built Xcode project, carries its own developer's id.
+/// Nothing else separates them: a native app can carry the converter's version
+/// key as well, because its developer ran the same Apple tool.
+enum ExtensionOrigin: Equatable {
+    /// Built by this app, so this app can rebuild it, adopt it and re-sign it.
+    case converted
+    /// Someone else's Safari extension host. Nothing about it is this app's to
+    /// manage: it is classified so it can be left alone, and named so the refusal
+    /// can say why.
+    case native
+
+    /// The origin of the app at `path`, or nil when it is not a Safari extension
+    /// host at all — no readable Info.plist, or no Safari web-extension appex.
+    static func of(appAt path: String) -> ExtensionOrigin? {
+        let contents = URL(fileURLWithPath: path, isDirectory: true)
+            .appendingPathComponent("Contents", isDirectory: true)
+        guard let bundleID = ExtensionRecovery.hostBundleID(in: contents), !bundleID.isEmpty,
+              ExtensionRecovery.safariAppex(in: contents) != nil else { return nil }
+        return isNative(bundleID: bundleID) ? .native : .converted
+    }
+
+    /// True when `bundleID` carries none of the converted prefixes. An empty id
+    /// answers false, so a read that failed leaves the app classified as
+    /// converted: a bundle this app cannot name must not become one it refuses to
+    /// touch.
+    static func isNative(bundleID: String) -> Bool {
+        !bundleID.isEmpty
+            && !ExtensionRecovery.convertedBundleIDPrefixes.contains(where: bundleID.hasPrefix)
+    }
+
+    /// True when the app at `path` is one this app didn't build. One Info.plist
+    /// read and no PlugIns walk, because the per-row and per-target-list checks
+    /// run on the main thread.
+    static func isNative(appAt path: String) -> Bool {
+        let contents = URL(fileURLWithPath: path, isDirectory: true)
+            .appendingPathComponent("Contents", isDirectory: true)
+        return isNative(bundleID: ExtensionRecovery.hostBundleID(in: contents) ?? "")
+    }
+}
+
 /// Rebuilds the history from the extensions already installed on disk.
 ///
 /// The history lives in Application Support, which a user who deletes the app
@@ -76,17 +123,14 @@ enum ExtensionRecovery {
     /// Reads one app bundle, or nil when it is not a converted extension.
     ///
     /// A converted extension is a host app carrying a Safari web-extension
-    /// appex, which is what Safari loads. The bundle id is what separates it
-    /// from a native extension: this app names every app it builds
-    /// `com.vibeduck.<name>`, and builds before that used the engine's
-    /// `com.viaduct.<name>`. An App Store extension carries its own developer's
-    /// id instead — and may carry the converter's version key too, because its
-    /// developer ran the same Apple tool, so that key proves nothing.
+    /// appex, which is what Safari loads, under one of the bundle ids this app
+    /// builds. Everything else in the folder is read as `ExtensionOrigin.native`
+    /// and left alone: this app can neither rebuild nor re-sign it.
     static func read(appAt url: URL) -> Found? {
         let contents = url.appendingPathComponent("Contents", isDirectory: true)
         guard let info = NSDictionary(contentsOf: contents.appendingPathComponent("Info.plist")) else { return nil }
         let bundleID = info["CFBundleIdentifier"] as? String ?? ""
-        guard convertedBundleIDPrefixes.contains(where: bundleID.hasPrefix),
+        guard !ExtensionOrigin.isNative(bundleID: bundleID),
               let appex = safariAppex(in: contents) else { return nil }
 
         let name = (info["CFBundleDisplayName"] as? String)
@@ -108,8 +152,16 @@ enum ExtensionRecovery {
         return rep.representation(using: .png, properties: [:])
     }
 
+    /// The host app's own bundle id, or nil when its Info.plist can't be read.
+    /// The same `Contents/Info.plist` read `read(appAt:)` does, for the callers
+    /// that only need to know whose app this is.
+    fileprivate static func hostBundleID(in contents: URL) -> String? {
+        let plist = contents.appendingPathComponent("Info.plist")
+        return NSDictionary(contentsOf: plist)?["CFBundleIdentifier"] as? String
+    }
+
     /// The first appex under `Contents/PlugIns` that Safari would load.
-    private static func safariAppex(in contents: URL) -> URL? {
+    fileprivate static func safariAppex(in contents: URL) -> URL? {
         let plugins = contents.appendingPathComponent("PlugIns", isDirectory: true)
         let names = (try? FileManager.default.contentsOfDirectory(atPath: plugins.path)) ?? []
         for name in names where name.hasSuffix(".appex") {

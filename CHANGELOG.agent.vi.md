@@ -2,6 +2,41 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.1 — 2026-11-26
+
+### Thêm
+- **Phân biệt native / đã convert** (`Sources/Features/Shared/ExtensionRecovery.swift`, `Sources/Features/Health/`, `Sources/Features/Resign/ExtensionResigner.swift`) — extension native của Safari được nhận ra và tách riêng khỏi extension đã convert trong quét, health và ký lại; nó có pill trạng thái kèm lý do không ký lại được (key copy ở `Resources/Localization/copy/copy-settings.json`), và `scripts/re-sign.sh` từ chối luôn bundle native. Có test ghim trong `Tests/ExtensionRecoveryTests.swift`, `Tests/ExtensionResignerTests.swift`, `Tests/BulkActionsTests.swift`, `Tests/ExtensionHealthMonitorTests.swift`.
+
+### Gỡ bỏ
+- **`Sources/Features/CommandPalette/` và `Sources/Core/CommandRegistry.swift`** — Bảng điều khiển ⌘K đã ngừng hoạt động; mọi lệnh đã có chỗ trực ở thanh menu, cửa sổ chính hoặc Cài đặt.
+
+### Sửa lỗi
+- **`BatchConvert.accept`** (`Sources/Features/BatchConvert/BatchConvert.swift`) chỉ reset view model sau khi `ConversionQueue.start` trả về true, nên lô bị từ chối không còn xoá thẻ Delivered thành cửa sổ trống. Có hai test ghim trong `Tests/ConversionQueueFlowTests.swift`.
+- **`AdvancedSettingsPage.pageScriptsFolderCaption`** render `resolvedPageScriptsDirectory` qua placeholder `%@` của subtitle, nên người nâng cấp còn ở thư mục cũ thấy `~/.viaduct/page-scripts` thay vì đường dẫn mới. Có test ghim trong `Tests/PageScriptsDirectoryTests.swift`.
+- **`IntroWindowChrome.clampedSize`** (`Sources/Features/Intro/IntroView.swift`) kẹp cửa sổ Welcome và What's New theo `NSScreen.visibleFrame`, các nút luôn trong tầm với trên màn hình thấp. Có `Tests/IntroWindowChromeTests.swift`.
+- **Welcome card cuộn được** (`Sources/Features/Intro/IntroView.swift`) — `IntroItemCard` nằm trong `ScrollView` với frame `maxHeight: .infinity` (cùng pattern với `WhatsNewView`), nên CTA luôn với tới được trên cửa sổ rất thấp.
+- **Footer của `ConversionQueueView`**: candidate ngang của `ViewThatFits` không còn `Spacer`, nên cửa sổ hẹp thực sự xếp dọc các nút thay vì cắt chữ; nút Mở Safari bỏ `.defaultAction`, nên Return không còn mở Safari rồi đóng kết quả của lô đã xong.
+- **`ConversionPipeline.userRunTimeout`** (`Sources/Conversion/ConversionPipeline.swift`) — chuyển đổi của người dùng nay chạy qua `TimedConversionEngine` với deadline 20 phút, bằng với `ExtensionUpdater.rebuildTimeout`, nên engine bị kẹt cũng nhả slot `CLILease` thay vì giữ đến khi tắt app. Có test ghim `testUserConversionRunsUnderADeadline` trong `Tests/ConversionPipelineTests.swift`.
+- **`HistoryStore.open`** (`Sources/Core/HistoryStore.swift`) — khi `moveAside` cũng lỗi thì lần chạy đó mở read-only và không ghi gì, thay vì settle một history rỗng đè lên file không đọc được. `moveAside` nay trả `Bool` và nhận mốc `now`. Có test ghim `testUnreadableHistoryThatCannotBeMovedAsideIsLeftUntouched` trong `Tests/HistoryStoreTests.swift`.
+- **`RaycastPrimaryButtonStyle`** (`Sources/Theme.swift`) — đọc `\.isEnabled` và mờ xuống 0.4 như style tertiary, nên nút chính bị disabled (ví dụ "Khởi động lại ngay" giữa lượt chuyển đổi) không còn trông như bấm được.
+- **Giới hạn capture của `ProcessSupervisor`** (`Sources/Core/ProcessSupervisor.swift`) — output của tiến trình con được giới hạn 256 KiB, giữ đầu và cuối (`appendCapped`). Có test ghim `testCapturedOutputIsCappedKeepingHeadAndTail` trong `Tests/ProcessSupervisorTests.swift`.
+- **Quit guard + tải từ store** (`Sources/App.swift`) — `applicationShouldTerminate` nay kiểm cả `WebStoreDownloadState.shared.isDownloading`, và khi thoát thì gọi `WebStoreDownloadState.shared.cancel()` ngay sau `ExtensionUpdater.cancelAllRunningUpdates()`.
+- **VoiceOver value của nút gạt glass** (`Sources/Theme.swift`) — `.accessibilityValue` nay đọc key "On"/"Off" đã dịch thay vì chuỗi tiếng Anh cố định.
+- **Nhãn accessibility** — toggle extension trong mục nhập Chrome (`Sources/Features/ChromeImport/ChromeImportView.swift`) mang tên extension; ô thư mục page-script (`Sources/Features/Settings/AdvancedSettingsPage.swift`) mang title của nó.
+- **`scripts/test.sh`** — tự truyền `PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost` khi `/Applications/Agent Duck.app` tồn tại, nên gate trong tài liệu chạy xanh trên máy dev có app cài sẵn.
+- **`scripts/re-sign.sh`** — bundle bị từ chối hoặc lỗi nay `return 1` thay vì `exit 1`; lượt quét tiếp tục với app sau, và script thoát mã lỗi ở cuối, đếm số app bị bỏ qua. Có test ghim `scripts/test-resign-refusal.sh`.
+
+### Thay đổi
+- **`Sources/Design/Components.swift`** — `PrimaryButtonStyle` / `SecondaryButtonStyle` nay là typealias của `RaycastPrimaryButtonStyle` / `RaycastTertiaryButtonStyle`; hai struct style trùng lặp đã bị xoá.
+- Xoá `Theme.Motion.durationFast` / `durationDeliberate` không dùng (`Sources/Design/Tokens.swift`).
+
+### Test
+- `testSecondRunWhileOneIsActiveThrowsAlreadyRunning` (`Tests/BundledEngineTests.swift`) ghim đường `alreadyRunning` của bundled engine.
+- `testOffPoolCancelDropsTheAnswerButLetsTheWorkFinish` (`Tests/ProcessSupervisorTests.swift`) ghim ngữ nghĩa huỷ off-pool: huỷ sau khi attach làm mất answer qua `CancellationError` nhưng work vẫn chạy đến cùng.
+
+### Tài liệu
+- Các fix tăng cứng nằm trong bản 3.0.0 mà chưa có mục riêng (timeout từng tool ở đường ký lại, probe ký có giới hạn, race bấm đúp ở Ký lại tất cả / Sửa tất cả) nay đã được ghi trong changelog cho người dùng từ 2.0.19.
+
 ## 3.0.0 — 2026-11-26
 
 Đợt tân trang lớn nhất của bãi thả hàng kể từ 2.0: cửa sổ nhận cả đoàn thùng, và ⌘K mở Bảng điều khiển.

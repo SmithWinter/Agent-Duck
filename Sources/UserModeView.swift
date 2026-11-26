@@ -772,19 +772,15 @@ struct UserModeView: View {
     }
 
     /// Several items: each becomes a queue row. A refused item shows as a failed row
-    /// with its reason, so nothing in the drop disappears silently.
+    /// with its reason, so nothing in the drop disappears silently. The flow on
+    /// screen is reset only once the queue accepts the batch (inside `accept`), so a
+    /// refused batch never clears the card that is showing.
     private func startBatch(_ urls: [URL]) {
         guard canReselect else { return }
         dropRejection = nil
-        vm.resetUserFlow()
         let messages = Dictionary(uniqueKeysWithValues: DropRejection.allCases.map { ($0, copy($0.messageKey, mode: mode)) })
         Task {
-            // Each item may be an archive that has to be extracted first; the reads
-            // block the thread they wait on, so they run on a thread of their own.
-            guard let items = try? await ProcessSupervisor.offPool({
-                DropRejection.queueItems(for: urls, messages: messages)
-            }) else { return }
-            ConversionQueue.shared.start(items, vm: vm)
+            _ = await BatchConvert.accept(urls, vm: vm, messages: messages)
         }
     }
 
@@ -1120,12 +1116,14 @@ struct RecentConversions: View {
     }
 
     /// The row's glyph: a check when healthy, a warning for ad-hoc signing, a
-    /// cross for a problem that needs a fix.
+    /// cross for a problem that needs a fix, and Safari's own mark for an
+    /// extension this app didn't build and can't repair.
     private func statusMark(_ health: ExtensionResigner.Health) -> (symbol: String, tint: Color) {
         switch health {
         case .ok:                                        return ("checkmark.circle.fill", Theme.Colors.accentGreen)
         case .adHoc:                                     return ("exclamationmark.triangle.fill", Theme.Colors.accentYellowText)
         case .missingSandbox, .invalidSignature, .unsigned, .notRegistered: return ("xmark.circle.fill", Theme.Colors.accentRed)
+        case .native:                                    return ("safari", Theme.Colors.mute)
         }
     }
 

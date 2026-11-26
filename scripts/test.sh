@@ -22,14 +22,24 @@ if [ "${CI:-}" = "true" ]; then
 fi
 
 step "xcodebuild test"
+# While the installed app is running, the test host must build under the testhost
+# bundle id or xcodebuild cannot launch the tests. The setting has to be passed as
+# an argument (an env var does not reach it); CI has no installed app, so adds none.
+TESTHOST_ARG=""
+if [ -d "/Applications/Agent Duck.app" ]; then
+  TESTHOST_ARG="PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost"
+fi
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
-  -destination 'platform=macOS' -derivedDataPath "$DD" $PARALLEL_FLAG
+  -destination 'platform=macOS' -derivedDataPath "$DD" $PARALLEL_FLAG $TESTHOST_ARG
 
 step "appcast writer"
 bash scripts/test-appcast-insert.sh
 
 step "release dry run"
 bash scripts/test-release-dry-run.sh
+
+step "re-sign refusal sweep"
+bash scripts/test-resign-refusal.sh
 
 step "copy tables"
 python3 -I scripts/gen-copy.py --check

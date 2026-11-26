@@ -124,7 +124,7 @@ final class ConversionQueue: ObservableObject {
     /// Whether the main window shows the batch panel. A batch is on screen while it
     /// runs, and stays once it ends so its results can be read, until `dismiss()`
     /// clears its rows. Derived from the batch's own state, so no caller has to
-    /// remember to open a sheet.
+    /// remember to open the panel.
     var isPanelVisible: Bool { Self.panelVisible(isRunning: isRunning, itemCount: items.count) }
 
     /// The rule behind `isPanelVisible`, kept pure so it is testable without a batch.

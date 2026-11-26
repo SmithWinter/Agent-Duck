@@ -621,6 +621,48 @@ final class ConversionQueueFlowTests: XCTestCase {
         shared.dismiss()
     }
 
+    // MARK: - BatchConvert.accept
+
+    /// A batch the queue refuses must not touch the on-screen flow: the result of a
+    /// finished run stays on the card instead of being cleared into an empty window
+    /// with nothing running.
+    func testAcceptRefusedByTheQueueKeepsTheFinishedFlow() async throws {
+        let harness = try makeHarness(engine: FakeEngine(exits: [0]))
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+        let picked = harness.vm.options.inputPath
+        XCTAssertFalse(picked.isEmpty)
+
+        // An empty drop passes the flow check and is refused by the queue itself.
+        let accepted = await BatchConvert.accept([], vm: harness.vm, queue: harness.queue, messages: [:])
+        XCTAssertFalse(accepted)
+        XCTAssertEqual(harness.vm.phase, .done, "a refused batch must not reset the finished flow")
+        XCTAssertEqual(harness.vm.options.inputPath, picked, "a refused batch must not clear the picked input")
+    }
+
+    /// An accepted batch resets the flow and runs: the previous result gives way to
+    /// the batch, and the batch's own finish leaves the window idle again.
+    func testAcceptResetsTheFlowOnceTheBatchIsAccepted() async throws {
+        let harness = try makeHarness(engine: FakeEngine(exits: [0, 0]))
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+        harness.vm.userConvert()
+        let done = await waitUntil { harness.vm.phase == .done }
+        XCTAssertTrue(done)
+
+        let beta = try makeExtension("Beta")
+        let accepted = await BatchConvert.accept([beta], vm: harness.vm, queue: harness.queue, messages: [:])
+        XCTAssertTrue(accepted)
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertEqual(harness.queue.items.map(\.status), [.done])
+        XCTAssertEqual(harness.vm.phase, .idle, "the batch's finish reset the single run's flow")
+        XCTAssertTrue(harness.vm.options.inputPath.isEmpty)
+    }
+
     // MARK: - Helpers
 
     /// `UserModeView.showsQueuePanel` as the window computes it, read off a harness.

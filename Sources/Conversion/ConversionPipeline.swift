@@ -57,6 +57,12 @@ final class ConversionPipeline {
         let failure: FailureReason?
     }
 
+    /// The deadline for a user-driven conversion, matching the auto-updater's
+    /// rebuild timeout (`ExtensionUpdater.rebuildTimeout`). Without it a wedged
+    /// engine would hold the engine slot until the app quits, stalling every
+    /// conversion and the store auto-update behind it.
+    static let userRunTimeout: TimeInterval = 20 * 60
+
     /// Identifies the attempt in flight. Cancelling, or beginning another attempt,
     /// moves this on, and the events of the older attempt stop.
     private(set) var generation = 0
@@ -123,12 +129,17 @@ final class ConversionPipeline {
         }
         token = held
         do {
-            try engine.run(
-                args: args,
-                onLine: { [weak self] line in self?.receive(line, generation: generation) },
-                onExit: { [weak self] code in
-                    self?.finish(code, args: args, token: held, generation: generation)
-                })
+            let onLine: (String) -> Void = { [weak self] line in self?.receive(line, generation: generation) }
+            let onExit: (Int32) -> Void = { [weak self] code in
+                self?.finish(code, args: args, token: held, generation: generation)
+            }
+            // Test fakes only conform to ConversionEngine, so they run unbounded;
+            // a real engine gets the deadline and releases the slot when it lapses.
+            if let timed = engine as? TimedConversionEngine {
+                try timed.run(args: args, onLine: onLine, onExit: onExit, timeout: Self.userRunTimeout)
+            } else {
+                try engine.run(args: args, onLine: onLine, onExit: onExit)
+            }
         } catch {
             token = nil
             await lease.release(held)

@@ -69,26 +69,6 @@
       "vi": "Cả đoàn chạy ngay trong cửa sổ chính. Về tới nơi thì panel có Thử lại mục lỗi, Mở Safari và Đóng."
     }
   },
-  "whatsnew.item3.title": {
-    "standard": {
-      "en": "⌘K does the rest",
-      "vi": "⌘K lo phần còn lại"
-    },
-    "agent": {
-      "en": "Mission Console on ⌘K",
-      "vi": "Bảng điều khiển trên ⌘K"
-    }
-  },
-  "whatsnew.item3.desc": {
-    "standard": {
-      "en": "The command palette holds every task in one box — convert, re-sign, open the log, jump to a Settings page. Type to filter, press Return to run.",
-      "vi": "Bảng lệnh gom mọi tác vụ vào một ô — chuyển đổi, ký lại, mở nhật ký, nhảy tới trang Cài đặt. Gõ để lọc, nhấn Return để chạy."
-    },
-    "agent": {
-      "en": "Press ⌘K and every order sits in one box — convert a crate, re-sign the fleet, check the log. Type to narrow it down; the Settings pages take orders too.",
-      "vi": "Nhấn ⌘K là mọi mệnh lệnh nằm trong một ô — chuyển một thùng hàng, ký lại cả đội, xem nhật ký. Gõ để thu hẹp; các trang Cài đặt cũng nhận lệnh."
-    }
-  },
   "whatsnew.action.changelog": {
     "standard": {
       "en": "See All Changes",

@@ -185,7 +185,13 @@ struct HistoryStore {
         do {
             stored = try readFile()
         } catch {
-            moveAside(reason: error)
+            // A file that can't even be moved aside stays where it is, and this
+            // launch opens read-only: settling the import would write an empty
+            // history over the unreadable-but-present file.
+            if !moveAside(reason: error, now: now) {
+                logStorageError("opening history read-only; nothing will be written this launch.")
+                return []
+            }
         }
         if let stored, stored.skipped > 0 {
             keepRawCopy(now: now, skipped: stored.skipped)
@@ -306,14 +312,18 @@ struct HistoryStore {
     }
 
     /// Moves an unreadable history.json out of the way. It is kept under a new
-    /// name, so nothing in it is lost.
-    private func moveAside(reason: Error) {
-        let target = root.appendingPathComponent("history-unreadable-\(Int(Date().timeIntervalSince1970)).json")
+    /// name, so nothing in it is lost. Returns false when the move itself failed,
+    /// in which case the unreadable file is still in place.
+    @discardableResult
+    private func moveAside(reason: Error, now: Date = Date()) -> Bool {
+        let target = root.appendingPathComponent("history-unreadable-\(Int(now.timeIntervalSince1970)).json")
         logStorageError("history.json couldn't be read (\(reason.localizedDescription)); moving it to \(target.lastPathComponent).")
         do {
             try FileManager.default.moveItem(at: fileURL, to: target)
+            return true
         } catch {
             logStorageError("history.json couldn't be moved aside: \(error.localizedDescription)")
+            return false
         }
     }
 

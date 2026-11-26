@@ -60,7 +60,7 @@ không có gì chặn nó ngoài việc tác giả viết đúng regex.
 
 Phía app không có kênh nào để phát hiện. App suy ra phase bằng cách tìm chuỗi
 tiếng Anh trong output (`Sources/ConvertPhase.swift:65`) và suy ra lỗi bằng tiền
-tố `✗` (`Sources/Conversion/ConversionPipeline.swift:162`). Một file `.js` hỏng
+tố `✗` (`Sources/Conversion/ConversionPipeline.swift:173`). Một file `.js` hỏng
 cú pháp không tạo ra dòng `✗` nào: extension cài xong, mở lên trắng, và app báo
 thành công.
 

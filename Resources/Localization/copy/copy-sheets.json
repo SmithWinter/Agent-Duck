@@ -299,56 +299,6 @@
       "vi": "Hãng đã có sẵn bản Safari chính chủ"
     }
   },
-  "palette.hint": {
-    "standard": {
-      "en": "↑↓ to navigate · ↵ to run · esc to close",
-      "vi": "↑↓ để chọn · ↵ để chạy · esc để đóng"
-    },
-    "agent": {
-      "en": "↑↓ to pick · ↵ to run · esc to dismiss",
-      "vi": "↑↓ để chọn · ↵ để thực thi · esc để thoát"
-    }
-  },
-  "palette.menu.open": {
-    "standard": {
-      "en": "Command Palette…",
-      "vi": "Bảng lệnh…"
-    },
-    "agent": {
-      "en": "Mission Console…",
-      "vi": "Bảng điều khiển…"
-    }
-  },
-  "palette.no_results": {
-    "standard": {
-      "en": "No matching commands",
-      "vi": "Không có lệnh phù hợp"
-    },
-    "agent": {
-      "en": "No matching orders",
-      "vi": "Không có mệnh lệnh phù hợp"
-    }
-  },
-  "palette.placeholder": {
-    "standard": {
-      "en": "Type a command…",
-      "vi": "Gõ một lệnh…"
-    },
-    "agent": {
-      "en": "Type an order…",
-      "vi": "Gõ một mệnh lệnh…"
-    }
-  },
-  "palette.title": {
-    "standard": {
-      "en": "Command Palette",
-      "vi": "Bảng lệnh"
-    },
-    "agent": {
-      "en": "Mission Console",
-      "vi": "Bảng điều khiển"
-    }
-  },
   "queue.action.close": {
     "standard": {
       "en": "Close",

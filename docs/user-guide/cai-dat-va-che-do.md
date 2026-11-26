@@ -65,7 +65,7 @@ cũng hiện ở đầu trang này — xem
 
 ## 3. Trang "Nâng cao"
 
-(`AdvancedSettingsPage`, `Sources/Features/Advanced/AdvancedSettingsPage.swift:8`)
+(`AdvancedSettingsPage`, `Sources/Features/Advanced/AdvancedSettingsPage.swift8`)
 
 - **"Engine chuyển đổi"**: chỉ đọc — hiển thị **"Engine %@ (đi kèm app)"**; engine
   được build từ cùng repo và nằm trong bundle, không có gì để cài hay cập nhật
@@ -123,9 +123,9 @@ Hiển thị tên app, **"Phiên bản %@ (Bản dựng %@)"**, dòng ghi công
 
 | Phím tắt | Lệnh |
 |---|---|
-| ⌘O | **"Chuyển đổi extension…"** (mở hộp chọn tệp, cho phép chọn nhiều) — `ConvertExtensionCommands`, `Sources/App.swift:547-571` |
-| ⌘⇧I | **"Nhập từ trình duyệt…"** — `ChromeImportCommands`, `Sources/Features/ChromeImport/ChromeImportView.swift:45-58` |
-| ⌘, | **"Cài đặt…"** — `AppMenuCommands`, `Sources/App.swift:508-545` |
+| ⌘O | **"Chuyển đổi extension…"** (mở hộp chọn tệp, cho phép chọn nhiều) — `ConvertExtensionCommands`, `Sources/App.swift549-573` |
+| ⌘⇧I | **"Nhập từ trình duyệt…"** — `ChromeImportCommands`, `Sources/Features/ChromeImport/ChromeImportView.swift45-58` |
+| ⌘, | **"Cài đặt…"** — `AppMenuCommands`, `Sources/App.swift510-547` |
 | ⌘Q | **"Thoát Agent Duck"** — nếu đang có lượt chuyển đổi, app hỏi **"Đang có một lần chuyển đổi. Vẫn thoát?"** |
 | ⌘V (trong cửa sổ chính) | dán nhanh link Chrome Web Store hoặc ID extension |
 
@@ -153,7 +153,7 @@ dụng…"**, **"Kiểm tra cập nhật…"**, **"Thoát Agent Duck"**
 
 Menu Help của app có: **"Hướng dẫn sử dụng…"**, **"Có gì mới trong Agent
 Duck"**, **"Trợ giúp Agent Duck"**, **"Xuất chẩn đoán…"**, **"Xuất thống kê
-chuyển đổi…"**, **"Báo lỗi…"** (`AppMenuCommands`, `Sources/App.swift:508-545`).
+chuyển đổi…"**, **"Báo lỗi…"** (`AppMenuCommands`, `Sources/App.swift510-547`).
 
 ## Cách kiểm chứng tài liệu này còn đúng
 

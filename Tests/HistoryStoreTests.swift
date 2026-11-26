@@ -359,6 +359,23 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: root.appendingPathComponent(moved[0]), encoding: .utf8), "not json")
     }
 
+    /// When the unreadable history.json cannot be moved aside either, open() opens
+    /// read-only and writes nothing — settling the import would replace the
+    /// unreadable-but-present file with an empty history.
+    func testUnreadableHistoryThatCannotBeMovedAsideIsLeftUntouched() throws {
+        try writeRawHistory("not json")
+        // Occupy the move-aside target for this instant, so the move itself fails.
+        let now = Date()
+        let blocker = root.appendingPathComponent("history-unreadable-\(Int(now.timeIntervalSince1970)).json")
+        try Data("blocker".utf8).write(to: blocker)
+
+        let loaded = HistoryStore(root: root).open(defaults: defaults, sourcesDir: sources, now: now)
+
+        XCTAssertTrue(loaded.isEmpty)
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("history.json"), encoding: .utf8),
+                       "not json", "the unreadable file must still be there, unoverwritten")
+    }
+
     func testNewerSchemaIsMovedAsideSoItIsNotDowngradedOver() throws {
         try writeRawHistory(#"{"schemaVersion": 2, "records": []}"#)
 

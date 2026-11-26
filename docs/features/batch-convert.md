@@ -2,24 +2,22 @@
 
 Khi người dùng thả hoặc chọn nhiều mục cùng lúc, các mục đó không đi qua thẻ đơn lẻ
 mà vào hàng đợi `ConversionQueue` và được convert lần lượt, mỗi mục một phiên engine.
-Feature mỏng: `Sources/Features/BatchConvert/BatchConvert.swift` chỉ đổi input thành
-`QueueItem`, còn hàng đợi nằm ở `Sources/Features/Shared/ConversionQueue.swift` và hai
-bề mặt hiển thị của nó: lưới thẻ trong lúc chạy
-(`Sources/Features/Main/WorkspaceGrid.swift`) và panel kết quả sau khi lô xong
-(`Sources/Features/Shared/ConversionQueueView.swift`, thuộc feature Shared — xem
-[shared.md](shared.md)). Cả hai render **inline trong cửa sổ chính** ở cột action; không
-còn sheet modal.
+Hàng đợi và bề mặt của nó đều nằm trong feature này: `BatchConvert.swift` đổi input
+thành `QueueItem` và nhận lô (`accept`), `ConversionQueue.swift` là hàng đợi,
+`ConversionQueueView.swift` là panel kết quả sau khi lô xong. Còn một bề mặt nữa trong
+lúc chạy — lưới thẻ `Sources/Features/Main/WorkspaceGrid.swift`. Cả hai render **inline
+trong cửa sổ chính** ở cột action; không còn sheet modal.
 
 ## Người dùng thấy gì
 
 1. **Bắt đầu một lô.** Ba đường vào: thả nhiều file lên cửa sổ chính
    (`handleDrop` với `providers.count > 1`, `Sources/UserModeView.swift:727`, gọi
-   `BatchConvert.loadURLs` `:732` rồi `startBatch` `:776`); chọn nhiều file trong bảng
+   `BatchConvert.loadURLs` `:732` rồi `startBatch` `:778`); chọn nhiều file trong bảng
    chọn (`pickInput(allowBatch:)` với `panel.urls.count > 1`,
    `Sources/ConverterViewModel.swift:943-962`, gọi `BatchConvert.start` ở `:957`); hoặc chọn
    nhiều extension từ sheet nhập trình duyệt (xem [chrome-import.md](chrome-import.md)).
-   Cả ba đều kết thúc ở `ConversionQueue.shared.start(items, vm:)`
-   (`Sources/Features/BatchConvert/BatchConvert.swift:13`).
+   Hai đường đầu kết thúc ở `BatchConvert.accept` (`Sources/Features/BatchConvert/BatchConvert.swift`),
+   đường thứ ba ở `ConversionQueue.shared.start(items, vm:)`.
 2. **Item bị từ chối vẫn thành một hàng lỗi.** `DropRejection.queueItems`
    (`Sources/Features/Main/DropRejection.swift:42`) biến mỗi URL bị từ chối thành một
    `QueueItem` mà bước prepare sẽ ném `DroppedItemError` kèm lý do — nên vật bị từ chối
@@ -38,7 +36,7 @@ còn sheet modal.
    thêm: vị trí trong hàng đợi (`queue.position`), phase đang chạy cho thẻ đang convert,
    hoặc lý do lỗi. Thẻ lỗi giữ nhật ký cho panel sau khi lô xong.
 4. **Khi lô xong: panel kết quả.** `ConversionQueueView`
-   (`Sources/Features/Shared/ConversionQueueView.swift:8`) lấy lại cột với một hàng cho mỗi
+   (`Sources/Features/BatchConvert/ConversionQueueView.swift:8`) lấy lại cột với một hàng cho mỗi
    mục và footer tổng kết "%d đã chuyển đổi", "%d lỗi", "cài Xcode rồi chạy lại phần còn
    lại", "Bật chúng trong mục Phần mở rộng của Cài đặt Safari." (các key `queue.summary.*`),
    cùng các nút "Đóng" (`queue.action.close`), "Thử lại mục lỗi"
@@ -46,19 +44,19 @@ còn sheet modal.
    (`store.prompt.action.open_safari`) khi có hàng thành công. Hàng lỗi có nút "Xem nhật ký"
    (`queue.action.show_log`) mở popover và "Sao chép nhật ký" (`main.failed.copy_log`).
    Dừng giữa chừng vì thiếu Xcode hoặc do hủy sẽ ghi `StopReason.needsXcode` ("Cần Xcode")
-   hoặc `.cancelled` ("Đã hủy") — `Sources/Features/Shared/ConversionQueue.swift:82`, key
+   hoặc `.cancelled` ("Đã hủy") — `Sources/Features/BatchConvert/ConversionQueue.swift:82`, key
    `queue.reason.*`.
 
 ## File chính
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
-| `Sources/Features/BatchConvert/BatchConvert.swift` | Đổi nhiều URL thành `QueueItem` và vào queue | `start` `:7`, `loadURLs` `:18`, gọi `ConversionQueue.shared.start` `:13` |
-| `Sources/Features/Shared/ConversionQueue.swift` | Hàng đợi: chạy từng mục một, park chờ trả lời signing, retry, hủy, và ba luật hiển thị | `QueueItem` `:6`, `QueueItem.file` `:67`, `ConversionQueue` `:79`, `StopReason` `:82`, `isPanelVisible` `:128`, `panelVisible` `:131`, `showsWorkspaceGrid` `:139`, `workspaceGridVisible` `:144`, `panelTakesColumn` `:158`, `runningTitle` `:170`, `runningSubtitle` `:176`, `start` `:231`, `asksSigningQuestion` `:269`, `confirmParkedBatch` `:275`, `discardParkedBatch` `:282`, `retryFailed` `:291`, `cancel` `:307`, `dismiss` `:317`, `runNext` `:346`, `convert` `:374`, `markFailed` `:404`, `runEnded` `:412`, `openSafariExtensionSettings` `:475` |
+| `Sources/Features/BatchConvert/BatchConvert.swift` | Đổi nhiều URL thành `QueueItem` và vào queue; `accept` nhận lô cho đường thả (reset flow chỉ khi queue nhận) | `start` `:7`, `accept` `:26`, `loadURLs` `:40`, `queue.start` `:34` |
+| `Sources/Features/BatchConvert/ConversionQueue.swift` | Hàng đợi: chạy từng mục một, park chờ trả lời signing, retry, hủy, và ba luật hiển thị | `QueueItem` `:6`, `QueueItem.file` `:67`, `ConversionQueue` `:79`, `StopReason` `:82`, `isPanelVisible` `:128`, `panelVisible` `:131`, `showsWorkspaceGrid` `:139`, `workspaceGridVisible` `:144`, `panelTakesColumn` `:158`, `runningTitle` `:170`, `runningSubtitle` `:176`, `start` `:231`, `asksSigningQuestion` `:269`, `confirmParkedBatch` `:275`, `discardParkedBatch` `:282`, `retryFailed` `:291`, `cancel` `:307`, `dismiss` `:317`, `runNext` `:346`, `convert` `:374`, `markFailed` `:404`, `runEnded` `:412`, `openSafariExtensionSettings` `:475` |
 | `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ trong lúc lô chạy | `WorkspaceGrid` `:11`, `minCardWidth` `:21`, `cards` `:78`, `QueueCard` `:108`, pill `:161`, thân thẻ `:194` |
-| `Sources/Features/Shared/ConversionQueueView.swift` | Panel kết quả sau khi lô xong (và panel tiến độ của chính nó) | struct `:8`, tiêu đề `:50`, dòng phụ `:55`, well các hàng `:72`, một hàng `:87` |
+| `Sources/Features/BatchConvert/ConversionQueueView.swift` | Panel kết quả sau khi lô xong (và panel tiến độ của chính nó) | struct `:8`, tiêu đề `:50`, dòng phụ `:55`, well các hàng `:72`, một hàng `:87` |
 | `Sources/Features/Main/DropRejection.swift` | Hàng lỗi cho vật bị từ chối khi thả nhiều | `queueItems` `:42`, `DroppedItemError` `:56` |
-| `Sources/UserModeView.swift` | Chọn bề mặt của lô trong cột action | `actionColumn` `:198`, `queue.showsWorkspaceGrid` `:204`, `showsQueuePanel` `:230`, `handleDrop` `:727`, `startBatch` `:776` |
+| `Sources/UserModeView.swift` | Chọn bề mặt của lô trong cột action | `actionColumn` `:198`, `queue.showsWorkspaceGrid` `:204`, `showsQueuePanel` `:230`, `handleDrop` `:727`, `startBatch` `:778` |
 | `Sources/ConverterViewModel.swift` | Mỗi mục trong lô chạy một phiên convert như luồng đơn | `pickInput(allowBatch:)` `:943`, `userConvert` `:333`, `userRunEnded` để queue nhận kết thúc |
 
 ## Trạng thái hiện tại
@@ -83,8 +81,7 @@ còn sheet modal.
   chạy song song. Thẻ trong lưới là trạng thái read-only: không có nút riêng cho từng mục,
   vì hủy và thử lại đều là hành động của cả lô.
 
-Command Palette ⌘K của cùng plan 3.0 có tài liệu riêng ở
-[command-palette.md](command-palette.md). Quyết định và phản biện nằm ở
+Workspace nhiều thẻ này là Phase 2 của plan 3.0; quyết định và phản biện nằm ở
 `plans/261125-2356-v30-workspace-command-palette/` (`plan.md`, `review.md` — O3–O7).
 
 ## Cách kiểm chứng tài liệu này còn đúng
@@ -92,20 +89,20 @@ Command Palette ⌘K của cùng plan 3.0 có tài liệu riêng ở
 Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 
 ```bash
-# 1. Feature chỉ có đúng một file, và cả ba đường vào đều gọi cùng một queue.
-ls Sources/Features/BatchConvert                  # chỉ có BatchConvert.swift
-grep -n "ConversionQueue.shared.start" Sources/Features/BatchConvert/BatchConvert.swift Sources/UserModeView.swift
-# phải ra: BatchConvert.swift:13 và UserModeView.swift:787
+# 1. Feature gồm đúng ba file, và đường thả kết thúc ở BatchConvert.accept.
+ls Sources/Features/BatchConvert                  # BatchConvert.swift, ConversionQueue.swift, ConversionQueueView.swift
+grep -n "static func accept\|queue.start(items" Sources/Features/BatchConvert/BatchConvert.swift Sources/UserModeView.swift
+# phải ra: BatchConvert.swift:26, :34; UserModeView.swift không còn gọi start trực tiếp mà qua accept
 
 # 2. Các điểm vào trong ConversionQueue đúng chỗ đã trích dẫn.
-grep -n "static func file\|enum StopReason\|func start(\|func retryFailed\|private func runNext\|private func convert(\|private func markFailed" Sources/Features/Shared/ConversionQueue.swift
+grep -n "static func file\|enum StopReason\|func start(\|func retryFailed\|private func runNext\|private func convert(\|private func markFailed" Sources/Features/BatchConvert/ConversionQueue.swift
 # phải ra lần lượt: :67, :82, :231, :291, :346, :374, :404
 
 # 3. Ba luật hiển thị là hàm thuần và đúng như mô tả.
-grep -n "var isPanelVisible\|static func panelVisible\|var showsWorkspaceGrid\|static func workspaceGridVisible\|static func panelTakesColumn" Sources/Features/Shared/ConversionQueue.swift   # :128, :131, :139, :144, :158
+grep -n "var isPanelVisible\|static func panelVisible\|var showsWorkspaceGrid\|static func workspaceGridVisible\|static func panelTakesColumn" Sources/Features/BatchConvert/ConversionQueue.swift   # :128, :131, :139, :144, :158
 
 # 4. StopReason đúng hai giá trị và key copy tồn tại đúng một lần.
-grep -n "case needsXcode\|case cancelled" Sources/Features/Shared/ConversionQueue.swift   # :83 và :84
+grep -n "case needsXcode\|case cancelled" Sources/Features/BatchConvert/ConversionQueue.swift   # :83 và :84
 for k in queue.header.title queue.progress.count queue.subtitle.converting queue.summary.delivered queue.summary.failed queue.action.retry_failed queue.action.cancel queue.action.close queue.reason.needs_xcode queue.reason.cancelled queue.status.queued queue.status.converting queue.status.failed queue.position queue.action.show_log; do
   echo -n "$k: "; grep -h "\"$k\"" Resources/Localization/copy/*.json | wc -l
 done                                            # mỗi dòng phải là 1

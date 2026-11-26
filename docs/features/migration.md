@@ -25,7 +25,7 @@ Feature này có hai nửa, cùng nằm ở `Sources/Features/Migration/`:
    nút "Xuất bản sao lưu…" và "Nhập bản sao lưu…" (`copy.json:612`,
    `MigrationSection` ở `Sources/Features/Migration/MigrationArchive.swift:274`,
    được gắn vào trang Advanced ở
-   `Sources/Features/Advanced/AdvancedSettingsPage.swift:32`). Xuất ghi một file
+   `Sources/Features/Advanced/AdvancedSettingsPage.swift32`). Xuất ghi một file
    `Agent Duck extensions.zip` (mặc định) chứa `vibeduck-extensions.json` và thư
    mục `sources/`; trạng thái "Đang xuất…" / "Đã xuất N extension." hiện ngay
    dưới hàng (`copy-settings.json`, các key `settings.advanced.migration.*`).
@@ -43,7 +43,7 @@ Feature này có hai nửa, cùng nằm ở `Sources/Features/Migration/`:
 
 | File | Vai trò |
 |---|---|
-| `Sources/Features/Migration/LegacyMigration.swift:19` | `run()` ở `:19` — điểm vào duy nhất, gọi ở `Sources/App.swift:175` (bỏ qua khi chạy test host); `:23` Dev build bỏ qua toàn bộ; `migrateDefaults` ở `:38`; `migrateApplicationSupport` + `rewriteHistoryPaths` ở `:65`, `:83`; `removeOldAppCopies`/`unregisterExtensions` ở `:112`, `:134` chỉ chạy ở bản release (`:28`) |
+| `Sources/Features/Migration/LegacyMigration.swift:19` | `run()` ở `:19` — điểm vào duy nhất, gọi ở `Sources/App.swift177` (bỏ qua khi chạy test host); `:23` Dev build bỏ qua toàn bộ; `migrateDefaults` ở `:38`; `migrateApplicationSupport` + `rewriteHistoryPaths` ở `:65`, `:83`; `removeOldAppCopies`/`unregisterExtensions` ở `:112`, `:134` chỉ chạy ở bản release (`:28`) |
 | `Sources/Features/Migration/MigrationArchive.swift:10` | Manifest `vibeduck-extensions.json` ở `:10` (đọc cả tên manifest cũ ở `:12`); `formatVersion = 2` ở `:27` (đọc được cả bản `format` = 1); `export(_:to:zip:)` ở `:77`; `unpack(_:into:)` ở `:145`; `confinedSource` ở `:228`; `removeExtracted` ở `:239`; `ditto` với timeout 600 giây ở `:254`; `MigrationSection` (UI trong Cài đặt) ở `:274` |
 
 ## Trạng thái hiện tại
@@ -85,7 +85,7 @@ grep -c "MigrationArchive" Tests/ArchiveSlotMigrationTests.swift Tests/InputVali
 # 6. Chuỗi giao diện khớp với bảng copy.
 grep -n '"settings.advanced.migration.export"' Resources/Localization/copy/copy.json   # :612
 grep -n '"settings.advanced.migration.title"' Resources/Localization/copy/copy.json    # :602
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (477 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (472 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–6 cho kết quả khác mô tả, tài liệu này đã lệch và

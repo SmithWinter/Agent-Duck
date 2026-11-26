@@ -2,6 +2,34 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.1 — 2026-11-26
+
+### Thêm
+- **Phân biệt extension native của Safari với extension đã convert.** Quét, màn hình health và ký lại nay nhận ra extension đã là native Safari app extension: nó có pill trạng thái kèm lý do không thể ký lại, và đợt ký lại sẽ bỏ qua thay vì lỗi giữa chừng.
+
+### Gỡ bỏ
+- **Bảng lệnh (⌘K).** Mọi lệnh trong đó đã có sẵn ở thanh menu, cửa sổ chính hoặc Cài đặt, nên bảng lệnh thừa hơn là giúp ích.
+
+### Sửa lỗi
+- Thả một lô mà hàng đợi từ chối không còn xoá thẻ kết quả trên màn hình: kết quả trước được giữ cho tới khi một lô thực sự được nhận.
+- Caption thư mục page-script ở Cài đặt → Nâng cao nay hiện đúng thư mục app đang đọc — `~/.viaduct/page-scripts` trên bản nâng cấp từ bản cũ — thay vì luôn ghi `~/.vibeduck/page-scripts`.
+- Cửa sổ Welcome và What's New được kẹp theo vùng nhìn thấy của màn hình, nên các nút luôn với tới được trên màn hình thấp; bản thân thẻ Welcome nay cũng cuộn được, nên nút Tiếp tục luôn với tới được cả trên cửa sổ rất thấp.
+- Trên panel của lô đã xong, Return không còn kích "Mở Safari" (đồng thời đóng kết quả), và các nút của panel xếp dọc khi cửa sổ quá hẹp cho một hàng.
+- Một lượt chuyển đổi bị kẹt không còn giữ slot engine suốt vòng đời của app: chuyển đổi của người dùng nay chạy trong giới hạn 20 phút, như bản rebuild của auto-updater.
+- File history không đọc được mà cũng không di chuyển được thì nay được giữ nguyên và mở read-only trong lần chạy đó, thay vì bị ghi đè bằng một history rỗng.
+- Style nút chính nay mờ đi khi bị disabled, nên "Khởi động lại ngay" không còn trông như bấm được khi đang chạy chuyển đổi.
+- Output của tiến trình con do engine supervisor thu nay được giới hạn dung lượng (giữ đầu và cuối), nên helper nói nhiều cũng không thể ngốn bộ nhớ vô hạn.
+- Nút gạt dạng glass trong Cài đặt nay đọc "Bật"/"Tắt" cho VoiceOver theo ngôn ngữ hiện tại thay vì từ tiếng Anh cố định.
+- Checkbox extension trong mục nhập Chrome và ô thư mục page-script ở Cài đặt → Nâng cao nay có nhãn accessibility.
+- Thoát app nay hỏi xác nhận khi đang tải từ store, và huỷ lượt tải khi thoát.
+- `scripts/test.sh` tự truyền bundle id test-host khi Agent Duck đang được cài, nên lệnh test đúng tài liệu chạy xanh trên máy dev bình thường.
+- `scripts/re-sign.sh` không còn bỏ dở cả loạt khi từ chối một extension native: nó bỏ qua app đó và thoát mã lỗi ở cuối nếu có app bị bỏ qua.
+- Cho người nâng cấp thẳng từ 2.0.19: các fix tăng cứng nằm trong bản 3.0.0 nhưng chưa có mục changelog riêng (timeout cho từng tool ở đường ký lại, probe ký có giới hạn thời gian, race bấm đúp ở Ký lại tất cả / Sửa tất cả) được liệt kê ở đây cho rõ.
+
+### Thay đổi
+- Style nút chính và nút phụ nay là alias của một họ nút Raycast duy nhất, xoá phần code style trùng lặp.
+- Xoá hai token animation không dùng (`durationFast`, `durationDeliberate`).
+
 ## 3.0.0 — 2026-11-26
 
 Cửa sổ chính nhận cả một lô extension cùng lúc, và bảng lệnh mở bằng ⌘K.

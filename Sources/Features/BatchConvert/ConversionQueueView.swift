@@ -189,7 +189,10 @@ struct ConversionQueueView: View {
 
     /// The buttons in one row when their labels fit the column, and stacked when
     /// they don't: the inline panel is bounded by the window's minimum width, where
-    /// the localized labels would otherwise be cut off.
+    /// the localized labels would otherwise be cut off. The horizontal candidate
+    /// holds no Spacer on purpose — a flexible child makes the row "fit" any width,
+    /// so ViewThatFits would never pick the stacked candidate and the labels would
+    /// be truncated instead of stacking.
     @ViewBuilder
     private var footer: some View {
         ViewThatFits(in: .horizontal) {
@@ -201,7 +204,6 @@ struct ConversionQueueView: View {
     @ViewBuilder
     private func footerActions(stacked: Bool) -> some View {
         if queue.isRunning {
-            if !stacked { Spacer(minLength: 0) }
             Button { queue.cancel() } label: {
                 label("queue.action.cancel", fills: stacked)
             }
@@ -215,7 +217,6 @@ struct ConversionQueueView: View {
             }
         } else {
             closeButton(fills: false)
-            Spacer(minLength: 0)
             if queue.retryableFailedCount > 0 { retryButton(fills: false) }
             if queue.doneCount > 0 { safariButton(fills: false) }
         }
@@ -237,6 +238,9 @@ struct ConversionQueueView: View {
     }
 
     private func safariButton(fills: Bool) -> some View {
+        // No `.defaultAction` here: the panel lives in the main window now, where
+        // Return is a neutral key, and pressing it must not both open Safari and
+        // throw away the results the panel is showing. Close keeps Esc.
         Button {
             queue.openSafariExtensionSettings()
             queue.dismiss()
@@ -244,7 +248,6 @@ struct ConversionQueueView: View {
             label("store.prompt.action.open_safari", fills: fills)
         }
         .buttonStyle(.primary)
-        .keyboardShortcut(.defaultAction)
     }
 
     private func label(_ key: String, fills: Bool) -> some View {

@@ -18,16 +18,16 @@ Ba tính chất của code hiện tại khiến in-process là lựa chọn sai:
 
 **1. App đã có một ranh giới tiến trình hoàn chỉnh và đang dùng nó.**
 `Sources/Core/ProcessSupervisor.swift` spawn bằng `posix_spawn`
-(`ProcessSupervisor.swift:295`), cho mỗi con một process group riêng
-(`ProcessSupervisor.swift:280`), hút cả hai pipe trên một queue tuần tự, và dừng
+(`ProcessSupervisor.swift295`), cho mỗi con một process group riêng
+(`ProcessSupervisor.swift280`), hút cả hai pipe trên một queue tuần tự, và dừng
 cả group bằng `killpg` với SIGTERM rồi SIGKILL sau `killGrace = 5` giây
-(`ProcessSupervisor.swift:64-65`, `:413-416`). Nó còn có `eofGrace = 2` giây
-(`ProcessSupervisor.swift:70`) cho trường hợp cháu giữ pipe mở. Đây không phải
+(`ProcessSupervisor.swift64-65`, `:413-416`). Nó còn có `eofGrace = 2` giây
+(`ProcessSupervisor.swift70`) cho trường hợp cháu giữ pipe mở. Đây không phải
 hạ tầng phải viết mới; nó đã ở đó và đã có test
 (`Tests/ProcessSupervisorTests.swift`).
 
 **2. Cancel là yêu cầu thật, và in-process cancel là cooperative.**
-`ConversionPipeline.cancel()` (`ConversionPipeline.swift:125-130`) huỷ một lượt
+`ConversionPipeline.cancel()` (`ConversionPipeline.swift:131-136`) huỷ một lượt
 đang chạy. Với subprocess, cancel là `killpg` — engine không có cơ hội phản đối,
 và nó chết ngay cả khi đang kẹt trong một vòng lặp. Với in-process, cancel chỉ
 là một cờ mà engine phải tự kiểm tra; một tokenizer kẹt trong vòng lặp trên một

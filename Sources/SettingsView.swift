@@ -44,8 +44,7 @@ struct SettingsView: View {
     @State private var visited: [SettingsTab] = [.general]
     @State private var visitedIndex = 0
     @State private var steppingThroughHistory = false
-    /// Bulk re-sign / fix-all state and runs, shared with the command palette
-    /// through `BulkActions.shared`.
+    /// Bulk re-sign / fix-all state and runs, owned by `BulkActions.shared`.
     @ObservedObject private var bulk = BulkActions.shared
     /// The language picked in General; differs from the running one until relaunch.
     @State private var language = AppLanguage.current
@@ -712,7 +711,7 @@ struct SettingsView: View {
                     ExtensionHealthPill(health: state)
                         .animation(.easeInOut(duration: 0.2), value: state)
                 }
-                extensionMenu(rec, installed: installed)
+                extensionMenu(rec, state: state, installed: installed)
             }
         }
     }
@@ -728,7 +727,8 @@ struct SettingsView: View {
         return "\(version) • \(t("settings.extensions.row.signed_via"))"
     }
 
-    private func extensionMenu(_ rec: ConversionRecord, installed: Bool) -> some View {
+    private func extensionMenu(_ rec: ConversionRecord, state: ExtensionResigner.Health,
+                               installed: Bool) -> some View {
         Menu {
             Button(t("settings.extensions.row.details")) { detailID = rec.id }
             if rec.storeId != nil {
@@ -737,8 +737,15 @@ struct SettingsView: View {
             }
             Divider()
             if installed {
-                Button(t("settings.extensions.row.resign")) { bulk.resignOne(rec) }
-                    .disabled(!bulk.canResignOne)
+                if state == .native {
+                    // Safari's own extension: the item carries the reason instead
+                    // of a button that would fail on the developer's signature.
+                    Button(t("settings.extensions.row.resign_native")) {}
+                        .disabled(true)
+                } else {
+                    Button(t("settings.extensions.row.resign")) { bulk.resignOne(rec) }
+                        .disabled(!bulk.canResignOne)
+                }
                 Button(t("settings.extensions.row.reveal")) { reveal(rec) }
             }
             if rec.debug == true, DebugLog.isAvailable {

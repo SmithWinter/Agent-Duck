@@ -289,14 +289,14 @@ CLIRunner.run(args:)                   Sources/CLIRunner.swift:391
 └───────────────────────────┬───────────────────────────────┘
                             │ mỗi dòng → một Event
                             ▼
-ConversionPipeline.receive(line:)      ConversionPipeline.swift:134
+ConversionPipeline.receive(line:)      ConversionPipeline.swift:145
         │  decode JSON → .phase / .installed / .line / .error
         │  (thay cho việc parse text ở dòng 143 và 162-171)
         ▼
 ConverterViewModel.handle(event:)      ConverterViewModel.swift:732
         │  phase → PhaseStepper, log → LogRingBuffer
         ▼
-ConversionPipeline.finish(code:)       ConversionPipeline.swift:150
+ConversionPipeline.finish(code:)       ConversionPipeline.swift:161
         │  trả engine slot TRƯỚC, rồi mới báo exit
         ▼
 ConverterViewModel.finishRun(exit:)    ConverterViewModel.swift:759
@@ -312,13 +312,13 @@ Người dùng bật extension trong Safari → xong
 Ba chi tiết trong luồng này dễ làm sai khi thay engine:
 
 - **Engine slot được trả trước khi báo exit.** `finish` release slot rồi mới
-  phát `.exited` (`Sources/Conversion/ConversionPipeline.swift:150-155`). Giữ
+  phát `.exited` (`Sources/Conversion/ConversionPipeline.swift:161-166`). Giữ
   nguyên thứ tự này, nếu không một run bị cancel sẽ giữ slot mãi.
 - **Generation chặn event của run cũ.** Mọi event đi qua kiểm
-  `generation == self.generation` (`Sources/Conversion/ConversionPipeline.swift:135`).
+  `generation == self.generation` (`Sources/Conversion/ConversionPipeline.swift:146`).
   Engine mới không được làm thay đổi cơ chế này.
 - **Phase chỉ tiến.** `next.rawValue > currentPhase().rawValue`
-  (`Sources/Conversion/ConversionPipeline.swift:143`). Với JSONL, engine phát
+  (`Sources/Conversion/ConversionPipeline.swift:154`). Với JSONL, engine phát
   phase theo đúng thứ tự nên điều kiện này thành thừa — nhưng giữ nó lại là
   một lớp chặn miễn phí nếu engine phát sai thứ tự.
 

@@ -38,6 +38,16 @@ final class ConversionPipelineTests: XCTestCase {
         XCTAssertEqual(ConversionPipeline.failureText(for: failure), "Engine refused the bundle identifier.")
     }
 
+    func testUserConversionRunsUnderADeadline() async {
+        let engine = TimedEngine()
+        let run = PipelineHarness(engine: engine)
+        await run.run(args: ["--install"])
+
+        XCTAssertEqual(engine.recordedTimeout, ConversionPipeline.userRunTimeout,
+                       "a user conversion must not be able to hold the engine slot forever")
+        XCTAssertEqual(run.exit?.code, 0)
+    }
+
     func testLaunchFailureEndsTheRunAndGivesTheEngineSlotBack() async {
         let run = PipelineHarness(engine: ThrowingEngine())
         await run.run(args: ["--install"])
@@ -102,6 +112,27 @@ private final class ScriptEngine: ConversionEngine, @unchecked Sendable {
         lock.unlock()
         current?.cancel()
     }
+}
+
+/// An engine that records the deadline it was given, then exits at once.
+private final class TimedEngine: ConversionEngine, TimedConversionEngine, @unchecked Sendable {
+    private(set) var recordedTimeout: TimeInterval?
+
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void) throws {
+        onExit(0)
+    }
+
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void,
+             timeout: TimeInterval?) throws {
+        recordedTimeout = timeout
+        onExit(0)
+    }
+
+    func cancel() {}
 }
 
 /// An engine that cannot start, as when node is missing.

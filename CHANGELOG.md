@@ -2,6 +2,34 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.1 — 2026-11-26
+
+### Added
+- **Native Safari extensions are told apart from converted ones.** Scans, the health view and re-sign now recognise an extension that is already a native Safari app extension: it gets a status pill with the reason it cannot be re-signed, and the re-sign sweep skips it instead of failing mid-run.
+
+### Removed
+- **Command palette (⌘K).** Every command in it already lived in the menu bar, the main window or Settings, so the palette was more surface than value.
+
+### Fixed
+- A dropped batch that the queue refuses no longer clears the card on screen: the previous result stays until a batch is actually accepted.
+- The page-script caption in Settings → Advanced now shows the folder the app really reads — `~/.viaduct/page-scripts` on installs upgraded from an older build — instead of always naming `~/.vibeduck/page-scripts`.
+- The Welcome and What's New windows are capped to the screen's visible frame, so their buttons stay reachable on short displays, and the Welcome card itself now scrolls, so its Continue button stays reachable even on very short windows.
+- On a finished batch's panel, Return no longer triggers "Open Safari" (which also dismissed the results), and the panel's buttons stack vertically when the window is too narrow for one row.
+- A conversion that wedges can no longer hold the engine slot for the life of the app: user conversions now run under the same 20-minute deadline as the auto-updater's rebuild.
+- A history file that can't be read and can't be moved aside is now left untouched and opened read-only for that launch, instead of being replaced by an empty history.
+- The primary button style now dims when disabled, so "Restart Now" no longer looks clickable while a conversion is running.
+- Child-process output captured by the engine supervisor is now capped (head and tail kept), so a chatty helper can no longer grow memory without bound.
+- The glass toggle in Settings now announces "On"/"Off" to VoiceOver in the active language instead of a hardcoded English word.
+- The extension checkbox in Chrome import and the page-script folder field in Settings → Advanced now have accessibility labels.
+- Quitting the app now asks for confirmation while a store download is in flight, and cancels it on quit.
+- `scripts/test.sh` passes the test-host bundle id itself when Agent Duck is installed, so the documented test command is green on a normal dev machine.
+- `scripts/re-sign.sh` no longer abandons the rest of the sweep when it refuses one native Safari extension; it skips that app and exits non-zero at the end if any were skipped.
+- For updaters straight from 2.0.19: the hardening fixes that shipped inside the 3.0.0 build without their own changelog entry (per-tool timeouts on the re-sign path, a bounded signing probe, the double-click race on Re-sign all / Fix all) are listed here so they are visible.
+
+### Changed
+- The primary and secondary button styles are now aliases of the single Raycast button family, removing the duplicated style code.
+- Removed two unused animation tokens (`durationFast`, `durationDeliberate`).
+
 ## 3.0.0 — 2026-11-26
 
 A main window that takes a whole batch at once, and a command palette on ⌘K.

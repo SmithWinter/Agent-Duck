@@ -256,7 +256,7 @@ Ba nhánh, và nhánh thứ ba là nhánh dễ quên:
 
 Phía app, vi phạm được phát hiện chứ không bị bỏ qua: `v` đổi giữa phiên, `v` cao
 hơn `NativeEngine.contractVersion`, hay `seq` nhảy, đều thành
-`ENGINE_PROTOCOL_VIOLATION` (`Sources/Conversion/ConversionPipeline.swift:178-203`).
+`ENGINE_PROTOCOL_VIOLATION` (`Sources/Conversion/ConversionPipeline.swift:189-214`).
 Chi tiết đầy đủ ở [../specs/engine-contract.md](../specs/engine-contract.md) §7.
 
 ### 5.5 Hai kênh, hai số phận
@@ -274,7 +274,7 @@ là cách một lỗi thành hai.
 
 ### 5.6 Cancel
 
-App gửi `SIGTERM` tới **process group** (`Sources/Core/ProcessSupervisor.swift:413`),
+App gửi `SIGTERM` tới **process group** (`Sources/Core/ProcessSupervisor.swift413`),
 chờ `killGrace` = 5 giây (`:65`), rồi `SIGKILL` (`:416`). Group là bắt buộc vì
 engine spawn `xcodebuild` và `codesign`; giết mỗi engine sẽ bỏ lại con mồ côi
 đang giữ khoá build.
@@ -338,7 +338,7 @@ Người dùng bấm Convert
                                 │
                                 │ mỗi dòng → một Event
                                 ▼
-⑥ ConversionPipeline.receive(_:generation:)   ConversionPipeline.swift:154
+⑥ ConversionPipeline.receive(_:generation:)   ConversionPipeline.swift:165
         │  dòng mở đầu bằng "{" → receiveContractLine (:178)
         │  decode JSON theo `type`; `seq` phải liền, `v` phải bằng nhau
         │  guard generation == self.generation
@@ -348,7 +348,7 @@ Người dùng bấm Convert
         │  phase → PhaseStepper (ring, fraction)
         │  issue/transform/result → report của phiên
         ▼
-⑧ ConversionPipeline.finish(_:args:token:generation:)   ConversionPipeline.swift:238
+⑧ ConversionPipeline.finish(_:args:token:generation:)   ConversionPipeline.swift:249
         │  release engine slot TRƯỚC, rồi mới phát .exited
         ▼
 ⑨ ConverterViewModel.finishRun(exit:)         ConverterViewModel.swift:759

@@ -84,4 +84,22 @@ final class BundledEngineTests: XCTestCase {
                       "the test host carries no engine binary")
         XCTAssertNil(NativeEngine.version(inBundle: try bundle()))
     }
+
+    /// A second run while one is active is refused instead of overwriting
+    /// `activeRun` — that guard is what keeps two runs from sharing one engine.
+    @MainActor
+    func testSecondRunWhileOneIsActiveThrowsAlreadyRunning() throws {
+        try XCTSkipIf(NativeEngine.bundledBinary == nil,
+                      "the test host carries no engine binary")
+        let engine = NativeEngine()
+        let exited = expectation(description: "first run exits")
+        try engine.run(args: ["--version"], onLine: { _ in }, onExit: { _ in exited.fulfill() })
+        XCTAssertThrowsError(try engine.run(args: ["--version"], onLine: { _ in }, onExit: { _ in })) { error in
+            guard case NativeEngine.RunError.alreadyRunning = error else {
+                return XCTFail("expected alreadyRunning, got \(error)")
+            }
+        }
+        engine.cancel()
+        wait(for: [exited], timeout: 15)
+    }
 }

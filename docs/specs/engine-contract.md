@@ -21,7 +21,7 @@ Hôm nay app suy ra trạng thái bằng cách **đọc prose tiếng Anh** củ
 - `ConvertPhase.detect(from:)` so sáu chuỗi con để biết đang ở phase nào
   (`Sources/ConvertPhase.swift:65-73`).
 - `ConversionPipeline.errorReason(in:)` nhận diện lỗi bằng tiền tố `✗` rồi
-  prefix-match một bảng năm mục (`Sources/Conversion/ConversionPipeline.swift:162-171`,
+  prefix-match một bảng năm mục (`Sources/Conversion/ConversionPipeline.swift:173-182`,
   bảng ở `:183-189`).
 - `CompatibilityCheck.refusal(inLog:)` dò dòng `blocking error(s)` rồi bóc bullet
   `• [category]` (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-124`).
@@ -53,7 +53,7 @@ của nó, và output đó là thứ tài liệu này thay thế.
 mặc định là `NativeEngine` (`Sources/ConverterViewModel.swift:213`,
 `Sources/ExtensionUpdater.swift:80`), và `ConversionPipeline` chọn cách đọc theo
 hình dạng dòng — dòng mở đầu bằng `{` là JSONL
-(`Sources/Conversion/ConversionPipeline.swift:154-208`). Nhánh prose còn sống vì
+(`Sources/Conversion/ConversionPipeline.swift:165-219`). Nhánh prose còn sống vì
 bốn test ranh giới dùng fixture in prose, không phải vì có người dùng nào đi qua
 nó. Việc còn lại của Giai đoạn F ở
 [../architecture/migration.md](../architecture/migration.md) §8.
@@ -273,7 +273,7 @@ preflight; app giữ nguyên giá trị đã có nếu engine không phát.
 - Engine phát `phase` với `rawValue` **tăng nghiêm ngặt**. Không phát lại phase
   đã qua, không quay lại.
 - App vẫn giữ guard hiện tại: chỉ nhận `next.rawValue > currentPhase().rawValue`
-  (`Sources/Conversion/ConversionPipeline.swift:143`). Guard này ở lại sau khi
+  (`Sources/Conversion/ConversionPipeline.swift:154`). Guard này ở lại sau khi
   chuyển sang JSONL, vì nó bảo vệ UI khỏi engine hỏng, không phải để bù cho prose.
 - Một phase bị bỏ qua là hợp lệ (engine nhảy từ `reading` sang `building` nếu
   không có gì để stage). Phase lùi là vi phạm contract.
@@ -281,7 +281,7 @@ preflight; app giữ nguyên giá trị đã có nếu engine không phát.
 ## 5. Error codes
 
 Thay hoàn toàn bảng `knownFailures` prefix-match
-(`Sources/Conversion/ConversionPipeline.swift:183-189`). Năm mục cũ ánh xạ 1-1
+(`Sources/Conversion/ConversionPipeline.swift:194-200`). Năm mục cũ ánh xạ 1-1
 sang năm code đầu tiên dưới đây; phần còn lại là những gì engine native cần mà
 prose cũ không phân biệt được.
 
@@ -342,12 +342,12 @@ thắng.
 ### Cancel semantics
 
 1. App gửi `SIGTERM` tới **process group** của engine, không chỉ process
-   (`Sources/Core/ProcessSupervisor.swift:409-417`). Group là bắt buộc vì engine
+   (`Sources/Core/ProcessSupervisor.swift409-417`). Group là bắt buộc vì engine
    spawn `xcodebuild` và `codesign`; giết mỗi engine sẽ bỏ lại con mồ côi.
 2. Engine bắt `SIGTERM`, dừng công việc đang chạy, dọn thư mục tạm, đóng file
    đang ghi dở, rồi `exit(130)`.
 3. App chờ tối đa `ProcessSupervisor.killGrace` = 5 giây
-   (`Sources/Core/ProcessSupervisor.swift:65`), sau đó `SIGKILL` cả group.
+   (`Sources/Core/ProcessSupervisor.swift65`), sau đó `SIGKILL` cả group.
 4. App không hiện lỗi và không ghi `ConversionStat` cho lần bị cancel
    (`Sources/Core/ConversionStats.swift:13-22` — `Outcome` không có case cancel).
 
@@ -414,12 +414,12 @@ và thứ thay thế nó.
 | Vị trí hiện tại | Đang làm gì | Thay bằng |
 |---|---|---|
 | `ConvertPhase.detect(from:)`<br>`Sources/ConvertPhase.swift:65-73` | sáu lần `line.contains` trên prose | event `phase`; hàm này bị xoá |
-| `ConversionPipeline.receive(_:generation:)`<br>`Sources/Conversion/ConversionPipeline.swift:134-146` | stripANSI → phát `.line` → dò installed → dò phase | decode JSONL, switch theo `type`, phát `Event` tương ứng |
+| `ConversionPipeline.receive(_:generation:)`<br>`Sources/Conversion/ConversionPipeline.swift:145-157` | stripANSI → phát `.line` → dò installed → dò phase | decode JSONL, switch theo `type`, phát `Event` tương ứng |
 | `ConversionOutput.stripANSI`<br>`Sources/Core/ConversionRequest.swift:116-136` | xoá CSI escape | xoá hẳn; JSONL không có ANSI |
 | `ConversionOutput.installedPath(from:)`<br>`Sources/Core/ConversionRequest.swift:140-148` | dò `Installed → ` / `Installed: ` | event `artifact` với `kind: "app"` |
-| `ConversionPipeline.errorReason(in:)`<br>`Sources/Conversion/ConversionPipeline.swift:162-171` | nhận diện tiền tố `✗` | event `error` |
-| `ConversionPipeline.knownFailures`<br>`Sources/Conversion/ConversionPipeline.swift:183-189` | prefix-match 5 mục | bảng code ở mục 5 |
-| `ConversionPipeline.failureText(for:)`<br>`Sources/Conversion/ConversionPipeline.swift:176-179` | ghép `causeKey` + `fixKey` | `code` → `failure.cause.*`, `fix` → `failure.fix.*` |
+| `ConversionPipeline.errorReason(in:)`<br>`Sources/Conversion/ConversionPipeline.swift:173-182` | nhận diện tiền tố `✗` | event `error` |
+| `ConversionPipeline.knownFailures`<br>`Sources/Conversion/ConversionPipeline.swift:194-200` | prefix-match 5 mục | bảng code ở mục 5 |
+| `ConversionPipeline.failureText(for:)`<br>`Sources/Conversion/ConversionPipeline.swift:187-190` | ghép `causeKey` + `fixKey` | `code` → `failure.cause.*`, `fix` → `failure.fix.*` |
 | `FailureReason`<br>`Sources/Conversion/ConversionPipeline.swift:18-22` | `raw` + hai copy key | `{code, message, fix}`; `raw` thành `message` |
 | `CompatibilityCheck.refusal(inLog:)`<br>`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-124` | dò `blocking error(s)`, bóc bullet `• [cat]` | event `issue` với `blocking: true` |
 | `CompatibilityCheck.verdict(fromLog:)`<br>`.../CompatibilityCheck.swift:92-94` | như trên | như trên |
@@ -591,10 +591,10 @@ nay bảng có bốn key, và chỉ một trong số đó nằm trong danh sách
 
 | Key đang có | Nguồn | Sau Giai đoạn F |
 |---|---|---|
-| `failure.fix.retry_or_report` | `knownFailures` (`ConversionPipeline.swift:186,188`) | giữ — trùng id `RETRY_OR_REPORT` |
-| `failure.fix.build_failed` | `knownFailures` (`ConversionPipeline.swift:184`) | xoá cùng `knownFailures` |
-| `failure.fix.packager` | `knownFailures` (`ConversionPipeline.swift:185`) | xoá cùng `knownFailures` |
-| `failure.fix.input_missing` | `knownFailures` (`ConversionPipeline.swift:187`) | xoá cùng `knownFailures` |
+| `failure.fix.retry_or_report` | `knownFailures` (`ConversionPipeline.swift:197,188`) | giữ — trùng id `RETRY_OR_REPORT` |
+| `failure.fix.build_failed` | `knownFailures` (`ConversionPipeline.swift:195`) | xoá cùng `knownFailures` |
+| `failure.fix.packager` | `knownFailures` (`ConversionPipeline.swift:196`) | xoá cùng `knownFailures` |
+| `failure.fix.input_missing` | `knownFailures` (`ConversionPipeline.swift:198`) | xoá cùng `knownFailures` |
 
 Ba key bị xoá không phải việc dọn dẹp tuỳ chọn: chúng chỉ được tham chiếu từ
 `knownFailures`, nên để lại là ba key chết trong bảng copy, và
@@ -658,7 +658,7 @@ nhanh hơn tài liệu.
 |---|---|---|
 | §8 decode JSONL, phát `Event` | **có, và là đường chạy thật** — `receive(_ line:)` chọn nhánh JSONL theo hình dạng dòng; `NativeEngine()` là mặc định | `Sources/Conversion/EngineEvent.swift`, `Sources/Conversion/NativeEngine.swift` |
 | §8 xoá sáu phép parse text | **chưa** — `ConvertPhase.detect(from:)`, `knownFailures`, `stripANSI`, `installedPath(from:)` vẫn còn, chỉ chạy trên nhánh prose của fixture | `Sources/ConvertPhase.swift`, `Sources/Conversion/ConversionPipeline.swift`, `Sources/Core/ConversionRequest.swift` |
-| §5 `ENGINE_MISSING`, `ENGINE_PROTOCOL_VIOLATION` | **có** — `ENGINE_MISSING` khi bundle không có binary, `ENGINE_PROTOCOL_VIOLATION` khi envelope sai `v`, `seq` nhảy, hoặc dòng không phải envelope | `Sources/Conversion/NativeEngine.swift:54`, `Sources/Conversion/ConversionPipeline.swift:176-208` |
+| §5 `ENGINE_MISSING`, `ENGINE_PROTOCOL_VIOLATION` | **có** — `ENGINE_MISSING` khi bundle không có binary, `ENGINE_PROTOCOL_VIOLATION` khi envelope sai `v`, `seq` nhảy, hoặc dòng không phải envelope | `Sources/Conversion/NativeEngine.swift:54`, `Sources/Conversion/ConversionPipeline.swift:187-219` |
 | Gate `CLIRunner.Feature` theo contract version | **không còn trên đường chạy**: `nativeArguments()` chỉ gửi cờ engine có, không đọc semver | `Sources/Core/ConversionRequest.swift:73-81` |
 
 ### Ba khẳng định dễ kiểm nhất

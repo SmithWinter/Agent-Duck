@@ -6,7 +6,7 @@ cửa sổ và bộ điều khiển thả/dán nằm ở `Sources/UserModeView.s
 
 Đường chạy thật của một lần convert là engine native nói JSONL contract v1: app decode
 dòng stdout qua `ConversionPipeline.receiveContractLine`
-(`Sources/Conversion/ConversionPipeline.swift:178`) và `EngineEvent`
+(`Sources/Conversion/ConversionPipeline.swift:189`) và `EngineEvent`
 (`Sources/Conversion/EngineEvent.swift:8-18`), không còn parse text của engine cũ ở
 luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần code cũ còn sót).
 
@@ -25,9 +25,9 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
    chuyển đổi mục này" (`drop.rejected.title`) và lý do tương ứng
    (`drop.rejected.not_extension`, `drop.rejected.web_url`, `drop.rejected.unreadable`),
    card rung, phát âm báo lỗi và đọc bằng VoiceOver (`refuseDrop`,
-   `Sources/UserModeView.swift:809`).
+   `Sources/UserModeView.swift:847`).
 3. **Thả một link web.** Chỉ link Chrome Web Store hợp lệ mới được nhận và bắt đầu cài
-   (`handleDroppedWebURL`, `Sources/UserModeView.swift:752`); link store sai id bị từ chối
+   (`handleDroppedWebURL`, `Sources/UserModeView.swift:790`); link store sai id bị từ chối
    với `webstore.error.invalid` ("Đây không phải liên kết Chrome Web Store hoặc mã ID
    extension."), link trang khác bị từ chối với `drop.rejected.web_url`.
 4. **Đã chọn một extension.** `ReadyCard` (`Sources/Features/Main/MainCards.swift:42`) hiện
@@ -95,7 +95,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
 | `Sources/Features/Main/WebStoreLink.swift` | Parse link/id Chrome Web Store (`chromewebstore.google.com` `:52`, `chrome.google.com` `:56`) | `parse` `:33`, `looksLikeAddress` `:84` |
 | `Sources/Features/Main/WebStoreLinkPaste.swift` | Bắt ⌘V trong cửa sổ chính và quyết định xử lý | `WebStorePasteCatcher` `:10`, `WebStorePaste.decide` `:83` |
 | `Sources/Features/Main/WebStoreLinkSheet.swift` | Sheet nhập link + sheet xác nhận bare id + state chia sẻ | `WebStoreLinkSheetState` `:12`, `WebStoreLinkSheet` `:39`, `WebStoreInstallConfirmSheet` `:134` |
-| `Sources/Features/Main/WebStoreLinkInstall.swift` | Điều kiện bắt đầu cài từ store và thẻ đang tải | `canStart` `:61`, `start` `:72`, `WebStoreDownloadCard` `:89`; tải thật: `VibeduckApp.downloadAndConvert` (`Sources/App.swift:366`) |
+| `Sources/Features/Main/WebStoreLinkInstall.swift` | Điều kiện bắt đầu cài từ store và thẻ đang tải | `canStart` `:61`, `start` `:72`, `WebStoreDownloadCard` `:89`; tải thật: `VibeduckApp.downloadAndConvert` (`Sources/App.swift368`) |
 | `Sources/Features/Main/AdHocGuideSheet.swift` | Sheet ba bước để Safari nhận bản ad-hoc | struct `:6`, `steps` `:12` |
 | `Sources/Features/Main/AgentChrome.swift` | Trang trí agent mode: lưới, route, tem CLASSIFIED | `AgentGridTexture` `:8`, `RouteRow` `:33`, `AgentStamp` `:81` |
 | `Sources/Features/Main/BrandMark.swift` | Logo vịt ở header | struct `:5` |

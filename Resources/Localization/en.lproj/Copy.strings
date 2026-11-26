@@ -192,11 +192,6 @@
 "official.version.description" = "Official extensions receive automatic updates directly from Apple and don't require self-signing certificates.";
 "official.version.headline" = "An official version exists on the Mac App Store";
 "official.version.headline_web" = "The maker publishes its own Safari version";
-"palette.hint" = "↑↓ to navigate · ↵ to run · esc to close";
-"palette.menu.open" = "Command Palette…";
-"palette.no_results" = "No matching commands";
-"palette.placeholder" = "Type a command…";
-"palette.title" = "Command Palette";
 "progress.phase.building.subtitle" = "This is the slow part. A minute or two is normal.";
 "progress.phase.building.title" = "Building and signing";
 "progress.phase.checking.subtitle" = "Making sure Xcode can build Safari extensions";
@@ -292,7 +287,7 @@
 "settings.advanced.page_script.none" = "None";
 "settings.advanced.page_script.open_folder" = "Open Page Scripts Folder";
 "settings.advanced.page_script.pick_message" = "Pick a script to inject into every page the extension ships.";
-"settings.advanced.page_script.subtitle" = "Inject <chrome-id>.js from ~/.vibeduck/page-scripts";
+"settings.advanced.page_script.subtitle" = "Inject <chrome-id>.js from %@";
 "settings.advanced.page_script.title" = "Custom Page Scripts";
 "settings.advanced.panel_query.subtitle" = "Pass custom query parameters into Safari popovers";
 "settings.advanced.panel_query.title" = "Side-Panel Query Override";
@@ -322,6 +317,7 @@
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.remove" = "Remove";
 "settings.extensions.row.resign" = "Re-sign";
+"settings.extensions.row.resign_native" = "Safari's own extension — Agent Duck can't re-sign it";
 "settings.extensions.row.reveal" = "Reveal in Finder";
 "settings.extensions.row.signed_via" = "Signed via Apple Development";
 "settings.extensions.row.update_failed" = "The new store version wouldn't come across. The one you have still works.";
@@ -329,6 +325,7 @@
 "settings.extensions.status.adhoc" = "Not signed with an Apple account";
 "settings.extensions.status.expired" = "Certificate Expired";
 "settings.extensions.status.healthy" = "Healthy";
+"settings.extensions.status.native" = "Native";
 "settings.extensions.status.needs_resign" = "Needs Re-sign";
 "settings.extensions.status.unregistered" = "Not turned on in Safari";
 "settings.extensions.store_button.open_store" = "Open Chrome Web Store";
@@ -473,6 +470,4 @@
 "whatsnew.item1.title" = "Drop everything at once";
 "whatsnew.item2.desc" = "No more pop-up sheet. The batch runs inline in the main window, and the results land in a panel with Retry Failed, Open Safari and Close.";
 "whatsnew.item2.title" = "The queue stays in the window";
-"whatsnew.item3.desc" = "The command palette holds every task in one box — convert, re-sign, open the log, jump to a Settings page. Type to filter, press Return to run.";
-"whatsnew.item3.title" = "⌘K does the rest";
 "whatsnew.window.title" = "What's New in Agent Duck";

@@ -97,6 +97,46 @@ final class ProcessSupervisorTests: XCTestCase {
         XCTAssertEqual(result.stdoutText, "ok\n")
     }
 
+    /// A child that floods one stream must not grow app memory for the whole run:
+    /// past the capture cap the middle is dropped, keeping head and tail.
+    func testCapturedOutputIsCappedKeepingHeadAndTail() async throws {
+        let result = try await ProcessSupervisor.shared.run(
+            shell, args: ["-c", "head -c 3000000 /dev/zero | tr '\\0' 'a'"], timeout: 30)
+
+        XCTAssertEqual(result.exitCode, 0)
+        XCTAssertLessThan(result.stdout.count, 1_000_000,
+                          "3 MB of flood must be capped well below the flood size")
+        XCTAssertTrue(result.stdoutText.hasPrefix("aaaa"))
+        XCTAssertTrue(result.stdoutText.hasSuffix("aaaa"))
+        XCTAssertLessThan(result.output.count, 1_000_000)
+    }
+
+    /// Cancelling an offPool wait after the work attached drops the answer (the
+    /// await throws) but does not stop the work itself — the thread runs to its end.
+    func testOffPoolCancelDropsTheAnswerButLetsTheWorkFinish() async throws {
+        let workStarted = DispatchSemaphore(value: 0)
+        let workDone = DispatchSemaphore(value: 0)
+        let task = Task {
+            try await ProcessSupervisor.offPool {
+                workStarted.signal()
+                Thread.sleep(forTimeInterval: 1)
+                workDone.signal()
+            }
+        }
+        // Wait until the job's thread is attached, so the cancel lands on the
+        // after-attach path rather than the cancel-before-attach one.
+        XCTAssertEqual(workStarted.wait(timeout: .now() + 5), .success)
+        task.cancel()
+        do {
+            _ = try await task.value
+            XCTFail("a cancelled offPool wait must throw")
+        } catch is CancellationError {
+            // expected: the continuation was resumed with CancellationError
+        }
+        XCTAssertEqual(workDone.wait(timeout: .now() + 5), .success,
+                       "the work itself keeps running after its wait is cancelled")
+    }
+
     func testTimeoutStopsTheGroupAndReportsTimedOut() throws {
         let recorder = RunRecorder()
         let run = try ProcessSupervisor.shared.start(

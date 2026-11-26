@@ -192,11 +192,6 @@
 "official.version.description" = "Dùng bản xịn của hãng sẽ tự động cập nhật và không lo hết hạn chứng chỉ.";
 "official.version.headline" = "Hãng đã có sẵn bản chính chủ trên Mac App Store";
 "official.version.headline_web" = "Hãng đã có sẵn bản Safari chính chủ";
-"palette.hint" = "↑↓ để chọn · ↵ để thực thi · esc để thoát";
-"palette.menu.open" = "Bảng điều khiển…";
-"palette.no_results" = "Không có mệnh lệnh phù hợp";
-"palette.placeholder" = "Gõ một mệnh lệnh…";
-"palette.title" = "Bảng điều khiển";
 "progress.phase.building.subtitle" = "Đoạn chậm nhất. Đợi giấy tờ thêm một hai phút nhé.";
 "progress.phase.building.title" = "Đang làm và đóng dấu giấy tờ";
 "progress.phase.checking.subtitle" = "Đảm bảo xưởng có thể đóng thùng hàng";
@@ -292,7 +287,7 @@
 "settings.advanced.page_script.none" = "Không có";
 "settings.advanced.page_script.open_folder" = "Mở thư mục cất giấu";
 "settings.advanced.page_script.pick_message" = "Chọn script sẽ lén chèn vào mọi trang của thùng hàng đó.";
-"settings.advanced.page_script.subtitle" = "Lén chèn <chrome-id>.js từ ~/.vibeduck/page-scripts vào các trang";
+"settings.advanced.page_script.subtitle" = "Lén chèn <chrome-id>.js từ %@ vào các trang";
 "settings.advanced.page_script.title" = "Lén cài page script";
 "settings.advanced.panel_query.subtitle" = "Truyền tham số truy vấn riêng vào popover mà Safari hiển thị";
 "settings.advanced.panel_query.title" = "Đổi query của side panel";
@@ -322,6 +317,7 @@
 "settings.extensions.row.more" = "Thêm thao tác";
 "settings.extensions.row.remove" = "Gỡ bỏ";
 "settings.extensions.row.resign" = "Ký lại";
+"settings.extensions.row.resign_native" = "Extension gốc của Safari — không phải của mình để ký";
 "settings.extensions.row.reveal" = "Hiện trong Finder";
 "settings.extensions.row.signed_via" = "Đã ký bằng Apple Development";
 "settings.extensions.row.update_failed" = "Bản mới từ store chưa qua hải quan được. Bản đang có vẫn chạy tốt.";
@@ -329,6 +325,7 @@
 "settings.extensions.status.adhoc" = "Chưa ký bằng tài khoản Apple";
 "settings.extensions.status.expired" = "Chứng chỉ đã hết hạn";
 "settings.extensions.status.healthy" = "Giấy tờ đầy đủ";
+"settings.extensions.status.native" = "Bản gốc";
 "settings.extensions.status.needs_resign" = "Cần ký lại";
 "settings.extensions.status.unregistered" = "Chưa bật trong Safari";
 "settings.extensions.store_button.open_store" = "Ghé Chrome Web Store";
@@ -473,6 +470,4 @@
 "whatsnew.item1.title" = "Cả đoàn thùng hàng một lúc";
 "whatsnew.item2.desc" = "Cả đoàn chạy ngay trong cửa sổ chính. Về tới nơi thì panel có Thử lại mục lỗi, Mở Safari và Đóng.";
 "whatsnew.item2.title" = "Không còn ngăn kéo bật ra";
-"whatsnew.item3.desc" = "Nhấn ⌘K là mọi mệnh lệnh nằm trong một ô — chuyển một thùng hàng, ký lại cả đội, xem nhật ký. Gõ để thu hẹp; các trang Cài đặt cũng nhận lệnh.";
-"whatsnew.item3.title" = "Bảng điều khiển trên ⌘K";
 "whatsnew.window.title" = "Nhật ký hiện trường";

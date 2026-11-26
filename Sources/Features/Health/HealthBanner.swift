@@ -80,6 +80,7 @@ enum ExtensionHealthCopy {
              .invalidSignature,
              .unsigned:        return "settings.extensions.status.needs_resign"
         case .notRegistered:   return "settings.extensions.status.unregistered"
+        case .native:          return "settings.extensions.status.native"
         }
     }
 
@@ -91,6 +92,7 @@ enum ExtensionHealthCopy {
              .invalidSignature,
              .unsigned:        return "wrench.and.screwdriver.fill"
         case .notRegistered:   return "exclamationmark.circle.fill"
+        case .native:          return "safari"
         }
     }
 
@@ -103,6 +105,7 @@ enum ExtensionHealthCopy {
              .invalidSignature,
              .unsigned:        return Theme.Colors.accentYellowText
         case .notRegistered:   return Theme.Colors.accentRed
+        case .native:          return Theme.Colors.mute
         }
     }
 
@@ -115,14 +118,16 @@ enum ExtensionHealthCopy {
              .invalidSignature,
              .unsigned:        return Theme.Colors.accentYellowText
         case .notRegistered:   return Theme.Colors.accentRedText
+        case .native:          return Theme.Colors.body
         }
     }
 
-    /// What is wrong, as a short line for a banner. Empty for a healthy extension.
+    /// What is wrong, as a short line for a banner. Empty for a healthy extension
+    /// and for a native one, which is not a problem at all.
     @MainActor
     static func issueText(_ health: ExtensionResigner.Health, mode: AppMode) -> String {
         switch health {
-        case .ok:              return ""
+        case .ok, .native:     return ""
         case .missingSandbox:  return copy("settings.extensions.health.lost_sandbox", mode: mode)
         case .invalidSignature: return copy("settings.extensions.health.broken_signature", mode: mode)
         case .unsigned:        return copy("settings.extensions.health.unsigned", mode: mode)

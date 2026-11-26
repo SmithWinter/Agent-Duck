@@ -1,9 +1,7 @@
 import Foundation
 
-/// Bulk re-sign / fix-all runs, shared by the Settings page and the command
-/// palette so both drive the same state instead of two copies of the logic
-/// drifting apart. Owns the busy flag, the per-row progress and the status
-/// line; views observe it.
+/// Bulk re-sign / fix-all runs, driven from the Settings page. Owns the busy
+/// flag, the per-row progress and the status line; views observe it.
 @MainActor
 final class BulkActions: ObservableObject {
     static let shared = BulkActions(vm: ConverterViewModel.shared)
@@ -35,8 +33,17 @@ final class BulkActions: ObservableObject {
 
     /// Records whose installed app is still on disk — the targets of Re-sign all.
     var resignAllTargets: [ConversionRecord] {
-        history.records.filter { rec in
-            rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
+        Self.resignTargets(history.records)
+    }
+
+    /// Which of `records` a re-sign may touch: the app is on disk, and it is one
+    /// this app built. A native host is left out — Safari's own extension, or any
+    /// other developer's, is signed by them, and re-signing it fails on their
+    /// receipt instead of changing anything the user can use.
+    static func resignTargets(_ records: [ConversionRecord]) -> [ConversionRecord] {
+        records.filter { rec in
+            guard let path = rec.installedPath, FileManager.default.fileExists(atPath: path) else { return false }
+            return !ExtensionOrigin.isNative(appAt: path)
         }
     }
 

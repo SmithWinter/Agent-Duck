@@ -10,10 +10,10 @@ Giao diện là `SetupView` (`Sources/Features/Setup/SetupView.swift`).
 
 1. App phát hiện là cài mới (chưa có `setupDone` trong UserDefaults và lịch sử
    convert rỗng) thì `startIfFreshInstall` mở setup
-   (`SetupFlow.swift:51-60`, được gọi ở `Sources/App.swift:632`). Bản cài đã có
+   (`SetupFlow.swift:51-60`, được gọi ở `Sources/App.swift633`). Bản cài đã có
    lịch sử thì bị đánh dấu xong ngay, không bao giờ bị lôi vào setup
    (`SetupFlow.swift:55-58`). Khi setup active, cửa sổ chính hiện `SetupView` thay
-   cho màn hình chính (`Sources/App.swift:620-622`).
+   cho màn hình chính (`Sources/App.swift622-624`).
 2. Màn hình có tiêu đề "Chào mừng đến với Agent Duck", mô tả và dòng về chi phí
    tải Xcode ("khoảng 4 GB, 30–60 phút") (`copy.json:692` và các key
    `setup.header.subtitle`, `setup.header.cost` lân cận; vẽ ở `SetupView.swift:85-108`).
@@ -55,7 +55,7 @@ Giao diện là `SetupView` (`Sources/Features/Setup/SetupView.swift`).
 
 Phụ thuộc chính: `ToolchainProbe` (`Sources/Core/ToolchainProbe.swift`) cho
 trạng thái Xcode/team; `CLIRunner.XcodeStatus` (`Sources/CLIRunner.swift:151`);
-`ChromeImport.hasBrowsers` (`Sources/Features/ChromeImport/ChromeImportView.swift:15`)
+`ChromeImport.hasBrowsers` (`Sources/Features/ChromeImport/ChromeImportView.swift15`)
 để quyết định có hiện bước disk access; `BrowserProfiles.privacySettingsURL`
 (`Sources/Features/Shared/ChromiumBrowsers.swift:103`); `AdHocGuideSheet`
 (`Sources/Features/Main/AdHocGuideSheet.swift:6`).
@@ -91,11 +91,11 @@ grep -n '"setup.header.title"' Resources/Localization/copy/copy.json         # :
 grep -n '"setup.step.store.title"' Resources/Localization/copy/copy.json     # :782
 grep -n '"setup.action.continue"' Resources/Localization/copy/copy.json      # :802
 grep -n '"setup.welcome.title"' Resources/Localization/copy/copy-onboarding.json   # :182
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (477 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (472 keys)"
 
 # 6. Bước disk access chỉ hiện khi có trình duyệt Chromium.
 grep -n "hasBrowsers" Sources/Features/Setup/SetupFlow.swift Sources/Features/ChromeImport/ChromeImportView.swift
-# kỳ vọng: SetupFlow.swift:93,:97 và ChromeImportView.swift:15
+# kỳ vọng: SetupFlow.swift:93,:97 và ChromeImportView.swift15
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–6 cho kết quả khác mô tả, tài liệu này đã lệch và

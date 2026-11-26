@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// What's New for upgraders from 2.x: three notes on 3.0, in the intro window's
+/// What's New for upgraders from 2.x: two notes on 3.0, in the intro window's
 /// style. It is shown once after the upgrade and on demand from the Help menu.
 struct WhatsNewView: View {
     /// Closes the window that hosts the notes.
@@ -17,8 +17,6 @@ struct WhatsNewView: View {
                   titleKey: "whatsnew.item1.title", detailKey: "whatsnew.item1.desc"),
         IntroItem(symbol: "list.bullet.rectangle.portrait.fill",
                   titleKey: "whatsnew.item2.title", detailKey: "whatsnew.item2.desc"),
-        IntroItem(symbol: "command.square.fill",
-                  titleKey: "whatsnew.item3.title", detailKey: "whatsnew.item3.desc"),
     ]
 
     var body: some View {

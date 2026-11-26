@@ -22,7 +22,6 @@ enum Theme {
         static let primary        = Color(light: LightHex.primary, dark: DarkHex.primary)
         static let primaryPressed = Color(light: 0x0F5551, dark: 0x1B958A)
         static let onPrimary      = Color(light: LightHex.onPrimary, dark: DarkHex.onPrimary)   // text on the teal pill
-        static let accentBlue      = Color(light: 0x16746F, dark: 0x21AF9F)  // = brand teal (focus/info)
 
         // Surface ladder (canvas → surface → elevated → card). Neutral greys,
         // a hair warm-cool-neutral, that flip with the system appearance.
@@ -41,7 +40,6 @@ enum Theme {
         static let body     = Color(light: LightHex.body, dark: DarkHex.body)   // paragraph
         static let mute     = Color(light: LightHex.mute, dark: DarkHex.mute)   // metadata
         static let ash      = Color(light: LightHex.ash, dark: DarkHex.ash)   // disabled
-        static let stone    = Color(light: LightHex.stone, dark: DarkHex.stone)   // least-emphasis
 
         // Status accents — semantic, also adaptive for contrast in both themes.
         // These paint fills, icons and rings. Status TEXT uses the `...Text`
@@ -68,7 +66,6 @@ enum Theme {
             static let ink: UInt = 0x1D1D1F
             static let body: UInt = 0x3A3A3C
             static let mute: UInt = 0x6E6E73
-            static let stone: UInt = 0xBFBFC4
             static let accentRed: UInt = 0xE5484D
             static let accentGreen: UInt = 0x1A9D5A
             static let accentYellow: UInt = 0xD4A017
@@ -88,7 +85,6 @@ enum Theme {
             static let ink: UInt = 0xF5F5F7
             static let body: UInt = 0xD4D4D8
             static let mute: UInt = 0x98989F
-            static let stone: UInt = 0x49494E
             static let accentRed: UInt = 0xFF6369
             static let accentGreen: UInt = 0x30D158
             static let accentYellow: UInt = 0xFFC53D
@@ -121,7 +117,6 @@ enum Theme {
         static let lg: CGFloat = 16
         static let xl: CGFloat = 24
         static let xxl: CGFloat = 32
-        static let section: CGFloat = 96
     }
 
     // MARK: - Typography
@@ -279,6 +274,7 @@ struct RaycastCard<Content: View>: View {
 
 /// The universal primary action — a white-tinted interactive Liquid Glass pill.
 struct RaycastPrimaryButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
@@ -299,6 +295,7 @@ struct RaycastPrimaryButtonStyle: ButtonStyle {
             }
             .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .opacity(isEnabled ? 1 : 0.4)
             .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion, reduced: nil),
                        value: configuration.isPressed)
     }
@@ -407,7 +404,7 @@ struct GlassToggleStyle: ToggleStyle {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityValue(Text(configuration.isOn ? "On" : "Off"))
+        .accessibilityValue(Text(configuration.isOn ? String(localized: "On") : String(localized: "Off")))
         .modifier(ToggleTraitModifier())
     }
 

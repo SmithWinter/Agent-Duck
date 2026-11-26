@@ -23,6 +23,10 @@ enum ExtensionResigner {
         /// The extension's signature is fine, but PlugInKit has no registration
         /// for it, so Safari doesn't list it at all.
         case notRegistered
+        /// Safari's own extension: a host app this app didn't build, signed by
+        /// its own developer. Nothing here is this app's to repair, so it never
+        /// counts as a problem — the row reports it and a re-sign refuses it.
+        case native
     }
 
     enum ResignError: LocalizedError {
@@ -33,7 +37,7 @@ enum ExtensionResigner {
         var errorDescription: String? {
             switch self {
             case .notConverted(let name):
-                return String(localized: "\(name) is not a converted extension host app (no Contents/PlugIns).")
+                return String(localized: "\(name) is not a converted extension host app, so Agent Duck can't re-sign it.")
             case .commandFailed(let tool, let detail):
                 return String(localized: "\(tool) failed: \(detail)")
             case .missingSandbox(let name):
@@ -88,6 +92,12 @@ enum ExtensionResigner {
         let fm = FileManager.default
         let appURL = URL(fileURLWithPath: appPath)
         let name = appURL.lastPathComponent
+        // A native host carries a PlugIns folder too, so its presence proves
+        // nothing: an App Store extension used to pass this point and reach a
+        // codesign pass that fails on its receipt. The bundle id decides, and it
+        // decides before anything is copied, so a refused run leaves the app and
+        // its folder exactly as they were.
+        guard !ExtensionOrigin.isNative(appAt: appPath) else { throw ResignError.notConverted(name) }
         let plugIns = appURL.appendingPathComponent("Contents/PlugIns")
         guard fm.fileExists(atPath: plugIns.path) else { throw ResignError.notConverted(name) }
 
@@ -270,6 +280,12 @@ enum ExtensionResigner {
     /// Reads signatures in-process; the registration check spawns `pluginkit`, so
     /// call this off the main thread.
     static func health(appPath: String) -> Health {
+        // Whose app this is comes before anything the bundle's signature says. A
+        // native host is signed by its own developer, so its signature describes
+        // Apple's or an App Store developer's work, not this app's: reporting it
+        // as ad-hoc, unsigned or unregistered would hand the user a row they
+        // cannot act on, and a re-sign of it is refused anyway.
+        if ExtensionOrigin.isNative(appAt: appPath) { return .native }
         guard let appInfo = signingInfo(appPath) else { return .unsigned }
         // A bundle whose contents changed after signing still has a readable
         // signature, so signingInfo alone calls it fine. Only the validity check

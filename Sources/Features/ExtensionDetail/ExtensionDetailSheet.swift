@@ -30,6 +30,12 @@ struct ExtensionDetailSheet: View {
         return path
     }
 
+    /// True when the app on disk is Safari's own extension rather than one this
+    /// app built, so its signature is not this app's to re-sign.
+    private var isNative: Bool {
+        inspection?.health == .native
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
             Text(verbatim: copy("extension.detail.window_title", mode: mode))
@@ -63,6 +69,16 @@ struct ExtensionDetailSheet: View {
                 PercentLoader(progress: resignProgress)
             }
 
+            // A native host is signed by its own developer, so this app won't touch
+            // it: the reason sits where the button is, not only in a tooltip.
+            if isNative {
+                Text(verbatim: copy("settings.extensions.row.resign_native", mode: mode))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+
             actionButtons
         }
         .padding(Theme.Space.xl)
@@ -86,7 +102,7 @@ struct ExtensionDetailSheet: View {
                 Button(action: resign) { Text(verbatim: resignTitle) }
                     .buttonStyle(.raycastPrimary)
                     .fixedSize()
-                    .disabled(isBusy || installedPath == nil)
+                    .disabled(isBusy || installedPath == nil || isNative)
                 Button(action: close) { Text(verbatim: doneTitle) }
                     .buttonStyle(.raycastTertiary)
                     .fixedSize()
@@ -98,7 +114,7 @@ struct ExtensionDetailSheet: View {
                     .disabled(installedPath == nil)
                 Button(action: resign) { Text(verbatim: resignTitle).frame(maxWidth: .infinity) }
                     .buttonStyle(.raycastPrimary)
-                    .disabled(isBusy || installedPath == nil)
+                    .disabled(isBusy || installedPath == nil || isNative)
                 Button(action: close) { Text(verbatim: doneTitle).frame(maxWidth: .infinity) }
                     .buttonStyle(.raycastTertiary)
                     .keyboardShortcut(.cancelAction)
@@ -160,6 +176,8 @@ struct ExtensionDetailSheet: View {
         switch inspection.health {
         case .missingSandbox: return copy("extension.detail.value.missing", mode: mode)
         case .unsigned:       return copy("extension.detail.value.unknown", mode: mode)
+        // Read but not this app's: the entitlements belong to its own developer.
+        case .native:         return "—"
         default:              return copy("extension.detail.value.present", mode: mode)
         }
     }
@@ -169,6 +187,7 @@ struct ExtensionDetailSheet: View {
         switch inspection.health {
         case .notRegistered:                 return copy("settings.extensions.status.unregistered", mode: mode)
         case .missingSandbox, .unsigned:     return copy("extension.detail.value.unknown", mode: mode)
+        case .native:                        return "—"
         default:                             return copy("extension.detail.value.registered", mode: mode)
         }
     }

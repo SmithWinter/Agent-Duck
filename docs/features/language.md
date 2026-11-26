@@ -89,7 +89,7 @@ phẩm) và bằng bước cuối của `scripts/test.sh` (`python3 -I scripts/g
 
 ## Trạng thái hiện tại
 
-- **Xong:** cả hai pipeline đều hoàn chỉnh — 477 key trong bảng copy khớp giữa
+- **Xong:** cả hai pipeline đều hoàn chỉnh — 472 key trong bảng copy khớp giữa
   JSON và các bảng `.strings` đã generate (`gen-copy.py --check` báo ok), và
   `LocalizationParityTests` xanh. Đổi ngôn ngữ qua Settings + relaunch hoạt động;
   không cần relaunch khi đổi agent mode.
@@ -99,9 +99,9 @@ phẩm) và bằng bước cuối của `scripts/test.sh` (`python3 -I scripts/g
 Chạy trong repo root.
 
 ```bash
-# 1. Bảng copy đã generate khớp với nguồn JSON: 477 key, exit 0.
+# 1. Bảng copy đã generate khớp với nguồn JSON: 472 key, exit 0.
 python3 -I scripts/gen-copy.py --check
-# kỳ vọng: "ok copy tables match the JSON (477 keys)", exit=0
+# kỳ vọng: "ok copy tables match the JSON (472 keys)", exit=0
 
 # 2. Bốn bảng sinh đủ ở hai thư mục ngôn ngữ; chỉ vi có Localizable.strings.
 ls Resources/Localization/en.lproj Resources/Localization/vi.lproj

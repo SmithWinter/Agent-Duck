@@ -36,7 +36,7 @@ Ba hệ quả trực tiếp:
 text tiếng Anh** do engine in ra: `Sources/ConvertPhase.swift:65-71` dò các chuỗi
 `"Extracting "`, `"Loaded \""`, `"Staging clean"`, `"Building ("`;
 `Sources/Core/ConversionRequest.swift:140-141` dò `"Installed → "`;
-`Sources/Conversion/ConversionPipeline.swift:162-167` nhận lỗi bằng tiền tố `✗`;
+`Sources/Conversion/ConversionPipeline.swift:173-178` nhận lỗi bằng tiền tố `✗`;
 `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-119` bóc bullet
 `• [icons]` từ log để đoán lỗi chặn. Không cấu trúc nào ở đó đảm bảo một thay đổi
 được báo cáo — chỉ đảm bảo một số chuỗi xuất hiện. Report thay thế toàn bộ cơ chế

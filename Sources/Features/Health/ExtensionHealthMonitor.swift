@@ -12,7 +12,15 @@ extension ExtensionResigner.Health {
         case .invalidSignature: return String(localized: "Safari can't load it: the signature no longer matches the app — Fix to re-sign it")
         case .unsigned: return String(localized: "Safari can't load it: the app isn't signed")
         case .notRegistered: return String(localized: "Safari doesn't know about it — Fix to register it again")
+        case .native: return String(localized: "This is Safari's own extension — Agent Duck doesn't manage it")
         }
+    }
+
+    /// True when Safari can't load the extension as it stands. A native host is
+    /// not one of those: it isn't this app's extension to fix, so it never reaches
+    /// the banner, the menu-bar badge or a notification.
+    var isIssue: Bool {
+        self != .ok && self != .native
     }
 }
 
@@ -24,6 +32,8 @@ final class ExtensionHealthMonitor: ObservableObject {
     static let shared = ExtensionHealthMonitor()
 
     /// Record id → its problem, for every installed extension that isn't healthy.
+    /// Safari's own extensions are not in it: their state is reported on the row,
+    /// and nothing about them needs the user's attention.
     @Published private(set) var issues: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
 
     /// The "record:problem" pairs already announced, so a problem that stays
@@ -86,7 +96,7 @@ final class ExtensionHealthMonitor: ObservableObject {
                 var result: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
                 for target in targets {
                     let health = ExtensionResigner.health(appPath: target.path)
-                    if health != .ok { result[target.id] = health }
+                    if health.isIssue { result[target.id] = health }
                 }
                 return result
             }

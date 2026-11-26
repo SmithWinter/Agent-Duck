@@ -6,7 +6,7 @@
 "%@ is already made for Safari" = "%@ đã có bản dành cho Safari";
 "%@ is installed, but macOS is still pointed at the Command Line Tools. Agent Duck can point macOS at it for you; you'll be asked for your password." = "%@ đã được cài, nhưng macOS vẫn đang trỏ tới Command Line Tools. Agent Duck có thể chỉ macOS tới Xcode này giúp bạn; bạn sẽ được hỏi mật khẩu.";
 "%@ is missing com.apple.security.app-sandbox after signing." = "%@ bị thiếu com.apple.security.app-sandbox sau khi ký.";
-"%@ is not a converted extension host app (no Contents/PlugIns)." = "%@ không phải ứng dụng host extension đã chuyển đổi (không có Contents/PlugIns).";
+"%@ is not a converted extension host app, so Agent Duck can't re-sign it." = "%@ không phải ứng dụng host extension do Agent Duck tạo, nên Agent Duck không ký lại được.";
 "%@ publishes its own Safari version" = "%@ có phiên bản Safari riêng";
 "%@: %@" = "%@: %@";
 "%@…" = "%@…";
@@ -278,6 +278,7 @@
 "This export uses format %lld, which this version of Agent Duck can't read. Update Agent Duck to import it." = "Bản xuất này dùng định dạng %lld mà phiên bản Agent Duck này không đọc được. Hãy cập nhật Agent Duck để nhập nó.";
 "This extension has no background script, so there's nothing to load its Chrome settings into." = "Extension này không có tập lệnh nền, nên không có nơi nào để nạp cài đặt Chrome của nó.";
 "This extension won't work in Safari" = "Extension này sẽ không hoạt động trong Safari";
+"This is Safari's own extension — Agent Duck doesn't manage it" = "Đây là extension gốc của Safari — Agent Duck không quản lý nó";
 "This usually takes a few seconds" = "Thường chỉ mất vài giây";
 "Three ways to get the goods in." = "Có ba cách đưa hàng vào.";
 "Tiếng Việt" = "Tiếng Việt";

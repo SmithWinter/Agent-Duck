@@ -62,9 +62,9 @@ JavaScript runtime không cần.
   bằng sáu phép `line.contains`: `"Extracting "`, `"Loaded \""`,
   `"Staging clean"`, `"safari-web-extension-packager"`, `"Building ("`, và
   `"Installed →"` / `"Installed:"`.
-- `Sources/Conversion/ConversionPipeline.swift:162-171` — lỗi được nhận ra bằng
+- `Sources/Conversion/ConversionPipeline.swift:173-182` — lỗi được nhận ra bằng
   tiền tố `✗`, rồi so khớp tiền tố chuỗi với bảng `knownFailures`
-  (`ConversionPipeline.swift:183-189`).
+  (`ConversionPipeline.swift:194-200`).
 - `Sources/Core/ConversionRequest.swift:114-149` — `ConversionOutput.stripANSI`
   và `installedPath(from:)` dò chuỗi `"Installed → "` / `"Installed: "`.
 

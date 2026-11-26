@@ -91,7 +91,7 @@ menu của app trong thanh menu.
   rồi mở theo mục 2 nếu bị Gatekeeper chặn). Khi chạy lần đầu, app tự mang
   toàn bộ cài đặt và lịch sử chuyển đổi từ bản cũ sang
   (`LegacyMigration.run()` chạy trước khi đọc bất kỳ cài đặt nào,
-  `Sources/App.swift:175`, chi tiết ở `Sources/Features/Migration/LegacyMigration.swift:19`),
+  `Sources/App.swift177`, chi tiết ở `Sources/Features/Migration/LegacyMigration.swift:19`),
   dọn bản app cũ vào Thùng rác và gỡ đăng ký extension cũ với Safari. Sau đó
   bật **Agent Duck Extension** trong **Safari → Settings → Extensions**.
 

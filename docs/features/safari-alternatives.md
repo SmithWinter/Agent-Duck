@@ -34,9 +34,9 @@ chromeId → bản Safari là dữ liệu tay trong `Sources/Features/SafariAlte
    (`WebStoreLinkInstall.swift:61`) cũng chặn khi đang có câu hỏi chờ.
 4. **Trong sheet nhập từ trình duyệt.** Hàng extension khớp bảng có badge "Bản Safari"
    (`import.row.safari_version`, `trailingBadges` ở
-   `Sources/Features/ChromeImport/ChromeImportView.swift:244`, lookup ở `:247`) mở trang
+   `Sources/Features/ChromeImport/ChromeImportView.swift245`, lookup ở `:247`) mở trang
    chính thức; và các extension như vậy **không được tick sẵn** khi quét
-   (`ChromeImportView.swift:314`).
+   (`ChromeImportView.swift315`).
 
 ## File chính
 

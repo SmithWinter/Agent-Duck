@@ -371,12 +371,12 @@
   },
   "settings.advanced.page_script.subtitle": {
     "standard": {
-      "en": "Inject <chrome-id>.js from ~/.vibeduck/page-scripts",
-      "vi": "Chèn <chrome-id>.js từ ~/.vibeduck/page-scripts"
+      "en": "Inject <chrome-id>.js from %@",
+      "vi": "Chèn <chrome-id>.js từ %@"
     },
     "agent": {
-      "en": "Slip a <chrome-id>.js from ~/.vibeduck/page-scripts into its pages",
-      "vi": "Lén chèn <chrome-id>.js từ ~/.vibeduck/page-scripts vào các trang"
+      "en": "Slip a <chrome-id>.js from %@ into its pages",
+      "vi": "Lén chèn <chrome-id>.js từ %@ vào các trang"
     }
   },
   "settings.advanced.page_script.label": {
@@ -747,6 +747,26 @@
     "agent": {
       "en": "Also adds Agent Duck to your login items, so checks run after you sign in.",
       "vi": "Đồng thời thêm Agent Duck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập."
+    }
+  },
+  "settings.extensions.status.native": {
+    "standard": {
+      "en": "Native",
+      "vi": "Bản gốc"
+    },
+    "agent": {
+      "en": "Native",
+      "vi": "Bản gốc"
+    }
+  },
+  "settings.extensions.row.resign_native": {
+    "standard": {
+      "en": "Safari's own extension — Agent Duck can't re-sign it",
+      "vi": "Extension gốc của Safari — Agent Duck không ký lại được"
+    },
+    "agent": {
+      "en": "Safari's own extension — not mine to sign",
+      "vi": "Extension gốc của Safari — không phải của mình để ký"
     }
   }
 }

@@ -14,6 +14,28 @@ enum BatchConvert {
         }
     }
 
+    /// Prepares dropped URLs into queue items and starts the batch on `queue`,
+    /// returning whether the queue accepted it. The on-screen flow is reset only
+    /// once the batch is accepted, so a refused batch leaves a Delivered card on
+    /// screen instead of clearing it into an empty window with nothing running.
+    ///
+    /// `queue` defaults to the shared one; tests pass their own. Reading archives
+    /// blocks, so item preparation runs off the cooperative pool, and the flow is
+    /// re-checked afterwards because that read can outlast a state change.
+    @MainActor
+    static func accept(_ urls: [URL], vm: ConverterViewModel,
+                       queue: ConversionQueue = .shared,
+                       messages: [DropRejection: String]) async -> Bool {
+        guard vm.canStartNewFlow else { return false }
+        guard let items = try? await ProcessSupervisor.offPool({
+            DropRejection.queueItems(for: urls, messages: messages)
+        }) else { return false }
+        guard vm.canStartNewFlow else { return false }
+        guard queue.start(items, vm: vm) else { return false }
+        vm.resetUserFlow()
+        return true
+    }
+
     /// Resolve dropped item providers to file URLs, in drop order.
     static func loadURLs(from providers: [NSItemProvider], completion: @escaping ([URL]) -> Void) {
         let group = DispatchGroup()

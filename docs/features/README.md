@@ -47,7 +47,6 @@ shortcuts và các thành phần dùng chung), **vỏ app** (giao diện chung, 
 | [AgentChrome](main.md) | Trang trí agent mode cho cửa sổ chính: lưới, route và tem (file nằm trong Main) | `Sources/Features/Main/AgentChrome.swift` |
 | [AgentMode](agent-mode.md) | Hoạt cảnh bật/tắt Agent mode, âm thanh và Dock icon | `Sources/Features/AgentMode/` |
 | [Animation](animation.md) | Chuyển động của crate trên route và các motion dùng chung | `Sources/Features/Animation/` |
-| [CommandPalette](command-palette.md) | Command Palette ⌘K gom mọi tác vụ của app vào một ô tìm kiếm — **xong** (Phase 1 của bản 3.0) | `Sources/Features/CommandPalette/` |
 | [Sound](sound.md) | Âm thanh giao diện đi kèm (Resources/Sounds) | `Sources/Features/Sound/` |
 | [Language](language.md) | Ngôn ngữ giao diện của app (override AppleLanguages) | `Sources/Features/Language/` |
 | [About](about.md) | Trang Settings → About và What's New | `Sources/Features/About/` |
@@ -58,13 +57,13 @@ shortcuts và các thành phần dùng chung), **vỏ app** (giao diện chung, 
 Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 
 ```bash
-# 1. Số thư mục feature đúng 22 (bảng có 23 hàng: 22 thư mục + AgentChrome tính riêng
+# 1. Số thư mục feature đúng 21 (bảng có 22 hàng: 21 thư mục + AgentChrome tính riêng
 #    trong Main).
-ls -d Sources/Features/*/ | wc -l                 # phải là 22
+ls -d Sources/Features/*/ | wc -l                 # phải là 21
 
 # 2. Mỗi hàng trong bảng (dòng bắt đầu bằng "| [") trỏ đúng một tài liệu kebab-case.
 #    Mỗi hàng phải khớp một thư mục nguồn (riêng agent-chrome là file trong Main).
-grep -c '^| \[' docs/features/README.md            # phải là 23
+grep -c '^| \[' docs/features/README.md            # phải là 22
 python3 -I -c '
 import re, os
 lines = open("docs/features/README.md").read().splitlines()
@@ -79,15 +78,14 @@ stale = [k for k in planned if os.path.isdir("Sources/Features/" + camel(k))]
 print("link thiếu thư mục nguồn:", missing or "không")          # kỳ vọng: không
 print("feature đã lên kế hoạch:", planned)                       # kỳ vọng: []
 print("đã lên kế hoạch nhưng đã có code (phải lật trạng thái doc):", stale or "không")
-print("số tài liệu được link:", len({k for k, _ in rows}))       # kỳ vọng: 22 (main.md được 2 hàng cùng trỏ)
+print("số tài liệu được link:", len({k for k, _ in rows}))       # kỳ vọng: 21 (main.md được 2 hàng cùng trỏ)
 print("plan 3.0 tồn tại:", os.path.isfile("plans/261125-2356-v30-workspace-command-palette/plan.md"))
 '
 
 # 3. Các tài liệu của riêng luồng convert đã tồn tại, cộng tài liệu của các feature
 #    vỏ app; tài liệu của các luồng khác đúng tên file kebab-case như bảng trên.
 ls docs/features/main.md docs/features/batch-convert.md docs/features/chrome-import.md \
-   docs/features/compatibility-check.md docs/features/extension-detail.md docs/features/safari-alternatives.md \
-   docs/features/command-palette.md
+   docs/features/compatibility-check.md docs/features/extension-detail.md docs/features/safari-alternatives.md
 
 # 4. AgentChrome là file trong Main chứ không phải thư mục riêng.
 ls Sources/Features/Main/AgentChrome.swift         # phải tồn tại

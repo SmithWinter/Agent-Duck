@@ -211,7 +211,7 @@ Code nào thật sự gặp được hôm nay thì đọc từ một phiên th�
 
 Hợp đồng §6 yêu cầu: `SIGTERM` → engine dọn workspace → `exit(130)`, **không**
 phát `error`. App gửi `SIGTERM` cho cả process group rồi `SIGKILL` sau 5 giây
-(`Sources/Core/ProcessSupervisor.swift:65`, `:409-417`).
+(`Sources/Core/ProcessSupervisor.swift65`, `:409-417`).
 
 Hôm nay engine **chưa cài signal handler** — chỉ có `case cancelled = 130` trong
 enum exit code (`Engine/Sources/EngineCLI/Runner.swift:9`). Hệ quả khi chạy tay:

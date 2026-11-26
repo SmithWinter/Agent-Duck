@@ -5,15 +5,18 @@ import XCTest
 /// checks are exercised against real signatures instead of stubs. Ad-hoc signing
 /// needs no certificate, so these run anywhere.
 enum AppFixture {
-    /// A minimal app bundle with one extension per name in `appexes`.
+    /// A minimal app bundle with one extension per name in `appexes`. The default
+    /// identifier is one this app builds, so a fixture stands for a converted
+    /// extension; pass `bundleID` for another developer's.
     static func makeApp(in base: URL, name: String = "Fixture.app",
-                        appexes: [String] = ["Ext.appex"]) throws -> URL {
+                        appexes: [String] = ["Ext.appex"],
+                        bundleID: String = "com.vibeduck.fixture.\(UUID().uuidString)") throws -> URL {
         let fm = FileManager.default
         let app = base.appendingPathComponent(name, isDirectory: true)
         let macos = app.appendingPathComponent("Contents/MacOS", isDirectory: true)
         try fm.createDirectory(at: macos, withIntermediateDirectories: true)
         try writeInfoPlist(at: app.appendingPathComponent("Contents/Info.plist"),
-                           identifier: "com.example.vibeduck.\(UUID().uuidString)",
+                           identifier: bundleID,
                            executable: "Fixture", packageType: "APPL")
         try copyExecutable(to: macos.appendingPathComponent("Fixture"))
 
@@ -170,6 +173,26 @@ final class ExtensionResignerTests: XCTestCase {
         XCTAssertEqual(ExtensionResigner.health(appPath: app.path), .missingSandbox)
     }
 
+    /// Safari's own extension is signed by its own developer and sandboxed by its
+    /// own entitlements. Its state is decided before any of that is read: signing
+    /// it would fail on their receipt, and reporting it as ad-hoc or unregistered
+    /// would be a row the user cannot act on.
+    func testAnotherDevelopersExtensionIsReportedAsNative() throws {
+        let app = try AppFixture.makeApp(in: base, bundleID: "com.example.native.\(UUID().uuidString)")
+        try AppFixture.signApp(app, appexEntitlements: AppFixture.sandboxOn, in: base)
+
+        XCTAssertEqual(ExtensionResigner.health(appPath: app.path), .native)
+    }
+
+    /// An extension this app built keeps the signature walk, so a fixture that
+    /// would otherwise be healthy is still not reported as native.
+    func testThisAppsExtensionIsNotReportedAsNative() throws {
+        let app = try AppFixture.makeApp(in: base)
+        try AppFixture.signApp(app, appexEntitlements: AppFixture.sandboxOn, in: base)
+
+        XCTAssertNotEqual(ExtensionResigner.health(appPath: app.path), .native)
+    }
+
     // MARK: - Re-sign
 
     /// A failure halfway through used to leave the installed app with one
@@ -199,6 +222,30 @@ final class ExtensionResignerTests: XCTestCase {
     }
 
     // MARK: - Re-sign errors
+
+    /// Another developer's extension carries a PlugIns folder too, so the old
+    /// guard let it through to a codesign pass that fails on their receipt. It is
+    /// refused up front, and the refusal leaves no staging copy behind: a run that
+    /// never starts must not touch the app or its folder.
+    func testResigningAnotherDevelopersExtensionIsRefusedBeforeAnythingIsCopied() async throws {
+        let app = try AppFixture.makeApp(in: base, bundleID: "com.example.native.\(UUID().uuidString)")
+        try AppFixture.signApp(app, appexEntitlements: AppFixture.sandboxOn, in: base)
+        let before = try treeDigest(app)
+        let folderBefore = try FileManager.default.contentsOfDirectory(atPath: base.path).sorted()
+
+        do {
+            _ = try await ExtensionResigner.resign(appPath: app.path)
+            XCTFail("re-signing another developer's extension must be refused")
+        } catch let error as ExtensionResigner.ResignError {
+            guard case .notConverted = error else {
+                return XCTFail("expected .notConverted, got \(error)")
+            }
+        }
+
+        XCTAssertEqual(try treeDigest(app), before, "the app must be untouched")
+        XCTAssertEqual(try FileManager.default.contentsOfDirectory(atPath: base.path).sorted(),
+                       folderBefore, "a refused run must not leave a staging copy behind")
+    }
 
     /// A step the supervisor stopped has to name the tool. Its own message says only
     /// that "the process didn't finish in time", and that message is all the alert

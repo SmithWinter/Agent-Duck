@@ -9,7 +9,7 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 
 1. **Mở sheet chi tiết.** Nhấn một hàng extension ở Settings → Extensions
    (`Sources/SettingsView.swift:151`) hoặc ở `RecentConversions` trong cửa sổ chính
-   (`Sources/UserModeView.swift:875`). Sheet `ExtensionDetailSheet`
+   (`Sources/UserModeView.swift:863`). Sheet `ExtensionDetailSheet`
    (`Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift:7`) hiện tiêu đề "Chi tiết
    extension" (`extension.detail.window_title`), header với icon, tên và dòng phụ
    "<id> • v<version>", pill trạng thái sức khoẻ nếu app còn trên đĩa, và mục "Thông số
@@ -19,14 +19,18 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
    `value.unknown`), ngày hết hạn chứng chỉ (`label.expiry`, `value.valid_until`, hoặc
    "đã hết hạn" `settings.extensions.status.expired`), sandbox (`label.sandbox`,
    `value.present` / `value.missing`) và đăng ký PlugInKit (`label.pluginkit`,
-   `value.registered` / `settings.extensions.status.unregistered`).
-2. **Ba nút hành động** (`actionButtons`, `ExtensionDetailSheet.swift:75`): "Hiện trong
-   Finder" (`settings.extensions.row.reveal`, mở bằng `NSWorkspace` ở `:192`), "Ký lại
+   `value.registered` / `settings.extensions.status.unregistered`). Với extension
+   gốc của Safari (pill `settings.extensions.status.native`), sandbox và PlugInKit
+   hiện "—": đó là chữ ký của nhà phát triển khác, không phải số đo của app này.
+2. **Ba nút hành động** (`actionButtons`, `ExtensionDetailSheet.swift:91`): "Hiện trong
+   Finder" (`settings.extensions.row.reveal`, mở bằng `NSWorkspace` ở `:211`), "Ký lại
    extension" (`extension.detail.action.resign`, chạy luồng Resign — xem
-   [resign.md](resign.md)), "Xong" (`extension.detail.action.done`, phím Esc). Khi đang ký
+   [resign.md](resign.md)), "Xong" (`extension.detail.action.done`, phím Esc). Nút "Ký lại extension" bị
+   khoá với app native và lý do hiện ngay trên nút
+   (`settings.extensions.row.resign_native`, `isNative` ở `:35`). Khi đang ký
    lại, sheet hiện thanh phần trăm của lần ký riêng mục này. Dữ liệu kỹ thuật được đọc từ
    bundle thật bằng `ExtensionResigner.health(appPath:)` và
-   `SigningAccount.installedSignature(appPath:)` trong `inspect()` (`:199`), chạy off main
+   `SigningAccount.installedSignature(appPath:)` trong `inspect()` (`:218`), chạy off main
    thread qua `ProcessSupervisor.offPool`.
 3. **Xác nhận gỡ.** Nhấn gỡ ở hàng extension mở `UninstallConfirmSheet`
    (`Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift:6`; mở từ

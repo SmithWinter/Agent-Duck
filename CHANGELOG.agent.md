@@ -2,6 +2,41 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.1 — 2026-11-26
+
+### Added
+- **Native-vs-converted classification** (`Sources/Features/Shared/ExtensionRecovery.swift`, `Sources/Features/Health/`, `Sources/Features/Resign/ExtensionResigner.swift`) — a native Safari extension is detected and told apart from a converted one in scans, health and re-sign; it carries a status pill with its re-sign reason (copy keys in `Resources/Localization/copy/copy-settings.json`), and `scripts/re-sign.sh` refuses native bundles outright. Pinned in `Tests/ExtensionRecoveryTests.swift`, `Tests/ExtensionResignerTests.swift`, `Tests/BulkActionsTests.swift`, `Tests/ExtensionHealthMonitorTests.swift`.
+
+### Removed
+- **`Sources/Features/CommandPalette/` and `Sources/Core/CommandRegistry.swift`** — the ⌘K Mission Console is decommissioned; every command already had a post in the menu bar, the main window or Settings.
+
+### Fixed
+- **`BatchConvert.accept`** (`Sources/Features/BatchConvert/BatchConvert.swift`) resets the view model only after `ConversionQueue.start` returns true, so a refused batch no longer wipes a Delivered card into an empty window. Pinned by two tests in `Tests/ConversionQueueFlowTests.swift`.
+- **`AdvancedSettingsPage.pageScriptsFolderCaption`** renders `resolvedPageScriptsDirectory` through the subtitle's `%@` placeholder, so an upgrader still on the legacy folder sees `~/.viaduct/page-scripts` instead of the new path. Pinned in `Tests/PageScriptsDirectoryTests.swift`.
+- **`IntroWindowChrome.clampedSize`** (`Sources/Features/Intro/IntroView.swift`) caps the Welcome and What's New windows to `NSScreen.visibleFrame`, keeping their buttons on screen on short displays. Covered by `Tests/IntroWindowChromeTests.swift`.
+- **Welcome card scroll** (`Sources/Features/Intro/IntroView.swift`) — the `IntroItemCard` sits in a `ScrollView` inside a `maxHeight: .infinity` frame (same pattern as `WhatsNewView`), so the CTA stays reachable on very short windows.
+- **`ConversionQueueView` footer**: the horizontal `ViewThatFits` candidate holds no `Spacer`, so a narrow window really stacks the buttons instead of truncating labels; the Open Safari button lost `.defaultAction`, so Return no longer opens Safari and dismisses the finished batch's results.
+- **`ConversionPipeline.userRunTimeout`** (`Sources/Conversion/ConversionPipeline.swift`) — user conversions now go through `TimedConversionEngine` with a 20-minute deadline, matching `ExtensionUpdater.rebuildTimeout`, so a wedged engine releases the `CLILease` slot instead of holding it until quit. Pinned by `testUserConversionRunsUnderADeadline` in `Tests/ConversionPipelineTests.swift`.
+- **`HistoryStore.open`** (`Sources/Core/HistoryStore.swift`) — when `moveAside` fails too, the launch opens read-only and writes nothing, instead of settling an empty history over the unreadable file. `moveAside` now returns `Bool` and takes the `now` stamp. Pinned by `testUnreadableHistoryThatCannotBeMovedAsideIsLeftUntouched` in `Tests/HistoryStoreTests.swift`.
+- **`RaycastPrimaryButtonStyle`** (`Sources/Theme.swift`) — reads `\.isEnabled` and dims to 0.4 like the tertiary style, so a disabled primary (e.g. "Restart Now" mid-conversion) no longer looks live.
+- **`ProcessSupervisor` capture cap** (`Sources/Core/ProcessSupervisor.swift`) — captured child output is capped at 256 KiB keeping head and tail (`appendCapped`). Pinned by `testCapturedOutputIsCappedKeepingHeadAndTail` in `Tests/ProcessSupervisorTests.swift`.
+- **Quit guard + store download** (`Sources/App.swift`) — `applicationShouldTerminate` also checks `WebStoreDownloadState.shared.isDownloading`, and quit calls `WebStoreDownloadState.shared.cancel()` right after `ExtensionUpdater.cancelAllRunningUpdates()`.
+- **Glass toggle VoiceOver value** (`Sources/Theme.swift`) — `.accessibilityValue` now reads the localized "On"/"Off" keys instead of a hardcoded English string.
+- **Accessibility labels** — the Chrome-import extension toggle (`Sources/Features/ChromeImport/ChromeImportView.swift`) carries the extension name; the page-script folder field (`Sources/Features/Settings/AdvancedSettingsPage.swift`) carries its title.
+- **`scripts/test.sh`** — passes `PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost` itself when `/Applications/Agent Duck.app` exists, so the documented gate is green on a dev machine with the app installed.
+- **`scripts/re-sign.sh`** — a refused or failed bundle now returns 1 instead of `exit 1`; the sweep continues with the next app and the script exits non-zero at the end counting skipped apps. Pinned by `scripts/test-resign-refusal.sh`.
+
+### Changed
+- **`Sources/Design/Components.swift`** — `PrimaryButtonStyle` / `SecondaryButtonStyle` are now typealiases of `RaycastPrimaryButtonStyle` / `RaycastTertiaryButtonStyle`; the two duplicated button-style structs are deleted.
+- Removed unused `Theme.Motion.durationFast` / `durationDeliberate` (`Sources/Design/Tokens.swift`).
+
+### Tests
+- `testSecondRunWhileOneIsActiveThrowsAlreadyRunning` (`Tests/BundledEngineTests.swift`) pins the `alreadyRunning` path of the bundled engine.
+- `testOffPoolCancelDropsTheAnswerButLetsTheWorkFinish` (`Tests/ProcessSupervisorTests.swift`) pins off-pool cancellation semantics: cancel after attach drops the answer via `CancellationError` while the work still runs to completion.
+
+### Docs
+- The hardening fixes that shipped inside 3.0.0 without their own entry (per-tool timeouts on the re-sign path, bounded signing probe, the resign-all/fix-all double-click race) are now written down in the user-facing changelogs for 2.0.19 updaters.
+
 ## 3.0.0 — 2026-11-26
 
 Biggest refit of the drop zone since 2.0: the window takes a whole convoy, and ⌘K opens the Mission Console.

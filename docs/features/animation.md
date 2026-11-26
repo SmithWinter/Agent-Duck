@@ -43,7 +43,7 @@ mô tả ở `docs/features/agent-mode.md`.
 | `Sources/Features/Animation/Motion.swift:15-93` | `bump(_:)` (sine một chu kỳ, `:15`) và bốn `ViewModifier` có thể animate: `Pulse` (`:20`), `Squash` (`:38`), `Shake` (`:57`), `StampIn` (`:77`); mỗi cái đọc `\.accessibilityReduceMotion` và về 0 khi Reduce Motion |
 | `Sources/Features/Animation/RouteRun.swift:11-56` | `RouteRun` — track gạch đứt + thùng hàng chạy theo `progress`, spring 0.7/0.85 trừ khi Reduce Motion |
 | `Sources/Features/Main/MainMotion.swift:8-37` | Bốn helper SF Symbol cần macOS 14, fallback về symbol tĩnh ở macOS 13: `bounceSymbol` (`:9`), `pulseSymbol` (`:14`), `replaceSymbol` (`:20`), `runningGear` (`:31`); các modifier ở `:40-67` |
-| `Sources/Design/Tokens.swift:18-37` | Token animation dùng chung: `snappy`, `gentle`, `bouncy`, `micro`, `durationFast/Standard/Deliberate`, `durationStamp`, `fade` (cross-fade 150 ms cho Reduce Motion) và `pick(_:reduceMotion:)` (`:34-37`) |
+| `Sources/Design/Tokens.swift:12-29` | Token animation dùng chung: `snappy`, `gentle`, `bouncy`, `micro`, `durationStandard`, `durationStamp`, `fade` (cross-fade 150 ms cho Reduce Motion) và `pick(_:reduceMotion:)` (`:28-31`) |
 
 ## Trạng thái hiện tại
 
@@ -61,7 +61,7 @@ Chạy trong repo root.
 # 1. Mỗi modifier trong Motion.swift đều có ít nhất một call site thật.
 grep -rn 'modifier(Pulse(\|modifier(Squash(\|modifier(Shake(\|modifier(StampIn(' Sources -r | grep -v 'Features/Animation/Motion.swift'
 # kỳ vọng: Pulse ở HealthBanner.swift:51 và AgentChrome.swift:66,
-#           Squash ở DropGlyph.swift:42, Shake ở UserModeView.swift:298,
+#           Squash ở DropGlyph.swift:42, Shake ở UserModeView.swift:333,
 #           StampIn ở AgentChrome.swift:93
 
 # 2. RouteRun chỉ được dùng ở agent mode.

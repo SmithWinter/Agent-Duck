@@ -219,6 +219,7 @@ struct ChromeImportView: View {
             Toggle("", isOn: isOn)
                 .toggleStyle(.checkbox)
                 .labelsHidden()
+                .accessibilityLabel(ext.name)
             ExtensionGlyph(iconData: ext.iconPNG, monogram: ExtensionGlyph.monogram(for: ext.name))
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: ext.name)
@@ -337,7 +338,7 @@ struct ChromeImportView: View {
             }
         }
         dismiss()
-        // The queue's sheet opens on the same window; let this one close first.
+        // The queue's panel opens on the same window; let this one close first.
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
             ConversionQueue.shared.start(items, vm: vm)
         }
