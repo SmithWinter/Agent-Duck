@@ -11,122 +11,82 @@
   },
   "whatsnew.header.title": {
     "standard": {
-      "en": "What's new in 2.0",
-      "vi": "Có gì mới trong 2.0"
+      "en": "What's new in 3.0",
+      "vi": "Có gì mới trong 3.0"
     },
     "agent": {
-      "en": "Two faces, one duck",
-      "vi": "Hai diện mạo, một chú vịt"
+      "en": "New gear for the field",
+      "vi": "Đồ nghề mới cho hiện trường"
     }
   },
   "whatsnew.header.subtitle": {
     "standard": {
-      "en": "Agent Duck 2.0 is a big update. Here's what changed since 1.x.",
-      "vi": "Agent Duck 2.0 là bản cập nhật lớn. Đây là những thay đổi kể từ 1.x."
+      "en": "Agent Duck 3.0 is a big update. Here's what changed since 2.0.",
+      "vi": "Agent Duck 3.0 là bản cập nhật lớn. Đây là những thay đổi kể từ 2.0."
     },
     "agent": {
-      "en": "I got a makeover and learned to keep a low profile.",
-      "vi": "Mình đã thay đổi diện mạo và học cách kín đáo hơn."
+      "en": "I carry more than one crate now, and take every order in one box.",
+      "vi": "Giờ mình vác được nhiều thùng một lúc, và nhận mọi mệnh lệnh trong một ô."
     }
   },
   "whatsnew.item1.title": {
     "standard": {
-      "en": "A new look, and two modes",
-      "vi": "Diện mạo mới và hai chế độ"
+      "en": "Drop everything at once",
+      "vi": "Thả tất cả trong một lần"
     },
     "agent": {
-      "en": "New paint, two faces",
-      "vi": "Diện mạo mới, hai gương mặt"
+      "en": "A whole convoy at once",
+      "vi": "Cả đoàn thùng hàng một lúc"
     }
   },
   "whatsnew.item1.desc": {
     "standard": {
-      "en": "Every screen is redesigned for light and dark. Turn on Agent Mode in Settings → General for a playful spy theme.",
-      "vi": "Mọi màn hình được thiết kế lại cho cả chế độ sáng và tối. Bật Chế độ Đặc vụ trong Cài đặt → Chung để có giao diện điệp viên vui nhộn."
+      "en": "Drop several extensions in one go. Each one lands as a card in the main window, and they convert one after another.",
+      "vi": "Thả nhiều extension cùng lúc. Mỗi cái thành một thẻ trong cửa sổ chính, và chúng chuyển đổi lần lượt."
     },
     "agent": {
-      "en": "Clean new layout in light or dark. Turn on Agent Mode in Settings → General and I put on the fedora.",
-      "vi": "Bố cục mới gọn gàng, sáng hoặc tối. Bật Chế độ Đặc vụ trong Cài đặt → Chung là mình đội mũ fedora ngay."
+      "en": "Drop as many crates as you like. Each one gets a card on the board, and I move them across in order.",
+      "vi": "Thả bao nhiêu thùng cũng được. Mỗi thùng một thẻ trên bảng, mình đưa từng thùng qua cửa khẩu theo thứ tự."
     }
   },
   "whatsnew.item2.title": {
     "standard": {
-      "en": "Open Safari Settings after each conversion",
-      "vi": "Mở Cài đặt Safari ngay sau mỗi lần chuyển đổi"
+      "en": "The queue stays in the window",
+      "vi": "Hàng đợi nằm ngay trong cửa sổ"
     },
     "agent": {
-      "en": "Straight to Safari's switches",
-      "vi": "Đi thẳng tới công tắc của Safari"
+      "en": "No more pop-up drawer",
+      "vi": "Không còn ngăn kéo bật ra"
     }
   },
   "whatsnew.item2.desc": {
     "standard": {
-      "en": "The finished card has an Open Safari Settings button. Macs without an Apple account get a step-by-step guide.",
-      "vi": "Thẻ chuyển đổi xong có nút Mở Cài đặt Safari. Mac chưa có tài khoản Apple sẽ có hướng dẫn từng bước."
+      "en": "No more pop-up sheet. The batch runs inline in the main window, and the results land in a panel with Retry Failed, Open Safari and Close.",
+      "vi": "Không còn sheet bật lên. Cả lô chạy ngay trong cửa sổ chính, kết quả hiện ở panel với Thử lại mục lỗi, Mở Safari và Đóng."
     },
     "agent": {
-      "en": "The delivered crate has an Open Safari Settings button. No Apple account? Follow my step-by-step guide.",
-      "vi": "Thùng hàng đã giao có nút Mở Cài đặt Safari. Chưa có tài khoản Apple? Làm theo hướng dẫn từng bước của mình."
+      "en": "The convoy runs in the main window. When it lands, the panel offers Retry the Failed Crates, Open Safari and Close.",
+      "vi": "Cả đoàn chạy ngay trong cửa sổ chính. Về tới nơi thì panel có Thử lại mục lỗi, Mở Safari và Đóng."
     }
   },
   "whatsnew.item3.title": {
     "standard": {
-      "en": "Convert from a Chrome Web Store link",
-      "vi": "Chuyển đổi từ liên kết Chrome Web Store"
+      "en": "⌘K does the rest",
+      "vi": "⌘K lo phần còn lại"
     },
     "agent": {
-      "en": "Hand me a store link",
-      "vi": "Đưa mình một link cửa hàng"
+      "en": "Mission Console on ⌘K",
+      "vi": "Bảng điều khiển trên ⌘K"
     }
   },
   "whatsnew.item3.desc": {
     "standard": {
-      "en": "Paste or drop a Chrome Web Store link, and Agent Duck fetches and converts the extension.",
-      "vi": "Dán hoặc kéo liên kết Chrome Web Store vào, Agent Duck sẽ tải và chuyển đổi extension."
+      "en": "The command palette holds every task in one box — convert, re-sign, open the log, jump to a Settings page. Type to filter, press Return to run.",
+      "vi": "Bảng lệnh gom mọi tác vụ vào một ô — chuyển đổi, ký lại, mở nhật ký, nhảy tới trang Cài đặt. Gõ để lọc, nhấn Return để chạy."
     },
     "agent": {
-      "en": "Paste or drop a Chrome Web Store link. I'll fetch the crate and convert it.",
-      "vi": "Dán hoặc kéo link Chrome Web Store vào. Mình sẽ lấy thùng hàng về và chuyển đổi."
-    }
-  },
-  "whatsnew.item4.title": {
-    "standard": {
-      "en": "Safer history",
-      "vi": "Lịch sử an toàn hơn"
-    },
-    "agent": {
-      "en": "Nothing vanishes",
-      "vi": "Không mất gì cả"
-    }
-  },
-  "whatsnew.item4.desc": {
-    "standard": {
-      "en": "Every extension you converted in 1.x is still in your history. Removing an entry moves its archive to the Trash.",
-      "vi": "Mọi extension bạn đã chuyển đổi ở 1.x vẫn còn trong lịch sử. Xóa một mục sẽ chuyển bản lưu trữ vào Thùng rác."
-    },
-    "agent": {
-      "en": "Every 1.x crate is still on the list. Remove one and its archive goes to the Trash, not into thin air.",
-      "vi": "Mọi thùng hàng từ 1.x vẫn còn trong danh sách. Gỡ một mục thì bản lưu sẽ vào Thùng rác, không biến mất."
-    }
-  },
-  "whatsnew.item5.title": {
-    "standard": {
-      "en": "Settings in four tabs",
-      "vi": "Cài đặt gồm bốn tab"
-    },
-    "agent": {
-      "en": "Four drawers, not one heap",
-      "vi": "Bốn ngăn, không còn chất đống"
-    }
-  },
-  "whatsnew.item5.desc": {
-    "standard": {
-      "en": "General, Extensions, Advanced and About replace one long page of cards.",
-      "vi": "Chung, Extensions, Nâng cao và Giới thiệu thay cho một trang dài đầy thẻ."
-    },
-    "agent": {
-      "en": "General, Extensions, Gadgets and Cover Story. Everything has its own drawer now.",
-      "vi": "Chung, Extensions, Đồ nghề và Vỏ bọc. Mỗi thứ giờ đều có ngăn riêng."
+      "en": "Press ⌘K and every order sits in one box — convert a crate, re-sign the fleet, check the log. Type to narrow it down; the Settings pages take orders too.",
+      "vi": "Nhấn ⌘K là mọi mệnh lệnh nằm trong một ô — chuyển một thùng hàng, ký lại cả đội, xem nhật ký. Gõ để thu hẹp; các trang Cài đặt cũng nhận lệnh."
     }
   },
   "whatsnew.action.changelog": {

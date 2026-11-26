@@ -1,7 +1,7 @@
 import SwiftUI
 import AppKit
 
-/// What's New for upgraders from 1.x: five notes on 2.0, in the intro window's
+/// What's New for upgraders from 2.x: three notes on 3.0, in the intro window's
 /// style. It is shown once after the upgrade and on demand from the Help menu.
 struct WhatsNewView: View {
     /// Closes the window that hosts the notes.
@@ -13,16 +13,12 @@ struct WhatsNewView: View {
     @State private var shown = false
 
     private static let items: [IntroItem] = [
-        IntroItem(symbol: "sparkles",
+        IntroItem(symbol: "square.grid.2x2.fill",
                   titleKey: "whatsnew.item1.title", detailKey: "whatsnew.item1.desc"),
-        IntroItem(symbol: "safari.fill",
+        IntroItem(symbol: "list.bullet.rectangle.portrait.fill",
                   titleKey: "whatsnew.item2.title", detailKey: "whatsnew.item2.desc"),
-        IntroItem(symbol: "link",
+        IntroItem(symbol: "command.square.fill",
                   titleKey: "whatsnew.item3.title", detailKey: "whatsnew.item3.desc"),
-        IntroItem(symbol: "clock.arrow.circlepath",
-                  titleKey: "whatsnew.item4.title", detailKey: "whatsnew.item4.desc"),
-        IntroItem(symbol: "gearshape.2.fill",
-                  titleKey: "whatsnew.item5.title", detailKey: "whatsnew.item5.desc"),
     ]
 
     var body: some View {
@@ -30,7 +26,7 @@ struct WhatsNewView: View {
             IntroHeader(titleKey: "whatsnew.header.title",
                         subtitleKey: "whatsnew.header.subtitle",
                         markSize: 64, shown: shown)
-            // Five rows can outgrow the fixed window in Vietnamese, so the card scrolls.
+            // The rows can outgrow the fixed window in Vietnamese, so the card scrolls.
             ScrollView {
                 IntroItemCard(items: Self.items, shown: shown, firstIndex: 1)
             }
