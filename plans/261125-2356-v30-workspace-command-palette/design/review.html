@@ -92,6 +92,18 @@ body {
     border: none;
     pointer-events: none;
 }
+.screen-frame.minsize-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.screen-frame.minsize-frame iframe {
+    width: 800px;
+    height: 640px;
+    transform: scale(0.74);
+    transform-origin: center center;
+    flex-shrink: 0;
+}
 .screen-footer {
     padding: 10px 16px;
     font-size: 11px;
@@ -277,6 +289,66 @@ body {
         <div class="screen-footer">
             <span>Rubber stamp CLASSIFIED / TUYỆT MẬT at -12° and delivery manifest</span>
             <span>File: 05-delivered-success-agent-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 11: Workspace Grid Min-Size Standard Light -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">06. Workspace Grid Min-Size 760×600 (Standard Light)</span>
+            <span class="screen-tag tag-standard">Standard • Light</span>
+        </div>
+        <div class="screen-frame minsize-frame">
+            <iframe src="mockups/06-workspace-grid-minsize-standard-light.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>1-column adaptive grid (minCardWidth 220pt) at 760×600 with 300pt sidebar</span>
+            <span>File: 06-workspace-grid-minsize-standard-light.png</span>
+        </div>
+    </div>
+
+    <!-- Card 12: Workspace Grid Min-Size Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">06. Workspace Grid Min-Size 760×600 (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame minsize-frame">
+            <iframe src="mockups/06-workspace-grid-minsize-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Route row + 1-column scrollable crate grid at minimum window size</span>
+            <span>File: 06-workspace-grid-minsize-agent-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 13: Inline Queue Min-Size Standard Light -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">07. Inline Queue Min-Size 760×600 (Standard Light)</span>
+            <span class="screen-tag tag-standard">Standard • Light</span>
+        </div>
+        <div class="screen-frame minsize-frame">
+            <iframe src="mockups/07-inline-queue-minsize-standard-light.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Shrinking rows well + ViewThatFits stacked footer actions at 760×600</span>
+            <span>File: 07-inline-queue-minsize-standard-light.png</span>
+        </div>
+    </div>
+
+    <!-- Card 14: Inline Queue Min-Size Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">07. Inline Queue Min-Size 760×600 (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame minsize-frame">
+            <iframe src="mockups/07-inline-queue-minsize-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Finished smuggling summary + stacked action footer at 760×600</span>
+            <span>File: 07-inline-queue-minsize-agent-dark.png</span>
         </div>
     </div>
 </div>

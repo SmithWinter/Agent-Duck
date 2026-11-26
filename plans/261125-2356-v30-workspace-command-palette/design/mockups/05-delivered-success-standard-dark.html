@@ -57,6 +57,50 @@ body {
     overflow: hidden;
     position: relative;
 }
+.window-frame.minsize {
+    width: 760px;
+    height: 600px;
+}
+.window-frame.minsize .titlebar {
+    height: 42px;
+    padding: 0 14px;
+}
+.window-frame.minsize .app-header {
+    padding: 10px 16px;
+}
+.window-frame.minsize .app-header svg {
+    width: 28px;
+    height: 28px;
+}
+.window-frame.minsize .app-title-group h1 {
+    font-size: 16px;
+}
+.window-frame.minsize .app-title-group p {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 500px;
+}
+.window-frame.minsize .route-row {
+    padding: 5px 16px;
+    font-size: 10px;
+}
+.window-frame.minsize .dashboard-body {
+    padding: 16px;
+    gap: 16px;
+}
+.window-frame.minsize .sidebar-col {
+    width: 300px;
+}
+.window-frame.minsize .status-bar {
+    height: 28px;
+    padding: 0 16px;
+    font-size: 10px;
+}
+.window-frame.minsize .status-bar-left {
+    gap: 10px;
+}
 .window-frame.agent {
     background-image: 
         linear-gradient(var(--grid-line) 1px, transparent 1px),

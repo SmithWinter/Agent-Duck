@@ -151,6 +151,50 @@ body {
     overflow: hidden;
     position: relative;
 }
+.window-frame.minsize {
+    width: 760px;
+    height: 600px;
+}
+.window-frame.minsize .titlebar {
+    height: 42px;
+    padding: 0 14px;
+}
+.window-frame.minsize .app-header {
+    padding: 10px 16px;
+}
+.window-frame.minsize .app-header svg {
+    width: 28px;
+    height: 28px;
+}
+.window-frame.minsize .app-title-group h1 {
+    font-size: 16px;
+}
+.window-frame.minsize .app-title-group p {
+    font-size: 11px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 500px;
+}
+.window-frame.minsize .route-row {
+    padding: 5px 16px;
+    font-size: 10px;
+}
+.window-frame.minsize .dashboard-body {
+    padding: 16px;
+    gap: 16px;
+}
+.window-frame.minsize .sidebar-col {
+    width: 300px;
+}
+.window-frame.minsize .status-bar {
+    height: 28px;
+    padding: 0 16px;
+    font-size: 10px;
+}
+.window-frame.minsize .status-bar-left {
+    gap: 10px;
+}
 .window-frame.agent {
     background-image: 
         linear-gradient(var(--grid-line) 1px, transparent 1px),
@@ -577,9 +621,10 @@ def build_sidebar(mode, theme):
     </div>
     '''
 
-def build_window(content_html, mode="standard", theme="dark", overlay_html=""):
+def build_window(content_html, mode="standard", theme="dark", overlay_html="", minsize=False):
     duck_icon = DUCK_FEDORA_SVG if mode == "agent" else DUCK_PLAIN_SVG
     agent_badge = '<span class="badge-agent">AGENT OPERATION</span>' if mode == "agent" else ''
+    minsize_class = " minsize" if minsize else ""
     route_row = ''
     if mode == "agent":
         route_row = '''
@@ -623,7 +668,7 @@ def build_window(content_html, mode="standard", theme="dark", overlay_html=""):
 </style>
 </head>
 <body>
-<div class="window-frame {mode}">
+<div class="window-frame {mode}{minsize_class}">
     <div class="titlebar">
         <div class="traffic-lights">
             <div class="light red"></div>
@@ -1107,7 +1152,157 @@ def render_screen_05(mode, theme):
     '''
     return build_window(content, mode, theme)
 
-# 6. Master Review Board
+# 6. Screen 06: Workspace Grid Min-Size (760x600)
+def render_screen_06(mode, theme):
+    title = "Smuggling crate 2 of 4" if mode == "agent" else "Converting 2 of 4"
+    subtitle = "1 cleared • 1 in transit • 2 waiting" if mode == "agent" else "1 done • 1 converting • 2 waiting"
+    content = f'''
+    <div style="flex:1; min-height:0; background:var(--surface); border:1px solid var(--hairline); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; overflow:hidden;">
+        <!-- WorkspaceGrid Header (WorkspaceGrid.swift:36-61) -->
+        <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:10px; flex-shrink:0;">
+            <div style="min-width:0;">
+                <div style="font-size:15px; font-weight:600; color:var(--ink); letter-spacing:-0.1px;">{title}</div>
+                <div style="font-size:11px; color:var(--mute); margin-top:2px;">{subtitle}</div>
+            </div>
+            <button class="btn-secondary btn-small" style="flex-shrink:0;">Cancel</button>
+        </div>
+
+        <!-- Linear Batch Progress (WorkspaceGrid.swift:65-72) -->
+        <div style="height:6px; background:var(--surface-elevated); border-radius:3px; overflow:hidden; flex-shrink:0;">
+            <div style="height:100%; width:35%; background:var(--primary); border-radius:3px;"></div>
+        </div>
+
+        <!-- Adaptive LazyVGrid (minCardWidth 220pt -> 1 column at 760x600) -->
+        <div style="flex:1; min-height:0; position:relative; padding-right:8px; display:flex; flex-direction:column; gap:10px; overflow:hidden;">
+            <!-- Subtle macOS scroll indicator -->
+            <div style="position:absolute; right:0; top:4px; width:4px; height:148px; border-radius:2px; background:var(--hairline-strong); opacity:0.65;"></div>
+
+            <!-- Card 1: Done -->
+            <div style="background:var(--surface-elevated); border:1px solid var(--hairline); border-radius:10px; padding:12px; min-height:84px; display:flex; flex-direction:column; justify-content:space-between; flex-shrink:0;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div style="display:flex; gap:10px; align-items:center; min-width:0;">
+                        <div style="width:32px; height:32px; border-radius:7px; background:#E5484D; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0;">uB</div>
+                        <div style="font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">uBlock Origin</div>
+                    </div>
+                    <span class="pill healthy" style="flex-shrink:0;">✓ Done</span>
+                </div>
+                <div style="font-size:11px; color:var(--mute);">Ready in Safari • Ad-hoc signed</div>
+            </div>
+
+            <!-- Card 2: Converting (Active) -->
+            <div style="background:var(--surface-elevated); border:1.5px solid var(--primary); border-radius:10px; padding:12px; min-height:106px; display:flex; flex-direction:column; justify-content:space-between; gap:8px; box-shadow:0 4px 14px rgba(33,175,159,0.14); flex-shrink:0;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div style="display:flex; gap:10px; align-items:center; min-width:0;">
+                        <div style="width:32px; height:32px; border-radius:7px; background:#3B3838; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0;">DR</div>
+                        <div style="font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Dark Reader</div>
+                    </div>
+                    <span class="pill converting" style="flex-shrink:0;">⚙ Converting</span>
+                </div>
+                <div style="font-size:11px; color:var(--body); line-height:1.35;">Step 3/4: Creating Safari App Extension wrapper…</div>
+                <div style="display:flex; align-items:center; gap:8px;">
+                    <div style="flex:1; height:5px; background:var(--surface-card); border-radius:3px; overflow:hidden;">
+                        <div style="height:100%; width:68%; background:var(--primary); border-radius:3px;"></div>
+                    </div>
+                    <span style="font-size:10px; font-weight:600; color:var(--mute); font-variant-numeric:tabular-nums;">68%</span>
+                </div>
+            </div>
+
+            <!-- Card 3: Pending -->
+            <div style="background:var(--surface-elevated); border:1px solid var(--hairline); border-radius:10px; padding:12px; min-height:84px; display:flex; flex-direction:column; justify-content:space-between; flex-shrink:0;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div style="display:flex; gap:10px; align-items:center; min-width:0;">
+                        <div style="width:32px; height:32px; border-radius:7px; background:#175DDC; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0;">BW</div>
+                        <div style="font-size:13px; font-weight:600; color:var(--body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Bitwarden Vault</div>
+                    </div>
+                    <span class="pill pending" style="flex-shrink:0;">Queued</span>
+                </div>
+                <div style="font-size:11px; color:var(--mute);">3 of 4 in queue</div>
+            </div>
+
+            <!-- Card 4: Failed (partially visible in scroll container) -->
+            <div style="background:var(--surface-elevated); border:1px solid rgba(255,99,105,0.42); border-radius:10px; padding:12px; min-height:84px; display:flex; flex-direction:column; justify-content:space-between; flex-shrink:0;">
+                <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+                    <div style="display:flex; gap:10px; align-items:center; min-width:0;">
+                        <div style="width:32px; height:32px; border-radius:7px; background:#4A5568; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:13px; flex-shrink:0;">DL</div>
+                        <div style="font-size:13px; font-weight:600; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Legacy Downloader</div>
+                    </div>
+                    <span class="pill error" style="flex-shrink:0;">✕ Failed</span>
+                </div>
+                <div style="font-size:11px; color:var(--accent-red-text);">Missing background script entry in manifest.json</div>
+            </div>
+        </div>
+    </div>
+    '''
+    return build_window(content, mode, theme, minsize=True)
+
+# 7. Screen 07: Inline Queue Min-Size (760x600)
+def render_screen_07(mode, theme):
+    title = "Smuggling run complete" if mode == "agent" else "Batch complete"
+    subtitle = "2 cleared customs, 1 flagged. Enable them in Safari Settings." if mode == "agent" else "2 delivered, 1 failed. Turn them on in Safari Settings."
+    primary_cta = "Deploy into Safari Zone" if mode == "agent" else "Open Safari Settings…"
+    content = f'''
+    <div style="flex:1; min-height:0; background:var(--surface); border:1px solid var(--hairline); border-radius:14px; padding:16px; display:flex; flex-direction:column; gap:12px; overflow:hidden;">
+        <!-- Header (ConversionQueueView.swift:21-31) -->
+        <div style="flex-shrink:0;">
+            <div style="font-size:15px; font-weight:600; color:var(--ink);">{title}</div>
+            <div style="font-size:11px; color:var(--mute); margin-top:2px; line-height:1.35;">{subtitle}</div>
+        </div>
+
+        <!-- Scrollable Rows Well (ConversionQueueView.swift:72-85) -->
+        <div style="flex:1; min-height:0; background:var(--canvas); border:1px solid var(--hairline); border-radius:10px; padding:8px; display:flex; flex-direction:column; gap:6px; overflow:hidden;">
+            <!-- Row 1: Done -->
+            <div style="padding:8px 10px; border-radius:7px; background:var(--surface-elevated); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                    <div style="width:24px; height:24px; border-radius:6px; background:#E5484D; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:10px; flex-shrink:0;">uB</div>
+                    <span style="font-size:12px; font-weight:500; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">uBlock Origin</span>
+                </div>
+                <span style="font-size:11px; font-weight:600; color:var(--accent-green-text); flex-shrink:0;">✓ Done</span>
+            </div>
+
+            <!-- Row 2: Done -->
+            <div style="padding:8px 10px; border-radius:7px; background:var(--surface-elevated); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                    <div style="width:24px; height:24px; border-radius:6px; background:#3B3838; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:10px; flex-shrink:0;">DR</div>
+                    <span style="font-size:12px; font-weight:500; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Dark Reader</span>
+                </div>
+                <span style="font-size:11px; font-weight:600; color:var(--accent-green-text); flex-shrink:0;">✓ Done</span>
+            </div>
+
+            <!-- Row 3: Failed with Show Log -->
+            <div style="padding:8px 10px; border-radius:7px; background:var(--surface-elevated); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                    <div style="width:24px; height:24px; border-radius:6px; background:#4A5568; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:10px; flex-shrink:0;">DL</div>
+                    <span style="font-size:12px; font-weight:500; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Legacy Downloader</span>
+                </div>
+                <div style="display:flex; align-items:center; gap:8px; flex-shrink:0;">
+                    <span style="font-size:10px; color:var(--accent-red-text); max-width:110px; text-align:right; line-height:1.2;">Missing manifest entry</span>
+                    <span style="font-size:10px; font-weight:600; color:var(--primary); white-space:nowrap;">Show Log</span>
+                </div>
+            </div>
+
+            <!-- Row 4: Skipped -->
+            <div style="padding:8px 10px; border-radius:7px; background:var(--surface-elevated); display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                <div style="display:flex; align-items:center; gap:8px; min-width:0;">
+                    <div style="width:24px; height:24px; border-radius:6px; background:#68686E; color:#fff; display:flex; align-items:center; justify-content:center; font-weight:700; font-size:10px; flex-shrink:0;">OH</div>
+                    <span style="font-size:12px; font-weight:500; color:var(--body); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">Old Helper</span>
+                </div>
+                <span style="font-size:11px; color:var(--mute); flex-shrink:0;">Cancelled</span>
+            </div>
+        </div>
+
+        <!-- ViewThatFits Stacked Footer at Min-Size (ConversionQueueView.swift:195-215) -->
+        <div style="display:flex; flex-direction:column; gap:8px; flex-shrink:0;">
+            <button class="btn-primary" style="width:100%; justify-content:center; padding:7px 14px; font-size:12px;">{primary_cta}</button>
+            <div style="display:flex; gap:8px;">
+                <button class="btn-secondary" style="flex:1; justify-content:center; padding:6px 12px; font-size:12px;">Retry Failed</button>
+                <button class="btn-secondary" style="flex:1; justify-content:center; padding:6px 12px; font-size:12px;">Close</button>
+            </div>
+        </div>
+    </div>
+    '''
+    return build_window(content, mode, theme, minsize=True)
+
+# 8. Master Review Board
 def render_review_board():
     # Master review board HTML that showcases all key screens in an elegant layout
     return '''<!DOCTYPE html>
@@ -1203,6 +1398,18 @@ body {
     transform-origin: top left;
     border: none;
     pointer-events: none;
+}
+.screen-frame.minsize-frame {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.screen-frame.minsize-frame iframe {
+    width: 800px;
+    height: 640px;
+    transform: scale(0.74);
+    transform-origin: center center;
+    flex-shrink: 0;
 }
 .screen-footer {
     padding: 10px 16px;
@@ -1391,6 +1598,66 @@ body {
             <span>File: 05-delivered-success-agent-dark.png</span>
         </div>
     </div>
+
+    <!-- Card 11: Workspace Grid Min-Size Standard Light -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">06. Workspace Grid Min-Size 760×600 (Standard Light)</span>
+            <span class="screen-tag tag-standard">Standard • Light</span>
+        </div>
+        <div class="screen-frame minsize-frame">
+            <iframe src="mockups/06-workspace-grid-minsize-standard-light.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>1-column adaptive grid (minCardWidth 220pt) at 760×600 with 300pt sidebar</span>
+            <span>File: 06-workspace-grid-minsize-standard-light.png</span>
+        </div>
+    </div>
+
+    <!-- Card 12: Workspace Grid Min-Size Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">06. Workspace Grid Min-Size 760×600 (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame minsize-frame">
+            <iframe src="mockups/06-workspace-grid-minsize-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Route row + 1-column scrollable crate grid at minimum window size</span>
+            <span>File: 06-workspace-grid-minsize-agent-dark.png</span>
+        </div>
+    </div>
+
+    <!-- Card 13: Inline Queue Min-Size Standard Light -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">07. Inline Queue Min-Size 760×600 (Standard Light)</span>
+            <span class="screen-tag tag-standard">Standard • Light</span>
+        </div>
+        <div class="screen-frame minsize-frame">
+            <iframe src="mockups/07-inline-queue-minsize-standard-light.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Shrinking rows well + ViewThatFits stacked footer actions at 760×600</span>
+            <span>File: 07-inline-queue-minsize-standard-light.png</span>
+        </div>
+    </div>
+
+    <!-- Card 14: Inline Queue Min-Size Agent Dark -->
+    <div class="screen-card">
+        <div class="screen-card-header">
+            <span class="screen-title">07. Inline Queue Min-Size 760×600 (Agent Dark)</span>
+            <span class="screen-tag tag-agent">Agent D • Dark</span>
+        </div>
+        <div class="screen-frame minsize-frame">
+            <iframe src="mockups/07-inline-queue-minsize-agent-dark.html"></iframe>
+        </div>
+        <div class="screen-footer">
+            <span>Finished smuggling summary + stacked action footer at 760×600</span>
+            <span>File: 07-inline-queue-minsize-agent-dark.png</span>
+        </div>
+    </div>
 </div>
 
 <div class="spec-box">
@@ -1407,11 +1674,13 @@ body {
 
 def main():
     screens = [
-        ("01-workspace-idle", render_screen_01),
-        ("02-workspace-grid", render_screen_02),
-        ("03-inline-queue", render_screen_03),
-        ("04-command-palette", render_screen_04),
-        ("05-delivered-success", render_screen_05),
+        ("01-workspace-idle", render_screen_01, 1040, 740),
+        ("02-workspace-grid", render_screen_02, 1040, 740),
+        ("03-inline-queue", render_screen_03, 1040, 740),
+        ("04-command-palette", render_screen_04, 1040, 740),
+        ("05-delivered-success", render_screen_05, 1040, 740),
+        ("06-workspace-grid-minsize", render_screen_06, 800, 640),
+        ("07-inline-queue-minsize", render_screen_07, 800, 640),
     ]
 
     variants = [
@@ -1423,7 +1692,7 @@ def main():
 
     render_tasks = []
 
-    for prefix, render_fn in screens:
+    for prefix, render_fn, width, height in screens:
         for mode, theme in variants:
             filename = f"{prefix}-{mode}-{theme}.html"
             html_path = os.path.join(MOCKUPS_DIR, filename)
@@ -1437,8 +1706,8 @@ def main():
             render_tasks.append({
                 "htmlPath": html_path,
                 "outPath": png_path,
-                "width": 1040,
-                "height": 740
+                "width": width,
+                "height": height
             })
 
     # Master Review Board
@@ -1451,7 +1720,7 @@ def main():
         "htmlPath": review_html_path,
         "outPath": review_png_path,
         "width": 1600,
-        "height": 1900
+        "height": 4380
     })
 
     tasks_json_path = os.path.join(BASE_DIR, "tasks.json")

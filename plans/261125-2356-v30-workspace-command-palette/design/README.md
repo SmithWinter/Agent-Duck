@@ -20,7 +20,7 @@ Vibeduck 3.0 introduces a major visual and interaction upgrade built strictly on
 
 ## 2. Mockup Inventory
 
-All mockups are rendered at **2× Retina resolution** (2080 × 1480 px for window screens, 3200 × 3800 px for the master review board) using macOS native WebKit snapshot rendering.
+All mockups are rendered at **2× Retina resolution** (2080 × 1480 px for 1000 × 700 pt window screens, 1600 × 1280 px for 760 × 600 pt minimum-size screens, and 3200 × 8760 px for the master review board) using macOS native WebKit snapshot rendering.
 
 | # | Screen Description | Mode | Appearance | File Path |
 |---|---|---|---|---|
@@ -44,6 +44,14 @@ All mockups are rendered at **2× Retina resolution** (2080 × 1480 px for windo
 | **05b** | Delivered Success Screen | Standard | Dark | [`05-delivered-success-standard-dark.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/05-delivered-success-standard-dark.png) |
 | **05c** | Delivered Success Screen | Agent | Dark | [`05-delivered-success-agent-dark.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/05-delivered-success-agent-dark.png) |
 | **05d** | Delivered Success Screen | Agent | Light | [`05-delivered-success-agent-light.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/05-delivered-success-agent-light.png) |
+| **06a** | Workspace Grid Min-Size (760×600) | Standard | Light | [`06-workspace-grid-minsize-standard-light.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/06-workspace-grid-minsize-standard-light.png) |
+| **06b** | Workspace Grid Min-Size (760×600) | Standard | Dark | [`06-workspace-grid-minsize-standard-dark.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/06-workspace-grid-minsize-standard-dark.png) |
+| **06c** | Workspace Grid Min-Size (760×600) | Agent | Dark | [`06-workspace-grid-minsize-agent-dark.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/06-workspace-grid-minsize-agent-dark.png) |
+| **06d** | Workspace Grid Min-Size (760×600) | Agent | Light | [`06-workspace-grid-minsize-agent-light.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/06-workspace-grid-minsize-agent-light.png) |
+| **07a** | Inline Queue Min-Size (760×600) | Standard | Light | [`07-inline-queue-minsize-standard-light.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/07-inline-queue-minsize-standard-light.png) |
+| **07b** | Inline Queue Min-Size (760×600) | Standard | Dark | [`07-inline-queue-minsize-standard-dark.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/07-inline-queue-minsize-standard-dark.png) |
+| **07c** | Inline Queue Min-Size (760×600) | Agent | Dark | [`07-inline-queue-minsize-agent-dark.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/07-inline-queue-minsize-agent-dark.png) |
+| **07d** | Inline Queue Min-Size (760×600) | Agent | Light | [`07-inline-queue-minsize-agent-light.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/07-inline-queue-minsize-agent-light.png) |
 | **REV** | Master Design Review Board | Dual | Dark/All | [`review.png`](file:///Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/review.png) |
 
 ---
@@ -56,8 +64,8 @@ The mockups map directly to existing and planned SwiftUI source files:
 |---|---|---|
 | **Multi-Drop Drop Zone** | `Sources/UserModeView.swift` & `Sources/Features/Main/MainCards.swift` (`EmptyDropCard`) | `onDrop(of: [.fileURL, .url])` updated to receive multiple `NSItemProvider` items. |
 | **Drop Rejection & Hint** | `Sources/Features/Main/DropGlyph.swift` & `DropRejection.swift` | Floating cards indicate `.crx`, `.zip`, `.xpi` and directory drop support. |
-| **Workspace Multi-Grid** | `Sources/Features/Main/MainCards.swift` (New `WorkspaceGridCard`) | 2×2 grid displaying per-item cards with live status badges (`pending`, `converting`, `delivered`, `failed`). Single-item drop retains legacy streamlined card. |
-| **Inline Conversion Queue** | `Sources/Features/Shared/ConversionQueueView.swift` | Modal `.sheet(isPresented:)` is retired in favor of an inline main column panel, sharing state with `ConverterViewModel`. |
+| **Workspace Multi-Grid** | `Sources/Features/Main/WorkspaceGrid.swift` & `MainCards.swift` | Adaptive `LazyVGrid` (`minCardWidth = 220pt`): 2+ columns in normal window, automatically collapses to 1 card per row inside the 360+ pt action column at 760×600 min-size (`06-*`). |
+| **Inline Conversion Queue** | `Sources/Features/Shared/ConversionQueueView.swift` | Modal `.sheet(isPresented:)` is retired in favor of an inline main column panel; rows well shrinks cleanly and footer uses `ViewThatFits` to stack action buttons at 760×600 min-size (`07-*`). |
 | **Live Log Console** | `Sources/Features/Shared/ConversionQueueView.swift` (Bottom Drawer) | Integrated collapsible terminal view displaying real-time compiler/linker stdout. |
 | **Command Palette (⌘K)** | `Sources/Features/CommandPalette/CommandPaletteView.swift` (New Feature) | Centered floating modal overlay using liquid glass material, keyboard navigation (`↑`/`↓`/`⏎`), category grouping, and filter text field. |
 | **Route Row (Agent Mode)** | `Sources/Features/Main/AgentChrome.swift` (`RouteRow`) | Preserved 26pt header strip under titlebar with crate progress tracker. |
@@ -91,7 +99,7 @@ All HTML templates reside in `mockups/`. To regenerate the PNG mockups at any ti
 # 1. Generate HTML templates and render task manifest
 python3 plans/261125-2356-v30-workspace-command-palette/design/generate.py
 
-# 2. Render all 21 PNG mockups via native macOS WebKit
+# 2. Render all 29 PNG mockups via native macOS WebKit
 swift -O plans/261125-2356-v30-workspace-command-palette/design/batch_render.swift \
   plans/261125-2356-v30-workspace-command-palette/design/tasks.json
 ```

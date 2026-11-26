@@ -120,9 +120,57 @@
     "height": 740
   },
   {
+    "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/mockups/06-workspace-grid-minsize-standard-light.html",
+    "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/06-workspace-grid-minsize-standard-light.png",
+    "width": 800,
+    "height": 640
+  },
+  {
+    "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/mockups/06-workspace-grid-minsize-standard-dark.html",
+    "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/06-workspace-grid-minsize-standard-dark.png",
+    "width": 800,
+    "height": 640
+  },
+  {
+    "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/mockups/06-workspace-grid-minsize-agent-dark.html",
+    "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/06-workspace-grid-minsize-agent-dark.png",
+    "width": 800,
+    "height": 640
+  },
+  {
+    "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/mockups/06-workspace-grid-minsize-agent-light.html",
+    "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/06-workspace-grid-minsize-agent-light.png",
+    "width": 800,
+    "height": 640
+  },
+  {
+    "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/mockups/07-inline-queue-minsize-standard-light.html",
+    "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/07-inline-queue-minsize-standard-light.png",
+    "width": 800,
+    "height": 640
+  },
+  {
+    "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/mockups/07-inline-queue-minsize-standard-dark.html",
+    "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/07-inline-queue-minsize-standard-dark.png",
+    "width": 800,
+    "height": 640
+  },
+  {
+    "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/mockups/07-inline-queue-minsize-agent-dark.html",
+    "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/07-inline-queue-minsize-agent-dark.png",
+    "width": 800,
+    "height": 640
+  },
+  {
+    "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/mockups/07-inline-queue-minsize-agent-light.html",
+    "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/07-inline-queue-minsize-agent-light.png",
+    "width": 800,
+    "height": 640
+  },
+  {
     "htmlPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/review.html",
     "outPath": "/Users/merlindumbledore/Projects/Vibeduck/plans/261125-2356-v30-workspace-command-palette/design/review.png",
     "width": 1600,
-    "height": 1900
+    "height": 4380
   }
 ]
