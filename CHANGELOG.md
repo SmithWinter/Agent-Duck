@@ -2,6 +2,19 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.0 — 2026-11-26
+
+A main window that takes a whole batch at once, and a command palette on ⌘K.
+
+### Added
+- **Drop several extensions at once.** The main window accepts a batch of `.crx` or `.zip` files, or unpacked folders, shows one card per extension, and converts them one after another.
+- **Command palette on ⌘K.** Converting, converting from a store link, re-signing all, fixing all, exporting diagnostics and stats, reporting a problem, checking for updates and jumping to any Settings page all live in one box. Type to filter the list, press Return to run the highlighted command.
+- **A results panel for a finished batch.** Once the batch ends, the panel lists what each extension got and offers Retry Failed, Open Safari and Close.
+
+### Changed
+- **The batch runs inline instead of in a modal sheet.** The queue is a panel inside the main window; while it runs, each card shows its queue position, the live phase and a percent loader for the extension being converted.
+- Builds on 2.0.19.
+
 ## 2.0.19 — 2026-11-25
 
 ### Fixed

@@ -2,6 +2,22 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.0 — 2026-11-26
+
+Biggest refit of the drop zone since 2.0: the window takes a whole convoy, and ⌘K opens the Mission Console.
+
+### Added
+- **`WorkspaceGrid`** (`Sources/Features/Main/WorkspaceGrid.swift`) draws one `QueueCard` per extension while a batch runs; `ConversionQueue.workspaceGridVisible(isRunning:itemCount:)` hands the column to the grid while the batch runs and back to the panel once it ends.
+- **`CommandRegistry`** (`Sources/Core/CommandRegistry.swift`) lists convert, store link, resign all, fix all, diagnostics, stats, report a problem and check updates in one place; `Sources/Features/CommandPalette/` binds ⌘K, filters on the localized title and deep-links a Settings page through `SettingsNavigation` + `SettingsWindowController`.
+- **`BulkActions`** (`Sources/Features/Health/BulkActions.swift`) owns resign-all and fix-all for both the Settings page and the palette, so a double-click cannot start two passes.
+
+### Changed
+- **The batch sheet is gone.** The queue renders inline in the main window (`ConversionQueueView`), the finished batch keeps its row panel, and `Sources/App.swift` no longer presents a sheet.
+- Builds on 2.0.19.
+
+### Tests
+- `Tests/CommandPaletteTests.swift`, `Tests/ConversionQueuePanelTests.swift`, `Tests/WorkspaceGridTests.swift` are new; app 782 pass, engine 279 pass (3 pre-existing skips).
+
 ## 2.0.19 — 2026-11-25
 
 ### Fixed

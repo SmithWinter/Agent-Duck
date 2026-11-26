@@ -2,6 +2,22 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.0 — 2026-11-26
+
+Đợt tân trang lớn nhất của bãi thả hàng kể từ 2.0: cửa sổ nhận cả đoàn thùng, và ⌘K mở Bảng điều khiển.
+
+### Thêm
+- **`WorkspaceGrid`** (`Sources/Features/Main/WorkspaceGrid.swift`) vẽ mỗi extension một `QueueCard` khi lô đang chạy; `ConversionQueue.workspaceGridVisible(isRunning:itemCount:)` giao cột cho lưới khi lô đang chạy và trả lại panel khi lô xong.
+- **`CommandRegistry`** (`Sources/Core/CommandRegistry.swift`) gom chuyển đổi, link cửa hàng, ký lại tất cả, sửa tất cả, chẩn đoán, thống kê, báo lỗi và kiểm tra cập nhật vào một chỗ; `Sources/Features/CommandPalette/` gắn ⌘K, lọc theo tiêu đề đã bản địa hoá và deep-link vào trang Cài đặt qua `SettingsNavigation` + `SettingsWindowController`.
+- **`BulkActions`** (`Sources/Features/Health/BulkActions.swift`) giữ ký lại tất cả và sửa tất cả cho cả trang Cài đặt lẫn bảng lệnh, nên bấm đúp không sinh được hai lượt chạy.
+
+### Thay đổi
+- **Sheet của lô đã bị gỡ.** Hàng đợi vẽ inline trong cửa sổ chính (`ConversionQueueView`), lô đã xong giữ panel dạng dòng, và `Sources/App.swift` không còn present sheet.
+- Kế tiếp bản 2.0.19.
+
+### Test
+- `Tests/CommandPaletteTests.swift`, `Tests/ConversionQueuePanelTests.swift`, `Tests/WorkspaceGridTests.swift` là file mới; app 782 pass, engine 279 pass (3 skip sẵn có).
+
 ## 2.0.19 — 2026-11-25
 
 ### Sửa lỗi

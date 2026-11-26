@@ -2,6 +2,19 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.0 — 2026-11-26
+
+Cửa sổ chính nhận cả một lô extension cùng lúc, và bảng lệnh mở bằng ⌘K.
+
+### Thêm
+- **Thả nhiều extension trong một lần.** Cửa sổ chính nhận cả lô `.crx`, `.zip` hoặc thư mục đã giải nén, hiện mỗi extension một thẻ, rồi chuyển đổi lần lượt từng cái.
+- **Bảng lệnh trên ⌘K.** Chuyển đổi, chuyển đổi từ link cửa hàng, ký lại tất cả, sửa tất cả, xuất chẩn đoán, xuất thống kê, báo lỗi, kiểm tra cập nhật và nhảy tới bất kỳ trang Cài đặt nào đều nằm trong một ô. Gõ để lọc danh sách, nhấn Return để chạy lệnh đang chọn.
+- **Panel kết quả cho lô đã xong.** Khi lô kết thúc, panel liệt kê kết quả từng extension, kèm các nút Thử lại mục lỗi, Mở Safari và Đóng.
+
+### Thay đổi
+- **Cả lô chạy ngay trong cửa sổ thay vì sheet modal.** Hàng đợi là một panel trong cửa sổ chính; khi đang chạy, mỗi thẻ hiện vị trí trong hàng đợi, bước đang chạy và loader phần trăm cho extension đang được chuyển.
+- Kế tiếp bản 2.0.19.
+
 ## 2.0.19 — 2026-11-25
 
 ### Sửa lỗi
