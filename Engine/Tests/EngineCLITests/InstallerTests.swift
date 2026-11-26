@@ -105,7 +105,9 @@ final class InstallerTests: XCTestCase {
 
         XCTAssertEqual(recorder.calls.count, 2)
         XCTAssertEqual(recorder.calls[0].tool, Installer.ditto)
-        XCTAssertEqual(recorder.calls[0].arguments, [app.path, expected.path])
+        XCTAssertEqual(recorder.calls[0].arguments.first, app.path)
+        XCTAssertNotEqual(recorder.calls[0].arguments.last, expected.path,
+                          "the copy lands in a staging folder, not straight on the target")
         XCTAssertEqual(recorder.calls[1].tool, Installer.lsregister)
         XCTAssertEqual(recorder.calls[1].arguments, ["-f", expected.path])
     }
@@ -147,6 +149,37 @@ final class InstallerTests: XCTestCase {
         XCTAssertTrue(failure?.detail?.contains("Permission denied") == true, failure?.detail ?? "")
         // No registration attempt for a copy that did not land.
         XCTAssertEqual(recorder.calls.count, 1)
+    }
+
+    /// The copy goes to a staging folder first, so a copy that fails midway —
+    /// a full disk is the realistic cause — must leave the previously installed
+    /// extension untouched, and must not leave the staging folder behind.
+    func testACopyFailureKeepsThePreviouslyInstalledCopy() throws {
+        let app = try makeApp()
+        let recorder = Recorder()
+        recorder.copyExit = 1
+
+        let stale = root.appendingPathComponent("Applications/Demo.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: stale, withIntermediateDirectories: true)
+        try "old".write(
+            to: stale.appendingPathComponent("stale.txt"),
+            atomically: true,
+            encoding: .utf8
+        )
+
+        let failure = error {
+            _ = try Installer.install(app: app, into: destination(), launcher: launcher(recorder))
+        }
+
+        XCTAssertEqual(failure?.code, .installFailed)
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: stale.appendingPathComponent("stale.txt").path),
+            "the previously working extension must survive a failed reinstall"
+        )
+        let leftovers = try FileManager.default.contentsOfDirectory(
+            atPath: root.appendingPathComponent("Applications").path
+        )
+        XCTAssertEqual(leftovers, ["Demo.app"], "no staging folder is left behind: \(leftovers)")
     }
 
     /// The bytes are in place but Safari will not see the extension. From the

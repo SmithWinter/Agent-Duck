@@ -72,32 +72,45 @@ public enum Installer {
             isDirectory: true
         )
 
-        // Replacing the previous conversion of the same extension is the normal
-        // case: converting twice must not fail because the first copy is there.
-        if fileManager.fileExists(atPath: target.path) {
-            do {
-                try fileManager.removeItem(at: target)
-            } catch {
-                throw EngineError(
-                    code: .installFailed,
-                    message: "could not replace the installed copy",
-                    detail: "\(target.path): \(error)",
-                    phase: .installing
-                )
-            }
-        }
-
+        // Copy into a staging folder beside the target, then swap it in.
+        // Removing the installed copy first would leave the user with no
+        // extension at all when the copy fails — a full disk mid-copy is the
+        // realistic case — and the copy is the step most likely to fail. The
+        // staging folder is on the same volume, so the swap can be atomic.
+        let staging = destination.directory.appendingPathComponent(
+            ".vibeduck-install-\(UUID().uuidString)",
+            isDirectory: true
+        )
         let copy = try run(
             ditto,
-            [app.path, target.path],
+            [app.path, staging.path],
             launcher: launcher,
             environment: environment
         )
         guard copy.exitCode == 0 else {
+            try? fileManager.removeItem(at: staging)
             throw EngineError(
                 code: .installFailed,
                 message: "could not install to \(destination.directory.path)",
                 detail: "\(copy.exitCode): \(Verifier.tail(copy))",
+                phase: .installing
+            )
+        }
+
+        // Replacing the previous conversion of the same extension is the normal
+        // case: converting twice must not fail because the first copy is there.
+        do {
+            if fileManager.fileExists(atPath: target.path) {
+                _ = try fileManager.replaceItemAt(target, withItemAt: staging)
+            } else {
+                try fileManager.moveItem(at: staging, to: target)
+            }
+        } catch {
+            try? fileManager.removeItem(at: staging)
+            throw EngineError(
+                code: .installFailed,
+                message: "could not replace the installed copy",
+                detail: "\(target.path): \(error)",
                 phase: .installing
             )
         }

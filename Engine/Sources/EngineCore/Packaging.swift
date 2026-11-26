@@ -388,16 +388,28 @@ public struct PackagingStage {
             emitter.emit(.phase(.installing))
             let destination = options.installDirectory
                 .appendingPathComponent("\(appName).app", isDirectory: true)
+            // Copy into a staging folder beside the destination, then swap it in.
+            // Removing the installed copy first would leave the user with no
+            // extension at all when the copy fails — a full disk mid-copy is the
+            // realistic case — and the copy is the step most likely to fail. The
+            // staging folder is on the same volume, so the swap can be atomic.
+            let staging = options.installDirectory.appendingPathComponent(
+                ".vibeduck-install-\(UUID().uuidString)",
+                isDirectory: true
+            )
             do {
                 try fileManager.createDirectory(
                     at: options.installDirectory,
                     withIntermediateDirectories: true
                 )
+                try fileManager.copyItem(at: app, to: staging)
                 if fileManager.fileExists(atPath: destination.path) {
-                    try fileManager.removeItem(at: destination)
+                    _ = try fileManager.replaceItemAt(destination, withItemAt: staging)
+                } else {
+                    try fileManager.moveItem(at: staging, to: destination)
                 }
-                try fileManager.copyItem(at: app, to: destination)
             } catch {
+                try? fileManager.removeItem(at: staging)
                 throw EngineError(
                     code: .installFailed,
                     detail: "\(destination.path): \(error)",
