@@ -45,12 +45,18 @@ final class ExtensionHealthMonitor: ObservableObject {
     /// After a conversion the CLI may still be registering the extension with
     /// Safari, and checking earlier would report it as unregistered.
     private static let conversionDelay: UInt64 = 10_000_000_000
+    /// A `notRegistered` finding from a first pass is confirmed by a second scan
+    /// this long after it: PlugInKit's database can be mid-rescan and list nothing
+    /// for a registered extension, and one empty listing would otherwise stick as
+    /// a false pill until the next six-hour scan.
+    private static let confirmDelay: UInt64 = 5_000_000_000
 
     private var history: ConversionHistory?
     private var timer: Timer?
     private var scanTask: Task<Void, Never>?
     private var rescanQueued = false
     private var delayedScan: Task<Void, Never>?
+    private var confirmScan: Task<Void, Never>?
     private let defaults = UserDefaults.standard
 
     private init() {}
@@ -78,7 +84,10 @@ final class ExtensionHealthMonitor: ObservableObject {
 
     /// Checks every installed extension. The checks run off the main thread. A
     /// request that arrives mid-scan runs once more afterwards, so scans never overlap.
-    func scan() {
+    /// A `notRegistered` finding from a first pass is held back and confirmed by a
+    /// second scan before it is applied, so a PlugInKit rescan window cannot raise
+    /// a false "not registered" pill that sticks for hours.
+    func scan(confirming: Bool = false) {
         guard let history else { return }
         guard scanTask == nil else {
             rescanQueued = true
@@ -104,7 +113,17 @@ final class ExtensionHealthMonitor: ObservableObject {
             // A sweep that was stopped before it read anything leaves the badges as
             // they are rather than reporting every extension healthy.
             guard let found else { return }
-            apply(found)
+            var toApply = found
+            if !confirming, toApply.values.contains(.notRegistered) {
+                toApply = toApply.filter { $0.value != .notRegistered }
+                confirmScan?.cancel()
+                confirmScan = Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: Self.confirmDelay)
+                    guard !Task.isCancelled else { return }
+                    self.scan(confirming: true)
+                }
+            }
+            apply(toApply)
             if rescanQueued {
                 rescanQueued = false
                 scan()
