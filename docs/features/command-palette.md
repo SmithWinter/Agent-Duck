@@ -2,8 +2,8 @@
 
 **Trạng thái: xong (Phase 1 của bản 3.0).** Plan ở
 `plans/261125-2356-v30-workspace-command-palette/plan.md`, phản biện ở `review.md`
-cùng thư mục. Phase 2 (workspace nhiều extension) vẫn đang lên kế hoạch — xem
-`docs/features/batch-convert.md` mục "Đã lên kế hoạch (bản 3.0)".
+cùng thư mục. Phase 2 (multi-drop workspace: lưới thẻ + panel inline) cũng đã xong —
+xem `docs/features/batch-convert.md`.
 
 Command Palette là một ô lệnh duy nhất mở bằng **⌘K**, gom mọi tác vụ của app:
 convert, dán link Web Store, ký lại tất cả, sửa tất cả extension lỗi, export chẩn

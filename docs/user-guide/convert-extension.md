@@ -22,10 +22,10 @@ Trên thẻ lớn giữa cửa sổ chính (**"Chọn hoặc kéo thả extensio
 Thả nhiều mục một lúc (hoặc chọn nhiều tệp) sẽ đưa tất cả vào **hàng đợi chuyển
 đổi** (xem mục 4).
 
-> **Đã lên kế hoạch cho bản 3.0 (chưa có trong app hiện tại):** thêm một **Command
-> Palette** mở bằng **⌘K** trong cửa sổ chính, gom mọi tác vụ (convert, nhập từ trình
-> duyệt, dán link Web Store, ký lại tất cả, kiểm tra sức khoẻ, mở từng trang Cài đặt)
-> vào một ô tìm kiếm. Xem tài liệu kỹ thuật ở `docs/features/command-palette.md`.
+> **Có trong app (bản 3.0, Phase 1):** **Command Palette** mở bằng **⌘K** trong cửa sổ
+> chính, gom mọi tác vụ (convert, nhập từ trình duyệt, dán link Web Store, ký lại tất cả,
+> kiểm tra sức khoẻ, mở từng trang Cài đặt) vào một ô tìm kiếm. Xem tài liệu kỹ thuật ở
+> `docs/features/command-palette.md`.
 
 Nếu thả nhầm thứ không phải extension, thẻ sẽ báo lý do: **"Không thể chuyển
 đổi mục này"** kèm một trong các giải thích: không phải extension Chrome
@@ -120,26 +120,35 @@ vẫn chạy nhưng không có settings, kèm ghi chú trong log.
 ## 4. Hàng đợi chuyển đổi (batch)
 
 Khi đưa vào nhiều extension cùng lúc (thả nhiều file, chọn nhiều file, hoặc nhập
-từ trình duyệt), app mở sheet hàng đợi và chuyển **tuần tự từng cái**
-(`ConversionQueue.start`, `Sources/Features/Shared/ConversionQueue.swift:167`),
-vì mỗi lượt build chỉ chạy một tiến trình engine. Mỗi dòng trong hàng đợi có
-trạng thái: đang chờ / đang chuẩn bị / đang chuyển đổi / xong / lỗi. Kết thúc,
-sheet báo một trong: **"Đã chuyển đổi xong tất cả extension"**, **"%d đã chuyển
-đổi, %d lỗi"**, **"Đã dừng"** (bạn bấm hủy), hoặc **"Cần có Xcode"** (hàng đợi
-tạm dừng vì thiếu Xcode — xem [hoi-dap-su-co.md](hoi-dap-su-co.md)). Mục lỗi có
-nút thử lại cho từng dòng.
+từ trình duyệt), cửa sổ chính **không mở sheet** nữa: hàng đợi hiện **ngay trong
+cột hành động của cửa sổ** và chuyển **tuần tự từng cái**
+(`ConversionQueue.start`, `Sources/Features/Shared/ConversionQueue.swift:210`),
+vì mỗi lượt build chỉ chạy một tiến trình engine. Có hai bề mặt, tuỳ lô đang chạy
+hay đã xong:
+
+- **Đang chạy — lưới thẻ.** Mỗi extension là một thẻ trong lưới
+  (`WorkspaceGrid`, `Sources/Features/Main/WorkspaceGrid.swift:11`), kèm tiêu đề
+  "Đang chuyển đổi theo lô (%1$d/%2$d)", dòng phụ "Đang chuyển đổi %@…", thanh tiến
+  độ của cả lô và nút **"Hủy hàng đợi"**. Trạng thái từng thẻ: đang chờ (kèm vị trí
+  trong hàng đợi) / đang chuẩn bị / đang chuyển đổi (kèm bước đang chạy và phần
+  trăm) / đã xong / lỗi (kèm lý do). Cửa sổ hẹp thì lưới tự co còn một cột thay vì
+  cắt chữ.
+- **Đã xong — panel kết quả.** Khi lô dừng, cột trở lại panel một hàng cho mỗi mục,
+  báo một trong: **"Đã chuyển đổi xong tất cả extension"**, **"%d đã chuyển đổi,
+  %d lỗi"**, **"Đã dừng"** (bạn bấm hủy), hoặc **"Cần có Xcode"** (hàng đợi tạm dừng
+  vì thiếu Xcode — xem [hoi-dap-su-co.md](hoi-dap-su-co.md)). Mục lỗi ở lại đó kèm
+  nút xem nhật ký và nút thử lại cả nhóm mục lỗi; **"Đóng"** dọn panel.
 
 Trong một lượt chuyển đổi đơn lẻ, nút duy nhất là **"Hủy chuyển đổi"**; hủy sẽ
 giết cả nhóm tiến trình của engine và không để lại app dở dang.
 
-> **Đã lên kế hoạch cho bản 3.0 (chưa có trong app hiện tại):** thay vì sheet riêng,
-> cửa sổ chính sẽ hiện **lưới thẻ theo từng extension** với hàng đợi ngay trong cửa
-> sổ (multi-drop workspace, plan
-> `plans/261125-2356-v30-workspace-command-palette/plan.md`). Các mục vẫn chuyển
-> **tuần tự từng cái** — chỉ phần hiển thị thành inline. Giới hạn của bản 3.0: mỗi
-> thời điểm chỉ nhận một lô, không thả thêm file khi hàng đợi đang chạy. Khi chỉ
-> thả một file thì giao diện giữ nguyên như hiện tại. Chi tiết kỹ thuật ở
-> `docs/features/batch-convert.md` mục "Đã lên kế hoạch (bản 3.0)".
+> **Có trong app (bản 3.0, Phase 2):** multi-drop workspace — lưới thẻ + panel inline
+> thay cho sheet hàng đợi (plan
+> `plans/261125-2356-v30-workspace-command-palette/plan.md`). Giới hạn có chủ ý: mỗi
+> thời điểm chỉ nhận **một lô** — không thả thêm file khi hàng đợi đang chạy — và các
+> mục vẫn chuyển **tuần tự từng cái**, chỉ phần hiển thị là inline. Khi chỉ thả một
+> file thì giao diện giữ nguyên như trước (thẻ đơn + nút). Chi tiết kỹ thuật ở
+> `docs/features/batch-convert.md`.
 
 ## 5. Kết quả sau khi convert
 
@@ -172,7 +181,7 @@ Chạy trong thư mục gốc của repo, mỗi lệnh kiểm một khẳng đ�
 cd /Users/merlindumbledore/Projects/Vibeduck
 
 # 1. Các cách đưa extension vào khớp với code nhận drop/pick/paste.
-grep -n "private func handleDrop" Sources/UserModeView.swift          # 692
+grep -n "private func handleDrop" Sources/UserModeView.swift          # 727
 grep -n "func pickInput(allowBatch" Sources/ConverterViewModel.swift  # 943
 grep -n "static func parse" Sources/Features/Main/WebStoreLink.swift  # 33
 grep -n "enum WebStorePaste" Sources/Features/Main/WebStoreLinkPaste.swift
@@ -181,7 +190,7 @@ grep -n "enum WebStorePaste" Sources/Features/Main/WebStoreLinkPaste.swift
 sed -n '5,8p' Sources/Features/Shared/ChromiumBrowsers.swift   # case chrome, chromeBeta, chromeCanary, chromium, brave, edge, arc, vivaldi, opera
 
 # 3. Hàng đợi chạy tuần tự và có đúng các dòng kết thúc đã trích dẫn.
-grep -n "func start(_ newItems" Sources/Features/Shared/ConversionQueue.swift   # 167
+grep -n "func start(_ newItems" Sources/Features/Shared/ConversionQueue.swift   # 210
 grep -rho '"queue.finish.delivered"\|"queue.finish.partial"\|"queue.finish.stopped"\|"queue.finish.xcode"' Resources/Localization/copy/ | sort -u | wc -l   # kỳ vọng: 4
 
 # 4. Giới hạn mang settings và đường dẫn report.
@@ -195,13 +204,16 @@ sed -n '52,58p' Sources/Features/CompatibilityCheck/CompatibilityCheck.swift
 for k in main.drop.idle.title main.browse.button main.webstore.button main.import.button \
          main.delivered.title main.delivered.subtitle main.converting.cancel \
          import.action.convert_count import.blocked.title webstore.sheet.title \
-         official.banner.title settings.carry.too_large; do
+         official.banner.title settings.carry.too_large \
+         queue.status.queued queue.status.converting queue.status.failed queue.position; do
   grep -rq "\"$k\"" Resources/Localization/copy/ || echo "THIẾU: $k"
 done; echo "đã kiểm các key"
 python3 -I scripts/gen-copy.py --check   # exit 0
 
-# 7. Phần "đã lên kế hoạch (bản 3.0)" trỏ đúng plan và tài liệu feature tương ứng;
-#    hiện queue vẫn đang là sheet present từ RootView.
-grep -n 'sheet(isPresented: \$queue.isPresented)' Sources/App.swift   # 637
+# 7. Hàng đợi hiện inline trong cửa sổ chính (bản 3.0 Phase 2): không còn sheet,
+#    lưới thẻ khi lô chạy, panel kết quả khi lô xong.
+grep -c 'sheet(isPresented: $queue.isPresented)' Sources/App.swift      # 0
+grep -n "struct WorkspaceGrid" Sources/Features/Main/WorkspaceGrid.swift # 11
+grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # 204
 ls plans/261125-2356-v30-workspace-command-palette/plan.md docs/features/command-palette.md docs/features/batch-convert.md
 ```

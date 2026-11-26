@@ -1,6 +1,6 @@
 ---
 title: "Vibeduck 3.0 — Multi-drop workspace + Command Palette (nâng UI/UX major trên nền design system hiện có)"
-status: in-progress (phase 0 done, review done, phase 1 done — xem review.md)
+status: in-progress (phase 0 done, review done, phase 1 done, phase 2a done, phase 2b done — xem review.md và reports/)
 created: 2026-11-25
 reviewed: 2026-11-25 (Mistral delegate, verdict SHIP with changes — đã hợp nhất các objection vào plan này)
 ---
@@ -46,7 +46,8 @@ Lên bản 3.0 bằng các thay đổi UI/UX có tính "major" nhưng **xây tr�
 |---|---|---|---|
 | 0 | Mockup PNG (bổ sung state cửa sổ min-size 760×600 với 2+ thẻ grid — O7) | `plans/261125-2356-v30-workspace-command-palette/design/` | review board xem được bằng tay |
 | 1 | Command palette ⌘K — **xong** (769 test xanh) | `Sources/Features/CommandPalette/`, `Sources/Core/CommandRegistry.swift`, `Sources/Features/Health/BulkActions.swift`, `Tests/CommandPaletteTests.swift` | `bash scripts/test.sh`, `gen-copy.py --check` (478 keys) |
-| 2 | Multi-drop workspace | `Sources/UserModeView.swift`, `Sources/Features/Main/MainCards.swift`, `Sources/Features/Shared/ConversionQueueView.swift`, `Sources/ConverterViewModel.swift` | `bash scripts/test.sh` giữ xanh, không regression resign đồng loạt |
+| 2a | Multi-drop workspace — hàng đợi thành panel inline trong cửa sổ chính — **xong** (`isPresented` xoá, `isPanelVisible` dẫn xuất, sheet gỡ khỏi `App.swift`) | `Sources/UserModeView.swift`, `Sources/Features/Shared/ConversionQueue.swift`, `Sources/Features/Shared/ConversionQueueView.swift`, `Sources/App.swift`, `Tests/ConversionQueuePanelTests.swift` | `bash scripts/test.sh` xanh (775 test), `gen-copy.py --check` (478 keys) |
+| 2b | Multi-drop workspace — grid nhiều thẻ khi lô đang chạy, panel kết quả khi lô xong — **xong** (`WorkspaceGrid`, `showsWorkspaceGrid`) | `Sources/Features/Main/WorkspaceGrid.swift`, `Sources/Features/Shared/ConversionQueue.swift`, `Sources/Features/Shared/ConversionQueueView.swift`, `Sources/UserModeView.swift`, `Tests/WorkspaceGridTests.swift` | `bash scripts/test.sh` xanh (782 test), `gen-copy.py --check` (481 keys) |
 | 3 | Review + docs | `review.md`, `docs/features/`, `docs/user-guide/`, `docs/features/README.md` | link hợp lệ, mục kiểm chứng bằng lệnh chạy được |
 
 ## Dependencies
@@ -56,12 +57,12 @@ Lên bản 3.0 bằng các thay đổi UI/UX có tính "major" nhưng **xây tr�
 
 ## Acceptance criteria
 
-- [ ] Kéo nhiều file vào main window → grid card từng extension, hàng đợi hiển thị inline trong cửa sổ chính (không modal sheet), các mục vẫn chạy **tuần tự** từng cái (O6).
+- [x] Kéo nhiều file vào main window → grid card từng extension, hàng đợi hiển thị inline trong cửa sổ chính (không modal sheet), các mục vẫn chạy **tuần tự** từng cái (O6). — Phase 2a (panel inline) + 2b (lưới thẻ khi lô chạy, panel kết quả khi lô xong), xem `reports/phase2a-deepseek-20261126.md` và `reports/phase2b-deepseek-20261126.md`.
 - [ ] ⌘K mở palette, gõ lọc được lệnh, chạy lệnh được, deep-link đúng trang Settings.
-- [ ] Cả 2 mode (standard/agent), light/dark, Reduce Motion, VoiceOver đều hoạt động.
-- [ ] `bash scripts/test.sh` xanh (762+ test), `python3 -I scripts/gen-copy.py --check` pass.
-- [ ] Mockup PNG trong `design/` khớp implementation (sai khác nhỏ có ghi chú).
-- [ ] `docs/features/` + `docs/user-guide/` cập nhật đúng format, có mục kiểm chứng bằng lệnh.
+- [ ] Cả 2 mode (standard/agent), light/dark, Reduce Motion, VoiceOver đều hoạt động. — phần workspace mới dùng `ModeCopy`, token `Theme.*`, `Theme.Motion.pick` và `Announcer` theo pattern sẵn có, nhưng **chưa được soi bằng mắt** trên cả 4 tổ hợp; kiểm khi QC.
+- [x] `bash scripts/test.sh` xanh (782 test, 0 lỗi), `python3 -I scripts/gen-copy.py --check` pass (481 keys).
+- [ ] Mockup PNG trong `design/` khớp implementation (sai khác nhỏ có ghi chú). — sai khác đã ghi ở hai báo cáo Phase 2 (không có console log, không có nút riêng trên từng thẻ, header lô nằm trong card thay vì thanh Workspace riêng).
+- [x] `docs/features/` + `docs/user-guide/` cập nhật đúng format, có mục kiểm chứng bằng lệnh (`docs/features/batch-convert.md`, `docs/user-guide/convert-extension.md`, `docs/features/README.md`, `docs/features/command-palette.md`).
 
 ## Risks
 
