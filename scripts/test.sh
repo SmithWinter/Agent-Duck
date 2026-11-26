@@ -72,7 +72,15 @@ bash scripts/batch-test.sh --stats-dir "$bt_run" >/dev/null
 grep -q "| PASS |" "$bt_run/STATS.md" || { echo "stats file has no PASS row" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
 grep -q "https://chromewebstore.google.com/detail/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" "$bt_run/STATS.md" \
   || { echo "stats file has no Web Store link" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
+# The detailed report: the same fake run must yield a REPORTS.md with the
+# extension heading, the Web Store link, and the raw-log block.
+bash scripts/batch-test.sh --reports-dir "$bt_run" >/dev/null
+grep -q "### Demo" "$bt_run/REPORTS.md" || { echo "report has no extension heading" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
+grep -q "https://chromewebstore.google.com/detail/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" "$bt_run/REPORTS.md" \
+  || { echo "report has no Web Store link" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
+grep -q "Quá trình — log thô (2 dòng)" "$bt_run/REPORTS.md" \
+  || { echo "report has no raw-log block" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
 rm -rf "$bt_fix" "$bt_empty"
-echo "ok: batch test picker + stats"
+echo "ok: batch test picker + stats + reports"
 
 printf '\nall green\n'
