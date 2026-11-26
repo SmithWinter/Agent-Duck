@@ -25,6 +25,7 @@ What changed in each version of Agent Duck, newest first.
 - `scripts/test.sh` passes the test-host bundle id itself when Agent Duck is installed, so the documented test command is green on a normal dev machine.
 - `scripts/re-sign.sh` no longer abandons the rest of the sweep when it refuses one native Safari extension; it skips that app and exits non-zero at the end if any were skipped.
 - For updaters straight from 2.0.19: the hardening fixes that shipped inside the 3.0.0 build without their own changelog entry (per-tool timeouts on the re-sign path, a bounded signing probe, the double-click race on Re-sign all / Fix all) are listed here so they are visible.
+- An extension that Safari has on could still be flagged "Not turned on in Safari" for hours: the PlugInKit listing was read once and a transient empty answer stuck until the next scan. An empty listing is now re-checked before it counts, and a not-registered finding is confirmed by a second scan before it is shown.
 
 ### Changed
 - The primary and secondary button styles are now aliases of the single Raycast button family, removing the duplicated style code.

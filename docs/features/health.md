@@ -10,9 +10,13 @@ thẳng vào export (`Sources/App.swift534-542`).
 
 1. **Quét sức khoẻ nền.** `ExtensionHealthMonitor.start(history:)` quét một lần
    sau 20 giây kể từ lúc mở app (để không đua với cửa sổ đang hiện), rồi lặp lại
-   mỗi 6 giờ (`ExtensionHealthMonitor.swift:59-66`). Mỗi extension đã cài được
+   mỗi 6 giờ (`ExtensionHealthMonitor.swift:65-83`). Mỗi extension đã cài được
    đọc chữ ký bằng Security API trong process và hỏi `pluginkit` xem còn đăng ký
-   không (`ExtensionResigner.health`, xem thêm [resign.md](resign.md)). Kết quả
+   không (`ExtensionResigner.health`, xem thêm [resign.md](resign.md)). Một kết
+   quả `notRegistered` từ lần quét đầu chỉ được áp dụng sau một lần quét xác nhận
+   thứ hai cách 5 giây (`scan(confirming:)`, `ExtensionHealthMonitor.swift:90`) —
+   DB của plugind có thể đang rescan nên một listing rỗng thoáng qua không được
+   dán pill sai cho tới lần quét 6 giờ tiếp theo. Kết quả
    là một trong các trạng thái: `ok`, `adHoc`, `missingSandbox`,
    `invalidSignature`, `unsigned`, `notRegistered`, `native`. Trạng thái
    `native` là extension gốc của Safari (host app có bundle id **không** thuộc
@@ -41,7 +45,7 @@ thẳng vào export (`Sources/App.swift534-542`).
    `1 extension cần chú ý` / `%d extension cần chú ý` (key `health.notify.headline_one` /
    `health.notify.headline_many`), thân là tối đa 3 dòng `Tên: lý do` rồi
    `…và %d nữa` (key `menubar.deliveries.more`). Bấm vào thông báo mở Cài đặt
-   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:186-193`).
+   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:205-212`).
 5. **Sửa tất cả (Fix All).** Nút `Sửa tất cả` trên banner sửa lần lượt từng
    extension lỗi (`BulkActions.fixAll`, `BulkActions.swift:196-224`): lỗi `notRegistered` thì đăng ký
    lại bằng `pluginkit -a`, các lỗi chữ ký thì ký lại bằng `ExtensionResigner`

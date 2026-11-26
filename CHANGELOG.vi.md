@@ -25,6 +25,7 @@ Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở
 - `scripts/test.sh` tự truyền bundle id test-host khi Agent Duck đang được cài, nên lệnh test đúng tài liệu chạy xanh trên máy dev bình thường.
 - `scripts/re-sign.sh` không còn bỏ dở cả loạt khi từ chối một extension native: nó bỏ qua app đó và thoát mã lỗi ở cuối nếu có app bị bỏ qua.
 - Cho người nâng cấp thẳng từ 2.0.19: các fix tăng cứng nằm trong bản 3.0.0 nhưng chưa có mục changelog riêng (timeout cho từng tool ở đường ký lại, probe ký có giới hạn thời gian, race bấm đúp ở Ký lại tất cả / Sửa tất cả) được liệt kê ở đây cho rõ.
+- Một extension đang bật trong Safari đôi khi vẫn bị gắn cờ "Chưa bật trong Safari" trong nhiều giờ: listing của PlugInKit chỉ được đọc một lần, và một kết quả rỗng thoáng qua thì dính cho tới lần quét tiếp theo. Listing rỗng nay được hỏi lại trước khi tính, và một kết quả notRegistered phải được một lần quét thứ hai xác nhận trước khi hiển thị.
 
 ### Thay đổi
 - Style nút chính và nút phụ nay là alias của một họ nút Raycast duy nhất, xoá phần code style trùng lặp.

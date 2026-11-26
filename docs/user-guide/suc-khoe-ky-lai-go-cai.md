@@ -8,7 +8,7 @@ lại (re-sign) bằng chứng chỉ Apple, và cách gỡ sạch một extensio
 
 App quét lại mọi extension đã cài vào lúc mở app (trễ 20 giây cho cửa sổ kịp
 lên) và **mỗi 6 giờ** một lần (`ExtensionHealthMonitor`,
-`Sources/Features/Health/ExtensionHealthMonitor.swift:32-34,49-55`). Mỗi app `.app`
+`Sources/Features/Health/ExtensionHealthMonitor.swift:32-34,54-60`). Mỗi app `.app`
 đã chuyển đổi được kiểm theo các trạng thái sau:
 
 | Trạng thái | Ý nghĩa | Pill trong Settings |

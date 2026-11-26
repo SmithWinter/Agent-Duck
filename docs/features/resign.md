@@ -19,9 +19,9 @@ bản shell cùng quy trình nằm ở `scripts/re-sign.sh` để chạy tay.
    lại; nếu phải ký ad-hoc (không có chứng chỉ) thì hiện cảnh báo
    `Đã ký ad-hoc: không tìm thấy chứng chỉ Apple Development…` (chuỗi trong
    `vi.lproj/Localizable.strings`, key `Signed ad-hoc: …`, định nghĩa ở
-   `ExtensionResigner.swift:434`). Nếu lỗi thì dialog `Không ký lại được %@`
+   `ExtensionResigner.swift:455`). Nếu lỗi thì dialog `Không ký lại được %@`
    kèm lý do; chạy hàng loạt thì có dialog tổng kết `Đã ký lại xong` với số
-   lượng signed / ad-hoc / failed (`ResignReport`, `ExtensionResigner.swift:433-473`).
+   lượng signed / ad-hoc / failed (`ResignReport`, `ExtensionResigner.swift:454-494`).
 4. Ý nghĩa của ad-hoc với người dùng: Safari chỉ tải extension ký ad-hoc khi
    bật Allow Unsigned Extensions trong menu Develop, và tắt nó mỗi lần Safari
    thoát (đúng như pill `Chưa ký bằng tài khoản Apple` trong health).
@@ -65,15 +65,17 @@ Mỗi tool chạy qua `ProcessSupervisor` với timeout riêng: sign 300s, verif
 copy 120s, metadata 60s, identity 30s, register 30s (`:64-69`) — một tool treo
 sẽ làm lỗi thay vì treo cả sheet.
 
-`register(appPath:)` (`:336-340`) là đường dùng riêng cho lỗi `notRegistered`:
+`register(appPath:)` (`:357-361`) là đường dùng riêng cho lỗi `notRegistered`:
 chỉ chạy `pluginkit -a` + `lsregister`, không ký lại.
 
 `health(appPath:)` (`:282-308`) là hàm mà monitor dùng để phát hiện sự cố: đọc
 chữ ký trong process bằng Security API (không spawn `codesign`), kiểm seal bằng
 `SecStaticCodeCheckValidity`, kiểm sandbox trong entitlements, kiểm ad-hoc bằng
 cờ trong signing information, và hỏi `pluginkit -m -i <bundleID>` xem còn đăng ký
-không. Thứ tự ưu tiên khi có nhiều lỗi: `unsigned` → `invalidSignature` →
-`missingSandbox` → `notRegistered` → `adHoc` → `ok`.
+không. Listing rỗng chỉ được tính là "chưa đăng ký" khi exit code là 0 **và** một
+lần hỏi lại sau 2 giây cũng rỗng (`isUnregisteredListing`, `:332-340`); tool lỗi
+luôn fail-open thành "đã đăng ký". Thứ tự ưu tiên khi có nhiều lỗi: `unsigned` →
+`invalidSignature` → `missingSandbox` → `notRegistered` → `adHoc` → `ok`.
 
 Trước tất cả các bước đó, `health` trả `.native` khi bundle id của host app
 không thuộc `com.vibeduck.`/`com.viaduct.` (`:288`): extension gốc của Safari
