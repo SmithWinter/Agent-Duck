@@ -1,8 +1,10 @@
 import SwiftUI
 import AppKit
 
-/// The batch sheet: a progress bar, then one row per extension with its live
-/// state, then what to do once it's over.
+/// The batch panel, inline in the main window's action column while the queue holds
+/// a batch: a progress bar, then one row per extension with its live state, then
+/// what to do once it's over. It takes the column in place of the drop card, so a
+/// batch never takes the window over as a modal sheet.
 struct ConversionQueueView: View {
     @ObservedObject var queue: ConversionQueue
     @ObservedObject var vm: ConverterViewModel
@@ -14,31 +16,33 @@ struct ConversionQueueView: View {
     @State private var logRowID: UUID?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.lg) {
-            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                Text(verbatim: title)
-                    .font(Theme.Font.headingMD())
-                    .foregroundStyle(Theme.Colors.ink)
-                Text(verbatim: subtitle)
-                    .font(Theme.Font.body())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .fixedSize(horizontal: false, vertical: true)
+        RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg) {
+            VStack(alignment: .leading, spacing: Theme.Space.md) {
+                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                    Text(verbatim: title)
+                        .font(Theme.Font.headingMD())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(verbatim: subtitle)
+                        .font(Theme.Font.body())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+
+                if queue.isRunning {
+                    ProgressView(value: Double(queue.finishedCount), total: Double(max(queue.items.count, 1)))
+                        .progressViewStyle(.linear)
+                        .tint(Theme.Colors.primary)
+                        .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: queue.finishedCount)
+                }
+
+                rowsCard
+
+                footer
             }
-
-            if queue.isRunning {
-                ProgressView(value: Double(queue.finishedCount), total: Double(max(queue.items.count, 1)))
-                    .progressViewStyle(.linear)
-                    .tint(Theme.Colors.primary)
-                    .animation(reduceMotion ? nil : .easeOut(duration: 0.4), value: queue.finishedCount)
-            }
-
-            rowsCard
-
-            footer
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(Theme.Space.xl)
-        .frame(width: 480)
-        .background(AmbientBackground())
     }
 
     // MARK: - Header
@@ -70,6 +74,9 @@ struct ConversionQueueView: View {
 
     // MARK: - Rows
 
+    /// The rows sit in a well inside the panel and take whatever height the window
+    /// leaves them, scrolling their content. At the window's minimum height the panel
+    /// still shows the batch: the well shrinks rather than pushing the buttons out.
     private var rowsCard: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
         return ScrollView {
@@ -77,9 +84,10 @@ struct ConversionQueueView: View {
                 ForEach(queue.items) { row($0) }
             }
             .padding(Theme.Space.sm)
+            .frame(maxWidth: .infinity, alignment: .topLeading)
         }
-        .frame(minHeight: 160, maxHeight: 340)
-        .background(shape.fill(Theme.Colors.surface))
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(shape.fill(Theme.Colors.canvas))
         .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: 1))
         .clipShape(shape)
     }
@@ -101,6 +109,7 @@ struct ConversionQueueView: View {
                     Text(verbatim: t("queue.action.show_log"))
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.primary)
+                        .lineLimit(1)
                 }
                 .buttonStyle(.plain)
                 .popover(isPresented: logBinding(for: item.id), arrowEdge: .leading) {
@@ -186,34 +195,70 @@ struct ConversionQueueView: View {
 
     // MARK: - Footer
 
+    /// The buttons in one row when their labels fit the column, and stacked when
+    /// they don't: the inline panel is bounded by the window's minimum width, where
+    /// the localized labels would otherwise be cut off.
     @ViewBuilder
     private var footer: some View {
-        HStack {
-            if queue.isRunning {
-                Spacer()
-                // A delivered run that is being written to history can't be stopped any more.
-                Button(t("queue.action.cancel")) { queue.cancel() }
-                    .buttonStyle(.secondary)
-                    .disabled(vm.isRecordingRun)
-            } else {
-                Button(t("queue.action.close")) { queue.dismiss() }
-                    .buttonStyle(.secondary)
-                    .keyboardShortcut(.cancelAction)
-                Spacer()
-                if queue.retryableFailedCount > 0 {
-                    Button(t("queue.action.retry_failed")) { queue.retryFailed() }
-                        .buttonStyle(.secondary)
-                }
-                if queue.doneCount > 0 {
-                    Button(t("store.prompt.action.open_safari")) {
-                        queue.openSafariExtensionSettings()
-                        queue.dismiss()
-                    }
-                    .buttonStyle(.primary)
-                    .keyboardShortcut(.defaultAction)
-                }
-            }
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Space.sm) { footerActions(stacked: false) }
+            VStack(alignment: .leading, spacing: Theme.Space.sm) { footerActions(stacked: true) }
         }
+    }
+
+    @ViewBuilder
+    private func footerActions(stacked: Bool) -> some View {
+        if queue.isRunning {
+            if !stacked { Spacer(minLength: 0) }
+            Button { queue.cancel() } label: {
+                label("queue.action.cancel", fills: stacked)
+            }
+            .buttonStyle(.secondary)
+            .disabled(vm.isRecordingRun)
+        } else if stacked {
+            if queue.doneCount > 0 { safariButton(fills: true) }
+            HStack(spacing: Theme.Space.sm) {
+                if queue.retryableFailedCount > 0 { retryButton(fills: true) }
+                closeButton(fills: true)
+            }
+        } else {
+            closeButton(fills: false)
+            Spacer(minLength: 0)
+            if queue.retryableFailedCount > 0 { retryButton(fills: false) }
+            if queue.doneCount > 0 { safariButton(fills: false) }
+        }
+    }
+
+    private func closeButton(fills: Bool) -> some View {
+        Button { queue.dismiss() } label: {
+            label("queue.action.close", fills: fills)
+        }
+        .buttonStyle(.secondary)
+        .keyboardShortcut(.cancelAction)
+    }
+
+    private func retryButton(fills: Bool) -> some View {
+        Button { queue.retryFailed() } label: {
+            label("queue.action.retry_failed", fills: fills)
+        }
+        .buttonStyle(.secondary)
+    }
+
+    private func safariButton(fills: Bool) -> some View {
+        Button {
+            queue.openSafariExtensionSettings()
+            queue.dismiss()
+        } label: {
+            label("store.prompt.action.open_safari", fills: fills)
+        }
+        .buttonStyle(.primary)
+        .keyboardShortcut(.defaultAction)
+    }
+
+    private func label(_ key: String, fills: Bool) -> some View {
+        Text(verbatim: t(key))
+            .lineLimit(1)
+            .frame(maxWidth: fills ? .infinity : nil)
     }
 }
 

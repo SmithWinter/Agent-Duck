@@ -76,7 +76,7 @@ final class ConversionQueue: ObservableObject {
         case cancelled
     }
 
-    /// A batch that is waiting for the signing answer before the sheet opens.
+    /// A batch that is waiting for the signing answer before it can start.
     private struct ParkedBatch {
         let items: [QueueItem]
         let vm: ConverterViewModel
@@ -85,9 +85,6 @@ final class ConversionQueue: ObservableObject {
     @Published private(set) var items: [QueueItem] = []
     @Published private(set) var isRunning = false
     @Published private(set) var stopReason: StopReason?
-    /// Shows the queue sheet. Kept here so any entry point (drop, import,
-    /// Shortcuts) can start a batch without reaching into a view.
-    @Published var isPresented = false
 
     private weak var vm: ConverterViewModel?
     /// The signing answer a batch is waiting for before it can start or park.
@@ -115,6 +112,17 @@ final class ConversionQueue: ObservableObject {
     var retryableFailedCount: Int { items.filter { $0.status.isFailed && $0.retryable }.count }
     var finishedCount: Int { items.filter { $0.status.isFinished }.count }
     var isFinished: Bool { !isRunning && !items.isEmpty }
+
+    /// Whether the main window shows the batch panel. A batch is on screen while it
+    /// runs, and stays once it ends so its results can be read, until `dismiss()`
+    /// clears its rows. Derived from the batch's own state, so no caller has to
+    /// remember to open a sheet.
+    var isPanelVisible: Bool { Self.panelVisible(isRunning: isRunning, itemCount: items.count) }
+
+    /// The rule behind `isPanelVisible`, kept pure so it is testable without a batch.
+    nonisolated static func panelVisible(isRunning: Bool, itemCount: Int) -> Bool {
+        isRunning || itemCount > 0
+    }
 
     /// The batch's closing line, once it has stopped. A batch that ran to the end
     /// with failures counts what was delivered and what failed, so it never reads as
@@ -156,7 +164,7 @@ final class ConversionQueue: ObservableObject {
     }
 
     /// Starts a batch. When this Mac has no Apple team to sign with, the signing
-    /// question is asked once here, before the sheet locks the window, and its
+    /// question is asked once here, before the batch takes the window, and its
     /// answer applies to every item. The team check is read off the main actor, so
     /// a batch that asks the question starts once that answer lands.
     ///
@@ -223,7 +231,7 @@ final class ConversionQueue: ObservableObject {
     /// Runs the failed items that can succeed again, in order. Finished items keep
     /// their results, skipped items stay skipped, and a refused item stays failed. The
     /// batch's signing answer carries over, so the question is not asked again under
-    /// the batch sheet.
+    /// the batch panel.
     func retryFailed() {
         guard !isRunning, let vm, retryableFailedCount > 0 else { return }
         guard vm.canStartNewFlow else {
@@ -248,10 +256,10 @@ final class ConversionQueue: ObservableObject {
         finish(reason: .cancelled)
     }
 
-    /// Close the sheet once the batch is over.
+    /// Close the batch panel once the batch is over, dropping its rows so the
+    /// window's drop card takes the column back.
     func dismiss() {
         guard !isRunning else { return }
-        isPresented = false
         items = []
         stopReason = nil
     }
@@ -270,7 +278,6 @@ final class ConversionQueue: ObservableObject {
         stopReason = nil
         batchID = UUID()
         isRunning = true
-        isPresented = true
         vm.batchActive = true
         batchSigningAnswered = signingAnswered
         vm.signingWarningAnsweredForBatch = signingAnswered
@@ -397,7 +404,7 @@ final class ConversionQueue: ObservableObject {
         }
     }
 
-    /// The batch's position, spoken as the sheet's title shows it ("Converting batch (2 of 3)").
+    /// The batch's position, spoken as the panel's title shows it ("Converting batch (2 of 3)").
     private func announceProgress() {
         let position = min(finishedCount + 1, items.count)
         Announcer.say("\(T("queue.header.title")) \(T("queue.progress.count", position, items.count))")

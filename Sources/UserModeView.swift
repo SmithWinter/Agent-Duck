@@ -37,6 +37,8 @@ struct UserModeView: View {
     @ObservedObject private var storeDownload = WebStoreDownloadState.shared
     /// The Convert from Web Store Link sheet, opened from File or the action row.
     @ObservedObject private var webStoreSheet = WebStoreLinkSheetState.shared
+    /// The batch queue. Its panel takes the action column while a batch is on screen.
+    @ObservedObject private var queue = ConversionQueue.shared
 
     /// The drop card grows with the window's height from its phase minimum, up to this cap.
     private static let dropCardMaxHeight: CGFloat = 520
@@ -84,6 +86,10 @@ struct UserModeView: View {
         .onReceive(vm.$phase.dropFirst()) { phase in
             copiedLog = false
             showingFailureDetails = false
+            // A run of the user's own takes the column back: a batch that is already
+            // over steps aside, so its results never hide the run just started. The
+            // queue's own runs are skipped, since the panel is how they show.
+            if phase == .checking, !queue.isRunning { queue.dismiss() }
             // Read on every transition, so a cancel choice applies to the one failure it ends.
             let cancelledByUser = SigningAlertChoice.takeCancelled()
             // The error cue and the shake belong to a failure the user must act on.
@@ -187,18 +193,39 @@ struct UserModeView: View {
         }
     }
 
-    /// The left column: route row, drop card, actions and the import shortcut.
+    /// The left column: route row, then the batch panel while it owns the column, or
+    /// the drop card, actions and the import shortcut.
     private func actionColumn() -> some View {
         VStack(spacing: Theme.Space.lg) {
             if mode == .agent {
                 RouteRow(progress: routeProgress, crateVisible: routeCrateVisible, bump: deliveryBump)
             }
-            dropCard
-            ctaBlock
-            if vm.phase == .idle {
-                sourceRow
+            if showsQueuePanel {
+                ConversionQueueView(queue: queue, vm: vm)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
+            } else {
+                dropCard
+                ctaBlock
+                if vm.phase == .idle {
+                    sourceRow
+                }
             }
         }
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                   value: showsQueuePanel)
+    }
+
+    /// Whether the batch panel takes the column. The queue's own rule says when a
+    /// batch is on screen; the panel gives way while the single-run card has
+    /// something of its own to show — a picked input, a run, or a store download —
+    /// so work started from the window is never hidden behind finished batch rows.
+    /// The exception is the Xcode gate a batch stopped at: its rows carry Retry
+    /// Failed, so the panel stays until it is closed.
+    private var showsQueuePanel: Bool {
+        guard queue.isPanelVisible else { return false }
+        if queue.isRunning || vm.needsXcode { return true }
+        return vm.phase == .idle && vm.options.inputPath.isEmpty && !storeDownload.isDownloading
     }
 
     /// The two ways in besides dropping: the browsers' extensions and a store link.

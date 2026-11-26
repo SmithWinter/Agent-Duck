@@ -616,7 +616,6 @@ final class NotificationRouter: NSObject, UNUserNotificationCenterDelegate {
 
 struct RootView: View {
     @ObservedObject var vm: ConverterViewModel
-    @ObservedObject private var queue = ConversionQueue.shared
     @ObservedObject private var chromeImport = ChromeImport.shared
     @ObservedObject private var setup = SetupFlow.shared
     /// The report form. It hangs off the root, not the main window's content, so the
@@ -644,10 +643,6 @@ struct RootView: View {
             // After setup has been settled: an upgrade lands here already marked
             // done, so it sees What's New now, while a fresh install waits for setup.
             IntroWindow.showIfDue()
-        }
-        .sheet(isPresented: $queue.isPresented) {
-            ConversionQueueView(queue: queue, vm: vm)
-                .interactiveDismissDisabled(queue.isRunning)
         }
         .sheet(isPresented: $feedback.isPresented) {
             FeedbackSheet { feedback.isPresented = false }
