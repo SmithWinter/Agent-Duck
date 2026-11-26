@@ -24,6 +24,19 @@ final class SubprocessTests: XCTestCase {
         XCTAssertEqual(result.exitCode, 0)
     }
 
+    /// A grandchild that inherits the pipe write ends must not hang the drain:
+    /// after the direct child is killed, the pipes stay open until the grandchild
+    /// exits, so without a group kill or a drain deadline the run blocks for the
+    /// grandchild's whole lifetime.
+    func testTimeoutDoesNotWaitForAGrandchildHoldingThePipes() throws {
+        let start = Date()
+        let result = try Subprocess.run("/bin/sh", ["-c", "sleep 30 & wait"], timeout: 1)
+        XCTAssertNotEqual(result.exitCode, 0)
+        XCTAssertTrue(result.stderr.contains("timed out after 1s"), result.stderr)
+        XCTAssertLessThan(Date().timeIntervalSince(start), 15,
+                          "the drain must not wait out the grandchild's 30s sleep")
+    }
+
     func testPinnedPATHIsStillApplied() throws {
         let result = try Subprocess.run("/usr/bin/printenv", ["PATH"], timeout: 10)
         XCTAssertEqual(result.exitCode, 0)

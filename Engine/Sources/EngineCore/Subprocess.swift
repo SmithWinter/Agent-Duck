@@ -98,9 +98,9 @@ public enum Subprocess {
             timer.setEventHandler {
                 guard process.isRunning else { return }
                 buffer.setTimedOut()
-                process.terminate()
+                signalGroup(process, SIGTERM)
                 DispatchQueue.global().asyncAfter(deadline: .now() + 5) {
-                    if process.isRunning { kill(process.processIdentifier, SIGKILL) }
+                    if process.isRunning { signalGroup(process, SIGKILL) }
                 }
             }
             timer.resume()
@@ -125,7 +125,10 @@ public enum Subprocess {
             drained.leave()
         }
         process.waitUntilExit()
-        drained.wait()
+        // The group kill above should have closed the pipes even when a grandchild
+        // inherited them, but if one survived, return what was captured instead of
+        // blocking forever on a read that will never see EOF.
+        _ = drained.wait(timeout: .now() + 2)
         watchdog?.cancel()
 
         var stderr = String(decoding: buffer.error, as: UTF8.self)
@@ -137,6 +140,20 @@ public enum Subprocess {
             stdout: String(decoding: buffer.standard, as: UTF8.self),
             stderr: stderr
         )
+    }
+
+    /// Signals the child's whole process group, not just the child. The child is
+    /// put in a group of its own first, so the negative pid reaches exactly its
+    /// descendants — a grandchild that inherited the pipe write ends dies with it
+    /// instead of holding them open. Best effort: if the child already exec'd,
+    /// `setpgid` fails and only the pid is signalled (the old behaviour).
+    private static func signalGroup(_ process: Process, _ signal: Int32) {
+        let pid = process.processIdentifier
+        if setpgid(pid, pid) == 0 {
+            _ = kill(-pid, signal)
+        } else {
+            _ = kill(pid, signal)
+        }
     }
 
     /// Runs `tool` with `arguments`, pinning PATH to `safePATH` unless a whole
