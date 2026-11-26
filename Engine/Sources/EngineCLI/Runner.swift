@@ -104,6 +104,12 @@ public struct Runner {
             return .engineError
         }
 
+        // Workspaces of runs that were killed — a SIGTERM never runs their `defer` —
+        // hold a whole DerivedData build each, so sweep the old ones before making
+        // a new one. Anything younger than a day is left alone: another engine
+        // process may legitimately be running in it.
+        Self.removeStaleWorkspaces()
+
         let workspace = FileManager.default.temporaryDirectory
             .appendingPathComponent("vibeduck-engine-\(UUID().uuidString)", isDirectory: true)
         defer { try? FileManager.default.removeItem(at: workspace) }
@@ -139,6 +145,30 @@ public struct Runner {
         } catch {
             emitter.emit(.error(EngineError(code: .internalError, message: "\(error)")))
             return .engineError
+        }
+    }
+
+    /// Removes `vibeduck-engine-*` workspaces older than `maxAge` from `directory`.
+    /// A run that is signalled never reaches its cleanup `defer`, and its workspace
+    /// contains a full `-derivedDataPath` build, so abandoned runs otherwise pile up
+    /// in the temp directory until the periodic reaper gets them. Injectable
+    /// parameters so a test never touches the real temp directory.
+    static func removeStaleWorkspaces(
+        in directory: URL = FileManager.default.temporaryDirectory,
+        now: Date = Date(),
+        maxAge: TimeInterval = 24 * 3600,
+        fileManager: FileManager = .default
+    ) {
+        guard let entries = try? fileManager.contentsOfDirectory(
+            at: directory,
+            includingPropertiesForKeys: [.contentModificationDateKey],
+            options: [.skipsHiddenFiles]
+        ) else { return }
+        for entry in entries where entry.lastPathComponent.hasPrefix("vibeduck-engine-") {
+            let modified = (try? entry.resourceValues(forKeys: [.contentModificationDateKey])
+                .contentModificationDate) ?? now
+            guard now.timeIntervalSince(modified) > maxAge else { continue }
+            try? fileManager.removeItem(at: directory.appendingPathComponent(entry.lastPathComponent))
         }
     }
 

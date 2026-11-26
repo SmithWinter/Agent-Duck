@@ -41,6 +41,35 @@ final class RunnerTests: XCTestCase {
         return Output(code: code, stdout: stdout, stderr: stderr)
     }
 
+    /// A run that is signalled never executes its cleanup `defer`, so its
+    /// `vibeduck-engine-*` workspace (a full DerivedData build inside) survives in
+    /// the temp directory. The start-of-run sweep removes the old ones and leaves
+    /// anything young enough to belong to a live run, plus everything unrelated.
+    func testStaleWorkspacesAreSweptAndFreshOnesKept() throws {
+        let fm = FileManager.default
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("vibeduck-sweep-test-\(UUID().uuidString)", isDirectory: true)
+        try fm.createDirectory(at: dir, withIntermediateDirectories: true)
+        // Capture the path, not the manager: the teardown block is MainActor-isolated.
+        let dirPath = dir.path
+        addTeardownBlock { try? FileManager.default.removeItem(atPath: dirPath) }
+
+        let stale = dir.appendingPathComponent("vibeduck-engine-stale", isDirectory: true)
+        let fresh = dir.appendingPathComponent("vibeduck-engine-fresh", isDirectory: true)
+        let unrelated = dir.appendingPathComponent("other-folder", isDirectory: true)
+        try fm.createDirectory(at: stale, withIntermediateDirectories: true)
+        try fm.createDirectory(at: fresh, withIntermediateDirectories: true)
+        try fm.createDirectory(at: unrelated, withIntermediateDirectories: true)
+        try fm.setAttributes([.modificationDate: Date().addingTimeInterval(-48 * 3600)],
+                             ofItemAtPath: stale.path)
+
+        Runner.removeStaleWorkspaces(in: dir, now: Date(), maxAge: 24 * 3600)
+
+        XCTAssertFalse(fm.fileExists(atPath: stale.path), "a workspace older than a day is swept")
+        XCTAssertTrue(fm.fileExists(atPath: fresh.path), "a fresh workspace may be a live run's")
+        XCTAssertTrue(fm.fileExists(atPath: unrelated.path), "only vibeduck-engine-* folders are swept")
+    }
+
     /// §7: `--probe` proves the binary runs and speaks the contract. One line,
     /// exit 0.
     func testProbeEmitsOneLineAndExitsZero() throws {
