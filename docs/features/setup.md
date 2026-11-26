@@ -91,7 +91,7 @@ grep -n '"setup.header.title"' Resources/Localization/copy/copy.json         # :
 grep -n '"setup.step.store.title"' Resources/Localization/copy/copy.json     # :782
 grep -n '"setup.action.continue"' Resources/Localization/copy/copy.json      # :802
 grep -n '"setup.welcome.title"' Resources/Localization/copy/copy-onboarding.json   # :182
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (473 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (477 keys)"
 
 # 6. Bước disk access chỉ hiện khi có trình duyệt Chromium.
 grep -n "hasBrowsers" Sources/Features/Setup/SetupFlow.swift Sources/Features/ChromeImport/ChromeImportView.swift

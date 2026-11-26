@@ -86,7 +86,7 @@ grep -n '"store.prompt.body"' Resources/Localization/copy/copy-sheets.json     #
 grep -n '"settings.extensions.store_button.title"' Resources/Localization/copy/copy.json    # :412
 grep -n '"settings.extensions.store_button.reinstall"' Resources/Localization/copy/copy.json # :432
 grep -n '"Couldn't reinstall the Safari extension"' Resources/Localization/vi.lproj/Localizable.strings   # :68
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (473 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (477 keys)"
 
 # 6. Reinstaller vẫn dùng pluginkit và lsregister với timeout 60 giây.
 grep -n "pluginkit\|lsregister\|commandTimeout" Sources/Features/StoreButton/SafariExtensionReinstaller.swift

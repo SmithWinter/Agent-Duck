@@ -85,7 +85,7 @@ grep -c "MigrationArchive" Tests/ArchiveSlotMigrationTests.swift Tests/InputVali
 # 6. Chuỗi giao diện khớp với bảng copy.
 grep -n '"settings.advanced.migration.export"' Resources/Localization/copy/copy.json   # :612
 grep -n '"settings.advanced.migration.title"' Resources/Localization/copy/copy.json    # :602
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (473 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (477 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–6 cho kết quả khác mô tả, tài liệu này đã lệch và

@@ -106,7 +106,7 @@ grep -c "func test" Tests/LegacySeedScrubTests.swift          # 7
 grep -n '"settings.carry.too_large"' Resources/Localization/copy/copy-main.json   # :562
 grep -n '"Bringing %lld saved settings over' Resources/Localization/vi.lproj/Localizable.strings   # :34
 grep -n '"Settings stay behind: %@"' Resources/Localization/vi.lproj/Localizable.strings           # :232
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (473 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (477 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–7 cho kết quả khác mô tả, tài liệu này đã lệch và
