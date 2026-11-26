@@ -98,6 +98,9 @@ final class ConversionQueue: ObservableObject {
     /// The signing answer a batch is waiting for before it can start or park.
     private var pendingStart: Task<Void, Never>?
     private var currentIndex: Int?
+    /// The task running the current item's `prepare()` (its store download, say),
+    /// so `finish` can cancel one that is still in flight.
+    private var prepareTask: Task<Void, Never>?
     /// Set right before an item's attempt starts and cleared by the single
     /// `runEnded` call that ends it. An attempt counts as started from the moment
     /// `userConvert()` accepts it, through its Xcode check, so an item is never
@@ -354,7 +357,10 @@ final class ConversionQueue: ObservableObject {
         announceProgress()
         let item = items[index]
         let batch = batchID
-        Task {
+        // Tracked so Stop cancels a prepare that is still downloading: without the
+        // cancel, the download runs to completion after the batch ended and its
+        // result is dropped by the batch guard below.
+        prepareTask = Task {
             let path: URL
             do {
                 path = try await item.prepare()
@@ -435,6 +441,8 @@ final class ConversionQueue: ObservableObject {
 
     private func finish(reason: StopReason?) {
         currentIndex = nil
+        prepareTask?.cancel()
+        prepareTask = nil
         stopReason = reason
         let leftover: String
         switch reason {
