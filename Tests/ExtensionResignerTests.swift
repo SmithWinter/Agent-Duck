@@ -140,6 +140,18 @@ final class ExtensionResignerTests: XCTestCase {
         XCTAssertEqual(ExtensionResigner.health(appPath: app.path), .notRegistered)
     }
 
+    /// The registration decision is pinned without spawning pluginkit: only a clean
+    /// exit with an empty listing proves "not registered". A non-zero exit must not
+    /// read as a problem (a tool failure fail-opens), and a non-empty listing proves
+    /// the extension is registered — even one line for a copy elsewhere.
+    func testUnregisteredListingRequiresACleanEmptyAnswer() {
+        XCTAssertTrue(ExtensionResigner.isUnregisteredListing(status: 0, stdout: Data()))
+        XCTAssertTrue(ExtensionResigner.isUnregisteredListing(status: 0, stdout: Data("  \n ".utf8)))
+        XCTAssertFalse(ExtensionResigner.isUnregisteredListing(status: 0, stdout: Data("com.example.ext(1.0)\n".utf8)))
+        XCTAssertFalse(ExtensionResigner.isUnregisteredListing(status: 1, stdout: Data()))
+        XCTAssertFalse(ExtensionResigner.isUnregisteredListing(status: 1, stdout: Data("com.example.ext(1.0)\n".utf8)))
+    }
+
     /// A bundle whose contents changed after signing still has a readable
     /// signature, so the old check called it fine. Only the validity check
     /// notices the broken seal.

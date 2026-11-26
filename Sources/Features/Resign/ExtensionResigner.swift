@@ -319,15 +319,35 @@ enum ExtensionResigner {
                                           nil) == errSecSuccess
     }
 
+    /// Seconds to wait before re-asking PlugInKit after an empty listing: the plugin
+    /// database is rebuilt asynchronously (after boot, an OS update, a rescan), so a
+    /// single empty answer can be a rescan window rather than a missing registration.
+    private static let registrationRetryDelay: TimeInterval = 2
+
+    /// True when a `pluginkit -m -i` result proves the extension is NOT registered:
+    /// a clean exit with an empty listing. A non-zero exit proves nothing — a tool
+    /// failure must never show up as a problem — and a non-empty listing proves the
+    /// extension is registered. Pure, so tests pin the decision without spawning
+    /// pluginkit.
+    static func isUnregisteredListing(status: Int32, stdout: Data) -> Bool {
+        guard status == 0 else { return false }
+        return String(decoding: stdout, as: UTF8.self)
+            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     /// True when PlugInKit has a registration for the extension. `pluginkit -m -i`
     /// prints a line per registered copy and nothing for an unknown identifier. An
-    /// extension that can't be identified or queried is reported as registered, so
-    /// a tool failure never shows up as a problem.
+    /// empty listing is re-checked once before it counts, and an extension that
+    /// can't be identified or queried is reported as registered, so a tool failure
+    /// never shows up as a problem.
     private static func isRegistered(_ appex: String) -> Bool {
-        guard let identifier = Bundle(path: appex)?.bundleIdentifier,
-              let listing = try? run("/usr/bin/pluginkit", ["-m", "-i", identifier], timeout: registerTimeout) else { return true }
-        return !String(decoding: listing.stdout, as: UTF8.self)
-            .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        guard let identifier = Bundle(path: appex)?.bundleIdentifier else { return true }
+        for attempt in 0..<2 {
+            guard let listing = try? run("/usr/bin/pluginkit", ["-m", "-i", identifier], timeout: registerTimeout) else { return true }
+            if !isUnregisteredListing(status: listing.status, stdout: listing.stdout) { return true }
+            if attempt == 0 { Thread.sleep(forTimeInterval: registrationRetryDelay) }
+        }
+        return false
     }
 
     /// Registers the app's extensions with PlugInKit and re-reads the app in Launch
