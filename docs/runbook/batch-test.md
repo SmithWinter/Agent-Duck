@@ -1,0 +1,77 @@
+# Runbook — test đồng loạt (batch-test)
+
+Dùng khi cần trả lời câu hỏi "engine convert được bao nhiêu trong số extension
+thật đang cài trên Chrome của mình": `scripts/batch-test.sh` lấy ngẫu nhiên một
+số extension đã cài trong Chrome, convert từng cái sang Safari bằng
+`vibeduck-engine`, stream log JSONL ra terminal và ghi lại toàn bộ vào một thư
+mục run để đọc sau. Không nằm trong `scripts/test.sh` — chạy tay khi cần.
+
+## Lệnh
+
+```bash
+bash scripts/batch-test.sh                 # random 10 extension, chạy tuần tự
+bash scripts/batch-test.sh -n 20 -j 3      # 20 extension, 3 chạy song song
+bash scripts/batch-test.sh -s 42           # seed cố định để tái hiện một bộ pick
+bash scripts/batch-test.sh --dry-run       # chỉ liệt kê 10 cái được chọn
+bash scripts/batch-test.sh --install       # thêm --install cho engine (cài vào /Applications — mặc định KHÔNG)
+BIN=/Applications/"Agent Duck.app"/Contents/Resources/engine/vibeduck-engine \
+  bash scripts/batch-test.sh               # test đúng binary đang ship trong app
+```
+
+Cờ và biến môi trường:
+
+| Cờ / biến | Ý nghĩa | Mặc định |
+|---|---|---|
+| `-n COUNT` | số extension lấy ngẫu nhiên | 10 |
+| `-j JOBS` | số conversion chạy song song (mỗi phiên spawn một `xcodebuild`; ở `-j 1` log được stream live, ở `-j > 1` chỉ ghi file) | 1 |
+| `-s SEED` | seed cho random pick, để tái hiện đúng bộ extension | ngẫu nhiên |
+| `--install` | truyền `--install` cho engine — cẩn thận, thật sự cài `.app` vào `/Applications` | tắt |
+| `--dry-run` | chỉ in danh sách được chọn, không build engine, không convert | tắt |
+| `--chrome-dir DIR` | đọc profile từ DIR thay vì `~/Library/Application Support/Google/Chrome` (hữu ích cho fixture) | profile Chrome thật |
+| `BIN=...` | dùng engine binary chỉ định thay vì build `Engine/` | build debug của `Engine/` |
+
+## Cách nó chọn và chạy
+
+1. Tìm mọi extension đã cài: `<profile>/Extensions/<id>/<version>/manifest.json`
+   với mọi profile trong Chrome root.
+2. `random.sample` đúng COUNT (python3, để `-s` tái hiện được), in id + name +
+   version + path khi `--dry-run`.
+3. Mỗi extension được zip tạm (engine chỉ nhận archive: `.zip`/`.crx`, không
+   nhận thư mục — xem [engine.md](engine.md) §3) rồi chạy
+   `"$BIN" input.zip --contract-version 1`, log JSONL được `tee` ra cả terminal
+   lẫn file `.build/batch-test/<timestamp>/<id>-<name>.jsonl`.
+4. Mỗi log kèm một file `.exit` (exit code của engine) và một dòng verdict
+   (`PASS`/`FAIL`/`ERROR` + duration, counts, seqGaps, reportPath). Cuối run in
+   `summary.tsv` + bảng tổng hợp.
+
+Exit code của script: `0` nếu mọi extension đều `ok`, `1` nếu có bất kỳ cái
+nào fail, `2` nếu không tìm thấy extension nào trong Chrome root.
+
+## Đọc kết quả
+
+```bash
+RUN=.build/batch-test/$(ls .build/batch-test | tail -1)
+column -t -s$'\t' "$RUN/summary.tsv"          # bảng tổng hợp
+cat "$RUN"/*.jsonl | python3 -I -c '           # mọi issue của cả đợt
+  import json,sys
+  for line in sys.stdin:
+    line=line.strip()
+    if not line.startswith("{"): continue
+    e=json.loads(line)
+    if e.get("type")=="issue": print(e.get("severity"), e.get("category"), e.get("message"))'
+ls "$RUN"                                       # mỗi extension một log + .exit
+```
+
+`seqGaps > 0` trong verdict là dấu hiệu engine bỏ event (theo bất biến của
+contract, xem [engine.md](engine.md) §4) — điều tra trước khi đổ lỗi cho
+extension.
+
+## Kiểm chứng
+
+- `bash scripts/test.sh` có bước `batch test picker` smoke-test toàn bộ phần
+  chọn: fixture 12 extension trong thư mục tạm, `--dry-run -n 10 -s 42` phải
+  chọn đúng 10, cùng seed phải ra cùng bộ, Chrome root rỗng phải exit 2.
+- Chạy thật trên máy có Chrome: `bash scripts/batch-test.sh -n 2 -s 1` — kỳ
+  vọng thấy log JSONL stream trực tiếp, verdict `PASS`/`FAIL` từng dòng và
+  `summary.tsv` trong thư mục run (đã kiểm ngày 2026-11-26 bằng fixture 12
+  extension giả lập: 2/2 PASS, mỗi phiên ~16–20 giây).

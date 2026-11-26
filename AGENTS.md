@@ -49,6 +49,11 @@ bash scripts/test.sh
 Bốn bước, dừng ở bước đỏ đầu tiên. `DD=/đường/dẫn` để dùng lại DerivedData.
 Test bundle link XCTest của macOS 14 nên chạy test cần macOS 14+, dù app cần 13.5.
 
+Test đồng loạt theo yêu cầu (không nằm trong gate): `bash scripts/batch-test.sh`
+lấy ngẫu nhiên 10 extension đã cài trong Chrome, zip từng cái và convert bằng
+engine, stream log JSONL và ghi report vào `.build/batch-test/<timestamp>/`.
+Xem `docs/runbook/batch-test.md`.
+
 ## Commit
 
 Conventional commits, thể mệnh lệnh, scope rõ, mỗi commit một ý.
