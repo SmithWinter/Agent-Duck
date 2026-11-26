@@ -48,4 +48,58 @@ final class ConversionQueuePanelTests: XCTestCase {
                        ConversionQueue.panelVisible(isRunning: queue.isRunning,
                                                     itemCount: queue.items.count))
     }
+
+    // MARK: - Whether the batch takes the window's action column
+
+    /// A running batch keeps the column whatever the single-run card is doing: its
+    /// surfaces are how the batch shows at all.
+    func testColumnGoesToTheBatchWhileItRuns() {
+        XCTAssertTrue(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: true,
+                                                       needsXcode: false, phase: .checking,
+                                                       inputPicked: true, storeDownloading: true))
+    }
+
+    /// The Xcode gate a batch stopped at stays: its rows carry Retry Failed.
+    func testColumnGoesToTheBatchAtTheXcodeGate() {
+        XCTAssertTrue(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false,
+                                                       needsXcode: true, phase: .failed,
+                                                       inputPicked: true, storeDownloading: false))
+    }
+
+    /// A finished batch keeps the column once the run is over and nothing else is on
+    /// the card.
+    func testColumnStaysWithAFinishedBatch() {
+        XCTAssertTrue(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false,
+                                                       needsXcode: false, phase: .idle,
+                                                       inputPicked: false, storeDownloading: false))
+    }
+
+    /// A single run of the user's own takes the column back: a picked input, a run
+    /// under way, or a store download must never be hidden behind the finished rows.
+    func testColumnGivesWayToASingleRun() {
+        for (phase, picked, downloading) in [(ConvertPhase.idle, true, false),
+                                             (.checking, false, false),
+                                             (.extracting, false, false),
+                                             (.done, false, false),
+                                             (.failed, false, false),
+                                             (.idle, false, true)] {
+            XCTAssertFalse(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false,
+                                                            needsXcode: false, phase: phase,
+                                                            inputPicked: picked,
+                                                            storeDownloading: downloading),
+                           "phase \(phase), picked \(picked), downloading \(downloading) must not keep the column")
+        }
+    }
+
+    /// The rule only ever hands out a column the queue says holds a batch.
+    func testColumnIsNeverTakenWithoutABatch() {
+        for running in [false, true] {
+            for phase in ConvertPhase.allCases {
+                XCTAssertFalse(ConversionQueue.panelTakesColumn(isPanelVisible: false, isRunning: running,
+                                                                needsXcode: false, phase: phase,
+                                                                inputPicked: false,
+                                                                storeDownloading: false))
+            }
+        }
+    }
 }

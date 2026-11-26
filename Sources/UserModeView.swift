@@ -224,16 +224,16 @@ struct UserModeView: View {
                    value: queue.showsWorkspaceGrid)
     }
 
-    /// Whether the batch panel takes the column. The queue's own rule says when a
-    /// batch is on screen; the panel gives way while the single-run card has
-    /// something of its own to show — a picked input, a run, or a store download —
-    /// so work started from the window is never hidden behind finished batch rows.
-    /// The exception is the Xcode gate a batch stopped at: its rows carry Retry
-    /// Failed, so the panel stays until it is closed.
+    /// Whether the batch surface takes the column. The rule itself lives on the
+    /// queue, next to the running flag and the finish contract it leans on, so it is
+    /// testable without a window.
     private var showsQueuePanel: Bool {
-        guard queue.isPanelVisible else { return false }
-        if queue.isRunning || vm.needsXcode { return true }
-        return vm.phase == .idle && vm.options.inputPath.isEmpty && !storeDownload.isDownloading
+        ConversionQueue.panelTakesColumn(isPanelVisible: queue.isPanelVisible,
+                                         isRunning: queue.isRunning,
+                                         needsXcode: vm.needsXcode,
+                                         phase: vm.phase,
+                                         inputPicked: !vm.options.inputPath.isEmpty,
+                                         storeDownloading: storeDownload.isDownloading)
     }
 
     /// The two ways in besides dropping: the browsers' extensions and a store link.

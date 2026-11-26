@@ -145,6 +145,27 @@ final class ConversionQueue: ObservableObject {
         isRunning && itemCount > 0
     }
 
+    /// Whether the batch surface takes the main window's action column. `isPanelVisible`
+    /// says a batch is on screen at all; past that the panel gives way while the
+    /// single-run card has something of its own to show — a picked input, a run, or a
+    /// store download — so work started from the window is never hidden behind finished
+    /// batch rows. The exception is the Xcode gate a batch stopped at: its rows carry
+    /// Retry Failed, so the panel stays until it is closed.
+    ///
+    /// The `idle` phase is a contract with `finish()`: it resets the view model when the
+    /// batch ends, and that reset is what leaves a finished batch's rows on screen. A
+    /// leftover `.done` or `.failed` phase hides the panel behind a single-run card.
+    nonisolated static func panelTakesColumn(isPanelVisible: Bool,
+                                             isRunning: Bool,
+                                             needsXcode: Bool,
+                                             phase: ConvertPhase,
+                                             inputPicked: Bool,
+                                             storeDownloading: Bool) -> Bool {
+        guard isPanelVisible else { return false }
+        if isRunning || needsXcode { return true }
+        return phase == .idle && !inputPicked && !storeDownloading
+    }
+
     /// The batch's title while it runs: what it is doing and how far it has got.
     var runningTitle: String {
         let position = min(finishedCount + 1, items.count)

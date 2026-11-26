@@ -487,6 +487,32 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertNil(harness.queue.stopReason)
     }
 
+    /// The window's column rule, read off a real finished batch. The panel keeps the
+    /// column afterwards only because `finish()` resets the view model: a leftover
+    /// `.done` phase hides the rows behind a single-run card, and no queue-level
+    /// assertion notices. This pins that contract where the window reads it.
+    func testFinishedBatchKeepsTheColumnOnlyWhileTheFlowIsReset() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+
+        XCTAssertEqual(harness.vm.phase, .idle, "finish() has to leave the flow reset")
+        XCTAssertTrue(columnTakesBatch(harness), "the finished batch's rows stay in the column")
+
+        // The same rule on the phase the run ended on drops the rows, which is the
+        // regression this test exists for.
+        XCTAssertFalse(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false,
+                                                        needsXcode: false, phase: .done,
+                                                        inputPicked: false, storeDownloading: false))
+
+        harness.queue.dismiss()
+        XCTAssertFalse(columnTakesBatch(harness))
+    }
+
     // MARK: - Grid while running
 
     /// The window's two batch surfaces across a real batch. The grid of cards takes the
@@ -521,6 +547,16 @@ final class ConversionQueueFlowTests: XCTestCase {
     }
 
     // MARK: - Helpers
+
+    /// `UserModeView.showsQueuePanel` as the window computes it, read off a harness.
+    private func columnTakesBatch(_ harness: Harness) -> Bool {
+        ConversionQueue.panelTakesColumn(isPanelVisible: harness.queue.isPanelVisible,
+                                         isRunning: harness.queue.isRunning,
+                                         needsXcode: harness.vm.needsXcode,
+                                         phase: harness.vm.phase,
+                                         inputPicked: !harness.vm.options.inputPath.isEmpty,
+                                         storeDownloading: WebStoreDownloadState.shared.isDownloading)
+    }
 
     private struct Harness {
         let vm: ConverterViewModel
