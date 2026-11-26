@@ -62,7 +62,17 @@ bt_out2="$(bash scripts/batch-test.sh --dry-run --chrome-dir "$bt_fix" -n 10 -s 
 if bash scripts/batch-test.sh --dry-run --chrome-dir "$bt_empty" -n 5 >/dev/null 2>&1; then
   echo "an empty Chrome root must exit 2" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1
 fi
+# The one stats file: a fake run dir with one passing log must yield a STATS.md.
+bt_run="$bt_fix/run1"
+mkdir -p "$bt_run"
+printf '{"v":1,"seq":1,"type":"phase","phase":"extracting","detail":"1.0.0"}\n{"v":1,"seq":2,"type":"result","phase":"building","ok":true,"durationMs":123,"counts":{"transforms":1,"issues":0,"blockingIssues":0},"reportPath":"-"}\n' \
+  >"$bt_run/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-Demo.jsonl"
+printf '0\n' >"$bt_run/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa-Demo.jsonl.exit"
+bash scripts/batch-test.sh --stats-dir "$bt_run" >/dev/null
+grep -q "| PASS |" "$bt_run/STATS.md" || { echo "stats file has no PASS row" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
+grep -q "https://chromewebstore.google.com/detail/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" "$bt_run/STATS.md" \
+  || { echo "stats file has no Web Store link" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
 rm -rf "$bt_fix" "$bt_empty"
-echo "ok: batch test picker"
+echo "ok: batch test picker + stats"
 
 printf '\nall green\n'

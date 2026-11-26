@@ -52,7 +52,8 @@ Test bundle link XCTest của macOS 14 nên chạy test cần macOS 14+, dù app
 Test đồng loạt theo yêu cầu (không nằm trong gate): `bash scripts/batch-test.sh`
 lấy ngẫu nhiên 10 extension đã cài trong Chrome, zip từng cái và convert bằng
 engine, stream log JSONL và ghi report vào `.build/batch-test/<timestamp>/`.
-Xem `docs/runbook/batch-test.md`.
+File thống kê duy nhất để theo dõi là `.build/batch-test/STATS.md` (tự viết lại
+sau mỗi lần chạy; làm mới tay bằng `--stats-only`). Xem `docs/runbook/batch-test.md`.
 
 ## Commit
 

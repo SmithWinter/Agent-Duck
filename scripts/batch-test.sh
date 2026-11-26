@@ -3,6 +3,7 @@
 # each one to Safari with the native engine, and follow every run's JSONL log.
 #
 # Usage: scripts/batch-test.sh [-n COUNT] [-j JOBS] [-s SEED] [--install] [--dry-run] [--chrome-dir DIR]
+#                            [--stats-only] [--stats-dir DIR]
 #   -n COUNT        how many random extensions to pick (default 10)
 #   -j JOBS         conversions in parallel (default 1; each run spawns xcodebuild,
 #                   and with JOBS>1 the logs are not streamed, only saved)
@@ -12,11 +13,16 @@
 #   --dry-run       only list the picked extensions, convert nothing, build nothing
 #   --chrome-dir    Chrome root to read profiles from
 #                   (default: ~/Library/Application Support/Google/Chrome)
+#   --stats-only    convert nothing; regenerate the one stats file
+#                   .build/batch-test/STATS.md from every existing run
+#   --stats-dir DIR regenerate stats for a single run dir (writes DIR/STATS.md)
 #
 # Env: BIN=/path/to/vibeduck-engine uses that binary instead of building Engine/.
 #
 # Every run's full JSONL log lands in .build/batch-test/<timestamp>/ next to a
-# summary.tsv; the script exits 0 only when every picked extension converted ok.
+# summary.tsv, and the single follow-along stats file .build/batch-test/STATS.md
+# is rewritten after every run. The script exits 0 only when every picked
+# extension converted ok.
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
@@ -29,7 +35,7 @@ INSTALL=0
 DRY_RUN=0
 CHROME_ROOT="$HOME/Library/Application Support/Google/Chrome"
 
-usage() { sed -n '2,17p' "$0"; }
+usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d'; }
 while [ $# -gt 0 ]; do
   case "$1" in
     -n) COUNT="$2"; shift 2 ;;
@@ -38,12 +44,229 @@ while [ $# -gt 0 ]; do
     --install) INSTALL=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --chrome-dir) CHROME_ROOT="$2"; shift 2 ;;
+    --stats-only) STATS_ONLY=1; shift ;;
+    --stats-dir) STATS_DIR="$2"; shift 2 ;;
     -h|--help) usage; exit 0 ;;
     *) echo "unknown argument: $1" >&2; usage >&2; exit 2 ;;
   esac
 done
+STATS_ONLY="${STATS_ONLY:-0}"
+STATS_DIR="${STATS_DIR:-}"
 [[ "$COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "-n needs a positive integer" >&2; exit 2; }
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "-j needs a positive integer" >&2; exit 2; }
+
+# write_stats <out.md> <run|all|single> <run_dir> <bt_root> — writes the one stats
+# file (markdown) over the given run dirs. mode "run" also rewrites the fresh
+# run's summary.tsv and exits 1 when anything did not pass.
+write_stats() {
+  python3 -I - "$@" <<'PY'
+import json, os, sys, datetime
+
+out_path, mode, run_dir, bt_root = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+
+def parse_log(log):
+    result, error, issues, seqs = None, None, [], []
+    extracting = None
+    with open(log, errors="replace") as fh:
+        for line in fh:
+            line = line.strip()
+            if not line.startswith("{"):
+                continue
+            try:
+                e = json.loads(line)
+            except ValueError:
+                continue
+            if "seq" in e:
+                seqs.append(e["seq"])
+            t = e.get("type")
+            if t == "phase" and e.get("phase") == "extracting" and extracting is None:
+                extracting = e.get("detail")
+            elif t == "result":
+                result = e
+            elif t == "error":
+                error = e
+            elif t == "issue":
+                issues.append(e)
+    gaps = (1 if seqs and seqs[0] != 1 else 0) + \
+           sum(1 for a, b in zip(seqs, seqs[1:]) if b != a + 1)
+    return result, error, issues, gaps, extracting
+
+def parse_run(rd):
+    rows = []
+    for name in sorted(os.listdir(rd)):
+        if not name.endswith(".jsonl"):
+            continue
+        log = os.path.join(rd, name)
+        base = name[:-len(".jsonl")]
+        rid = base.split("-", 1)[0]
+        shown = base.split("-", 1)[1] if "-" in base else base
+        meta = {}
+        mp = log + ".meta"
+        if os.path.exists(mp):
+            for line in open(mp, errors="replace"):
+                k, _, v = line.rstrip("\n").partition("\t")
+                meta[k] = v
+        code = "?"
+        ep = log + ".exit"
+        if os.path.exists(ep):
+            code = open(ep).read().strip()
+        result, error, issues, gaps, extracting = parse_log(log)
+        # Logs from before .meta existed still carry the version in the
+        # extracting phase's detail (the input archive's name); accept it only
+        # when it looks like a version, not like "input.zip".
+        version = meta.get("version")
+        if not version and extracting:
+            cand = extracting
+            for suffix in (".zip", ".crx"):
+                if cand.endswith(suffix):
+                    cand = cand[:-len(suffix)]
+            if cand[:1].isdigit():
+                version = cand
+        if not version:
+            version = "?"
+        row = dict(run=os.path.basename(rd.rstrip("/")), log=name, id=rid,
+                   name=meta.get("name") or shown, version=version,
+                   exit=code, gaps=gaps, issues=issues, src=meta.get("src", ""))
+        if result is not None:
+            c = result.get("counts", {})
+            row.update(verdict="PASS" if result.get("ok") and code == "0" else "FAIL",
+                       ms=result.get("durationMs", 0), t=c.get("transforms", 0),
+                       i=c.get("issues", 0), b=c.get("blockingIssues", 0),
+                       err="-", report=result.get("reportPath", "-"))
+        else:
+            row.update(verdict="ERROR", ms=None, t=0, i=len(issues), b=0,
+                       err=(error or {}).get("code", "no-result"), report="-")
+        rows.append(row)
+    return rows
+
+if mode == "single":
+    run_dirs = [run_dir]
+else:
+    base = bt_root or os.path.dirname(run_dir.rstrip("/"))
+    run_dirs = [os.path.join(base, d) for d in sorted(os.listdir(base))]
+    run_dirs = [d for d in run_dirs
+                if os.path.isdir(d) and any(n.endswith(".jsonl") for n in os.listdir(d))]
+
+rows, history = [], []
+for rd in run_dirs:
+    rrows = parse_run(rd)
+    rows.extend(rrows)
+    if rrows:
+        ms = [r["ms"] for r in rrows if r["ms"] is not None]
+        history.append((os.path.basename(rd.rstrip("/")), len(rrows),
+                        sum(1 for r in rrows if r["verdict"] == "PASS"),
+                        round(sum(ms) / len(ms)) if ms else 0,
+                        ",".join(sorted({r["err"] for r in rrows if r["err"] != "-"})) or "-"))
+
+n = len(rows)
+p = sum(1 for r in rows if r["verdict"] == "PASS")
+f = sum(1 for r in rows if r["verdict"] == "FAIL")
+e = sum(1 for r in rows if r["verdict"] == "ERROR")
+ms_all = [r["ms"] for r in rows if r["ms"] is not None]
+avg_ms = round(sum(ms_all) / len(ms_all)) if ms_all else 0
+max_ms = max(ms_all) if ms_all else 0
+errs = sorted({r["err"] for r in rows if r["err"] != "-"})
+cats = {}
+for r in rows:
+    for iss in r["issues"]:
+        cats.setdefault(iss.get("category", "?"), []).append((r, iss))
+
+scope = ("run `%s`" % run_dir) if mode == "single" else ("mọi run trong `%s`" % (bt_root or "?"))
+L = ["# Thống kê batch test", "",
+     "- Phạm vi: %s" % scope,
+     "- Cập nhật: %s" % datetime.datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+     "- File này tự viết lại sau mỗi lần chạy `scripts/batch-test.sh`; làm mới tay (không convert lại): `bash scripts/batch-test.sh --stats-only`",
+     "", "## Tổng hợp", "",
+     "| chỉ số | giá trị |", "|---|---|",
+     "| extension đã convert | %d |" % n,
+     "| PASS / FAIL / ERROR | %d / %d / %d (%.0f%% pass) |" % (p, f, e, (100.0 * p / n) if n else 0),
+     "| thời gian TB / max / tổng | %d ms / %d ms / %.1f s |" % (avg_ms, max_ms, sum(ms_all) / 1000.0),
+     "| transforms / issues / blocking / seqGaps | %d / %d / %d / %d |" % (
+         sum(r["t"] for r in rows), sum(r["i"] for r in rows),
+         sum(r["b"] for r in rows), sum(r["gaps"] for r in rows)),
+     "| error codes | %s |" % (", ".join(errs) or "-"), ""]
+if mode != "single" and history:
+    L += ["## Theo từng lần chạy", "",
+          "| run | số ext | pass | TB (ms) | lỗi |", "|---|---|---|---|---|"]
+    for h in history:
+        L.append("| %s | %d | %d | %d | %s |" % h)
+    L.append("")
+L += ["## Chi tiết từng extension", "",
+      "| verdict | run | id | tên | version | exit | ms | t | i | b | gaps | lỗi | report |",
+      "|---|---|---|---|---|---|---|---|---|---|---|---|---|"]
+for r in rows:
+    L.append("| %s | %s | %s | %s | %s | %s | %s | %d | %d | %d | %d | %s | %s |" % (
+        r["verdict"], r["run"], r["id"], r["name"], r["version"], r["exit"],
+        r["ms"] if r["ms"] is not None else "-", r["t"], r["i"], r["b"],
+        r["gaps"], r["err"], r["report"]))
+L.append("")
+
+# The report proper: per test run, which extensions were in it and their Web Store
+# links (the Chrome id is the directory name, and the store resolves by id).
+by_run = {}
+for r in rows:
+    by_run.setdefault(r["run"], []).append(r)
+L += ["## Extension theo từng lần test (link Chrome Web Store)", ""]
+for run_id, rrows in by_run.items():
+    L.append("### Lần test %s — %d extension" % (run_id, len(rrows)))
+    L.append("")
+    L.append("| tên | version | verdict | ms | Chrome Web Store | nguồn |")
+    L.append("|---|---|---|---|---|---|")
+    for r in rrows:
+        link = "https://chromewebstore.google.com/detail/%s" % r["id"]
+        L.append("| %s | %s | %s | %s | [%s](%s) | `%s` |" % (
+            r["name"], r["version"], r["verdict"],
+            r["ms"] if r["ms"] is not None else "-", r["id"], link, r.get("src", "")))
+    L.append("")
+if cats:
+    L += ["## Issues theo category", "", "| category | số lần |", "|---|---|"]
+    for c, lst in sorted(cats.items(), key=lambda kv: -len(kv[1])):
+        L.append("| %s | %d |" % (c, len(lst)))
+    L += ["", "### Issue điển hình (tối đa 20)"]
+    shown = 0
+    for r in rows:
+        for iss in r["issues"]:
+            if shown >= 20:
+                break
+            L.append("- `%s` (%s): [%s] %s" % (r["name"], r["run"],
+                                               iss.get("category", "?"), iss.get("message", "")))
+            shown += 1
+    L.append("")
+
+with open(out_path, "w") as fh:
+    fh.write("\n".join(L) + "\n")
+
+if mode == "run" and run_dir:
+    with open(os.path.join(run_dir, "summary.tsv"), "w") as fh:
+        fh.write("verdict\tlog\texit\tduration\tdetail\treport\n")
+        for r in rows:
+            if r["run"] != os.path.basename(run_dir.rstrip("/")):
+                continue
+            fh.write("%s\t%s\t%s\t%s\tt=%d i=%d b=%d\t%s\n" % (
+                r["verdict"], r["log"], r["exit"],
+                "%dms" % r["ms"] if r["ms"] is not None else "-",
+                r["t"], r["i"], r["b"], r["report"]))
+
+print("== stats: %s" % out_path)
+print("   %d/%d passed, TB %d ms, errors: %s" % (p, n, avg_ms, ", ".join(errs) or "-"))
+sys.exit(1 if mode == "run" and (f or e) else 0)
+PY
+}
+
+BT_ROOT="$ROOT/.build/batch-test"
+if [ "$STATS_ONLY" = 1 ] && [ -n "$STATS_DIR" ]; then
+  echo "--stats-only and --stats-dir are mutually exclusive" >&2; exit 2
+fi
+if [ "$STATS_ONLY" = 1 ]; then
+  [ -d "$BT_ROOT" ] || { echo "no runs yet under $BT_ROOT" >&2; exit 2; }
+  write_stats "$BT_ROOT/STATS.md" all "" "$BT_ROOT"
+  exit 0
+fi
+if [ -n "$STATS_DIR" ]; then
+  [ -d "$STATS_DIR" ] || { echo "no such run dir: $STATS_DIR" >&2; exit 2; }
+  write_stats "$STATS_DIR/STATS.md" single "$STATS_DIR" ""
+  exit 0
+fi
 
 # Every profile's installed extensions live unpacked at
 # <profile>/Extensions/<id>/<version>/manifest.json; each picked folder is zipped
@@ -129,7 +352,8 @@ run_one() { # run_one <version-dir>
   # on the fly (manifest.json lands at the zip root, which the engine reads).
   local tmp zip
   tmp="$(mktemp -d)"
-  zip="$tmp/input.zip"
+  # Name the archive after the version so the engine's log names it too.
+  zip="$tmp/$(manifest_field "$src" version).zip"
   ( cd "$src" && zip -qr "$zip" . )
   local code=0
   if [ "$JOBS" = 1 ]; then
@@ -140,6 +364,8 @@ run_one() { # run_one <version-dir>
   fi
   rm -rf "$tmp"
   printf '%s\n' "$code" >"$log.exit"
+  printf 'id\t%s\nname\t%s\nversion\t%s\nsrc\t%s\n' \
+    "$id" "$(manifest_field "$src" name)" "$(manifest_field "$src" version)" "$src" >"$log.meta"
   printf '%-34s ' "$id $(manifest_field "$src" version)"
   summarize_one "$log"
 }
@@ -150,7 +376,8 @@ if [ "$DRY_RUN" = 1 ]; then
   echo "would convert ${#PICKED[@]} of ${#CANDIDATES[@]} installed extensions (run dir $RUN_DIR):"
   for src in "${PICKED[@]}"; do
     id="$(basename "$(dirname "$src")")"
-    printf '  %s  %s %s\n    %s\n' "$id" "$(manifest_field "$src" name)" "$(manifest_field "$src" version)" "$src"
+    printf '  %s  %s %s\n    %s\n    https://chromewebstore.google.com/detail/%s\n' \
+      "$id" "$(manifest_field "$src" name)" "$(manifest_field "$src" version)" "$src" "$id"
   done
   exit 0
 fi
@@ -166,47 +393,6 @@ echo "== batch test: ${#PICKED[@]} of ${#CANDIDATES[@]} extensions, jobs=$JOBS, 
 echo "== logs: $RUN_DIR"
 printf '%s\n' "${PICKED[@]}" | xargs -P "$JOBS" -I{} bash -c 'run_one "$1"' _ {}
 
-# Final summary table over every log, then the verdict.
-python3 -I - "$RUN_DIR" <<'PY'
-import json, os, sys
-run_dir = sys.argv[1]
-rows = []
-for name in sorted(os.listdir(run_dir)):
-    if not name.endswith(".jsonl"):
-        continue
-    log = os.path.join(run_dir, name)
-    code_path = log + ".exit"
-    code = open(code_path).read().strip() if os.path.exists(code_path) else "?"
-    result, error = None, None
-    with open(log, errors="replace") as fh:
-        for line in fh:
-            line = line.strip()
-            if not line.startswith("{"):
-                continue
-            try:
-                event = json.loads(line)
-            except ValueError:
-                continue
-            if event.get("type") == "result":
-                result = event
-            elif event.get("type") == "error":
-                error = event
-    if result is not None:
-        counts = result.get("counts", {})
-        verdict = "PASS" if result.get("ok") and code == "0" else "FAIL"
-        rows.append((verdict, name, code, f"{result.get('durationMs', 0)}ms",
-                     f"t={counts.get('transforms', 0)} i={counts.get('issues', 0)} b={counts.get('blockingIssues', 0)}",
-                     result.get("reportPath", "-")))
-    else:
-        rows.append(("ERROR", name, code, "-", (error or {}).get("code", "no-result"), "-"))
-with open(os.path.join(run_dir, "summary.tsv"), "w") as fh:
-    fh.write("verdict\tlog\texit\tduration\tdetail\treport\n")
-    for row in rows:
-        fh.write("\t".join(row) + "\n")
-print("\n== summary (also in summary.tsv)")
-for row in rows:
-    print("  %-5s %-40s exit=%s %-8s %s" % (row[0], row[1], row[2], row[3], row[4]))
-bad = [r for r in rows if r[0] != "PASS"]
-print(f"== {len(rows) - len(bad)}/{len(rows)} passed; logs in {run_dir}")
-sys.exit(1 if bad else 0)
-PY
+# One stats file to follow, rewritten after every run (covers every run dir);
+# exit 0 only when every extension of this run passed.
+write_stats "$BT_ROOT/STATS.md" run "$RUN_DIR" "$BT_ROOT"

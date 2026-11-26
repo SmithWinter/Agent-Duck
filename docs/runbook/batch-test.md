@@ -40,26 +40,44 @@ Cờ và biến môi trường:
    nhận thư mục — xem [engine.md](engine.md) §3) rồi chạy
    `"$BIN" input.zip --contract-version 1`, log JSONL được `tee` ra cả terminal
    lẫn file `.build/batch-test/<timestamp>/<id>-<name>.jsonl`.
-4. Mỗi log kèm một file `.exit` (exit code của engine) và một dòng verdict
-   (`PASS`/`FAIL`/`ERROR` + duration, counts, seqGaps, reportPath). Cuối run in
-   `summary.tsv` + bảng tổng hợp.
+4. Mỗi log kèm một file `.exit` (exit code của engine), một file `.meta` (id, tên,
+   version, đường dẫn nguồn) và một dòng verdict (`PASS`/`FAIL`/`ERROR` +
+   duration, counts, seqGaps, reportPath). Cuối run còn ghi `summary.tsv` của run.
 
 Exit code của script: `0` nếu mọi extension đều `ok`, `1` nếu có bất kỳ cái
 nào fail, `2` nếu không tìm thấy extension nào trong Chrome root.
 
+## File báo cáo duy nhất: `.build/batch-test/STATS.md`
+
+Sau mỗi lần chạy, script viết lại **một file** `.build/batch-test/STATS.md` tổng
+hợp mọi run đã có: bảng tổng hợp (pass rate, thời gian TB/max/tổng, tổng
+transforms/issues/blocking/seqGaps, error codes), bảng theo từng lần chạy, chi
+tiết từng extension (verdict, id, tên, version, exit, ms, counts, gaps, report),
+mục **"Extension theo từng lần test"** — mỗi lần test liệt kê các extension đã
+chọn kèm link Chrome Web Store (`https://chromewebstore.google.com/detail/<id>`,
+id chính là tên thư mục trong profile) và đường dẫn nguồn — rồi các issue
+theo category. `--dry-run` cũng in link Web Store của từng extension được chọn.
+Làm mới file mà không convert lại:
+
+```bash
+bash scripts/batch-test.sh --stats-only          # cả mọi run -> .build/batch-test/STATS.md
+bash scripts/batch-test.sh --stats-dir .build/batch-test/20261126-214413   # 1 run -> <run>/STATS.md
+```
+
 ## Đọc kết quả
 
 ```bash
+open .build/batch-test/STATS.md                 # file thống kê để theo dõi
 RUN=.build/batch-test/$(ls .build/batch-test | tail -1)
-column -t -s$'\t' "$RUN/summary.tsv"          # bảng tổng hợp
-cat "$RUN"/*.jsonl | python3 -I -c '           # mọi issue của cả đợt
+column -t -s$'\t' "$RUN/summary.tsv"             # bảng của riêng lần chạy cuối
+cat "$RUN"/*.jsonl | python3 -I -c '             # mọi issue của cả đợt
   import json,sys
   for line in sys.stdin:
     line=line.strip()
     if not line.startswith("{"): continue
     e=json.loads(line)
     if e.get("type")=="issue": print(e.get("severity"), e.get("category"), e.get("message"))'
-ls "$RUN"                                       # mỗi extension một log + .exit
+ls "$RUN"                                        # mỗi extension một log + .exit + .meta
 ```
 
 `seqGaps > 0` trong verdict là dấu hiệu engine bỏ event (theo bất biến của
@@ -68,9 +86,11 @@ extension.
 
 ## Kiểm chứng
 
-- `bash scripts/test.sh` có bước `batch test picker` smoke-test toàn bộ phần
-  chọn: fixture 12 extension trong thư mục tạm, `--dry-run -n 10 -s 42` phải
-  chọn đúng 10, cùng seed phải ra cùng bộ, Chrome root rỗng phải exit 2.
+- `bash scripts/test.sh` có bước `batch test picker` smoke-test phần chọn và
+  phần thống kê: fixture 12 extension trong thư mục tạm, `--dry-run -n 10 -s 42`
+  phải chọn đúng 10, cùng seed phải ra cùng bộ, Chrome root rỗng phải exit 2,
+  và một run dir giả với một log PASS phải sinh ra `STATS.md` có dòng PASS và
+  link `chromewebstore.google.com/detail/<id>`.
 - Chạy thật trên máy có Chrome: `bash scripts/batch-test.sh -n 2 -s 1` — kỳ
   vọng thấy log JSONL stream trực tiếp, verdict `PASS`/`FAIL` từng dòng và
   `summary.tsv` trong thư mục run (đã kiểm ngày 2026-11-26 bằng fixture 12
