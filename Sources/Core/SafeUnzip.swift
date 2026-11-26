@@ -137,9 +137,10 @@ enum SafeUnzip {
     }
 
     /// Runs unzip under a size watchdog. Status 1 is a warning, which a .crx
-    /// header causes. Status 2 is accepted only when every complaint is a
-    /// symlink unzip refused, since it refuses links that point outside the
-    /// folder. Any other complaint is a failed extraction.
+    /// header causes. Status 2 is accepted only when the captured complaint
+    /// stream is complete and every complaint is a symlink unzip refused, since
+    /// it refuses links that point outside the folder. Any other complaint —
+    /// or a complaint stream the capture cap cut short — is a failed extraction.
     ///
     /// The watchdog is what makes the declared size irrelevant: it measures the
     /// destination folder every `sizeCheckInterval` and cancels the run once the
@@ -182,8 +183,7 @@ enum SafeUnzip {
         switch result.exitCode {
         case 0, 1:
             return
-        case 2 where result.stderrText.split(separator: "\n", omittingEmptySubsequences: false)
-            .map(String.init).allSatisfy(isToleratedUnzipComplaint):
+        case 2 where toleratedExit2(stderrText: result.stderrText, truncated: result.truncated):
             let refused = result.stderrText.split(separator: "\n")
                 .filter { $0.hasPrefix("symlink error:") }.count
             if refused > 0 {
@@ -193,6 +193,16 @@ enum SafeUnzip {
         default:
             throw Failure.extractionFailed
         }
+    }
+
+    /// Status 2 is accepted only when the capture is complete and every complaint
+    /// is one unzip tolerates. A complaint stream the capture cap cut short is not
+    /// a complete list, so no exit status can be read as "only tolerated
+    /// complaints" — a real error in the dropped middle would wave the run through.
+    static func toleratedExit2(stderrText: String, truncated: Bool) -> Bool {
+        guard !truncated else { return false }
+        return stderrText.split(separator: "\n", omittingEmptySubsequences: false)
+            .map(String.init).allSatisfy(isToleratedUnzipComplaint)
     }
 
     private static func isToleratedUnzipComplaint(_ line: String) -> Bool {

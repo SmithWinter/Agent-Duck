@@ -415,4 +415,25 @@ final class SafeUnzipTests: XCTestCase {
         XCTAssertEqual(SafeUnzip.listingFailure(entries: entries, truncated: true, limits: .standard),
                        .listingTooLong)
     }
+
+    func testExit2WithOnlyToleratedComplaintsIsAccepted() {
+        let stderr = "symlink error: Permission denied\nwarning [x.crx]:  16 extra bytes\n  (attempting to process anyway)\n"
+
+        XCTAssertTrue(SafeUnzip.toleratedExit2(stderrText: stderr, truncated: false))
+    }
+
+    func testExit2WithAnUntoleratedComplaintIsRefused() {
+        let stderr = "symlink error: Permission denied\ncannot create file: No space left on device\n"
+
+        XCTAssertFalse(SafeUnzip.toleratedExit2(stderrText: stderr, truncated: false))
+    }
+
+    /// A complaint stream the capture cap cut to head+tail is not a complete
+    /// list, so exit 2 must not be read as "only tolerated complaints": a real
+    /// error in the dropped middle would wave the extraction through.
+    func testExit2WithACutComplaintStreamIsRefused() {
+        let stderr = "symlink error: Permission denied\n"
+
+        XCTAssertFalse(SafeUnzip.toleratedExit2(stderrText: stderr, truncated: true))
+    }
 }
