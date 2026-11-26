@@ -409,6 +409,16 @@
       "vi": "Cần Xcode"
     }
   },
+  "queue.position": {
+    "standard": {
+      "en": "Queue position: #%d",
+      "vi": "Vị trí trong hàng đợi: #%d"
+    },
+    "agent": {
+      "en": "Waiting slot: #%d",
+      "vi": "Suất chờ: #%d"
+    }
+  },
   "queue.progress.count": {
     "standard": {
       "en": "(%1$d of %2$d)",
@@ -467,6 +477,26 @@
     "agent": {
       "en": "Xcode is required for this run.",
       "vi": "Nhiệm vụ này cần Xcode."
+    }
+  },
+  "queue.status.converting": {
+    "standard": {
+      "en": "Converting",
+      "vi": "Đang chuyển"
+    },
+    "agent": {
+      "en": "In transit",
+      "vi": "Đang qua biên"
+    }
+  },
+  "queue.status.failed": {
+    "standard": {
+      "en": "Failed",
+      "vi": "Thất bại"
+    },
+    "agent": {
+      "en": "Failed",
+      "vi": "Hỏng"
     }
   },
   "queue.status.preparing": {

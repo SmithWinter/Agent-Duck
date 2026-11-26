@@ -223,6 +223,7 @@
 "queue.finish.stopped" = "Stopped";
 "queue.finish.xcode" = "Xcode is needed";
 "queue.header.title" = "Converting Batch";
+"queue.position" = "Queue position: #%d";
 "queue.progress.count" = "(%1$d of %2$d)";
 "queue.reason.cancelled" = "Cancelled";
 "queue.reason.failed" = "Conversion failed.";
@@ -230,7 +231,9 @@
 "queue.reason.not_started" = "The conversion didn't start.";
 "queue.reason.signing_question" = "Xcode has no Apple account to sign with. Sign in to Xcode, then Retry Failed.";
 "queue.reason.xcode_required" = "Xcode is required.";
+"queue.status.converting" = "Converting";
 "queue.status.done" = "Done";
+"queue.status.failed" = "Failed";
 "queue.status.preparing" = "Preparing…";
 "queue.status.queued" = "Queued";
 "queue.status.starting" = "Starting…";

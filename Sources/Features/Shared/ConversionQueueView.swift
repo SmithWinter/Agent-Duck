@@ -48,20 +48,12 @@ struct ConversionQueueView: View {
     // MARK: - Header
 
     private var title: String {
-        if queue.isRunning {
-            let n = min(queue.finishedCount + 1, queue.items.count)
-            return t("queue.header.title") + " " + t("queue.progress.count", n, queue.items.count)
-        }
+        if queue.isRunning { return queue.runningTitle }
         return queue.closingTitle
     }
 
     private var subtitle: String {
-        if queue.isRunning {
-            guard let current = queue.items.first(where: { $0.status.isBusy }) else {
-                return t("queue.status.starting")
-            }
-            return t("queue.subtitle.converting", current.name)
-        }
+        if queue.isRunning { return queue.runningSubtitle }
         let done = queue.doneCount
         let failed = queue.failedCount
         var parts = [t("queue.summary.delivered", done)]
@@ -264,9 +256,9 @@ struct ConversionQueueView: View {
 
 // MARK: - Status marks
 
-/// The spinner for a row that is working: a turning gear on macOS 14+, the
-/// system spinner on macOS 13.
-private struct BusyMark: View {
+/// The spinner for an item that is working: a turning gear on macOS 14+, the
+/// system spinner on macOS 13. Shared by the batch panel's rows and the grid's cards.
+struct BusyMark: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ViewBuilder
@@ -282,9 +274,10 @@ private struct BusyMark: View {
     }
 }
 
-/// The checkmark for a finished row. It bounces once as it appears: a symbol
+/// The checkmark for a finished item. It bounces once as it appears: a symbol
 /// bounce on macOS 14+, a spring pop on macOS 13. Reduce Motion skips both.
-private struct DoneMark: View {
+/// Shared by the batch panel's rows and the grid's cards.
+struct DoneMark: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = false
     @State private var pop: CGFloat = 1
@@ -306,16 +299,6 @@ private struct DoneMark: View {
                     pop = 1.15
                     withAnimation(Theme.Motion.snappy) { pop = 1 }
                 }
-        }
-    }
-}
-
-private extension QueueItem.Status {
-    /// The item is being worked on right now.
-    var isBusy: Bool {
-        switch self {
-        case .preparing, .converting: return true
-        default: return false
         }
     }
 }

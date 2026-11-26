@@ -193,17 +193,23 @@ struct UserModeView: View {
         }
     }
 
-    /// The left column: route row, then the batch panel while it owns the column, or
-    /// the drop card, actions and the import shortcut.
+    /// The left column: route row, then the batch (a card per extension while it runs,
+    /// the row panel once it is over), or the drop card, actions and the import shortcut.
     private func actionColumn() -> some View {
         VStack(spacing: Theme.Space.lg) {
             if mode == .agent {
                 RouteRow(progress: routeProgress, crateVisible: routeCrateVisible, bump: deliveryBump)
             }
             if showsQueuePanel {
-                ConversionQueueView(queue: queue, vm: vm)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .transition(.opacity)
+                if queue.showsWorkspaceGrid {
+                    WorkspaceGrid(queue: queue, vm: vm)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .transition(.opacity)
+                } else {
+                    ConversionQueueView(queue: queue, vm: vm)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .transition(.opacity)
+                }
             } else {
                 dropCard
                 ctaBlock
@@ -214,6 +220,8 @@ struct UserModeView: View {
         }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
                    value: showsQueuePanel)
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                   value: queue.showsWorkspaceGrid)
     }
 
     /// Whether the batch panel takes the column. The queue's own rule says when a

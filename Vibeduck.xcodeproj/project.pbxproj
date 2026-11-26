@@ -38,6 +38,7 @@
 		1E8029FC95A66488C5220D97 /* ConvertPhaseDetectTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A67323B4E6E55514EBF5D54 /* ConvertPhaseDetectTests.swift */; };
 		1FDA066124E445E4D78CDF1F /* FakeTrash.swift in Sources */ = {isa = PBXBuildFile; fileRef = EF22B44F3A7C307022422398 /* FakeTrash.swift */; };
 		23509A08D4188A88C3D17E36 /* ConversionRequest.swift in Sources */ = {isa = PBXBuildFile; fileRef = 527BA1ABC945F4D6AE7700BB /* ConversionRequest.swift */; };
+		237A5E558582AC9B3FE5864F /* WorkspaceGridTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 88A2AAA070F83F8962A5B07C /* WorkspaceGridTests.swift */; };
 		243CFC6E23516D345737DA2E /* StoreButtonPromptSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149D24FD192340F1DBAB1372 /* StoreButtonPromptSheet.swift */; };
 		24808F929BA4C43663D54AEC /* WebStoreCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517691B81E60C0B4EBA94BB7 /* WebStoreCopyTests.swift */; };
 		25DCDAD54AC264C0B43ADCBA /* BackgroundHookPatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0818AB94FE153042A29FBA5 /* BackgroundHookPatcher.swift */; };
@@ -251,6 +252,7 @@
 		F8A12802C2F97E716DA5EC71 /* BackgroundHookPatcherTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C932D5A8731487E92AFB7B5 /* BackgroundHookPatcherTests.swift */; };
 		F907326670B2B776093E0CC7 /* StatusItemMenuTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E242789510B17C398CD02A15 /* StatusItemMenuTests.swift */; };
 		FB962D55DD4DDAC04F59B18B /* HistoryStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82BBB08715170D208EFEEDFC /* HistoryStoreTests.swift */; };
+		FC35E159DA025F2AE44F3B43 /* WorkspaceGrid.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8F21A2B16A575CDF168A645 /* WorkspaceGrid.swift */; };
 		FC8D77B4A4232B399B446466 /* ExtensionListFilterTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E42E4FDA76301C82BC86F0CE /* ExtensionListFilterTests.swift */; };
 		FD429770E7B6AAC0CA8014A3 /* BulkResignRangeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 854A170F77FE6BD8AEAB4C6C /* BulkResignRangeTests.swift */; };
 		FE16A539C22D8DDD8A5AE556 /* SettingsWindowController.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD022A2F67DA2DD951DF7E99 /* SettingsWindowController.swift */; };
@@ -428,6 +430,7 @@
 		85F13C40541F5211688F9DCE /* WindowVisibilityReader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WindowVisibilityReader.swift; sourceTree = "<group>"; };
 		874626BEDF72A96C2FD1D9DD /* WebStoreLinkSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebStoreLinkSheet.swift; sourceTree = "<group>"; };
 		883F92C0DF7770F19093C2E4 /* BrowserExtensionScannerTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowserExtensionScannerTests.swift; sourceTree = "<group>"; };
+		88A2AAA070F83F8962A5B07C /* WorkspaceGridTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceGridTests.swift; sourceTree = "<group>"; };
 		893A806C2A592570B4C4B9B3 /* ExtensionUpdater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionUpdater.swift; sourceTree = "<group>"; };
 		8A097F94ADA93422595079DF /* UpdatePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatePolicyTests.swift; sourceTree = "<group>"; };
 		8C80EDE9B760BBC28C054C75 /* ConversionArgumentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionArgumentsTests.swift; sourceTree = "<group>"; };
@@ -537,6 +540,7 @@
 		F754535B2359FDF67AFF8800 /* Semver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Semver.swift; sourceTree = "<group>"; };
 		F81FB8FBD36D763DF4008ABE /* ExtensionListFilter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionListFilter.swift; sourceTree = "<group>"; };
 		F82C852BC346309C88E85072 /* ShortcutFileNameTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ShortcutFileNameTests.swift; sourceTree = "<group>"; };
+		F8F21A2B16A575CDF168A645 /* WorkspaceGrid.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkspaceGrid.swift; sourceTree = "<group>"; };
 		F9FC86B88382C736258D03A0 /* AdvancedConversionSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdvancedConversionSettings.swift; sourceTree = "<group>"; };
 		FE21A6383F16BB079696F885 /* ArchiveSlotMigrationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ArchiveSlotMigrationTests.swift; sourceTree = "<group>"; };
 		FF28B5450AB5A3AF54ED83F1 /* ExtensionRecoveryTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionRecoveryTests.swift; sourceTree = "<group>"; };
@@ -793,6 +797,7 @@
 				62BBA4BD9E3BBA4E90C3813E /* WebStoreDownloadFlowTests.swift */,
 				2DBE386EED05011F394BF640 /* WebStoreLinkTests.swift */,
 				08C00695EE264DB217D0A5C5 /* WebStorePasteDecisionTests.swift */,
+				88A2AAA070F83F8962A5B07C /* WorkspaceGridTests.swift */,
 				2E793890E57164D2E6C87F25 /* XcodeGateMessageTests.swift */,
 				329598D5128C1C47A3645E6F /* Fixtures */,
 			);
@@ -1056,6 +1061,7 @@
 				AA3ED04166DB7C4EB75686DF /* WebStoreLinkInstall.swift */,
 				5A96B82AE55E43DD67064EC4 /* WebStoreLinkPaste.swift */,
 				874626BEDF72A96C2FD1D9DD /* WebStoreLinkSheet.swift */,
+				F8F21A2B16A575CDF168A645 /* WorkspaceGrid.swift */,
 			);
 			path = Main;
 			sourceTree = "<group>";
@@ -1419,6 +1425,7 @@
 				8FBAE914354A9313174602AC /* WebStoreDownloadFlowTests.swift in Sources */,
 				0F5FC5F0E068D0BAEF443695 /* WebStoreLinkTests.swift in Sources */,
 				C478E5EF93F9D595E78C853C /* WebStorePasteDecisionTests.swift in Sources */,
+				237A5E558582AC9B3FE5864F /* WorkspaceGridTests.swift in Sources */,
 				7AE7045589939E221FF75FE4 /* XcodeGateMessageTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -1572,6 +1579,7 @@
 				176BBC30102B181979004E41 /* WebStoreLinkSheet.swift in Sources */,
 				570067CDB3AA54057FD77A4C /* WhatsNewView.swift in Sources */,
 				469E9355DA0FB16860D074B6 /* WindowVisibilityReader.swift in Sources */,
+				FC35E159DA025F2AE44F3B43 /* WorkspaceGrid.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

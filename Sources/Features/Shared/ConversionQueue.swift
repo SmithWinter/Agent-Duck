@@ -21,6 +21,14 @@ struct QueueItem: Identifiable {
             if case .failed = self { return true }
             return false
         }
+
+        /// The item is being worked on right now.
+        var isBusy: Bool {
+            switch self {
+            case .preparing, .converting: return true
+            default: return false
+            }
+        }
     }
 
     let id = UUID()
@@ -122,6 +130,33 @@ final class ConversionQueue: ObservableObject {
     /// The rule behind `isPanelVisible`, kept pure so it is testable without a batch.
     nonisolated static func panelVisible(isRunning: Bool, itemCount: Int) -> Bool {
         isRunning || itemCount > 0
+    }
+
+    /// Whether the main window shows the batch as a grid of cards, one per extension.
+    /// A running batch shows each item's own state that way, so the whole batch is
+    /// readable at once; once it ends the row panel takes the column back, because the
+    /// results and the closing actions (Retry Failed, Open Safari, Close) live there.
+    var showsWorkspaceGrid: Bool {
+        Self.workspaceGridVisible(isRunning: isRunning, itemCount: items.count)
+    }
+
+    /// The rule behind `showsWorkspaceGrid`, kept pure so it is testable without a batch.
+    nonisolated static func workspaceGridVisible(isRunning: Bool, itemCount: Int) -> Bool {
+        isRunning && itemCount > 0
+    }
+
+    /// The batch's title while it runs: what it is doing and how far it has got.
+    var runningTitle: String {
+        let position = min(finishedCount + 1, items.count)
+        return T("queue.header.title") + " " + T("queue.progress.count", position, items.count)
+    }
+
+    /// The item the batch is working on, while it runs.
+    var runningSubtitle: String {
+        guard let current = items.first(where: { $0.status.isBusy }) else {
+            return T("queue.status.starting")
+        }
+        return T("queue.subtitle.converting", current.name)
     }
 
     /// The batch's closing line, once it has stopped. A batch that ran to the end
@@ -406,8 +441,7 @@ final class ConversionQueue: ObservableObject {
 
     /// The batch's position, spoken as the panel's title shows it ("Converting batch (2 of 3)").
     private func announceProgress() {
-        let position = min(finishedCount + 1, items.count)
-        Announcer.say("\(T("queue.header.title")) \(T("queue.progress.count", position, items.count))")
+        Announcer.say(runningTitle)
     }
 
     // MARK: - After the batch

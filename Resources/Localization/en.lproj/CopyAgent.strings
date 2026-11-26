@@ -223,6 +223,7 @@
 "queue.finish.stopped" = "Stopped";
 "queue.finish.xcode" = "Xcode is needed";
 "queue.header.title" = "Moving Cargo Batch";
+"queue.position" = "Waiting slot: #%d";
 "queue.progress.count" = "(%1$d of %2$d)";
 "queue.reason.cancelled" = "Aborted";
 "queue.reason.failed" = "Conversion failed.";
@@ -230,7 +231,9 @@
 "queue.reason.not_started" = "The conversion didn't start.";
 "queue.reason.signing_question" = "Xcode has no Apple account to sign with. Sign in there, then send the failed ones again.";
 "queue.reason.xcode_required" = "Xcode is required for this run.";
+"queue.status.converting" = "In transit";
 "queue.status.done" = "Delivered";
+"queue.status.failed" = "Failed";
 "queue.status.preparing" = "Loading the crate…";
 "queue.status.queued" = "In line";
 "queue.status.starting" = "Setting off…";

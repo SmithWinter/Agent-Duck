@@ -223,6 +223,7 @@
 "queue.finish.stopped" = "Đã dừng";
 "queue.finish.xcode" = "Cần có Xcode";
 "queue.header.title" = "Đang chuyển đổi theo lô";
+"queue.position" = "Vị trí trong hàng đợi: #%d";
 "queue.progress.count" = "(%1$d/%2$d)";
 "queue.reason.cancelled" = "Đã hủy";
 "queue.reason.failed" = "Chuyển đổi thất bại.";
@@ -230,7 +231,9 @@
 "queue.reason.not_started" = "Không thể bắt đầu chuyển đổi.";
 "queue.reason.signing_question" = "Xcode chưa có tài khoản Apple để ký. Hãy đăng nhập Xcode rồi bấm Thử lại mục lỗi.";
 "queue.reason.xcode_required" = "Cần có Xcode.";
+"queue.status.converting" = "Đang chuyển";
 "queue.status.done" = "Đã xong";
+"queue.status.failed" = "Thất bại";
 "queue.status.preparing" = "Đang chuẩn bị…";
 "queue.status.queued" = "Đang chờ";
 "queue.status.starting" = "Đang bắt đầu…";
