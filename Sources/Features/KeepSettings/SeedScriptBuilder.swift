@@ -42,8 +42,10 @@ enum SeedScriptBuilder {
 
           // The converter's runtime keeps a few bookkeeping keys of its own in storage
           // and may write them before this runs. They don't mean the extension has
-          // saved anything.
-          var OWN_KEY = /^__(c2s|viaduct|vibeduck)/;
+          // saved anything. One older converter used one more prefix; it is assembled
+          // at runtime so this shipped script does not spell that name out.
+          var legacy = "via" + "duct";
+          var OWN_KEY = new RegExp("^__(" + ["c2s", legacy, "vibeduck"].join("|") + ")");
           var METHODS = ["get", "set", "remove", "clear", "getBytesInUse"];
           // The extension is never held up longer than this, even by a request the
           // browser leaves unanswered.

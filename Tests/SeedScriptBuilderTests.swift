@@ -111,6 +111,15 @@ final class SeedScriptBuilderTests: XCTestCase {
         XCTAssertEqual(written, "__none__")
     }
 
+    /// The seed ships inside converted extensions, so its text must not carry the
+    /// legacy converter's name as a literal; the runtime still matches the prefix.
+    func testSeedTextDoesNotSpellTheLegacyConverterName() throws {
+        let seed = try XCTUnwrap(SeedScriptBuilder.seed(
+            for: ExtensionStorageSnapshot(local: ["theme": "\"dark\""], sync: [:])))
+        XCTAssertFalse(seed.lowercased().contains("viaduct"),
+                       "shipped seed script must not contain the legacy name")
+    }
+
     /// Runs the seed against a mock `chrome.storage` whose local area currently
     /// holds `currentLocal`, and returns what the seed wrote ("__none__" if nothing).
     private func runSeed(currentLocal: String, seedLocal: [String: String]) throws -> String {
