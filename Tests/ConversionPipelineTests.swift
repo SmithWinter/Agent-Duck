@@ -48,6 +48,25 @@ final class ConversionPipelineTests: XCTestCase {
         XCTAssertEqual(run.exit?.code, 0)
     }
 
+    /// A run stopped by its deadline exits with the killed status (143), the same
+    /// number a cancel produces, so the exit event must carry the outcome: without
+    /// it the two are indistinguishable and a timeout reports as a generic failure.
+    func testATimedOutRunSaysSoInItsExit() async {
+        let run = PipelineHarness(engine: TimedOutEngine())
+        await run.run(args: ["--install"])
+
+        XCTAssertEqual(run.exit?.code, 143)
+        XCTAssertTrue(run.exit?.timedOut == true, "a deadline stop must be marked as one")
+    }
+
+    /// An ordinary exit is not a timeout.
+    func testAnOrdinaryExitIsNotMarkedAsATimeout() async {
+        let run = PipelineHarness(engine: TimedEngine())
+        await run.run(args: ["--install"])
+
+        XCTAssertFalse(run.exit?.timedOut == true)
+    }
+
     func testLaunchFailureEndsTheRunAndGivesTheEngineSlotBack() async {
         let run = PipelineHarness(engine: ThrowingEngine())
         await run.run(args: ["--install"])
@@ -130,6 +149,21 @@ private final class TimedEngine: ConversionEngine, TimedConversionEngine, @unche
              timeout: TimeInterval?) throws {
         recordedTimeout = timeout
         onExit(0)
+    }
+
+    func cancel() {}
+}
+
+/// An engine stopped by its deadline: it reports the killed status and a
+/// `.timedOut` outcome, the way `NativeEngine` does when the supervisor's
+/// deadline fires.
+private final class TimedOutEngine: ConversionEngine {
+    var lastOutcome: ProcessOutcome { .timedOut }
+
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void) throws {
+        onExit(128 + 15) // SIGTERM, as the supervisor reports it
     }
 
     func cancel() {}

@@ -11,6 +11,14 @@ protocol ConversionEngine: AnyObject, Sendable {
              onLine: @escaping (String) -> Void,
              onExit: @escaping (Int32) -> Void) throws
     func cancel()
+    /// How the last completed run ended, read after `onExit` fires. Engines run
+    /// through `ProcessSupervisor` report the real outcome, so a deadline stop is
+    /// distinguishable from an exit; fakes have no supervisor and report `.exited`.
+    var lastOutcome: ProcessOutcome { get }
+}
+
+extension ConversionEngine {
+    var lastOutcome: ProcessOutcome { .exited }
 }
 
 /// An engine that can bound a run. A test fake may only implement
@@ -55,6 +63,10 @@ final class ConversionPipeline {
         let args: [String]
         /// The last `✗` reason the engine printed during the run.
         let failure: FailureReason?
+        /// True when the run hit its deadline and the supervisor stopped it. A user
+        /// cancel bumps the generation so this event never fires for it; a timeout
+        /// does not, so this flag is how the exit tells the two apart.
+        let timedOut: Bool
     }
 
     /// The deadline for a user-driven conversion, matching the auto-updater's
@@ -250,7 +262,10 @@ final class ConversionPipeline {
         token = nil
         releasing = Task { await lease.release(held) }
         guard generation == self.generation else { return }
-        onEvent(.exited(Exit(code: code, args: args, failure: lastFailure)))
+        // `onExit` fired after the engine recorded its outcome, so this reads the
+        // real one: a timeout is not the same event as a cancel.
+        let timedOut = engine.lastOutcome == .timedOut
+        onEvent(.exited(Exit(code: code, args: args, failure: lastFailure, timedOut: timedOut)))
     }
 
     // MARK: - CLI output

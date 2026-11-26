@@ -168,7 +168,12 @@ final class ConverterViewModel: ObservableObject {
     /// Measures the Xcode and signing answers the checks read. Shared by the app,
     /// injected by tests.
     let probe: ToolchainProbe
-    private let extensionUpdater: ExtensionUpdater
+    let extensionUpdater: ExtensionUpdater
+    /// True while a re-sign writes installed bundles. `BulkActions` installs this
+    /// hook, so the quit guard and Sparkle see a re-sign as busy without the view
+    /// model depending on the Features layer. False until then is safe: no re-sign
+    /// can be running before `BulkActions` exists.
+    var extensionResignInFlight: () -> Bool = { false }
     /// The launch and daily-update state lives here, private to the lifecycle
     /// file; the view model reaches it only through narrow methods.
     let lifecycleWatches = LifecycleWatches()
@@ -257,10 +262,11 @@ final class ConverterViewModel: ObservableObject {
     }
 
     /// Something holds the CLI or the app's relaunch: a user conversion, a background
-    /// update, an engine query, or a Chrome Web Store download. Sparkle waits for this
-    /// to clear, so the app isn't relaunched under any of them.
+    /// update, an engine query, a re-sign, or a Chrome Web Store download. Sparkle
+    /// waits for this to clear, so the app isn't relaunched under any of them.
     var isBusy: Bool {
-        hasActiveAttempt || engineBusy || extensionUpdater.isRunning || WebStoreDownloadState.shared.isDownloading
+        hasActiveAttempt || engineBusy || extensionUpdater.isRunning || extensionResignInFlight()
+            || WebStoreDownloadState.shared.isDownloading
     }
 
     /// Whether the picker, its File menu item and drops may choose a new input. Only
@@ -555,7 +561,8 @@ final class ConverterViewModel: ObservableObject {
                             failure: FailureReason? = nil,
                             compatibility verdict: CompatibilityVerdict? = nil,
                             adHoc: Bool? = nil,
-                            seconds: Int? = nil) {
+                            seconds: Int? = nil,
+                            failureKind: String? = nil) {
         let stat = ConversionStat(
             day: StatsEnvironment.day(),
             appVersion: StatsEnvironment.appVersion,
@@ -567,7 +574,9 @@ final class ConverterViewModel: ObservableObject {
             // The key already names the kind; the prefix belongs to the copy table.
             // A failure the table doesn't know is the most interesting one, so it is
             // recorded as `unknown`: nil would read as a success in the same field.
-            failureKind: failure?.causeKey?.replacingOccurrences(of: "failure.cause.", with: "")
+            // A caller that knows the kind (a deadline stop, say) names it directly.
+            failureKind: failureKind
+                ?? failure?.causeKey?.replacingOccurrences(of: "failure.cause.", with: "")
                 ?? (outcome == .failed ? "unknown" : nil),
             compatibility: verdict.flatMap { $0.categories.isEmpty ? nil : $0.categories },
             chromeId: chromeId,
@@ -788,7 +797,7 @@ final class ConverterViewModel: ObservableObject {
         }
         endRun()
         guard exit.code == 0 else {
-            finishUserPhase(code: exit.code, failure: exit.failure)
+            finishUserPhase(code: exit.code, failure: exit.failure, timedOut: exit.timedOut)
             userRunEnded?(.failed)
             return
         }
@@ -810,7 +819,7 @@ final class ConverterViewModel: ObservableObject {
     /// Reduce Motion skips the wait, because that step has no movement to finish.
     private static let finishingSettleSeconds: Double = 0.22
 
-    private func finishUserPhase(code: Int32, failure: FailureReason?) {
+    private func finishUserPhase(code: Int32, failure: FailureReason?, timedOut: Bool = false) {
         if code == 0 {
             // The CLI is done, but the stepper must show its last step complete
             // on screen before the Delivered card replaces it. Completion is
@@ -827,10 +836,16 @@ final class ConverterViewModel: ObservableObject {
                 self.completeFinishing()
             }
         } else {
-            let verdict = CompatibilityCheck.verdict(fromLog: logLines)
+            // A deadline stop is not a verdict the log can answer: the engine was
+            // killed mid-run, so the card says so instead of pointing at a log whose
+            // last line is a phase, not a cause.
+            let verdict = timedOut ? nil : CompatibilityCheck.verdict(fromLog: logLines)
             if let verdict {
                 compatibility = verdict
                 failureSummary = verdict.message
+            } else if timedOut {
+                let minutes = Int(ConversionPipeline.userRunTimeout / 60)
+                failureSummary = String(localized: "The conversion didn't finish within \(minutes) minutes, so it was stopped. Nothing was installed — try again, and report it if it happens every time.")
             } else {
                 failureSummary = failure.map(Self.failureText(for:))
                     ?? String(localized: "The conversion stopped partway through. Copy the log to see what failed, or report it.")
@@ -840,7 +855,8 @@ final class ConverterViewModel: ObservableObject {
                        extensionVersion: extInfo?.version,
                        source: pendingStoreId == nil ? .file : .store,
                        failure: failure,
-                       compatibility: verdict)
+                       compatibility: verdict,
+                       failureKind: timedOut ? "timeout" : nil)
             phase = .failed
             Feedback.failure()
         }

@@ -75,6 +75,15 @@ final class NativeEngine: ConversionEngine, @unchecked Sendable {
 
     private let lock = NSLock()
     private var activeRun: ProcessRun?
+    private var storedOutcome: ProcessOutcome = .exited
+
+    /// How the last completed run ended. Set in the completion handler before
+    /// `onExit` fires, so a caller reading it right after `onExit` sees the real
+    /// outcome: a deadline stop (`.timedOut`) is not the same as a cancel.
+    var lastOutcome: ProcessOutcome {
+        lock.lock(); defer { lock.unlock() }
+        return storedOutcome
+    }
 
     /// Runs the engine with the given args, streaming its output line by line. The
     /// caller must hold the engine slot (`CLILease`) from before this call until
@@ -112,9 +121,11 @@ final class NativeEngine: ConversionEngine, @unchecked Sendable {
             onLine: { _, line in DispatchQueue.main.async { onLine(line) } }
         ) { [weak self] result in
             // Both callbacks land on the main queue in the order the supervisor
-            // finished them, so the last line always precedes the exit.
+            // finished them, so the last line always precedes the exit. The
+            // outcome is recorded first, so `onExit`'s caller can read it.
             DispatchQueue.main.async {
                 self?.setActive(nil)
+                self?.setOutcome(result.outcome)
                 onExit(result.exitCode)
             }
         }
@@ -135,6 +146,12 @@ final class NativeEngine: ConversionEngine, @unchecked Sendable {
     private func setActive(_ run: ProcessRun?) {
         lock.lock()
         activeRun = run
+        lock.unlock()
+    }
+
+    private func setOutcome(_ outcome: ProcessOutcome) {
+        lock.lock()
+        storedOutcome = outcome
         lock.unlock()
     }
 
