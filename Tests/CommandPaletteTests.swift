@@ -4,8 +4,8 @@ import XCTest
 /// The ⌘K palette's filtering and registry invariants: the matcher is pure so
 /// the list behaves the same however the query is typed.
 final class CommandPaletteTests: XCTestCase {
-    private func command(_ name: String, titleKey: String = "k.x") -> PaletteCommand {
-        PaletteCommand(id: name, titleKey: titleKey, icon: "doc", isEnabled: { true }, run: {})
+    private func command(_ name: String, titleKey: String = "k.x", enabled: Bool = true) -> PaletteCommand {
+        PaletteCommand(id: name, titleKey: titleKey, icon: "doc", isEnabled: { enabled }, run: {})
     }
 
     // MARK: - matches
@@ -33,6 +33,49 @@ final class CommandPaletteTests: XCTestCase {
     func testFilterWithEmptyQueryReturnsAllInOrder() {
         let commands = [command("a"), command("b"), command("c")]
         XCTAssertEqual(CommandRegistry.filter(commands, titles: [:], query: "").map(\.id), ["a", "b", "c"])
+    }
+
+    /// The rows carry Vietnamese titles in that language, and people type them
+    /// without the marks: a query has to match what the row says either way.
+    func testMatchIgnoresVietnameseAccentsAndCase() {
+        XCTAssertTrue(CommandRegistry.matches("Cài đặt", query: "cai dat"))
+        XCTAssertTrue(CommandRegistry.matches("Đặt lại", query: "DAT"))
+        XCTAssertTrue(CommandRegistry.matches("Nhật ký", query: "nhat ky"))
+        XCTAssertTrue(CommandRegistry.matches("Chuyển đổi từ liên kết", query: "lien ket"))
+        XCTAssertFalse(CommandRegistry.matches("Cài đặt", query: "cai xep"))
+    }
+
+    // MARK: - Keyboard selection
+
+    /// Return on a greyed row does nothing, the same as a click on it: the app says
+    /// the command is unavailable, so running it behind that would be a lie.
+    func testReturnOnlyRunsAnEnabledCommand() {
+        let commands = [command("a"), command("off", enabled: false)]
+
+        XCTAssertEqual(CommandRegistry.runTarget(commands, index: 0)?.id, "a")
+        XCTAssertNil(CommandRegistry.runTarget(commands, index: 1))
+        XCTAssertNil(CommandRegistry.runTarget(commands, index: 2), "an empty selection runs nothing")
+        XCTAssertNil(CommandRegistry.runTarget(commands, index: -1))
+        XCTAssertNil(CommandRegistry.runTarget([], index: 0))
+    }
+
+    /// The arrows land only on rows Return would run, so the selection never sits
+    /// somewhere that ignores it.
+    func testArrowsStepOverDisabledCommands() {
+        let commands = [command("a"), command("off", enabled: false), command("c")]
+
+        XCTAssertEqual(CommandRegistry.movedSelection(commands, from: 0, step: 1), 2)
+        XCTAssertEqual(CommandRegistry.movedSelection(commands, from: 2, step: 1), 0, "it wraps at the end")
+        XCTAssertEqual(CommandRegistry.movedSelection(commands, from: 2, step: -1), 0)
+        XCTAssertEqual(CommandRegistry.movedSelection(commands, from: 0, step: -1), 2, "and at the start")
+    }
+
+    func testArrowsKeepTheSelectionWhenNothingElseCanRun() {
+        let allOff = [command("a", enabled: false), command("b", enabled: false)]
+
+        XCTAssertEqual(CommandRegistry.movedSelection(allOff, from: 1, step: 1), 1)
+        XCTAssertEqual(CommandRegistry.movedSelection([command("a")], from: 0, step: 1), 0)
+        XCTAssertEqual(CommandRegistry.movedSelection([], from: 3, step: 1), 0)
     }
 
     // MARK: - Registry

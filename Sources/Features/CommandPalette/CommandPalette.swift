@@ -18,7 +18,6 @@ struct CommandPaletteView: View {
     @ObservedObject var registry: CommandRegistry
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dismiss) private var dismiss
     @FocusState private var fieldFocused: Bool
     @State private var query = ""
     @State private var selection = 0
@@ -111,13 +110,13 @@ struct CommandPaletteView: View {
     private func handleKey(_ event: NSEvent) -> NSEvent? {
         switch event.keyCode {
         case 126: // up
-            if !filtered.isEmpty { selection = (selection - 1 + filtered.count) % filtered.count }
+            selection = CommandRegistry.movedSelection(filtered, from: selection, step: -1)
             return nil
         case 125: // down
-            if !filtered.isEmpty { selection = (selection + 1) % filtered.count }
+            selection = CommandRegistry.movedSelection(filtered, from: selection, step: 1)
             return nil
         case 36, 76: // return
-            if filtered.indices.contains(selection) { run(filtered[selection]) }
+            if let command = CommandRegistry.runTarget(filtered, index: selection) { run(command) }
             return nil
         case 53: // escape
             CommandPaletteState.shared.isPresented = false

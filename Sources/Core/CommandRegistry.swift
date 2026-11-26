@@ -20,16 +20,47 @@ final class CommandRegistry: ObservableObject {
 
     private init() {}
 
-    /// Case-insensitive substring match on the localized title. An empty or
-    /// whitespace-only query matches everything.
+    /// Substring match on the localized title that ignores case and accents, so a
+    /// query typed without the marks still finds the row: "cai dat" for "Cài đặt".
+    /// An empty or whitespace-only query matches everything.
     nonisolated static func matches(_ title: String, query: String) -> Bool {
         let q = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !q.isEmpty else { return true }
-        return title.localizedCaseInsensitiveContains(q)
+        return fold(title).contains(fold(q))
+    }
+
+    /// A string in the form search compares: no case, no accents. `đ` is a letter of
+    /// its own to Unicode rather than a `d` carrying a mark, so the system folding
+    /// leaves it in place and it is folded by hand.
+    private nonisolated static func fold(_ text: String) -> String {
+        text.folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive],
+                     locale: Locale(identifier: "vi_VN"))
+            .replacingOccurrences(of: "đ", with: "d")
     }
 
     nonisolated static func filter(_ commands: [PaletteCommand], titles: [String: String], query: String) -> [PaletteCommand] {
         commands.filter { matches(titles[$0.id] ?? $0.titleKey, query: query) }
+    }
+
+    /// The row Return runs: the highlighted command, when the app can run it right
+    /// now. A greyed row does nothing on Return, exactly as a click on it does.
+    nonisolated static func runTarget(_ commands: [PaletteCommand], index: Int) -> PaletteCommand? {
+        guard commands.indices.contains(index), commands[index].isEnabled() else { return nil }
+        return commands[index]
+    }
+
+    /// The row an arrow key moves to: the next command the app can run, wrapping at
+    /// either end. Greyed rows are stepped over, so the selection never lands where
+    /// Return would be ignored. `index` is kept when nothing else can run.
+    nonisolated static func movedSelection(_ commands: [PaletteCommand], from index: Int, step: Int) -> Int {
+        guard !commands.isEmpty else { return 0 }
+        let count = commands.count
+        let start = commands.indices.contains(index) ? index : 0
+        for offset in 1...count {
+            let candidate = ((start + offset * step) % count + count) % count
+            if commands[candidate].isEnabled() { return candidate }
+        }
+        return start
     }
 
     var commands: [PaletteCommand] {
