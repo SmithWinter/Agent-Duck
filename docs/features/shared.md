@@ -46,7 +46,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
    đặt Safari` (key `store.prompt.action.open_safari`) nếu có ít nhất một mục
    thành công — vì Safari giữ extension mới chuyển ở trạng thái tắt cho tới khi
    người dùng bật. Hàng đợi chạy tuần tự qua đúng luồng một lần convert, và câu
-   hỏi ký (ad-hoc) chỉ hỏi một lần cho cả lô (`ConversionQueue.swift:167-225`).
+   hỏi ký (ad-hoc) chỉ hỏi một lần cho cả lô (`ConversionQueue.swift:231-282`).
 6. **Danh sách trình duyệt nhân.** `ChromiumBrowser` liệt kê 9 trình duyệt dùng
    nhân Chromium (Chrome, Chrome Beta, Chrome Canary, Chromium, Brave, Edge, Arc,
    Vivaldi, Opera) với đường dẫn profile dưới `~/Library/Application Support`

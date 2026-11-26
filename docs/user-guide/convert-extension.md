@@ -122,7 +122,7 @@ vẫn chạy nhưng không có settings, kèm ghi chú trong log.
 Khi đưa vào nhiều extension cùng lúc (thả nhiều file, chọn nhiều file, hoặc nhập
 từ trình duyệt), cửa sổ chính **không mở sheet** nữa: hàng đợi hiện **ngay trong
 cột hành động của cửa sổ** và chuyển **tuần tự từng cái**
-(`ConversionQueue.start`, `Sources/Features/Shared/ConversionQueue.swift:210`),
+(`ConversionQueue.start`, `Sources/Features/Shared/ConversionQueue.swift:231`),
 vì mỗi lượt build chỉ chạy một tiến trình engine. Có hai bề mặt, tuỳ lô đang chạy
 hay đã xong:
 

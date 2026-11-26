@@ -16,9 +16,11 @@ doán/thống kê, báo lỗi, kiểm tra cập nhật, và mở từng trang C�
    đề qua `accessibilityLabel`. Menu item nằm ở `AppMenuCommands` với
    `keyboardShortcut("k")` (`Sources/App.swift`).
 2. **Gõ để lọc.** Danh sách lệnh thu hẹp theo chuỗi gõ — lọc theo **tiêu đề đã
-   lokalize** (không phải copy key), case-insensitive, matcher thuần ở
-   `CommandRegistry.matches(_:query:)` để test được không cần view. Hỗ trợ cả hai mode
-   standard/agent, light/dark, Reduce Motion (`Theme.Motion.pick`).
+   lokalize** (không phải copy key), không phân biệt hoa/thường và **không phân biệt
+   dấu**: gõ `cai dat` vẫn ra "Cài đặt" (`đ` được gập thành `d` riêng vì Unicode coi
+   nó là chữ cái độc lập). Matcher thuần ở `CommandRegistry.matches(_:query:)` để test
+   được không cần view. Hỗ trợ cả hai mode standard/agent, light/dark, Reduce Motion
+   (`Theme.Motion.pick`).
 3. **Các lệnh** (`CommandRegistry.commands`, `Sources/Core/CommandRegistry.swift`):
    - **Chuyển đổi extension…** — tương đương ⌘O: `MainWindow.show()` +
      `pickInput(allowBatch: true)`; gate `canPickInput`.
@@ -34,20 +36,22 @@ doán/thống kê, báo lỗi, kiểm tra cập nhật, và mở từng trang C�
    - **Cài đặt → General/Extensions/Advanced/About** — deep-link qua
      `SettingsNavigation.shared.selectedTab` + `SettingsWindowController.show(vm:)`.
 4. **Chạy lệnh.** ↑/↓ di chuyển, Return chạy lệnh đang chọn và đóng palette, Esc đóng.
-   Key handler là `NSEvent` local monitor trong `KeyHandling` (⌘V không bị dính vì
-   palette là sheet, không phải overlay trong window — review S1). Lệnh bị vô hiệu
-   hoá khi điều kiện không cho phép (ví dụ convert khi đang có batch chạy — cùng
-   gate `canPickInput`).
+   Dòng đang bị vô hiệu hoá (greyed) bị ↑/↓ bỏ qua, và Return trên đó không làm gì —
+   giống hệt một cú click vào dòng đó (`CommandRegistry.runTarget` /
+   `movedSelection`). Key handler là `NSEvent` local monitor trong `KeyHandling` (⌘V
+   không bị dính vì palette là sheet, không phải overlay trong window — review S1).
+   Lệnh bị vô hiệu hoá khi điều kiện không cho phép (ví dụ convert khi đang có batch
+   chạy — cùng gate `canPickInput`).
 5. **Copy.** Mọi chuỗi của palette dùng namespace `palette.*` trong
    `Resources/Localization/copy/copy-sheets.json`, đủ 4 biến thể (standard/agent ×
-   en/vi), cân bằng bằng `python3 -I scripts/gen-copy.py --check` (478 keys).
+   en/vi), cân bằng bằng `python3 -I scripts/gen-copy.py --check` (477 keys).
 
 ## File chính
 
 | File | Vai trò |
 |---|---|
 | `Sources/Features/CommandPalette/CommandPalette.swift` | `CommandPaletteState` + view của palette, key handler |
-| `Sources/Core/CommandRegistry.swift` | Danh sách lệnh + matcher thuần `matches`/`filter` |
+| `Sources/Core/CommandRegistry.swift` | Danh sách lệnh + matcher thuần `matches`/`filter` + luật bàn phím `runTarget`/`movedSelection` |
 | `Sources/Features/Health/BulkActions.swift` | Controller chung cho resign-all/fix-all (tách từ SettingsView) |
 | `Sources/SettingsView.swift` | Quan sát `BulkActions.shared` thay vì giữ state riêng |
 | `Sources/App.swift` | Menu item ⌘K + present sheet ở `RootView` |
@@ -80,7 +84,7 @@ grep -n "func resignAll\|func fixAll" Sources/Features/Health/BulkActions.swift
 
 # 5. Key palette.* đủ 4 biến thể; bảng cân bằng hai mode.
 grep -c '"palette\.' Resources/Localization/copy/copy-sheets.json   # 5
-python3 -I scripts/gen-copy.py --check                               # exit 0 (478 keys)
+python3 -I scripts/gen-copy.py --check                               # exit 0 (477 keys)
 
 # 6. Test suite xanh.
 bash scripts/test.sh

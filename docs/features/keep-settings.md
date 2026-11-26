@@ -11,7 +11,7 @@ storage của Safari rồi tự gỡ. Toàn bộ cơ chế nằm ở `Sources/Fe
 ## Người dùng thấy gì
 
 1. Convert từ link Chrome Web Store (`Sources/App.swift:422`) hoặc một mục trong
-   batch import có `chromeId` (`Sources/Features/Shared/ConversionQueue.swift:329`)
+   batch import có `chromeId` (`Sources/Features/Shared/ConversionQueue.swift:392`)
    đều đặt `pendingSettingsCarry` (`Sources/ConverterViewModel.swift:103`).
 2. Ngay trước khi chạy engine, `carryPendingSettings()`
    (`Sources/ConverterViewModel.swift:369-375`) gọi `SettingsCarryOver.apply`
@@ -84,7 +84,7 @@ grep -n "SettingsCarryOver.apply" Sources/ConverterViewModel.swift              
 
 # 3. Hai caller đặt pendingSettingsCarry: store link và batch queue.
 grep -n "pendingSettingsCarry = SettingsCarry" Sources/App.swift Sources/Features/Shared/ConversionQueue.swift
-# kỳ vọng: Sources/App.swift:422 và Sources/Features/Shared/ConversionQueue.swift:329
+# kỳ vọng: Sources/App.swift:422 và Sources/Features/Shared/ConversionQueue.swift:392
 
 # 4. Dọn seed sót lại ở launch, scrub một lần ở bootstrap.
 grep -n "removeLeftoverSeeds" Sources/ConverterViewModel+Lifecycle.swift   # :17

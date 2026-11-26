@@ -54,21 +54,21 @@ còn sheet modal.
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
 | `Sources/Features/BatchConvert/BatchConvert.swift` | Đổi nhiều URL thành `QueueItem` và vào queue | `start` `:7`, `loadURLs` `:18`, gọi `ConversionQueue.shared.start` `:13` |
-| `Sources/Features/Shared/ConversionQueue.swift` | Hàng đợi: chạy từng mục một, park chờ trả lời signing, retry, hủy, và hai luật hiển thị | `QueueItem` `:6`, `QueueItem.file` `:67`, `ConversionQueue` `:79`, `StopReason` `:82`, `isPanelVisible` `:128`, `panelVisible` `:131`, `showsWorkspaceGrid` `:139`, `workspaceGridVisible` `:144`, `runningTitle` `:149`, `runningSubtitle` `:155`, `start` `:210`, `asksSigningQuestion` `:248`, `confirmParkedBatch` `:254`, `discardParkedBatch` `:261`, `retryFailed` `:270`, `cancel` `:286`, `dismiss` `:296`, `runNext` `:325`, `convert` `:353`, `markFailed` `:383`, `runEnded` `:391`, `openSafariExtensionSettings` `:451` |
+| `Sources/Features/Shared/ConversionQueue.swift` | Hàng đợi: chạy từng mục một, park chờ trả lời signing, retry, hủy, và ba luật hiển thị | `QueueItem` `:6`, `QueueItem.file` `:67`, `ConversionQueue` `:79`, `StopReason` `:82`, `isPanelVisible` `:128`, `panelVisible` `:131`, `showsWorkspaceGrid` `:139`, `workspaceGridVisible` `:144`, `panelTakesColumn` `:158`, `runningTitle` `:170`, `runningSubtitle` `:176`, `start` `:231`, `asksSigningQuestion` `:269`, `confirmParkedBatch` `:275`, `discardParkedBatch` `:282`, `retryFailed` `:291`, `cancel` `:307`, `dismiss` `:317`, `runNext` `:346`, `convert` `:374`, `markFailed` `:404`, `runEnded` `:412`, `openSafariExtensionSettings` `:475` |
 | `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ trong lúc lô chạy | `WorkspaceGrid` `:11`, `minCardWidth` `:21`, `cards` `:78`, `QueueCard` `:108`, pill `:161`, thân thẻ `:194` |
 | `Sources/Features/Shared/ConversionQueueView.swift` | Panel kết quả sau khi lô xong (và panel tiến độ của chính nó) | struct `:8`, tiêu đề `:50`, dòng phụ `:55`, well các hàng `:72`, một hàng `:87` |
 | `Sources/Features/Main/DropRejection.swift` | Hàng lỗi cho vật bị từ chối khi thả nhiều | `queueItems` `:42`, `DroppedItemError` `:56` |
-| `Sources/UserModeView.swift` | Chọn bề mặt của lô trong cột action | `actionColumn` `:198`, `queue.showsWorkspaceGrid` `:204`, `showsQueuePanel` `:233`, `handleDrop` `:727`, `startBatch` `:776` |
+| `Sources/UserModeView.swift` | Chọn bề mặt của lô trong cột action | `actionColumn` `:198`, `queue.showsWorkspaceGrid` `:204`, `showsQueuePanel` `:230`, `handleDrop` `:727`, `startBatch` `:776` |
 | `Sources/ConverterViewModel.swift` | Mỗi mục trong lô chạy một phiên convert như luồng đơn | `pickInput(allowBatch:)` `:943`, `userConvert` `:333`, `userRunEnded` để queue nhận kết thúc |
 
 ## Trạng thái hiện tại
 
 - **Xong.** Hàng đợi chạy thật: mỗi mục đi qua một phiên `ConverterViewModel.userConvert`
   với engine native JSONL v1, kết thúc được báo về queue qua `runEnded`
-  (`ConversionQueue.swift:391`, các case `.installed` / `.failed` / `.needsXcode` /
+  (`ConversionQueue.swift:412`, các case `.installed` / `.failed` / `.needsXcode` /
   `.cancelled`).
 - **Xong.** Batch có thể park chờ người dùng trả lời câu hỏi signing trước khi bắt đầu
-  (`asksSigningQuestion` `:248`, `confirmParkedBatch` `:254`, `discardParkedBatch` `:261`).
+  (`asksSigningQuestion` `:269`, `confirmParkedBatch` `:275`, `discardParkedBatch` `:282`).
   Câu hỏi hỏi **một lần cho cả lô** (`signingWarningAnsweredForBatch`) và câu trả lời đi
   theo `Retry Failed`.
 - **Xong.** Hàng đợi hiển thị inline trong cửa sổ chính, không còn sheet:
@@ -99,10 +99,10 @@ grep -n "ConversionQueue.shared.start" Sources/Features/BatchConvert/BatchConver
 
 # 2. Các điểm vào trong ConversionQueue đúng chỗ đã trích dẫn.
 grep -n "static func file\|enum StopReason\|func start(\|func retryFailed\|private func runNext\|private func convert(\|private func markFailed" Sources/Features/Shared/ConversionQueue.swift
-# phải ra lần lượt: :67, :82, :210, :270, :325, :353, :383
+# phải ra lần lượt: :67, :82, :231, :291, :346, :374, :404
 
-# 3. Hai luật hiển thị là hàm thuần và đúng như mô tả.
-grep -n "var isPanelVisible\|static func panelVisible\|var showsWorkspaceGrid\|static func workspaceGridVisible" Sources/Features/Shared/ConversionQueue.swift   # :128, :131, :139, :144
+# 3. Ba luật hiển thị là hàm thuần và đúng như mô tả.
+grep -n "var isPanelVisible\|static func panelVisible\|var showsWorkspaceGrid\|static func workspaceGridVisible\|static func panelTakesColumn" Sources/Features/Shared/ConversionQueue.swift   # :128, :131, :139, :144, :158
 
 # 4. StopReason đúng hai giá trị và key copy tồn tại đúng một lần.
 grep -n "case needsXcode\|case cancelled" Sources/Features/Shared/ConversionQueue.swift   # :83 và :84
