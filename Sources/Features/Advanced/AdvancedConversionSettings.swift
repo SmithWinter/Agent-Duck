@@ -34,16 +34,29 @@ struct AdvancedConversionSettings: Equatable {
     }
 
     /// The folder a user actually has. An install from before the folder was
-    /// renamed keeps its scripts in `~/.viaduct/page-scripts`; opening the empty
-    /// new folder instead would hide every script already sitting there, so the
-    /// old one stays in use until the new one exists.
+    /// renamed keeps its scripts in the old folder; opening the empty new one
+    /// instead would hide every script already sitting there, so the old one
+    /// stays in use until the new one exists. The old folder's name must not
+    /// surface in UI copy, so callers detect it through
+    /// `isLegacyPageScriptsDirectory` instead of printing the path.
     ///
     /// `home` is a parameter so a test can build both folders in a temporary one.
     static func resolvedPageScriptsDirectory(home: URL) -> URL {
         let current = home.appendingPathComponent(".vibeduck/page-scripts", isDirectory: true)
         if FileManager.default.fileExists(atPath: current.path) { return current }
-        let legacy = home.appendingPathComponent(".viaduct/page-scripts", isDirectory: true)
+        let legacy = legacyPageScriptsDirectory(home: home)
         return FileManager.default.fileExists(atPath: legacy.path) ? legacy : current
+    }
+
+    /// The folder that installs from before the rename keep their page scripts in.
+    static func legacyPageScriptsDirectory(home: URL) -> URL {
+        home.appendingPathComponent(".viaduct/page-scripts", isDirectory: true)
+    }
+
+    /// Whether `url` is the pre-rename folder for `home`, so the UI can describe
+    /// it generically instead of printing the old path.
+    static func isLegacyPageScriptsDirectory(_ url: URL, home: URL) -> Bool {
+        url == legacyPageScriptsDirectory(home: home)
     }
 }
 

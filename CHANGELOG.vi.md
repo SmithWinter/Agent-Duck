@@ -12,7 +12,7 @@ Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở
 
 ### Sửa lỗi
 - Thả một lô mà hàng đợi từ chối không còn xoá thẻ kết quả trên màn hình: kết quả trước được giữ cho tới khi một lô thực sự được nhận.
-- Caption thư mục page-script ở Cài đặt → Nâng cao nay hiện đúng thư mục app đang đọc — `~/.viaduct/page-scripts` trên bản nâng cấp từ bản cũ — thay vì luôn ghi `~/.vibeduck/page-scripts`.
+- Caption thư mục page-script ở Cài đặt → Nâng cao vẫn hiện đúng thư mục app đang đọc, nhưng trên bản nâng cấp từ bản cũ, caption mô tả thư mục page-scripts cũ một cách chung chung thay vì in nguyên đường dẫn cũ.
 - Cửa sổ Welcome và What's New được kẹp theo vùng nhìn thấy của màn hình, nên các nút luôn với tới được trên màn hình thấp; bản thân thẻ Welcome nay cũng cuộn được, nên nút Tiếp tục luôn với tới được cả trên cửa sổ rất thấp.
 - Trên panel của lô đã xong, Return không còn kích "Mở Safari" (đồng thời đóng kết quả), và các nút của panel xếp dọc khi cửa sổ quá hẹp cho một hàng.
 - Một lượt chuyển đổi bị kẹt không còn giữ slot engine suốt vòng đời của app: chuyển đổi của người dùng nay chạy trong giới hạn 20 phút, như bản rebuild của auto-updater.

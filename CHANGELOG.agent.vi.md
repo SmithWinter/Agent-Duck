@@ -12,7 +12,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 
 ### Sửa lỗi
 - **`BatchConvert.accept`** (`Sources/Features/BatchConvert/BatchConvert.swift`) chỉ reset view model sau khi `ConversionQueue.start` trả về true, nên lô bị từ chối không còn xoá thẻ Delivered thành cửa sổ trống. Có hai test ghim trong `Tests/ConversionQueueFlowTests.swift`.
-- **`AdvancedSettingsPage.pageScriptsFolderCaption`** render `resolvedPageScriptsDirectory` qua placeholder `%@` của subtitle, nên người nâng cấp còn ở thư mục cũ thấy `~/.viaduct/page-scripts` thay vì đường dẫn mới. Có test ghim trong `Tests/PageScriptsDirectoryTests.swift`.
+- **`AdvancedSettingsPage.pageScriptsFolderCaption`** vẫn render thư mục đã resolve qua placeholder `%@` của subtitle, nhưng khi thư mục đó là thư mục trước đổi tên thì chuyển sang copy chung `subtitle_legacy` thay vì in đường dẫn cũ. Có test ghim trong `Tests/PageScriptsDirectoryTests.swift`.
 - **`IntroWindowChrome.clampedSize`** (`Sources/Features/Intro/IntroView.swift`) kẹp cửa sổ Welcome và What's New theo `NSScreen.visibleFrame`, các nút luôn trong tầm với trên màn hình thấp. Có `Tests/IntroWindowChromeTests.swift`.
 - **Welcome card cuộn được** (`Sources/Features/Intro/IntroView.swift`) — `IntroItemCard` nằm trong `ScrollView` với frame `maxHeight: .infinity` (cùng pattern với `WhatsNewView`), nên CTA luôn với tới được trên cửa sổ rất thấp.
 - **Footer của `ConversionQueueView`**: candidate ngang của `ViewThatFits` không còn `Spacer`, nên cửa sổ hẹp thực sự xếp dọc các nút thay vì cắt chữ; nút Mở Safari bỏ `.defaultAction`, nên Return không còn mở Safari rồi đóng kết quả của lô đã xong.

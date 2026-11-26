@@ -12,7 +12,7 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 
 ### Fixed
 - **`BatchConvert.accept`** (`Sources/Features/BatchConvert/BatchConvert.swift`) resets the view model only after `ConversionQueue.start` returns true, so a refused batch no longer wipes a Delivered card into an empty window. Pinned by two tests in `Tests/ConversionQueueFlowTests.swift`.
-- **`AdvancedSettingsPage.pageScriptsFolderCaption`** renders `resolvedPageScriptsDirectory` through the subtitle's `%@` placeholder, so an upgrader still on the legacy folder sees `~/.viaduct/page-scripts` instead of the new path. Pinned in `Tests/PageScriptsDirectoryTests.swift`.
+- **`AdvancedSettingsPage.pageScriptsFolderCaption`** still renders the resolved folder through the subtitle's `%@` placeholder, but when that folder is the pre-rename one it switches to the generic `subtitle_legacy` copy instead of printing the old path. Pinned in `Tests/PageScriptsDirectoryTests.swift`.
 - **`IntroWindowChrome.clampedSize`** (`Sources/Features/Intro/IntroView.swift`) caps the Welcome and What's New windows to `NSScreen.visibleFrame`, keeping their buttons on screen on short displays. Covered by `Tests/IntroWindowChromeTests.swift`.
 - **Welcome card scroll** (`Sources/Features/Intro/IntroView.swift`) — the `IntroItemCard` sits in a `ScrollView` inside a `maxHeight: .infinity` frame (same pattern as `WhatsNewView`), so the CTA stays reachable on very short windows.
 - **`ConversionQueueView` footer**: the horizontal `ViewThatFits` candidate holds no `Spacer`, so a narrow window really stacks the buttons instead of truncating labels; the Open Safari button lost `.defaultAction`, so Return no longer opens Safari and dismisses the finished batch's results.

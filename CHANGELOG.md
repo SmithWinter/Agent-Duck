@@ -12,7 +12,7 @@ What changed in each version of Agent Duck, newest first.
 
 ### Fixed
 - A dropped batch that the queue refuses no longer clears the card on screen: the previous result stays until a batch is actually accepted.
-- The page-script caption in Settings → Advanced now shows the folder the app really reads — `~/.viaduct/page-scripts` on installs upgraded from an older build — instead of always naming `~/.vibeduck/page-scripts`.
+- The page-script caption in Settings → Advanced still shows the folder the app really reads, but on installs upgraded from an older build it now describes the legacy page-scripts folder generically instead of printing its old path.
 - The Welcome and What's New windows are capped to the screen's visible frame, so their buttons stay reachable on short displays, and the Welcome card itself now scrolls, so its Continue button stays reachable even on very short windows.
 - On a finished batch's panel, Return no longer triggers "Open Safari" (which also dismissed the results), and the panel's buttons stack vertically when the window is too narrow for one row.
 - A conversion that wedges can no longer hold the engine slot for the life of the app: user conversions now run under the same 20-minute deadline as the auto-updater's rebuild.

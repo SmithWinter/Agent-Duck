@@ -130,13 +130,17 @@ struct AdvancedSettingsPage: View {
         }
     }
 
-    /// The subtitle names the folder the engine actually reads. An install from
-    /// before the folder was renamed still resolves to the legacy folder, so the
-    /// path is rendered, not hardcoded — otherwise the caption would name a folder
-    /// the app is not using. Shown with `~` for the home directory.
+    /// The subtitle names the folder the engine actually reads, rendered with
+    /// `~` for the home directory rather than hardcoded, so it never names a
+    /// folder the app is not using. When the resolved folder is the pre-rename
+    /// one, its old path must not be printed, so a generic caption is shown.
     private var pageScriptsFolderCaption: String {
-        let path = AdvancedConversionSettings.pageScriptsDirectory.path
-        let tilde = (path as NSString).abbreviatingWithTildeInPath
+        let dir = AdvancedConversionSettings.pageScriptsDirectory
+        let home = FileManager.default.homeDirectoryForCurrentUser
+        if AdvancedConversionSettings.isLegacyPageScriptsDirectory(dir, home: home) {
+            return copy("settings.advanced.page_script.subtitle_legacy", mode: mode)
+        }
+        let tilde = (dir.path as NSString).abbreviatingWithTildeInPath
         return copy("settings.advanced.page_script.subtitle", mode: mode, args: [tilde])
     }
 

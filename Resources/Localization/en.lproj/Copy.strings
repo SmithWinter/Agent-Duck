@@ -288,6 +288,7 @@
 "settings.advanced.page_script.open_folder" = "Open Page Scripts Folder";
 "settings.advanced.page_script.pick_message" = "Pick a script to inject into every page the extension ships.";
 "settings.advanced.page_script.subtitle" = "Inject <chrome-id>.js from %@";
+"settings.advanced.page_script.subtitle_legacy" = "Inject <chrome-id>.js from the page-scripts folder of your previous install";
 "settings.advanced.page_script.title" = "Custom Page Scripts";
 "settings.advanced.panel_query.subtitle" = "Pass custom query parameters into Safari popovers";
 "settings.advanced.panel_query.title" = "Side-Panel Query Override";

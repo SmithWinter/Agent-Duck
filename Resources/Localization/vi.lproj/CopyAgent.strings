@@ -288,6 +288,7 @@
 "settings.advanced.page_script.open_folder" = "Mở thư mục cất giấu";
 "settings.advanced.page_script.pick_message" = "Chọn script sẽ lén chèn vào mọi trang của thùng hàng đó.";
 "settings.advanced.page_script.subtitle" = "Lén chèn <chrome-id>.js từ %@ vào các trang";
+"settings.advanced.page_script.subtitle_legacy" = "Lén chèn <chrome-id>.js từ thư mục page-scripts của bản cài đặt trước đó";
 "settings.advanced.page_script.title" = "Lén cài page script";
 "settings.advanced.panel_query.subtitle" = "Truyền tham số truy vấn riêng vào popover mà Safari hiển thị";
 "settings.advanced.panel_query.title" = "Đổi query của side panel";

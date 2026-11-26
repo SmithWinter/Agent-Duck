@@ -379,6 +379,16 @@
       "vi": "Lén chèn <chrome-id>.js từ %@ vào các trang"
     }
   },
+  "settings.advanced.page_script.subtitle_legacy": {
+    "standard": {
+      "en": "Inject <chrome-id>.js from the page-scripts folder of your previous install",
+      "vi": "Chèn <chrome-id>.js từ thư mục page-scripts của bản cài đặt trước"
+    },
+    "agent": {
+      "en": "Slip a <chrome-id>.js in from the page-scripts folder of the earlier install",
+      "vi": "Lén chèn <chrome-id>.js từ thư mục page-scripts của bản cài đặt trước đó"
+    }
+  },
   "settings.advanced.page_script.label": {
     "standard": {
       "en": "Extension Page Script",

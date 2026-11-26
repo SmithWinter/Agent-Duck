@@ -48,20 +48,23 @@ final class PageScriptsDirectoryTests: XCTestCase {
         XCTAssertEqual(resolved(), path(".vibeduck/page-scripts"))
     }
 
-    /// The Settings subtitle names the folder the engine actually resolves, so an
-    /// upgrader whose scripts still live in the legacy folder is shown that folder —
-    /// not the new one the app would prefer. The copy carries a format placeholder
-    /// the view fills with the resolved, `~`-abbreviated path.
+    /// The legacy folder still wins for an upgrader, but its old path must not
+    /// appear in UI copy: the Settings subtitle switches to the generic legacy
+    /// caption, and neither caption prints the pre-rename folder's name.
     @MainActor
-    func testSubtitleCopyRendersTheResolvedFolder() throws {
+    func testLegacyFolderIsUsedButNotNamedInCopy() throws {
         try makeFolder(".viaduct/page-scripts")
         let resolved = AdvancedConversionSettings.resolvedPageScriptsDirectory(home: home)
-        let tilde = (resolved.path as NSString).abbreviatingWithTildeInPath
-        XCTAssertTrue(tilde.contains(".viaduct"), "the legacy folder must stay in use for an upgrader")
+        XCTAssertTrue(AdvancedConversionSettings.isLegacyPageScriptsDirectory(resolved, home: home),
+                      "the legacy folder must stay in use for an upgrader")
 
-        let rendered = Vibeduck.copy("settings.advanced.page_script.subtitle", mode: .standard, args: [tilde])
-        XCTAssertTrue(rendered.contains(tilde), "the subtitle must show the resolved folder: \(rendered)")
-        XCTAssertFalse(rendered.contains("~/.vibeduck/page-scripts"),
-                       "the subtitle must not name the new folder while the legacy one is in use")
+        let legacyCaption = Vibeduck.copy("settings.advanced.page_script.subtitle_legacy", mode: .standard)
+        XCTAssertFalse(legacyCaption.lowercased().contains("viaduct"),
+                       "the legacy caption must not print the old folder name: \(legacyCaption)")
+
+        let newFolderCaption = Vibeduck.copy("settings.advanced.page_script.subtitle", mode: .standard,
+                                             args: ["~/.vibeduck/page-scripts"])
+        XCTAssertTrue(newFolderCaption.contains("~/.vibeduck/page-scripts"),
+                      "the standard subtitle must show the resolved folder: \(newFolderCaption)")
     }
 }
