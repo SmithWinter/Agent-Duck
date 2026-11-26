@@ -289,7 +289,7 @@ final class ConversionQueue: ObservableObject {
     /// batch's signing answer carries over, so the question is not asked again under
     /// the batch panel.
     func retryFailed() {
-        guard !isRunning, let vm, retryableFailedCount > 0 else { return }
+        guard !isBatchPendingOrRunning, let vm, retryableFailedCount > 0 else { return }
         guard vm.canStartNewFlow else {
             MainWindow.show()
             return

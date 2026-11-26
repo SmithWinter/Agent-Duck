@@ -155,9 +155,14 @@ private struct KeyHandling: NSViewRepresentable {
             super.viewDidMoveToWindow()
             if window != nil, monitor == nil {
                 monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                    guard let handler = self?.onEvent else { return event }
+                    // Only the palette's own window: a local monitor sees every
+                    // window's keys, and arrows/Return must not be swallowed elsewhere.
+                    guard let self, let handler = self.onEvent, event.window === self.window else { return event }
                     return handler(event)
                 }
+            } else if window == nil, let monitor {
+                NSEvent.removeMonitor(monitor)
+                self.monitor = nil
             }
         }
 

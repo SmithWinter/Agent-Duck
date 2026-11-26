@@ -270,7 +270,7 @@ final class ConverterViewModel: ObservableObject {
     /// engine query don't block: the pipeline queues behind them.
     var canPickInput: Bool {
         !hasActiveAttempt
-            && !ConversionQueue.shared.isRunning
+            && !ConversionQueue.shared.isBatchPendingOrRunning
             && !WebStoreDownloadState.shared.isDownloading
             && OfficialVersionPrompt.shared.question == nil
     }

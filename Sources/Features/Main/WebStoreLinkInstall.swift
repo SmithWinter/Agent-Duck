@@ -61,7 +61,7 @@ enum WebStoreLinkInstall {
     static func canStart(_ vm: ConverterViewModel) -> Bool {
         guard [.idle, .done, .failed].contains(vm.phase) else { return false }
         return !vm.isBusy
-            && !ConversionQueue.shared.isRunning
+            && !ConversionQueue.shared.isBatchPendingOrRunning
             && !InstallProgressBridge.shared.downloading
             && OfficialVersionPrompt.shared.question == nil
     }

@@ -40,8 +40,15 @@ final class BulkActions: ObservableObject {
         }
     }
 
+    /// A bulk run signs bundles on disk, so it must not overlap any conversion
+    /// flow: a batch in flight, a single run, or a parked signing question would
+    /// race the codesign passes with the flow's own.
+    private var noFlowRunning: Bool {
+        !vm.hasActiveAttempt && !ConversionQueue.shared.isBatchPendingOrRunning
+    }
+
     var canResignAll: Bool {
-        !resignBusy && !resignAllTargets.isEmpty
+        !resignBusy && !resignAllTargets.isEmpty && noFlowRunning
     }
 
     /// Records the health monitor flagged — the targets of Fix all.
@@ -51,7 +58,7 @@ final class BulkActions: ObservableObject {
     }
 
     var canFixAll: Bool {
-        !resignBusy && !fixAllTargets.isEmpty
+        !resignBusy && !fixAllTargets.isEmpty && noFlowRunning
     }
 
     /// How one re-sign ended. `adHoc` means it succeeded without an Apple
