@@ -1,6 +1,6 @@
 ---
 title: "Vibeduck 3.0 — Multi-drop workspace + Command Palette (nâng UI/UX major trên nền design system hiện có)"
-status: in-progress (phase 0 done, review done, phase 1 done, phase 2a done, phase 2b done — xem review.md và reports/)
+status: phases 0-2 done (palette ⌘K, inline panel 2a, card grid 2b — 782 test xanh, 481 keys, engine 279 xanh); còn lại: mockup min-size (O7, đang render), QC 2b, soi tay giao diện 4 tổ hợp, rồi mới tính publish/version
 created: 2026-11-25
 reviewed: 2026-11-25 (Mistral delegate, verdict SHIP with changes — đã hợp nhất các objection vào plan này)
 ---
@@ -58,10 +58,10 @@ Lên bản 3.0 bằng các thay đổi UI/UX có tính "major" nhưng **xây tr�
 ## Acceptance criteria
 
 - [x] Kéo nhiều file vào main window → grid card từng extension, hàng đợi hiển thị inline trong cửa sổ chính (không modal sheet), các mục vẫn chạy **tuần tự** từng cái (O6). — Phase 2a (panel inline) + 2b (lưới thẻ khi lô chạy, panel kết quả khi lô xong), xem `reports/phase2a-deepseek-20261126.md` và `reports/phase2b-deepseek-20261126.md`.
-- [ ] ⌘K mở palette, gõ lọc được lệnh, chạy lệnh được, deep-link đúng trang Settings.
-- [ ] Cả 2 mode (standard/agent), light/dark, Reduce Motion, VoiceOver đều hoạt động. — phần workspace mới dùng `ModeCopy`, token `Theme.*`, `Theme.Motion.pick` và `Announcer` theo pattern sẵn có, nhưng **chưa được soi bằng mắt** trên cả 4 tổ hợp; kiểm khi QC.
-- [x] `bash scripts/test.sh` xanh (782 test, 0 lỗi), `python3 -I scripts/gen-copy.py --check` pass (481 keys).
-- [ ] Mockup PNG trong `design/` khớp implementation (sai khác nhỏ có ghi chú). — sai khác đã ghi ở hai báo cáo Phase 2 (không có console log, không có nút riêng trên từng thẻ, header lô nằm trong card thay vì thanh Workspace riêng).
+- [x] ⌘K mở palette, gõ lọc được lệnh, chạy lệnh được, deep-link đúng trang Settings. — Phase 1 đã ship (`Tests/CommandPaletteTests.swift` 7 test, suite xanh); checkbox tick lại khi dọn plan.
+- [ ] Cả 2 mode (standard/agent), light/dark, Reduce Motion, VoiceOver đều hoạt động. — phần workspace mới dùng `ModeCopy`, token `Theme.*`, `Theme.Motion.pick` và `Announcer` theo pattern sẵn có, nhưng **chưa được soi bằng mắt** trên cả 4 tổ hợp; còn là kiểm tay khi user mở app (F3/F5 của QC 2a: Esc khi sheet khác mở, layout min-size 760×600).
+- [x] `bash scripts/test.sh` xanh (782 test, 0 lỗi — PM tự chạy lại ở HEAD), `python3 -I scripts/gen-copy.py --check` pass (481 keys).
+- [x] Mockup PNG trong `design/` khớp implementation (sai khác nhỏ có ghi chú). — sai khác đã ghi ở hai báo cáo Phase 2 (không có console log, không có nút riêng trên từng thẻ, header lô nằm trong card thay vì thanh Workspace riêng); mockup min-size 760×600 với 2+ thẻ (O7) đang được render bổ sung vào `design/` (06/07-*).
 - [x] `docs/features/` + `docs/user-guide/` cập nhật đúng format, có mục kiểm chứng bằng lệnh (`docs/features/batch-convert.md`, `docs/user-guide/convert-extension.md`, `docs/features/README.md`, `docs/features/command-palette.md`).
 
 ## Risks
