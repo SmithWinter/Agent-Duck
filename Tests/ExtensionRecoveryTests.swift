@@ -61,6 +61,21 @@ final class ExtensionRecoveryTests: XCTestCase {
         XCTAssertNil(ExtensionRecovery.read(appAt: app))
     }
 
+    /// A host whose Info.plist carries no bundle id at all cannot be matched to
+    /// its app again once it is in the list, so the scan leaves it out. The
+    /// native check alone answers false for an empty id, which is why it is not
+    /// enough on its own here.
+    func testIgnoresAHostWithNoBundleID() throws {
+        let app = try makeApp(named: "Anon", version: "1.0")
+        let contents = app.appendingPathComponent("Contents", isDirectory: true)
+        let nameless: [String: Any] = ["CFBundleDisplayName": "Anon", "CFBundleName": "Anon"]
+        let data = try PropertyListSerialization.data(fromPropertyList: nameless, format: .xml, options: 0)
+        try data.write(to: contents.appendingPathComponent("Info.plist"))
+
+        XCTAssertNil(ExtensionRecovery.read(appAt: app),
+                     "a bundle with no id must not be adopted into the history")
+    }
+
     /// A hand-built Xcode project can carry the same appex shape. Without one of
     /// our bundle ids it was not made by this app, so it stays out.
     func testIgnoresAForeignSafariExtension() throws {

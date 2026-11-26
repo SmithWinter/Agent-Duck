@@ -130,7 +130,11 @@ enum ExtensionRecovery {
         let contents = url.appendingPathComponent("Contents", isDirectory: true)
         guard let info = NSDictionary(contentsOf: contents.appendingPathComponent("Info.plist")) else { return nil }
         let bundleID = info["CFBundleIdentifier"] as? String ?? ""
-        guard !ExtensionOrigin.isNative(bundleID: bundleID),
+        // A bundle with no id at all is not one of this app's either. `isNative`
+        // answers false for an empty id (a bundle this app cannot name must not
+        // become one it refuses to touch), so the id is required here: a record
+        // adopted without one could never be matched to its app again.
+        guard !bundleID.isEmpty, !ExtensionOrigin.isNative(bundleID: bundleID),
               let appex = safariAppex(in: contents) else { return nil }
 
         let name = (info["CFBundleDisplayName"] as? String)
