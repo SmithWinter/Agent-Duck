@@ -29,6 +29,9 @@ enum SafeUnzip {
         case unsafeEntry
         case destinationNotEmpty
         case extractionFailed
+        /// The archive's file list was longer than the capture cap holds, so the
+        /// pre-checks no longer see every entry and refusing it is the only safe answer.
+        case listingTooLong
 
         var errorDescription: String? {
             switch self {
@@ -44,6 +47,8 @@ enum SafeUnzip {
                 return String(localized: "The folder to unpack into isn't empty.")
             case .extractionFailed:
                 return String(localized: "The archive couldn't be unpacked.")
+            case .listingTooLong:
+                return String(localized: "The archive's file list is too long to check, so it wasn't unpacked.")
             }
         }
     }
@@ -79,8 +84,9 @@ enum SafeUnzip {
                             timeout: listingTimeout, failure: .unreadable)
         guard names.status <= 1 else { throw Failure.unreadable }
         let entries = names.stdout.split(separator: "\n")
-        guard entries.count <= limits.maxEntries else { throw Failure.tooManyEntries }
-        guard !entries.contains(where: isUnsafeEntryName) else { throw Failure.unsafeEntry }
+        if let failure = listingFailure(entries: entries, truncated: names.truncated, limits: limits) {
+            throw failure
+        }
 
         let totals = try run("/usr/bin/zipinfo", ["-t", archive.path],
                              timeout: listingTimeout, failure: .unreadable)
@@ -88,6 +94,16 @@ enum SafeUnzip {
             throw Failure.unreadable
         }
         guard declared <= limits.maxUncompressedBytes else { throw Failure.tooLarge }
+    }
+
+    /// The checks on the archive's own file list, before anything is written: the
+    /// entry count and the path shape. A list the capture cap had to cut short is
+    /// refused, because a count or a path it no longer shows would pass unnoticed.
+    static func listingFailure(entries: [Substring], truncated: Bool, limits: Limits) -> Failure? {
+        guard !truncated else { return .listingTooLong }
+        guard entries.count <= limits.maxEntries else { return .tooManyEntries }
+        guard !entries.contains(where: isUnsafeEntryName) else { return .unsafeEntry }
+        return nil
     }
 
     /// Absolute paths and `..` components are refused outright. Unpacking
@@ -275,6 +291,8 @@ enum SafeUnzip {
         let stdout: String
         /// One entry per line of stderr.
         let stderr: [String]
+        /// True when the supervisor's capture cap dropped bytes from the output.
+        let truncated: Bool
     }
 
     /// Seconds a listing may take. Listing reads only the archive's directory.
@@ -306,6 +324,7 @@ enum SafeUnzip {
         return ToolResult(
             status: result.exitCode,
             stdout: result.stdoutText,
-            stderr: result.stderrText.split(separator: "\n", omittingEmptySubsequences: false).map(String.init))
+            stderr: result.stderrText.split(separator: "\n", omittingEmptySubsequences: false).map(String.init),
+            truncated: result.truncated)
     }
 }

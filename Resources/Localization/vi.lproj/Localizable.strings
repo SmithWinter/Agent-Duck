@@ -250,6 +250,7 @@
 "System" = "Theo hệ thống";
 "That export has no extensions in it." = "Bản xuất này không có extension nào.";
 "The Chrome Web Store has a new version, but Agent Duck couldn't convert it. The version you have still works." = "Chrome Web Store có phiên bản mới, nhưng Agent Duck không chuyển đổi được. Phiên bản bạn đang dùng vẫn hoạt động.";
+"The archive's file list is too long to check, so it wasn't unpacked." = "Danh sách tệp của kho lưu trữ quá dài để kiểm tra, nên nó chưa được giải nén.";
 "The browser's storage at %@ couldn't be read." = "Không đọc được dữ liệu lưu trữ của trình duyệt tại %@.";
 "The browser's storage file %@ is damaged (%@)." = "Tệp lưu trữ của trình duyệt %@ bị hỏng (%@).";
 "The browser's storage file %@ uses a compression Agent Duck can't read (type %u)." = "File lưu trữ %@ của trình duyệt dùng kiểu nén mà Agent Duck không đọc được (loại %u).";

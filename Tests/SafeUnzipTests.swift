@@ -384,4 +384,35 @@ final class SafeUnzipTests: XCTestCase {
         XCTAssertEqual(SafeUnzip.declaredUncompressedBytes(in: withWarning), 1234)
         XCTAssertNil(SafeUnzip.declaredUncompressedBytes(in: "nothing useful"))
     }
+
+    func testACleanListingPassesBothChecks() {
+        let entries = ["manifest.json", "popup/index.html", "icons/16.png"].map { Substring($0) }
+
+        XCTAssertNil(SafeUnzip.listingFailure(entries: entries, truncated: false, limits: .standard))
+    }
+
+    func testMoreEntriesThanTheLimitIsRefused() {
+        let entries = Array(repeating: Substring("a"), count: 21)
+        let limits = SafeUnzip.Limits(maxEntries: 20, maxUncompressedBytes: 1_000)
+
+        XCTAssertEqual(SafeUnzip.listingFailure(entries: entries, truncated: false, limits: limits),
+                       .tooManyEntries)
+    }
+
+    func testANameThatLeavesTheFolderIsRefused() {
+        let entries = ["manifest.json", "../../etc/passwd"].map { Substring($0) }
+
+        XCTAssertEqual(SafeUnzip.listingFailure(entries: entries, truncated: false, limits: .standard),
+                       .unsafeEntry)
+    }
+
+    /// No capture cap keeps a huge listing whole, so a list the supervisor had to
+    /// cut short is refused rather than checked: an entry the cap dropped could be
+    /// the one over the limit, or the one whose path leaves the folder.
+    func testAListingCutShortByTheCaptureCapIsRefused() {
+        let entries = ["manifest.json"].map { Substring($0) }
+
+        XCTAssertEqual(SafeUnzip.listingFailure(entries: entries, truncated: true, limits: .standard),
+                       .listingTooLong)
+    }
 }

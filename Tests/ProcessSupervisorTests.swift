@@ -95,6 +95,7 @@ final class ProcessSupervisorTests: XCTestCase {
         XCTAssertEqual(result.exitCode, 0)
         XCTAssertEqual(result.stderr.count, 65_536)
         XCTAssertEqual(result.stdoutText, "ok\n")
+        XCTAssertFalse(result.truncated, "a run this small keeps its whole output")
     }
 
     /// A child that floods one stream must not grow app memory for the whole run:
@@ -109,6 +110,8 @@ final class ProcessSupervisorTests: XCTestCase {
         XCTAssertTrue(result.stdoutText.hasPrefix("aaaa"))
         XCTAssertTrue(result.stdoutText.hasSuffix("aaaa"))
         XCTAssertLessThan(result.output.count, 1_000_000)
+        XCTAssertTrue(result.truncated,
+                      "a capped capture is not the child's whole answer, and a caller that parses it must be able to tell")
     }
 
     /// Cancelling an offPool wait after the work attached drops the answer (the

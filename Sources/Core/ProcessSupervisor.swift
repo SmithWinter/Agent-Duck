@@ -28,6 +28,12 @@ struct ProcessResult: Sendable {
     let stderr: Data
     /// Both streams in the order their bytes arrived.
     let output: Data
+    /// True when the run wrote more than the capture cap holds, so `stdout`,
+    /// `stderr` and `output` keep the head and the tail with the middle dropped.
+    /// They are then for reading, not for parsing: a caller that reads a tool's
+    /// answer out of them must refuse the run instead of acting on a list that
+    /// silently lost entries.
+    let truncated: Bool
 
     var stdoutText: String { String(decoding: stdout, as: UTF8.self) }
     var stderrText: String { String(decoding: stderr, as: UTF8.self) }
@@ -360,6 +366,8 @@ final class ProcessRun: @unchecked Sendable {
     private let stdout: PipeReader
     private let stderr: PipeReader
     private var output = Data()
+    /// Set when a capture cap dropped bytes, so the result says it is not whole.
+    private var truncated = false
     private var childHasExited = false
     private var outcome: ProcessOutcome = .exited
     private var stopRequested = false
@@ -463,11 +471,13 @@ final class ProcessRun: @unchecked Sendable {
     private static let captureCap = 256 * 1024
 
     /// Appends to a captured buffer, dropping the middle once it passes 2× the cap.
+    /// The drop is recorded, since the buffer is then no longer the child's whole
+    /// answer.
     private func appendCapped(_ bytes: ArraySlice<UInt8>, to buffer: inout Data) {
         buffer.append(contentsOf: bytes)
-        if buffer.count > Self.captureCap * 2 {
-            buffer = Data(buffer.prefix(Self.captureCap)) + Data(buffer.suffix(Self.captureCap))
-        }
+        guard buffer.count > Self.captureCap * 2 else { return }
+        buffer = Data(buffer.prefix(Self.captureCap)) + Data(buffer.suffix(Self.captureCap))
+        truncated = true
     }
 
     private func readAvailable(_ reader: PipeReader) {
@@ -540,7 +550,8 @@ final class ProcessRun: @unchecked Sendable {
                                  exitCode: code,
                                  stdout: stdout.captured,
                                  stderr: stderr.captured,
-                                 output: output))
+                                 output: output,
+                                 truncated: truncated))
     }
 
     private func schedule(after seconds: TimeInterval, _ action: @escaping () -> Void) -> DispatchWorkItem {
