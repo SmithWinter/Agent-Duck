@@ -487,6 +487,39 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertNil(harness.queue.stopReason)
     }
 
+    // MARK: - Grid while running
+
+    /// The window's two batch surfaces across a real batch. The grid of cards takes the
+    /// column while the batch runs, so the whole batch reads at once; once it ends the
+    /// row panel takes over, because that is where the results and the closing actions
+    /// are. The batch's running lines name its position and the item it is on.
+    ///
+    /// The signing question holds the batch before it launches, so answering it starts
+    /// the batch on this turn: the running state is read without racing a fast run.
+    func testGridShowsWhileTheBatchRunsAndThePanelTakesOverAfter() async throws {
+        let harness = try makeHarness(engine: FakeEngine(), signedIn: false)
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+        let parked = await waitUntil { harness.queue.isAwaitingSigningAnswer }
+        XCTAssertTrue(parked, "the batch never asked the signing question")
+
+        harness.queue.confirmParkedBatch()
+        XCTAssertTrue(harness.queue.isRunning, "answering the question starts the batch")
+        XCTAssertEqual(harness.queue.items.count, 2)
+        XCTAssertTrue(harness.queue.showsWorkspaceGrid, "a running batch shows its cards")
+        XCTAssertEqual(harness.queue.runningTitle,
+                       T("queue.header.title") + " " + T("queue.progress.count", 1, 2))
+        XCTAssertEqual(harness.queue.runningSubtitle, T("queue.subtitle.converting", "Alpha"))
+
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertFalse(harness.queue.showsWorkspaceGrid, "a finished batch keeps the row panel")
+        XCTAssertTrue(harness.queue.isPanelVisible)
+        XCTAssertEqual(harness.queue.items.count, 2, "the grid's cards must survive into the panel")
+    }
+
     // MARK: - Helpers
 
     private struct Harness {
