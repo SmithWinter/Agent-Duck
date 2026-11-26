@@ -17,6 +17,10 @@ final class ConversionQueueFlowTests: XCTestCase {
     }
 
     override func tearDownWithError() throws {
+        // The guard-pin tests drive the shared queue; leave it idle for the next test.
+        if ConversionQueue.shared.isAwaitingSigningAnswer {
+            ConversionQueue.shared.discardParkedBatch()
+        }
         UserDefaults.standard.removePersistentDomain(forName: suiteName)
         try? FileManager.default.removeItem(at: root)
     }
@@ -544,6 +548,77 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertFalse(harness.queue.showsWorkspaceGrid, "a finished batch keeps the row panel")
         XCTAssertTrue(harness.queue.isPanelVisible)
         XCTAssertEqual(harness.queue.items.count, 2, "the grid's cards must survive into the panel")
+    }
+
+    // MARK: - Flow guards against a pending batch
+    //
+    // `canPickInput`, `retryFailed` and the bulk re-sign guards read the shared
+    // queue, so these pins drive `ConversionQueue.shared` itself and leave it
+    // idle again before returning. No other test in the suite touches it.
+
+    /// While a batch is parked on the signing question, picking new input and
+    /// starting a bulk re-sign are both refused; once the batch is over both
+    /// are allowed again.
+    func testParkedSharedBatchBlocksCanPickInputAndBulkResign() async throws {
+        let shared = ConversionQueue.shared
+        let idle = await waitUntil { !shared.isBatchPendingOrRunning }
+        XCTAssertTrue(idle, "the shared queue must start idle in the test host")
+
+        let harness = try makeHarness(engine: FakeEngine(), signedIn: false)
+        let folder = try makeExtension("Alpha")
+        XCTAssertTrue(shared.start([item(folder, named: "Alpha")], vm: harness.vm))
+        let parked = await waitUntil { shared.isAwaitingSigningAnswer }
+        XCTAssertTrue(parked, "the batch never asked the signing question")
+        XCTAssertTrue(shared.isBatchPendingOrRunning)
+        XCTAssertFalse(shared.isRunning, "a parked batch is not running")
+
+        XCTAssertFalse(harness.vm.canPickInput, "a parked batch must block picking new input")
+        let bulk = BulkActions(vm: harness.vm)
+        XCTAssertFalse(bulk.canResignOne, "a parked batch must block a re-sign")
+
+        shared.discardParkedBatch()
+        let over = await waitUntil { !shared.isBatchPendingOrRunning }
+        XCTAssertTrue(over)
+        XCTAssertTrue(harness.vm.canPickInput, "input is allowed again once the batch is over")
+        XCTAssertTrue(bulk.canResignOne, "a re-sign is allowed again once the batch is over")
+        shared.dismiss()
+    }
+
+    /// Retry Failed is refused while a batch is still pending on the shared
+    /// queue, and reruns the failed item once the queue is free again.
+    func testRetryFailedRefusedWhileSharedBatchPending() async throws {
+        let shared = ConversionQueue.shared
+        let idle = await waitUntil { !shared.isBatchPendingOrRunning }
+        XCTAssertTrue(idle, "the shared queue must start idle in the test host")
+
+        // Phase 1: a batch whose only item fails, leaving a retryable failure.
+        let failing = FakeEngine(exits: [1])
+        let harnessA = try makeHarness(engine: failing)
+        let folderA = try makeExtension("Alpha")
+        XCTAssertTrue(shared.start([item(folderA, named: "Alpha")], vm: harnessA.vm))
+        let finishedA = await waitUntil { shared.isFinished }
+        XCTAssertTrue(finishedA)
+        XCTAssertEqual(shared.retryableFailedCount, 1)
+
+        // Phase 2: a second batch parks on the signing question (unsigned probe).
+        let harnessB = try makeHarness(engine: FakeEngine(), signedIn: false)
+        let folderB = try makeExtension("Beta")
+        XCTAssertTrue(shared.start([item(folderB, named: "Beta")], vm: harnessB.vm))
+        let parked = await waitUntil { shared.isAwaitingSigningAnswer }
+        XCTAssertTrue(parked)
+
+        shared.retryFailed()
+        try? await Task.sleep(nanoseconds: 200_000_000)
+        XCTAssertEqual(failing.runs.count, 1, "Retry Failed ran while a batch was still pending")
+
+        shared.discardParkedBatch()
+        let over = await waitUntil { !shared.isBatchPendingOrRunning }
+        XCTAssertTrue(over)
+
+        shared.retryFailed()
+        let retried = await waitUntil { shared.isFinished && failing.runs.count == 2 }
+        XCTAssertTrue(retried, "Retry Failed did not rerun the failed item once the queue was free")
+        shared.dismiss()
     }
 
     // MARK: - Helpers

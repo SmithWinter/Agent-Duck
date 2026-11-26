@@ -140,7 +140,7 @@ struct SettingsView: View {
         .sheet(isPresented: Binding(get: { detailRecord != nil },
                                     set: { if !$0 { detailID = nil } })) {
             if let rec = detailRecord {
-                ExtensionDetailSheet(record: rec, isBusy: resignBusy,
+                ExtensionDetailSheet(record: rec, isBusy: !bulk.canResignOne,
                                      resignProgress: bulk.resigningIDs.contains(rec.id) ? bulk.resignProgress : nil,
                                      resign: { bulk.resignOne(rec) },
                                      close: { detailID = nil })
@@ -255,7 +255,7 @@ struct SettingsView: View {
     private var generalPage: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
             if let notice = certificateNotice, !certificateSheetOffered {
-                CertificateBanner(notice: notice, busy: resignBusy, resignAll: bulk.resignAll)
+                CertificateBanner(notice: notice, busy: !bulk.canResignAll, resignAll: bulk.resignAll)
                     .transition(bannerTransition)
             }
             SettingsCard {
@@ -474,7 +474,7 @@ struct SettingsView: View {
             if !healthItems.isEmpty {
                 HealthBanner(items: healthItems, progress: bulk.bulkStatus,
                              progressValue: bulk.bulkStatus == nil ? nil : bulk.resignProgress,
-                             busy: resignBusy, fixAll: bulk.fixAll)
+                             busy: !bulk.canFixAll, fixAll: bulk.fixAll)
                     .transition(bannerTransition)
             }
             storeCard
@@ -554,7 +554,7 @@ struct SettingsView: View {
                     Button(t("settings.extensions.list.resign_all"), action: bulk.resignAll)
                         .buttonStyle(.raycastTertiary)
                         .fixedSize()
-                        .disabled(resignBusy)
+                        .disabled(!bulk.canResignAll)
                 }
             }
             // Search and the "needs attention" filter, above the rows they narrow.
@@ -738,7 +738,7 @@ struct SettingsView: View {
             Divider()
             if installed {
                 Button(t("settings.extensions.row.resign")) { bulk.resignOne(rec) }
-                    .disabled(resignBusy)
+                    .disabled(!bulk.canResignOne)
                 Button(t("settings.extensions.row.reveal")) { reveal(rec) }
             }
             if rec.debug == true, DebugLog.isAvailable {

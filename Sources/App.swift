@@ -257,7 +257,7 @@ struct VibeduckApp: App {
             // Starting a store install resets the flow, which would wipe the
             // conversion or batch already running (and record its app under
             // this one's name). Show what's running instead.
-            guard !vm.hasActiveAttempt, !ConversionQueue.shared.isRunning,
+            guard !vm.hasActiveAttempt, !ConversionQueue.shared.isBatchPendingOrRunning,
                   !InstallProgressBridge.shared.downloading,
                   OfficialVersionPrompt.shared.question == nil else {
                 MainWindow.show()
@@ -388,7 +388,7 @@ struct VibeduckApp: App {
                 return
             }
             // A run, a batch or a finishing card owns the window. Its state stays as it is.
-            let busy = vm.hasActiveAttempt || vm.phase.isFinishing || ConversionQueue.shared.isRunning
+            let busy = vm.hasActiveAttempt || vm.phase.isFinishing || ConversionQueue.shared.isBatchPendingOrRunning
             switch outcome {
             case let .failure(error):
                 let summary = (error as? ChromeStore.DownloadError)?.errorDescription

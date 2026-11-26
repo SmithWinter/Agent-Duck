@@ -51,6 +51,13 @@ final class BulkActions: ObservableObject {
         !resignBusy && !resignAllTargets.isEmpty && noFlowRunning
     }
 
+    /// One row's re-sign may start now: the same no-race rule as the bulk runs,
+    /// so a per-row click cannot start a codesign pass over a bundle a
+    /// conversion flow is signing.
+    var canResignOne: Bool {
+        !resignBusy && noFlowRunning
+    }
+
     /// Records the health monitor flagged — the targets of Fix all.
     var fixAllTargets: [ConversionRecord] {
         let issues = ExtensionHealthMonitor.shared.issues
@@ -121,7 +128,7 @@ final class BulkActions: ObservableObject {
     }
 
     func resignOne(_ rec: ConversionRecord) {
-        guard !resignBusy else { return }
+        guard canResignOne else { return }
         // Claim the run synchronously, before the task's first hop: the guard above
         // reads resignBusy, and without an insert here a second click in that window
         // would start a second codesign pass over the same bundle.
@@ -143,8 +150,8 @@ final class BulkActions: ObservableObject {
     /// Re-signs every record whose installed app is still on disk, one at a time,
     /// and reports how many worked and which did not.
     func resignAll() {
+        guard canResignAll else { return }
         let targets = resignAllTargets
-        guard !resignBusy, !targets.isEmpty else { return }
         let mode = ModeStore.shared.mode
         // Claim the run before the task starts: `bulkStatus` is what makes
         // `resignBusy` true, and a click that lands before the task's first pass
@@ -178,9 +185,9 @@ final class BulkActions: ObservableObject {
     /// problem is re-signed, and a registration problem is registered again. Only
     /// failures are reported, and then the monitor rescans so the banner shows what is left.
     func fixAll() {
+        guard canFixAll else { return }
         let issues = ExtensionHealthMonitor.shared.issues
         let targets = history.records.filter { issues[$0.id] != nil }
-        guard !resignBusy, !targets.isEmpty else { return }
         let mode = ModeStore.shared.mode
         // Claimed before the task starts, for the same reason `resignAll` does.
         bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [1, targets.count])
