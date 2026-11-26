@@ -442,7 +442,7 @@ final class ConversionQueue: ObservableObject {
         }
     }
 
-    /// The batch's position, spoken as the panel's title shows it ("Converting batch (2 of 3)").
+    /// The batch's position, spoken as the grid header shows it while the batch runs ("Converting batch (2 of 3)").
     private func announceProgress() {
         Announcer.say(runningTitle)
     }
