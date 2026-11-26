@@ -435,6 +435,9 @@ final class ConversionQueue: ObservableObject {
             vm.showAdhocWarning = false
             // The Xcode gate has to stay on screen; anything else goes back to
             // the empty card so the last item doesn't look like a single run.
+            // This reset is also what keeps the finished batch's panel on screen:
+            // the view shows the panel only while phase is idle and no input is
+            // picked, so the rows stay readable until the panel is dismissed.
             if reason != .needsXcode, !vm.isRunning { vm.resetUserFlow() }
         }
     }
