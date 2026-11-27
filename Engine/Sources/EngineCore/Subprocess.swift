@@ -125,9 +125,9 @@ public enum Subprocess {
             drained.leave()
         }
         process.waitUntilExit()
-        // The group kill above should have closed the pipes even when a grandchild
-        // inherited them, but if one survived, return what was captured instead of
-        // blocking forever on a read that will never see EOF.
+        // A grandchild that inherited the pipe write ends keeps them open after
+        // the direct child is killed, so cap the drain: return what was captured
+        // instead of blocking forever on a read that will never see EOF.
         _ = drained.wait(timeout: .now() + 2)
         watchdog?.cancel()
 
@@ -142,18 +142,17 @@ public enum Subprocess {
         )
     }
 
-    /// Signals the child's whole process group, not just the child. The child is
-    /// put in a group of its own first, so the negative pid reaches exactly its
-    /// descendants — a grandchild that inherited the pipe write ends dies with it
-    /// instead of holding them open. Best effort: if the child already exec'd,
-    /// `setpgid` fails and only the pid is signalled (the old behaviour).
+    /// Signals the child. A whole-group kill would also reach grandchildren that
+    /// inherited the pipe write ends, but it cannot be armed here: POSIX allows
+    /// `setpgid` on a child only before it execs, and `Process.run()` execs
+    /// immediately, so `setpgid(pid, pid)` at watchdog time always fails with
+    /// EPERM (measured) and `kill(-pid, …)` would hit ESRCH. Arming the group at
+    /// spawn needs `posix_spawn` with `POSIX_SPAWN_SETPGROUP` — a deliberate
+    /// follow-up, not this change. Until then the drain deadline below is the
+    /// whole hang mitigation; an orphaned grandchild may outlive the timeout but
+    /// cannot block the engine.
     private static func signalGroup(_ process: Process, _ signal: Int32) {
-        let pid = process.processIdentifier
-        if setpgid(pid, pid) == 0 {
-            _ = kill(-pid, signal)
-        } else {
-            _ = kill(pid, signal)
-        }
+        _ = kill(process.processIdentifier, signal)
     }
 
     /// Runs `tool` with `arguments`, pinning PATH to `safePATH` unless a whole
