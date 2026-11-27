@@ -46,6 +46,7 @@ INSTALL=0
 DRY_RUN=0
 FROM_STORE=1
 IDS=""
+IDS_SET=0
 CHROME_ROOT="$HOME/Library/Application Support/Google/Chrome"
 
 usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d'; }
@@ -59,7 +60,7 @@ while [ $# -gt 0 ]; do
     --chrome-dir) CHROME_ROOT="$2"; shift 2 ;;
     --local) FROM_STORE=0; shift ;;
     --from-store) FROM_STORE=1; shift ;;
-    --ids) IDS="$2"; shift 2 ;;
+    --ids) IDS="$2"; IDS_SET=1; shift 2 ;;
     --stats-only) STATS_ONLY=1; shift ;;
     --stats-dir) STATS_DIR="$2"; shift 2 ;;
     --reports-only) REPORTS_ONLY=1; shift ;;
@@ -74,6 +75,10 @@ REPORTS_ONLY="${REPORTS_ONLY:-0}"
 REPORTS_DIR="${REPORTS_DIR:-}"
 [[ "$COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "-n needs a positive integer" >&2; exit 2; }
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "-j needs a positive integer" >&2; exit 2; }
+# --ids was given but empty: do NOT silently fall back to a random store pick.
+if [ "$IDS_SET" = 1 ] && [ -z "$IDS" ]; then
+  echo "--ids needs at least one store id" >&2; exit 2
+fi
 
 # write_stats <out.md> <run|all|single> <run_dir> <bt_root> — writes the one stats
 # file (markdown) over the given run dirs. mode "run" also rewrites the fresh
@@ -565,8 +570,8 @@ fi
 # (32 chars a-p) found in /detail/<slug>/<id> links. Pure, so the smoke test
 # can feed it a fixture without network.
 ids_from_html() {
-  grep -o '/detail/[a-zA-Z0-9_%.-]*/[a-p][a-z0-9]\{31\}' \
-    | sed 's|.*/detail/[^/]*/||' | sort -u
+  grep -o '/detail/[a-zA-Z0-9_%.-]*/[A-Pa-p]\{32\}' \
+    | sed 's|.*/detail/[^/]*/||' | tr 'A-P' 'a-p' | sort -u
 }
 
 STORE_UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
@@ -642,7 +647,7 @@ if [ -n "$IDS" ]; then
   [ "$FROM_STORE" = 1 ] || { echo "--ids needs the store source (drop --local)" >&2; exit 2; }
   IFS=',' read -ra _ids <<< "$IDS"
   for id in "${_ids[@]}"; do
-    id="$(printf '%s' "$id" | tr -d '[:space:]')"
+    id="$(printf '%s' "$id" | tr -d '[:space:]' | tr 'A-P' 'a-p')"
     [[ "$id" =~ ^[a-p]{32}$ ]] || { echo "not a store id: $id" >&2; exit 2; }
     CANDIDATES+=("$id")
   done
