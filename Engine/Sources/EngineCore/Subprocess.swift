@@ -72,35 +72,71 @@ public enum Subprocess {
         _ environment: [String: String],
         timeout: TimeInterval?
     ) throws -> ToolResult {
-        let process = Process()
-        process.executableURL = URL(fileURLWithPath: tool)
-        process.arguments = arguments
-        if let directory { process.currentDirectoryURL = directory }
-        process.environment = environment
-
         let stdoutPipe = Pipe()
         let stderrPipe = Pipe()
-        process.standardOutput = stdoutPipe
-        process.standardError = stderrPipe
 
-        try process.run()
+        // Spawn through posix_spawn with POSIX_SPAWN_SETPGROUP so the child
+        // leads its own process group from its first instruction. `Process.run`
+        // execs immediately and POSIX only allows setpgid on a child before
+        // exec, so setpgid-after-run always fails with EPERM (measured) and a
+        // group kill at watchdog time would hit ESRCH. With the group armed at
+        // spawn, the watchdog's kill(-pid) reaches grandchildren too.
+        var attr: posix_spawnattr_t?
+        posix_spawnattr_init(&attr)
+        defer { posix_spawnattr_destroy(&attr) }
+        posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETPGROUP))
+        posix_spawnattr_setpgroup(&attr, 0)
+
+        var actions: posix_spawn_file_actions_t?
+        posix_spawn_file_actions_init(&actions)
+        defer { posix_spawn_file_actions_destroy(&actions) }
+        posix_spawn_file_actions_adddup2(&actions, stdoutPipe.fileHandleForWriting.fileDescriptor, STDOUT_FILENO)
+        posix_spawn_file_actions_adddup2(&actions, stderrPipe.fileHandleForWriting.fileDescriptor, STDERR_FILENO)
+        posix_spawn_file_actions_addopen(&actions, STDIN_FILENO, "/dev/null", O_RDONLY, 0)
+        if let directory {
+            posix_spawn_file_actions_addchdir_np(&actions, directory.path)
+        }
+
+        var argv: [UnsafeMutablePointer<CChar>?] = [strdup(tool)] + arguments.map { strdup($0) } + [nil]
+        defer { for case let arg? in argv { free(arg) } }
+        var envp: [UnsafeMutablePointer<CChar>?] = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        defer { for case let env? in envp { free(env) } }
+
+        var pid: pid_t = 0
+        let spawnErrno = posix_spawn(&pid, tool, &actions, &attr, argv, envp)
+        // The parent must drop its copies of the write ends, or the reads below
+        // never see EOF once the child tree exits.
+        stdoutPipe.fileHandleForWriting.closeFile()
+        stderrPipe.fileHandleForWriting.closeFile()
+        guard spawnErrno == 0 else {
+            throw NSError(
+                domain: "vibeduck-engine",
+                code: Int(spawnErrno),
+                userInfo: [NSLocalizedDescriptionKey:
+                    "could not start \(tool): \(String(cString: strerror(spawnErrno)))"]
+            )
+        }
+        // Immutable copy for the @Sendable watchdog closures below.
+        let childPid = pid
 
         // Watchdog: after `timeout` seconds a still-running child gets SIGTERM,
         // and SIGKILL five seconds later if it ignored that. Without a timeout
         // (a build) the watchdog is never armed. It is cancelled only after the
         // child has exited — a `defer` here would fire at the end of the `if`
-        // scope and disarm it immediately.
+        // scope and disarm it immediately. Liveness is probed with kill(pid, 0):
+        // the main thread below owns the only waitpid, a second one here could
+        // reap the child first and leave the status undefined.
         let buffer = OutputBuffer()
         var watchdog: DispatchSourceTimer?
         if let timeout {
             let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global())
             timer.schedule(deadline: .now() + timeout)
             timer.setEventHandler {
-                guard process.isRunning else { return }
+                guard kill(childPid, 0) == 0 else { return }
                 buffer.setTimedOut()
-                signalGroup(process, SIGTERM)
+                signalGroup(childPid, SIGTERM)
                 DispatchQueue.global().asyncAfter(deadline: .now() + 5) {
-                    if process.isRunning { signalGroup(process, SIGKILL) }
+                    if kill(childPid, 0) == 0 { signalGroup(childPid, SIGKILL) }
                 }
             }
             timer.resume()
@@ -108,7 +144,7 @@ public enum Subprocess {
         }
 
         // Drain both pipes on background queues before waiting. Reading only
-        // after `waitUntilExit` would deadlock a chatty `xcodebuild` once the
+        // after the wait would deadlock a chatty `xcodebuild` once the
         // 64 KB pipe buffer fills.
         //
         // The two read blocks run at once and each writes its own channel, so the
@@ -124,35 +160,47 @@ public enum Subprocess {
             buffer.setError(stderrPipe.fileHandleForReading.readDataToEndOfFile())
             drained.leave()
         }
-        process.waitUntilExit()
-        // A grandchild that inherited the pipe write ends keeps them open after
-        // the direct child is killed, so cap the drain: return what was captured
-        // instead of blocking forever on a read that will never see EOF.
+        var rawStatus: Int32 = 0
+        _ = waitpid(pid, &rawStatus, 0)
+        // A grandchild that survived (or one that inherited the pipe write ends
+        // before the group kill landed) keeps them open after the direct child
+        // is gone, so cap the drain: return what was captured instead of
+        // blocking forever on a read that will never see EOF.
         _ = drained.wait(timeout: .now() + 2)
         watchdog?.cancel()
+
+        // Same encoding as Process.terminationStatus: the exit code when the
+        // child exited, the signal number when it was killed. The WIF*/W* C
+        // macros are not imported into Swift, so decode the wait status by hand.
+        let signal = rawStatus & 0x7f
+        let exitCode: Int32
+        if signal == 0 {
+            exitCode = (rawStatus >> 8) & 0xff
+        } else if signal == 0x7f {
+            exitCode = -1
+        } else {
+            exitCode = signal
+        }
 
         var stderr = String(decoding: buffer.error, as: UTF8.self)
         if buffer.timedOut, let timeout {
             stderr += "\nvibeduck-engine: \(tool) timed out after \(Int(timeout))s and was killed"
         }
         return ToolResult(
-            exitCode: process.terminationStatus,
+            exitCode: exitCode,
             stdout: String(decoding: buffer.standard, as: UTF8.self),
             stderr: stderr
         )
     }
 
-    /// Signals the child. A whole-group kill would also reach grandchildren that
-    /// inherited the pipe write ends, but it cannot be armed here: POSIX allows
-    /// `setpgid` on a child only before it execs, and `Process.run()` execs
-    /// immediately, so `setpgid(pid, pid)` at watchdog time always fails with
-    /// EPERM (measured) and `kill(-pid, …)` would hit ESRCH. Arming the group at
-    /// spawn needs `posix_spawn` with `POSIX_SPAWN_SETPGROUP` — a deliberate
-    /// follow-up, not this change. Until then the drain deadline below is the
-    /// whole hang mitigation; an orphaned grandchild may outlive the timeout but
-    /// cannot block the engine.
-    private static func signalGroup(_ process: Process, _ signal: Int32) {
-        _ = kill(process.processIdentifier, signal)
+    /// Signals the child's whole process group, armed at spawn via
+    /// `POSIX_SPAWN_SETPGROUP`, so grandchildren that inherited the pipe write
+    /// ends die with the direct child. Falls back to the direct pid when the
+    /// group is already gone.
+    private static func signalGroup(_ pid: pid_t, _ signal: Int32) {
+        if kill(-pid, signal) != 0 {
+            _ = kill(pid, signal)
+        }
     }
 
     /// Runs `tool` with `arguments`, pinning PATH to `safePATH` unless a whole
