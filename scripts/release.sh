@@ -604,13 +604,16 @@ build_app() {
   # "Build Engine" pre-build script empties and refills it during the build.
   mkdir -p "$ROOT/Resources/engine"
   xcodegen generate >/dev/null
-  # xcodegen regenerates Info.plist from project.yml, so check the generated
-  # file: a bump that missed MARKETING_VERSION would silently build the old
-  # version and only fail later, at the DMG name or the appcast.
+  # The source Info.plist keeps CFBundleShortVersionString as the literal
+  # $(MARKETING_VERSION) and the build resolves it, so the file itself can only
+  # ever show that literal or the version: anything else is a hardcoded drift.
+  # The resolved value is checked again on the built app in check_mounted_app.
   local plist_version
   plist_version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$ROOT/Info.plist" 2>/dev/null || true)"
-  [ "$plist_version" = "$VERSION" ] \
-    || die "generated Info.plist has CFBundleShortVersionString '${plist_version:-none}' but this release is $VERSION; check MARKETING_VERSION in project.yml"
+  case "$plist_version" in
+    "$VERSION"|'$(MARKETING_VERSION)') ;;
+    *) die "Info.plist has CFBundleShortVersionString '${plist_version:-none}', expected '$VERSION' or \$(MARKETING_VERSION); check MARKETING_VERSION in project.yml" ;;
+  esac
   # Fresh derived data: the repo's cache points at a stale path and fails.
   xcodebuild -project Vibeduck.xcodeproj -scheme Vibeduck -configuration Release \
     -derivedDataPath "$DD" -destination 'generic/platform=macOS' \
