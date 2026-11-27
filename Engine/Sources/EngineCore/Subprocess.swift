@@ -97,9 +97,9 @@ public enum Subprocess {
             posix_spawn_file_actions_addchdir_np(&actions, directory.path)
         }
 
-        var argv: [UnsafeMutablePointer<CChar>?] = [strdup(tool)] + arguments.map { strdup($0) } + [nil]
+        let argv: [UnsafeMutablePointer<CChar>?] = [strdup(tool)] + arguments.map { strdup($0) } + [nil]
         defer { for case let arg? in argv { free(arg) } }
-        var envp: [UnsafeMutablePointer<CChar>?] = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
+        let envp: [UnsafeMutablePointer<CChar>?] = environment.map { strdup("\($0.key)=\($0.value)") } + [nil]
         defer { for case let env? in envp { free(env) } }
 
         var pid: pid_t = 0

@@ -324,11 +324,12 @@
 "settings.extensions.row.update_failed" = "Phiên bản mới từ Chrome Web Store chưa cập nhật được. Bản đang dùng vẫn hoạt động.";
 "settings.extensions.row.version_unknown" = "Chưa rõ phiên bản";
 "settings.extensions.status.adhoc" = "Chưa ký bằng tài khoản Apple";
+"settings.extensions.status.disabled" = "Đã tắt trong Safari";
 "settings.extensions.status.expired" = "Chứng chỉ đã hết hạn";
 "settings.extensions.status.healthy" = "Đạt chuẩn";
 "settings.extensions.status.native" = "Bản gốc";
 "settings.extensions.status.needs_resign" = "Cần ký lại";
-"settings.extensions.status.unregistered" = "Chưa bật trong Safari";
+"settings.extensions.status.unregistered" = "Chưa đăng ký trong Safari";
 "settings.extensions.store_button.open_store" = "Mở Chrome Web Store";
 "settings.extensions.store_button.reinstall" = "Cài lại Extension Safari";
 "settings.extensions.store_button.reinstall_hint" = "Dùng khi nút Add to Safari biến mất khỏi Chrome Web Store, hoặc bạn vừa chuyển từ một công cụ chuyển Safari khác.";

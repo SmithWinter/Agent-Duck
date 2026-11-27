@@ -1123,6 +1123,7 @@ struct RecentConversions: View {
         case .ok:                                        return ("checkmark.circle.fill", Theme.Colors.accentGreen)
         case .adHoc:                                     return ("exclamationmark.triangle.fill", Theme.Colors.accentYellowText)
         case .missingSandbox, .invalidSignature, .unsigned, .notRegistered: return ("xmark.circle.fill", Theme.Colors.accentRed)
+        case .disabledInSafari:                              return ("pause.circle.fill", Theme.Colors.accentYellowText)
         case .native:                                    return ("safari", Theme.Colors.mute)
         }
     }

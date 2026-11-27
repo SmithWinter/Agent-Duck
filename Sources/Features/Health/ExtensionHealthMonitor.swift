@@ -12,6 +12,7 @@ extension ExtensionResigner.Health {
         case .invalidSignature: return String(localized: "Safari can't load it: the signature no longer matches the app — Fix to re-sign it")
         case .unsigned: return String(localized: "Safari can't load it: the app isn't signed")
         case .notRegistered: return String(localized: "Safari doesn't know about it — Fix to register it again")
+        case .disabledInSafari: return String(localized: "Registered, but turned off in Safari — turn it on in Safari Settings → Extensions")
         case .native: return String(localized: "This is Safari's own extension — Agent Duck doesn't manage it")
         }
     }

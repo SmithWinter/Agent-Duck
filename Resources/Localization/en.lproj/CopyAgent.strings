@@ -324,11 +324,12 @@
 "settings.extensions.row.update_failed" = "The new store version didn't clear customs. The one you have still works.";
 "settings.extensions.row.version_unknown" = "Crate version unknown";
 "settings.extensions.status.adhoc" = "Not signed with an Apple account";
+"settings.extensions.status.disabled" = "Turned off in Safari";
 "settings.extensions.status.expired" = "Certificate Expired";
 "settings.extensions.status.healthy" = "Papers in order";
 "settings.extensions.status.native" = "Native";
 "settings.extensions.status.needs_resign" = "Needs Re-sign";
-"settings.extensions.status.unregistered" = "Not turned on in Safari";
+"settings.extensions.status.unregistered" = "Not registered in Safari";
 "settings.extensions.store_button.open_store" = "Head to the Chrome Web Store";
 "settings.extensions.store_button.reinstall" = "Reinstall My Safari Extension";
 "settings.extensions.store_button.reinstall_hint" = "Use this if the Add to Safari button vanished from the store, or you came over from another Safari converter.";

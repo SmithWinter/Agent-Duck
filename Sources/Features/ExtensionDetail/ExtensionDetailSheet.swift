@@ -186,6 +186,7 @@ struct ExtensionDetailSheet: View {
         guard let inspection else { return "—" }
         switch inspection.health {
         case .notRegistered:                 return copy("settings.extensions.status.unregistered", mode: mode)
+        case .disabledInSafari:              return copy("settings.extensions.status.disabled", mode: mode)
         case .missingSandbox, .unsigned:     return copy("extension.detail.value.unknown", mode: mode)
         case .native:                        return "—"
         default:                             return copy("extension.detail.value.registered", mode: mode)

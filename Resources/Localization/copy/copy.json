@@ -491,12 +491,22 @@
   },
   "settings.extensions.status.unregistered": {
     "standard": {
-      "en": "Not turned on in Safari",
-      "vi": "Chưa bật trong Safari"
+      "en": "Not registered in Safari",
+      "vi": "Chưa đăng ký trong Safari"
     },
     "agent": {
-      "en": "Not turned on in Safari",
-      "vi": "Chưa bật trong Safari"
+      "en": "Not registered in Safari",
+      "vi": "Chưa đăng ký trong Safari"
+    }
+  },
+  "settings.extensions.status.disabled": {
+    "standard": {
+      "en": "Turned off in Safari",
+      "vi": "Đã tắt trong Safari"
+    },
+    "agent": {
+      "en": "Turned off in Safari",
+      "vi": "Đã tắt trong Safari"
     }
   },
   "settings.extensions.status.adhoc": {

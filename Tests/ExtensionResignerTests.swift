@@ -152,6 +152,49 @@ final class ExtensionResignerTests: XCTestCase {
         XCTAssertFalse(ExtensionResigner.isUnregisteredListing(status: 1, stdout: Data("com.example.ext(1.0)\n".utf8)))
     }
 
+    /// Registration is matched by the appex's own path in the listing, not by the
+    /// bundle id alone: a listing that names only a copy at another path does NOT
+    /// prove this install is registered. A non-zero exit fail-opens. The `Path = `
+    /// lines of `-mAvvv` output are parsed, other lines ignored.
+    func testRegisteredCopyRequiresTheAppexPathInTheListing() {
+        let listing = Data("""
+        com.example.ext(1.0)
+          Path = /Applications/Old Copy.app/Contents/PlugIns/ext.appex
+          BundleID = com.example.ext
+
+        """.utf8)
+        XCTAssertTrue(ExtensionResigner.registeredPaths(in: String(decoding: listing, as: UTF8.self))
+            .contains("/Applications/Old Copy.app/Contents/PlugIns/ext.appex"))
+        XCTAssertFalse(ExtensionResigner.isRegisteredCopy(
+            appexPath: "/Applications/New.app/Contents/PlugIns/ext.appex", status: 0, stdout: listing))
+        XCTAssertTrue(ExtensionResigner.isRegisteredCopy(
+            appexPath: "/Applications/Old Copy.app/Contents/PlugIns/ext.appex", status: 0, stdout: listing))
+        // A tool failure proves nothing and fail-opens.
+        XCTAssertTrue(ExtensionResigner.isRegisteredCopy(
+            appexPath: "/Applications/New.app/Contents/PlugIns/ext.appex", status: 1, stdout: Data()))
+        // An empty clean listing is not registered either.
+        XCTAssertFalse(ExtensionResigner.isRegisteredCopy(
+            appexPath: "/Applications/New.app/Contents/PlugIns/ext.appex", status: 0, stdout: Data()))
+    }
+
+    /// Safari's own on/off switch is read from the WebExtensions plist: an explicit
+    /// false is "off", an explicit true is "on", and anything else — missing file,
+    /// missing key, unreadable bytes — is unknown (nil), never a problem.
+    func testSafariEnabledStateParsing() throws {
+        func plist(_ entries: [String: [String: Any]]) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: entries, format: .xml, options: 0)
+        }
+        let on = try plist(["com.example.ext": ["Enabled": true]])
+        let off = try plist(["com.example.ext": ["Enabled": false]])
+        let noKey = try plist(["com.example.ext": ["AddedDate": Date(timeIntervalSince1970: 0)]])
+        XCTAssertEqual(ExtensionResigner.safariEnabled(bundleID: "com.example.ext", plistData: on), true)
+        XCTAssertEqual(ExtensionResigner.safariEnabled(bundleID: "com.example.ext", plistData: off), false)
+        XCTAssertNil(ExtensionResigner.safariEnabled(bundleID: "com.example.ext", plistData: noKey))
+        XCTAssertNil(ExtensionResigner.safariEnabled(bundleID: "com.other.ext", plistData: off))
+        XCTAssertNil(ExtensionResigner.safariEnabled(bundleID: "com.example.ext", plistData: nil))
+        XCTAssertNil(ExtensionResigner.safariEnabled(bundleID: "com.example.ext", plistData: Data("not a plist".utf8)))
+    }
+
     /// A bundle whose contents changed after signing still has a readable
     /// signature, so the old check called it fine. Only the validity check
     /// notices the broken seal.

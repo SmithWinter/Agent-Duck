@@ -80,6 +80,7 @@ enum ExtensionHealthCopy {
              .invalidSignature,
              .unsigned:        return "settings.extensions.status.needs_resign"
         case .notRegistered:   return "settings.extensions.status.unregistered"
+        case .disabledInSafari: return "settings.extensions.status.disabled"
         case .native:          return "settings.extensions.status.native"
         }
     }
@@ -92,6 +93,7 @@ enum ExtensionHealthCopy {
              .invalidSignature,
              .unsigned:        return "wrench.and.screwdriver.fill"
         case .notRegistered:   return "exclamationmark.circle.fill"
+        case .disabledInSafari: return "pause.circle.fill"
         case .native:          return "safari"
         }
     }
@@ -105,6 +107,7 @@ enum ExtensionHealthCopy {
              .invalidSignature,
              .unsigned:        return Theme.Colors.accentYellowText
         case .notRegistered:   return Theme.Colors.accentRed
+        case .disabledInSafari: return Theme.Colors.accentYellowText
         case .native:          return Theme.Colors.mute
         }
     }
@@ -118,6 +121,7 @@ enum ExtensionHealthCopy {
              .invalidSignature,
              .unsigned:        return Theme.Colors.accentYellowText
         case .notRegistered:   return Theme.Colors.accentRedText
+        case .disabledInSafari: return Theme.Colors.accentYellowText
         case .native:          return Theme.Colors.body
         }
     }
@@ -131,7 +135,7 @@ enum ExtensionHealthCopy {
         case .missingSandbox:  return copy("settings.extensions.health.lost_sandbox", mode: mode)
         case .invalidSignature: return copy("settings.extensions.health.broken_signature", mode: mode)
         case .unsigned:        return copy("settings.extensions.health.unsigned", mode: mode)
-        case .adHoc, .notRegistered:
+        case .adHoc, .notRegistered, .disabledInSafari:
             return copy(pillKey(health), mode: mode)
         }
     }

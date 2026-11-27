@@ -23,6 +23,10 @@ enum ExtensionResigner {
         /// The extension's signature is fine, but PlugInKit has no registration
         /// for it, so Safari doesn't list it at all.
         case notRegistered
+        /// Registered with PlugInKit at this path, but switched off in Safari's
+        /// own extension settings, so it loads but does nothing until the user
+        /// turns it on there.
+        case disabledInSafari
         /// Safari's own extension: a host app this app didn't build, signed by
         /// its own developer. Nothing here is this app's to repair, so it never
         /// counts as a problem — the row reports it and a re-sign refuses it.
@@ -319,7 +323,8 @@ enum ExtensionResigner {
         guard isSignatureValid(appPath) else { return .invalidSignature }
         var adHoc = isAdHoc(appInfo)
         var registered = true
-        for appex in appexPaths(in: appPath) {
+        let appexes = appexPaths(in: appPath)
+        for appex in appexes {
             guard let info = signingInfo(appex) else { return .unsigned }
             guard isSignatureValid(appex) else { return .invalidSignature }
             // Checked before ad-hoc: a missing sandbox is the failure Safari hides for.
@@ -330,6 +335,14 @@ enum ExtensionResigner {
         // Unregistered is checked before ad-hoc: Safari can't list the extension at
         // all, which is the more basic problem, and registering doesn't depend on the signature.
         if !registered { return .notRegistered }
+        // Registered but switched off in Safari's own settings: it loads, but does
+        // nothing until the user turns it on there. Only an explicit "off" counts —
+        // an unknown state (plist missing or key absent) is treated as on, so a
+        // Safari version that stores the switch elsewhere never raises a false pill.
+        for appex in appexes {
+            if let id = Bundle(path: appex)?.bundleIdentifier,
+               safariEnabled(bundleID: id) == false { return .disabledInSafari }
+        }
         return adHoc ? .adHoc : .ok
     }
 
@@ -361,16 +374,70 @@ enum ExtensionResigner {
             .trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
-    /// True when PlugInKit has a registration for the extension. `pluginkit -m -i`
-    /// prints a line per registered copy and nothing for an unknown identifier. An
-    /// empty listing is re-checked once before it counts, and an extension that
-    /// can't be identified or queried is reported as registered, so a tool failure
-    /// never shows up as a problem.
+    /// The `Path = …` lines of a `pluginkit -mAvvv -i` listing, one per registered
+    /// copy. Pure, so tests pin the parsing without spawning pluginkit.
+    static func registeredPaths(in output: String) -> [String] {
+        let prefix = "Path = "
+        return output.split(separator: "\n").compactMap { line in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.hasPrefix(prefix) else { return nil }
+            return String(trimmed.dropFirst(prefix.count))
+        }
+    }
+
+    /// True when the listing proves THIS copy is registered: the appex's own path
+    /// must appear among the registered paths. Matching by path, not by bundle id
+    /// alone, so a stale copy at another location can't mask the current install
+    /// being unregistered. Symlinks are resolved on both sides (`/var` and
+    /// `/private/var` are the same folder). A non-zero tool exit proves nothing and
+    /// counts as registered, so a tool failure never shows up as a problem.
+    static func isRegisteredCopy(appexPath: String, status: Int32, stdout: Data) -> Bool {
+        guard status == 0 else { return true }
+        let wanted = normalizedPath(appexPath)
+        return registeredPaths(in: String(decoding: stdout, as: UTF8.self))
+            .contains { normalizedPath($0) == wanted }
+    }
+
+    private static func normalizedPath(_ path: String) -> String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+    }
+
+    /// Where Safari keeps the per-extension on/off switch for web extensions
+    /// (macOS 13+): one dictionary entry per extension bundle id. The `Enabled` key
+    /// is absent for extensions Safari has never been asked about, so a missing key
+    /// means "unknown", not "off".
+    static let safariWebExtensionsPlist = NSHomeDirectory()
+        + "/Library/Containers/com.apple.Safari/Data/Library/Safari/WebExtensions/Extensions.plist"
+
+    /// Safari's own on/off switch for the extension, read from its plist: true,
+    /// false, or nil when the state is unknown (file missing, key absent, or the
+    /// plist unreadable). Unknown never counts as a problem. The parsing is pure
+    /// when handed the plist bytes, so tests pin it without touching the disk.
+    static func safariEnabled(bundleID: String, plistData: Data?) -> Bool? {
+        guard let data = plistData,
+              let plist = try? PropertyListSerialization.propertyList(from: data, format: nil) as? [String: Any],
+              let entry = plist[bundleID] as? [String: Any],
+              let enabled = entry["Enabled"] as? Bool else { return nil }
+        return enabled
+    }
+
+    static func safariEnabled(bundleID: String) -> Bool? {
+        safariEnabled(bundleID: bundleID,
+                      plistData: try? Data(contentsOf: URL(fileURLWithPath: safariWebExtensionsPlist)))
+    }
+
+    /// True when PlugInKit has a registration for THIS copy of the extension.
+    /// `pluginkit -mAvvv -i` prints one `Path = …` line per registered copy and the
+    /// appex's own path must be among them. A listing that doesn't match is
+    /// re-checked once before it counts — the plugin database is rebuilt
+    /// asynchronously, so one stale answer can be a rescan window — and an
+    /// extension that can't be identified or queried is reported as registered, so
+    /// a tool failure never shows up as a problem.
     private static func isRegistered(_ appex: String) -> Bool {
         guard let identifier = Bundle(path: appex)?.bundleIdentifier else { return true }
         for attempt in 0..<2 {
-            guard let listing = try? run("/usr/bin/pluginkit", ["-m", "-i", identifier], timeout: registerTimeout) else { return true }
-            if !isUnregisteredListing(status: listing.status, stdout: listing.stdout) { return true }
+            guard let listing = try? run("/usr/bin/pluginkit", ["-mAvvv", "-i", identifier], timeout: registerTimeout) else { return true }
+            if isRegisteredCopy(appexPath: appex, status: listing.status, stdout: listing.stdout) { return true }
             if attempt == 0 { Thread.sleep(forTimeInterval: registrationRetryDelay) }
         }
         return false
