@@ -18,6 +18,8 @@
 #   --chrome-dir    Chrome root to read profiles from (only with --local)
 #                   (default: ~/Library/Application Support/Google/Chrome)
 #   --from-store    explicit no-op; the store is the default source
+#   --ids ID,ID,... convert these specific store ids instead of a random pick
+#                   (re-test a fixed extension after an engine fix)
 #   --stats-only    convert nothing; regenerate the stats file
 #                   .build/batch-test/STATS.md from every existing run
 #   --stats-dir DIR regenerate stats for a single run dir (writes DIR/STATS.md)
@@ -43,6 +45,7 @@ SEED=""
 INSTALL=0
 DRY_RUN=0
 FROM_STORE=1
+IDS=""
 CHROME_ROOT="$HOME/Library/Application Support/Google/Chrome"
 
 usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d'; }
@@ -56,6 +59,7 @@ while [ $# -gt 0 ]; do
     --chrome-dir) CHROME_ROOT="$2"; shift 2 ;;
     --local) FROM_STORE=0; shift ;;
     --from-store) FROM_STORE=1; shift ;;
+    --ids) IDS="$2"; shift 2 ;;
     --stats-only) STATS_ONLY=1; shift ;;
     --stats-dir) STATS_DIR="$2"; shift 2 ;;
     --reports-only) REPORTS_ONLY=1; shift ;;
@@ -634,7 +638,15 @@ print("%s\t%s" % (resolve(m.get("name", "?")), m.get("version", "?")))
 # on the fly before the engine run, since the engine takes archives only.
 # bash 3.2 (macOS) has no mapfile; read into the array line by line.
 CANDIDATES=()
-if [ "$FROM_STORE" = 1 ]; then
+if [ -n "$IDS" ]; then
+  [ "$FROM_STORE" = 1 ] || { echo "--ids needs the store source (drop --local)" >&2; exit 2; }
+  IFS=',' read -ra _ids <<< "$IDS"
+  for id in "${_ids[@]}"; do
+    id="$(printf '%s' "$id" | tr -d '[:space:]')"
+    [[ "$id" =~ ^[a-p]{32}$ ]] || { echo "not a store id: $id" >&2; exit 2; }
+    CANDIDATES+=("$id")
+  done
+elif [ "$FROM_STORE" = 1 ]; then
   while IFS= read -r line; do CANDIDATES+=("$line"); done < <(store_ids)
   if [ "${#CANDIDATES[@]}" -eq 0 ]; then
     echo "could not list any extensions from the Chrome Web Store (network?)" >&2
@@ -650,8 +662,12 @@ else
 fi
 
 # Pick COUNT at random (python3, not shuf, so -s can make the pick reproducible).
+# --ids skips the pick entirely: the given ids are the selection.
 PICKED=()
-while IFS= read -r line; do PICKED+=("$line"); done < <(python3 -I - "$COUNT" "$SEED" "${CANDIDATES[@]}" <<'PY'
+if [ -n "$IDS" ]; then
+  while IFS= read -r line; do PICKED+=("$line"); done < <(printf '%s\n' "${CANDIDATES[@]}")
+else
+  while IFS= read -r line; do PICKED+=("$line"); done < <(python3 -I - "$COUNT" "$SEED" "${CANDIDATES[@]}" <<'PY'
 import random, sys
 count, seed, candidates = int(sys.argv[1]), sys.argv[2], sys.argv[3:]
 if seed:
@@ -660,6 +676,7 @@ for path in random.sample(candidates, min(count, len(candidates))):
     print(path)
 PY
 )
+fi
 
 manifest_field() { # manifest_field <dir> <key>
   python3 -I -c 'import json,sys; print(json.load(open(sys.argv[1])).get(sys.argv[2], "?"))' \
