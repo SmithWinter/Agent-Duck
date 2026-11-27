@@ -76,4 +76,40 @@ final class SubprocessTests: XCTestCase {
         XCTAssertNotEqual(kill(pid_t(-pgid), 0), 0,
                           "process group \(pgid) still has members after the timeout kill")
     }
+
+    /// When the drain cap wins (a grandchild holds the pipes past the kill), the
+    /// output captured BEFORE the deadline must survive — a wedged tool at its
+    /// timeout is exactly when the log matters, and the failure card says "copy
+    /// the log".
+    func testTimeoutKeepsTheOutputCapturedBeforeTheDeadline() throws {
+        let result = try Subprocess.run(
+            "/bin/sh", ["-c", "echo before-the-hang; sleep 30 & wait"], timeout: 1)
+        XCTAssertTrue(result.stderr.contains("timed out after 1s"), result.stderr)
+        XCTAssertTrue(result.stdout.contains("before-the-hang"),
+                      "partial output must survive the drain cap: \(result.stdout)")
+    }
+
+    /// The child must not inherit the engine's fd table: POSIX_SPAWN_CLOEXEC_DEFAULT
+    /// keeps every fd except the ones the file actions hand over out of the child.
+    func testChildDoesNotInheritTheParentsOtherFileDescriptors() throws {
+        let sentinel = FileManager.default.temporaryDirectory
+            .appendingPathComponent("vibeduck-cloexec-sentinel-\(UUID().uuidString)")
+        FileManager.default.createFile(atPath: sentinel.path, contents: nil)
+        defer { try? FileManager.default.removeItem(at: sentinel) }
+        let handle = try FileHandle(forReadingFrom: sentinel)
+        defer { try? handle.close() }
+
+        // `[ -e /dev/fd/N ]` is a shell builtin: it stats the fd without opening
+        // any new one (unlike `ls /dev/fd`, which opens the directory itself).
+        let result = try Subprocess.run(
+            "/bin/sh",
+            ["-c", "for fd in 0 1 2 3 4 5 6 7 8 9 10; do [ -e \"/dev/fd/$fd\" ] && echo \"$fd\"; done; exit 0"],
+            timeout: 10)
+        XCTAssertEqual(result.exitCode, 0, result.stderr)
+        let open = result.stdout.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }
+        XCTAssertFalse(open.contains("\(handle.fileDescriptor)"),
+                       "the parent's fd \(handle.fileDescriptor) leaked into the child: \(open)")
+        // The handed-over pipes still work.
+        XCTAssertTrue(["0", "1", "2"].allSatisfy { open.contains($0) }, "\(open)")
+    }
 }

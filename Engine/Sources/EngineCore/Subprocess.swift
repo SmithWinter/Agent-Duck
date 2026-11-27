@@ -84,7 +84,11 @@ public enum Subprocess {
         var attr: posix_spawnattr_t?
         posix_spawnattr_init(&attr)
         defer { posix_spawnattr_destroy(&attr) }
-        posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETPGROUP))
+        // CLOEXEC_DEFAULT: the child gets only the fds the actions below hand it,
+        // not the engine's whole fd table (report, log, workspace, input archive) —
+        // a build script inside a converted extension must not be able to write
+        // to them. `Process` set this by default; raw posix_spawn does not.
+        posix_spawnattr_setflags(&attr, Int16(POSIX_SPAWN_SETPGROUP | POSIX_SPAWN_CLOEXEC_DEFAULT))
         posix_spawnattr_setpgroup(&attr, 0)
 
         var actions: posix_spawn_file_actions_t?
@@ -118,6 +122,8 @@ public enum Subprocess {
         }
         // Immutable copy for the @Sendable watchdog closures below.
         let childPid = pid
+        registerInFlight(childPid)
+        defer { unregisterInFlight(childPid) }
 
         // Watchdog: after `timeout` seconds a still-running child gets SIGTERM,
         // and SIGKILL five seconds later if it ignored that. Without a timeout
@@ -127,7 +133,11 @@ public enum Subprocess {
         // the main thread below owns the only waitpid, a second one here could
         // reap the child first and leave the status undefined.
         let buffer = OutputBuffer()
+        // Set once the child has been reaped: the SIGKILL escalation must not
+        // signal a pid that has been recycled to a stranger's process group.
+        let finished = FinishFlag()
         var watchdog: DispatchSourceTimer?
+        var killEscalation: DispatchWorkItem?
         if let timeout {
             let timer = DispatchSource.makeTimerSource(queue: DispatchQueue.global())
             timer.schedule(deadline: .now() + timeout)
@@ -135,54 +145,70 @@ public enum Subprocess {
                 guard kill(childPid, 0) == 0 else { return }
                 buffer.setTimedOut()
                 signalGroup(childPid, SIGTERM)
-                DispatchQueue.global().asyncAfter(deadline: .now() + 5) {
+                // A WorkItem, not a bare asyncAfter block, so the cancel below can
+                // disarm it: once waitpid has reaped the child the pid is free for
+                // reuse and kill(pid, 0) would probe a stranger.
+                let work = DispatchWorkItem {
+                    guard !finished.isSet else { return }
                     if kill(childPid, 0) == 0 { signalGroup(childPid, SIGKILL) }
                 }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 5, execute: work)
+                killEscalation = work
             }
             timer.resume()
             watchdog = timer
         }
 
-        // Drain both pipes on background queues before waiting. Reading only
-        // after the wait would deadlock a chatty `xcodebuild` once the
-        // 64 KB pipe buffer fills.
-        //
-        // The two read blocks run at once and each writes its own channel, so the
-        // buffers live behind a lock instead of being captured `var`s.
+        // Drain both pipes on background queues before waiting, in chunks that
+        // are appended as they arrive: reading only after the wait would
+        // deadlock a chatty `xcodebuild` once the 64 KB pipe buffer fills, and
+        // reading only to EOF would throw away every byte when the drain cap
+        // below wins — the one moment (a wedged tool at its timeout) where the
+        // output matters most.
         let drained = DispatchGroup()
         drained.enter()
         DispatchQueue.global().async {
-            buffer.setStandard(stdoutPipe.fileHandleForReading.readDataToEndOfFile())
+            Self.drain(stdoutPipe.fileHandleForReading, into: buffer.appendStandard)
             drained.leave()
         }
         drained.enter()
         DispatchQueue.global().async {
-            buffer.setError(stderrPipe.fileHandleForReading.readDataToEndOfFile())
+            Self.drain(stderrPipe.fileHandleForReading, into: buffer.appendError)
             drained.leave()
         }
+        // Retry on EINTR; any other failure must not decode as "exit code 0".
         var rawStatus: Int32 = 0
-        _ = waitpid(pid, &rawStatus, 0)
+        var waited: pid_t
+        repeat {
+            waited = waitpid(pid, &rawStatus, 0)
+        } while waited == -1 && errno == EINTR
+        finished.set()
         // A grandchild that survived (or one that inherited the pipe write ends
         // before the group kill landed) keeps them open after the direct child
         // is gone, so cap the drain: return what was captured instead of
         // blocking forever on a read that will never see EOF.
         _ = drained.wait(timeout: .now() + 2)
         watchdog?.cancel()
-
-        // Same encoding as Process.terminationStatus: the exit code when the
-        // child exited, the signal number when it was killed. The WIF*/W* C
-        // macros are not imported into Swift, so decode the wait status by hand.
-        let signal = rawStatus & 0x7f
-        let exitCode: Int32
-        if signal == 0 {
-            exitCode = (rawStatus >> 8) & 0xff
-        } else if signal == 0x7f {
-            exitCode = -1
-        } else {
-            exitCode = signal
-        }
+        killEscalation?.cancel()
 
         var stderr = String(decoding: buffer.error, as: UTF8.self)
+        let exitCode: Int32
+        if waited == -1 {
+            exitCode = -1
+            stderr += "\nvibeduck-engine: could not wait for \(tool)"
+        } else {
+            // Same encoding as Process.terminationStatus: the exit code when the
+            // child exited, the signal number when it was killed. The WIF*/W* C
+            // macros are not imported into Swift, so decode the wait status by hand.
+            let signal = rawStatus & 0x7f
+            if signal == 0 {
+                exitCode = (rawStatus >> 8) & 0xff
+            } else if signal == 0x7f {
+                exitCode = -1
+            } else {
+                exitCode = signal
+            }
+        }
         if buffer.timedOut, let timeout {
             stderr += "\nvibeduck-engine: \(tool) timed out after \(Int(timeout))s and was killed"
         }
@@ -193,6 +219,16 @@ public enum Subprocess {
         )
     }
 
+    /// Reads `handle` in chunks until EOF, handing each chunk to `append` as it
+    /// arrives, so a caller that stops waiting early still has what was captured.
+    private static func drain(_ handle: FileHandle, into append: (Data) -> Void) {
+        while true {
+            let chunk = (try? handle.read(upToCount: 64 * 1024)) ?? Data()
+            if chunk.isEmpty { return }
+            append(chunk)
+        }
+    }
+
     /// Signals the child's whole process group, armed at spawn via
     /// `POSIX_SPAWN_SETPGROUP`, so grandchildren that inherited the pipe write
     /// ends die with the direct child. Falls back to the direct pid when the
@@ -200,6 +236,42 @@ public enum Subprocess {
     private static func signalGroup(_ pid: pid_t, _ signal: Int32) {
         if kill(-pid, signal) != 0 {
             _ = kill(pid, signal)
+        }
+    }
+
+    // MARK: - Stop forwarding
+
+    /// Tools currently running, by pid. The app stops a run by signalling the
+    /// ENGINE's whole process group (`killpg` in ProcessSupervisor), and since
+    /// every tool leads its own group (POSIX_SPAWN_SETPGROUP), that signal
+    /// reaches the engine but not the tools — so the engine must forward it.
+    private static let inFlight = PidRegistry()
+
+    private static func registerInFlight(_ pid: pid_t) {
+        inFlight.add(pid)
+    }
+
+    private static func unregisterInFlight(_ pid: pid_t) {
+        inFlight.remove(pid)
+    }
+
+    /// Installs SIGTERM/SIGINT forwarding: signal every in-flight tool's process
+    /// group, give them a short grace, then exit with the conventional 128+sig.
+    /// Called once from the CLI entry point; without it a cancel or quit would
+    /// kill the engine but leave `xcodebuild`/`codesign` running into a
+    /// workspace whose cleanup never runs.
+    public static func installStopForwarding() {
+        for sig in [SIGTERM, SIGINT] {
+            let source = DispatchSource.makeSignalSource(signal: sig, queue: DispatchQueue.global())
+            // The source only fires while the default disposition is ignored.
+            signal(sig, SIG_IGN)
+            source.setEventHandler {
+                for pid in inFlight.snapshot() { signalGroup(pid, sig) }
+                DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
+                    exit(128 + sig)
+                }
+            }
+            source.resume()
         }
     }
 
@@ -218,23 +290,58 @@ public enum Subprocess {
     }
 }
 
-/// Collects the two channels of one child process from two threads, plus the
-/// watchdog's flag.
+/// The pids of the tools currently running, guarded by a lock so the signal
+/// handler can snapshot them from any queue.
+private final class PidRegistry: @unchecked Sendable {
+    private let lock = NSLock()
+    private var pids: Set<pid_t> = []
+
+    func add(_ pid: pid_t) {
+        lock.lock(); pids.insert(pid); lock.unlock()
+    }
+
+    func remove(_ pid: pid_t) {
+        lock.lock(); pids.remove(pid); lock.unlock()
+    }
+
+    func snapshot() -> [pid_t] {
+        lock.lock(); defer { lock.unlock() }
+        return Array(pids)
+    }
+}
+
+/// Set once the child has been reaped, so a late SIGKILL escalation does not
+/// signal a recycled pid.
+private final class FinishFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var flag = false
+    var isSet: Bool {
+        lock.lock(); defer { lock.unlock() }
+        return flag
+    }
+    func set() {
+        lock.lock(); flag = true; lock.unlock()
+    }
+}
+
+/// Accumulates the two channels of one child process as the drain threads read
+/// them, plus the watchdog's flag. Appending (rather than replacing at EOF) is
+/// what lets a timed-out run return the partial output it captured.
 private final class OutputBuffer: @unchecked Sendable {
     private let lock = NSLock()
     private var standardData = Data()
     private var errorData = Data()
     private var didTimeOut = false
 
-    func setStandard(_ data: Data) {
+    func appendStandard(_ data: Data) {
         lock.lock()
-        standardData = data
+        standardData.append(data)
         lock.unlock()
     }
 
-    func setError(_ data: Data) {
+    func appendError(_ data: Data) {
         lock.lock()
-        errorData = data
+        errorData.append(data)
         lock.unlock()
     }
 
