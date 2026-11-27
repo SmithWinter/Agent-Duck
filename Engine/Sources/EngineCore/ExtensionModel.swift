@@ -33,8 +33,10 @@ public struct ExtensionModel: Sendable {
         self.htmlPaths = paths.filter { $0.hasSuffix(".html") || $0.hasSuffix(".htm") }
     }
 
-    /// Files the manifest names that are not on disk. Empty is the only healthy
-    /// value; the emit stage refuses to build when this is not.
+    /// Files the manifest names that are not on disk, WAR entries included. The
+    /// emit stage blocks on the required subset (`ReferencedPaths.collectRequired`)
+    /// and only warns on web_accessible_resources, so a non-empty value here is not
+    /// by itself a broken build — compare against `collectRequired` for the gate.
     public func missingReferencedPaths() -> [String] {
         referencedPaths.filter {
             !FileManager.default.fileExists(atPath: root.appendingPathComponent($0).path)

@@ -7,7 +7,20 @@ import Foundation
 /// runtime with no error anywhere. The old engine's `collectReferencedPaths` is
 /// the reference for which fields count.
 public enum ReferencedPaths {
+    /// All manifest-declared paths: required fields plus `web_accessible_resources`.
     public static func collect(from manifest: Manifest) -> [String] {
+        var paths = Set(collectRequired(from: manifest))
+        paths.formUnion(collectWebAccessible(from: manifest))
+        return paths.sorted()
+    }
+
+    /// Every declared path EXCEPT `web_accessible_resources`.
+    ///
+    /// The emit gate blocks on this list: a required file (service worker, content
+    /// script, icon, popup, …) missing from the package is a broken build even when
+    /// the same path is also listed as web-accessible — a store manifest can name
+    /// the same file in both, and only the required side may fail the conversion.
+    public static func collectRequired(from manifest: Manifest) -> [String] {
         let document = manifest.document
         var paths = Set<String>()
 
@@ -17,17 +30,7 @@ public enum ReferencedPaths {
         }
 
         func add(_ path: String) {
-            guard !path.isEmpty, !path.contains("*") else { return }
-            // Drop `#fragment` and `?query` so the concrete file on disk is kept,
-            // not a phantom name like `devpanel.html#popup`.
-            let filePart = path.split(whereSeparator: { $0 == "#" || $0 == "?" }).first.map(String.init) ?? ""
-            guard !filePart.isEmpty else { return }
-            var normalised = filePart
-            while normalised.hasPrefix("./") { normalised.removeFirst(2) }
-            while normalised.hasPrefix("/") { normalised.removeFirst() }
-            normalised = normalised.replacingOccurrences(of: "\\", with: "/")
-            guard !normalised.isEmpty else { return }
-            paths.insert(normalised)
+            if let normalised = normalise(path) { paths.insert(normalised) }
         }
 
         for script in document["content_scripts"]?.arrayValue ?? [] {
@@ -68,12 +71,6 @@ public enum ReferencedPaths {
         add(document["sidebar_action"]?["default_panel"])
         add(document["storage"]?["managed_schema"])
 
-        // MV2 is `string[]`, MV3 is `[{resources: string[]}]`, and a hand-edited
-        // manifest sometimes has a bare string.
-        for path in collectWebAccessible(from: manifest) {
-            paths.insert(path)
-        }
-
         return paths.sorted()
     }
 
@@ -81,21 +78,15 @@ public enum ReferencedPaths {
     ///
     /// Chrome ships manifests whose WAR entries name files the package does not
     /// contain — the runtime just 404s them — so callers that enforce existence
-    /// must treat these as report-only, never blocking.
+    /// must treat these as report-only, never blocking. MV2 is `string[]`, MV3 is
+    /// `[{resources: string[]}]`, and a hand-edited manifest sometimes has a bare
+    /// string.
     public static func collectWebAccessible(from manifest: Manifest) -> [String] {
         let document = manifest.document
         var paths = Set<String>()
 
         func add(_ path: String) {
-            guard !path.isEmpty, !path.contains("*") else { return }
-            let filePart = path.split(whereSeparator: { $0 == "#" || $0 == "?" }).first.map(String.init) ?? ""
-            guard !filePart.isEmpty else { return }
-            var normalised = filePart
-            while normalised.hasPrefix("./") { normalised.removeFirst(2) }
-            while normalised.hasPrefix("/") { normalised.removeFirst() }
-            normalised = normalised.replacingOccurrences(of: "\\", with: "/")
-            guard !normalised.isEmpty else { return }
-            paths.insert(normalised)
+            if let normalised = normalise(path) { paths.insert(normalised) }
         }
 
         let webAccessible = document["web_accessible_resources"]
@@ -113,5 +104,21 @@ public enum ReferencedPaths {
         }
 
         return paths.sorted()
+    }
+
+    /// One normaliser for both collectors: the emit gate subtracts one set from
+    /// the other, so the two must spell every path identically. Drops `#fragment`
+    /// and `?query` (the concrete file on disk is what matters, not a phantom name
+    /// like `devpanel.html#popup`), `./` and leading `/`, and backslashes.
+    private static func normalise(_ path: String) -> String? {
+        guard !path.isEmpty, !path.contains("*") else { return nil }
+        let filePart = path.split(whereSeparator: { $0 == "#" || $0 == "?" }).first.map(String.init) ?? ""
+        guard !filePart.isEmpty else { return nil }
+        var normalised = filePart
+        while normalised.hasPrefix("./") { normalised.removeFirst(2) }
+        while normalised.hasPrefix("/") { normalised.removeFirst() }
+        normalised = normalised.replacingOccurrences(of: "\\", with: "/")
+        guard !normalised.isEmpty else { return nil }
+        return normalised
     }
 }

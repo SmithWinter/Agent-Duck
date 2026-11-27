@@ -209,6 +209,24 @@ final class EmitTests: XCTestCase {
         XCTAssertFalse(message.contains("bg.js"), message)
     }
 
+    /// A path that is BOTH required (here: the service worker) and listed in
+    /// `web_accessible_resources` must still block when missing — the warn-only
+    /// carve-out covers WAR-only paths, not required ones. Real store manifests
+    /// do name the same file in both places.
+    func testRequiredPathAlsoListedAsWebAccessibleStillBlocks() throws {
+        let manifest = #"{"manifest_version":3,"name":"Demo","version":"1.0","background":{"service_worker":"bg.js"},"web_accessible_resources":[{"resources":["bg.js","options/news.json"]}]}"#
+        var builder = ZipBuilder()
+        builder.add("manifest.json", manifest)
+        // bg.js deliberately absent from the archive.
+        let zip = try writeTemporary(builder.build(), as: "demo.zip")
+        let output = run([zip, "--contract-version", "1"])
+        XCTAssertNotEqual(output.code, .ok)
+        let lines = try jsonLines(output.stdout)
+        let error = try XCTUnwrap(lines.last)
+        XCTAssertEqual(error["type"] as? String, "error")
+        XCTAssertEqual(error["code"] as? String, "CONVERSION_INCOMPLETE")
+    }
+
     /// The blocking half of the check is unchanged: a missing icon — anything
     /// outside `web_accessible_resources` — is still CONVERSION_INCOMPLETE.
     func testMissingIconStillBlocksWithConversionIncomplete() throws {

@@ -206,23 +206,29 @@ struct Emit {
         }
     }
 
-    /// `docs/architecture/pipeline.md` §4: every path the staged manifest declares
-    /// exists in the staged tree. A bundle that installs and then 404s is the
-    /// worst failure in the pipeline, and this is the cheap check that catches the
-    /// transform stage's mistakes before an `xcodebuild` pays for them. Verify
-    /// runs it again after the packager, because the packager can drop a file the
-    /// staging step kept. Exception: `web_accessible_resources` entries are
+    /// `docs/architecture/pipeline.md` §4: every required path the staged manifest
+    /// declares exists in the staged tree. A bundle that installs and then 404s is
+    /// the worst failure in the pipeline, and this is the cheap check that catches
+    /// the transform stage's mistakes before an `xcodebuild` pays for them.
+    /// Exception: paths that come ONLY from `web_accessible_resources` are
     /// warn-only — Chrome itself ships manifests naming files the package does
     /// not contain (the request just 404s), so blocking on them rejects real
-    /// store extensions.
+    /// store extensions. A path that is both required (service worker, content
+    /// script, icon, …) and web-accessible still blocks when missing.
     private func checkReferencedPaths(in manifest: Manifest, ledger: inout Ledger) throws {
-        // Chrome ships manifests whose web_accessible_resources name files the
-        // package does not contain — a page that requests one just gets a 404 —
-        // so a missing WAR entry is reported as a warning, never blocking.
-        let accessible = Set(ReferencedPaths.collectWebAccessible(from: manifest))
-        for path in accessible where !FileManager.default.fileExists(
-            atPath: staged.appendingPathComponent(path).path
-        ) {
+        let exists = { (path: String) in
+            FileManager.default.fileExists(atPath: staged.appendingPathComponent(path).path)
+        }
+
+        // Warn-only side: WAR entries that are not also required paths. Sorted so
+        // the report is deterministic, capped so a manifest listing thousands of
+        // unresolvable entries cannot flood the log ring and the report.
+        let required = Set(ReferencedPaths.collectRequired(from: manifest))
+        let warnOnly = ReferencedPaths.collectWebAccessible(from: manifest)
+            .filter { !required.contains($0) }
+            .filter { !exists($0) }
+        let warnCap = 20
+        for path in warnOnly.prefix(warnCap) {
             let issue = Issue(
                 severity: .warning,
                 category: "emit",
@@ -233,10 +239,20 @@ struct Emit {
             emitter.emit(.issue(issue))
             ledger.record(issue)
         }
-        let missing = ReferencedPaths.collect(from: manifest).filter { path in
-            !accessible.contains(path)
-                && !FileManager.default.fileExists(atPath: staged.appendingPathComponent(path).path)
+        if warnOnly.count > warnCap {
+            let issue = Issue(
+                severity: .warning,
+                category: "emit",
+                message: "web_accessible_resources names \(warnOnly.count - warnCap) more "
+                    + "files that are not in the extension; they will 404 if requested",
+                file: Manifest.fileName
+            )
+            emitter.emit(.issue(issue))
+            ledger.record(issue)
         }
+
+        // Blocking side: every required path must be on disk.
+        let missing = ReferencedPaths.collectRequired(from: manifest).filter { !exists($0) }
         guard missing.isEmpty else {
             let listed = missing.prefix(6).joined(separator: ", ")
             throw EngineError(
