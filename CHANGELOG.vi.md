@@ -2,7 +2,7 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
-## 3.0.1 — 2026-11-26
+## 3.0.1 — 2026-11-27
 
 ### Thêm
 - **Phân biệt extension native của Safari với extension đã convert.** Quét, màn hình health và ký lại nay nhận ra extension đã là native Safari app extension: nó có pill trạng thái kèm lý do không thể ký lại, và đợt ký lại sẽ bỏ qua thay vì lỗi giữa chừng.
@@ -26,6 +26,14 @@ Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở
 - `scripts/re-sign.sh` không còn bỏ dở cả loạt khi từ chối một extension native: nó bỏ qua app đó và thoát mã lỗi ở cuối nếu có app bị bỏ qua.
 - Cho người nâng cấp thẳng từ 2.0.19: các fix tăng cứng nằm trong bản 3.0.0 nhưng chưa có mục changelog riêng (timeout cho từng tool ở đường ký lại, probe ký có giới hạn thời gian, race bấm đúp ở Ký lại tất cả / Sửa tất cả) được liệt kê ở đây cho rõ.
 - Một extension đang bật trong Safari đôi khi vẫn bị gắn cờ "Chưa bật trong Safari" trong nhiều giờ: listing của PlugInKit chỉ được đọc một lần, và một kết quả rỗng thoáng qua thì dính cho tới lần quét tiếp theo. Listing rỗng nay được hỏi lại trước khi tính, và một kết quả notRegistered phải được một lần quét thứ hai xác nhận trước khi hiển thị.
+- Registration nay được đối chiếu theo đúng đường dẫn cài đặt của extension, không còn chỉ theo bundle id, nên app bị dời chỗ hoặc được ký lại ở vị trí mới không còn bị báo nhầm là chưa bật; và pill nay phân biệt "Chưa đăng ký trong Safari" với "Đã tắt trong Safari" khi đọc được cài đặt extension của chính Safari — trạng thái không rõ không bao giờ bị coi là lỗi.
+- Một kết quả "chưa đăng ký" dai dẳng không còn làm health monitor quét lại vài giây một lần suốt phiên: kết quả đã hiện trên màn hình chỉ được xác nhận một lần rồi để nguyên.
+- Tool của engine nay chạy trong process group riêng và engine chuyển tiếp SIGTERM/SIGINT cho chúng, nên Hủy, giới hạn 20 phút và thoát app thực sự dừng được `xcodebuild`/`codesign` thay vì để chạy tiếp vào một workspace không bao giờ được dọn.
+- Tool bị kill vì hết timeout nay giữ lại toàn bộ output đã ghi trước deadline trong log, thay vì trả về stream rỗng.
+- Tiến trình con không còn thừa kế bảng fd của engine (close-on-exec mặc định), và `waitpid` bị signal làm gián đoạn không còn báo tool là đã chạy thành công.
+- Warning của engine (ví dụ web-accessible resources sẽ 404) nay có trong run log, giới hạn 20 dòng cộng một dòng tổng kết để manifest tự viết không thể làm đầy log.
+- `scripts/test.sh` nay còn kiểm mọi literal `String(localized:)` đều có mục tiếng Việt, nên message mới không thể ship thiếu bản dịch.
+- Dọn dead code còn sót từ đợt đổi engine: parser đọc verdict từ report không còn được gọi và một hàm cắt log chỉ dùng trong test.
 
 ### Thay đổi
 - Style nút chính và nút phụ nay là alias của một họ nút Raycast duy nhất, xoá phần code style trùng lặp.

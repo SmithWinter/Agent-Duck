@@ -21,6 +21,17 @@ if [ "${CI:-}" = "true" ]; then
   PARALLEL_FLAG="-parallel-testing-enabled NO"
 fi
 
+step "xcodegen project"
+# The release regenerates the project before building, so the gate must test the
+# regenerated project too: a stale tracked .xcodeproj would pass here while the
+# shipped test bundle silently misses files (or fails on ones it suddenly gains).
+xcodegen generate
+if ! git diff --quiet --exit-code -- Vibeduck.xcodeproj; then
+  git checkout -- Vibeduck.xcodeproj
+  echo "fail: Vibeduck.xcodeproj is stale — run xcodegen generate and commit the result" >&2
+  exit 1
+fi
+
 step "xcodebuild test"
 # While the installed app is running, the test host must build under the testhost
 # bundle id or xcodebuild cannot launch the tests. The setting has to be passed as

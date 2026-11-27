@@ -2,7 +2,7 @@
 
 What changed in each version of Agent Duck, newest first.
 
-## 3.0.1 — 2026-11-26
+## 3.0.1 — 2026-11-27
 
 ### Added
 - **Native Safari extensions are told apart from converted ones.** Scans, the health view and re-sign now recognise an extension that is already a native Safari app extension: it gets a status pill with the reason it cannot be re-signed, and the re-sign sweep skips it instead of failing mid-run.
@@ -26,6 +26,14 @@ What changed in each version of Agent Duck, newest first.
 - `scripts/re-sign.sh` no longer abandons the rest of the sweep when it refuses one native Safari extension; it skips that app and exits non-zero at the end if any were skipped.
 - For updaters straight from 2.0.19: the hardening fixes that shipped inside the 3.0.0 build without their own changelog entry (per-tool timeouts on the re-sign path, a bounded signing probe, the double-click race on Re-sign all / Fix all) are listed here so they are visible.
 - An extension that Safari has on could still be flagged "Not turned on in Safari" for hours: the PlugInKit listing was read once and a transient empty answer stuck until the next scan. An empty listing is now re-checked before it counts, and a not-registered finding is confirmed by a second scan before it is shown.
+- Registration is now matched by the extension's own install path, not by bundle id alone, so an app that was moved or re-signed to a new location is no longer misreported as not turned on; and the pill distinguishes "Not registered in Safari" from "Turned off in Safari" when Safari's own extension settings are readable — an unknown state is never reported as a problem.
+- A persistent "not registered" finding no longer makes the health monitor rescan every few seconds for the rest of the session: a finding already on screen is confirmed once and then left alone.
+- Engine tools now run in their own process group and the engine forwards SIGTERM/SIGINT to them, so Cancel, the 20-minute run deadline and quitting the app actually stop `xcodebuild`/`codesign` instead of leaving them running into a workspace whose cleanup never runs.
+- A tool killed by its timeout now keeps the output captured before the deadline in the log, instead of returning empty streams.
+- Child processes no longer inherit the engine's file descriptors (close-on-exec by default), and a `waitpid` interrupted by a signal no longer reports the tool as having succeeded.
+- Engine warnings (for example web-accessible resources that will 404) now land in the run log, capped at 20 lines plus a summary so a sloppy manifest cannot flood it.
+- `scripts/test.sh` now also checks that every `String(localized:)` literal has a Vietnamese entry, so a new message can no longer ship untranslated.
+- Removed dead code left over from the engine swap: the report-verdict parser with no caller and a test-only log slicer.
 
 ### Changed
 - The primary and secondary button styles are now aliases of the single Raycast button family, removing the duplicated style code.
