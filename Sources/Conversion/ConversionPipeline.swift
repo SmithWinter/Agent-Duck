@@ -249,7 +249,14 @@ final class ConversionPipeline {
             lastFailure = FailureReason(raw: failure.message,
                                         causeKey: keys?.causeKey,
                                         fixKey: keys?.fixKey)
-        case .issue, .transform, .result:
+        case let .issue(issue):
+            // Warnings are report-only, but "copy the log" is the failure card's
+            // advice, so a warning the engine emitted must land in that log —
+            // otherwise a WAR-sloppy store extension converts with zero signal.
+            if issue.severity != "error" {
+                onEvent(.line("warning [\(issue.category)]: \(issue.message)"))
+            }
+        case .transform, .result:
             // The report writes these down and the compatibility check reads the
             // blocking issues; the pipeline only drives the screen.
             break
