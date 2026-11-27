@@ -269,6 +269,24 @@ final class XcodeProjectTests: XCTestCase {
         }
     }
 
+    /// The packager wraps its output in a folder named after the app, so an app
+    /// whose name contains a dot ("Raindrop.io") puts the project at
+    /// `<location>/Raindrop.io/Raindrop.io.xcodeproj`. The folder's
+    /// pathExtension is "io", not empty — the search must descend into real
+    /// directories, not extension-less names, or it never finds the project.
+    func testProjectIsFoundInsideAnAppFolderWhoseNameContainsADot() throws {
+        let root = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("vibeduck-project-\(UUID().uuidString)")
+        let project = root.appendingPathComponent("Raindrop.io/Raindrop.io.xcodeproj", isDirectory: true)
+        try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: root) }
+
+        XCTAssertEqual(
+            XcodeProject.project(in: root)?.resolvingSymlinksInPath(),
+            project.resolvingSymlinksInPath()
+        )
+    }
+
     /// The packager names the project after the app, so the stage has to find it
     /// by extension rather than by guessing the name.
     func testProjectIsFoundByExtension() throws {

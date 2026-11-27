@@ -121,7 +121,16 @@ public enum XcodeProject {
                 if let project = sorted.first(where: { $0.pathExtension == "xcodeproj" }) {
                     return project
                 }
-                next.append(contentsOf: sorted.filter { $0.pathExtension.isEmpty })
+                // Descend into real directories only: a folder named after an
+                // app whose name contains a dot ("Raindrop.io") has a non-empty
+                // pathExtension, so filtering on the extension being empty
+                // would treat it as a file and never find the project inside.
+                next.append(contentsOf: sorted.filter { entry in
+                    var isDirectory: ObjCBool = false
+                    return entry.pathExtension != "xcodeproj"
+                        && manager.fileExists(atPath: entry.path, isDirectory: &isDirectory)
+                        && isDirectory.boolValue
+                })
             }
             if next.isEmpty { return nil }
             level = next
