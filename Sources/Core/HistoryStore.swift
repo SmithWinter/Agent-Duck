@@ -29,6 +29,7 @@ struct HistoryStore {
     enum StoreError: LocalizedError {
         case unsupportedVersion(Int)
         case verificationFailed
+        case readOnlyThisLaunch
 
         var errorDescription: String? {
             switch self {
@@ -36,8 +37,25 @@ struct HistoryStore {
                 return "history.json has schema version \(version), which this build doesn't read."
             case .verificationFailed:
                 return "history.json did not read back the records it was written with."
+            case .readOnlyThisLaunch:
+                return "history.json is unreadable and could not be moved aside, so this launch is read-only."
             }
         }
+    }
+
+    /// Set by `open` when an unreadable history.json can't even be moved aside:
+    /// this launch must not write the file, or it would replace the unreadable
+    /// bytes with an empty history. A rename in the same folder usually fails for
+    /// the same reason the write would, but the guarantee holds by this flag, not
+    /// by that coincidence. A reference box because callers hold the store as a
+    /// `let` (so `open` cannot be `mutating`) and the flag must survive to later
+    /// writes on the same instance.
+    private let readOnlyFlag = ReadOnlyFlag()
+    /// True after `open` had to leave an unreadable history.json in place.
+    var readOnly: Bool { readOnlyFlag.value }
+
+    private final class ReadOnlyFlag {
+        var value = false
     }
 
     /// The live store. Under the test host it is a throwaway folder, so a test run
@@ -135,6 +153,7 @@ struct HistoryStore {
     }
 
     private func writeFile(_ file: HistoryFile) throws {
+        guard !readOnlyFlag.value else { throw StoreError.readOnlyThisLaunch }
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         try Self.encode(file).write(to: fileURL, options: .atomic)
     }
@@ -189,6 +208,7 @@ struct HistoryStore {
             // launch opens read-only: settling the import would write an empty
             // history over the unreadable-but-present file.
             if !moveAside(reason: error, now: now) {
+                readOnlyFlag.value = true
                 logStorageError("opening history read-only; nothing will be written this launch.")
                 return []
             }

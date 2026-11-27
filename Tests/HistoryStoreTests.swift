@@ -369,11 +369,23 @@ final class HistoryStoreTests: XCTestCase {
         let blocker = root.appendingPathComponent("history-unreadable-\(Int(now.timeIntervalSince1970)).json")
         try Data("blocker".utf8).write(to: blocker)
 
-        let loaded = HistoryStore(root: root).open(defaults: defaults, sourcesDir: sources, now: now)
+        let store = HistoryStore(root: root)
+        let loaded = store.open(defaults: defaults, sourcesDir: sources, now: now)
 
         XCTAssertTrue(loaded.isEmpty)
+        XCTAssertTrue(store.readOnly, "open must mark the store read-only for this launch")
         XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("history.json"), encoding: .utf8),
                        "not json", "the unreadable file must still be there, unoverwritten")
+
+        // Read-only is a mechanism, not a comment: a later write in the same launch
+        // must refuse instead of replacing the unreadable bytes with a new file.
+        XCTAssertThrowsError(try store.write([record(name: "Mine")])) { error in
+            guard case HistoryStore.StoreError.readOnlyThisLaunch = error else {
+                return XCTFail("expected readOnlyThisLaunch, got \(error)")
+            }
+        }
+        XCTAssertEqual(try String(contentsOf: root.appendingPathComponent("history.json"), encoding: .utf8),
+                       "not json", "a read-only launch must not write history.json at all")
     }
 
     func testNewerSchemaIsMovedAsideSoItIsNotDowngradedOver() throws {
