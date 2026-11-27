@@ -80,7 +80,18 @@ grep -q "https://chromewebstore.google.com/detail/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
   || { echo "report has no Web Store link" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
 grep -q "Quá trình — log thô (2 dòng)" "$bt_run/REPORTS.md" \
   || { echo "report has no raw-log block" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
+# ids_from_html (the --from-store picker's parser) must pull the 32-char a-p ids
+# out of /detail/<slug>/<id> links, dedupe them, and reject lookalikes.
+eval "$(sed -n '/^ids_from_html()/,/^}/p' scripts/batch-test.sh)"
+bt_ids="$(printf '%s\n' \
+  '<a href="/detail/Dark%20Reader/eimadpbcbfnmbkopoojfekhnkhdbieeh">' \
+  '<a href="/detail/uBlock%20Origin/cjpalhdlnbpafiamejdnhcphjbkeiagm">' \
+  '<a href="/detail/Dark%20Reader/eimadpbcbfnmbkopoojfekhnkhdbieeh">' \
+  '<a href="/detail/not-an-extension/zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz">' \
+  | ids_from_html)"
+[ "$bt_ids" = "$(printf 'cjpalhdlnbpafiamejdnhcphjbkeiagm\neimadpbcbfnmbkopoojfekhnkhdbieeh')" ] \
+  || { echo "ids_from_html misparsed the fixture" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
 rm -rf "$bt_fix" "$bt_empty"
-echo "ok: batch test picker + stats + reports"
+echo "ok: batch test picker + stats + reports + store id parser"
 
 printf '\nall green\n'

@@ -1,6 +1,7 @@
 #!/bin/bash
-# Batch conversion test: pick N random extensions installed in Chrome, convert
-# each one to Safari with the native engine, and follow every run's JSONL log.
+# Batch conversion test: pick N random extensions installed in Chrome (or, with
+# --from-store, N random real ones downloaded from the Chrome Web Store as .crx),
+# convert each one to Safari with the native engine, and follow every run's log.
 #
 # Usage: scripts/batch-test.sh [-n COUNT] [-j JOBS] [-s SEED] [--install] [--dry-run] [--chrome-dir DIR]
 #                            [--stats-only] [--stats-dir DIR]
@@ -13,6 +14,9 @@
 #   --dry-run       only list the picked extensions, convert nothing, build nothing
 #   --chrome-dir    Chrome root to read profiles from
 #                   (default: ~/Library/Application Support/Google/Chrome)
+#   --from-store    ignore the local Chrome profile: list real extensions from
+#                   the Chrome Web Store, download each picked one as a .crx,
+#                   and convert the .crx directly (kept in <run>/store/)
 #   --stats-only    convert nothing; regenerate the stats file
 #                   .build/batch-test/STATS.md from every existing run
 #   --stats-dir DIR regenerate stats for a single run dir (writes DIR/STATS.md)
@@ -37,6 +41,7 @@ JOBS=1
 SEED=""
 INSTALL=0
 DRY_RUN=0
+FROM_STORE=0
 CHROME_ROOT="$HOME/Library/Application Support/Google/Chrome"
 
 usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d'; }
@@ -48,6 +53,7 @@ while [ $# -gt 0 ]; do
     --install) INSTALL=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --chrome-dir) CHROME_ROOT="$2"; shift 2 ;;
+    --from-store) FROM_STORE=1; shift ;;
     --stats-only) STATS_ONLY=1; shift ;;
     --stats-dir) STATS_DIR="$2"; shift 2 ;;
     --reports-only) REPORTS_ONLY=1; shift ;;
@@ -71,6 +77,37 @@ write_stats() {
 import json, os, sys, datetime
 
 out_path, mode, run_dir, bt_root = sys.argv[1], sys.argv[2], sys.argv[3], sys.argv[4]
+
+def resolve_store_name(meta):
+    # Store-mode logs may carry a raw __MSG_xxx__ name (or no name at all when
+    # the run was interrupted before .meta was written) while the downloaded
+    # .crx is still next to them; resolve the name via the CRX's _locales.
+    name = meta.get("name", "")
+    src = meta.get("src", "")
+    if src.endswith(".crx") and os.path.exists(src) and (not name or name.startswith("__MSG_")):
+        try:
+            import zipfile
+            z = zipfile.ZipFile(src)
+            m = json.loads(z.read("manifest.json"))
+            if not name:
+                name = m.get("name", "")
+            if name.startswith("__MSG_") and name.endswith("__"):
+                key = name[6:-2]
+                for cand in [m.get("default_locale"), "en"]:
+                    if not cand:
+                        continue
+                    try:
+                        msgs = json.loads(z.read("_locales/%s/messages.json" % cand))
+                    except KeyError:
+                        continue
+                    v = msgs.get(key, {}).get("message")
+                    if v:
+                        return v
+                return key
+            return name
+        except Exception:
+            return name
+    return name
 
 def parse_log(log):
     result, error, issues, seqs = None, None, [], []
@@ -114,6 +151,13 @@ def parse_run(rd):
             for line in open(mp, errors="replace"):
                 k, _, v = line.rstrip("\n").partition("\t")
                 meta[k] = v
+        if not meta.get("src"):
+            # Interrupted store-mode runs never wrote .meta; the downloaded CRX
+            # still sits in <run>/store/<id>.crx.
+            guess = os.path.join(rd, "store", rid + ".crx")
+            if os.path.exists(guess):
+                meta["src"] = guess
+                meta["via"] = "store"
         code = "?"
         ep = log + ".exit"
         if os.path.exists(ep):
@@ -130,10 +174,16 @@ def parse_run(rd):
                     cand = cand[:-len(suffix)]
             if cand[:1].isdigit():
                 version = cand
+        if not version and meta.get("src", "").endswith(".crx") and os.path.exists(meta["src"]):
+            try:
+                import zipfile
+                version = json.loads(zipfile.ZipFile(meta["src"]).read("manifest.json")).get("version") or "?"
+            except Exception:
+                pass
         if not version:
             version = "?"
         row = dict(run=os.path.basename(rd.rstrip("/")), log=name, id=rid,
-                   name=meta.get("name") or shown, version=version,
+                   name=resolve_store_name(meta) or shown, version=version,
                    exit=code, gaps=gaps, issues=issues, src=meta.get("src", ""))
         if result is not None:
             c = result.get("counts", {})
@@ -296,6 +346,37 @@ def meta_of(log):
             meta[k] = v
     return meta
 
+def resolve_store_name(meta):
+    # Store-mode logs may carry a raw __MSG_xxx__ name (or no name at all when
+    # the run was interrupted before .meta was written) while the downloaded
+    # .crx is still next to them; resolve the name via the CRX's _locales.
+    name = meta.get("name", "")
+    src = meta.get("src", "")
+    if src.endswith(".crx") and os.path.exists(src) and (not name or name.startswith("__MSG_")):
+        try:
+            import zipfile
+            z = zipfile.ZipFile(src)
+            m = json.loads(z.read("manifest.json"))
+            if not name:
+                name = m.get("name", "")
+            if name.startswith("__MSG_") and name.endswith("__"):
+                key = name[6:-2]
+                for cand in [m.get("default_locale"), "en"]:
+                    if not cand:
+                        continue
+                    try:
+                        msgs = json.loads(z.read("_locales/%s/messages.json" % cand))
+                    except KeyError:
+                        continue
+                    v = msgs.get(key, {}).get("message")
+                    if v:
+                        return v
+                return key
+            return name
+        except Exception:
+            return name
+    return name
+
 if mode == "single":
     run_dirs = [run_dir]
 else:
@@ -346,7 +427,21 @@ for rd in run_dirs:
                         cand = cand[:-len(suffix)]
                 if cand[:1].isdigit():
                     version = cand
-        entries.append(dict(log=log, meta=meta_of(log), code=code, events=events,
+        meta = meta_of(log)
+        if not meta.get("src"):
+            # Interrupted store-mode runs never wrote .meta; the downloaded CRX
+            # still sits in <run>/store/<id>.crx.
+            guess = os.path.join(rd, "store", rid + ".crx")
+            if os.path.exists(guess):
+                meta["src"] = guess
+                meta["via"] = "store"
+        if not version and meta.get("src", "").endswith(".crx") and os.path.exists(meta["src"]):
+            try:
+                import zipfile
+                version = json.loads(zipfile.ZipFile(meta["src"]).read("manifest.json")).get("version") or "?"
+            except Exception:
+                pass
+        entries.append(dict(log=log, meta=meta, code=code, events=events,
                             result=result, error=error, artifacts=artifacts,
                             id=rid, shown=shown, version=version or "?"))
     if not entries:
@@ -357,7 +452,7 @@ for rd in run_dirs:
     for en in entries:
         meta = en["meta"]
         result, error = en["result"], en["error"]
-        name = meta.get("name") or en["shown"]
+        name = resolve_store_name(meta) or en["shown"]
         version = en["version"]
         if result is not None:
             verdict = "PASS" if result.get("ok") and en["code"] == "0" else "FAIL"
@@ -368,7 +463,11 @@ for rd in run_dirs:
                                        (" (%d ms)" % ms) if ms is not None else ""))
         L.append("")
         L.append("- Chrome Web Store: https://chromewebstore.google.com/detail/%s" % en["id"])
-        L.append("- Đầu vào: `%s`" % (meta.get("src") or "(run cũ, không ghi meta)"))
+        if meta.get("via") == "store":
+            L.append("- Đầu vào: `%s` (CRX tải từ Chrome Web Store, giữ trong run dir)"
+                     % (meta.get("src") or "(tải thất bại, không có file)"))
+        else:
+            L.append("- Đầu vào: `%s`" % (meta.get("src") or "(run cũ, không ghi meta)"))
         if result is not None:
             L.append("- Đầu ra: app `%s` · bundle `%s` · report `%s`" % (
                 result.get("appPath", "-"), result.get("bundleID", "-"),
@@ -452,16 +551,97 @@ if [ -n "$REPORTS_DIR" ]; then
 fi
 [ "$ONLY_DONE" = 1 ] && exit 0
 
+# --- Chrome Web Store mode -------------------------------------------------
+# ids_from_html reads store HTML on stdin and prints the unique extension ids
+# (32 chars a-p) found in /detail/<slug>/<id> links. Pure, so the smoke test
+# can feed it a fixture without network.
+ids_from_html() {
+  grep -o '/detail/[a-zA-Z0-9_%.-]*/[a-p][a-z0-9]\{31\}' \
+    | sed 's|.*/detail/[^/]*/||' | sort -u
+}
+
+STORE_UA='Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36'
+STORE_PAGES=(
+  'https://chromewebstore.google.com/category/extensions'
+  'https://chromewebstore.google.com/search?q=ad%20blocker'
+  'https://chromewebstore.google.com/search?q=password%20manager'
+  'https://chromewebstore.google.com/search?q=vpn'
+  'https://chromewebstore.google.com/search?q=translator'
+  'https://chromewebstore.google.com/search?q=dark%20mode'
+  'https://chromewebstore.google.com/search?q=grammar%20checker'
+  'https://chromewebstore.google.com/search?q=shopping%20coupon'
+  'https://chromewebstore.google.com/search?q=screenshot'
+  'https://chromewebstore.google.com/search?q=note%20taking'
+)
+
+store_ids() { # store_ids — list real extension ids from the Chrome Web Store
+  local page
+  for page in "${STORE_PAGES[@]}"; do
+    curl -sL --max-time 30 -A "$STORE_UA" "$page" 2>/dev/null || true
+  done | ids_from_html
+}
+
+# download_crx <id> <out.crx> — fetch the extension's CRX via the update2
+# endpoint; fails (exit 1) when the store has no download for the id (204/302
+# without a Cr24 body, e.g. delisted MV2 extensions).
+download_crx() {
+  local id="$1" out="$2" code size magic
+  code="$(curl -sL --max-time 120 -A "$STORE_UA" -o "$out" \
+    -w '%{http_code}' "https://clients2.google.com/service/update2/crx?response=redirect&prodversion=131.0.0.0&acceptformat=crx2,crx3&x=id%3D${id}%26uc")" \
+    || return 1
+  size="$(wc -c <"$out" | tr -d ' ')"
+  magic="$(head -c 4 "$out" | od -An -c | tr -d ' \n')"
+  [ "$code" = 200 ] && [ "$size" -gt 100 ] && [ "$magic" = "Cr24" -o "$magic" = "Cr23" ] || {
+    rm -f "$out"; return 1; }
+}
+
+# crx_meta <crx> — prints "name<TAB>version" from the CRX's manifest.json,
+# resolving __MSG_xxx__ placeholders via _locales (default_locale, then en).
+# python zipfile reads a CRX directly (the header up front is tolerated; the
+# EOCD is found from the end) without unpacking.
+crx_meta() {
+  python3 -I -c '
+import json, sys, zipfile
+z = zipfile.ZipFile(sys.argv[1])
+m = json.loads(z.read("manifest.json"))
+def resolve(key):
+    if not (isinstance(key, str) and key.startswith("__MSG_") and key.endswith("__")):
+        return key
+    name = key[6:-2]
+    locales = [m.get("default_locale"), "en"]
+    for cand in locales:
+        if not cand:
+            continue
+        try:
+            msgs = json.loads(z.read("_locales/%s/messages.json" % cand))
+        except KeyError:
+            continue
+        v = msgs.get(name, {}).get("message")
+        if v:
+            return v
+    return name
+print("%s\t%s" % (resolve(m.get("name", "?")), m.get("version", "?")))
+' "$1" 2>/dev/null || printf '?\t?'
+}
+
 # Every profile's installed extensions live unpacked at
 # <profile>/Extensions/<id>/<version>/manifest.json; each picked folder is zipped
 # on the fly before the engine run, since the engine takes archives only.
 # bash 3.2 (macOS) has no mapfile; read into the array line by line.
 CANDIDATES=()
-while IFS= read -r line; do CANDIDATES+=("$line"); done < <(find "$CHROME_ROOT" -type f -path '*/Extensions/*/*/manifest.json' -print 2>/dev/null \
-  | sed 's|/manifest.json$||' | sort -u)
-if [ "${#CANDIDATES[@]}" -eq 0 ]; then
-  echo "no installed Chrome extensions found under $CHROME_ROOT" >&2
-  exit 2
+if [ "$FROM_STORE" = 1 ]; then
+  while IFS= read -r line; do CANDIDATES+=("$line"); done < <(store_ids)
+  if [ "${#CANDIDATES[@]}" -eq 0 ]; then
+    echo "could not list any extensions from the Chrome Web Store (network?)" >&2
+    exit 2
+  fi
+else
+  while IFS= read -r line; do CANDIDATES+=("$line"); done < <(find "$CHROME_ROOT" -type f -path '*/Extensions/*/*/manifest.json' -print 2>/dev/null \
+    | sed 's|/manifest.json$||' | sort -u)
+  if [ "${#CANDIDATES[@]}" -eq 0 ]; then
+    echo "no installed Chrome extensions found under $CHROME_ROOT" >&2
+    exit 2
+  fi
 fi
 
 # Pick COUNT at random (python3, not shuf, so -s can make the pick reproducible).
@@ -526,43 +706,77 @@ else:
 PY
 }
 
-run_one() { # run_one <version-dir>
+run_one() { # run_one <version-dir | store-id>
   local src="$1"
-  local id name log
-  id="$(basename "$(dirname "$src")")"
-  name="$(sanitize "$(manifest_field "$src" name)")"
-  log="$RUN_DIR/${id}-${name}.jsonl"
-  # The engine takes archives, not folders: zip the unpacked Chrome extension
-  # on the fly (manifest.json lands at the zip root, which the engine reads).
-  local tmp zip
-  tmp="$(mktemp -d)"
-  # Name the archive after the version so the engine's log names it too.
-  zip="$tmp/$(manifest_field "$src" version).zip"
-  ( cd "$src" && zip -qr "$zip" . )
-  local code=0
+  local id name version archive log tmp code=0
+  if [ "$FROM_STORE" = 1 ]; then
+    # Store mode: download the real .crx once, keep it in the run dir so the
+    # report can point at the exact downloaded file, and convert it directly.
+    id="$src"
+    archive="$RUN_DIR/store/$id.crx"
+    if ! download_crx "$id" "$archive"; then
+      name='?'; version='?'
+      log="$RUN_DIR/${id}-${name}.jsonl"
+      printf '{"v":1,"seq":1,"type":"error","phase":"downloading","code":"STORE_DOWNLOAD_FAILED","message":"the Chrome Web Store returned no CRX for this id (delisted or MV2-blocked)","detail":"%s","blocking":true}\n' \
+        "$id" >"$log"
+      printf '1\n' >"$log.exit"
+      printf 'id\t%s\nname\t%s\nversion\t%s\nsrc\t%s\nvia\tstore\n' \
+        "$id" "$name" "$version" "https://chromewebstore.google.com/detail/$id" >"$log.meta"
+      printf '%-34s ' "$id $version"
+      summarize_one "$log"
+      return
+    fi
+    meta_line="$(crx_meta "$archive")"
+    name="$(sanitize "${meta_line%%$'\t'*}")"
+    version="${meta_line#*$'\t'}"
+    log="$RUN_DIR/${id}-${name}.jsonl"
+  else
+    id="$(basename "$(dirname "$src")")"
+    name="$(sanitize "$(manifest_field "$src" name)")"
+    version="$(manifest_field "$src" version)"
+    log="$RUN_DIR/${id}-${name}.jsonl"
+    # The engine takes archives, not folders: zip the unpacked Chrome extension
+    # on the fly (manifest.json lands at the zip root, which the engine reads).
+    tmp="$(mktemp -d)"
+    # Name the archive after the version so the engine's log names it too.
+    archive="$tmp/$version.zip"
+    ( cd "$src" && zip -qr "$archive" . )
+  fi
   if [ "$JOBS" = 1 ]; then
     # Stream the log so the run can be followed live, keeping the engine's exit code.
-    "$BIN" "$zip" --contract-version 1 "${EXTRA_ARGS[@]}" > >(tee "$log") 2>&1 || code=$?
+    "$BIN" "$archive" --contract-version 1 "${EXTRA_ARGS[@]}" > >(tee "$log") 2>&1 || code=$?
   else
-    "$BIN" "$zip" --contract-version 1 "${EXTRA_ARGS[@]}" >"$log" 2>&1 || code=$?
+    "$BIN" "$archive" --contract-version 1 "${EXTRA_ARGS[@]}" >"$log" 2>&1 || code=$?
   fi
-  rm -rf "$tmp"
+  [ -n "${tmp:-}" ] && rm -rf "$tmp"
   printf '%s\n' "$code" >"$log.exit"
-  printf 'id\t%s\nname\t%s\nversion\t%s\nsrc\t%s\n' \
-    "$id" "$(manifest_field "$src" name)" "$(manifest_field "$src" version)" "$src" >"$log.meta"
-  printf '%-34s ' "$id $(manifest_field "$src" version)"
+  if [ "$FROM_STORE" = 1 ]; then
+    printf 'id\t%s\nname\t%s\nversion\t%s\nsrc\t%s\nvia\tstore\n' \
+      "$id" "${meta_line%%$'\t'*}" "$version" "$archive" >"$log.meta"
+  else
+    printf 'id\t%s\nname\t%s\nversion\t%s\nsrc\t%s\n' \
+      "$id" "$(manifest_field "$src" name)" "$version" "$src" >"$log.meta"
+  fi
+  printf '%-34s ' "$id $version"
   summarize_one "$log"
 }
-export -f run_one summarize_one manifest_field sanitize
-export RUN_DIR JOBS
+export -f run_one summarize_one manifest_field sanitize download_crx crx_meta
+export RUN_DIR JOBS FROM_STORE
 
 if [ "$DRY_RUN" = 1 ]; then
-  echo "would convert ${#PICKED[@]} of ${#CANDIDATES[@]} installed extensions (run dir $RUN_DIR):"
-  for src in "${PICKED[@]}"; do
-    id="$(basename "$(dirname "$src")")"
-    printf '  %s  %s %s\n    %s\n    https://chromewebstore.google.com/detail/%s\n' \
-      "$id" "$(manifest_field "$src" name)" "$(manifest_field "$src" version)" "$src" "$id"
-  done
+  if [ "$FROM_STORE" = 1 ]; then
+    echo "would download and convert ${#PICKED[@]} of ${#CANDIDATES[@]} Chrome Web Store extensions (run dir $RUN_DIR):"
+    for id in "${PICKED[@]}"; do
+      printf '  %s\n    https://chromewebstore.google.com/detail/%s\n' "$id" "$id"
+    done
+  else
+    echo "would convert ${#PICKED[@]} of ${#CANDIDATES[@]} installed extensions (run dir $RUN_DIR):"
+    for src in "${PICKED[@]}"; do
+      id="$(basename "$(dirname "$src")")"
+      printf '  %s  %s %s\n    %s\n    https://chromewebstore.google.com/detail/%s\n' \
+        "$id" "$(manifest_field "$src" name)" "$(manifest_field "$src" version)" "$src" "$id"
+    done
+  fi
   exit 0
 fi
 
@@ -575,6 +789,7 @@ export BIN
 
 echo "== batch test: ${#PICKED[@]} of ${#CANDIDATES[@]} extensions, jobs=$JOBS, engine=$BIN"
 echo "== logs: $RUN_DIR"
+[ "$FROM_STORE" = 1 ] && mkdir -p "$RUN_DIR/store"
 printf '%s\n' "${PICKED[@]}" | xargs -P "$JOBS" -I{} bash -c 'run_one "$1"' _ {}
 
 # The two follow-along files, rewritten after every run (covering every run dir):
