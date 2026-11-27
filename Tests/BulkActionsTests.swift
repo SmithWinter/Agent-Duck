@@ -77,6 +77,18 @@ final class BulkActionsTests: XCTestCase {
                                                   updatingExtensions: true))
     }
 
+    /// The reverse direction of the re-sign race: while a re-sign is in flight it
+    /// takes no engine lease, so a user conversion of the same record could swap
+    /// the old bundle back over the new one — picking new input must be blocked.
+    func testPickingNewInputIsBlockedWhileAResignRuns() {
+        XCTAssertTrue(ConverterViewModel.canPickInput(
+            hasActiveAttempt: false, batchActive: false, downloading: false,
+            promptUp: false, resignInFlight: false))
+        XCTAssertFalse(ConverterViewModel.canPickInput(
+            hasActiveAttempt: false, batchActive: false, downloading: false,
+            promptUp: false, resignInFlight: true))
+    }
+
     private func record(name: String, path: String?) -> ConversionRecord {
         ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: name,
                          installedPath: path, date: Date())

@@ -269,16 +269,32 @@ final class ConverterViewModel: ObservableObject {
             || WebStoreDownloadState.shared.isDownloading
     }
 
+    /// Pure form of `canPickInput`, pinned by tests.
+    static func canPickInput(
+        hasActiveAttempt: Bool,
+        batchActive: Bool,
+        downloading: Bool,
+        promptUp: Bool,
+        resignInFlight: Bool
+    ) -> Bool {
+        !hasActiveAttempt && !batchActive && !downloading && !promptUp && !resignInFlight
+    }
+
     /// Whether the picker, its File menu item and drops may choose a new input. Only
     /// work that the new input would collide with blocks it: an attempt in flight, a
-    /// batch, a store download (its completion picks up the input), or a store install
-    /// waiting on its official-version question. A background update and a one-off
-    /// engine query don't block: the pipeline queues behind them.
+    /// batch, a store download (its completion picks up the input), a store install
+    /// waiting on its official-version question, or a re-sign in flight — a re-sign
+    /// takes no engine lease, so a new conversion of the same record would race its
+    /// `replaceItemAt` swap and roll the old bundle back over the new one. A background
+    /// update and a one-off engine query don't block: the pipeline queues behind them.
     var canPickInput: Bool {
-        !hasActiveAttempt
-            && !ConversionQueue.shared.isBatchPendingOrRunning
-            && !WebStoreDownloadState.shared.isDownloading
-            && OfficialVersionPrompt.shared.question == nil
+        Self.canPickInput(
+            hasActiveAttempt: hasActiveAttempt,
+            batchActive: ConversionQueue.shared.isBatchPendingOrRunning,
+            downloading: WebStoreDownloadState.shared.isDownloading,
+            promptUp: OfficialVersionPrompt.shared.question != nil,
+            resignInFlight: extensionResignInFlight()
+        )
     }
 
     /// Whether a new flow may start or replace the one on screen: a batch, a reconvert,
