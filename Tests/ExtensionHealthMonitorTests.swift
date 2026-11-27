@@ -152,6 +152,28 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         XCTAssertEqual(posted.value, 0)
     }
 
+    /// A brand-new `notRegistered` that appears during another record's confirming
+    /// window is held back for a confirmation of its own — it must not land on the
+    /// confirming pass's single-sweep evidence. Findings already pending
+    /// confirmation are the ones that pass exists to confirm, so they apply.
+    func testConfirmingPassHoldsBackOnlyBrandNewFindings() {
+        let id1 = ConversionRecord.ID()
+        let id2 = ConversionRecord.ID()
+
+        var split = ExtensionHealthMonitor.splitForConfirmation(
+            [id1: .notRegistered], confirming: false, pendingConfirmation: [])
+        XCTAssertTrue(split.toApply.isEmpty)
+        XCTAssertEqual(split.heldBack, [id1: .notRegistered])
+
+        split = ExtensionHealthMonitor.splitForConfirmation(
+            [id1: .notRegistered, id2: .notRegistered],
+            confirming: true, pendingConfirmation: [id1])
+        XCTAssertEqual(split.toApply, [id1: .notRegistered],
+                       "the pending finding is what the confirming pass confirms")
+        XCTAssertEqual(split.heldBack, [id2: .notRegistered],
+                       "a new finding inside the confirm window needs its own confirmation")
+    }
+
     /// A real persistent finding: announced exactly once across a full scan cycle
     /// and the next, and the pill stays up the whole time.
     func testAPersistentFindingIsAnnouncedOnceAcrossScanCycles() async throws {
