@@ -335,3 +335,5 @@
 "•" = "•";
 "…and %lld more" = "…và %lld extension khác";
 "⚠︎ %@: update failed" = "⚠︎ %@: cập nhật thất bại";
+"The process didn't finish within %lld seconds." = "Tiến trình không hoàn thành trong %lld giây.";
+"The conversion didn't finish within %lld minutes, so it was stopped. Nothing was installed — try again, and report it if it happens every time." = "Quá trình chuyển đổi không hoàn thành trong %lld phút nên đã dừng lại. Chưa cài gì cả — hãy thử lại, và báo lại nếu bị lặp lại mỗi lần.";
