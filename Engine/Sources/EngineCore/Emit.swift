@@ -75,7 +75,7 @@ struct Emit {
 
         // Last, because a broken tree must still produce the events above: the
         // report says what was rewritten even when the run then fails.
-        try checkReferencedPaths(in: try loadStagedManifest())
+        try checkReferencedPaths(in: try loadStagedManifest(), ledger: &ledger)
         return staged
     }
 
@@ -211,10 +211,31 @@ struct Emit {
     /// worst failure in the pipeline, and this is the cheap check that catches the
     /// transform stage's mistakes before an `xcodebuild` pays for them. Verify
     /// runs it again after the packager, because the packager can drop a file the
-    /// staging step kept.
-    private func checkReferencedPaths(in manifest: Manifest) throws {
+    /// staging step kept. Exception: `web_accessible_resources` entries are
+    /// warn-only — Chrome itself ships manifests naming files the package does
+    /// not contain (the request just 404s), so blocking on them rejects real
+    /// store extensions.
+    private func checkReferencedPaths(in manifest: Manifest, ledger: inout Ledger) throws {
+        // Chrome ships manifests whose web_accessible_resources name files the
+        // package does not contain — a page that requests one just gets a 404 —
+        // so a missing WAR entry is reported as a warning, never blocking.
+        let accessible = Set(ReferencedPaths.collectWebAccessible(from: manifest))
+        for path in accessible where !FileManager.default.fileExists(
+            atPath: staged.appendingPathComponent(path).path
+        ) {
+            let issue = Issue(
+                severity: .warning,
+                category: "emit",
+                message: "web_accessible_resources names \(path), which is not in the "
+                    + "extension; the entry is left as-is and will 404 if requested",
+                file: Manifest.fileName
+            )
+            emitter.emit(.issue(issue))
+            ledger.record(issue)
+        }
         let missing = ReferencedPaths.collect(from: manifest).filter { path in
-            !FileManager.default.fileExists(atPath: staged.appendingPathComponent(path).path)
+            !accessible.contains(path)
+                && !FileManager.default.fileExists(atPath: staged.appendingPathComponent(path).path)
         }
         guard missing.isEmpty else {
             let listed = missing.prefix(6).joined(separator: ", ")

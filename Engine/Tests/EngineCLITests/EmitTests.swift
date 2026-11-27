@@ -181,4 +181,43 @@ final class EmitTests: XCTestCase {
         try Data([0x89, 0x50]).write(to: icons.appendingPathComponent("128.png"))
         XCTAssertEqual(model.missingReferencedPaths(), [])
     }
+
+    private func zipWithManifest(_ manifest: String) throws -> String {
+        var builder = ZipBuilder()
+        builder.add("manifest.json", manifest)
+        builder.add("bg.js", "console.log(chrome.runtime.id)")
+        return try writeTemporary(builder.build(), as: "demo.zip")
+    }
+
+    /// Real store extensions (e.g. Pinterest Love) ship `web_accessible_resources`
+    /// entries naming files the CRX does not contain; Chrome 404s those requests
+    /// at runtime, so the engine must warn, never block with CONVERSION_INCOMPLETE.
+    func testMissingWebAccessibleResourceWarnsButDoesNotBlock() throws {
+        let manifest = #"{"manifest_version":3,"name":"Demo","version":"1.0","background":{"service_worker":"bg.js"},"web_accessible_resources":[{"resources":["bg.js","options/news.json"]}]}"#
+        let output = run([try zipWithManifest(manifest), "--contract-version", "1"])
+        XCTAssertEqual(output.code, .ok, output.stderr.joined(separator: "\n"))
+        let lines = try jsonLines(output.stdout)
+        XCTAssertFalse(lines.contains { $0["type"] as? String == "error" })
+        let warnings = lines.filter {
+            $0["type"] as? String == "issue"
+                && $0["severity"] as? String == "warning"
+                && $0["category"] as? String == "emit"
+        }
+        XCTAssertEqual(warnings.count, 1, output.stdout.joined(separator: "\n"))
+        let message = try XCTUnwrap(warnings.first?["message"] as? String)
+        XCTAssertTrue(message.contains("options/news.json"), message)
+        XCTAssertFalse(message.contains("bg.js"), message)
+    }
+
+    /// The blocking half of the check is unchanged: a missing icon — anything
+    /// outside `web_accessible_resources` — is still CONVERSION_INCOMPLETE.
+    func testMissingIconStillBlocksWithConversionIncomplete() throws {
+        let manifest = #"{"manifest_version":3,"name":"Demo","version":"1.0","background":{"service_worker":"bg.js"},"icons":{"128":"icons/128.png"}}"#
+        let output = run([try zipWithManifest(manifest), "--contract-version", "1"])
+        XCTAssertNotEqual(output.code, .ok)
+        let lines = try jsonLines(output.stdout)
+        let error = try XCTUnwrap(lines.last)
+        XCTAssertEqual(error["type"] as? String, "error")
+        XCTAssertEqual(error["code"] as? String, "CONVERSION_INCOMPLETE")
+    }
 }

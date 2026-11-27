@@ -70,6 +70,34 @@ public enum ReferencedPaths {
 
         // MV2 is `string[]`, MV3 is `[{resources: string[]}]`, and a hand-edited
         // manifest sometimes has a bare string.
+        for path in collectWebAccessible(from: manifest) {
+            paths.insert(path)
+        }
+
+        return paths.sorted()
+    }
+
+    /// The `web_accessible_resources` paths alone.
+    ///
+    /// Chrome ships manifests whose WAR entries name files the package does not
+    /// contain — the runtime just 404s them — so callers that enforce existence
+    /// must treat these as report-only, never blocking.
+    public static func collectWebAccessible(from manifest: Manifest) -> [String] {
+        let document = manifest.document
+        var paths = Set<String>()
+
+        func add(_ path: String) {
+            guard !path.isEmpty, !path.contains("*") else { return }
+            let filePart = path.split(whereSeparator: { $0 == "#" || $0 == "?" }).first.map(String.init) ?? ""
+            guard !filePart.isEmpty else { return }
+            var normalised = filePart
+            while normalised.hasPrefix("./") { normalised.removeFirst(2) }
+            while normalised.hasPrefix("/") { normalised.removeFirst() }
+            normalised = normalised.replacingOccurrences(of: "\\", with: "/")
+            guard !normalised.isEmpty else { return }
+            paths.insert(normalised)
+        }
+
         let webAccessible = document["web_accessible_resources"]
         if let single = webAccessible?.stringValue {
             add(single)
@@ -78,7 +106,9 @@ public enum ReferencedPaths {
             if let single = entry.stringValue {
                 add(single)
             } else {
-                for path in entry["resources"]?.arrayValue ?? [] { add(path) }
+                for path in entry["resources"]?.arrayValue ?? [] {
+                    if let string = path.stringValue { add(string) }
+                }
             }
         }
 
