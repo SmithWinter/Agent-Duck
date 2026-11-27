@@ -98,6 +98,37 @@ final class ArchiveTests: XCTestCase {
         }
     }
 
+    /// The overrun guard must hold for declared sizes at or above the 64-byte
+    /// scratch floor too: with a destination capacity of declared+1, a stream
+    /// that inflates past the declared size fills the buffer and reports
+    /// capacity bytes, which no longer equals the declared size. (Declared 100,
+    /// stream holds 5000.)
+    func testDeflatedEntryOverrunningALargeDeclaredSizeIsRefused() throws {
+        var builder = ZipBuilder()
+        builder.add("big.txt", String(repeating: "a", count: 5000), deflate: true)
+        var bytes = builder.build()
+        // Patch the central directory's uncompressed size (offset +24) to 100.
+        var offset = 0
+        while offset + 4 <= bytes.count {
+            let sig = UInt32(bytes[offset]) | UInt32(bytes[offset+1]) << 8
+                | UInt32(bytes[offset+2]) << 16 | UInt32(bytes[offset+3]) << 24
+            if sig == 0x0201_4b50 {
+                bytes[offset+24] = 100
+                bytes[offset+25] = 0
+                bytes[offset+26] = 0
+                bytes[offset+27] = 0
+                break
+            }
+            offset += 1
+        }
+        let archive = try ZipArchive(bytes: bytes)
+        let entry = try XCTUnwrap(archive.entries.first)
+        XCTAssertEqual(entry.uncompressedSize, 100)
+        XCTAssertThrowsError(try archive.contents(of: entry)) { error in
+            XCTAssertEqual(error as? ArchiveError, .corrupt("inflate produced 101 of 100 bytes"))
+        }
+    }
+
     func testNestedPathsAndDirectories() throws {
         var builder = ZipBuilder()
         builder.add("_locales/en/messages.json", "{}")

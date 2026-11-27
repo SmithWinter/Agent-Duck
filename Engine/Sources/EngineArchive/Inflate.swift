@@ -18,8 +18,11 @@ enum Inflate {
         // inflates to nothing — real CRX files from the Chrome Web Store have
         // entries like this (2-byte final empty block) — so decode into a
         // scratch capacity instead of refusing up front, and let the byte
-        // count (and the caller's CRC check) decide.
-        let capacity = max(expectedSize, 64)
+        // count (and the caller's CRC check) decide. The +1 makes truncation
+        // always visible: compression_decode_buffer returns the destination
+        // capacity both on an exact fit and on a cut-off decode, so without it
+        // an over-long stream would read as "exactly expectedSize".
+        let capacity = max(expectedSize, 64) + 1
         var output = [UInt8](repeating: 0, count: capacity)
         let written = input.withUnsafeBufferPointer { source in
             output.withUnsafeMutableBufferPointer { destination in
