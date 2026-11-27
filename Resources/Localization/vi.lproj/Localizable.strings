@@ -337,3 +337,13 @@
 "⚠︎ %@: update failed" = "⚠︎ %@: cập nhật thất bại";
 "The process didn't finish within %lld seconds." = "Tiến trình không hoàn thành trong %lld giây.";
 "The conversion didn't finish within %lld minutes, so it was stopped. Nothing was installed — try again, and report it if it happens every time." = "Quá trình chuyển đổi không hoàn thành trong %lld phút nên đã dừng lại. Chưa cài gì cả — hãy thử lại, và báo lại nếu bị lặp lại mỗi lần.";
+"Engine missing from the app bundle — reinstall Agent Duck." = "Thiếu engine trong bundle của app — hãy cài lại Agent Duck.";
+"Couldn't start %@: %@" = "Không khởi động được %@: %@";
+"The archive can't be read." = "Không đọc được tệp lưu trữ.";
+"The archive has more than 20,000 files." = "Tệp lưu trữ có hơn 20.000 tệp.";
+"The archive would unpack to more than 500 MB." = "Tệp lưu trữ sẽ giải nén ra hơn 500 MB.";
+"The archive has a file path that leaves its folder." = "Tệp lưu trữ có đường dẫn thoát ra khỏi thư mục của nó.";
+"The folder to unpack into isn't empty." = "Thư mục giải nén vào không trống.";
+"The archive couldn't be unpacked." = "Không giải nén được tệp lưu trữ.";
+"Safari can't load it: the signature no longer matches the app — Fix to re-sign it" = "Safari không tải được: chữ ký không còn khớp với app — Sửa để ký lại";
+"That file isn't an Agent Duck extensions export." = "Tệp này không phải là bản xuất extension của Agent Duck.";
