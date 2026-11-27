@@ -76,12 +76,4 @@ final class ConversionLog {
         let start = max(0, attemptStart - dropped)
         return Array(lines[min(start, lines.count)...])
     }
-
-    /// The lines of the attempt a log listing belongs to: everything after the
-    /// last marker. Without a marker, all lines are one attempt's, because the
-    /// only lines that ever leave are dropped from the front.
-    static func attemptLines(of lines: [String]) -> [String] {
-        guard let marker = lines.lastIndex(of: attemptMarker) else { return lines }
-        return Array(lines[(marker + 1)...])
-    }
 }

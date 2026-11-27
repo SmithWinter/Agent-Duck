@@ -419,13 +419,6 @@ final class ConversionQueueFlowTests: XCTestCase {
 
     // MARK: - Logs
 
-    func testLogShowsOnlyTheCurrentAttempt() {
-        XCTAssertEqual(ConversionLog.attemptLines(of: ["old", "$ attempt", "new 1", "new 2"]),
-                       ["new 1", "new 2"])
-        XCTAssertEqual(ConversionLog.attemptLines(of: ["old", "$ attempt"]), [])
-        XCTAssertEqual(ConversionLog.attemptLines(of: ["only", "lines"]), ["only", "lines"])
-    }
-
     /// A failed attempt's log holds its own lines and none of the attempt before it.
     func testFailedAttemptLogShowsOnlyItsOwnLines() async throws {
         let engine = FakeEngine(exits: [0, 1], output: [["first run line"], ["second run line"]])

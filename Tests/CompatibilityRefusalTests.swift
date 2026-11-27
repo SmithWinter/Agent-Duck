@@ -122,26 +122,4 @@ final class CompatibilityRefusalTests: XCTestCase {
         XCTAssertEqual(verdict.details, ["Icon 48.png is missing"])
     }
 
-    // MARK: - verdict(fromReport:)
-
-    func testReportKeepsOnlyUnfixedErrors() throws {
-        let json = """
-        {"issues":[
-          {"severity":"error","category":"icons","message":"Icon missing","autoFixed":false},
-          {"severity":"error","category":"api","message":"Rewritten","autoFixed":true},
-          {"severity":"warning","category":"style","message":"Unused","autoFixed":false}
-        ]}
-        """
-        let verdict = try XCTUnwrap(CompatibilityCheck.verdict(fromReport: Data(json.utf8)))
-        XCTAssertEqual(verdict.details, ["Icon missing"])
-    }
-
-    func testReportWithOnlyWarningsGivesNoVerdict() {
-        let json = #"{"issues":[{"severity":"warning","category":"style","message":"Unused"}]}"#
-        XCTAssertNil(CompatibilityCheck.verdict(fromReport: Data(json.utf8)))
-    }
-
-    func testMalformedReportGivesNoVerdict() {
-        XCTAssertNil(CompatibilityCheck.verdict(fromReport: Data("not json".utf8)))
-    }
 }

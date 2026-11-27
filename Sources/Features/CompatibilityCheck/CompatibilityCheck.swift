@@ -53,27 +53,7 @@ enum CompatibilityCheck {
         nil
     }
 
-    /// Read the `issues` array out of a report (`docs/specs/report-format.md`): the
-    /// engine leaves the exit code to say nothing the report doesn't, so a report
-    /// full of blocking errors and a clean one arrive with the same status.
-    static func verdict(fromReport data: Data) -> CompatibilityVerdict? {
-        struct Report: Decodable {
-            struct Issue: Decodable {
-                let severity: String
-                let category: String
-                let message: String
-                let autoFixed: Bool?
-            }
-            let issues: [Issue]
-        }
-        guard let report = try? JSONDecoder().decode(Report.self, from: data) else { return nil }
-        let blocking = report.issues
-            .filter { $0.severity == "error" && $0.autoFixed != true }
-            .map { BlockingError(category: $0.category, message: $0.message) }
-        return CompatibilityVerdict(blockingErrors: blocking)
-    }
-
-    /// The same verdict, read back from a conversion's log when the CLI refused
+    /// The verdict, read back from a conversion's log when the CLI refused
     /// to convert. Covers runs that start before the check could finish: store
     /// installs, batches, a quick click on Convert.
     static func verdict(fromLog lines: [String]) -> CompatibilityVerdict? {
