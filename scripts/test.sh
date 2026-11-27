@@ -45,6 +45,11 @@ bash scripts/test-resign-refusal.sh
 step "copy tables"
 python3 -I scripts/gen-copy.py --check
 
+step "localization literals"
+# Every String(localized:) literal in Sources/ must have a vi entry — the copy
+# tables only cover the copy() pipeline, not raw literals.
+bash scripts/test-localization-literals.sh
+
 step "batch test picker"
 # Hermetic smoke test of scripts/batch-test.sh: a fake Chrome profile in a temp
 # dir, dry run only, so no engine build and no real conversion happen here.
