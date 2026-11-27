@@ -377,8 +377,18 @@ SWIFT
   else
     step "Tests"
     mkdir -p "$REL"
+    # Same testhost rule as scripts/test.sh: while an installed Agent Duck is
+    # running, the test host must build under the testhost bundle id, or
+    # xcodebuild attaches to the running app and the suite runs in that app's
+    # locale (a vi app makes the English-string assertions fail).
+    local testhost_arg=""
+    local installed_app
+    installed_app="$(find /Applications "$HOME/Applications" -maxdepth 1 -name 'Agent Duck.app' -type d 2>/dev/null | head -1 || true)"
+    if [ -n "$installed_app" ]; then
+      testhost_arg="PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost"
+    fi
     xcodebuild test -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
-      -destination 'platform=macOS' -derivedDataPath "$DD" \
+      -destination 'platform=macOS' -derivedDataPath "$DD" $testhost_arg \
       >"$REL/xcodebuild-test.log" 2>&1 \
       || { grep -E 'error:|failed|\*\* TEST' "$REL/xcodebuild-test.log" | tail -20 >&2; die "tests failed"; }
     echo "ok: the test suite passed"
