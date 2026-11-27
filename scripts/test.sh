@@ -55,11 +55,11 @@ for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
   mkdir -p "$d"
   printf '{ "manifest_version": 3, "name": "Ext %s", "version": "1.%s.0" }\n' "$i" "$i" >"$d/manifest.json"
 done
-bt_out1="$(bash scripts/batch-test.sh --dry-run --chrome-dir "$bt_fix" -n 10 -s 42 | grep '^  a')"
-bt_out2="$(bash scripts/batch-test.sh --dry-run --chrome-dir "$bt_fix" -n 10 -s 42 | grep '^  a')"
+bt_out1="$(bash scripts/batch-test.sh --local --dry-run --chrome-dir "$bt_fix" -n 10 -s 42 | grep '^  a')"
+bt_out2="$(bash scripts/batch-test.sh --local --dry-run --chrome-dir "$bt_fix" -n 10 -s 42 | grep '^  a')"
 [ "$(printf '%s\n' "$bt_out1" | grep -c .)" = 10 ] || { echo "picker did not select 10 of 12" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
 [ "$bt_out1" = "$bt_out2" ] || { echo "same seed picked a different set" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1; }
-if bash scripts/batch-test.sh --dry-run --chrome-dir "$bt_empty" -n 5 >/dev/null 2>&1; then
+if bash scripts/batch-test.sh --local --dry-run --chrome-dir "$bt_empty" -n 5 >/dev/null 2>&1; then
   echo "an empty Chrome root must exit 2" >&2; rm -rf "$bt_fix" "$bt_empty"; exit 1
 fi
 # The one stats file: a fake run dir with one passing log must yield a STATS.md.

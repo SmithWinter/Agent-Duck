@@ -1,9 +1,10 @@
 #!/bin/bash
-# Batch conversion test: pick N random extensions installed in Chrome (or, with
-# --from-store, N random real ones downloaded from the Chrome Web Store as .crx),
-# convert each one to Safari with the native engine, and follow every run's log.
+# Batch conversion test: pick N random REAL extensions from the Chrome Web Store,
+# download each one as a .crx, convert it to Safari with the native engine, and
+# follow every run's log. (--local switches back to the extensions installed in
+# the local Chrome profile instead.)
 #
-# Usage: scripts/batch-test.sh [-n COUNT] [-j JOBS] [-s SEED] [--install] [--dry-run] [--chrome-dir DIR]
+# Usage: scripts/batch-test.sh [-n COUNT] [-j JOBS] [-s SEED] [--install] [--dry-run] [--local] [--chrome-dir DIR]
 #                            [--stats-only] [--stats-dir DIR]
 #   -n COUNT        how many random extensions to pick (default 10)
 #   -j JOBS         conversions in parallel (default 1; each run spawns xcodebuild,
@@ -12,11 +13,11 @@
 #   --install       pass --install to the engine (lands each .app in /Applications;
 #                   off by default so a test never touches the real install location)
 #   --dry-run       only list the picked extensions, convert nothing, build nothing
-#   --chrome-dir    Chrome root to read profiles from
+#   --local         do NOT use the store: pick from the extensions installed in
+#                   the local Chrome profile instead (the old behaviour)
+#   --chrome-dir    Chrome root to read profiles from (only with --local)
 #                   (default: ~/Library/Application Support/Google/Chrome)
-#   --from-store    ignore the local Chrome profile: list real extensions from
-#                   the Chrome Web Store, download each picked one as a .crx,
-#                   and convert the .crx directly (kept in <run>/store/)
+#   --from-store    explicit no-op; the store is the default source
 #   --stats-only    convert nothing; regenerate the stats file
 #                   .build/batch-test/STATS.md from every existing run
 #   --stats-dir DIR regenerate stats for a single run dir (writes DIR/STATS.md)
@@ -41,7 +42,7 @@ JOBS=1
 SEED=""
 INSTALL=0
 DRY_RUN=0
-FROM_STORE=0
+FROM_STORE=1
 CHROME_ROOT="$HOME/Library/Application Support/Google/Chrome"
 
 usage() { sed -n '2,/^set -euo pipefail$/p' "$0" | sed '$d'; }
@@ -53,6 +54,7 @@ while [ $# -gt 0 ]; do
     --install) INSTALL=1; shift ;;
     --dry-run) DRY_RUN=1; shift ;;
     --chrome-dir) CHROME_ROOT="$2"; shift 2 ;;
+    --local) FROM_STORE=0; shift ;;
     --from-store) FROM_STORE=1; shift ;;
     --stats-only) STATS_ONLY=1; shift ;;
     --stats-dir) STATS_DIR="$2"; shift 2 ;;
@@ -447,7 +449,10 @@ for rd in run_dirs:
     if not entries:
         continue
     run_count += 1
-    L.append("## Lần test %s — %d extension" % (run_id, len(entries)))
+    via_store = any(en["meta"].get("via") == "store" for en in entries)
+    L.append("## Lần test %s — %d extension%s" % (
+        run_id, len(entries),
+        " — từ Chrome Web Store" if via_store else " — từ Chrome profile (local)"))
     L.append("")
     for en in entries:
         meta = en["meta"]
