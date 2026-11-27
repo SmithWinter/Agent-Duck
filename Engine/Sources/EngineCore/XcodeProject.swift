@@ -126,10 +126,8 @@ public enum XcodeProject {
                 // pathExtension, so filtering on the extension being empty
                 // would treat it as a file and never find the project inside.
                 next.append(contentsOf: sorted.filter { entry in
-                    var isDirectory: ObjCBool = false
-                    return entry.pathExtension != "xcodeproj"
-                        && manager.fileExists(atPath: entry.path, isDirectory: &isDirectory)
-                        && isDirectory.boolValue
+                    guard entry.pathExtension != "xcodeproj" else { return false }
+                    return (try? entry.resourceValues(forKeys: [.isDirectoryKey]))?.isDirectory == true
                 })
             }
             if next.isEmpty { return nil }
