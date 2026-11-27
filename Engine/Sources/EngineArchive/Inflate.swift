@@ -9,21 +9,22 @@ import Foundation
 /// call rather than a streaming loop.
 enum Inflate {
     static func raw(_ input: [UInt8], expectedSize: Int) throws -> [UInt8] {
-        if expectedSize == 0 {
-            guard input.isEmpty else {
-                throw ArchiveError.corrupt("deflate stream for an empty entry")
-            }
-            return []
-        }
         guard !input.isEmpty else {
+            if expectedSize == 0 { return [] }
             throw ArchiveError.corrupt("empty deflate stream for \(expectedSize) bytes")
         }
 
-        var output = [UInt8](repeating: 0, count: expectedSize)
+        // A zero-length entry can still carry a valid deflate stream that
+        // inflates to nothing — real CRX files from the Chrome Web Store have
+        // entries like this (2-byte final empty block) — so decode into a
+        // scratch capacity instead of refusing up front, and let the byte
+        // count (and the caller's CRC check) decide.
+        let capacity = max(expectedSize, 64)
+        var output = [UInt8](repeating: 0, count: capacity)
         let written = input.withUnsafeBufferPointer { source in
             output.withUnsafeMutableBufferPointer { destination in
                 compression_decode_buffer(
-                    destination.baseAddress!, expectedSize,
+                    destination.baseAddress!, capacity,
                     source.baseAddress!, input.count,
                     nil, COMPRESSION_ZLIB
                 )
@@ -34,6 +35,6 @@ enum Inflate {
                 "inflate produced \(written) of \(expectedSize) bytes"
             )
         }
-        return output
+        return Array(output.prefix(expectedSize))
     }
 }

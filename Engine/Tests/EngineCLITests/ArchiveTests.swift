@@ -50,6 +50,54 @@ final class ArchiveTests: XCTestCase {
         XCTAssertEqual(String(decoding: try archive.contents(of: entry), as: UTF8.self), text)
     }
 
+    /// Real Chrome Web Store CRX files contain zero-length entries stored
+    /// deflated: a 2-byte stream that inflates to nothing. Reading them must
+    /// yield empty contents, not `corrupt("deflate stream for an empty entry")`.
+    func testEmptyDeflatedEntryRoundTrips() throws {
+        var builder = ZipBuilder()
+        builder.add("manifest.json", #"{"manifest_version":3}"#)
+        builder.addEmptyDeflated("empty.js")
+        let archive = try ZipArchive(bytes: builder.build())
+
+        XCTAssertEqual(archive.entries.count, 2)
+        let empty = try XCTUnwrap(archive.entries.first { $0.path == "empty.js" })
+        XCTAssertEqual(empty.method, 8)
+        XCTAssertEqual(empty.uncompressedSize, 0)
+        XCTAssertGreaterThan(empty.compressedSize, 0)
+        XCTAssertEqual(try archive.contents(of: empty), [])
+    }
+
+    /// A deflated entry whose stream holds more than the directory claims must
+    /// still be refused.
+    func testDeflatedEntryProducingTooManyBytesIsRefused() throws {
+        var builder = ZipBuilder()
+        builder.add("small.txt", "hello", deflate: true)
+        var archive = try ZipArchive(bytes: builder.build())
+        // Rebuild by hand is overkill: patch the central directory's
+        // uncompressed size down to 1 so the decode produces 5 of 1 bytes.
+        var bytes = builder.build()
+        // Find the central directory entry (signature 0x02014b50) and set the
+        // uncompressed size field (offset +24) to 1.
+        var offset = 0
+        while offset + 4 <= bytes.count {
+            let sig = UInt32(bytes[offset]) | UInt32(bytes[offset+1]) << 8
+                | UInt32(bytes[offset+2]) << 16 | UInt32(bytes[offset+3]) << 24
+            if sig == 0x0201_4b50 {
+                bytes[offset+24] = 1
+                bytes[offset+25] = 0
+                bytes[offset+26] = 0
+                bytes[offset+27] = 0
+                break
+            }
+            offset += 1
+        }
+        archive = try ZipArchive(bytes: bytes)
+        let entry = try XCTUnwrap(archive.entries.first)
+        XCTAssertThrowsError(try archive.contents(of: entry)) { error in
+            XCTAssertEqual(error as? ArchiveError, .corrupt("inflate produced 5 of 1 bytes"))
+        }
+    }
+
     func testNestedPathsAndDirectories() throws {
         var builder = ZipBuilder()
         builder.add("_locales/en/messages.json", "{}")

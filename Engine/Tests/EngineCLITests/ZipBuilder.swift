@@ -15,6 +15,10 @@ struct ZipBuilder {
         var unixMode: UInt16
         /// When set, written instead of the real checksum, to test detection.
         var crcOverride: UInt32?
+        /// When set, written instead of the real payload — an empty deflated
+        /// entry whose stream is a 2-byte final empty block, as real CRX files
+        /// have, cannot be produced by encoding zero bytes.
+        var payloadOverride: [UInt8]?
     }
 
     private(set) var entries: [Entry] = []
@@ -31,7 +35,21 @@ struct ZipBuilder {
             data: Array(text.utf8),
             method: deflate ? 8 : 0,
             unixMode: unixMode,
-            crcOverride: crcOverride
+            crcOverride: crcOverride,
+            payloadOverride: nil
+        ))
+    }
+
+    /// An empty entry stored deflated: its payload is the 2-byte final empty
+    /// block `03 00`, which some CRX writers emit for zero-length files.
+    mutating func addEmptyDeflated(_ name: String) {
+        entries.append(Entry(
+            name: name,
+            data: [],
+            method: 8,
+            unixMode: 0o100644,
+            crcOverride: nil,
+            payloadOverride: [0x03, 0x00]
         ))
     }
 
@@ -41,7 +59,8 @@ struct ZipBuilder {
             data: Array(target.utf8),
             method: 0,
             unixMode: 0o120777,
-            crcOverride: nil
+            crcOverride: nil,
+            payloadOverride: nil
         ))
     }
 
@@ -52,7 +71,8 @@ struct ZipBuilder {
         for entry in entries {
             let localOffset = output.count
             let nameBytes = Array(entry.name.utf8)
-            let payload = entry.method == 8 ? ZipBuilder.deflate(entry.data) : entry.data
+            let payload = entry.payloadOverride
+                ?? (entry.method == 8 ? ZipBuilder.deflate(entry.data) : entry.data)
             let crc = entry.crcOverride ?? CRC32.checksum(entry.data)
 
             output += ZipBuilder.le32(0x0403_4b50)
