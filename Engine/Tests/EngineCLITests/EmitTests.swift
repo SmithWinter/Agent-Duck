@@ -209,6 +209,25 @@ final class EmitTests: XCTestCase {
         XCTAssertFalse(message.contains("bg.js"), message)
     }
 
+    /// The warning cap: a manifest naming 25 missing WAR-only files emits 20
+    /// individual warnings plus one "5 more" summary — 21 lines total, so a sloppy
+    /// manifest cannot flood the app's log ring now that warnings are logged.
+    func testWarningEmissionIsCappedWithASummaryLine() throws {
+        let resources = (0..<25).map { "\"war/file\($0).js\"" }.joined(separator: ",")
+        let manifest = #"{"manifest_version":3,"name":"Demo","version":"1.0","background":{"service_worker":"bg.js"},"web_accessible_resources":[{"resources":[\#(resources)]}]}"#
+        let output = run([try zipWithManifest(manifest), "--contract-version", "1"])
+        XCTAssertEqual(output.code, .ok, output.stderr.joined(separator: "\n"))
+        let warnings = try jsonLines(output.stdout).filter {
+            $0["type"] as? String == "issue"
+                && $0["severity"] as? String == "warning"
+                && $0["category"] as? String == "emit"
+        }
+        XCTAssertEqual(warnings.count, 21, output.stdout.joined(separator: "\n"))
+        let summary = try XCTUnwrap(warnings.last?["message"] as? String)
+        XCTAssertTrue(summary.contains("5 more"), summary)
+        XCTAssertTrue(summary.contains("web_accessible_resources"), summary)
+    }
+
     /// A path that is BOTH required (here: the service worker) and listed in
     /// `web_accessible_resources` must still block when missing — the warn-only
     /// carve-out covers WAR-only paths, not required ones. Real store manifests
