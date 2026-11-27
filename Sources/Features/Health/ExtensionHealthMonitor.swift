@@ -152,7 +152,8 @@ final class ExtensionHealthMonitor: ObservableObject {
             // they are rather than reporting every extension healthy.
             guard let found else { return }
             let split = Self.splitForConfirmation(found, confirming: confirming,
-                                                  pendingConfirmation: pendingConfirmation)
+                                                  pendingConfirmation: pendingConfirmation,
+                                                  visible: issues)
             let toApply = split.toApply
             let heldBack = split.heldBack
             if !heldBack.isEmpty {
@@ -177,17 +178,22 @@ final class ExtensionHealthMonitor: ObservableObject {
     /// confirming scan. `notRegistered` findings are always held back on a first
     /// pass, so a PlugInKit rescan window cannot raise a false pill. On a confirming
     /// pass, findings already pending confirmation are the ones this pass exists to
-    /// confirm, so they apply; only a brand-new first-ever finding — a different
-    /// record whose pluginkit sample flaked inside this window — is held back for a
-    /// confirmation of its own. Pure, so tests pin the contract without timers.
+    /// confirm, so they apply — and so does a finding already on screen
+    /// (`visible`), otherwise a persistent problem would be held back on every
+    /// confirming pass and reschedule one forever. Only a brand-new first-ever
+    /// finding — a different record whose pluginkit sample flaked inside this
+    /// window — is held back for a confirmation of its own. Pure, so tests pin the
+    /// contract without timers.
     static func splitForConfirmation(
         _ found: [ConversionRecord.ID: ExtensionResigner.Health],
         confirming: Bool,
-        pendingConfirmation: Set<ConversionRecord.ID>
+        pendingConfirmation: Set<ConversionRecord.ID>,
+        visible: [ConversionRecord.ID: ExtensionResigner.Health]
     ) -> (toApply: [ConversionRecord.ID: ExtensionResigner.Health],
          heldBack: [ConversionRecord.ID: ExtensionResigner.Health]) {
         let heldBack = found.filter { $0.value == .notRegistered
-            && (!confirming || !pendingConfirmation.contains($0.key)) }
+            && (!confirming
+                || (!pendingConfirmation.contains($0.key) && visible[$0.key] != $0.value)) }
         guard !heldBack.isEmpty else { return (found, [:]) }
         return (found.filter { !heldBack.keys.contains($0.key) }, heldBack)
     }

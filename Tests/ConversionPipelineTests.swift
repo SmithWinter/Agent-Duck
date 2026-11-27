@@ -67,6 +67,23 @@ final class ConversionPipelineTests: XCTestCase {
         XCTAssertFalse(run.exit?.timedOut == true)
     }
 
+    /// A warning the engine emits must land in the run log — "copy the log" is the
+    /// failure card's advice — while an error issue stays report-only and does not
+    /// duplicate the failure line in the log.
+    func testEngineWarningsAreLoggedAndErrorIssuesAreNot() async {
+        let run = PipelineHarness(engine: IssueEngine())
+        await run.run(args: ["--install"])
+
+        let lines = run.events.compactMap { event -> String? in
+            if case let .line(line) = event { return line }
+            return nil
+        }
+        XCTAssertTrue(lines.contains("warning [web_accessible]: bg.js is web-accessible"),
+                      "\(lines)")
+        XCTAssertFalse(lines.contains(where: { $0.contains("blocked") }),
+                       "an error issue belongs to the report, not the log: \(lines)")
+    }
+
     func testLaunchFailureEndsTheRunAndGivesTheEngineSlotBack() async {
         let run = PipelineHarness(engine: ThrowingEngine())
         await run.run(args: ["--install"])
@@ -164,6 +181,19 @@ private final class TimedOutEngine: ConversionEngine {
              onLine: @escaping (String) -> Void,
              onExit: @escaping (Int32) -> Void) throws {
         onExit(128 + 15) // SIGTERM, as the supervisor reports it
+    }
+
+    func cancel() {}
+}
+
+/// An engine that reports one warning and one blocking error, then exits cleanly.
+private final class IssueEngine: ConversionEngine {
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void) throws {
+        onLine(#"{"v":1,"seq":1,"type":"issue","severity":"warning","category":"web_accessible","message":"bg.js is web-accessible","autoFixed":false,"blocking":false}"#)
+        onLine(#"{"v":1,"seq":2,"type":"issue","severity":"error","category":"manifest","message":"blocked","autoFixed":false,"blocking":true}"#)
+        onExit(0)
     }
 
     func cancel() {}

@@ -553,11 +553,14 @@ private struct AppMenuCommands: Commands {
 struct ConvertExtensionCommands: Commands {
     @Environment(\.openWindow) private var openWindow
     @ObservedObject private var modes = ModeStore.shared
-    /// `canPickInput` reads these three, so the item re-enables when each one changes.
+    /// `canPickInput` reads these, so the item re-enables when each one changes.
     @ObservedObject private var vm = ConverterViewModel.shared
     @ObservedObject private var storeDownload = WebStoreDownloadState.shared
     @ObservedObject private var officialPrompt = OfficialVersionPrompt.shared
     @ObservedObject private var setup = SetupFlow.shared
+    /// A re-sign holds the picker too; without observing it the item can look
+    /// enabled while the click is a silent no-op.
+    @ObservedObject private var bulk = BulkActions.shared
 
     var body: some Commands {
         CommandGroup(after: .newItem) {

@@ -161,17 +161,26 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         let id2 = ConversionRecord.ID()
 
         var split = ExtensionHealthMonitor.splitForConfirmation(
-            [id1: .notRegistered], confirming: false, pendingConfirmation: [])
+            [id1: .notRegistered], confirming: false, pendingConfirmation: [], visible: [:])
         XCTAssertTrue(split.toApply.isEmpty)
         XCTAssertEqual(split.heldBack, [id1: .notRegistered])
 
         split = ExtensionHealthMonitor.splitForConfirmation(
             [id1: .notRegistered, id2: .notRegistered],
-            confirming: true, pendingConfirmation: [id1])
+            confirming: true, pendingConfirmation: [id1], visible: [:])
         XCTAssertEqual(split.toApply, [id1: .notRegistered],
                        "the pending finding is what the confirming pass confirms")
         XCTAssertEqual(split.heldBack, [id2: .notRegistered],
                        "a new finding inside the confirm window needs its own confirmation")
+
+        // A persistent finding already on screen applies on the confirming pass:
+        // holding it back again would reschedule a confirming scan forever.
+        split = ExtensionHealthMonitor.splitForConfirmation(
+            [id1: .notRegistered], confirming: true, pendingConfirmation: [],
+            visible: [id1: .notRegistered])
+        XCTAssertEqual(split.toApply, [id1: .notRegistered])
+        XCTAssertTrue(split.heldBack.isEmpty,
+                      "an already-visible finding must not be held back on a confirming pass")
     }
 
     /// A real persistent finding: announced exactly once across a full scan cycle
