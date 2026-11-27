@@ -611,6 +611,18 @@ struct SettingsView: View {
                         }
                     }
                 }
+                .onChange(of: bulk.health) { new in
+                    // The reverse direction: a signature-check problem the monitor
+                    // does not hold must not stick either — a flake sampled right
+                    // after a re-sign clears on the next refresh even when the
+                    // monitor's issues dict never changed. A refresh that writes the
+                    // same value does not re-fire this, so a genuine problem settles
+                    // instead of looping.
+                    for rec in history.records
+                        where new[rec.id]?.isIssue == true && healthMonitor.issues[rec.id] == nil {
+                        Task { await bulk.refreshHealth(rec) }
+                    }
+                }
             }
         }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
