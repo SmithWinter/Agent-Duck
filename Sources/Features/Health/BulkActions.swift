@@ -240,7 +240,17 @@ final class BulkActions: ObservableObject {
         // would start a second codesign pass over the same bundle.
         resigningIDs.insert(rec.id)
         Task {
-            let outcome = await resignRecord(rec)
+            // Same ceiling as the bulk loops: an in-process step that wedges must
+            // not leave this row's id in resigningIDs for good, which would read
+            // as a re-sign in flight and block every later run, the auto-update
+            // and the quit guard until restart.
+            let outcome: ResignOutcome
+            switch await Self.withDeadline(Self.recordDeadline, { await self.resignRecord(rec) }) {
+            case .completed(let value): outcome = value
+            case .timedOut:
+                abandon(rec, progressRange: 0.0..<1.0)
+                outcome = .failed(ProcessError.timedOut(seconds: Self.recordDeadline))
+            }
             ExtensionHealthMonitor.shared.scan()
             switch outcome {
             case .signed:
