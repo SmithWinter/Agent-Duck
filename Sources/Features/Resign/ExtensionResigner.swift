@@ -296,7 +296,9 @@ enum ExtensionResigner {
     }
 
     /// Every extension in the app's PlugIns folder, in the same order the script's glob uses.
-    private static func appexPaths(in appPath: String) -> [String] {
+    /// Internal (not private) so tests can list a fixture app's appexes without
+    /// re-deriving the layout.
+    static func appexPaths(in appPath: String) -> [String] {
         let plugIns = URL(fileURLWithPath: appPath).appendingPathComponent("Contents/PlugIns", isDirectory: true)
         let names = (try? FileManager.default.contentsOfDirectory(atPath: plugIns.path)) ?? []
         return names.filter { $0.hasSuffix(".appex") }.sorted()
@@ -339,9 +341,11 @@ enum ExtensionResigner {
         // nothing until the user turns it on there. Only an explicit "off" counts —
         // an unknown state (plist missing or key absent) is treated as on, so a
         // Safari version that stores the switch elsewhere never raises a false pill.
-        for appex in appexes {
-            if let id = Bundle(path: appex)?.bundleIdentifier,
-               safariEnabled(bundleID: id) == false { return .disabledInSafari }
+        // The plist is read once per health check, not once per appex: the read
+        // sits behind the App Data TCC service, so a multi-extension app would
+        // otherwise do one gated open per extension.
+        if disabledAppex(in: appexes, plistData: readSafariWebExtensionsPlist()) != nil {
+            return .disabledInSafari
         }
         return adHoc ? .adHoc : .ok
     }
@@ -421,9 +425,24 @@ enum ExtensionResigner {
         return enabled
     }
 
-    static func safariEnabled(bundleID: String) -> Bool? {
-        safariEnabled(bundleID: bundleID,
-                      plistData: try? Data(contentsOf: URL(fileURLWithPath: safariWebExtensionsPlist)))
+    /// Reads Safari's WebExtensions plist from disk, or nil when it can't be read
+    /// (TCC denies the open for a process without the App Data grant). Called
+    /// once per `health` check; the per-appex switch lookups share the bytes.
+    static func readSafariWebExtensionsPlist() -> Data? {
+        try? Data(contentsOf: URL(fileURLWithPath: safariWebExtensionsPlist))
+    }
+
+    /// The first appex whose Safari switch is explicitly off, or nil when none is.
+    /// Takes the plist bytes read once per health check. Pure apart from the
+    /// bundle-id lookup, so tests pin it with fixed bytes.
+    static func disabledAppex(in appexes: [String], plistData: Data?) -> String? {
+        for appex in appexes {
+            if let id = Bundle(path: appex)?.bundleIdentifier,
+               safariEnabled(bundleID: id, plistData: plistData) == false {
+                return appex
+            }
+        }
+        return nil
     }
 
     /// True when PlugInKit has a registration for THIS copy of the extension.

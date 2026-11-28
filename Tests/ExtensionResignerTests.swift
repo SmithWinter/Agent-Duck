@@ -195,6 +195,28 @@ final class ExtensionResignerTests: XCTestCase {
         XCTAssertNil(ExtensionResigner.safariEnabled(bundleID: "com.example.ext", plistData: Data("not a plist".utf8)))
     }
 
+    /// The disabled-in-Safari scan works off the plist bytes read ONCE per health
+    /// check (the read is TCC-gated, so one open per appex would be one gated open
+    /// per extension): `disabledAppex` gets the shared bytes and answers per appex.
+    func testDisabledAppexUsesTheSharedPlistBytesForEveryAppex() throws {
+        let app = try AppFixture.makeApp(in: base, appexes: ["A.appex", "B.appex"])
+        let appexes = ExtensionResigner.appexPaths(in: app.path)
+        XCTAssertEqual(appexes.count, 2)
+        let ids = appexes.map { Bundle(path: $0)?.bundleIdentifier }
+        XCTAssertTrue(ids.allSatisfy { $0 != nil })
+
+        func plist(_ entries: [String: [String: Any]]) throws -> Data {
+            try PropertyListSerialization.data(fromPropertyList: entries, format: .xml, options: 0)
+        }
+        // The second appex is off: it is found, and only it.
+        let off = try plist([ids[1]!: ["Enabled": false]])
+        XCTAssertEqual(ExtensionResigner.disabledAppex(in: appexes, plistData: off), appexes[1])
+        // Everything on, or the plist unreadable: no disabled appex, no false pill.
+        let on = try plist([ids[0]!: ["Enabled": true], ids[1]!: ["Enabled": true]])
+        XCTAssertNil(ExtensionResigner.disabledAppex(in: appexes, plistData: on))
+        XCTAssertNil(ExtensionResigner.disabledAppex(in: appexes, plistData: nil))
+    }
+
     /// A bundle whose contents changed after signing still has a readable
     /// signature, so the old check called it fine. Only the validity check
     /// notices the broken seal.
