@@ -73,10 +73,6 @@ public struct SigningIdentity: Sendable, Equatable {
 ///    `SIGNING_FAILED`.
 /// 7. Optional copy into the install directory, maps to `INSTALL_FAILED`.
 ///
-/// The stage emits the `.packaging` and `.building` phases itself (the staging
-/// half of emit runs before it and has no phase of its own), the `artifact`
-/// events, and `.installing` when an install was asked for.
-
 /// The file operations the install swap performs, injectable so a test can make
 /// the copy or the swap fail and pin that the previous install survives. The
 /// defaults are the real `FileManager`.
@@ -114,6 +110,9 @@ public struct InstallFileOps: Sendable {
     )
 }
 
+/// The stage emits the `.packaging` and `.building` phases itself (the staging
+/// half of emit runs before it and has no phase of its own), the `artifact`
+/// events, and `.installing` when an install was asked for.
 public struct PackagingStage {
     public let options: PackagingOptions
     public let emitter: Emitter
