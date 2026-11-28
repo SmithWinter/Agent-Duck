@@ -309,8 +309,12 @@
 "settings.extensions.health.unsigned" = "Chưa ký";
 "settings.extensions.list.count" = "Hàng đã giao (%d)";
 "settings.extensions.list.empty" = "Chưa có hàng nào được giao. Gửi mình một thùng hàng ở cửa sổ chính nhé.";
+"settings.extensions.list.refresh" = "Quét lại";
 "settings.extensions.list.resign_all" = "Ký lại tất cả";
 "settings.extensions.list.resigning" = "Đang ký lại thùng %d/%d…";
+"settings.extensions.native.caption" = "Đã có trong Safari — khỏi chuyển.";
+"settings.extensions.native.section" = "Extension gốc của Safari (%d)";
+"settings.extensions.origin.converted" = "Đã giao";
 "settings.extensions.row.check_store" = "Kiểm tra phiên bản mới trên store";
 "settings.extensions.row.debug_log" = "Đọc nhật ký máy nghe lén";
 "settings.extensions.row.details" = "Chi tiết…";

@@ -309,8 +309,12 @@
 "settings.extensions.health.unsigned" = "Chưa có chữ ký";
 "settings.extensions.list.count" = "Extension đã chuyển đổi (%d)";
 "settings.extensions.list.empty" = "Chưa có extension nào được chuyển đổi. Hãy chuyển đổi một extension ở cửa sổ chính.";
+"settings.extensions.list.refresh" = "Làm mới";
 "settings.extensions.list.resign_all" = "Ký lại tất cả";
 "settings.extensions.list.resigning" = "Đang ký lại %d/%d…";
+"settings.extensions.native.caption" = "Đã có sẵn trong Safari — không cần chuyển đổi.";
+"settings.extensions.native.section" = "Extension gốc của Safari (%d)";
+"settings.extensions.origin.converted" = "Đã chuyển đổi";
 "settings.extensions.row.check_store" = "Kiểm tra cập nhật từ Chrome Web Store";
 "settings.extensions.row.debug_log" = "Xem nhật ký gỡ lỗi";
 "settings.extensions.row.details" = "Chi tiết…";

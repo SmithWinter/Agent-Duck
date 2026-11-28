@@ -186,6 +186,7 @@
 		B3EFC2F894A35922B7B4162D /* CHANGELOG.agent.md in Resources */ = {isa = PBXBuildFile; fileRef = 05F1CB4269A832CAE3DD60A6 /* CHANGELOG.agent.md */; };
 		B7EBE9A99FCB2B7E7B6BABAD /* ChromeImportView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9441A3AE7ACD668BD703EAAB /* ChromeImportView.swift */; };
 		B998114E0E125F78A8DC50FD /* MainWindowTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29DEAAA55953EA945EE201A4 /* MainWindowTests.swift */; };
+		B9D0289464817AAC89EF245E /* OriginLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = C873B462E9E5043AFAA234FF /* OriginLabel.swift */; };
 		BA29BC4E8D667AD32E18BCEF /* CopyAgent.strings in Resources */ = {isa = PBXBuildFile; fileRef = 0C6EEC5CE6C464ECF10D5D93 /* CopyAgent.strings */; };
 		BB6954156395ECA48477772A /* HistoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 57D3771A79E08CF0BE49AFCF /* HistoryStore.swift */; };
 		BCEA4FD994B2EA979074E64F /* CertificateExpiryMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D2F1450563972A2EE30355 /* CertificateExpiryMonitor.swift */; };
@@ -496,6 +497,7 @@
 		C70626C8F4FB68455E612D6F /* InputValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputValidationTests.swift; sourceTree = "<group>"; };
 		C79DD62E0AE5D68A2A249340 /* ConverterViewModel+Logging.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ConverterViewModel+Logging.swift"; sourceTree = "<group>"; };
 		C7FCC01F1543893A9165E19F /* FeedbackSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FeedbackSheet.swift; sourceTree = "<group>"; };
+		C873B462E9E5043AFAA234FF /* OriginLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OriginLabel.swift; sourceTree = "<group>"; };
 		C887C4FE358C9C55EA9EA017 /* ConverterViewModel+Lifecycle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ConverterViewModel+Lifecycle.swift"; sourceTree = "<group>"; };
 		CABD0960AEC716CD0A567213 /* trap-term-sleep.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "trap-term-sleep.sh"; sourceTree = "<group>"; };
 		CAD1924ECEA92B756F7A5B68 /* MenuBarDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarDiagnostics.swift; sourceTree = "<group>"; };
@@ -1083,6 +1085,7 @@
 				98F86AEA82CD5CCFFBADBF8C /* MenuBarIconState.swift */,
 				4E6F001A059067EC720A90D3 /* MenuBarMark.swift */,
 				1134B16B7F44A66F978DCABD /* ModeCopy.swift */,
+				C873B462E9E5043AFAA234FF /* OriginLabel.swift */,
 				90E62156C6F09F7A0A4E04F8 /* StagedFolder.swift */,
 				48054244E0D86B0D46E518DE /* StatusItemController.swift */,
 			);
@@ -1521,6 +1524,7 @@
 				8AE855D1427F4279C7C63F47 /* Motion.swift in Sources */,
 				97433CC88897684BF52E1739 /* NativeEngine.swift in Sources */,
 				6D78C8F8B4B83A02942CFB4D /* OfficialVersionNotice.swift in Sources */,
+				B9D0289464817AAC89EF245E /* OriginLabel.swift in Sources */,
 				004D3980A89E3CBD2CCEE3D0 /* PhaseStepper.swift in Sources */,
 				C16A5602FF1411F625861EC5 /* ProcessSupervisor.swift in Sources */,
 				D4866D974E6157F50258E0BC /* ReportEndpoint.swift in Sources */,

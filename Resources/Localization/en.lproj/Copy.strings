@@ -309,8 +309,12 @@
 "settings.extensions.health.unsigned" = "Not signed";
 "settings.extensions.list.count" = "Converted Extensions (%d)";
 "settings.extensions.list.empty" = "No converted extensions yet. Convert one from the main window.";
+"settings.extensions.list.refresh" = "Refresh";
 "settings.extensions.list.resign_all" = "Re-sign All";
 "settings.extensions.list.resigning" = "Re-signing %d of %d…";
+"settings.extensions.native.caption" = "Already built into Safari — no conversion needed.";
+"settings.extensions.native.section" = "Native Safari Extensions (%d)";
+"settings.extensions.origin.converted" = "Converted";
 "settings.extensions.row.check_store" = "Check Store Update";
 "settings.extensions.row.debug_log" = "View Debug Log";
 "settings.extensions.row.details" = "Details…";

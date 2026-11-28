@@ -20,6 +20,15 @@ enum ExtensionListFilter {
         }
     }
 
+    /// True when `text` matches `query` under the same folding `apply` uses — an
+    /// empty query matches everything. For lists of things that are not records,
+    /// such as the native extension hosts.
+    static func matches(_ text: String, query: String) -> Bool {
+        let needle = fold(query.trimmingCharacters(in: .whitespacesAndNewlines))
+        guard !needle.isEmpty else { return true }
+        return fold(text).contains(needle)
+    }
+
     /// Case- and diacritic-insensitive form, so "Đọc" matches "doc". `đ` has no
     /// Unicode decomposition, so folding alone leaves it as `đ`; it is mapped to
     /// `d` first.

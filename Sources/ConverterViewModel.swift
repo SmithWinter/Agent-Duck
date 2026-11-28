@@ -204,6 +204,12 @@ final class ConverterViewModel: ObservableObject {
     @Published private(set) var isRecordingRun = false
     /// Whether the engine slot is held by anything, mirrored from `CLILease`.
     @Published private(set) var engineBusy = false
+    /// The native Safari extension hosts found in the install folders by the last
+    /// refresh, newest first. Informational only: the list labels them, and nothing
+    /// adopts, rebuilds or re-signs them.
+    @Published private(set) var nativeExtensions: [NativeExtensionEntry] = []
+    /// True while a refresh (prune + recovery + native scan + health rescan) runs.
+    @Published private(set) var refreshingExtensions = false
     /// Whether the run in flight passed `--debug`, so its history record can say so.
     private var runUsedDebug = false
     /// When the run in flight started, so its stats entry can say how long it took.

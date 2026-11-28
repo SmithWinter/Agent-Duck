@@ -309,8 +309,12 @@
 "settings.extensions.health.unsigned" = "Not signed";
 "settings.extensions.list.count" = "Delivered Extensions (%d)";
 "settings.extensions.list.empty" = "No deliveries yet. Send me a crate from the main window.";
+"settings.extensions.list.refresh" = "Refresh";
 "settings.extensions.list.resign_all" = "Re-sign All";
 "settings.extensions.list.resigning" = "Re-signing crate %d of %d…";
+"settings.extensions.native.caption" = "Already in Safari — nothing to convert.";
+"settings.extensions.native.section" = "Native Safari Extensions (%d)";
+"settings.extensions.origin.converted" = "Delivered";
 "settings.extensions.row.check_store" = "Check the Store for a New Version";
 "settings.extensions.row.debug_log" = "Read the Wiretap Log";
 "settings.extensions.row.details" = "Details…";

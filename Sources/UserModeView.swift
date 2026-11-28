@@ -55,7 +55,7 @@ struct UserModeView: View {
                 HStack(alignment: .top, spacing: Theme.Space.lg) {
                     actionColumn()
                         .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                    RecentConversions(history: vm.history)
+                    RecentConversions(vm: vm, history: vm.history)
                         .frame(width: 300)
                         .frame(maxHeight: .infinity)
                 }
@@ -856,11 +856,14 @@ struct UserModeView: View {
 }
 
 /// The recent-extensions panel in the right column. It fills the height it is
-/// given and lists every record, scrolling. Two chips count the extensions that
+/// given and lists every record, scrolling, with the native Safari extension
+/// hosts as a labelled group under them. Two chips count the extensions that
 /// are healthy and the ones that need attention, and a search field plus a
 /// "needs attention" filter narrow the list. A record needs attention when
 /// the health monitor flagged it or its build fell back to ad-hoc signing.
+/// The header's refresh button re-scans the extensions on disk.
 struct RecentConversions: View {
+    @ObservedObject var vm: ConverterViewModel
     @ObservedObject var history: ConversionHistory
     @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
     @Environment(\.appMode) private var mode
@@ -881,12 +884,12 @@ struct RecentConversions: View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
             VStack(alignment: .leading, spacing: Theme.Space.md) {
                 header
-                if history.records.isEmpty {
+                if history.records.isEmpty && vm.nativeExtensions.isEmpty {
                     emptyState
                 } else {
                     summary
                     searchRow
-                    if filtered.isEmpty {
+                    if filtered.isEmpty && filteredNative.isEmpty {
                         // An empty query here means the "needs attention" filter
                         // found nothing, so the message names that instead of
                         // quoting "".
@@ -901,6 +904,9 @@ struct RecentConversions: View {
                         ScrollView {
                             LazyVStack(spacing: 2) {
                                 ForEach(filtered) { row($0) }
+                                if !filteredNative.isEmpty {
+                                    nativeSection
+                                }
                             }
                         }
                     }
@@ -958,6 +964,20 @@ struct RecentConversions: View {
                 .frame(height: 18)
                 .background(Capsule().fill(Theme.Colors.surfaceElevated))
             Spacer(minLength: 0)
+            // Re-scans the extensions on disk: recovers converted apps the
+            // history lost and re-classifies the native hosts.
+            if vm.refreshingExtensions {
+                ProgressView()
+                    .controlSize(.small)
+                    .help(copy("settings.extensions.list.refresh", mode: mode))
+            } else {
+                Button { vm.refreshExtensions() } label: {
+                    Image(systemName: "arrow.clockwise")
+                }
+                .buttonStyle(.raycastTertiary)
+                .help(copy("settings.extensions.list.refresh", mode: mode))
+                .accessibilityLabel(copy("settings.extensions.list.refresh", mode: mode))
+            }
         }
     }
 
@@ -978,6 +998,50 @@ struct RecentConversions: View {
     private var filtered: [ConversionRecord] {
         ExtensionListFilter.apply(history.records, query: query, onlyProblems: onlyProblems,
                                   issues: healthMonitor.issues)
+    }
+
+    /// The native Safari extension hosts the search keeps. The "needs attention"
+    /// filter hides them: nothing about a native extension is this app's to fix.
+    private var filteredNative: [NativeExtensionEntry] {
+        guard !onlyProblems else { return [] }
+        return vm.nativeExtensions.filter { ExtensionListFilter.matches($0.name, query: query) }
+    }
+
+    /// The native hosts as their own labelled group under the converted records.
+    private var nativeSection: some View {
+        VStack(spacing: 2) {
+            Text(copy("settings.extensions.native.section", mode: mode, args: [filteredNative.count]))
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, Theme.Space.xs)
+            ForEach(filteredNative) { nativeRow($0) }
+        }
+    }
+
+    /// A native host row: icon, name, date, and the native label. Informational
+    /// only — no dossier, no actions, this app doesn't manage it.
+    private func nativeRow(_ entry: NativeExtensionEntry) -> some View {
+        HStack(spacing: Theme.Space.sm) {
+            HistoryIcon(iconData: entry.iconData,
+                        monogram: entry.name.first.map(String.init)?.uppercased() ?? "?")
+                .frame(width: 28, height: 28)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(verbatim: entry.name)
+                    .font(Theme.Font.body())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                Text(verbatim: entry.date.formatted(
+                        Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+            }
+            Spacer(minLength: Theme.Space.sm)
+            OriginLabel(origin: .native)
+        }
+        .padding(.horizontal, Theme.Space.sm)
+        .padding(.vertical, 6)
     }
 
     /// The chips sit in one row when they fit. Narrower than that, they stack so
@@ -1073,6 +1137,7 @@ struct RecentConversions: View {
                         .foregroundStyle(Theme.Colors.mute)
                 }
                 Spacer(minLength: Theme.Space.sm)
+                OriginLabel(origin: rec.installedOrigin)
                 // The status is an icon here so the name keeps the row's width; the
                 // full status text is the tooltip and the accessibility label.
                 Image(systemName: mark.symbol)

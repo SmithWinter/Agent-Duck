@@ -209,6 +209,16 @@
       "vi": "Đang ký lại thùng %d/%d…"
     }
   },
+  "settings.extensions.list.refresh": {
+    "standard": {
+      "en": "Refresh",
+      "vi": "Làm mới"
+    },
+    "agent": {
+      "en": "Refresh",
+      "vi": "Quét lại"
+    }
+  },
   "settings.extensions.row.version_unknown": {
     "standard": {
       "en": "Version unknown",
@@ -777,6 +787,36 @@
     "agent": {
       "en": "Safari's own extension — not mine to sign",
       "vi": "Extension gốc của Safari — không phải của mình để ký"
+    }
+  },
+  "settings.extensions.origin.converted": {
+    "standard": {
+      "en": "Converted",
+      "vi": "Đã chuyển đổi"
+    },
+    "agent": {
+      "en": "Delivered",
+      "vi": "Đã giao"
+    }
+  },
+  "settings.extensions.native.section": {
+    "standard": {
+      "en": "Native Safari Extensions (%d)",
+      "vi": "Extension gốc của Safari (%d)"
+    },
+    "agent": {
+      "en": "Native Safari Extensions (%d)",
+      "vi": "Extension gốc của Safari (%d)"
+    }
+  },
+  "settings.extensions.native.caption": {
+    "standard": {
+      "en": "Already built into Safari — no conversion needed.",
+      "vi": "Đã có sẵn trong Safari — không cần chuyển đổi."
+    },
+    "agent": {
+      "en": "Already in Safari — nothing to convert.",
+      "vi": "Đã có trong Safari — khỏi chuyển."
     }
   }
 }

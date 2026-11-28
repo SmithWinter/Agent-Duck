@@ -120,6 +120,25 @@ enum ExtensionRecovery {
         return out.sorted { $0.date > $1.date }
     }
 
+    /// Every Safari extension host in `folders` that this app did NOT build —
+    /// the native ones, newest first, leaving out the paths in `skipping` (the
+    /// converted apps the history already owns). The extension list shows them
+    /// with a native label; nothing adopts, rebuilds or re-signs them.
+    static func scanNative(folders: [URL], skipping: Set<String> = []) -> [Found] {
+        var out: [Found] = []
+        for folder in folders {
+            let names = (try? FileManager.default.contentsOfDirectory(atPath: folder.path)) ?? []
+            for name in names where name.hasSuffix(".app") {
+                let url = folder.appendingPathComponent(name, isDirectory: true)
+                guard !skipping.contains(standardized(url.path)),
+                      let host = readHost(appAt: url),
+                      ExtensionOrigin.isNative(bundleID: host.bundleID) else { continue }
+                out.append(host)
+            }
+        }
+        return out.sorted { $0.date > $1.date }
+    }
+
     /// Reads one app bundle, or nil when it is not a converted extension.
     ///
     /// A converted extension is a host app carrying a Safari web-extension
@@ -127,15 +146,24 @@ enum ExtensionRecovery {
     /// builds. Everything else in the folder is read as `ExtensionOrigin.native`
     /// and left alone: this app can neither rebuild nor re-sign it.
     static func read(appAt url: URL) -> Found? {
+        guard let host = readHost(appAt: url),
+              !ExtensionOrigin.isNative(bundleID: host.bundleID) else { return nil }
+        return host
+    }
+
+    /// Reads one app bundle as a Safari extension host of either origin, or nil
+    /// when it is not an extension host at all — no readable Info.plist, no
+    /// bundle id, or no Safari web-extension appex.
+    ///
+    /// A bundle with no id at all is not one of this app's either. `isNative`
+    /// answers false for an empty id (a bundle this app cannot name must not
+    /// become one it refuses to touch), so the id is required here: a record
+    /// adopted without one could never be matched to its app again.
+    static func readHost(appAt url: URL) -> Found? {
         let contents = url.appendingPathComponent("Contents", isDirectory: true)
         guard let info = NSDictionary(contentsOf: contents.appendingPathComponent("Info.plist")) else { return nil }
         let bundleID = info["CFBundleIdentifier"] as? String ?? ""
-        // A bundle with no id at all is not one of this app's either. `isNative`
-        // answers false for an empty id (a bundle this app cannot name must not
-        // become one it refuses to touch), so the id is required here: a record
-        // adopted without one could never be matched to its app again.
-        guard !bundleID.isEmpty, !ExtensionOrigin.isNative(bundleID: bundleID),
-              let appex = safariAppex(in: contents) else { return nil }
+        guard !bundleID.isEmpty, let appex = safariAppex(in: contents) else { return nil }
 
         let name = (info["CFBundleDisplayName"] as? String)
             ?? (info["CFBundleName"] as? String)
@@ -148,6 +176,12 @@ enum ExtensionRecovery {
     /// The app's own icon as PNG, for the list. Nil when the bundle has none.
     @MainActor
     static func iconPNG(forAppAt path: String) -> Data? {
+        iconPNGData(forAppAt: path)
+    }
+
+    /// Nonisolated twin of `iconPNG(forAppAt:)`, so a scan running off the main
+    /// actor can read icons too.
+    static func iconPNGData(forAppAt path: String) -> Data? {
         let resources = URL(fileURLWithPath: path)
             .appendingPathComponent("Contents/Resources", isDirectory: true)
         guard let image = NSImage(contentsOf: resources.appendingPathComponent("AppIcon.icns")),
@@ -189,7 +223,41 @@ enum ExtensionRecovery {
     }
 
     /// One spelling of a path, so two spellings of one file compare equal.
-    private static func standardized(_ path: String) -> String {
+    static func standardized(_ path: String) -> String {
         URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
+    }
+}
+
+/// A native Safari extension host shown in the extension list, with the icon
+/// read off its bundle. Informational only: this app never manages it, so its
+/// row carries a label and no actions.
+struct NativeExtensionEntry: Identifiable, Equatable {
+    var id: String { installedPath }
+    let name: String
+    let installedPath: String
+    let bundleID: String
+    let version: String?
+    let date: Date
+    var iconData: Data?
+
+    init(_ found: ExtensionRecovery.Found, iconData: Data? = nil) {
+        self.name = found.name
+        self.installedPath = found.installedPath
+        self.bundleID = found.bundleID
+        self.version = found.version
+        self.date = found.date
+        self.iconData = iconData
+    }
+}
+
+extension ConversionRecord {
+    /// The origin of the installed app this record points at, read from disk.
+    /// A record is converted unless the app at its path was replaced by a
+    /// native one (same name, another developer's bundle id); a missing app
+    /// keeps the record's own origin, since the record itself came from a
+    /// conversion.
+    var installedOrigin: ExtensionOrigin {
+        guard let path = installedPath else { return .converted }
+        return ExtensionOrigin.of(appAt: path) ?? .converted
     }
 }

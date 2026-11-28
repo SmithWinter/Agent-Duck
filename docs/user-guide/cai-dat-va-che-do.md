@@ -50,16 +50,22 @@ cũng hiện ở đầu trang này — xem
   để chạy nền; `storeCard`, `Sources/SettingsView.swift:498-556`, cơ chế ở
   `Sources/ExtensionUpdater.swift:286-298`, login item ở
   `Sources/ConverterViewModel+Lifecycle.swift:56-67`).
-- **"Extension đã chuyển đổi (%d)"**: danh sách lịch sử. Có ô **"Tìm extension"**
-  và nút lọc **"Cần chú ý"**; nút **"Ký lại tất cả"** ở đầu danh sách. Mỗi dòng:
-  icon + tên + phụ đề (phiên bản, và "Đã ký bằng team Apple" / "Không còn ứng
-  dụng trong ~/Applications" / cảnh báo cập nhật lỗi), pill trạng thái sức khoẻ,
-  và menu ba chấm với: **"Chi tiết…"**, **"Kiểm tra cập nhật từ Chrome Web
-  Store"** (chỉ khi extension từ store), **"Ký lại"**, **"Hiện trong Finder"**,
+- **"Extension đã chuyển đổi (%d)"**: danh sách lịch sử. Ở đầu danh sách có nút
+  **"Làm mới"** (quét lại các extension đang cài trên máy: khôi phục app đã chuyển đổi
+  mà lịch sử không còn nhớ, và nhận diện các extension gốc của Safari) và nút
+  **"Ký lại tất cả"**. Có ô **"Tìm extension"** và nút lọc **"Cần chú ý"**. Mỗi dòng:
+  icon + tên + nhãn nguồn (**"Đã chuyển đổi"** cho app do Agent Duck build, **"Bản gốc"**
+  cho extension của nhà phát triển khác) + phụ đề (phiên bản, và "Đã ký bằng team
+  Apple" / "Không còn ứng dụng trong ~/Applications" / cảnh báo cập nhật lỗi), pill
+  trạng thái sức khoẻ, và menu ba chấm với: **"Chi tiết…"**, **"Kiểm tra cập nhật từ
+  Chrome Web Store"** (chỉ khi extension từ store), **"Ký lại"**, **"Hiện trong Finder"**,
   **"Gỡ bỏ"** (`extensionsCard`, `Sources/SettingsView.swift:558-...`, menu ở
   `extensionMenu`). Bấm vào tên một dòng mở sheet **"Chi tiết extension"** với
   đường dẫn app, danh tính ký, ngày hết hạn, sandbox, PlugInKit và nút **"Ký
   lại extension"** (`Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift:33`).
+  Dưới danh sách là nhóm **"Extension gốc của Safari (%d)"**: các extension native
+  tìm thấy trên máy, chỉ hiển thị với nhãn "Bản gốc" — app không quản lý, không ký
+  lại các extension này.
 - Banner **"Có extension cần chú ý (%d)"** + **"Sửa tất cả"** hiện ở đầu trang
   khi có vấn đề — xem [suc-khoe-ky-lai-go-cai.md](suc-khoe-ky-lai-go-cai.md).
 

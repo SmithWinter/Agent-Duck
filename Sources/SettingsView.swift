@@ -544,16 +544,31 @@ struct SettingsView: View {
         .onChange(of: vm.autoUpdate) { _ in vm.startAutoUpdate() }
     }
 
-    /// Converted extensions, one row each. A click opens the dossier; the trailing
-    /// menu holds the row actions.
+    /// Converted extensions, one row each, then the native hosts found on disk.
+    /// A click on a converted row opens the dossier; the trailing menu holds the
+    /// row actions. The header's refresh button re-scans the list from disk.
     private var extensionsCard: some View {
         SettingsCard {
             SettingsRow(title: copy("settings.extensions.list.count", mode: mode, args: [history.records.count])) {
-                if !history.records.isEmpty {
-                    Button(t("settings.extensions.list.resign_all"), action: bulk.resignAll)
+                HStack(spacing: Theme.Space.sm) {
+                    if vm.refreshingExtensions {
+                        ProgressView()
+                            .controlSize(.small)
+                            .help(t("settings.extensions.list.refresh"))
+                    } else {
+                        Button { vm.refreshExtensions() } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }
                         .buttonStyle(.raycastTertiary)
-                        .fixedSize()
-                        .disabled(!bulk.canResignAll)
+                        .help(t("settings.extensions.list.refresh"))
+                        .accessibilityLabel(t("settings.extensions.list.refresh"))
+                    }
+                    if !history.records.isEmpty {
+                        Button(t("settings.extensions.list.resign_all"), action: bulk.resignAll)
+                            .buttonStyle(.raycastTertiary)
+                            .fixedSize()
+                            .disabled(!bulk.canResignAll)
+                    }
                 }
             }
             // Search and the "needs attention" filter, above the rows they narrow.
@@ -624,9 +639,73 @@ struct SettingsView: View {
                     }
                 }
             }
+            // The native Safari extension hosts the last refresh found on disk,
+            // listed under their own header and labeled: this app doesn't manage
+            // them, so their rows carry no actions.
+            if !vm.nativeExtensions.isEmpty {
+                SettingsDivider()
+                nativeSection
+            }
         }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
                    value: filteredRecords.map(\.id))
+    }
+
+    /// The native extension section: a header with the count and a one-line
+    /// explanation, then one labeled row per host found in the install folders.
+    private var nativeSection: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(verbatim: copy("settings.extensions.native.section", mode: mode,
+                                    args: [vm.nativeExtensions.count]))
+                    .font(Theme.Font.bodyStrong())
+                    .foregroundStyle(Theme.Colors.ink)
+                Text(verbatim: t("settings.extensions.native.caption"))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+            }
+            .padding(.horizontal, Theme.Space.lg)
+            .padding(.vertical, Theme.Space.sm)
+            ForEach(vm.nativeExtensions) { entry in
+                nativeRow(entry)
+            }
+        }
+    }
+
+    /// One native host: icon, name and location, with the native label. Not a
+    /// button — there is nothing this app would do with it.
+    private func nativeRow(_ entry: NativeExtensionEntry) -> some View {
+        VStack(spacing: 0) {
+            SettingsDivider()
+            HStack(alignment: .center, spacing: Theme.Space.md) {
+                HistoryIcon(iconData: entry.iconData,
+                            monogram: entry.name.first.map(String.init)?.uppercased() ?? "?")
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: entry.name)
+                        .font(Theme.Font.bodyStrong())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .lineLimit(1).truncationMode(.middle)
+                    Text(verbatim: nativeSubtitle(entry))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .lineLimit(1).truncationMode(.middle)
+                }
+                .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
+                       maxWidth: .infinity, alignment: .leading)
+                OriginLabel(origin: .native)
+            }
+            .padding(.horizontal, Theme.Space.lg)
+            .padding(.vertical, Theme.Space.sm)
+        }
+    }
+
+    /// The native row's subtitle: the extension's own version, then the folder
+    /// the host app lives in.
+    private func nativeSubtitle(_ entry: NativeExtensionEntry) -> String {
+        let version = entry.version.map { "v\($0)" } ?? t("settings.extensions.row.version_unknown")
+        let folder = URL(fileURLWithPath: entry.installedPath).deletingLastPathComponent().lastPathComponent
+        return "\(version) • \(folder)"
     }
 
     /// A progress or result line under the extensions header.
@@ -710,10 +789,14 @@ struct SettingsView: View {
                             monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
                     .frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: rec.name)
-                        .font(Theme.Font.bodyStrong())
-                        .foregroundStyle(Theme.Colors.ink)
-                        .lineLimit(1).truncationMode(.middle)
+                    HStack(spacing: Theme.Space.xs) {
+                        Text(verbatim: rec.name)
+                            .font(Theme.Font.bodyStrong())
+                            .foregroundStyle(Theme.Colors.ink)
+                            .lineLimit(1).truncationMode(.middle)
+                            .layoutPriority(1)
+                        OriginLabel(origin: rec.installedOrigin)
+                    }
                     Text(verbatim: rowSubtitle(rec, state: state, installed: installed))
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)

@@ -197,6 +197,85 @@ final class ExtensionRecoveryTests: XCTestCase {
         XCTAssertEqual(ExtensionOrigin.of(appAt: native.path), .native)
     }
 
+    /// The native scan is the mirror of `scan`: it keeps only the Safari extension
+    /// hosts this app did NOT build, and skips plain apps and the paths in
+    /// `skipping` (the converted apps the history already owns).
+    func testScanNativeFindsOnlyOtherDevelopersExtensions() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = try makeApp(named: "OneTab", version: "2.24", in: folder)
+        _ = try makeApp(named: "Calculator", version: "1.0", in: folder, safariExtension: false)
+        let native = try makeApp(named: "TwoFactor", version: "1.0",
+                                 in: folder, bundleID: "com.twofas.org.browser")
+
+        let found = ExtensionRecovery.scanNative(folders: [folder])
+
+        XCTAssertEqual(found.map(\.installedPath), [native.path])
+        XCTAssertEqual(found.first?.bundleID, "com.twofas.org.browser")
+        XCTAssertEqual(found.first?.version, "1.0")
+    }
+
+    func testScanNativeSkipsKnownPaths() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        _ = try makeApp(named: "OneTab", version: "2.24", in: folder)
+        let native = try makeApp(named: "TwoFactor", version: "1.0",
+                                 in: folder, bundleID: "com.twofas.org.browser")
+
+        let skipping = ExtensionRecovery.scanNative(folders: [folder],
+                                                    skipping: [ExtensionRecovery.standardized(native.path)])
+        XCTAssertTrue(skipping.isEmpty)
+
+        let all = ExtensionRecovery.scanNative(folders: [folder])
+        XCTAssertEqual(all.map(\.name), ["TwoFactor"])
+    }
+
+    // MARK: - The origin a record reads from its installed app
+
+    func testARecordWhoseAppIsOnDiskReadsConvertedFromTheBundle() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let app = try makeApp(named: "OneTab", version: "2.24", in: folder)
+        history.add(name: "OneTab", sourcePath: "/tmp/OneTab.crx", appName: "OneTab",
+                    installedPath: app.path, build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, version: "2.24")
+
+        XCTAssertEqual(history.records.first?.installedOrigin, .converted)
+    }
+
+    /// When the app at a record's path was replaced by another developer's native
+    /// extension (same slot, foreign bundle id), the record's label follows the
+    /// bundle on disk, not the fact that a conversion once happened.
+    func testARecordWhoseAppWasReplacedByANativeOneReadsNative() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let native = try makeApp(named: "OneTab", version: "9.9",
+                                 in: folder, bundleID: "com.twofas.org.browser")
+        history.add(name: "OneTab", sourcePath: "/tmp/OneTab.crx", appName: "OneTab",
+                    installedPath: native.path, build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, version: "2.24")
+
+        XCTAssertEqual(history.records.first?.installedOrigin, .native)
+    }
+
+    /// A missing app keeps the record converted: the record itself came from a
+    /// conversion, and a deleted app is not evidence of anything else.
+    func testARecordWhoseAppIsGoneStaysConverted() {
+        history.add(name: "OneTab", sourcePath: "/tmp/OneTab.crx", appName: "OneTab",
+                    installedPath: base.appendingPathComponent("Gone.app").path,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil, version: "2.24")
+
+        XCTAssertEqual(history.records.first?.installedOrigin, .converted)
+    }
+
+    func testARecordWithoutAnInstalledPathIsConverted() {
+        history.add(name: "OneTab", sourcePath: "/tmp/OneTab.crx", appName: "OneTab",
+                    installedPath: nil, build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, version: "2.24")
+
+        XCTAssertEqual(history.records.first?.installedOrigin, .converted)
+    }
+
     // MARK: - Adopting into the history
 
     func testAdoptAddsARecoveredRecordForEachInstalledExtension() throws {

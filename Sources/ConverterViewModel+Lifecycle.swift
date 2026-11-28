@@ -12,7 +12,10 @@ extension ConverterViewModel {
         // Then the other direction: an app deleted and reinstalled may have lost
         // its history, while the converted extensions stayed in ~/Applications.
         // Off the main thread, and after the prune so the two never disagree.
-        Task { @MainActor in await ExtensionRecovery.run(history: history) }
+        Task { @MainActor in
+            await ExtensionRecovery.run(history: history)
+            await refreshNativeExtensions()
+        }
         // Settings copies left by a run that never finished. No run exists yet.
         ExtensionSettingsTransfer.removeLeftoverSeeds()
         // Staging folders left by a re-sign or an engine install that was killed
@@ -30,6 +33,36 @@ extension ConverterViewModel {
     /// observer in init).
     func refreshStoreButton() {
         storeButtonEnabled = StoreButton.isEnabled
+    }
+
+    /// Re-scans the extension list from disk; the extension list's refresh button
+    /// calls this. Drops records whose app is gone, adopts converted apps the
+    /// history doesn't know, re-classifies the native hosts and re-runs the health
+    /// scan. A press while a refresh is running is a no-op.
+    func refreshExtensions() {
+        guard !refreshingExtensions else { return }
+        refreshingExtensions = true
+        history.pruneDeleted()
+        Task { @MainActor in
+            defer { refreshingExtensions = false }
+            await ExtensionRecovery.run(history: history)
+            await refreshNativeExtensions()
+            ExtensionHealthMonitor.shared.scan()
+        }
+    }
+
+    /// Scans the install folders for native Safari extension hosts, skipping the
+    /// converted apps the history already owns. The disk work runs off the main
+    /// actor; the published list is replaced in one go when the scan lands.
+    func refreshNativeExtensions(folders: [URL] = ExtensionRecovery.installFolders) async {
+        let known = Set(history.records.compactMap(\.installedPath).map(ExtensionRecovery.standardized))
+        let entries = await Task.detached(priority: .utility) {
+            ExtensionRecovery.scanNative(folders: folders, skipping: known).map { found in
+                NativeExtensionEntry(found,
+                                     iconData: ExtensionRecovery.iconPNGData(forAppAt: found.installedPath))
+            }
+        }.value
+        nativeExtensions = entries
     }
 
     /// Work out which Apple teams this Mac can sign with, and whether it can
