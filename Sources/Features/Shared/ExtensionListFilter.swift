@@ -29,6 +29,18 @@ enum ExtensionListFilter {
         return fold(text).contains(needle)
     }
 
+    /// The native hosts a search and the "needs attention" toggle keep. The toggle
+    /// hides every one of them: nothing about a native extension is this app's to
+    /// fix, so a list of what needs attention must not list one. Otherwise the
+    /// same name search the converted rows take applies, so the two halves of the
+    /// list narrow together.
+    static func native(_ entries: [NativeExtensionEntry],
+                       query: String,
+                       onlyProblems: Bool) -> [NativeExtensionEntry] {
+        guard !onlyProblems else { return [] }
+        return entries.filter { matches($0.name, query: query) }
+    }
+
     /// Case- and diacritic-insensitive form, so "Đọc" matches "doc". `đ` has no
     /// Unicode decomposition, so folding alone leaves it as `đ`; it is mapped to
     /// `d` first.

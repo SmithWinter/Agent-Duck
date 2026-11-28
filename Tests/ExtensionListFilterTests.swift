@@ -85,6 +85,29 @@ final class ExtensionListFilterTests: XCTestCase {
         XCTAssertFalse(ExtensionListFilter.matches("TwoFactor", query: "one"))
     }
 
+    /// The native hosts narrow with the same search the converted rows take, and
+    /// the "needs attention" toggle drops them all: nothing about a native
+    /// extension is this app's to fix, so a list of what needs attention must not
+    /// list one — and the two halves of the list must not disagree about a query.
+    func testNativeHostsNarrowWithTheSameSearchAsConvertedRows() {
+        let hosts = [native("OneTab"), native("TwoFactor")]
+
+        XCTAssertEqual(ExtensionListFilter.native(hosts, query: "", onlyProblems: false).map(\.name),
+                       ["OneTab", "TwoFactor"])
+        XCTAssertEqual(ExtensionListFilter.native(hosts, query: "  factor ", onlyProblems: false).map(\.name),
+                       ["TwoFactor"])
+        XCTAssertTrue(ExtensionListFilter.native(hosts, query: "nothing like this", onlyProblems: false).isEmpty)
+        XCTAssertTrue(ExtensionListFilter.native(hosts, query: "", onlyProblems: true).isEmpty)
+        XCTAssertTrue(ExtensionListFilter.native(hosts, query: "TwoFactor", onlyProblems: true).isEmpty)
+    }
+
+    private func native(_ name: String) -> NativeExtensionEntry {
+        NativeExtensionEntry(ExtensionRecovery.Found(
+            name: name, appName: name, installedPath: "/Applications/\(name).app",
+            bundleID: "com.example.\(name)", version: nil,
+            date: Date(timeIntervalSince1970: 1_730_000_000)))
+    }
+
     private func record(_ name: String) -> ConversionRecord {
         ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: nil,
                          installedPath: nil, date: Date(timeIntervalSince1970: 1_730_000_000),

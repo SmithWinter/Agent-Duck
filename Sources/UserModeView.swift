@@ -1003,8 +1003,7 @@ struct RecentConversions: View {
     /// The native Safari extension hosts the search keeps. The "needs attention"
     /// filter hides them: nothing about a native extension is this app's to fix.
     private var filteredNative: [NativeExtensionEntry] {
-        guard !onlyProblems else { return [] }
-        return vm.nativeExtensions.filter { ExtensionListFilter.matches($0.name, query: query) }
+        ExtensionListFilter.native(vm.nativeExtensions, query: query, onlyProblems: onlyProblems)
     }
 
     /// The native hosts as their own labelled group under the converted records.

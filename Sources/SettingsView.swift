@@ -591,7 +591,7 @@ struct SettingsView: View {
             if let storeCheckStatus {
                 statusLine(storeCheckStatus)
             }
-            if history.records.isEmpty {
+            if history.records.isEmpty && filteredNative.isEmpty {
                 SettingsDivider()
                 Text(verbatim: t("settings.extensions.list.empty"))
                     .font(Theme.Font.caption())
@@ -599,7 +599,7 @@ struct SettingsView: View {
                     .fixedSize(horizontal: false, vertical: true)
                     .padding(.horizontal, Theme.Space.lg)
                     .padding(.vertical, Theme.Space.md)
-            } else if filteredRecords.isEmpty {
+            } else if filteredRecords.isEmpty && filteredNative.isEmpty {
                 SettingsDivider()
                 // An empty query here means the "needs attention" switch found
                 // nothing, so the message names that instead of quoting "".
@@ -641,8 +641,10 @@ struct SettingsView: View {
             }
             // The native Safari extension hosts the last refresh found on disk,
             // listed under their own header and labeled: this app doesn't manage
-            // them, so their rows carry no actions.
-            if !vm.nativeExtensions.isEmpty {
+            // them, so their rows carry no actions. The search narrows them with
+            // the converted rows; the "needs attention" switch hides them, since
+            // nothing about a native extension is this app's to fix.
+            if !filteredNative.isEmpty {
                 SettingsDivider()
                 nativeSection
             }
@@ -651,13 +653,18 @@ struct SettingsView: View {
                    value: filteredRecords.map(\.id))
     }
 
+    /// The native hosts the search and the filter keep.
+    private var filteredNative: [NativeExtensionEntry] {
+        ExtensionListFilter.native(vm.nativeExtensions, query: query, onlyProblems: onlyProblems)
+    }
+
     /// The native extension section: a header with the count and a one-line
-    /// explanation, then one labeled row per host found in the install folders.
+    /// explanation, then one labeled row per host the filter kept.
     private var nativeSection: some View {
         VStack(alignment: .leading, spacing: 0) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(verbatim: copy("settings.extensions.native.section", mode: mode,
-                                    args: [vm.nativeExtensions.count]))
+                                    args: [filteredNative.count]))
                     .font(Theme.Font.bodyStrong())
                     .foregroundStyle(Theme.Colors.ink)
                 Text(verbatim: t("settings.extensions.native.caption"))
@@ -666,7 +673,7 @@ struct SettingsView: View {
             }
             .padding(.horizontal, Theme.Space.lg)
             .padding(.vertical, Theme.Space.sm)
-            ForEach(vm.nativeExtensions) { entry in
+            ForEach(filteredNative) { entry in
                 nativeRow(entry)
             }
         }
