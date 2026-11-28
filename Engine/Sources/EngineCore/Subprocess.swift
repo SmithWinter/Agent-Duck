@@ -122,7 +122,14 @@ public enum Subprocess {
         }
         // Immutable copy for the @Sendable watchdog closures below.
         let childPid = pid
-        registerInFlight(childPid)
+        // Set once the child has been reaped: the SIGKILL escalation and the
+        // stop-forwarding handler must not signal a pid that macOS has already
+        // recycled to a stranger's process group. It is registered with the pid
+        // so the handler can consult it — the entry itself stays registered
+        // through the drain gap below, because a surviving grandchild keeps the
+        // pipes open across the reap and a cancel in that gap should still reach it.
+        let finished = FinishFlag()
+        registerInFlight(childPid, finished)
         defer { unregisterInFlight(childPid) }
 
         // Watchdog: after `timeout` seconds a still-running child gets SIGTERM,
@@ -133,9 +140,6 @@ public enum Subprocess {
         // the main thread below owns the only waitpid, a second one here could
         // reap the child first and leave the status undefined.
         let buffer = OutputBuffer()
-        // Set once the child has been reaped: the SIGKILL escalation must not
-        // signal a pid that has been recycled to a stranger's process group.
-        let finished = FinishFlag()
         var watchdog: DispatchSourceTimer?
         var killEscalation: DispatchWorkItem?
         if let timeout {
@@ -247,12 +251,36 @@ public enum Subprocess {
     /// reaches the engine but not the tools — so the engine must forward it.
     private static let inFlight = PidRegistry()
 
-    private static func registerInFlight(_ pid: pid_t) {
-        inFlight.add(pid)
+    private static func registerInFlight(_ pid: pid_t, _ finished: FinishFlag) {
+        inFlight.add(pid, finished)
     }
 
     private static func unregisterInFlight(_ pid: pid_t) {
         inFlight.remove(pid)
+    }
+
+    /// The registered in-flight runs as (pid, reaped) pairs. Internal so a test
+    /// can observe the forwarding guard's inputs; the handler itself is only
+    /// installed by the CLI entry point.
+    static func inFlightRuns() -> [(pid: pid_t, reaped: Bool)] {
+        inFlight.snapshot().map { (pid: $0.pid, reaped: $0.finished.isSet) }
+    }
+
+    /// Splits the registered runs into the ones a stop signal may hit with the
+    /// full `signalGroup` (child still alive) and the ones it may hit through the
+    /// group only (child reaped — the drain gap keeps the entry registered so a
+    /// surviving grandchild still gets the grace signal, but the bare pid may
+    /// already be recycled to a stranger, so it must never be signalled).
+    /// Pure, so a test pins the guard without installing the handler.
+    static func forwardingTargets(
+        _ runs: [(pid: pid_t, reaped: Bool)]
+    ) -> (live: [pid_t], reapedGroups: [pid_t]) {
+        var live: [pid_t] = []
+        var reapedGroups: [pid_t] = []
+        for run in runs {
+            if run.reaped { reapedGroups.append(run.pid) } else { live.append(run.pid) }
+        }
+        return (live, reapedGroups)
     }
 
     /// Installs SIGTERM/SIGINT forwarding: signal every in-flight tool's process
@@ -266,7 +294,15 @@ public enum Subprocess {
             // The source only fires while the default disposition is ignored.
             signal(sig, SIG_IGN)
             source.setEventHandler {
-                for pid in inFlight.snapshot() { signalGroup(pid, sig) }
+                let targets = forwardingTargets(inFlightRuns())
+                for pid in targets.live { signalGroup(pid, sig) }
+                for pid in targets.reapedGroups {
+                    // Group only, never the bare-pid fallback: the child was
+                    // reaped, so its pid may already be recycled. A surviving
+                    // grandchild still holds the group, so the grace signal
+                    // reaches it.
+                    if kill(-pid, 0) == 0 { _ = kill(-pid, sig) }
+                }
                 DispatchQueue.global().asyncAfter(deadline: .now() + 2) {
                     exit(128 + sig)
                 }
@@ -290,23 +326,24 @@ public enum Subprocess {
     }
 }
 
-/// The pids of the tools currently running, guarded by a lock so the signal
-/// handler can snapshot them from any queue.
+/// The tools currently running, by pid, each with the run's `FinishFlag` so the
+/// signal handler can tell a live child from a reaped one whose pid may already
+/// be recycled. Guarded by a lock so the handler can snapshot from any queue.
 private final class PidRegistry: @unchecked Sendable {
     private let lock = NSLock()
-    private var pids: Set<pid_t> = []
+    private var entries: [pid_t: FinishFlag] = [:]
 
-    func add(_ pid: pid_t) {
-        lock.lock(); pids.insert(pid); lock.unlock()
+    func add(_ pid: pid_t, _ finished: FinishFlag) {
+        lock.lock(); entries[pid] = finished; lock.unlock()
     }
 
     func remove(_ pid: pid_t) {
-        lock.lock(); pids.remove(pid); lock.unlock()
+        lock.lock(); entries.removeValue(forKey: pid); lock.unlock()
     }
 
-    func snapshot() -> [pid_t] {
+    func snapshot() -> [(pid: pid_t, finished: FinishFlag)] {
         lock.lock(); defer { lock.unlock() }
-        return Array(pids)
+        return entries.map { (pid: $0.key, finished: $0.value) }
     }
 }
 

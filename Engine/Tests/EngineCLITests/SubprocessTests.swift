@@ -112,4 +112,46 @@ final class SubprocessTests: XCTestCase {
         // The handed-over pipes still work.
         XCTAssertTrue(["0", "1", "2"].allSatisfy { open.contains($0) }, "\(open)")
     }
+
+    /// The forwarding guard's split, pinned purely: a live run is a full
+    /// `signalGroup` target, a reaped one is group-only — its bare pid may
+    /// already be recycled to a stranger.
+    func testForwardingTargetsSplitsLiveFromReaped() {
+        let targets = Subprocess.forwardingTargets([
+            (pid: 100, reaped: false),
+            (pid: 200, reaped: true),
+            (pid: 300, reaped: false),
+        ])
+        XCTAssertEqual(targets.live, [100, 300])
+        XCTAssertEqual(targets.reapedGroups, [200])
+    }
+
+    /// During the drain gap after a child is reaped (a grandchild still holds
+    /// the pipes), the run is still registered but flagged reaped — exactly the
+    /// state the forwarding handler consults so it never signals the bare pid of
+    /// a possibly recycled process.
+    func testAReapedRunStaysRegisteredAndFlaggedDuringTheDrainGap() throws {
+        var sawLive = false
+        var sawReaped = false
+        let done = DispatchGroup()
+        done.enter()
+        DispatchQueue.global().async {
+            defer { done.leave() }
+            // The shell lives ~0.3s (so the live state is observable), then exits
+            // while the backgrounded sleep keeps the pipe write ends: the drain
+            // waits out its cap after the reap.
+            _ = try? Subprocess.run("/bin/sh", ["-c", "sleep 30 & sleep 0.3; exit 0"])
+        }
+        let deadline = Date().addingTimeInterval(6)
+        while Date() < deadline, !sawReaped {
+            for run in Subprocess.inFlightRuns() {
+                if run.reaped { sawReaped = true } else { sawLive = true }
+            }
+            Thread.sleep(forTimeInterval: 0.02)
+        }
+        done.wait()
+        XCTAssertTrue(sawLive, "the run must be visible as live before the reap")
+        XCTAssertTrue(sawReaped, "the reaped-but-still-registered window must be observable")
+        XCTAssertTrue(Subprocess.inFlightRuns().isEmpty, "the entry is gone once the run returns")
+    }
 }
