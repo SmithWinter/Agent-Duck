@@ -614,6 +614,64 @@ final class PackagingTests: XCTestCase {
         XCTAssertEqual(artifacts[1]["path"] as? String, product.appPath)
     }
 
+    /// The copy step of the install swap can fail — a full disk mid-copy is the
+    /// realistic case. The previously installed app must survive and no staging
+    /// folder is left behind, the same guarantee the ditto-based installer's
+    /// failure test pins.
+    func testAFailedInstallCopyKeepsThePreviouslyInstalledCopy() throws {
+        try runFailingInstall(failCopy: true) { error in
+            XCTAssertEqual((error as? EngineError)?.code, .installFailed)
+        }
+    }
+
+    /// The swap itself (`replaceItemAt`) can fail after a successful copy: same
+    /// guarantee — the old install stays, the staging folder is cleaned.
+    func testAFailedInstallSwapKeepsThePreviouslyInstalledCopy() throws {
+        try runFailingInstall(failCopy: false) { error in
+            XCTAssertEqual((error as? EngineError)?.code, .installFailed)
+        }
+    }
+
+    /// Runs the stage with an install whose copy or swap is made to fail, against
+    /// a pre-existing working install, and hands the thrown error to `check`.
+    private func runFailingInstall(
+        failCopy: Bool,
+        check: (Error) -> Void
+    ) throws {
+        let destination = workspace.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
+        let options = PackagingOptions(install: true, installDirectory: destination)
+
+        // A previous, working install.
+        let stale = destination.appendingPathComponent("Demo.app", isDirectory: true)
+        try FileManager.default.createDirectory(at: stale, withIntermediateDirectories: true)
+        try "old".write(to: stale.appendingPathComponent("stale.txt"), atomically: true, encoding: .utf8)
+
+        var ops = InstallFileOps.default
+        if failCopy {
+            ops.copyItem = { _, _ in throw NSError(domain: "test", code: Int(ENOSPC)) }
+        } else {
+            ops.replaceItem = { _, _ in throw NSError(domain: "test", code: Int(ENOSPC)) }
+        }
+        let stage = PackagingStage(options: options, emitter: emitter(),
+                                   launcher: toolchain.launcher, fileOps: ops)
+
+        var ledger = Ledger()
+        XCTAssertThrowsError(try stage.run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )) { error in check(error) }
+
+        XCTAssertTrue(
+            FileManager.default.fileExists(atPath: stale.appendingPathComponent("stale.txt").path),
+            "the previously working extension must survive a failed reinstall"
+        )
+        let leftovers = try FileManager.default.contentsOfDirectory(atPath: destination.path)
+        XCTAssertEqual(leftovers, ["Demo.app"], "no staging folder is left behind: \(leftovers)")
+    }
+
     // MARK: - Naming
 
     func testAppNameIsUsableAsAFileNameTargetAndScheme() {

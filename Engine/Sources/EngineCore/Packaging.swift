@@ -76,19 +76,98 @@ public struct SigningIdentity: Sendable, Equatable {
 /// The stage emits the `.packaging` and `.building` phases itself (the staging
 /// half of emit runs before it and has no phase of its own), the `artifact`
 /// events, and `.installing` when an install was asked for.
+
+/// The file operations the install swap performs, injectable so a test can make
+/// the copy or the swap fail and pin that the previous install survives. The
+/// defaults are the real `FileManager`.
+public struct InstallFileOps: Sendable {
+    public var createDirectory: @Sendable (URL) throws -> Void
+    public var copyItem: @Sendable (URL, URL) throws -> Void
+    public var moveItem: @Sendable (URL, URL) throws -> Void
+    public var replaceItem: @Sendable (URL, URL) throws -> Void
+    public var fileExists: @Sendable (String) -> Bool
+    public var removeItem: @Sendable (URL) throws -> Void
+
+    public init(
+        createDirectory: @escaping @Sendable (URL) throws -> Void,
+        copyItem: @escaping @Sendable (URL, URL) throws -> Void,
+        moveItem: @escaping @Sendable (URL, URL) throws -> Void,
+        replaceItem: @escaping @Sendable (URL, URL) throws -> Void,
+        fileExists: @escaping @Sendable (String) -> Bool,
+        removeItem: @escaping @Sendable (URL) throws -> Void
+    ) {
+        self.createDirectory = createDirectory
+        self.copyItem = copyItem
+        self.moveItem = moveItem
+        self.replaceItem = replaceItem
+        self.fileExists = fileExists
+        self.removeItem = removeItem
+    }
+
+    public static let `default` = InstallFileOps(
+        createDirectory: { try FileManager.default.createDirectory(at: $0, withIntermediateDirectories: true) },
+        copyItem: { try FileManager.default.copyItem(at: $0, to: $1) },
+        moveItem: { try FileManager.default.moveItem(at: $0, to: $1) },
+        replaceItem: { _ = try FileManager.default.replaceItemAt($0, withItemAt: $1) },
+        fileExists: { FileManager.default.fileExists(atPath: $0) },
+        removeItem: { try FileManager.default.removeItem(at: $0) }
+    )
+}
+
 public struct PackagingStage {
     public let options: PackagingOptions
     public let emitter: Emitter
     public let launcher: ToolLauncher
+    public let fileOps: InstallFileOps
 
     public init(
         options: PackagingOptions,
         emitter: Emitter,
-        launcher: @escaping ToolLauncher = Subprocess.system
+        launcher: @escaping ToolLauncher = Subprocess.system,
+        fileOps: InstallFileOps = .default
     ) {
         self.options = options
         self.emitter = emitter
         self.launcher = launcher
+        self.fileOps = fileOps
+    }
+
+    /// Copies the built app into a staging folder beside the destination, then
+    /// swaps it in, returning the destination. Removing the installed copy first
+    /// would leave the user with no extension at all when the copy fails — a full
+    /// disk mid-copy is the realistic case — and the copy is the step most likely
+    /// to fail. The staging folder is on the same volume, so the swap can be
+    /// atomic. Any failure removes the staging folder and leaves the previous
+    /// install untouched.
+    static func installSwap(
+        app: URL,
+        installDirectory: URL,
+        appName: String,
+        fileOps: InstallFileOps
+    ) throws -> URL {
+        let destination = installDirectory
+            .appendingPathComponent("\(appName).app", isDirectory: true)
+        let staging = installDirectory.appendingPathComponent(
+            ".vibeduck-install-\(UUID().uuidString)",
+            isDirectory: true
+        )
+        do {
+            try fileOps.createDirectory(installDirectory)
+            try fileOps.copyItem(app, staging)
+            if fileOps.fileExists(destination.path) {
+                try fileOps.replaceItem(destination, staging)
+            } else {
+                try fileOps.moveItem(staging, destination)
+            }
+        } catch {
+            try? fileOps.removeItem(staging)
+            throw EngineError(
+                code: .installFailed,
+                detail: "\(destination.path): \(error)",
+                phase: .installing
+            )
+        }
+        return destination
     }
 
     /// The entitlements to embed in the built `.appex`, written to the workspace
@@ -386,37 +465,12 @@ public struct PackagingStage {
         var installed = false
         if options.install {
             emitter.emit(.phase(.installing))
-            let destination = options.installDirectory
-                .appendingPathComponent("\(appName).app", isDirectory: true)
-            // Copy into a staging folder beside the destination, then swap it in.
-            // Removing the installed copy first would leave the user with no
-            // extension at all when the copy fails — a full disk mid-copy is the
-            // realistic case — and the copy is the step most likely to fail. The
-            // staging folder is on the same volume, so the swap can be atomic.
-            let staging = options.installDirectory.appendingPathComponent(
-                ".vibeduck-install-\(UUID().uuidString)",
-                isDirectory: true
-            )
-            do {
-                try fileManager.createDirectory(
-                    at: options.installDirectory,
-                    withIntermediateDirectories: true
-                )
-                try fileManager.copyItem(at: app, to: staging)
-                if fileManager.fileExists(atPath: destination.path) {
-                    _ = try fileManager.replaceItemAt(destination, withItemAt: staging)
-                } else {
-                    try fileManager.moveItem(at: staging, to: destination)
-                }
-            } catch {
-                try? fileManager.removeItem(at: staging)
-                throw EngineError(
-                    code: .installFailed,
-                    detail: "\(destination.path): \(error)",
-                    phase: .installing
-                )
-            }
-            finalAppPath = destination.path
+            finalAppPath = try Self.installSwap(
+                app: app,
+                installDirectory: options.installDirectory,
+                appName: appName,
+                fileOps: fileOps
+            ).path
             installed = true
         }
 
