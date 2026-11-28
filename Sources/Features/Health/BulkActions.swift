@@ -163,6 +163,41 @@ final class BulkActions: ObservableObject {
         return Double(index) / total ..< Double(index + 1) / total
     }
 
+    /// The ceiling for one record inside a bulk run. Every spawned tool has its
+    /// own timeout, but the in-process steps (signature validation, the install
+    /// swap, the TCC-gated plist read) have none, and one of those wedging must
+    /// not stall the whole run. The ceiling covers the per-tool timeouts plus a
+    /// margin; a record that outlives it is abandoned — its off-pool thread keeps
+    /// running to its own bound, but the loop moves on — and reported as failed.
+    static let recordDeadline: TimeInterval = 15 * 60
+
+    /// Outcome of a deadline-bounded wait: the work finished, or the ceiling hit.
+    enum DeadlineOutcome<Value: Sendable> {
+        case completed(Value)
+        case timedOut
+    }
+
+    /// Runs `work`, giving up the wait after `seconds`. The losing task is
+    /// cancelled; a parked off-pool thread underneath keeps running to its own
+    /// bound (the supervisor force-finishes stopped runs), so the wait itself is
+    /// what gets abandoned, never the machine. Pure apart from the clock, so a
+    /// test pins both outcomes.
+    nonisolated static func withDeadline<Value: Sendable>(
+        _ seconds: TimeInterval,
+        _ work: @escaping @Sendable () async -> Value
+    ) async -> DeadlineOutcome<Value> {
+        await withTaskGroup(of: DeadlineOutcome<Value>.self) { group in
+            group.addTask { .completed(await work()) }
+            group.addTask {
+                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
+                return .timedOut
+            }
+            let first = await group.next()!
+            group.cancelAll()
+            return first
+        }
+    }
+
     func resignOne(_ rec: ConversionRecord) {
         guard canResignOne else { return }
         // Claim the run synchronously, before the task's first hop: the guard above
@@ -203,10 +238,11 @@ final class BulkActions: ObservableObject {
                 guard !stopRequested else { break }
                 bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [index + 1, targets.count])
                 let range = Self.bulkRange(index: index, count: targets.count)
-                switch await resignRecord(rec, progressRange: range) {
-                case .signed: signed += 1
-                case .adHoc: adHoc += 1
-                case .failed(let error): failures.append((rec.name, error))
+                switch await Self.withDeadline(Self.recordDeadline, { await self.resignRecord(rec, progressRange: range) }) {
+                case .completed(.signed): signed += 1
+                case .completed(.adHoc): adHoc += 1
+                case .completed(.failed(let error)): failures.append((rec.name, error))
+                case .timedOut: failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
                 }
             }
             bulkStatus = nil
@@ -237,14 +273,28 @@ final class BulkActions: ObservableObject {
                 bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, targets.count])
                 let range = Self.bulkRange(index: index, count: targets.count)
                 if issues[rec.id] == .notRegistered {
-                    do {
-                        try await registerRecord(rec)
+                    switch await Self.withDeadline(Self.recordDeadline, {
+                        () async -> Result<Void, Error> in
+                            do { try await self.registerRecord(rec); return .success(()) }
+                            catch { return .failure(error) }
+                    }) {
+                    case .completed(.success):
                         resignProgress = range.upperBound
-                    } catch {
+                    case .completed(.failure(let error)):
                         failures.append((rec.name, error))
+                    case .timedOut:
+                        failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
                     }
-                } else if case .failed(let error) = await resignRecord(rec, progressRange: range) {
-                    failures.append((rec.name, error))
+                } else {
+                    switch await Self.withDeadline(Self.recordDeadline,
+                                                   { await self.resignRecord(rec, progressRange: range) }) {
+                    case .completed(.signed), .completed(.adHoc):
+                        break
+                    case .completed(.failed(let error)):
+                        failures.append((rec.name, error))
+                    case .timedOut:
+                        failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
+                    }
                 }
             }
             bulkStatus = nil

@@ -89,6 +89,32 @@ final class BulkActionsTests: XCTestCase {
             promptUp: false, resignInFlight: true))
     }
 
+    /// The bulk loops bound each record with `withDeadline`: work that finishes
+    /// inside the ceiling completes normally.
+    func testWithDeadlineCompletesWhenWorkFinishes() async {
+        let outcome = await BulkActions.withDeadline(5) { 42 }
+        guard case .completed(let value) = outcome else {
+            return XCTFail("work that finishes must complete, got \(outcome)")
+        }
+        XCTAssertEqual(value, 42)
+    }
+
+    /// A record whose in-process step wedges (no tool timeout covers it) must not
+    /// stall the bulk loop: the wait gives up at the ceiling and reports timedOut,
+    /// while the wedged task is cancelled rather than awaited forever.
+    func testWithDeadlineTimesOutWhenWorkOutlivesTheCeiling() async {
+        let started = Date()
+        let outcome = await BulkActions.withDeadline(0.2) {
+            try? await Task.sleep(nanoseconds: 30_000_000_000)
+            return "late"
+        }
+        guard case .timedOut = outcome else {
+            return XCTFail("work past the ceiling must time out, got \(outcome)")
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 5,
+                          "the wait must end at the ceiling, not when the wedged work ends")
+    }
+
     private func record(name: String, path: String?) -> ConversionRecord {
         ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: name,
                          installedPath: path, date: Date())
