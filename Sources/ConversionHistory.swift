@@ -317,7 +317,12 @@ final class ConversionHistory: ObservableObject {
     /// install folder: a record whose folder can't be read is left exactly as it
     /// is, and one whose app now lives in another install folder is re-pointed at
     /// it, keeping its store id, its Chrome id and its archived source.
-    func pruneDeleted(folders: [URL] = ExtensionRecovery.installFolders) {
+    /// `found` is a pre-scanned list of converted apps in `folders`; when nil the
+    /// scan runs here on the calling thread. UI-triggered refreshes pass the scan
+    /// from `pruneDeletedAsync` so the folder scan — reading every `.app` in the
+    /// install folders — never runs on the main actor.
+    func pruneDeleted(folders: [URL] = ExtensionRecovery.installFolders,
+                      found: [ExtensionRecovery.Found]? = nil) {
         let fm = FileManager.default
         let missing = records.filter { rec in
             guard let p = rec.installedPath else { return false }
@@ -336,7 +341,7 @@ final class ConversionHistory: ObservableObject {
         // another record already points at belongs to that record, so it is not up
         // for adoption.
         let owned = Set(records.compactMap(\.installedPath).map(Self.standardizedPath))
-        var found = ExtensionRecovery.scan(folders: folders)
+        var found = (found ?? ExtensionRecovery.scan(folders: folders))
             .filter { !owned.contains(Self.standardizedPath($0.installedPath)) }
         var moved: [ConversionRecord.ID: String] = [:]
         for rec in judgeable {
@@ -358,6 +363,18 @@ final class ConversionHistory: ObservableObject {
         let goneIDs = Set(gone.map(\.id))
         records.removeAll { goneIDs.contains($0.id) }
         if changed || !gone.isEmpty { persist() }
+    }
+
+    /// The refresh-button form of `pruneDeleted`: the folder scan — the only
+    /// expensive disk part, reading every `.app` in the install folders — runs off
+    /// the main actor; only the record updates and the persist run on it. The sync
+    /// form stays for launch-time and updater callers that are already off the UI
+    /// path or run once.
+    func pruneDeletedAsync(folders: [URL] = ExtensionRecovery.installFolders) async {
+        let found = await Task.detached(priority: .utility) {
+            ExtensionRecovery.scan(folders: folders)
+        }.value
+        pruneDeleted(folders: folders, found: found)
     }
 
     /// True when the folder holding `path` is there but can't be read, which is

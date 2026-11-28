@@ -327,6 +327,24 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertTrue(try HistoryStore(root: root).read()?.isEmpty ?? false, "the pruned list is saved")
     }
 
+    /// The async form a UI refresh calls must behave exactly like the sync one —
+    /// same drop, same saved list — while the folder scan runs off the main actor.
+    func testPruneAsyncDropsTheGoneRecordLikeTheSyncForm() async throws {
+        let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        history.add(name: "OneTab", sourcePath: try writeSource("OneTab.crx", in: base),
+                    appName: "OneTab",
+                    installedPath: base.appendingPathComponent("Applications/OneTab.app").path,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil,
+                    storeId: "abcdefghijklmnopabcdefghijklmnop")
+        let empty = base.appendingPathComponent("EmptyAsync", isDirectory: true)
+        try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
+
+        await history.pruneDeletedAsync(folders: [empty])
+
+        XCTAssertTrue(history.records.isEmpty)
+        XCTAssertTrue(try HistoryStore(root: root).read()?.isEmpty ?? false, "the pruned list is saved")
+    }
+
     // MARK: - Files that can't be read or written
 
     /// A history.json that goes bad while the app runs (a disk error, another process

@@ -7,12 +7,13 @@ extension ConverterViewModel {
     /// Launch hook: start store auto-update and the other background work. The
     /// engine is bundled with the app, so there is nothing to install here. Idempotent.
     func onLaunch() {
-        // Forget extensions the user deleted from Finder.
-        history.pruneDeleted()
-        // Then the other direction: an app deleted and reinstalled may have lost
-        // its history, while the converted extensions stayed in ~/Applications.
-        // Off the main thread, and after the prune so the two never disagree.
+        // Forget extensions the user deleted from Finder, then the other
+        // direction: an app deleted and reinstalled may have lost its history,
+        // while the converted extensions stayed in ~/Applications. Both disk
+        // scans run off the main thread, and the prune lands before the recovery
+        // so the two never disagree.
         Task { @MainActor in
+            await history.pruneDeletedAsync()
             await ExtensionRecovery.run(history: history)
             await refreshNativeExtensions()
         }
@@ -42,9 +43,12 @@ extension ConverterViewModel {
     func refreshExtensions() {
         guard !refreshingExtensions else { return }
         refreshingExtensions = true
-        history.pruneDeleted()
+        // Everything disk-heavy (prune scan, recovery scan, native scan) runs off
+        // the main actor; only the record updates and the published-list swap land
+        // on it.
         Task { @MainActor in
             defer { refreshingExtensions = false }
+            await history.pruneDeletedAsync()
             await ExtensionRecovery.run(history: history)
             await refreshNativeExtensions()
             ExtensionHealthMonitor.shared.scan()
