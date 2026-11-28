@@ -207,9 +207,9 @@ final class ConverterViewModel: ObservableObject {
     /// The native Safari extension hosts found in the install folders by the last
     /// refresh, newest first. Informational only: the list labels them, and nothing
     /// adopts, rebuilds or re-signs them.
-    @Published private(set) var nativeExtensions: [NativeExtensionEntry] = []
+    @Published var nativeExtensions: [NativeExtensionEntry] = []
     /// True while a refresh (prune + recovery + native scan + health rescan) runs.
-    @Published private(set) var refreshingExtensions = false
+    @Published var refreshingExtensions = false
     /// Whether the run in flight passed `--debug`, so its history record can say so.
     private var runUsedDebug = false
     /// When the run in flight started, so its stats entry can say how long it took.
