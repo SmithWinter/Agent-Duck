@@ -75,6 +75,16 @@ final class ExtensionListFilterTests: XCTestCase {
         XCTAssertTrue(kept.isEmpty)
     }
 
+    /// `matches` is the same folding `apply` uses, for lists that are not
+    /// records (the native extension hosts): an empty query matches everything,
+    /// case and diacritics are ignored, and a non-match answers false.
+    func testMatchesFoldsLikeApply() {
+        XCTAssertTrue(ExtensionListFilter.matches("Đọc Báo", query: ""))
+        XCTAssertTrue(ExtensionListFilter.matches("Đọc Báo", query: "  doc  "))
+        XCTAssertTrue(ExtensionListFilter.matches("TwoFactor", query: "twofactor"))
+        XCTAssertFalse(ExtensionListFilter.matches("TwoFactor", query: "one"))
+    }
+
     private func record(_ name: String) -> ConversionRecord {
         ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: nil,
                          installedPath: nil, date: Date(timeIntervalSince1970: 1_730_000_000),

@@ -252,12 +252,15 @@ struct NativeExtensionEntry: Identifiable, Equatable {
 
 extension ConversionRecord {
     /// The origin of the installed app this record points at, read from disk.
-    /// A record is converted unless the app at its path was replaced by a
-    /// native one (same name, another developer's bundle id); a missing app
-    /// keeps the record's own origin, since the record itself came from a
-    /// conversion.
+    /// A record is converted unless the app at its path was replaced by another
+    /// developer's (same name, foreign bundle id); a missing app keeps the
+    /// record's own origin, since the record itself came from a conversion.
+    ///
+    /// This runs in row `body`s on the main thread, so it uses the cheap
+    /// `isNative(appAt:)` — one Info.plist read, no PlugIns walk — the same
+    /// check `resignTargets`, `resignBlocking` and `health` classify with.
     var installedOrigin: ExtensionOrigin {
         guard let path = installedPath else { return .converted }
-        return ExtensionOrigin.of(appAt: path) ?? .converted
+        return ExtensionOrigin.isNative(appAt: path) ? .native : .converted
     }
 }
