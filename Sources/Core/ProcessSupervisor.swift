@@ -75,6 +75,14 @@ final class ProcessSupervisor {
     /// has passed.
     static let eofGrace: TimeInterval = 2
 
+    /// Seconds after a stop (timeout or cancel) at which the run is force-finished
+    /// even if the child still hasn't exited. SIGKILL cannot reach a process parked
+    /// in an uninterruptible syscall, and a run that never finishes parks every
+    /// thread waiting on it — `runSync`'s semaphore and the async continuation
+    /// alike — which is a bulk fix-all flow frozen on its current step forever.
+    /// Internal var so a test can shrink it and exercise the force-finish path.
+    static var forceFinishDelay: TimeInterval = killGrace + eofGrace + 1
+
     /// Owns every run's pipe reads, timers and exit handling.
     private let queue = DispatchQueue(label: "com.smithwinter.vibeduck.process-supervisor",
                                       qos: .userInitiated)
@@ -162,11 +170,21 @@ final class ProcessSupervisor {
                  onLine: ((ProcessStream, String) -> Void)? = nil) throws -> ProcessResult {
         let box = ResultBox()
         let done = DispatchSemaphore(value: 0)
-        try start(exe, args: args, env: env, cwd: cwd, timeout: timeout, onLine: onLine) { result in
+        let run = try start(exe, args: args, env: env, cwd: cwd, timeout: timeout, onLine: onLine) { result in
             box.value = result
             done.signal()
         }
-        done.wait()
+        // A stopped run force-finishes by timeout + forceFinishDelay, so with a
+        // timeout the wait is bounded. Without one the caller asked to wait
+        // indefinitely. If the wait still expires, kill the group and throw
+        // rather than park the thread forever; the late completion only signals
+        // the semaphore again, which no one reads.
+        let deadline: DispatchTime = timeout.map { .now() + $0 + ProcessSupervisor.forceFinishDelay + 1 }
+            ?? .distantFuture
+        if done.wait(timeout: deadline) == .timedOut {
+            run.forceKill()
+            throw ProcessError.timedOut(seconds: timeout ?? 0)
+        }
         guard let result = box.value else {
             preconditionFailure("a supervised run completes before its semaphore is signalled")
         }
@@ -259,13 +277,17 @@ final class ProcessSupervisor {
         while waitid(P_PID, id_t(pid), &info, WEXITED | WNOWAIT) == -1, errno == EINTR {}
     }
 
-    /// Reaps `pid` and returns its exit code, or -1 if the wait itself failed. It
-    /// returns at once for a child that has already exited, so call it after `awaitExit`.
+    /// Reaps `pid` and returns its exit code, or -1 if the child is still running
+    /// or the wait itself failed. WNOHANG, so it never blocks: a force-finished
+    /// run can still have a live child (SIGKILL pending in an uninterruptible
+    /// syscall), and a blocking waitpid here runs on the supervisor queue — one
+    /// wedged child would then stall every other run. The child is left unreaped
+    /// in that case; it dies and is reaped when the syscall returns.
     fileprivate static func reapExitCode(_ pid: pid_t) -> Int32 {
         var status: Int32 = 0
-        while waitpid(pid, &status, 0) == -1 {
-            guard errno == EINTR else { return -1 }
-        }
+        var r = waitpid(pid, &status, WNOHANG)
+        while r == -1, errno == EINTR { r = waitpid(pid, &status, WNOHANG) }
+        guard r == pid else { return -1 }
         let signal = status & 0x7f
         return signal == 0 ? (status >> 8) & 0xff : 128 + signal
     }
@@ -377,6 +399,7 @@ final class ProcessRun: @unchecked Sendable {
     private var timeoutTimer: DispatchWorkItem?
     private var killTimer: DispatchWorkItem?
     private var graceTimer: DispatchWorkItem?
+    private var forceTimer: DispatchWorkItem?
 
     init(pid: pid_t,
          queue: DispatchQueue,
@@ -453,6 +476,24 @@ final class ProcessRun: @unchecked Sendable {
         killTimer = schedule(after: ProcessSupervisor.killGrace) { [self] in
             guard !finished else { return }
             _ = killpg(pid, SIGKILL)
+        }
+        // Hard deadline: SIGKILL cannot reach a child parked in an uninterruptible
+        // syscall, so past this point the run stops waiting — pipes abandoned, exit
+        // assumed — and the completion is delivered no matter what the child does.
+        forceTimer = schedule(after: ProcessSupervisor.forceFinishDelay) { [self] in forceFinish() }
+    }
+
+    /// Delivers the completion even when the child still hasn't exited: the pipes
+    /// are abandoned and the exit is assumed, so `pending` drains and the notify
+    /// armed in `arm()` runs `finish()`. Queue-confined like everything else here.
+    private func forceFinish() {
+        guard !finished else { return }
+        abandonedPipes = true
+        if !stdout.finished { finishStream(stdout) }
+        if !stderr.finished { finishStream(stderr) }
+        if !childHasExited {
+            childHasExited = true
+            pending.leave()
         }
     }
 
@@ -537,6 +578,7 @@ final class ProcessRun: @unchecked Sendable {
         timeoutTimer?.cancel()
         killTimer?.cancel()
         graceTimer?.cancel()
+        forceTimer?.cancel()
         // The child is still an unreaped zombie here, so its pid and group id are
         // reserved and this signal reaches only this run's group. A stopped run, or
         // one that stopped waiting for a pipe, must not leave members of its group
@@ -546,6 +588,17 @@ final class ProcessRun: @unchecked Sendable {
         }
         retire(pid)
         let code = ProcessSupervisor.reapExitCode(pid)
+        if code == -1 {
+            // Force-finished while the child was still alive (the SIGKILL above is
+            // already on its way): reap it from a thread of its own once it dies.
+            // Until then it is a zombie, so the pid cannot be recycled and this
+            // waitpid cannot reap anyone else's process. Without this the zombie
+            // keeps the process group alive forever.
+            let zombie = pid
+            let reaper = Thread { waitpid(zombie, nil, 0) }
+            reaper.name = "com.smithwinter.vibeduck.process-reaper"
+            reaper.start()
+        }
         completion(ProcessResult(outcome: outcome,
                                  exitCode: code,
                                  stdout: stdout.captured,

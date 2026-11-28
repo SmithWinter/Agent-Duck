@@ -162,6 +162,54 @@ final class ProcessSupervisorTests: XCTestCase {
         }
     }
 
+    /// A stopped run must force-finish on a hard deadline even when the child
+    /// never exits — SIGKILL cannot reach a process parked in an uninterruptible
+    /// syscall. With the force-finish delay shrunk below the kill grace, a
+    /// SIGTERM-ignoring child is still alive when the completion arrives: the run
+    /// finished without waiting for the exit, and the reap did not block the queue.
+    func testAStoppedRunForceFinishesEvenWhileTheChildIsStillAlive() throws {
+        let previous = ProcessSupervisor.forceFinishDelay
+        ProcessSupervisor.forceFinishDelay = 0.5
+        defer { ProcessSupervisor.forceFinishDelay = previous }
+
+        let recorder = RunRecorder(readyLine: "ready")
+        let run = try ProcessSupervisor.shared.start(
+            shell, args: [fixture("ignore-term-sleep.sh")], timeout: 0.2,
+            onLine: recorder.handleLine, completion: recorder.handleResult)
+        XCTAssertTrue(recorder.waitForReady(timeout: 5), "fixture never reached its sleep")
+
+        // The force-finish lands at timeout + 0.5 s, long before the SIGKILL
+        // escalation at timeout + killGrace (5 s), so the child is still running.
+        let result = try XCTUnwrap(recorder.waitForResult(timeout: 5))
+        XCTAssertEqual(result.outcome, .timedOut)
+        XCTAssertEqual(result.exitCode, -1, "the non-blocking reap reports a live child as -1")
+        // The escalation timer still kills the group afterwards.
+        XCTAssertTrue(Self.waitForGroupToEmpty(run.pid, within: 8),
+                      "the force-finished run's group was never killed")
+    }
+
+    /// The blocking form must not park its thread forever either: with the same
+    /// wedged child, `runSync` answers within the force-finish deadline instead
+    /// of waiting for an exit that may never come.
+    func testRunSyncThrowsTimedOutInsteadOfParkingOnAWedgedRun() throws {
+        let previous = ProcessSupervisor.forceFinishDelay
+        ProcessSupervisor.forceFinishDelay = 0.5
+        defer { ProcessSupervisor.forceFinishDelay = previous }
+
+        let started = Date()
+        do {
+            _ = try ProcessSupervisor.shared.runSync(shell, args: [fixture("ignore-term-sleep.sh")],
+                                                      timeout: 0.2)
+            XCTFail("a wedged run must not park runSync forever")
+        } catch let error as ProcessError {
+            XCTAssertEqual(error, .timedOut(seconds: 0.2))
+        } catch {
+            XCTFail("unexpected error: \(error)")
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 4,
+                          "runSync answered near timeout + forceFinishDelay, not after the kill grace")
+    }
+
     func testCancellingTheCallingTaskStopsTheProcess() async throws {
         // `exec` keeps the shell's pid, so the pid the child prints is also its process group.
         let report = PIDReport()
