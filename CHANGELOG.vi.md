@@ -2,6 +2,19 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.2 — 2026-11-28
+
+### Thêm
+- **Nút làm mới trên danh sách extension.** Cả panel extension gần đây ở cửa sổ chính lẫn danh sách trong Cài đặt đều có nút làm mới, quét lại các thư mục cài đặt: bỏ đi extension đã xóa trong Finder, nhận lại app đã convert mà lần cài lại làm mất khỏi lịch sử, và phân loại lại các host native.
+- **Nhãn native / đã convert.** Mỗi dòng extension nay có một nhãn nhỏ phân biệt extension native của Safari với extension do app này convert, và các host native tìm thấy trên đĩa cũng hiện thành một nhóm có nhãn riêng bên dưới danh sách.
+
+### Sửa lỗi
+- **"Khắc phục tất cả" không còn bị đứng giữa chừng.** Một tiến trình đã dừng nay được kết thúc cưỡng bức sau thời gian ân xá kể cả khi nó đang kẹt ở chỗ SIGKILL không tới được, và mỗi bản ghi trong một lượt hàng loạt — kể cả một lần ký lại đơn lẻ — đều có trần 15 phút: bản ghi nào vượt trần sẽ bị báo lỗi và lượt chạy đi tiếp thay vì làm treo cả đợt.
+- **Bấm làm mới không còn làm khựng giao diện.** Việc quét thư mục cài đặt đằng sau nút làm mới và lúc mở app nay chạy off main thread.
+- Engine không còn signal một process id đã được reap khi forward tín hiệu dừng, nên một pid bị recycle không còn bị signal nhầm.
+- Danh sách bật/tắt extension của Safari nay được đọc một lần mỗi lần health check thay vì mỗi extension một lần, giảm các lần đọc bị TCC gate trên app nhiều extension.
+- Lỗi khi cài đặt (ví dụ đầy đĩa giữa lúc copy) không còn đè lên extension đã cài trước đó: engine copy sang thư mục staging rồi swap atomic.
+
 ## 3.0.1 — 2026-11-27
 
 ### Thêm

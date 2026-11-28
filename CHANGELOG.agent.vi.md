@@ -2,6 +2,26 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.2 — 2026-11-28
+
+### Thêm
+- **Nút làm mới + nhãn nguồn gốc trên danh sách extension** (`Sources/SettingsView.swift`, `Sources/UserModeView.swift`, `Sources/Features/Shared/OriginLabel.swift`, `Sources/Features/Shared/ExtensionRecovery.swift` scanNative/readHost, `Sources/ConverterViewModel+Lifecycle.swift` refreshExtensions/refreshNativeExtensions, `NativeExtensionEntry`) — nút làm mới quét lại thư mục cài đặt (prune + recovery + quét native + rescan health, toàn bộ off main actor); mỗi dòng có OriginLabel (đã convert = mũi tên xoay teal, native = safari mờ); các host native hiện thành một nhóm có nhãn riêng, không action, được lọc bởi cùng search/bộ lọc với các dòng đã convert (`ExtensionListFilter.native`). Copy key ở `Resources/Localization/copy/copy-settings.json` (478 key, gen-copy --check xanh).
+
+### Sửa lỗi
+- **Treo "Khắc phục tất cả" / ký lại** (`Sources/Core/ProcessSupervisor.swift`, `Sources/Features/Health/BulkActions.swift`) — một run đã dừng nay được force-finish ở timeout + forceFinishDelay kể cả khi child đang kẹt ở chỗ SIGKILL không tới được (bỏ pipe, coi như đã exit, vẫn giao completion; reap WNOHANG để queue supervisor không bao giờ block; child còn sống được reap bằng một thread zombie-reaper riêng; wait của runSync có bound và force-kill khi hết hạn). Mỗi bản ghi trong resignAll/fixAll và mỗi lần ký lại đơn lẻ được bọc trong `withDeadline(recordDeadline = 15*60)` — race qua một one-shot continuation gate (task group thì vẫn đợi child không cancel được); bản ghi quá trần được settle bằng `abandon` (tắt spinner của dòng, dời bar qua lát của nó, báo lỗi) nên `resignBusy` không thể kẹt true mãi. Có test ghim trong `Tests/ProcessSupervisorTests.swift` và `Tests/BulkActionsTests.swift`.
+- **Quét off-main khi làm mới** (`Sources/ConversionHistory.swift` pruneDeletedAsync, `Sources/ConverterViewModel+Lifecycle.swift`) — `ExtensionRecovery.scan` chạy trong `Task.detached`, prune nhận sẵn set `found`; không còn walk thư mục trên main actor. Có test ghim trong `Tests/HistoryStoreTests.swift`.
+- **Đọc origin rẻ trong row body** (`Sources/Features/Shared/ExtensionRecovery.swift` installedOrigin) — một lần đọc Info.plist qua `isNative(appAt:)`, không walk PlugIns.
+- **Không bao giờ signal pid đã reap** (`Engine/Sources/EngineCore/Subprocess.swift`) — PidRegistry lưu (pid, FinishFlag); forwardingTargets tách pid còn sống (signal cả group) với pid đã reap (chỉ group, sau khi qua `kill(-pid, 0)`). Có test ghim trong `Engine/Tests/EngineCLITests/SubprocessTests.swift`.
+- **Đọc plist WebExtensions của Safari một lần mỗi health check** (`Sources/Features/Resign/ExtensionResigner.swift` readSafariWebExtensionsPlist + disabledAppex(in:plistData:)) — việc đọc nằm sau TCC App Data. Có test ghim trong `Tests/ExtensionResignerTests.swift`.
+- **Swap cài đặt atomic** (`Engine/Sources/EngineCore/Packaging.swift` installSwap + seam InstallFileOps) — copy sang thư mục staging cạnh đích rồi replaceItemAt/moveItem; lỗi thì xóa staging và giữ nguyên bản cài trước. Có test ghim trong `Engine/Tests/EngineCLITests/PackagingTests.swift`.
+
+### Test
+- `bash scripts/test.sh` — all green: 851 test app, 0 lỗi, cộng mọi gate (xcodegen, appcast writer, release dry run, re-sign sweep, copy tables 478 key, localization 348 key vi, batch-test picker).
+- `cd Engine && swift test` — 298 test, 0 lỗi, 3 skip.
+
+### Tài liệu
+- `docs/user-guide/cai-dat-va-che-do.md` cập nhật nút làm mới và nhãn native/converted; báo cáo pre-publish executor + QC pass ở `plans/reports/prepublish-executor-20261128.md` và `plans/reports/prepublish-qc-20261128.md` (verdict SHIP).
+
 ## 3.0.1 — 2026-11-26
 
 ### Thêm

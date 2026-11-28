@@ -2,6 +2,19 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.2 — 2026-11-28
+
+### Added
+- **Refresh button on the extension list.** Both the main window's recent-extensions panel and the Settings extension list have a refresh button that re-scans the install folders: it forgets extensions deleted in Finder, adopts converted apps a reinstall dropped from the history, and re-classifies the native hosts.
+- **Native vs converted labels.** Every extension row now carries a small label telling a native Safari extension (Safari's own) apart from one this app converted, and the native hosts found on disk also appear as their own labelled group under the list.
+
+### Fixed
+- **"Fix all" can no longer freeze mid-flow.** A stopped run is now force-finished after its grace period even when the child process is wedged where SIGKILL cannot reach it, and each record in a bulk run — or a single re-sign — gets a 15-minute ceiling: one that outlives it is reported as failed and the run moves on instead of stalling the rest.
+- **Refresh no longer hitches the UI.** The install-folder scans behind refresh and launch now run off the main thread.
+- The engine no longer signals a process id that was already reaped when forwarding a stop signal, so a recycled pid can no longer be signalled by mistake.
+- Safari's extension-switch list is now read once per health check instead of once per extension, removing repeated permission-gated reads on multi-extension apps.
+- A failed install (for example a full disk mid-copy) now leaves the previously installed extension untouched: the engine copies to a staging folder and swaps it in atomically.
+
 ## 3.0.1 — 2026-11-27
 
 ### Added

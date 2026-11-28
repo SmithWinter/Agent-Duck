@@ -2,6 +2,26 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.2 — 2026-11-28
+
+### Added
+- **Refresh button + origin labels on the extension list** (`Sources/SettingsView.swift`, `Sources/UserModeView.swift`, `Sources/Features/Shared/OriginLabel.swift`, `Sources/Features/Shared/ExtensionRecovery.swift` scanNative/readHost, `Sources/ConverterViewModel+Lifecycle.swift` refreshExtensions/refreshNativeExtensions, `NativeExtensionEntry`) — the refresh button re-scans the install folders (prune + recovery + native scan + health rescan, all off the main actor); every row carries an OriginLabel (converted = teal arrows, native = mute safari); native hosts render as their own labelled, action-less group, narrowed by the same search/attention filter as the converted rows (`ExtensionListFilter.native`). Copy keys in `Resources/Localization/copy/copy-settings.json` (478 keys, gen-copy --check green).
+
+### Fixed
+- **Fix-all / re-sign hang** (`Sources/Core/ProcessSupervisor.swift`, `Sources/Features/Health/BulkActions.swift`) — a stopped run is force-finished at timeout + forceFinishDelay even when the child is parked where SIGKILL cannot reach it (pipes abandoned, exit assumed, completion delivered; WNOHANG reap so the supervisor queue never blocks; a still-live child is reaped by a dedicated zombie-reaper thread; runSync's wait is bounded and force-kills on expiry). Each record in resignAll/fixAll and each single re-sign is wrapped in `withDeadline(recordDeadline = 15*60)`, which resolves through a one-shot continuation gate (a task group would still wait for the non-cancellable child); a record past the ceiling is settled via `abandon` (row spinner cleared, bar moved past its slice, failure reported) so `resignBusy` can never stay true for good. Pinned in `Tests/ProcessSupervisorTests.swift` and `Tests/BulkActionsTests.swift`.
+- **Off-main refresh scans** (`Sources/ConversionHistory.swift` pruneDeletedAsync, `Sources/ConverterViewModel+Lifecycle.swift`) — `ExtensionRecovery.scan` runs in `Task.detached`, prune takes the pre-scanned `found` set; no folder walk on the main actor. Pinned in `Tests/HistoryStoreTests.swift`.
+- **Cheap origin check in row bodies** (`Sources/Features/Shared/ExtensionRecovery.swift` installedOrigin) — one Info.plist read via `isNative(appAt:)`, no PlugIns walk.
+- **Reaped pid never signalled** (`Engine/Sources/EngineCore/Subprocess.swift`) — PidRegistry stores (pid, FinishFlag); forwardingTargets splits live pids (full group signal) from reaped ones (group-only behind `kill(-pid, 0)`). Pinned in `Engine/Tests/EngineCLITests/SubprocessTests.swift`.
+- **Safari WebExtensions plist read once per health check** (`Sources/Features/Resign/ExtensionResigner.swift` readSafariWebExtensionsPlist + disabledAppex(in:plistData:)) — the read sits behind the App Data TCC service. Pinned in `Tests/ExtensionResignerTests.swift`.
+- **Atomic install swap** (`Engine/Sources/EngineCore/Packaging.swift` installSwap + InstallFileOps seam) — copy to a staging folder beside the destination, then replaceItemAt/moveItem; failure removes staging and leaves the previous install untouched. Pinned in `Engine/Tests/EngineCLITests/PackagingTests.swift`.
+
+### Tests
+- `bash scripts/test.sh` — all green: 851 app tests, 0 failures, plus xcodegen gate, appcast writer, release dry run, re-sign refusal sweep, copy tables (478 keys), localization literals (348 vi keys), batch-test picker.
+- `cd Engine && swift test` — 298 tests, 0 failures, 3 skipped.
+
+### Docs
+- `docs/user-guide/cai-dat-va-che-do.md` updated for the refresh button and the native/converted labels; pre-publish executor + QC pass reports in `plans/reports/prepublish-executor-20261128.md` and `plans/reports/prepublish-qc-20261128.md` (verdict SHIP).
+
 ## 3.0.1 — 2026-11-26
 
 ### Added
