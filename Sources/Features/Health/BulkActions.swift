@@ -140,7 +140,13 @@ final class BulkActions: ObservableObject {
         let outcome: ResignOutcome
         do {
             outcome = try await history.resign(rec, progress: { value in
-                Task { @MainActor in self.resignProgress = progressRange.lowerBound + value * span }
+                Task { @MainActor in
+                    // A record the run already abandoned keeps its progress to
+                    // itself: its slice is behind the bar, and pulling the bar
+                    // back into it would read as the run going backwards.
+                    guard self.resigningIDs.contains(rec.id) else { return }
+                    self.resignProgress = progressRange.lowerBound + value * span
+                }
             }) ? .adHoc : .signed
         } catch {
             outcome = .failed(error)
@@ -151,6 +157,17 @@ final class BulkActions: ObservableObject {
         // a percent loader frozen at the last step of the first record.
         Task { await refreshHealth(rec) }
         return outcome
+    }
+
+    /// Settles what a record the ceiling gave up on would otherwise leave behind.
+    /// Its own work may never return, so its `resigningIDs` entry would never come
+    /// out: that reads as a re-sign in flight for good, which blocks every later
+    /// bulk run, the store rebuild, the auto-update and the quit guard. The
+    /// progress moves past the abandoned record's slice for the same reason — the
+    /// bar must not sit on a step the run has already reported as failed.
+    func abandon(_ rec: ConversionRecord, progressRange: Range<Double>) {
+        resigningIDs.remove(rec.id)
+        resignProgress = progressRange.upperBound
     }
 
     /// The slice of an overall 0…1 run that record `index` of `count` occupies, so
@@ -177,25 +194,43 @@ final class BulkActions: ObservableObject {
         case timedOut
     }
 
-    /// Runs `work`, giving up the wait after `seconds`. The losing task is
-    /// cancelled; a parked off-pool thread underneath keeps running to its own
-    /// bound (the supervisor force-finishes stopped runs), so the wait itself is
-    /// what gets abandoned, never the machine. Pure apart from the clock, so a
-    /// test pins both outcomes.
+    /// Runs `work`, giving up the wait after `seconds`. The loser is cancelled;
+    /// a parked off-pool thread underneath keeps running to its own bound (the
+    /// supervisor force-finishes stopped runs), so the wait itself is what gets
+    /// abandoned, never the machine. Pure apart from the clock, so a test pins
+    /// both outcomes.
+    ///
+    /// The two timers race through a one-shot gate rather than a task group: a
+    /// group waits for every child it started before it returns, so a child that
+    /// cannot be cancelled — the wedged in-process step this ceiling exists for —
+    /// would hold the caller for exactly as long as the group was meant to
+    /// avoid. Here the deadline resumes the caller by itself and the work's own
+    /// task is left to finish or not, unobserved.
     nonisolated static func withDeadline<Value: Sendable>(
         _ seconds: TimeInterval,
         _ work: @escaping @Sendable () async -> Value
     ) async -> DeadlineOutcome<Value> {
-        await withTaskGroup(of: DeadlineOutcome<Value>.self) { group in
-            group.addTask { .completed(await work()) }
-            group.addTask {
-                try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
-                return .timedOut
+        let gate = DeadlineGate<Value>()
+        return await withCheckedContinuation { continuation in
+            gate.attach(continuation)
+            let running = Task.detached(priority: .userInitiated) {
+                let value = await work()
+                gate.decide(.completed(value))
             }
-            let first = await group.next()!
-            group.cancelAll()
-            return first
+            Task.detached {
+                try? await Task.sleep(nanoseconds: sleepNanoseconds(seconds))
+                if gate.decide(.timedOut) { running.cancel() }
+            }
         }
+    }
+
+    /// `seconds` as the nanoseconds `Task.sleep` takes, clamped at both ends: a
+    /// negative, infinite or absurd ceiling must not trap the conversion (which
+    /// it would) nor overflow the multiply.
+    nonisolated static func sleepNanoseconds(_ seconds: TimeInterval) -> UInt64 {
+        guard seconds.isFinite, seconds > 0 else { return 0 }
+        let nanoseconds = seconds * 1_000_000_000
+        return nanoseconds >= Double(UInt64.max) ? UInt64.max : UInt64(nanoseconds)
     }
 
     func resignOne(_ rec: ConversionRecord) {
@@ -242,7 +277,9 @@ final class BulkActions: ObservableObject {
                 case .completed(.signed): signed += 1
                 case .completed(.adHoc): adHoc += 1
                 case .completed(.failed(let error)): failures.append((rec.name, error))
-                case .timedOut: failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
+                case .timedOut:
+                    abandon(rec, progressRange: range)
+                    failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
                 }
             }
             bulkStatus = nil
@@ -283,6 +320,7 @@ final class BulkActions: ObservableObject {
                     case .completed(.failure(let error)):
                         failures.append((rec.name, error))
                     case .timedOut:
+                        abandon(rec, progressRange: range)
                         failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
                     }
                 } else {
@@ -293,6 +331,7 @@ final class BulkActions: ObservableObject {
                     case .completed(.failed(let error)):
                         failures.append((rec.name, error))
                     case .timedOut:
+                        abandon(rec, progressRange: range)
                         failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
                     }
                 }
@@ -328,5 +367,32 @@ final class BulkActions: ObservableObject {
                 SafariExtensionReinstaller.showFailures(failures)
             }
         }
+    }
+}
+
+/// The one-shot decision `withDeadline` resolves its race through: whichever of
+/// the two timers lands first resumes the caller and the second is dropped. A
+/// lock rather than an actor, so resuming cannot queue behind the very work the
+/// deadline is walking away from.
+private final class DeadlineGate<Value: Sendable>: @unchecked Sendable {
+    private let lock = NSLock()
+    private var continuation: CheckedContinuation<BulkActions.DeadlineOutcome<Value>, Never>?
+
+    func attach(_ continuation: CheckedContinuation<BulkActions.DeadlineOutcome<Value>, Never>) {
+        lock.lock()
+        self.continuation = continuation
+        lock.unlock()
+    }
+
+    /// Resolves the wait if it is still open, and answers whether this call won.
+    /// Exactly one caller gets true, so the continuation is resumed once.
+    @discardableResult
+    func decide(_ outcome: BulkActions.DeadlineOutcome<Value>) -> Bool {
+        lock.lock()
+        let waiting = continuation
+        continuation = nil
+        lock.unlock()
+        waiting?.resume(returning: outcome)
+        return waiting != nil
     }
 }

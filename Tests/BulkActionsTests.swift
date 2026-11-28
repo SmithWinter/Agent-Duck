@@ -115,6 +115,57 @@ final class BulkActionsTests: XCTestCase {
                           "the wait must end at the ceiling, not when the wedged work ends")
     }
 
+    /// The ceiling exists for a step that cannot be interrupted at all — a blocked
+    /// thread underneath, a call parked in a syscall. That work ignores its
+    /// cancellation, so a race that waits for the losing task before it returns
+    /// would still hold the loop for the whole wedge. The wait has to end at the
+    /// ceiling and leave the work behind.
+    func testWithDeadlineAbandonsWorkThatCannotBeCancelled() async {
+        let started = Date()
+        let outcome = await BulkActions.withDeadline(0.2) {
+            // A sleeping thread we do not own: cancellation reaches nothing here.
+            await Task.detached { usleep(2_000_000) }.value
+            return "late"
+        }
+        guard case .timedOut = outcome else {
+            return XCTFail("work past the ceiling must time out, got \(outcome)")
+        }
+        XCTAssertLessThan(Date().timeIntervalSince(started), 1,
+                          "the abandon must return at the ceiling, not when the wedged work ends")
+    }
+
+    /// The ceiling reaches `Task.sleep` as nanoseconds, and that conversion traps
+    /// on a value it cannot represent. Nothing may hand it one: a negative, zero,
+    /// infinite or absurd interval clamps instead.
+    func testSleepNanosecondsClampsInsteadOfTrapping() {
+        XCTAssertEqual(BulkActions.sleepNanoseconds(-1), 0)
+        XCTAssertEqual(BulkActions.sleepNanoseconds(0), 0)
+        XCTAssertEqual(BulkActions.sleepNanoseconds(.infinity), 0)
+        XCTAssertEqual(BulkActions.sleepNanoseconds(.nan), 0)
+        XCTAssertEqual(BulkActions.sleepNanoseconds(0.5), 500_000_000)
+        XCTAssertEqual(BulkActions.sleepNanoseconds(BulkActions.recordDeadline), 900 * 1_000_000_000)
+        XCTAssertEqual(BulkActions.sleepNanoseconds(1e12), UInt64.max,
+                       "past what the clock can hold, the ceiling saturates instead of overflowing")
+    }
+
+    /// A record the ceiling gave up on may never finish, so nothing will take its
+    /// row out of the busy set: the run must do it, or the abandoned record reads
+    /// as a re-sign in flight for good — blocking every later bulk run, the store
+    /// rebuild, the auto-update and the quit guard behind a run that already ended.
+    func testAnAbandonedRecordStopsReadingAsAResignInFlight() {
+        let bulk = BulkActions.shared
+        let rec = record(name: "OneTab", path: nil)
+        bulk.resigningIDs.insert(rec.id)
+        bulk.resignProgress = 0.1
+        XCTAssertTrue(bulk.resignBusy, "the row's re-sign is in flight before the ceiling hits")
+
+        bulk.abandon(rec, progressRange: 0.25..<0.5)
+
+        XCTAssertFalse(bulk.resigningIDs.contains(rec.id), "the abandoned row stops spinning")
+        XCTAssertEqual(bulk.resignProgress, 0.5,
+                       "the bar moves past the abandoned record's slice")
+    }
+
     private func record(name: String, path: String?) -> ConversionRecord {
         ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: name,
                          installedPath: path, date: Date())
