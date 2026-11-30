@@ -56,7 +56,9 @@ struct UserModeView: View {
                     actionColumn()
                         .frame(minWidth: 360, maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     RecentConversions(vm: vm, history: vm.history)
-                        .frame(width: 300)
+                        // Wide enough that a row's name survives next to the
+                        // origin chip and status mark instead of truncating hard.
+                        .frame(width: 360)
                         .frame(maxHeight: .infinity)
                 }
                 .padding(Theme.Space.lg)
@@ -64,7 +66,7 @@ struct UserModeView: View {
                 MainStatusBar(vm: vm)
             }
         }
-        .frame(minWidth: 760, minHeight: 600)
+        .frame(minWidth: 800, minHeight: 600)
         .onAppear {
             // Offer the store button once. Heartbeat state is synchronous, so
             // this can't race the launch hook.

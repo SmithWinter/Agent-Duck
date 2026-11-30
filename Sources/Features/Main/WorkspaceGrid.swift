@@ -16,7 +16,7 @@ struct WorkspaceGrid: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var t: ModeCopy { ModeCopy(mode: mode) }
 
-    /// A card keeps at least this width. The window's 760 pt minimum leaves the action
+    /// A card keeps at least this width. The window's 800 pt minimum leaves the action
     /// column one card per row; a wide window fits three or four.
     private static let minCardWidth: CGFloat = 220
 

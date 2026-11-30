@@ -25,7 +25,7 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
 3. **Trong lúc lô chạy: lưới thẻ.** `WorkspaceGrid`
    (`Sources/Features/Main/WorkspaceGrid.swift:11`) lấy cột action và vẽ **một thẻ cho mỗi
    mục** trong `LazyVGrid` cột thích ứng (`minCardWidth` 220 pt, `:21`), nên ở cửa sổ
-   tối thiểu 760×600 lưới co còn một cột chứ không cắt chữ. Đầu lưới là tiêu đề
+   tối thiểu 800×600 lưới co còn một cột chứ không cắt chữ. Đầu lưới là tiêu đề
    "Đang chuyển đổi theo lô (%1$d/%2$d)" (`queue.header.title` + `queue.progress.count`,
    `ConversionQueue.runningTitle` `:149`), dòng phụ "Đang chuyển đổi %@…"
    (`queue.subtitle.converting`, `runningSubtitle` `:155`), thanh tiến độ của cả lô, và nút
