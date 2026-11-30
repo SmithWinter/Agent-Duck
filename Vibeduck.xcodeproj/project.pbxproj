@@ -42,6 +42,7 @@
 		243CFC6E23516D345737DA2E /* StoreButtonPromptSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 149D24FD192340F1DBAB1372 /* StoreButtonPromptSheet.swift */; };
 		24808F929BA4C43663D54AEC /* WebStoreCopyTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 517691B81E60C0B4EBA94BB7 /* WebStoreCopyTests.swift */; };
 		25DCDAD54AC264C0B43ADCBA /* BackgroundHookPatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = D0818AB94FE153042A29FBA5 /* BackgroundHookPatcher.swift */; };
+		26CCE7AC1DAA69417A269DBF /* ConfettiBurstTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2106E00A5B3B51A21A9E7559 /* ConfettiBurstTests.swift */; };
 		2741DDC83A4D87DEE11674A7 /* AppLanguage.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6B9DA6E36994C8E452195459 /* AppLanguage.swift */; };
 		294B55EA500CB8611D14469E /* conversion-fail.sh in Resources */ = {isa = PBXBuildFile; fileRef = 17B4F0CC83CEE87CC2AFCD73 /* conversion-fail.sh */; };
 		2A107C1DAF6C131EE2F8A225 /* DiagnosticsExport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6735D20EFB9D61DD09425333 /* DiagnosticsExport.swift */; };
@@ -91,6 +92,7 @@
 		5640332B2C70D8CBF97C6C88 /* Stager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3256114AC70C1502F40AFC /* Stager.swift */; };
 		564B4FC8291849A310E107F0 /* ActivationPolicy.swift in Sources */ = {isa = PBXBuildFile; fileRef = 58A0B3C3A29C7AF826FF709F /* ActivationPolicy.swift */; };
 		568350079C56ACA11254E793 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 048765CEA19975651F03918A /* SettingsView.swift */; };
+		56AF7EB41B0F97AF32A9C832 /* ConfettiBurst.swift in Sources */ = {isa = PBXBuildFile; fileRef = 15DC619DD7FAD5B567D4825F /* ConfettiBurst.swift */; };
 		570067CDB3AA54057FD77A4C /* WhatsNewView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 83D2BC24ECF37AD3F64593B5 /* WhatsNewView.swift */; };
 		5836E3B559D2FAB2A10A6E3C /* ConversionPipelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9321589A8AD738D09864785B /* ConversionPipelineTests.swift */; };
 		596B87279CF02FBAA2FF4362 /* conversion-ok.sh in Resources */ = {isa = PBXBuildFile; fileRef = F33E3144DA2F46745FF5983B /* conversion-ok.sh */; };
@@ -312,6 +314,7 @@
 		11CB65F6F4AA5AFD2922B5E4 /* Components.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Components.swift; sourceTree = "<group>"; };
 		13D2F1450563972A2EE30355 /* CertificateExpiryMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CertificateExpiryMonitor.swift; sourceTree = "<group>"; };
 		149D24FD192340F1DBAB1372 /* StoreButtonPromptSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StoreButtonPromptSheet.swift; sourceTree = "<group>"; };
+		15DC619DD7FAD5B567D4825F /* ConfettiBurst.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfettiBurst.swift; sourceTree = "<group>"; };
 		164E75966E84611C72CF8A1C /* Localizable.strings */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = Localizable.strings; path = vi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		166F400AA70AA2DAE5A59D9A /* TransformationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TransformationOverlay.swift; sourceTree = "<group>"; };
 		178E1EB3610867C7E1C7403D /* SeedScriptBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SeedScriptBuilder.swift; sourceTree = "<group>"; };
@@ -322,6 +325,7 @@
 		1B5521644026641C72DB2347 /* UninstallConfirmSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UninstallConfirmSheet.swift; sourceTree = "<group>"; };
 		1D1BF1DAC69456C927A1FF80 /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		2097BEDCBDB26DB59124C975 /* SetupView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupView.swift; sourceTree = "<group>"; };
+		2106E00A5B3B51A21A9E7559 /* ConfettiBurstTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConfettiBurstTests.swift; sourceTree = "<group>"; };
 		2434CD94A58F5565BC664CC9 /* IntroDecision.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroDecision.swift; sourceTree = "<group>"; };
 		254B8893ADBED13229F8D5C5 /* SafariSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariSettings.swift; sourceTree = "<group>"; };
 		25E75260604C209B1E595BCF /* Motion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Motion.swift; sourceTree = "<group>"; };
@@ -731,6 +735,7 @@
 				3A8C9ADC94E3D89B8D162F83 /* ChangelogSourceTests.swift */,
 				F4DCDF331ACD23992F22C39E /* ChromeImportSelectionTests.swift */,
 				9CD02314C9E157472AD66D30 /* CompatibilityRefusalTests.swift */,
+				2106E00A5B3B51A21A9E7559 /* ConfettiBurstTests.swift */,
 				B9EB0B90B12FE0679280D0E5 /* ContrastTests.swift */,
 				8C80EDE9B760BBC28C054C75 /* ConversionArgumentsTests.swift */,
 				2A632E61C5527E83AE8A3AE4 /* ConversionLogTests.swift */,
@@ -903,6 +908,7 @@
 		804F700E7306389392B71BB6 /* Animation */ = {
 			isa = PBXGroup;
 			children = (
+				15DC619DD7FAD5B567D4825F /* ConfettiBurst.swift */,
 				25E75260604C209B1E595BCF /* Motion.swift */,
 				EF2C2066CF8E9798ABAD2AE7 /* RouteRun.swift */,
 			);
@@ -1358,6 +1364,7 @@
 				8E543A12C285BC2D5F50FF04 /* ChangelogSourceTests.swift in Sources */,
 				364BECB30BF07B0F6F6E1F13 /* ChromeImportSelectionTests.swift in Sources */,
 				756A974061DCFF238E8AE40D /* CompatibilityRefusalTests.swift in Sources */,
+				26CCE7AC1DAA69417A269DBF /* ConfettiBurstTests.swift in Sources */,
 				CCBC8A13ECC1AD697DCE3468 /* ContrastTests.swift in Sources */,
 				B0E511F82CECB7F5202B0C97 /* ConversionArgumentsTests.swift in Sources */,
 				90C29926F822F463513C59BA /* ConversionLogTests.swift in Sources */,
@@ -1465,6 +1472,7 @@
 				6279CA2B6B7EE938548E2B3A /* CompatibilityCheck.swift in Sources */,
 				E28912A2C1825A5452F14450 /* CompatibilityNotice.swift in Sources */,
 				F7B79A7252BF2E3E716553AF /* Components.swift in Sources */,
+				56AF7EB41B0F97AF32A9C832 /* ConfettiBurst.swift in Sources */,
 				F5E14EC9AFE60A97CAFE3606 /* Contrast.swift in Sources */,
 				0F2346A55E810EFABBEAF79F /* ConversionHistory.swift in Sources */,
 				72FAF2DC0FBD4AF093FD761A /* ConversionLog.swift in Sources */,
