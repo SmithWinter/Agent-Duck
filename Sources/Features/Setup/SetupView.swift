@@ -293,6 +293,7 @@ struct SetupView: View {
             case .notSelected?:       return copy("setup.action.xcode.point", mode: mode)
             case .setupIncomplete?:   return copy("setup.action.xcode.finish", mode: mode)
             case .installIncomplete?: return copy("setup.action.xcode.reinstall", mode: mode)
+            case .tooOld?:            return copy("setup.action.xcode.get", mode: mode)
             default:                  return copy("setup.action.xcode.get", mode: mode)
             }
         case .appleAccount:
@@ -326,6 +327,9 @@ struct SetupView: View {
             case .setupIncomplete:
                 vm.xcodeStatus = status
                 vm.finishXcodeSetup()
+            case .installIncomplete, .tooOld:
+                vm.xcodeStatus = status
+                vm.openXcodeInstall()
             default:
                 vm.openXcodeInstall()
             }

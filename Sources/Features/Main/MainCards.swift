@@ -266,6 +266,7 @@ struct FailedCard: View {
         case .notSelected:       return "main.xcode.not_selected.title"
         case .setupIncomplete:   return "main.xcode.setup_incomplete.title"
         case .installIncomplete: return "main.xcode.install_incomplete.title"
+        case .tooOld:            return "main.xcode.too_old.title"
         default:                 return "main.xcode.required.title"
         }
     }

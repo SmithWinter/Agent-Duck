@@ -276,6 +276,7 @@
 "This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and forgets that setting every time it quits." = "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi bật Cho phép tiện ích mở rộng chưa ký trong menu Phát triển, và quên thiết lập đó mỗi lần thoát.";
 "This copy is missing the parts I need to build Safari extensions." = "Bản Xcode này thiếu đồ nghề mình cần để build extension Safari.";
 "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out." = "Bản Xcode này thiếu các thành phần cần để build extension cho Safari, nên việc cài đặt chưa đầy đủ hoặc bị hỏng. Cài lại Xcode thường sẽ khắc phục được.";
+"Xcode %@ is too old; Agent Duck needs Xcode %@ or newer." = "Xcode %@ quá cũ; Agent Duck cần Xcode %@ trở lên.";
 "This export uses format %lld, which this version of Agent Duck can't read. Update Agent Duck to import it." = "Bản xuất này dùng định dạng %lld mà phiên bản Agent Duck này không đọc được. Hãy cập nhật Agent Duck để nhập nó.";
 "This extension has no background script, so there's nothing to load its Chrome settings into." = "Extension này không có tập lệnh nền, nên không có nơi nào để nạp cài đặt Chrome của nó.";
 "This extension won't work in Safari" = "Extension này sẽ không hoạt động trong Safari";

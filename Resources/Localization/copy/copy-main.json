@@ -79,6 +79,16 @@
       "vi": "Thùng Xcode này thiếu linh kiện"
     }
   },
+  "main.xcode.too_old.title": {
+    "standard": {
+      "en": "Xcode is too old",
+      "vi": "Xcode quá cũ"
+    },
+    "agent": {
+      "en": "Xcode crate is too old",
+      "vi": "Thùng Xcode quá cũ"
+    }
+  },
   "main.xcode.required.title": {
     "standard": {
       "en": "Xcode is required to sign extensions",

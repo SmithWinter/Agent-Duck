@@ -112,6 +112,11 @@ final class CLIRunner: @unchecked Sendable {
 
     // MARK: - Xcode availability
 
+    /// Minimum Xcode version required to build Safari extensions. Xcode 16 is the
+    /// conservative floor: it ships `safari-web-extension-packager` and supports
+    /// the modern extension build pipeline the app requires.
+    static let minimumXcodeVersion = (16, 0)
+
     /// Whether the build/sign pipeline can run. Two things have to hold, and they
     /// break in completely different ways:
     ///   1. a FULL Xcode is selected, so `safari-web-extension-packager` and the
@@ -121,6 +126,30 @@ final class CLIRunner: @unchecked Sendable {
     ///      needs were never installed.
     static func xcodeReady() -> Bool {
         packagerResolvable() && firstLaunchComplete()
+    }
+
+    /// Reads the active Xcode's marketing version. Returns nil if Xcode is not
+    /// installed or the version cannot be parsed. Uses `xcodebuild -version` via
+    /// the existing `runCapturing` seam so tests can inject fake output.
+    static func xcodeVersion() -> (Int, Int)? {
+        guard let output = runCapturing("/usr/bin/xcodebuild", ["-version"]) else {
+            return nil
+        }
+        return parseXcodeVersion(output)
+    }
+
+    /// Pure parser for an `xcodebuild -version` first line, e.g. "Xcode 16.2" or
+    /// "Xcode 26.0 beta 1". Returns nil on any garbage. Exported for tests.
+    static func parseXcodeVersion(_ line: String) -> (Int, Int)? {
+        // First line is "Xcode M.m ..." or "Xcode M.m" — strip "Xcode " prefix
+        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard trimmed.hasPrefix("Xcode ") else { return nil }
+        let versionPart = String(trimmed.dropFirst("Xcode ".count))
+        // Split on space to drop beta suffix, then split on dots
+        let tokens = versionPart.split(separator: " ", maxSplits: 1).first?.split(separator: ".")
+        guard let tokens, tokens.count >= 2 else { return nil }
+        guard let major = Int(tokens[0]), let minor = Int(tokens[1]) else { return nil }
+        return (major, minor)
     }
 
     /// Can `xcrun` resolve the Safari packager against the active developer dir?
@@ -146,33 +175,51 @@ final class CLIRunner: @unchecked Sendable {
     /// an Xcode that IS installed but macOS isn't pointed at (the notorious "I
     /// installed Xcode and it STILL says install Xcode" trap, since an App Store
     /// install can leave `xcode-select` on the Command Line Tools); an Xcode
-    /// waiting on its first launch; and an Xcode that is set up yet still doesn't
-    /// contain the packager.
+    /// waiting on its first launch; an Xcode that is set up yet still doesn't
+    /// contain the packager; and an Xcode that is ready but too old.
     enum XcodeStatus: Equatable {
         case ready
         case notInstalled                            // no Xcode.app anywhere on disk
         case notSelected(developerDir: String)       // Xcode on disk, CLT/none active
         case setupIncomplete(developerDir: String)   // selected, first launch pending
         case installIncomplete(developerDir: String) // set up, packager still not there
+        case tooOld(version: String, minimum: String) // ready but below minimum version
     }
 
     static func xcodeStatus() -> XcodeStatus {
-        if xcodeReady() { return .ready }
-        let installed = installedXcodeDeveloperDirs()
-        guard let best = installed.first else { return .notInstalled }
-        // If the active developer dir already IS a full Xcode, the fault is with
-        // that copy — telling the user to "point macOS at Xcode" would switch
-        // them off the very Xcode they picked (an Xcode beta, typically the only
-        // one that runs on a macOS beta) and fix nothing.
-        if let active = activeDeveloperDir(), installed.contains(active) {
-            // Order matters. A pending first launch makes the packager lookup
-            // fail too, so it has to be ruled out before blaming the install:
-            // telling someone to reinstall Xcode when they only need to accept
-            // the license is the kind of advice that costs them an afternoon.
-            if !firstLaunchComplete() { return .setupIncomplete(developerDir: active) }
-            return .installIncomplete(developerDir: active)
+        // Check if xcodebuild is ready first (packager resolvable + first launch complete)
+        guard xcodeReady() else {
+            let installed = installedXcodeDeveloperDirs()
+            guard let best = installed.first else { return .notInstalled }
+            // If the active developer dir already IS a full Xcode, the fault is with
+            // that copy — telling the user to "point macOS at Xcode" would switch
+            // them off the very Xcode they picked (an Xcode beta, typically the only
+            // one that runs on a macOS beta) and fix nothing.
+            if let active = activeDeveloperDir(), installed.contains(active) {
+                // Order matters. A pending first launch makes the packager lookup
+                // fail too, so it has to be ruled out before blaming the install:
+                // telling someone to reinstall Xcode when they only need to accept
+                // the license is the kind of advice that costs them an afternoon.
+                if !firstLaunchComplete() { return .setupIncomplete(developerDir: active) }
+                return .installIncomplete(developerDir: active)
+            }
+            return .notSelected(developerDir: best)
         }
-        return .notSelected(developerDir: best)
+        
+        // Xcode is ready; now check if it's at least the minimum version
+        guard let version = xcodeVersion() else {
+            // Can't read version but xcodeReady passed — assume it's fine
+            return .ready
+        }
+        
+        let minVersion = minimumXcodeVersion
+        if version.0 < minVersion.0 || (version.0 == minVersion.0 && version.1 < minVersion.1) {
+            let versionString = "\(version.0).\(version.1)"
+            let minimumString = "\(minVersion.0).\(minVersion.1)"
+            return .tooOld(version: versionString, minimum: minimumString)
+        }
+        
+        return .ready
     }
 
     /// Active developer dir (`xcode-select -p`), or nil if unset.

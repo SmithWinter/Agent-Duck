@@ -169,6 +169,7 @@
 "main.xcode.reinstall.button" = "Cài lại Xcode";
 "main.xcode.required.title" = "Không có Xcode thì không đóng dấu được";
 "main.xcode.setup_incomplete.title" = "Thiết lập Xcode chưa xong";
+"main.xcode.too_old.title" = "Thùng Xcode quá cũ";
 "mark.label" = "Agent D";
 "menubar.deliveries.empty" = "Chưa có hàng nào được giao";
 "menubar.deliveries.more" = "…và %d kiện hàng nữa";

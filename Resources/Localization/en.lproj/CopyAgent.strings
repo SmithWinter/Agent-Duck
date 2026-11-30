@@ -169,6 +169,7 @@
 "main.xcode.reinstall.button" = "Reinstall Xcode";
 "main.xcode.required.title" = "No Xcode, no official stamp";
 "main.xcode.setup_incomplete.title" = "Xcode setup isn't finished";
+"main.xcode.too_old.title" = "Xcode crate is too old";
 "mark.label" = "Agent D";
 "menubar.deliveries.empty" = "Nothing delivered yet";
 "menubar.deliveries.more" = "…and %d more crates";

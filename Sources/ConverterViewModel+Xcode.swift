@@ -21,6 +21,8 @@ extension ConverterViewModel {
             return String(localized: "Xcode hasn't finished its first-launch setup, so nothing can build yet. Agent Duck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes.")
         case .installIncomplete:
             return String(localized: "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out.")
+        case let .tooOld(version, minimum):
+            return String(localized: "Xcode \(version) is too old; Agent Duck needs Xcode \(minimum) or newer.")
         }
     }
 

@@ -169,6 +169,7 @@
 "main.xcode.reinstall.button" = "Cài lại Xcode";
 "main.xcode.required.title" = "Cần Xcode để ký extension";
 "main.xcode.setup_incomplete.title" = "Thiết lập Xcode chưa hoàn tất";
+"main.xcode.too_old.title" = "Xcode quá cũ";
 "mark.label" = "Agent Duck";
 "menubar.deliveries.empty" = "Chưa có extension nào được chuyển đổi";
 "menubar.deliveries.more" = "…và %d nữa";

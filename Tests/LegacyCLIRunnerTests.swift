@@ -61,4 +61,67 @@ final class LegacyCLIRunnerTests: XCTestCase {
         XCTAssertTrue(CLIRunner.cliAtLeast(CLIRunner.Feature.backgroundLaunch, version: "1.11.8"))
         XCTAssertFalse(CLIRunner.cliAtLeast(CLIRunner.Feature.backgroundLaunch, version: "1.11.8-beta"))
     }
+
+    // MARK: - Xcode version parsing
+
+    func testParseXcodeVersionNormal() {
+        let result = CLIRunner.parseXcodeVersion("Xcode 16.2")
+        XCTAssertEqual(result?.0, 16)
+        XCTAssertEqual(result?.1, 2)
+    }
+
+    func testParseXcodeVersionBeta() {
+        let result = CLIRunner.parseXcodeVersion("Xcode 26.0 beta 1")
+        XCTAssertEqual(result?.0, 26)
+        XCTAssertEqual(result?.1, 0)
+    }
+
+    func testParseXcodeVersionBeta2() {
+        let result = CLIRunner.parseXcodeVersion("Xcode 16.2 beta")
+        XCTAssertEqual(result?.0, 16)
+        XCTAssertEqual(result?.1, 2)
+    }
+
+    func testParseXcodeVersionRC() {
+        let result = CLIRunner.parseXcodeVersion("Xcode 16.2 RC 2")
+        XCTAssertEqual(result?.0, 16)
+        XCTAssertEqual(result?.1, 2)
+    }
+
+    func testParseXcodeVersionEmpty() {
+        XCTAssertNil(CLIRunner.parseXcodeVersion(""))
+    }
+
+    func testParseXcodeVersionWhitespace() {
+        XCTAssertNil(CLIRunner.parseXcodeVersion("   "))
+    }
+
+    func testParseXcodeVersionNoPrefix() {
+        XCTAssertNil(CLIRunner.parseXcodeVersion("16.2"))
+    }
+
+    func testParseXcodeVersionWrongPrefix() {
+        XCTAssertNil(CLIRunner.parseXcodeVersion("Version 16.2"))
+    }
+
+    func testParseXcodeVersionSingleNumber() {
+        XCTAssertNil(CLIRunner.parseXcodeVersion("Xcode 16"))
+    }
+
+    func testParseXcodeVersionTooManyParts() {
+        let result = CLIRunner.parseXcodeVersion("Xcode 16.2.3")
+        XCTAssertEqual(result?.0, 16)
+        XCTAssertEqual(result?.1, 2)
+    }
+
+    func testParseXcodeVersionGarbage() {
+        XCTAssertNil(CLIRunner.parseXcodeVersion("not a version"))
+        XCTAssertNil(CLIRunner.parseXcodeVersion("Xcode abc.def"))
+    }
+
+    func testMinimumXcodeVersion() {
+        let min = CLIRunner.minimumXcodeVersion
+        XCTAssertEqual(min.0, 16)
+        XCTAssertEqual(min.1, 0)
+    }
 }

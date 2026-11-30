@@ -169,6 +169,7 @@
 "main.xcode.reinstall.button" = "Reinstall Xcode";
 "main.xcode.required.title" = "Xcode is required to sign extensions";
 "main.xcode.setup_incomplete.title" = "Xcode setup isn't finished";
+"main.xcode.too_old.title" = "Xcode is too old";
 "mark.label" = "Agent Duck";
 "menubar.deliveries.empty" = "No converted extensions yet";
 "menubar.deliveries.more" = "…and %d more";

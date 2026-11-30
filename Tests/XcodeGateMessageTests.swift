@@ -16,6 +16,7 @@ final class XcodeGateMessageTests: XCTestCase {
             .notSelected(developerDir: "/Applications/Xcode.app/Contents/Developer"),
             .setupIncomplete(developerDir: "/Applications/Xcode.app/Contents/Developer"),
             .installIncomplete(developerDir: "/Applications/Xcode.app/Contents/Developer"),
+            .tooOld(version: "15.0", minimum: "16.0"),
         ]
         let messages = states.map { ConverterViewModel.xcodeMessage(for: $0) }
         XCTAssertTrue(messages.allSatisfy { !$0.isEmpty })
@@ -39,5 +40,16 @@ final class XcodeGateMessageTests: XCTestCase {
             for: .notSelected(developerDir: "/Applications/Xcode 16.app/Contents/Developer"))
         XCTAssertTrue(message.contains("Xcode 16"), message)
         XCTAssertFalse(message.contains("Contents/Developer"), message)
+    }
+
+    func testTooOldMessageNamesBothVersions() {
+        let message = ConverterViewModel.xcodeMessage(for: .tooOld(version: "15.3", minimum: "16.0"))
+        XCTAssertTrue(message.contains("15.3"), message)
+        XCTAssertTrue(message.contains("16.0"), message)
+    }
+
+    func testTooOldMessageMentionsAgentDuck() {
+        let message = ConverterViewModel.xcodeMessage(for: .tooOld(version: "15.0", minimum: "16.0"))
+        XCTAssertTrue(message.contains("Agent Duck"), message)
     }
 }
