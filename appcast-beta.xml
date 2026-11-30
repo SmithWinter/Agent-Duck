@@ -6,6 +6,48 @@
         <description>Beta builds, for the Beta Channel toggle in Settings.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.4-beta</title>
+            <pubDate>Mon, 30 Nov 2026 23:31:25 +0700</pubDate>
+            <sparkle:version>3.0.4</sparkle:version>
+            <sparkle:shortVersionString>3.0.4-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>14.5</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.4-beta/Agent-Duck-3.0.4-beta.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><strong>Four-way origin labels on every extension row.</strong> Rows now tell apart Agent Duck's own extension, one this app converted, one from the Mac App Store (MAS receipt), and someone else's native extension. A picker next to the search field narrows either list by group, and groups sort own → converted → App Store → native.</li>
+<li><strong>The extension lists animate.</strong> Rows slide in when the search, filter or origin picker changes them, count badges roll numerically, and hover states ease in — all through the motion tokens, so Reduce Motion keeps only fades.</li>
+<li><strong>The app's own update alerts.</strong> Sparkle's stock update windows are replaced by alerts whose copy Agent Duck controls; the "up to date" alert now names only the running version instead of quoting the feed's newest next to it. The beta feed is still used only while the Beta Channel toggle is on.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>Requires macOS 14.5 and Xcode 16 or newer.</strong> The deployment target moved to 14.5 to match the Xcode 16 floor; the appcast item carries <code>minimumSystemVersion</code> so older Macs are not offered the update.</li>
+<li>The recent-extensions panel is wider (300 → 360 pt, window min width 800).</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Thêm</h3>
+<ul>
+<li><strong>Nhãn nguồn gốc 4 nhóm trên mỗi dòng extension.</strong> Phân biệt được extension của chính Agent Duck, extension do app này convert, extension từ Mac App Store (có MAS receipt), và extension native của người khác. Một picker cạnh ô tìm kiếm lọc danh sách theo nhóm, các nhóm được xếp: của app → đã convert → App Store → native.</li>
+<li><strong>Danh sách extension có animation.</strong> Dòng trượt vào khi tìm kiếm/bộ lọc thay đổi, badge đếm số cuộn số, hover mượt hơn — tất cả đi qua motion token nên bật Reduce Motion thì chỉ còn fade.</li>
+<li><strong>Alert cập nhật của riêng app.</strong> Cửa sổ cập nhật mặc định của Sparkle được thay bằng alert chữ của Agent Duck; alert "đã mới nhất" giờ chỉ nêu bản đang chạy thay vì in cả bản mới nhất trên feed bên cạnh. Kênh beta vẫn chỉ dùng khi bật toggle Kênh Beta.</li>
+</ul>
+<h3>Thay đổi</h3>
+<ul>
+<li><strong>Yêu cầu macOS 14.5 và Xcode 16 trở lên.</strong> Deployment target lên 14.5 cho khớp sàn Xcode 16; appcast item có <code>minimumSystemVersion</code> nên máy Mac cũ không bị offer bản không chạy được.</li>
+<li>Panel extension gần đây rộng hơn (300 → 360 pt, cửa sổ tối thiểu 800).</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.4-beta/Agent-Duck-3.0.4-beta.dmg"
+                sparkle:edSignature="5BSK+KI+ylQwwkEM+j6P8DLryfZIObIlceY8fl2Ul4voexs8cffrEU47gIEM9RB+e6WnFGfQ0z6RTPCHFPwIAw=="
+                length="11940195"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.2</title>
             <pubDate>Sat, 28 Nov 2026 19:11:53 +0700</pubDate>
             <sparkle:version>3.0.2</sparkle:version>
