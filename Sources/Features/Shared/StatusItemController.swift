@@ -46,6 +46,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         item.button?.imagePosition = .imageOnly
         // A layer, so the update badge's arrival can bounce the button once.
         item.button?.wantsLayer = true
+        // The sink below fires once with the current look on subscription; seed
+        // the badge tracker with it so an update that was already available at
+        // launch does not bounce the button during install.
+        lastBadge = MenuBarIconState.shared.look.badge
         // Assigning the menu is what makes AppKit present it on click. Without
         // it the button needs an action, and the click path runs through this
         // app again.

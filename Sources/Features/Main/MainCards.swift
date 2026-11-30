@@ -32,10 +32,13 @@ struct EmptyDropCard: View {
                         .font(Theme.Font.headingSM())
                         .foregroundStyle(Theme.Colors.primary)
                         .opacity(isTargeted ? 1 : 0)
+                        // An opacity-0 text still lands in the accessibility tree.
+                        .accessibilityHidden(!isTargeted)
                     CopyText("main.drop.idle.title")
                         .font(Theme.Font.headingSM())
                         .foregroundStyle(Theme.Colors.ink)
                         .opacity(isTargeted ? 0 : 1)
+                        .accessibilityHidden(isTargeted)
                 }
                 .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion),
                            value: isTargeted)
