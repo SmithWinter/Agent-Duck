@@ -2,6 +2,16 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.4-beta — 2026-11-30
+
+### Added
+- **Four-way origin classification** (`Sources/Features/Shared/ExtensionRecovery.swift` `ExtensionOrigin.classify(bundleID:hasMASReceipt:ownBundleID:)` — own id → converted prefixes → MAS receipt → native; `Found.origin`, `NativeExtensionEntry.origin`, `ConversionRecord.installedOrigin` with per-path cache cleared on scan and on install-over) — rows render via `OriginLabel.swift` (own = green `app.badge`, App Store = blue `bag`), lists sort by `origin.sortRank` then recency, and `ExtensionListFilter.OriginFilter` + `OriginFilterPicker` narrow both lists by group. Tests in `Tests/ExtensionRecoveryTests.swift` / `ExtensionListFilterTests.swift`.
+- **List motion** — row insert/remove transitions, `contentTransition(.numericText)` on count badges, hover springs; all routed through `Theme.Motion.pick(_:reduceMotion:)` (`Sources/SettingsView.swift`, `Sources/UserModeView.swift`).
+- **Own Sparkle user driver** (`Sources/UpdaterUserDriver.swift`, wired in `Sources/Updater.swift` via `SPUUpdater(hostBundle:applicationBundle:userDriver:delegate:)`) — NSAlert-based update UI with app-owned copy (`updates.*` keys in `copy-sheets.json`); the not-found alert names only the running version. Beta feed still gated on the toggle by `feedURLString(for:)` (`Tests/UpdateChannelTests.swift`).
+
+### Changed
+- Deployment target macOS 14.5 (`project.yml`, regenerated plists/pbxproj) alongside the Xcode 16 floor; appcast carries `sparkle:minimumSystemVersion` from the built app.
+
 ## 3.0.2 — 2026-11-28
 
 ### Added

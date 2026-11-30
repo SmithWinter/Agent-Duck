@@ -2,6 +2,16 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.4-beta — 2026-11-30
+
+### Thêm
+- **Phân loại nguồn gốc 4 nhóm** (`Sources/Features/Shared/ExtensionRecovery.swift` — `ExtensionOrigin.classify(bundleID:hasMASReceipt:ownBundleID:)`: own id → prefix đã convert → MAS receipt → native; `Found.origin`, `NativeExtensionEntry.origin`, `ConversionRecord.installedOrigin` cache theo path và được clear khi scan và khi cài đè) — dòng render qua `OriginLabel.swift` (của app = `app.badge` xanh lá, App Store = `bag` xanh dương), danh sách sort theo `origin.sortRank` rồi thời gian, `ExtensionListFilter.OriginFilter` + `OriginFilterPicker` lọc cả hai danh sách theo nhóm. Test ở `Tests/ExtensionRecoveryTests.swift` / `ExtensionListFilterTests.swift`.
+- **Animation cho danh sách** — transition khi dòng thêm/bớt, `contentTransition(.numericText)` cho badge đếm, hover spring; tất cả qua `Theme.Motion.pick(_:reduceMotion:)` (`Sources/SettingsView.swift`, `Sources/UserModeView.swift`).
+- **User driver cập nhật riêng** (`Sources/UpdaterUserDriver.swift`, nối vào `Sources/Updater.swift` bằng `SPUUpdater(hostBundle:applicationBundle:userDriver:delegate:)`) — UI cập nhật bằng NSAlert với chữ của app (key `updates.*` trong `copy-sheets.json`); alert "không có bản mới" chỉ nêu bản đang chạy. Kênh beta vẫn chỉ bật khi toggle qua `feedURLString(for:)` (`Tests/UpdateChannelTests.swift`).
+
+### Thay đổi
+- Deployment target macOS 14.5 (`project.yml`, đã regen plist/pbxproj) đi kèm sàn Xcode 16; appcast có `sparkle:minimumSystemVersion` lấy từ app đã build.
+
 ## 3.0.2 — 2026-11-28
 
 ### Thêm

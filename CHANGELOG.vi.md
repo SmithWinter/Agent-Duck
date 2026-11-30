@@ -2,6 +2,17 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.4-beta — 2026-11-30
+
+### Thêm
+- **Nhãn nguồn gốc 4 nhóm trên mỗi dòng extension.** Phân biệt được extension của chính Agent Duck, extension do app này convert, extension từ Mac App Store (có MAS receipt), và extension native của người khác. Một picker cạnh ô tìm kiếm lọc danh sách theo nhóm, các nhóm được xếp: của app → đã convert → App Store → native.
+- **Danh sách extension có animation.** Dòng trượt vào khi tìm kiếm/bộ lọc thay đổi, badge đếm số cuộn số, hover mượt hơn — tất cả đi qua motion token nên bật Reduce Motion thì chỉ còn fade.
+- **Alert cập nhật của riêng app.** Cửa sổ cập nhật mặc định của Sparkle được thay bằng alert chữ của Agent Duck; alert "đã mới nhất" giờ chỉ nêu bản đang chạy thay vì in cả bản mới nhất trên feed bên cạnh. Kênh beta vẫn chỉ dùng khi bật toggle Kênh Beta.
+
+### Thay đổi
+- **Yêu cầu macOS 14.5 và Xcode 16 trở lên.** Deployment target lên 14.5 cho khớp sàn Xcode 16; appcast item có `minimumSystemVersion` nên máy Mac cũ không bị offer bản không chạy được.
+- Panel extension gần đây rộng hơn (300 → 360 pt, cửa sổ tối thiểu 800).
+
 ## 3.0.2 — 2026-11-28
 
 ### Thêm

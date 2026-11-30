@@ -2,6 +2,17 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.4-beta — 2026-11-30
+
+### Added
+- **Four-way origin labels on every extension row.** Rows now tell apart Agent Duck's own extension, one this app converted, one from the Mac App Store (MAS receipt), and someone else's native extension. A picker next to the search field narrows either list by group, and groups sort own → converted → App Store → native.
+- **The extension lists animate.** Rows slide in when the search, filter or origin picker changes them, count badges roll numerically, and hover states ease in — all through the motion tokens, so Reduce Motion keeps only fades.
+- **The app's own update alerts.** Sparkle's stock update windows are replaced by alerts whose copy Agent Duck controls; the "up to date" alert now names only the running version instead of quoting the feed's newest next to it. The beta feed is still used only while the Beta Channel toggle is on.
+
+### Changed
+- **Requires macOS 14.5 and Xcode 16 or newer.** The deployment target moved to 14.5 to match the Xcode 16 floor; the appcast item carries `minimumSystemVersion` so older Macs are not offered the update.
+- The recent-extensions panel is wider (300 → 360 pt, window min width 800).
+
 ## 3.0.2 — 2026-11-28
 
 ### Added
