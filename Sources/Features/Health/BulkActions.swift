@@ -24,7 +24,10 @@ final class BulkActions: ObservableObject {
     /// refreshed when the row appears or after it is re-signed.
     @Published var health: [ConversionRecord.ID: ExtensionResigner.Health] = [:]
     /// Rows with a re-sign in flight; their menu becomes a spinner.
-    @Published var resigningIDs: Set<ConversionRecord.ID> = []
+    /// Maps record ID to its current resign attempt generation (UUID).
+    /// A stale progress callback from an abandoned attempt will carry an old
+    /// generation and be ignored.
+    @Published var resigningGenerations: [ConversionRecord.ID: UUID] = [:]
     /// 0…1 progress of the re-sign currently running, for the percent loader.
     @Published var resignProgress: Double = 0
     /// "Re-signing 2 of 6…" while Re-sign all or Fix all runs.
@@ -35,7 +38,7 @@ final class BulkActions: ObservableObject {
     /// Any re-sign in progress, single or bulk. Only one runs at a time, since
     /// two codesign passes over the same bundle would race.
     var resignBusy: Bool {
-        bulkStatus != nil || !resigningIDs.isEmpty
+        bulkStatus != nil || !resigningGenerations.isEmpty
     }
 
     /// Set when quit was confirmed: bulk runs stop after the record they are on.
@@ -133,8 +136,11 @@ final class BulkActions: ObservableObject {
     /// Re-signs one record and refreshes its health. The caller decides how to report it.
     /// `progressRange` maps the record's own 0…1 progress into the run's overall 0…1,
     /// so a bulk run can show one continuous loader across all its rows.
-    func resignRecord(_ rec: ConversionRecord, progressRange: Range<Double> = 0.0..<1.0) async -> ResignOutcome {
-        resigningIDs.insert(rec.id)
+    /// `generation` is the attempt token; if nil, a new one is created.
+    func resignRecord(_ rec: ConversionRecord, progressRange: Range<Double> = 0.0..<1.0,
+                      generation: UUID? = nil) async -> ResignOutcome {
+        let gen = generation ?? UUID()
+        resigningGenerations[rec.id] = gen
         resignProgress = progressRange.lowerBound
         let span = progressRange.upperBound - progressRange.lowerBound
         let outcome: ResignOutcome
@@ -144,14 +150,15 @@ final class BulkActions: ObservableObject {
                     // A record the run already abandoned keeps its progress to
                     // itself: its slice is behind the bar, and pulling the bar
                     // back into it would read as the run going backwards.
-                    guard self.resigningIDs.contains(rec.id) else { return }
+                    // Also ignore stale callbacks from abandoned attempts (wrong generation).
+                    guard self.resigningGenerations[rec.id] == gen else { return }
                     self.resignProgress = progressRange.lowerBound + value * span
                 }
             }) ? .adHoc : .signed
         } catch {
             outcome = .failed(error)
         }
-        resigningIDs.remove(rec.id)
+        resigningGenerations.removeValue(forKey: rec.id)
         // Read the row's health after the run, not inside it: a check that answers
         // slowly must not hold the run on the record it has just finished, which is
         // a percent loader frozen at the last step of the first record.
@@ -160,13 +167,13 @@ final class BulkActions: ObservableObject {
     }
 
     /// Settles what a record the ceiling gave up on would otherwise leave behind.
-    /// Its own work may never return, so its `resigningIDs` entry would never come
+    /// Its own work may never return, so its generation entry would never come
     /// out: that reads as a re-sign in flight for good, which blocks every later
     /// bulk run, the store rebuild, the auto-update and the quit guard. The
     /// progress moves past the abandoned record's slice for the same reason — the
     /// bar must not sit on a step the run has already reported as failed.
     func abandon(_ rec: ConversionRecord, progressRange: Range<Double>) {
-        resigningIDs.remove(rec.id)
+        resigningGenerations.removeValue(forKey: rec.id)
         resignProgress = progressRange.upperBound
     }
 
@@ -215,12 +222,14 @@ final class BulkActions: ObservableObject {
             gate.attach(continuation)
             let running = Task.detached(priority: .userInitiated) {
                 let value = await work()
-                gate.decide(.completed(value))
+                // If work wins the race, cancel the timer so it doesn't linger
+                if gate.decide(.completed(value)) { } // timer is cancelled by decide
             }
-            Task.detached {
+            let timer = Task.detached {
                 try? await Task.sleep(nanoseconds: sleepNanoseconds(seconds))
                 if gate.decide(.timedOut) { running.cancel() }
             }
+            gate.setTimer(timer)
         }
     }
 
@@ -238,14 +247,15 @@ final class BulkActions: ObservableObject {
         // Claim the run synchronously, before the task's first hop: the guard above
         // reads resignBusy, and without an insert here a second click in that window
         // would start a second codesign pass over the same bundle.
-        resigningIDs.insert(rec.id)
+        let generation = UUID()
+        resigningGenerations[rec.id] = generation
         Task {
             // Same ceiling as the bulk loops: an in-process step that wedges must
-            // not leave this row's id in resigningIDs for good, which would read
+            // not leave this row's generation for good, which would read
             // as a re-sign in flight and block every later run, the auto-update
             // and the quit guard until restart.
             let outcome: ResignOutcome
-            switch await Self.withDeadline(Self.recordDeadline, { await self.resignRecord(rec) }) {
+            switch await Self.withDeadline(Self.recordDeadline, { await self.resignRecord(rec, generation: generation) }) {
             case .completed(let value): outcome = value
             case .timedOut:
                 abandon(rec, progressRange: 0.0..<1.0)
@@ -283,7 +293,9 @@ final class BulkActions: ObservableObject {
                 guard !stopRequested else { break }
                 bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [index + 1, targets.count])
                 let range = Self.bulkRange(index: index, count: targets.count)
-                switch await Self.withDeadline(Self.recordDeadline, { await self.resignRecord(rec, progressRange: range) }) {
+                let generation = UUID()
+                resigningGenerations[rec.id] = generation
+                switch await Self.withDeadline(Self.recordDeadline, { await self.resignRecord(rec, progressRange: range, generation: generation) }) {
                 case .completed(.signed): signed += 1
                 case .completed(.adHoc): adHoc += 1
                 case .completed(.failed(let error)): failures.append((rec.name, error))
@@ -319,10 +331,12 @@ final class BulkActions: ObservableObject {
                 guard !stopRequested else { break }
                 bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, targets.count])
                 let range = Self.bulkRange(index: index, count: targets.count)
+                let generation = UUID()
                 if issues[rec.id] == .notRegistered {
+                    resigningGenerations[rec.id] = generation
                     switch await Self.withDeadline(Self.recordDeadline, {
                         () async -> Result<Void, Error> in
-                            do { try await self.registerRecord(rec); return .success(()) }
+                            do { try await self.registerRecord(rec, generation: generation); return .success(()) }
                             catch { return .failure(error) }
                     }) {
                     case .completed(.success):
@@ -334,8 +348,9 @@ final class BulkActions: ObservableObject {
                         failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
                     }
                 } else {
+                    resigningGenerations[rec.id] = generation
                     switch await Self.withDeadline(Self.recordDeadline,
-                                                   { await self.resignRecord(rec, progressRange: range) }) {
+                                                   { await self.resignRecord(rec, progressRange: range, generation: generation) }) {
                     case .completed(.signed), .completed(.adHoc):
                         break
                     case .completed(.failed(let error)):
@@ -353,10 +368,11 @@ final class BulkActions: ObservableObject {
     }
 
     /// Registers one record's extensions with Safari again. The row shows a spinner meanwhile.
-    func registerRecord(_ rec: ConversionRecord) async throws {
+    func registerRecord(_ rec: ConversionRecord, generation: UUID? = nil) async throws {
         guard let path = rec.installedPath else { return }
-        resigningIDs.insert(rec.id)
-        defer { resigningIDs.remove(rec.id) }
+        let gen = generation ?? UUID()
+        resigningGenerations[rec.id] = gen
+        defer { resigningGenerations.removeValue(forKey: rec.id) }
         try await ExtensionResigner.register(appPath: path)
         await refreshHealth(rec)
     }
@@ -387,10 +403,17 @@ final class BulkActions: ObservableObject {
 private final class DeadlineGate<Value: Sendable>: @unchecked Sendable {
     private let lock = NSLock()
     private var continuation: CheckedContinuation<BulkActions.DeadlineOutcome<Value>, Never>?
+    private var timerTask: Task<Void, Never>?
 
     func attach(_ continuation: CheckedContinuation<BulkActions.DeadlineOutcome<Value>, Never>) {
         lock.lock()
         self.continuation = continuation
+        lock.unlock()
+    }
+
+    func setTimer(_ timer: Task<Void, Never>) {
+        lock.lock()
+        self.timerTask = timer
         lock.unlock()
     }
 
@@ -401,7 +424,12 @@ private final class DeadlineGate<Value: Sendable>: @unchecked Sendable {
         lock.lock()
         let waiting = continuation
         continuation = nil
+        let shouldCancelTimer = waiting != nil
         lock.unlock()
+        if shouldCancelTimer {
+            // The first decide wins: cancel the other task so it doesn't linger
+            timerTask?.cancel()
+        }
         waiting?.resume(returning: outcome)
         return waiting != nil
     }

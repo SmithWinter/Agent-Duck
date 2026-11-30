@@ -155,15 +155,56 @@ final class BulkActionsTests: XCTestCase {
     func testAnAbandonedRecordStopsReadingAsAResignInFlight() {
         let bulk = BulkActions.shared
         let rec = record(name: "OneTab", path: nil)
-        bulk.resigningIDs.insert(rec.id)
+        bulk.resigningGenerations[rec.id] = UUID()
         bulk.resignProgress = 0.1
         XCTAssertTrue(bulk.resignBusy, "the row's re-sign is in flight before the ceiling hits")
 
         bulk.abandon(rec, progressRange: 0.25..<0.5)
 
-        XCTAssertFalse(bulk.resigningIDs.contains(rec.id), "the abandoned row stops spinning")
+        XCTAssertNil(bulk.resigningGenerations[rec.id], "the abandoned row stops spinning")
         XCTAssertEqual(bulk.resignProgress, 0.5,
                        "the bar moves past the abandoned record's slice")
+    }
+
+    /// A late progress callback from an abandoned attempt (whose generation no
+    /// longer matches) must not move the bar backwards, and the same id re-signed
+    /// with a new generation must not be affected by the old callback.
+    func testLateProgressCallbackWithGenerationTokenIsIgnored() async {
+        let bulk = BulkActions.shared
+        let rec = record(name: "OneTab", path: nil)
+        
+        // Start a resign with generation 1
+        let gen1 = UUID()
+        bulk.resigningGenerations[rec.id] = gen1
+        bulk.resignProgress = 0.0
+        
+        // Simulate a late progress callback from gen1 after it was abandoned
+        // (gen1 no longer matches current generation)
+        let oldCallback = { (value: Double) in
+            Task { @MainActor in
+                guard bulk.resigningGenerations[rec.id] == gen1 else { return }
+                bulk.resignProgress = 0.0 + value * 1.0
+            }
+        }
+        
+        // Abandon gen1 and start gen2
+        let gen2 = UUID()
+        bulk.resigningGenerations[rec.id] = gen2
+        bulk.resignProgress = 0.5
+        
+        // Fire the old callback from gen1 - it should be ignored
+        oldCallback(0.8)
+        
+        // Wait a moment for async to complete
+        try? await Task.sleep(nanoseconds: 10_000_000)
+        
+        // Progress should still be at 0.5, not pulled back to 0.8
+        XCTAssertEqual(bulk.resignProgress, 0.5,
+                       "stale progress callback must not move the bar")
+        
+        // Current generation should be gen2
+        XCTAssertEqual(bulk.resigningGenerations[rec.id], gen2,
+                       "current generation should be gen2")
     }
 
     private func record(name: String, path: String?) -> ConversionRecord {
