@@ -427,7 +427,7 @@ struct NativeMessagingCallTransform: Transform {
         // == 0 so it consumes no diff budget.
         if rewritten > 0 && !input.bytes.containsSequence(Array(NativeMessagingShim.marker.utf8)) {
             let prologueEnd = directivePrologueEnd(input.bytes)
-            edits.replace(prologueEnd..<prologueEnd, with: NativeMessagingShim.source)
+            edits.replace(prologueEnd..<prologueEnd, with: NativeMessagingShim.source + "\n")
         }
 
         var degradations: [Degradation] = []

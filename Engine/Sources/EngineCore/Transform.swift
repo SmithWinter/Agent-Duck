@@ -364,7 +364,11 @@ public struct EditList: Sendable {
             return TransformOutput(bytes: bytes, changes: [], degradations: degradations)
         }
 
-        let ordered = edits.sorted { $0.range.lowerBound < $1.range.lowerBound }
+        // Tie-break on upperBound so an insertion (empty range) at an offset
+        // sorts before a rewrite starting at the same offset, deterministically.
+        let ordered = edits.sorted {
+            ($0.range.lowerBound, $0.range.upperBound) < ($1.range.lowerBound, $1.range.upperBound)
+        }
         var out: [UInt8] = []
         out.reserveCapacity(bytes.count)
         var changes: [Change] = []

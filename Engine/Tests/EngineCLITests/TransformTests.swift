@@ -616,6 +616,18 @@ final class TransformTests: XCTestCase {
         }
     }
 
+    /// An insertion (empty range) at the same offset as a rewrite must apply first,
+    /// deterministically — the shim prepend can share its offset with a rewrite.
+    func testInsertionAtSameOffsetAppliesBeforeRewrite() throws {
+        var edits = EditList()
+        edits.replace(2..<5, with: "Y")
+        edits.replace(2..<2, with: "X")
+        let output = try edits.apply(to: Array("abcdef".utf8), file: "a.js",
+                                     transform: TransformID("test.insert-first"), quirk: nil)
+        XCTAssertEqual(String(decoding: output.bytes, as: UTF8.self), "abXYf")
+        XCTAssertEqual(output.changes.count, 2)
+    }
+
     // MARK: - Parse check
 
     func testParseCheckAcceptsValidJavaScript() {
