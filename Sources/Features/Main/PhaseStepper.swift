@@ -79,9 +79,7 @@ struct ConvertingCard: View {
             }
             .padding(Theme.Space.md)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
-                    .fill(Theme.Colors.surfaceElevated))
+            .background(Color.clear.liquidGlass(radius: Theme.Radius.lg))
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                     .strokeBorder(Theme.Colors.hairlineSoft, lineWidth: 1))
@@ -122,9 +120,7 @@ struct ConvertingCard: View {
             }
         }
         .frame(width: 44, height: 44)
-        .background(
-            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                .fill(Theme.Colors.surfaceElevated))
+        .background(Color.clear.liquidGlass(radius: Theme.Radius.md))
         .overlay(
             RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
                 .strokeBorder(Theme.Colors.hairline, lineWidth: 1))

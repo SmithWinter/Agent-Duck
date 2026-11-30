@@ -175,7 +175,7 @@ struct ChromeImportView: View {
             }
         }
         .frame(minHeight: 220, maxHeight: 380)
-        .background(shape.fill(Theme.Colors.surface))
+        .background(Color.clear.liquidGlass(radius: Theme.Radius.lg))
         .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: 1))
         .clipShape(shape)
         .animation(reduceMotion ? nil : Theme.Motion.gentle, value: extensions?.count)

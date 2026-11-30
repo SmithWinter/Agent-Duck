@@ -16,7 +16,7 @@ struct ConversionQueueView: View {
     @State private var logRowID: UUID?
 
     var body: some View {
-        RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg) {
+        RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
             VStack(alignment: .leading, spacing: Theme.Space.md) {
                 VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                     Text(verbatim: title)

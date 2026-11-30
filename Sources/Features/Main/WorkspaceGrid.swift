@@ -21,7 +21,7 @@ struct WorkspaceGrid: View {
     private static let minCardWidth: CGFloat = 220
 
     var body: some View {
-        RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg) {
+        RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
             VStack(alignment: .leading, spacing: Theme.Space.md) {
                 header
                 batchProgress
@@ -153,7 +153,7 @@ private struct QueueCard: View {
         }
         .padding(Theme.Space.md)
         .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-        .background(shape.fill(Theme.Colors.surfaceElevated))
+        .background(Color.clear.liquidGlass(radius: Theme.Radius.lg))
         .overlay(shape.strokeBorder(isLive ? Theme.Colors.primary.opacity(0.7) : Theme.Colors.hairline,
                                     lineWidth: 1))
         .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: item.status)

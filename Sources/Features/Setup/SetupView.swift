@@ -116,7 +116,7 @@ struct SetupView: View {
                 row(flow.steps[index], number: index + 1)
             }
         }
-        .background(Theme.Colors.surface)
+        .background(Color.clear.liquidGlass(radius: Theme.Radius.lg))
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
             .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
@@ -565,7 +565,7 @@ private struct SetupWelcome: View {
                 .accessibilityElement(children: .combine)
             }
         }
-        .background(Theme.Colors.surface)
+        .background(Color.clear.liquidGlass(radius: Theme.Radius.lg))
         .clipShape(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
             .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
