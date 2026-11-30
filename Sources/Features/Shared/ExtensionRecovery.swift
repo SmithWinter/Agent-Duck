@@ -102,6 +102,7 @@ enum ExtensionRecovery {
         let found = await Task.detached(priority: .utility) {
             scan(folders: folders, skipping: known)
         }.value
+        ConversionRecord.clearOriginCache()
         return history.adopt(found)
     }
 
@@ -117,6 +118,7 @@ enum ExtensionRecovery {
                 if let found = read(appAt: url) { out.append(found) }
             }
         }
+        ConversionRecord.clearOriginCache()
         return out.sorted { $0.date > $1.date }
     }
 
@@ -136,6 +138,7 @@ enum ExtensionRecovery {
                 out.append(host)
             }
         }
+        ConversionRecord.clearOriginCache()
         return out.sorted { $0.date > $1.date }
     }
 
@@ -256,11 +259,41 @@ extension ConversionRecord {
     /// developer's (same name, foreign bundle id); a missing app keeps the
     /// record's own origin, since the record itself came from a conversion.
     ///
+    /// Cached per path to avoid a synchronous Info.plist read per row body on
+    /// the main thread. The cache is shared across all records and cleared when
+    /// the app scans for new extensions (which may add or remove apps).
+    private static var originCache: [String: ExtensionOrigin] = [:]
+    private static let originCacheLock = NSLock()
+
+    /// The origin of the installed app this record points at, read from disk.
+    /// A record is converted unless the app at its path was replaced by another
+    /// developer's (same name, foreign bundle id); a missing app keeps the
+    /// record's own origin, since the record itself came from a conversion.
+    ///
     /// This runs in row `body`s on the main thread, so it uses the cheap
     /// `isNative(appAt:)` — one Info.plist read, no PlugIns walk — the same
     /// check `resignTargets`, `resignBlocking` and `health` classify with.
     var installedOrigin: ExtensionOrigin {
         guard let path = installedPath else { return .converted }
-        return ExtensionOrigin.isNative(appAt: path) ? .native : .converted
+        // Check cache first
+        Self.originCacheLock.lock()
+        let cached = Self.originCache[path]
+        Self.originCacheLock.unlock()
+        if let cached { return cached }
+        
+        // Compute and cache
+        let origin: ExtensionOrigin = ExtensionOrigin.isNative(appAt: path) ? .native : .converted
+        Self.originCacheLock.lock()
+        Self.originCache[path] = origin
+        Self.originCacheLock.unlock()
+        return origin
+    }
+
+    /// Clears the origin cache. Called after a scan to ensure stale paths are
+    /// not served from the cache.
+    static func clearOriginCache() {
+        originCacheLock.lock()
+        originCache.removeAll()
+        originCacheLock.unlock()
     }
 }

@@ -140,7 +140,7 @@ struct SettingsView: View {
                                     set: { if !$0 { detailID = nil } })) {
             if let rec = detailRecord {
                 ExtensionDetailSheet(record: rec, isBusy: !bulk.canResignOne,
-                                     resignProgress: bulk.resigningIDs.contains(rec.id) ? bulk.resignProgress : nil,
+                                     resignProgress: bulk.resigningGenerations[rec.id] != nil ? bulk.resignProgress : nil,
                                      resign: { bulk.resignOne(rec) },
                                      close: { detailID = nil })
             }
@@ -825,7 +825,7 @@ struct SettingsView: View {
     private func extensionTrailing(_ rec: ConversionRecord, state: ExtensionResigner.Health,
                                    installed: Bool) -> some View {
         HStack(spacing: Theme.Space.sm) {
-            if bulk.resigningIDs.contains(rec.id) {
+            if bulk.resigningGenerations[rec.id] != nil {
                 ProgressView()
                     .controlSize(.small)
             } else {
