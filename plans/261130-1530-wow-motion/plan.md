@@ -1,6 +1,6 @@
 ---
 title: "Wow motion — chuỗi animation thả → chạy → thành công cho Agent Duck"
-status: phase 1 in progress — #3 confetti delivered, #1 bouncy card entrance; phase 2: #2 comet/duck, #4 rejected stamp, #5 batch cascade, #6 aurora background
+status: phase 1 DONE (0568162 + 0a6e45e: #3 confetti burst on DeliveredCard, #1 bouncy phase-card entrance; 870 app tests green) — phase 2 pending: #2 comet/duck swim, #4 rejected stamp, #5 batch cascade, #6 aurora background
 created: 2026-11-30
 ---
 
