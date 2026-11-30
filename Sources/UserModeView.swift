@@ -951,12 +951,18 @@ struct RecentConversions: View {
                             LazyVStack(spacing: 2) {
                                 ForEach(originSections) { section in
                                     sectionHeader(origin: section.origin, count: section.count)
-                                    ForEach(section.records) { row($0).transition(rowTransition) }
-                                        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                                                   value: section.records.map(\.id))
-                                    ForEach(section.nativeEntries) { nativeRow($0).transition(rowTransition) }
-                                        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                                                   value: section.nativeEntries.map(\.id))
+                                    Group {
+                                        if !collapsedOrigins.contains(section.origin) {
+                                            ForEach(section.records) { row($0).transition(rowTransition) }
+                                                .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                                                           value: section.records.map(\.id))
+                                            ForEach(section.nativeEntries) { nativeRow($0).transition(rowTransition) }
+                                                .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                                                           value: section.nativeEntries.map(\.id))
+                                        }
+                                    }
+                                    .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                                               value: collapsedOrigins.contains(section.origin))
                                 }
                             }
                         }
@@ -1076,16 +1082,36 @@ struct RecentConversions: View {
     }
 
     /// A group's header: the group label with its count, like the old native
-    /// section header.
+    /// section header. The whole header folds the group's rows away; the
+    /// chevron shows the fold state.
     private func sectionHeader(origin: ExtensionOrigin, count: Int) -> some View {
-        Text(verbatim: copy(origin.sectionKey, mode: mode, args: [count]))
-            .font(Theme.Font.caption())
-            .foregroundStyle(Theme.Colors.mute)
-            .contentTransition(.numericText())
-            .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
-                       value: count)
+        let collapsed = collapsedOrigins.contains(origin)
+        return Button {
+            withAnimation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
+                if collapsed { collapsedOrigins.remove(origin) } else { collapsedOrigins.insert(origin) }
+            }
+        } label: {
+            HStack(spacing: Theme.Space.xs) {
+                Text(verbatim: copy(origin.sectionKey, mode: mode, args: [count]))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .contentTransition(.numericText())
+                    .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                               value: count)
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .rotationEffect(.degrees(collapsed ? -90 : 0))
+                    .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                               value: collapsed)
+                    .accessibilityHidden(true)
+            }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.vertical, Theme.Space.xs)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
     }
 
     /// The native Safari extension hosts the search keeps. The "needs attention"

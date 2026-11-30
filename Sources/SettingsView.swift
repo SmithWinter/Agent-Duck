@@ -63,6 +63,9 @@ struct SettingsView: View {
     @State private var query = ""
     @State private var onlyProblems = false
     @State private var originFilter: ExtensionListFilter.OriginFilter = .all
+    /// Origin groups the user collapsed in the extension list. Tapping a group's
+    /// header folds its rows away; the header stays as the fold control.
+    @State private var collapsedOrigins: Set<ExtensionOrigin> = []
     /// Runs the one-off store checks from the extension menu.
     private let storeChecker: ExtensionUpdater
 
@@ -666,44 +669,71 @@ struct SettingsView: View {
     }
 
     /// One origin group: divider, header, then its record rows and native rows.
-    /// Kept as its own builder so the list body stays type-checkable.
+    /// Kept as its own builder so the list body stays type-checkable. A collapsed
+    /// group keeps only its header, which is the fold control.
     private func sectionBlock(_ section: OriginSection) -> some View {
-        VStack(spacing: 0) {
+        let collapsed = collapsedOrigins.contains(section.origin)
+        return VStack(spacing: 0) {
             SettingsDivider()
             sectionHeader(origin: section.origin, count: section.count)
-            ForEach(section.records) { rec in
-                extensionRow(rec)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+            Group {
+                if !collapsed {
+                    ForEach(section.records) { rec in
+                        extensionRow(rec)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                    }
+                    .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                               value: section.records.map(\.id))
+                    ForEach(section.nativeEntries) { entry in
+                        nativeRow(entry)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                    }
+                    .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                               value: section.nativeEntries.map(\.id))
+                }
             }
-            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                       value: section.records.map(\.id))
-            ForEach(section.nativeEntries) { entry in
-                nativeRow(entry)
-                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-            }
-            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                       value: section.nativeEntries.map(\.id))
+            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: collapsed)
         }
     }
 
     /// A group's header: the group label with its count, plus the explanation
-    /// line for the native group only.
+    /// line for the native group only. The whole header is a button that folds
+    /// the group's rows away; the chevron shows the fold state.
     private func sectionHeader(origin: ExtensionOrigin, count: Int) -> some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(verbatim: copy(origin.sectionKey, mode: mode, args: [count]))
-                .font(Theme.Font.bodyStrong())
-                .foregroundStyle(Theme.Colors.ink)
-                .contentTransition(.numericText())
-                .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
-                           value: count)
-            if origin == .native {
-                Text(verbatim: t("settings.extensions.native.caption"))
+        let collapsed = collapsedOrigins.contains(origin)
+        return Button {
+            withAnimation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
+                if collapsed { collapsedOrigins.remove(origin) } else { collapsedOrigins.insert(origin) }
+            }
+        } label: {
+            HStack(alignment: .top, spacing: Theme.Space.xs) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(verbatim: copy(origin.sectionKey, mode: mode, args: [count]))
+                        .font(Theme.Font.bodyStrong())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .contentTransition(.numericText())
+                        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                                   value: count)
+                    if origin == .native {
+                        Text(verbatim: t("settings.extensions.native.caption"))
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                    }
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.down")
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
+                    .rotationEffect(.degrees(collapsed ? -90 : 0))
+                    .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                               value: collapsed)
+                    .accessibilityHidden(true)
             }
+            .padding(.horizontal, Theme.Space.lg)
+            .padding(.vertical, Theme.Space.sm)
+            .contentShape(Rectangle())
         }
-        .padding(.horizontal, Theme.Space.lg)
-        .padding(.vertical, Theme.Space.sm)
+        .buttonStyle(.plain)
     }
 
     /// The native hosts the search and the filter keep.
