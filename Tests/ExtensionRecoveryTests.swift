@@ -133,6 +133,62 @@ final class ExtensionRecoveryTests: XCTestCase {
         XCTAssertEqual(ExtensionOrigin.of(appAt: app.path), .native)
     }
 
+    /// A Mac App Store download carries a MAS receipt: the receipt is what says
+    /// App Store, since its bundle id is just the developer's.
+    func testClassifiesAnAppStoreDownloadAsAppStore() throws {
+        let app = try makeApp(named: "TwoFactor", version: "1.0",
+                              bundleID: "com.twofas.org.browser", converted: false,
+                              masReceipt: true)
+
+        XCTAssertEqual(ExtensionOrigin.of(appAt: app.path), .appStore)
+    }
+
+    /// This app's own bundled extension must read as its own, never as App
+    /// Store or native, even though it is signed and lives in /Applications.
+    func testClassifiesThisAppsOwnExtensionAsOwn() throws {
+        let ownID = Bundle.main.bundleIdentifier ?? ""
+        let app = try makeApp(named: "AgentDuck", version: "3.0.3",
+                              bundleID: ownID, converted: false, masReceipt: true)
+
+        XCTAssertEqual(ExtensionOrigin.of(appAt: app.path), .own)
+    }
+
+    /// The pure classification, exercised directly: own id wins first, then the
+    /// converted prefixes, then the receipt, and the rest is native.
+    func testClassifyPutsOwnFirstThenConvertedThenReceiptThenNative() {
+        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.smithwinter.vibeduck",
+                                                hasMASReceipt: true, ownBundleID: "com.smithwinter.vibeduck"),
+                       .own)
+        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.vibeduck.OneTab",
+                                                hasMASReceipt: true, ownBundleID: "com.smithwinter.vibeduck"),
+                       .converted)
+        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.viaduct.OneTab",
+                                                hasMASReceipt: false, ownBundleID: "com.smithwinter.vibeduck"),
+                       .converted)
+        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.twofas.org",
+                                                hasMASReceipt: true, ownBundleID: "com.smithwinter.vibeduck"),
+                       .appStore)
+        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.twofas.org",
+                                                hasMASReceipt: false, ownBundleID: "com.smithwinter.vibeduck"),
+                       .native)
+        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "", hasMASReceipt: false, ownBundleID: ""),
+                       .native)
+    }
+
+    /// A record whose installed app came from the App Store (the user replaced
+    /// the converted one) reads App Store, not converted.
+    func testARecordWhoseAppWasReplacedByAnAppStoreOneReadsAppStore() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        let record = ConversionRecord(name: "OneTab", sourcePath: "/archive/OneTab.crx",
+                                      appName: "OneTab",
+                                      installedPath: folder.appendingPathComponent("OneTab.app").path,
+                                      date: Date(), adHoc: nil, iconData: nil, storeId: nil, chromeId: nil)
+        _ = try makeApp(named: "OneTab", version: "9.9", in: folder,
+                        bundleID: "com.twofas.org.browser", converted: false, masReceipt: true)
+
+        XCTAssertEqual(record.installedOrigin, .appStore)
+    }
+
     /// A plain app is neither: no Safari web-extension appex means Safari never
     /// lists it, so it is not an extension host at all.
     func testAnAppWithNoSafariExtensionHasNoOrigin() throws {
@@ -350,12 +406,18 @@ final class ExtensionRecoveryTests: XCTestCase {
     @discardableResult
     private func makeApp(named name: String, version: String?, in folder: URL? = nil,
                          bundleID: String? = nil, converted: Bool = true,
-                         safariExtension: Bool = true) throws -> URL {
+                         safariExtension: Bool = true, masReceipt: Bool = false) throws -> URL {
         let parent: URL = folder ?? base
         try FileManager.default.createDirectory(at: parent, withIntermediateDirectories: true)
         let app = parent.appendingPathComponent("\(name).app", isDirectory: true)
         let contents = app.appendingPathComponent("Contents", isDirectory: true)
         try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+
+        if masReceipt {
+            let mas = contents.appendingPathComponent("_MASReceipt", isDirectory: true)
+            try FileManager.default.createDirectory(at: mas, withIntermediateDirectories: true)
+            try Data("receipt".utf8).write(to: mas.appendingPathComponent("receipt"))
+        }
 
         let hostID = bundleID ?? ConversionRequest.bundleID(for: name)
         var info: [String: Any] = [

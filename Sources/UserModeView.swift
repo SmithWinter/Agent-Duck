@@ -906,6 +906,8 @@ struct RecentConversions: View {
     @State private var query = ""
     /// Whether the list keeps only the extensions that need attention.
     @State private var onlyProblems = false
+    /// Which origin group the native hosts below the records are narrowed to.
+    @State private var originFilter: ExtensionListFilter.OriginFilter = .all
 
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
@@ -1017,6 +1019,7 @@ struct RecentConversions: View {
                 .textFieldStyle(.plain)
                 .font(Theme.Font.caption())
                 .frame(maxWidth: .infinity, alignment: .leading)
+            OriginFilterPicker(selection: $originFilter)
             problemsToggle
         }
     }
@@ -1024,13 +1027,17 @@ struct RecentConversions: View {
     /// The records the search and the "needs attention" filter keep.
     private var filtered: [ConversionRecord] {
         ExtensionListFilter.apply(history.records, query: query, onlyProblems: onlyProblems,
-                                  issues: healthMonitor.issues)
+                                  issues: healthMonitor.issues,
+                                  origin: originFilter)
     }
 
     /// The native Safari extension hosts the search keeps. The "needs attention"
     /// filter hides them: nothing about a native extension is this app's to fix.
+    /// Within a group the most recently seen host comes first.
     private var filteredNative: [NativeExtensionEntry] {
-        ExtensionListFilter.native(vm.nativeExtensions, query: query, onlyProblems: onlyProblems)
+        ExtensionListFilter.native(vm.nativeExtensions, query: query, onlyProblems: onlyProblems,
+                                   origin: originFilter)
+            .sorted { ($0.origin.sortRank, $1.date) < ($1.origin.sortRank, $0.date) }
     }
 
     /// The native hosts as their own labelled group under the converted records.
@@ -1045,8 +1052,9 @@ struct RecentConversions: View {
         }
     }
 
-    /// A native host row: icon, name, date, and the native label. Informational
-    /// only — no dossier, no actions, this app doesn't manage it.
+    /// A native host row: icon, name, date, and its origin label (own, App
+    /// Store, or native). Informational only — no dossier, no actions, this
+    /// app doesn't manage it.
     private func nativeRow(_ entry: NativeExtensionEntry) -> some View {
         HStack(spacing: Theme.Space.sm) {
             HistoryIcon(iconData: entry.iconData,
@@ -1064,7 +1072,7 @@ struct RecentConversions: View {
                     .foregroundStyle(Theme.Colors.mute)
             }
             Spacer(minLength: Theme.Space.sm)
-            OriginLabel(origin: .native)
+            OriginLabel(origin: entry.origin)
         }
         .padding(.horizontal, Theme.Space.sm)
         .padding(.vertical, 6)

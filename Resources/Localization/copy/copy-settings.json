@@ -789,6 +789,36 @@
       "vi": "Extension gốc của Safari — không phải của mình để ký"
     }
   },
+  "settings.extensions.origin.own": {
+    "standard": {
+      "en": "Agent Duck's own",
+      "vi": "Của Agent Duck"
+    },
+    "agent": {
+      "en": "Pond-made",
+      "vi": "Do App làm"
+    }
+  },
+  "settings.extensions.origin.appstore": {
+    "standard": {
+      "en": "From App Store",
+      "vi": "Từ App Store"
+    },
+    "agent": {
+      "en": "From the App Store",
+      "vi": "Tải từ App Store"
+    }
+  },
+  "search.extensions.origin.all": {
+    "standard": {
+      "en": "All",
+      "vi": "Tất cả"
+    },
+    "agent": {
+      "en": "All",
+      "vi": "Tất cả"
+    }
+  },
   "settings.extensions.origin.converted": {
     "standard": {
       "en": "Converted",

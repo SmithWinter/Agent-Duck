@@ -255,6 +255,7 @@
 "reveal.stamp.text" = "AGENT MODE ACTIVE";
 "search.extensions.empty" = "No extension matches “%@”.";
 "search.extensions.none_flagged" = "Nothing needs attention.";
+"search.extensions.origin.all" = "All";
 "search.extensions.placeholder" = "Search extensions";
 "search.extensions.problems" = "Needs attention";
 "search.recent.placeholder" = "Search";
@@ -316,7 +317,9 @@
 "settings.extensions.list.resigning" = "Re-signing %d of %d…";
 "settings.extensions.native.caption" = "Already built into Safari — no conversion needed.";
 "settings.extensions.native.section" = "Native Safari Extensions (%d)";
+"settings.extensions.origin.appstore" = "From App Store";
 "settings.extensions.origin.converted" = "Converted";
+"settings.extensions.origin.own" = "Agent Duck's own";
 "settings.extensions.row.check_store" = "Check Store Update";
 "settings.extensions.row.debug_log" = "View Debug Log";
 "settings.extensions.row.details" = "Details…";

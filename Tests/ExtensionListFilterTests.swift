@@ -101,11 +101,38 @@ final class ExtensionListFilterTests: XCTestCase {
         XCTAssertTrue(ExtensionListFilter.native(hosts, query: "TwoFactor", onlyProblems: true).isEmpty)
     }
 
-    private func native(_ name: String) -> NativeExtensionEntry {
+    func testOriginFilterNarrowsNativeHostsByGroup() {
+        let hosts = [
+            native("Own", origin: .own),
+            native("Converted", origin: .converted),
+            native("Store", origin: .appStore),
+            native("Foreign", origin: .native),
+        ]
+        XCTAssertEqual(ExtensionListFilter.native(hosts, query: "", onlyProblems: false).count, 4)
+        XCTAssertEqual(ExtensionListFilter.native(hosts, query: "", onlyProblems: false, origin: .all).count, 4)
+        XCTAssertEqual(ExtensionListFilter.native(hosts, query: "", onlyProblems: false, origin: .own).map(\.name),
+                       ["Own"])
+        XCTAssertEqual(ExtensionListFilter.native(hosts, query: "", onlyProblems: false, origin: .appStore).map(\.name),
+                       ["Store"])
+        XCTAssertEqual(ExtensionListFilter.native(hosts, query: "", onlyProblems: false, origin: .native).map(\.name),
+                       ["Foreign"])
+        // The query still applies inside the chosen group.
+        XCTAssertTrue(ExtensionListFilter.native(hosts, query: "store", onlyProblems: false, origin: .native).isEmpty)
+        // Records answer to .converted only: any other group empties the history.
+        let rec = record("OneTab")
+        XCTAssertEqual(ExtensionListFilter.apply([rec], query: "", onlyProblems: false,
+                                                 issues: [:], origin: .converted).count, 1)
+        XCTAssertTrue(ExtensionListFilter.apply([rec], query: "", onlyProblems: false,
+                                                 issues: [:], origin: .own).isEmpty)
+        XCTAssertTrue(ExtensionListFilter.apply([rec], query: "", onlyProblems: false,
+                                                 issues: [:], origin: .appStore).isEmpty)
+    }
+
+    private func native(_ name: String, origin: ExtensionOrigin = .native) -> NativeExtensionEntry {
         NativeExtensionEntry(ExtensionRecovery.Found(
             name: name, appName: name, installedPath: "/Applications/\(name).app",
             bundleID: "com.example.\(name)", version: nil,
-            date: Date(timeIntervalSince1970: 1_730_000_000)))
+            date: Date(timeIntervalSince1970: 1_730_000_000), origin: origin))
     }
 
     private func record(_ name: String) -> ConversionRecord {

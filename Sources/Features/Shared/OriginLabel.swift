@@ -1,19 +1,29 @@
 import SwiftUI
 
-/// The small label every extension row carries, classifying the extension as one
-/// this app converted or a native Safari extension this app only lists. Converted
-/// rows read as this app's own work (teal, conversion arrows); native rows read as
-/// Safari's own (mute, Safari mark) — the same split `ExtensionOrigin` computes.
+/// The small label every extension row carries, classifying the extension into
+/// one of four origins: this app's own bundled extension, one this app converted,
+/// one from the Mac App Store, or someone else's native extension. Converted
+/// rows read as this app's work (teal, conversion arrows); the others are
+/// distinguished by receipt and bundle id — the same split `ExtensionOrigin`
+/// computes.
 struct OriginLabel: View {
     let origin: ExtensionOrigin
     @Environment(\.appMode) private var mode
 
     var body: some View {
         switch origin {
+        case .own:
+            chip(text: copy("settings.extensions.origin.own", mode: mode),
+                 symbol: "app.badge",
+                 tint: Theme.Colors.accentGreen)
         case .converted:
             chip(text: copy("settings.extensions.origin.converted", mode: mode),
                  symbol: "arrow.triangle.2.circlepath",
                  tint: Theme.Colors.primary)
+        case .appStore:
+            chip(text: copy("settings.extensions.origin.appstore", mode: mode),
+                 symbol: "bag",
+                 tint: .blue)
         case .native:
             chip(text: copy("settings.extensions.status.native", mode: mode),
                  symbol: "safari",
@@ -34,6 +44,41 @@ struct OriginLabel: View {
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 18)
         .background(Capsule().fill(tint.opacity(0.12)))
+        .fixedSize()
+    }
+}
+
+extension ExtensionListFilter.OriginFilter {
+    /// The filter menu's label for this group, reusing the row pill's copy so
+    /// the filter reads exactly like what it narrows.
+    @MainActor func label(mode: AppMode) -> String {
+        switch self {
+        case .all: return copy("search.extensions.origin.all", mode: mode)
+        case .converted: return copy("settings.extensions.origin.converted", mode: mode)
+        case .own: return copy("settings.extensions.origin.own", mode: mode)
+        case .appStore: return copy("settings.extensions.origin.appstore", mode: mode)
+        case .native: return copy("settings.extensions.status.native", mode: mode)
+        }
+    }
+}
+
+/// A compact menu that narrows an extension list to one origin group. Sits next
+/// to the search field and the "needs attention" toggle above the rows.
+struct OriginFilterPicker: View {
+    @Binding var selection: ExtensionListFilter.OriginFilter
+    @Environment(\.appMode) private var mode
+
+    var body: some View {
+        Picker(selection: $selection) {
+            ForEach(ExtensionListFilter.OriginFilter.allCases) { option in
+                Text(verbatim: option.label(mode: mode)).tag(option)
+            }
+        } label: {
+            Label(selection.label(mode: mode), systemImage: "line.3.horizontal.decrease.circle")
+        }
+        .labelsHidden()
+        .pickerStyle(.menu)
+        .controlSize(.small)
         .fixedSize()
     }
 }

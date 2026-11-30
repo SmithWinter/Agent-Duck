@@ -62,6 +62,7 @@ struct SettingsView: View {
     /// The extension list's search text and its "needs attention" filter.
     @State private var query = ""
     @State private var onlyProblems = false
+    @State private var originFilter: ExtensionListFilter.OriginFilter = .all
     /// Runs the one-off store checks from the extension menu.
     private let storeChecker: ExtensionUpdater
 
@@ -572,7 +573,9 @@ struct SettingsView: View {
                 }
             }
             // Search and the "needs attention" filter, above the rows they narrow.
-            if !history.records.isEmpty {
+            // Shown whenever either half of the list can be non-empty, so the
+            // origin picker also reaches a list of only native hosts.
+            if !history.records.isEmpty || !vm.nativeExtensions.isEmpty {
                 SettingsDivider()
                 HStack(spacing: Theme.Space.sm) {
                     TextField(t("search.extensions.placeholder"), text: $query)
@@ -580,6 +583,7 @@ struct SettingsView: View {
                     Toggle(t("search.extensions.problems"), isOn: $onlyProblems)
                         .toggleStyle(.button)
                         .controlSize(.small)
+                    OriginFilterPicker(selection: $originFilter)
                 }
                 .padding(.horizontal, Theme.Space.lg)
                 .padding(.vertical, Theme.Space.sm)
@@ -655,7 +659,11 @@ struct SettingsView: View {
 
     /// The native hosts the search and the filter keep.
     private var filteredNative: [NativeExtensionEntry] {
-        ExtensionListFilter.native(vm.nativeExtensions, query: query, onlyProblems: onlyProblems)
+        ExtensionListFilter.native(vm.nativeExtensions, query: query, onlyProblems: onlyProblems,
+                                   origin: originFilter)
+            // Own first, then converted, App Store, native — and within a group
+            // the most recently seen host first.
+            .sorted { ($0.origin.sortRank, $1.date) < ($1.origin.sortRank, $0.date) }
     }
 
     /// The native extension section: a header with the count and a one-line
@@ -700,7 +708,7 @@ struct SettingsView: View {
                 }
                 .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
                        maxWidth: .infinity, alignment: .leading)
-                OriginLabel(origin: .native)
+                OriginLabel(origin: entry.origin)
             }
             .padding(.horizontal, Theme.Space.lg)
             .padding(.vertical, Theme.Space.sm)
@@ -746,7 +754,8 @@ struct SettingsView: View {
         ExtensionListFilter.apply(recordsProblemsFirst,
                                   query: query,
                                   onlyProblems: onlyProblems,
-                                  issues: healthMonitor.issues)
+                                  issues: healthMonitor.issues,
+                                  origin: originFilter)
     }
 
     /// The pill's state: the monitor's finding wins. While the monitor is holding a

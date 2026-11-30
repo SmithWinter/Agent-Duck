@@ -2,22 +2,40 @@ import AppKit
 import Foundation
 
 /// What an installed Safari extension host app is, as far as this app is
-/// concerned.
+/// concerned: this app's own extension, one this app converted, one downloaded
+/// from the Mac App Store, or someone else's native extension.
 ///
-/// Both kinds are host apps carrying a `com.apple.Safari.web-extension` appex,
-/// which is what Safari lists. The bundle id is the whole difference: this app
-/// names every app it builds `com.vibeduck.<name>` — and builds before that used
-/// the engine's `com.viaduct.<name>` — while someone else's Safari extension, an
-/// App Store app or a hand-built Xcode project, carries its own developer's id.
-/// Nothing else separates them: a native app can carry the converter's version
-/// key as well, because its developer ran the same Apple tool.
+/// All four are host apps carrying a `com.apple.Safari.web-extension` appex,
+/// which is what Safari lists. The bundle id separates this app's own and its
+/// converted work (`com.vibeduck.<name>`, and `com.viaduct.<name>` from before
+/// the prefix changed) from everyone else's; the App Store receipt then splits
+/// the rest into App Store downloads and plain native hosts. Nothing else
+/// separates them: a native app can carry the converter's version key as well,
+/// because its developer ran the same Apple tool.
 enum ExtensionOrigin: Equatable {
+    /// This app's own bundled extension (Agent Duck itself carries a Safari
+    /// appex). Listed so the user can tell it apart, never managed.
+    case own
     /// Built by this app, so this app can rebuild it, adopt it and re-sign it.
     case converted
+    /// Someone else's Safari extension host that came from the Mac App Store:
+    /// a native host whose bundle carries a MAS receipt.
+    case appStore
     /// Someone else's Safari extension host. Nothing about it is this app's to
     /// manage: it is classified so it can be left alone, and named so the refusal
     /// can say why.
     case native
+
+    /// Display order in the list: this app's own first, then converted work,
+    /// then App Store downloads, then everything else.
+    var sortRank: Int {
+        switch self {
+        case .own: return 0
+        case .converted: return 1
+        case .appStore: return 2
+        case .native: return 3
+        }
+    }
 
     /// The origin of the app at `path`, or nil when it is not a Safari extension
     /// host at all — no readable Info.plist, or no Safari web-extension appex.
@@ -26,7 +44,27 @@ enum ExtensionOrigin: Equatable {
             .appendingPathComponent("Contents", isDirectory: true)
         guard let bundleID = ExtensionRecovery.hostBundleID(in: contents), !bundleID.isEmpty,
               ExtensionRecovery.safariAppex(in: contents) != nil else { return nil }
-        return isNative(bundleID: bundleID) ? .native : .converted
+        return classify(bundleID: bundleID,
+                        hasMASReceipt: hasMASReceipt(in: contents),
+                        ownBundleID: Bundle.main.bundleIdentifier ?? "")
+    }
+
+    /// The pure classification: `ownBundleID` wins first (this app's own
+    /// extension must never read as someone else's), then the converted
+    /// prefixes, then the App Store receipt, and everything else is native.
+    static func classify(bundleID: String, hasMASReceipt: Bool, ownBundleID: String) -> ExtensionOrigin {
+        if !ownBundleID.isEmpty, bundleID == ownBundleID { return .own }
+        if ExtensionRecovery.convertedBundleIDPrefixes.contains(where: bundleID.hasPrefix) { return .converted }
+        if hasMASReceipt { return .appStore }
+        return .native
+    }
+
+    /// Whether the bundle at `contents` carries a Mac App Store receipt. A
+    /// receipt can be stripped by cleanup tools, so a missing one just means
+    /// the app reads as plain native — never the other way round.
+    static func hasMASReceipt(in contents: URL) -> Bool {
+        FileManager.default.fileExists(
+            atPath: contents.appendingPathComponent("_MASReceipt/receipt").path)
     }
 
     /// True when `bundleID` carries none of the converted prefixes. An empty id
@@ -70,6 +108,9 @@ enum ExtensionRecovery {
         let bundleID: String
         let version: String?
         let date: Date
+        /// The four-way origin, classified once at read time so row views never
+        /// re-read the bundle (or the MAS receipt) on the main thread.
+        let origin: ExtensionOrigin
     }
 
     /// The bundle id prefixes a converted app can carry: this app's, and the
@@ -172,8 +213,11 @@ enum ExtensionRecovery {
             ?? (info["CFBundleName"] as? String)
             ?? url.deletingPathExtension().lastPathComponent
         let date = (try? url.resourceValues(forKeys: [.creationDateKey]).creationDate) ?? Date()
+        let origin = ExtensionOrigin.classify(bundleID: bundleID,
+                                              hasMASReceipt: ExtensionOrigin.hasMASReceipt(in: contents),
+                                              ownBundleID: Bundle.main.bundleIdentifier ?? "")
         return Found(name: name, appName: name, installedPath: url.path, bundleID: bundleID,
-                     version: manifestVersion(in: appex), date: date)
+                     version: manifestVersion(in: appex), date: date, origin: origin)
     }
 
     /// The app's own icon as PNG, for the list. Nil when the bundle has none.
@@ -241,6 +285,9 @@ struct NativeExtensionEntry: Identifiable, Equatable {
     let bundleID: String
     let version: String?
     let date: Date
+    /// The four-way origin, so the row's label can say App Store or this app's
+    /// own instead of lumping every native host together.
+    let origin: ExtensionOrigin
     var iconData: Data?
 
     init(_ found: ExtensionRecovery.Found, iconData: Data? = nil) {
@@ -249,6 +296,7 @@ struct NativeExtensionEntry: Identifiable, Equatable {
         self.bundleID = found.bundleID
         self.version = found.version
         self.date = found.date
+        self.origin = found.origin
         self.iconData = iconData
     }
 }
@@ -270,9 +318,10 @@ extension ConversionRecord {
     /// developer's (same name, foreign bundle id); a missing app keeps the
     /// record's own origin, since the record itself came from a conversion.
     ///
-    /// This runs in row `body`s on the main thread, so it uses the cheap
-    /// `isNative(appAt:)` — one Info.plist read, no PlugIns walk — the same
-    /// check `resignTargets`, `resignBlocking` and `health` classify with.
+    /// This runs in row `body`s on the main thread, so it stays cheap: one
+    /// Info.plist read plus one receipt existence check, no PlugIns walk — the
+    /// record's app is already known to be an extension host. An unreadable
+    /// bundle id keeps the record converted, the same answer `isNative` gives.
     var installedOrigin: ExtensionOrigin {
         guard let path = installedPath else { return .converted }
         // Check cache first
@@ -280,9 +329,17 @@ extension ConversionRecord {
         let cached = Self.originCache[path]
         Self.originCacheLock.unlock()
         if let cached { return cached }
-        
-        // Compute and cache
-        let origin: ExtensionOrigin = ExtensionOrigin.isNative(appAt: path) ? .native : .converted
+
+        // Compute and cache: the four-way classification (own / converted /
+        // appStore / native), falling back to converted when the app is gone.
+        let contents = URL(fileURLWithPath: path, isDirectory: true)
+            .appendingPathComponent("Contents", isDirectory: true)
+        let bundleID = ExtensionRecovery.hostBundleID(in: contents) ?? ""
+        let origin: ExtensionOrigin = bundleID.isEmpty
+            ? .converted
+            : ExtensionOrigin.classify(bundleID: bundleID,
+                                       hasMASReceipt: ExtensionOrigin.hasMASReceipt(in: contents),
+                                       ownBundleID: Bundle.main.bundleIdentifier ?? "")
         Self.originCacheLock.lock()
         Self.originCache[path] = origin
         Self.originCacheLock.unlock()

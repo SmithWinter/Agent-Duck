@@ -255,6 +255,7 @@
 "reveal.stamp.text" = "TUYỆT MẬT / CLASSIFIED";
 "search.extensions.empty" = "No crate answers to “%@”.";
 "search.extensions.none_flagged" = "Nothing's flagged.";
+"search.extensions.origin.all" = "All";
 "search.extensions.placeholder" = "Search the crates";
 "search.extensions.problems" = "Flagged";
 "search.recent.placeholder" = "Search";
@@ -316,7 +317,9 @@
 "settings.extensions.list.resigning" = "Re-signing crate %d of %d…";
 "settings.extensions.native.caption" = "Already in Safari — nothing to convert.";
 "settings.extensions.native.section" = "Native Safari Extensions (%d)";
+"settings.extensions.origin.appstore" = "From the App Store";
 "settings.extensions.origin.converted" = "Delivered";
+"settings.extensions.origin.own" = "Pond-made";
 "settings.extensions.row.check_store" = "Check the Store for a New Version";
 "settings.extensions.row.debug_log" = "Read the Wiretap Log";
 "settings.extensions.row.details" = "Details…";
