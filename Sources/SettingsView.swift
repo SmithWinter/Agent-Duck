@@ -675,6 +675,9 @@ struct SettingsView: View {
                                     args: [filteredNative.count]))
                     .font(Theme.Font.bodyStrong())
                     .foregroundStyle(Theme.Colors.ink)
+                    .contentTransition(.numericText())
+                    .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                               value: filteredNative.count)
                 Text(verbatim: t("settings.extensions.native.caption"))
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
@@ -683,7 +686,11 @@ struct SettingsView: View {
             .padding(.vertical, Theme.Space.sm)
             ForEach(filteredNative) { entry in
                 nativeRow(entry)
+                    .transition(reduceMotion ? .opacity
+                                  : .opacity.combined(with: .move(edge: .top)))
             }
+            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                       value: filteredNative.map(\.id))
         }
     }
 

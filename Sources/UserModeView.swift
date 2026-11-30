@@ -894,6 +894,7 @@ struct RecentConversions: View {
     @ObservedObject var history: ConversionHistory
     @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: ConversionRecord?
     @State private var hovered: UUID?
     /// The record being re-signed from its dossier, so the sheet shows it busy.
@@ -932,7 +933,9 @@ struct RecentConversions: View {
                     } else {
                         ScrollView {
                             LazyVStack(spacing: 2) {
-                                ForEach(filtered) { row($0) }
+                                ForEach(filtered) { row($0).transition(rowTransition) }
+                                    .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                                               value: filtered.map(\.id))
                                 if !filteredNative.isEmpty {
                                     nativeSection
                                 }
@@ -989,6 +992,9 @@ struct RecentConversions: View {
             Text(verbatim: "\(history.records.count)")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
+                .contentTransition(.numericText())
+                .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                           value: history.records.count)
                 .padding(.horizontal, Theme.Space.sm)
                 .frame(height: 18)
                 .background(Capsule().fill(Theme.Colors.surfaceElevated))
@@ -1046,10 +1052,21 @@ struct RecentConversions: View {
             Text(copy("settings.extensions.native.section", mode: mode, args: [filteredNative.count]))
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
+                .contentTransition(.numericText())
+                .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                           value: filteredNative.count)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.vertical, Theme.Space.xs)
-            ForEach(filteredNative) { nativeRow($0) }
+            ForEach(filteredNative) { nativeRow($0).transition(rowTransition) }
+                .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                           value: filteredNative.map(\.id))
         }
+    }
+
+    /// Rows slide in from the top when the search or a filter adds them; Reduce
+    /// Motion keeps only the fade.
+    private var rowTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top))
     }
 
     /// A native host row: icon, name, date, and its origin label (own, App
@@ -1122,12 +1139,14 @@ struct RecentConversions: View {
     private func summaryChip(_ key: String, _ count: Int, symbol: String, tint: Color) -> some View {
         Label {
             CopyText(key, count)
+                .contentTransition(.numericText())
         } icon: {
             Image(systemName: symbol)
                 .foregroundStyle(tint)
         }
         .font(Theme.Font.caption())
         .foregroundStyle(Theme.Colors.body)
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: count)
         .fixedSize()
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 22)
@@ -1189,6 +1208,8 @@ struct RecentConversions: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion, reduced: nil),
+                   value: hovered == rec.id)
         .onHover { hovered = $0 ? rec.id : (hovered == rec.id ? nil : hovered) }
         .contextMenu {
             if rec.debug == true, DebugLog.isAvailable {
@@ -1270,6 +1291,7 @@ struct ExtensionIcon: View {
     var placeholder: Bool = false
 
     @State private var hovering = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         ZStack {
@@ -1294,7 +1316,8 @@ struct ExtensionIcon: View {
         .frame(width: 60, height: 60)
         .scaleEffect(hovering && placeholder ? 1.06 : 1)
         .onHover { hovering = $0 }
-        .animation(.spring(response: 0.22, dampingFraction: 0.75), value: hovering)
+        .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion, reduced: nil),
+                   value: hovering)
     }
 
     @ViewBuilder
