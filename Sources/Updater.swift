@@ -34,6 +34,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
             UserDefaults.standard.set(betaChannel, forKey: Self.betaChannelKey)
             // Sparkle reads the feed URL on every check, so the change takes
             // effect now instead of on the next launch.
+            checkInProgress = true
             controller.checkForUpdatesInBackground()
         }
     }
@@ -49,9 +50,29 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     private lazy var controller: SPUUpdater = {
         let updater = SPUUpdater(hostBundle: Bundle.main, applicationBundle: Bundle.main,
                                  userDriver: userDriver, delegate: self)
-        if !Updater.isDevBuild { try? updater.start() }
+        if !Updater.isDevBuild {
+            do {
+                try updater.start()
+                updaterStarted = true
+            } catch {
+                updaterStarted = false
+            }
+        }
         return updater
     }()
+
+    /// Whether Sparkle accepted `start()`. When it did not (a misconfigured or
+    /// unsigned build), its `canCheckForUpdates` stays false forever, so the
+    /// update UI must key off this instead of off Sparkle's flag alone.
+    private(set) var updaterStarted = false
+
+    /// True while an update check is running. Sparkle's own `canCheckForUpdates`
+    /// flips false for the whole check, but nothing tells SwiftUI when it flips
+    /// back, so a view reading it directly would keep the button disabled until
+    /// some unrelated state changed. This flag is published and cleared from
+    /// every delegate callback a check can end in, so the button always comes
+    /// back on its own.
+    @Published private(set) var checkInProgress = false
 
     /// Set at launch to report whether a conversion is in flight. An update
     /// that relaunches the app mid-convert would kill xcodebuild halfway.
@@ -67,10 +88,18 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         _ = controller   // starts the updater and its background checks (release builds)
     }
 
-    /// The menu item is live for a release build that can check, and always for a
-    /// test build, where choosing it explains why updates are off.
+    /// The menu item is live for a release build whose updater started and no
+    /// check is running, and always for a test build, where choosing it explains
+    /// why updates are off.
     var canOfferUpdateCheck: Bool {
-        Updater.isDevBuild || canCheckForUpdates
+        Self.canOfferCheck(devBuild: Updater.isDevBuild, started: updaterStarted, checking: checkInProgress)
+    }
+
+    /// The pure form of `canOfferUpdateCheck`: a test build always offers the
+    /// entry (it explains that updates are off), a release build only when
+    /// Sparkle accepted `start()` and no check is in flight.
+    static func canOfferCheck(devBuild: Bool, started: Bool, checking: Bool) -> Bool {
+        devBuild || (started && !checking)
     }
 
     /// The feed for the current opt-in state. Sparkle otherwise prefers a
@@ -114,6 +143,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
             showDevBuildNotice()
             return
         }
+        checkInProgress = true
         controller.checkForUpdates()
     }
 
@@ -130,11 +160,29 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     /// Sparkle found a newer release, from a background check or a manual one.
     @objc func updater(_ updater: SPUUpdater, didFindValidUpdate item: SUAppcastItem) {
         updateAvailable = true
+        checkInProgress = false
     }
 
     /// The latest check found nothing newer, so the menu-bar dot goes away.
     @objc func updaterDidNotFindUpdate(_ updater: SPUUpdater) {
         updateAvailable = false
+        checkInProgress = false
+    }
+
+    /// A check ended in an error (offline, unreachable feed, bad signature).
+    /// Without this the published `checkInProgress` would never clear and the
+    /// update UI would stay disabled until some unrelated state changed.
+    @objc func updater(_ updater: SPUUpdater, didAbortWithError error: Error) {
+        checkInProgress = false
+    }
+
+    /// Every non-immediate check cycle ends here, whatever its outcome. Clears
+    /// `checkInProgress` a second time on the paths the callbacks above already
+    /// cover; that is harmless and keeps one place that ends a check.
+    @objc func updater(_ updater: SPUUpdater,
+                       didFinishUpdateCycleFor updateCheck: SPUUpdateCheck,
+                       error: Error?) {
+        checkInProgress = false
     }
 
     /// Sparkle's default is to install a downloaded update when the app quits.

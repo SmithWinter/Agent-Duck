@@ -386,6 +386,9 @@ SWIFT
     installed_app="$(find /Applications "$HOME/Applications" -maxdepth 1 -name 'Agent Duck.app' -type d 2>/dev/null | head -1 || true)"
     if [ -n "$installed_app" ]; then
       testhost_arg="PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost"
+      # Same pin as scripts/test.sh: the test host's own defaults domain must
+      # say English or the suite's English-string assertions fail under a vi app.
+      defaults write com.smithwinter.vibeduck.testhost AppleLanguages -array en
     fi
     xcodebuild test -project "$ROOT/Vibeduck.xcodeproj" -scheme Vibeduck \
       -destination 'platform=macOS' -derivedDataPath "$DD" $testhost_arg \

@@ -3,9 +3,12 @@ import Foundation
 /// Filters an extension list by a search query and by health state.
 /// Pure: the same input always gives the same output, and no global state is read.
 enum ExtensionListFilter {
-    /// Which origin group the list shows. Records in the history are this app's
-    /// own work, so they answer to `.converted` (a record whose app was replaced
-    /// by a foreign one keeps its row but its label follows `installedOrigin`).
+    /// Which origin group the list shows. A history record answers with the
+    /// origin of the app currently installed at its path (the `origins` map the
+    /// caller builds from `installedOrigin`), so a converted extension the user
+    /// later replaced with the App Store version filters as App Store, not as
+    /// converted. Records missing from the map answer `.converted`: the record
+    /// itself came from a conversion.
     enum OriginFilter: String, CaseIterable, Identifiable {
         case all, converted, own, appStore, native
         var id: String { rawValue }
@@ -21,18 +24,21 @@ enum ExtensionListFilter {
         }
     }
 
-    /// Keeps the records whose name or app name contains `query`, and — when
-    /// `onlyProblems` is set — only the ones the health monitor flagged. Both
-    /// conditions are ANDed, and the input order is preserved: sorting is the
-    /// caller's job.
+    /// Keeps the records whose name or app name contains `query`, whose
+    /// installed origin `origin` allows, and — when `onlyProblems` is set — only
+    /// the ones the health monitor flagged. All conditions are ANDed, and the
+    /// input order is preserved: sorting is the caller's job. `origins` maps a
+    /// record to the origin of the app installed at its path; a record absent
+    /// from it counts as `.converted`.
     static func apply(_ records: [ConversionRecord],
                       query: String,
                       onlyProblems: Bool,
                       issues: [ConversionRecord.ID: ExtensionResigner.Health],
+                      origins: [ConversionRecord.ID: ExtensionOrigin] = [:],
                       origin: OriginFilter = .all) -> [ConversionRecord] {
-        guard origin.allows(.converted) else { return [] }
         let needle = fold(query.trimmingCharacters(in: .whitespacesAndNewlines))
         return records.filter { record in
+            guard origin.allows(origins[record.id] ?? .converted) else { return false }
             if onlyProblems, issues[record.id] == nil { return false }
             guard !needle.isEmpty else { return true }
             return fold(record.name).contains(needle)

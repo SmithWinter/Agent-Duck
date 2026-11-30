@@ -399,7 +399,7 @@ struct SettingsView: View {
                 Button(t("settings.general.updates.check_now")) { updater.checkForUpdates() }
                     .buttonStyle(.raycastTertiary)
                     .fixedSize()
-                    .disabled(!updater.canCheckForUpdates)
+                    .disabled(!updater.canOfferUpdateCheck)
             }
         }
     }
@@ -756,12 +756,16 @@ struct SettingsView: View {
         }.map(\.element)
     }
 
-    /// `recordsProblemsFirst` after the user's search and filter.
+    /// `recordsProblemsFirst` after the user's search and filter. The origin
+    /// filter reads each record's installed origin, so a replaced app filters as
+    /// its new origin, not as converted.
     private var filteredRecords: [ConversionRecord] {
         ExtensionListFilter.apply(recordsProblemsFirst,
                                   query: query,
                                   onlyProblems: onlyProblems,
                                   issues: healthMonitor.issues,
+                                  origins: Dictionary(recordsProblemsFirst.map { ($0.id, $0.installedOrigin) },
+                                                      uniquingKeysWith: { first, _ in first }),
                                   origin: originFilter)
     }
 

@@ -128,6 +128,26 @@ final class ExtensionListFilterTests: XCTestCase {
                                                  issues: [:], origin: .appStore).isEmpty)
     }
 
+    func testOriginFilterUsesTheInstalledOriginOfEachRecord() {
+        // A converted record whose app was replaced by the App Store version
+        // filters as App Store, not as converted.
+        let replaced = record("2FAS")
+        let stillConverted = record("Dark Reader")
+        let origins: [ConversionRecord.ID: ExtensionOrigin] = [replaced.id: .appStore]
+
+        XCTAssertEqual(ExtensionListFilter.apply([replaced, stillConverted], query: "", onlyProblems: false,
+                                                 issues: [:], origins: origins, origin: .all).count, 2)
+        XCTAssertEqual(ExtensionListFilter.apply([replaced, stillConverted], query: "", onlyProblems: false,
+                                                 issues: [:], origins: origins, origin: .converted).map(\.name),
+                       ["Dark Reader"])
+        XCTAssertEqual(ExtensionListFilter.apply([replaced, stillConverted], query: "", onlyProblems: false,
+                                                 issues: [:], origins: origins, origin: .appStore).map(\.name),
+                       ["2FAS"])
+        // A record missing from the map still counts as converted.
+        XCTAssertEqual(ExtensionListFilter.apply([stillConverted], query: "", onlyProblems: false,
+                                                 issues: [:], origins: origins, origin: .converted).count, 1)
+    }
+
     private func native(_ name: String, origin: ExtensionOrigin = .native) -> NativeExtensionEntry {
         NativeExtensionEntry(ExtensionRecovery.Found(
             name: name, appName: name, installedPath: "/Applications/\(name).app",

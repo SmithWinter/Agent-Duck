@@ -55,4 +55,20 @@ final class UpdateChannelTests: XCTestCase {
 
         XCTAssertFalse(defaults?.bool(forKey: Updater.betaChannelKey) ?? true)
     }
+
+    /// The update entry is always offered in a test build, where choosing it
+    /// explains that updates are off.
+    func testATestBuildAlwaysOffersTheUpdateEntry() {
+        XCTAssertTrue(Updater.canOfferCheck(devBuild: true, started: false, checking: false))
+        XCTAssertTrue(Updater.canOfferCheck(devBuild: true, started: false, checking: true))
+    }
+
+    /// A release build offers the entry only when Sparkle started and no check
+    /// is running — switching channel starts a check, so the entry must come
+    /// back by itself when that check ends, not stay disabled.
+    func testAReleaseBuildOffersTheEntryOnlyWhenIdleAndStarted() {
+        XCTAssertTrue(Updater.canOfferCheck(devBuild: false, started: true, checking: false))
+        XCTAssertFalse(Updater.canOfferCheck(devBuild: false, started: true, checking: true))
+        XCTAssertFalse(Updater.canOfferCheck(devBuild: false, started: false, checking: false))
+    }
 }

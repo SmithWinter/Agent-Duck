@@ -1030,11 +1030,21 @@ struct RecentConversions: View {
         }
     }
 
-    /// The records the search and the "needs attention" filter keep.
+    /// The records the search and the "needs attention" filter keep. The origin
+    /// filter reads each record's installed origin, so a converted extension the
+    /// user replaced with the App Store version no longer sits in the
+    /// "converted" group.
     private var filtered: [ConversionRecord] {
         ExtensionListFilter.apply(history.records, query: query, onlyProblems: onlyProblems,
                                   issues: healthMonitor.issues,
+                                  origins: recordOrigins(history.records),
                                   origin: originFilter)
+    }
+
+    /// The installed origin of every record, keyed by record id. `installedOrigin`
+    /// is cached per path, so building this map costs one plist read per new app.
+    private func recordOrigins(_ records: [ConversionRecord]) -> [ConversionRecord.ID: ExtensionOrigin] {
+        Dictionary(records.map { ($0.id, $0.installedOrigin) }, uniquingKeysWith: { first, _ in first })
     }
 
     /// The native Safari extension hosts the search keeps. The "needs attention"
