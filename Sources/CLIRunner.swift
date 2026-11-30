@@ -138,11 +138,15 @@ final class CLIRunner: @unchecked Sendable {
         return parseXcodeVersion(output)
     }
 
-    /// Pure parser for an `xcodebuild -version` first line, e.g. "Xcode 16.2" or
-    /// "Xcode 26.0 beta 1". Returns nil on any garbage. Exported for tests.
-    static func parseXcodeVersion(_ line: String) -> (Int, Int)? {
+    /// Pure parser for `xcodebuild -version` output, e.g. "Xcode 16.2\nBuild
+    /// version 16C5029f" or "Xcode 26.0 beta 1". Returns nil on any garbage.
+    /// Exported for tests.
+    static func parseXcodeVersion(_ output: String) -> (Int, Int)? {
+        // Only the first line carries the marketing version; the second is the
+        // build number, and without this split "16.2\nBuild" fails Int parsing.
+        guard let firstLine = output.split(separator: "\n", maxSplits: 1).first else { return nil }
         // First line is "Xcode M.m ..." or "Xcode M.m" — strip "Xcode " prefix
-        let trimmed = line.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = firstLine.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.hasPrefix("Xcode ") else { return nil }
         let versionPart = String(trimmed.dropFirst("Xcode ".count))
         // Split on space to drop beta suffix, then split on dots

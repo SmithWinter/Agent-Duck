@@ -119,6 +119,18 @@ final class LegacyCLIRunnerTests: XCTestCase {
         XCTAssertNil(CLIRunner.parseXcodeVersion("Xcode abc.def"))
     }
 
+    func testParseXcodeVersionRealXcodebuildOutput() {
+        // `xcodebuild -version` prints a second "Build version ..." line; the
+        // parser must read only the first line or real output parses as nil.
+        let result = CLIRunner.parseXcodeVersion("Xcode 27.2\nBuild version 27B52\n")
+        XCTAssertEqual(result?.0, 27)
+        XCTAssertEqual(result?.1, 2)
+        let old = CLIRunner.parseXcodeVersion("Xcode 15.4\nBuild version 15E204a\n")
+        XCTAssertEqual(old?.0, 15)
+        XCTAssertEqual(old?.1, 4)
+        XCTAssertNil(CLIRunner.parseXcodeVersion("Build version 27B52\nXcode 27.2"))
+    }
+
     func testMinimumXcodeVersion() {
         let min = CLIRunner.minimumXcodeVersion
         XCTAssertEqual(min.0, 16)

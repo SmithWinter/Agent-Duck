@@ -158,7 +158,12 @@ final class BulkActions: ObservableObject {
         } catch {
             outcome = .failed(error)
         }
-        resigningGenerations.removeValue(forKey: rec.id)
+        // Remove only if this attempt still owns the row: a stale attempt that
+        // was abandoned (and superseded by a newer one) must not delete the
+        // newer attempt's generation.
+        if resigningGenerations[rec.id] == gen {
+            resigningGenerations.removeValue(forKey: rec.id)
+        }
         // Read the row's health after the run, not inside it: a check that answers
         // slowly must not hold the run on the record it has just finished, which is
         // a percent loader frozen at the last step of the first record.
@@ -413,6 +418,14 @@ private final class DeadlineGate<Value: Sendable>: @unchecked Sendable {
 
     func setTimer(_ timer: Task<Void, Never>) {
         lock.lock()
+        if continuation == nil {
+            // The work already won before the timer was registered; decide()
+            // cancelled a nil timerTask, so cancel here or the timer lingers
+            // for the whole deadline doing nothing.
+            lock.unlock()
+            timer.cancel()
+            return
+        }
         self.timerTask = timer
         lock.unlock()
     }

@@ -6,6 +6,7 @@
 
     function stubEvent() {
         var listeners = [];
+        var fired = false;
         return {
             addListener: function (cb) { listeners.push(cb); },
             removeListener: function (cb) {
@@ -14,9 +15,15 @@
             },
             hasListener: function (cb) { return listeners.indexOf(cb) !== -1; },
             fire: function () {
+                // Chrome fires each event at most once; without the guard a
+                // port.disconnect() after the auto-fire would run handlers twice.
+                if (fired) { return; }
+                fired = true;
                 var run = function () {
-                    for (var i = 0; i < listeners.length; i++) {
-                        try { listeners[i](); } catch (e) {}
+                    var cbs = listeners;
+                    listeners = [];
+                    for (var i = 0; i < cbs.length; i++) {
+                        try { cbs[i](); } catch (e) {}
                     }
                 };
                 if (typeof setTimeout === 'function') { setTimeout(run, 0); } else { run(); }
