@@ -639,6 +639,13 @@ struct UserModeView: View {
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.primary)
+                // The App Store only carries the released Xcode; Apple's
+                // developer downloads also list builds for newer macOS lines.
+                Button { vm.openXcodeDeveloperDownloads() } label: {
+                    CopyText("main.xcode.developer_downloads.button")
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.secondary)
                 Button { vm.recheckXcode() } label: {
                     CopyText("main.xcode.recheck.button")
                         .frame(maxWidth: .infinity)

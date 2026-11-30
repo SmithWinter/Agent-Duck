@@ -2,9 +2,11 @@ name: Vibeduck
 options:
   bundleIdPrefix: com.smithwinter
   deploymentTarget:
-    # 13.5 keeps the app on every Mac the old engine's runtime supported, so the
-    # native engine swap drops nobody.
-    macOS: "13.5"
+    # 14.5 is the oldest macOS that can install Xcode 16, and the conversion
+    # pipeline requires Xcode 16+ (R-05 minimum-version gate). Keeping the two
+    # aligned means the "update Xcode" remedy is installable on every Mac the
+    # app runs on.
+    macOS: "14.5"
   createIntermediateGroups: true
   # English is the source language and the lookup key; Vietnamese lives in
   # Resources/Localization/vi.lproj. XcodeGen derives knownRegions from the
@@ -100,7 +102,7 @@ targets:
         SUPublicEDKey: "SQv8RB3Y/icFrHvHnebAzyb4lpYibeMqXwIwz0OsjLs="
         SUAutomaticallyUpdate: true
         SUEnableAutomaticChecks: true
-        LSMinimumSystemVersion: "13.5"
+        LSMinimumSystemVersion: "14.5"
         # One copy of the app at a time. Two instances would lose each other's
         # history records and install over the same ~/Applications/<App>.app.
         # The engine.lock in CLILease is the second line of defence, for the
@@ -211,7 +213,7 @@ targets:
         CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        LSMinimumSystemVersion: "13.5"
+        LSMinimumSystemVersion: "14.5"
         NSHumanReadableCopyright: "Copyright © 2026 Agent Duck."
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
@@ -258,7 +260,7 @@ targets:
     type: bundle.unit-test
     platform: macOS
     # The test bundle is never shipped. It links the macOS 14 XCTest, so it
-    # needs its own deployment target; the app keeps macOS 13.5.
+    # needs its own deployment target; the app keeps macOS 14.5.
     deploymentTarget: "14.0"
     sources:
       - path: Tests
