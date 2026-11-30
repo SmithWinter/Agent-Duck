@@ -688,5 +688,125 @@
       "en": "Updates are off in Agent Duck Dev",
       "vi": "Agent Duck Dev đang tắt nhận cập nhật"
     }
+  },
+  "updates.permission.title": {
+    "standard": {
+      "en": "Allow Agent Duck to check for updates?",
+      "vi": "Cho Agent Duck kiểm tra cập nhật không?"
+    },
+    "agent": {
+      "en": "Check for updates from Agent Duck?",
+      "vi": "Để Agent Duck tự kiểm tra bản mới không?"
+    }
+  },
+  "updates.permission.body": {
+    "standard": {
+      "en": "Agent Duck checks the release feed in the background and tells you when a new version is ready.",
+      "vi": "Agent Duck tự kiểm tra kênh phát hành ở nền và báo bạn khi có bản mới."
+    },
+    "agent": {
+      "en": "Agent Duck checks the release feed quietly in the background.",
+      "vi": "Agent Duck lặng lẽ kiểm tra kênh phát hành ở nền."
+    }
+  },
+  "updates.permission.allow": {
+    "standard": { "en": "Allow", "vi": "Cho phép" },
+    "agent": { "en": "Allow", "vi": "Đồng ý" }
+  },
+  "updates.permission.decline": {
+    "standard": { "en": "Not Now", "vi": "Để sau" },
+    "agent": { "en": "Not Now", "vi": "Để sau" }
+  },
+  "updates.checking.title": {
+    "standard": { "en": "Checking for updates…", "vi": "Đang kiểm tra cập nhật…" },
+    "agent": { "en": "Checking the feed…", "vi": "Đang kiểm tra kênh…" }
+  },
+  "updates.checking.cancel": {
+    "standard": { "en": "Cancel", "vi": "Hủy" },
+    "agent": { "en": "Stop", "vi": "Dừng" }
+  },
+  "updates.found.title": {
+    "standard": { "en": "A new version is available", "vi": "Có bản cập nhật mới" },
+    "agent": { "en": "New version ready", "vi": "Đã có bản mới" }
+  },
+  "updates.found.body": {
+    "standard": {
+      "en": "Agent Duck %@ is ready to install.",
+      "vi": "Agent Duck %@ đã sẵn sàng để cài."
+    },
+    "agent": {
+      "en": "Agent Duck %@ is ready.",
+      "vi": "Bản %@ đã sẵn sàng."
+    }
+  },
+  "updates.found.install": {
+    "standard": { "en": "Install", "vi": "Cài đặt" },
+    "agent": { "en": "Install", "vi": "Cài ngay" }
+  },
+  "updates.found.later": {
+    "standard": { "en": "Later", "vi": "Để sau" },
+    "agent": { "en": "Later", "vi": "Để sau" }
+  },
+  "updates.found.skip": {
+    "standard": { "en": "Skip this version", "vi": "Bỏ qua bản này" },
+    "agent": { "en": "Skip this version", "vi": "Bỏ qua bản này" }
+  },
+  "updates.not_found.title": {
+    "standard": { "en": "You're on the latest version", "vi": "Bạn đang dùng bản mới nhất" },
+    "agent": { "en": "Already up to date", "vi": "Đang là bản mới nhất" }
+  },
+  "updates.not_found.body": {
+    "standard": {
+      "en": "Agent Duck %@ is the newest version on the channel you have on.",
+      "vi": "Agent Duck %@ là bản mới nhất trên kênh bạn đang bật."
+    },
+    "agent": {
+      "en": "Agent Duck %@ is the newest on your channel.",
+      "vi": "%@ là bản mới nhất trên kênh của bạn."
+    }
+  },
+  "updates.error.title": {
+    "standard": { "en": "Update check failed", "vi": "Không kiểm tra được cập nhật" },
+    "agent": { "en": "Update error", "vi": "Lỗi cập nhật" }
+  },
+  "updates.error.body": {
+    "standard": { "en": "%@", "vi": "%@" },
+    "agent": { "en": "%@", "vi": "%@" }
+  },
+  "updates.ok": {
+    "standard": { "en": "OK", "vi": "OK" },
+    "agent": { "en": "Roger", "vi": "Rõ" }
+  },
+  "updates.download.title": {
+    "standard": { "en": "Downloading update…", "vi": "Đang tải bản cập nhật…" },
+    "agent": { "en": "Downloading…", "vi": "Đang tải…" }
+  },
+  "updates.download.cancel": {
+    "standard": { "en": "Cancel", "vi": "Hủy" },
+    "agent": { "en": "Stop", "vi": "Dừng" }
+  },
+  "updates.ready.title": {
+    "standard": { "en": "Update ready to install", "vi": "Bản cập nhật đã sẵn sàng cài" },
+    "agent": { "en": "Ready to install", "vi": "Sẵn sàng cài" }
+  },
+  "updates.ready.body": {
+    "standard": { "en": "Restart Agent Duck to finish the update.", "vi": "Khởi động lại Agent Duck để hoàn tất cập nhật." },
+    "agent": { "en": "Relaunch to finish.", "vi": "Mở lại để hoàn tất." }
+  },
+  "updates.ready.install": {
+    "standard": { "en": "Install and Relaunch", "vi": "Cài và mở lại" },
+    "agent": { "en": "Relaunch", "vi": "Mở lại" }
+  },
+  "updates.ready.later": {
+    "standard": { "en": "Later", "vi": "Để sau" },
+    "agent": { "en": "Later", "vi": "Để sau" }
+  },
+  "updates.installing.title": {
+    "standard": { "en": "Installing update…", "vi": "Đang cài đặt…" },
+    "agent": { "en": "Installing…", "vi": "Đang cài…" }
+  },
+  "updates.installed.title": {
+    "standard": { "en": "Update installed", "vi": "Đã cài cập nhật" },
+    "agent": { "en": "Updated", "vi": "Đã lên bản mới" }
   }
 }

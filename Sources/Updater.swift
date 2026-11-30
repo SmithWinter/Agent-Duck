@@ -34,12 +34,24 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
             UserDefaults.standard.set(betaChannel, forKey: Self.betaChannelKey)
             // Sparkle reads the feed URL on every check, so the change takes
             // effect now instead of on the next launch.
-            controller.updater.checkForUpdatesInBackground()
+            controller.checkForUpdatesInBackground()
         }
     }
 
-    private lazy var controller = SPUStandardUpdaterController(
-        startingUpdater: !Updater.isDevBuild, updaterDelegate: self, userDriverDelegate: nil)
+    /// Our own update UI, so every alert's copy is this app's (see
+    /// `UpdaterUserDriver`). The beta feed is still chosen only while the
+    /// beta toggle is on — `feedURLString(for:)`.
+    private let userDriver = UpdaterUserDriver()
+
+    /// A bare `SPUUpdater` rather than `SPUStandardUpdaterController`: the
+    /// controller only ever drives Sparkle's stock UI, while this passes our
+    /// own `SPUUserDriver` in. Started immediately unless this is a test build.
+    private lazy var controller: SPUUpdater = {
+        let updater = SPUUpdater(hostBundle: Bundle.main, applicationBundle: Bundle.main,
+                                 userDriver: userDriver, delegate: self)
+        if !Updater.isDevBuild { try? updater.start() }
+        return updater
+    }()
 
     /// Set at launch to report whether a conversion is in flight. An update
     /// that relaunches the app mid-convert would kill xcodebuild halfway.
@@ -82,16 +94,16 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
 
     /// Sparkle persists this in user defaults; we mirror it for the SwiftUI toggle.
     var automaticallyChecksForUpdates: Bool {
-        get { controller.updater.automaticallyChecksForUpdates }
+        get { controller.automaticallyChecksForUpdates }
         set {
             objectWillChange.send()
-            controller.updater.automaticallyChecksForUpdates = newValue
+            controller.automaticallyChecksForUpdates = newValue
         }
     }
 
     /// Whether a check can currently be initiated
     var canCheckForUpdates: Bool {
-        controller.updater.canCheckForUpdates
+        controller.canCheckForUpdates
     }
 
     /// Settings and menu "Check for Updates" — triggers Sparkle's native update UI.
@@ -102,7 +114,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
             showDevBuildNotice()
             return
         }
-        controller.updater.checkForUpdates()
+        controller.checkForUpdates()
     }
 
     @MainActor
