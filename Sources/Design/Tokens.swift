@@ -27,6 +27,12 @@ extension Theme {
                          reduced: Animation? = Motion.fade) -> Animation? {
             reduceMotion ? reduced : token
         }
+
+        /// The failed-seal tilt in degrees. Reduce Motion keeps the seal
+        /// upright — only the fade remains, matching `StampIn`.
+        static func stampTilt(stamped: Bool, reduceMotion: Bool) -> Double {
+            reduceMotion ? 0 : (stamped ? -12 : 0)
+        }
     }
 }
 

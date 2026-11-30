@@ -88,6 +88,8 @@ struct DeliveredCard: View {
     @State private var halo = false
     /// Confetti burst progress (0...1); 0 means not playing. Skipped under Reduce Motion.
     @State private var confetti: CGFloat = 0
+    /// Bumped on every appear, so a late unmount task only clears its own burst.
+    @State private var playToken = UUID()
 
     private static let confettiColors: [Color] = [
         Theme.Colors.accentGreen, Theme.Colors.primary, .yellow, .orange, .pink
@@ -166,6 +168,10 @@ struct DeliveredCard: View {
         .overlay {
             if !reduceMotion, confetti > 0 {
                 ConfettiBurst(progress: confetti, colors: Self.confettiColors)
+                    // The card is inert, and so is its confetti: particles flung
+                    // above the card must not catch clicks or VoiceOver focus.
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
             }
         }
         .agentDecoration(alignment: .bottomTrailing) {
@@ -174,10 +180,20 @@ struct DeliveredCard: View {
         }
         .onAppear {
             landed = true
+            playToken = UUID()
             if !reduceMotion {
                 withAnimation(.easeOut(duration: 0.7).delay(0.2)) { halo = true }
                 confetti = 0.001
                 withAnimation(.linear(duration: 1.1)) { confetti = 1 }
+                // Unmount the burst once it has played out (opacity is already 0
+                // at progress 1), so the 40 particles stop being laid out for the
+                // rest of the card's life. The token guards a replayed onAppear
+                // from unmounting a newer burst early.
+                let token = playToken
+                Task {
+                    try? await Task.sleep(for: .seconds(1.3))
+                    if token == playToken { confetti = 0 }
+                }
             }
             if mode == .standard {
                 SoundPlayer.play(.chime)
@@ -255,7 +271,7 @@ struct FailedCard: View {
             Image(systemName: "xmark.seal.fill")
                 .font(.system(size: 44))
                 .foregroundStyle(Theme.Colors.accentRed)
-                .rotationEffect(.degrees(stamped ? -12 : 0))
+                .rotationEffect(.degrees(Theme.Motion.stampTilt(stamped: stamped, reduceMotion: reduceMotion)))
                 .scaleEffect(stamped || reduceMotion ? 1 : 2.4)
                 .opacity(stamped ? 0.9 : 0)
                 .offset(x: -Theme.Space.md, y: Theme.Space.md)

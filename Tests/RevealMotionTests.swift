@@ -35,4 +35,12 @@ final class RevealMotionTests: XCTestCase {
         XCTAssertEqual(DropGlyph.symbolName(for: .standard), "puzzlepiece.extension")
         XCTAssertEqual(DropGlyph.symbolName(for: .agent), "shippingbox.fill")
     }
+
+    func testStampTiltRotatesOnlyWhenMotionIsAllowed() {
+        XCTAssertEqual(Theme.Motion.stampTilt(stamped: true, reduceMotion: false), -12)
+        XCTAssertEqual(Theme.Motion.stampTilt(stamped: false, reduceMotion: false), 0)
+        // Reduce Motion keeps the seal upright: rotation is movement, not fade.
+        XCTAssertEqual(Theme.Motion.stampTilt(stamped: true, reduceMotion: true), 0)
+        XCTAssertEqual(Theme.Motion.stampTilt(stamped: false, reduceMotion: true), 0)
+    }
 }

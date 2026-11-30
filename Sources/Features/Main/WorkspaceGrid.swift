@@ -130,15 +130,19 @@ private struct QueueCard: View {
                     .truncationMode(.middle)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Theme.Space.xs)
-                // Settled states cascade down the grid: the status pill waits its
-                // turn by position, so a finished batch ripples instead of popping
-                // at once. Live states (preparing/converting) stay on the card's
-                // immediate animation above, so the busy chip never lags.
+                // Settled states (done/failed/skipped) cascade down the grid: the
+                // pill waits its turn by position, so a finished batch ripples
+                // instead of popping at once. Busy states (preparing/converting)
+                // deliberately keep the immediate animation, so the live chip and
+                // the card border never lag behind the run.
                 status
                     .animation(
-                        Theme.Motion.pick(Theme.Motion.snappy.delay(min(Double(position - 1), 8) * 0.06),
-                                          reduceMotion: reduceMotion,
-                                          reduced: Theme.Motion.fade),
+                        Theme.Motion.pick(
+                            item.status.isBusy
+                                ? Theme.Motion.snappy
+                                : Theme.Motion.snappy.delay(min(Double(position - 1), 8) * 0.06),
+                            reduceMotion: reduceMotion,
+                            reduced: Theme.Motion.fade),
                         value: item.status)
             }
             detail

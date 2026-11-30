@@ -704,7 +704,10 @@ final class ConverterViewModel: ObservableObject {
             clearRunOutcome()
             needsXcode = false
             needsAppleAccount = false
-            xcodeStatus = .ready
+            // Re-measure instead of assuming: a fix that left a below-minimum
+            // Xcode must not be erased by a hardcoded .ready here — the probe
+            // re-runs and beginConversion reads the real status from it.
+            probe.invalidate()
             userConvert()
         }
     }

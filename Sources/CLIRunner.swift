@@ -130,6 +130,14 @@ final class CLIRunner: @unchecked Sendable {
         packagerResolvable() && firstLaunchComplete()
     }
 
+    /// Whether the active Xcode passes every gate — full install, first launch
+    /// complete, and at least the minimum version. This, not `xcodeReady()`
+    /// alone, is the state a fix path must leave behind: a too-old Xcode is
+    /// "ready" but still refuses to convert.
+    static func xcodeUsable() -> Bool {
+        xcodeStatus() == .ready
+    }
+
     /// Reads the active Xcode's marketing version. Returns nil if Xcode is not
     /// installed or the version cannot be parsed. Uses `xcodebuild -version` via
     /// the existing `runCapturing` seam so tests can inject fake output.
@@ -363,7 +371,7 @@ final class CLIRunner: @unchecked Sendable {
     /// Judge a fix by the state it left behind, not by the script's exit status —
     /// a command can complain and still have done the job.
     private static func outcome(of result: AdminResult) -> FixOutcome {
-        if xcodeReady() { return .fixed }
+        if xcodeUsable() { return .fixed }
         if result.cancelled { return .cancelled }
         return .failed(result.message)
     }
