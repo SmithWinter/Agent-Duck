@@ -1,6 +1,6 @@
 # ADR 0006 — Native messaging bridge: stub ngay (A), relay sau có điều kiện (B)
 
-- Trạng thái: đã chốt. A đang triển khai (xem R-11 trong [risk-register.md](../risk-register.md)); B là hướng có điều kiện, chưa được duyệt
+- Trạng thái: đã chốt. A **đã triển khai** (2026-11-28, xem R-11 trong [risk-register.md](../risk-register.md)); B là hướng có điều kiện, chưa được duyệt
 - Ngày: 2026-11-25
 - Liên quan: [0001](0001-native-engine.md), [0005](0005-license-path.md), R-11 trong [risk-register.md](../risk-register.md)
 
@@ -28,14 +28,25 @@ Sự thật nền về Safari (đã kiểm chứng 2026-11-25):
 ## Quyết định
 
 **A — làm ngay:** bơm một stub shim nhỏ vào extension đã convert (chỉ khi report
-báo quirk `NATIVE_MESSAGING_CALL`), tại cùng điểm injection với storage seed
-(`vibeduck-storage-seed.js`). Shim định nghĩa `__vibeduckConnectNative` /
-`__vibeduckSendNativeMessage` thành stub: trả về Port giả whose `onDisconnect` fire
-bất đồng bộ, `postMessage` no-op, `sendNativeMessage` gọi callback với
-`runtime.lastError` rõ nghĩa, và `console.warn` một lần mỗi page. Đồng thời engine
-thêm entry `degraded` vào conversion report: "extension dùng native messaging —
-Safari không hỗ trợ, các lời gọi sẽ bị bỏ qua". Không còn TypeError; người dùng
-biết ngay lúc convert (đúng triết lý R-07: trung thực thay vì lỗi im lặng).
+báo quirk `NATIVE_MESSAGING_CALL`). **Thực tế triển khai:** shim được inject
+**per-file** bởi chính `NativeMessagingCallTransform.apply`, chứ không phải tại
+cùng điểm injection với storage seed (`vibeduck-storage-seed.js`). Lí do: transform
+này apply trên EVERY .js/.mjs trong extension (background worker, popup, options
+page, content scripts), và gọi native messaging có thể xuất hiện ở bất kỳ context
+nào. Shim được prepend ở **directive prologue end** (sau BOM, sau "use strict")
+của từng file có ít nhất một call site được rewrite và chưa có marker.
+
+Shim định nghĩa `__vibeduckConnectNative` / `__vibeduckSendNativeMessage` thành
+stub: trả về Port giả whose `onDisconnect` fire bất đồng bộ, `postMessage` no-op,
+`sendNativeMessage` gọi callback với `runtime.lastError` rõ nghĩa, và `console.warn`
+một lần mỗi page. Đồng thời engine thêm entry `degraded` vào conversion report:
+"extension dùng native messaging — Safari không hỗ trợ, các lời gọi sẽ bị bỏ qua".
+Không còn TypeError; người dùng biết ngay lúc convert (đúng triết lý R-07: trung
+thực thay vì lỗi im lặng).
+
+Lưu ý: Mechanism khác với sketch ban đầu ("cùng điểm injection với storage seed")
+nhưng vẫn thoả A: call site được redirect sang stub, stub được inject trước khi
+code chạy, và report ghi degradation.
 
 **B — sau này, có điều kiện:** chỉ triển khai relay thật khi số liệu từ A cho thấy
 nhu cầu đủ lớn. B thay **thân shim** (cùng điểm injection, cùng tên member — call
@@ -74,11 +85,17 @@ runtime của stub.
 ## Cách kiểm chứng quyết định này còn đúng
 
 ```bash
-# A đã triển khai: report phải có entry degraded khi quirk apply
-grep -rn "degraded" Engine/Sources/EngineReport/Report.swift | head -3
-# Shim được inject có điều kiện theo report
-grep -rn "native-bridge\|__vibeduckConnectNative" Sources/ Engine/Sources/ | grep -v Tests | head -5
+# A đã triển khai (2026-11-28): shim được inject per-file
+# - Shim source constant
+ls Engine/Sources/EngineCore/NativeMessagingShim.swift
+# - Transform inject shim
+grep -n "NativeMessagingShim.source" Engine/Sources/EngineCore/Transforms.swift
+# - Degradation được report
+grep -n "NATIVE_MESSAGING_CALL_UNSUPPORTED" Engine/Sources/EngineCore/Transforms.swift
+# - Shim marker và detail
+grep -n "vibeduck-native-messaging-shim v1" Engine/Sources/EngineCore/NativeMessagingShim.swift
 # Khi nào muốn rà soát ngưỡng B: đếm degradation trong report các lần convert thật
+grep -c "NATIVE_MESSAGING_CALL_UNSUPPORTED" .build/reports/*.json 2>/dev/null || echo "chưa có run nào"
 ```
 
 Nếu số liệu degradation cho thấy native messaging là nhu cầu lớn, mở lại mục B

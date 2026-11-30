@@ -377,9 +377,8 @@ struct ChromeSchemeLiteralTransform: Transform {
 /// report success and the native side reads back the old value. The one binding
 /// that is reassignable — the global `chrome` — must stay native, or WebKit skips
 /// the frame at message dispatch. So the call sites are pointed at two private
-/// members instead. Nothing in this engine publishes those members — only the
-/// retired Node-based engine's runtime shim did — which is a known gap: until a
-/// bridge ships, a converted extension that calls `connectNative` throws.
+/// members instead. A stub shim is prepended per-file to define those members
+/// as no-ops (ADR-0006 direction A), preventing `TypeError` on Safari (R-11).
 struct NativeMessagingCallTransform: Transform {
     let id = TransformID("quirk.native-messaging-call")
     let quirk = QuirkID("NATIVE_MESSAGING_CALL")
@@ -422,12 +421,31 @@ struct NativeMessagingCallTransform: Transform {
             rewritten += 1
         }
 
+        // Per-file shim injection (ADR-0006 A): if we rewrote at least one call
+        // site and the file does not already contain the shim marker, prepend the
+        // shim at the directive prologue end. An insertion edit has range.count
+        // == 0 so it consumes no diff budget.
+        if rewritten > 0 && !input.bytes.containsSequence(Array(NativeMessagingShim.marker.utf8)) {
+            let prologueEnd = directivePrologueEnd(input.bytes)
+            edits.replace(prologueEnd..<prologueEnd, with: NativeMessagingShim.source)
+        }
+
         var degradations: [Degradation] = []
         if seen > rewritten {
             degradations.append(
                 Degradation(
                     reason: "NATIVE_MESSAGING_CALL_NOT_REWRITABLE",
                     detail: "\(seen - rewritten) call site(s) are destructured or bracket-accessed"
+                )
+            )
+        }
+        // Report the new degradation for every file where we redirected calls to stubs.
+        // This appears in addition to NOT_REWRITABLE when seen > rewritten > 0.
+        if rewritten > 0 {
+            degradations.append(
+                Degradation(
+                    reason: "NATIVE_MESSAGING_CALL_UNSUPPORTED",
+                    detail: "\(rewritten) native-messaging call site(s) redirected to stubs — Safari Web Extensions cannot reach third-party native hosts; the calls are no-ops"
                 )
             )
         }

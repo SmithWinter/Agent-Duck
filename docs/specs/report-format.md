@@ -173,7 +173,7 @@ kèm bốn caveat.
   },
   "verdict": {
     "convertible": true,
-    "caveatCount": 4,
+    "caveatCount": 5,
     "reasons": [
       {
         "code": "degraded.webrequest_blocking",
@@ -184,6 +184,11 @@ kèm bốn caveat.
         "code": "degraded.background_state_loss",
         "confidence": "measured",
         "text": "Background page chạy thành service worker, nên state trong bộ nhớ mất khi Safari cho worker ngủ."
+      },
+      {
+        "code": "degraded.native-messaging-call",
+        "confidence": "measured",
+        "text": "Extension dùng native messaging — Safari không hỗ trợ, các lời gọi sẽ bị bỏ qua."
       },
       {
         "code": "inferred.dynamic_rule_rewrite",
@@ -326,6 +331,16 @@ kèm bốn caveat.
       "userImpact": "Thiết lập vừa đổi trong phiên có thể quay về mặc định."
     },
     {
+      "id": "native-messaging-call",
+      "state": "degraded",
+      "confidence": "measured",
+      "capability": "chrome.runtime.connectNative / sendNativeMessage",
+      "symptom": "Extension dùng native messaging nhưng Safari không thể kết nối tới native host bên thứ ba.",
+      "files": ["background.js"],
+      "detail": "Safari Web Extensions không thể kết nối tới third-party native hosts; mọi lời gọi đã được chuyển sang stub và là no-op.",
+      "userImpact": "Tính năng native messaging không hoạt động."
+    },
+    {
       "id": "dynamic-rules-unverified",
       "state": "degraded",
       "confidence": "inferred",
@@ -406,8 +421,8 @@ Render từ JSON, cùng thứ tự. Mẫu:
 
 - 4 transform đã chạy (1 không đổi gì)
 - 1 permission bị nới, 1 bị bỏ
-- 4 degradation: 4 degraded, 0 blocked
-- 1 trong 4 degradation là **phỏng đoán**, chưa đo
+- 5 degradation: 5 degraded, 0 blocked
+- 1 trong 5 degradation là **phỏng đoán**, chưa đo
 
 ## Thay đổi đã thực hiện
 
@@ -435,6 +450,10 @@ Safari không có webRequest blocking; content script và element hiding vẫn c
 ### degraded — State trong background
 Service worker bị cho ngủ sau ~30 giây không hoạt động.
 *Bạn sẽ thấy:* thiết lập vừa đổi trong phiên có thể quay về mặc định.
+
+### degraded — Native messaging
+Extension dùng native messaging nhưng Safari không thể kết nối tới native host bên thứ ba.
+*Bạn sẽ thấy:* tính năng native messaging không hoạt động.
 
 ### degraded — Rule động (**phỏng đoán**)
 Phỏng đoán: 3 rule thêm lúc chạy có thể không tương đương. Chưa đo được.

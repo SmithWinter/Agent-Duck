@@ -392,3 +392,70 @@ public struct EditList: Sendable {
         return TransformOutput(bytes: out, changes: changes, degradations: degradations)
     }
 }
+
+// MARK: - Directive prologue scanner
+
+/// Returns the byte offset just past the directive prologue of a JavaScript file.
+///
+/// The directive prologue is the sequence of string-literal directives (like
+/// "use strict") at the very beginning of a script, optionally preceded by a BOM.
+/// Code placed in front of a directive turns it into a plain expression, which
+/// would quietly take a strict bundle out of strict mode.
+///
+/// This is the engine-local version adapted from
+/// `Sources/Features/KeepSettings/BackgroundHookPatcher.swift`.
+///
+/// - Parameter bytes: The file bytes to scan.
+/// - Returns: The offset where non-prologue code begins (after BOM and directives).
+func directivePrologueEnd(_ bytes: [UInt8]) -> Int {
+    var end = bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0
+    while true {
+        var i = skipSpaceAndComments(bytes, from: end, crossingLines: true)
+        guard i < bytes.count, bytes[i] == UInt8(ascii: "\"") || bytes[i] == UInt8(ascii: "'") else { break }
+        let quote = bytes[i]
+        i += 1
+        while i < bytes.count, bytes[i] != quote, bytes[i] != 0x0A, bytes[i] != 0x0D {
+            i += bytes[i] == UInt8(ascii: "\\") ? 2 : 1
+        }
+        guard i < bytes.count, bytes[i] == quote else { break }
+        i = skipSpaceAndComments(bytes, from: i + 1, crossingLines: false)
+        if i < bytes.count, bytes[i] == UInt8(ascii: ";") {
+            end = i + 1
+        } else if i >= bytes.count || bytes[i] == 0x0A || bytes[i] == 0x0D {
+            end = i
+        } else {
+            break
+        }
+    }
+    return end
+}
+
+/// Skips whitespace, line terminators (when `crossingLines`), and comments.
+///
+/// - Parameters:
+///   - bytes: The bytes to scan.
+///   - start: Starting offset.
+///   - crossingLines: Whether to cross line boundaries.
+/// - Returns: The first offset at which a non-skipped byte is found.
+func skipSpaceAndComments(_ bytes: [UInt8], from start: Int, crossingLines: Bool) -> Int {
+    var i = start
+    while i < bytes.count {
+        switch bytes[i] {
+        case 0x20, 0x09:
+            i += 1
+        case 0x0A where crossingLines, 0x0D where crossingLines:
+            i += 1
+        case UInt8(ascii: "/") where i + 1 < bytes.count && bytes[i + 1] == UInt8(ascii: "/"):
+            while i < bytes.count, bytes[i] != 0x0A, bytes[i] != 0x0D { i += 1 }
+        case UInt8(ascii: "/") where i + 1 < bytes.count && bytes[i + 1] == UInt8(ascii: "*"):
+            i += 2
+            while i + 1 < bytes.count, !(bytes[i] == UInt8(ascii: "*") && bytes[i + 1] == UInt8(ascii: "/")) {
+                i += 1
+            }
+            i = min(i + 2, bytes.count)
+        default:
+            return i
+        }
+    }
+    return i
+}

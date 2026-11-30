@@ -126,12 +126,14 @@ public enum Quirks {
         ),
         Quirk(
             id: QuirkID("NATIVE_MESSAGING_CALL"),
-            title: "connectNative / sendNativeMessage không ghi đè được",
+            title: "connectNative / sendNativeMessage: stub shim đã đóng gói, call site được chuyển sang stub",
             transform: "quirk.native-messaging-call",
             budgetBytes: 512,
             evidence: "connectNative là custom-value slot: assign, defineProperty và "
                 + "delete đều báo thành công và native vẫn đọc giá trị cũ. Global "
-                + "chrome phải giữ native, nếu không WebKit bỏ qua frame lúc dispatch.",
+                + "chrome phải giữ native, nếu không WebKit bỏ qua frame lúc dispatch. "
+                + "ADR-0006 hướng A: stub shim được inject per-file vào đầu directive prologue, "
+                + "định nghĩa __vibeduckConnectNative và __vibeduckSendNativeMessage làm no-op.",
             // No extension is named in the evidence: the slot behaviour is read
             // off WebKit, not off a converter run. Marked `inferred` so the report
             // says so rather than presenting it as measured.

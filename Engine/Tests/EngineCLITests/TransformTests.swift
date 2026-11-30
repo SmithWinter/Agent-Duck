@@ -172,17 +172,17 @@ final class TransformTests: XCTestCase {
     // MARK: - §5.4 native messaging
 
     func testConnectNativeCallSiteIsRedirected() throws {
-        XCTAssertEqual(
-            try apply(NativeMessagingCallTransform(), #"chrome.runtime.connectNative("host")"#),
-            #"chrome.runtime.__vibeduckConnectNative("host")"#
-        )
+        let result = try apply(NativeMessagingCallTransform(), #"chrome.runtime.connectNative("host")"#)
+        // Shim is prepended, then the rewritten line
+        XCTAssertTrue(result.contains("/* vibeduck-native-messaging-shim v1 */"))
+        XCTAssertTrue(result.contains("chrome.runtime.__vibeduckConnectNative(\"host\")"))
     }
 
     func testSendNativeMessageCallSiteIsRedirected() throws {
-        XCTAssertEqual(
-            try apply(NativeMessagingCallTransform(), #"chrome.runtime.sendNativeMessage("h", m)"#),
-            #"chrome.runtime.__vibeduckSendNativeMessage("h", m)"#
-        )
+        let result = try apply(NativeMessagingCallTransform(), #"chrome.runtime.sendNativeMessage("h", m)"#)
+        // Shim is prepended, then the rewritten line
+        XCTAssertTrue(result.contains("/* vibeduck-native-messaging-shim v1 */"))
+        XCTAssertTrue(result.contains("chrome.runtime.__vibeduckSendNativeMessage(\"h\", m)"))
     }
 
     func testDestructuredNativeMessagingIsReportedNotGuessed() throws {
@@ -196,11 +196,173 @@ final class TransformTests: XCTestCase {
         let output = try runner.run(NativeMessagingCallTransform(), on: input)
         XCTAssertEqual(String(decoding: output.bytes, as: UTF8.self), source)
         XCTAssertEqual(output.degradations.first?.reason, "NATIVE_MESSAGING_CALL_NOT_REWRITABLE")
+        // No shim prepended when rewritten == 0
+        XCTAssertFalse(output.bytes.containsSequence(Array("/* vibeduck-native-messaging-shim v1 */".utf8)))
     }
 
     func testNativeMessagingInsideAStringIsLeftAlone() throws {
         let source = #"const s = "chrome.runtime.connectNative(";"#
         XCTAssertEqual(try apply(NativeMessagingCallTransform(), source), source)
+    }
+
+    // MARK: - §5.4 native messaging shim injection
+
+    func testShimPrependedWithSingleCallSite() throws {
+        let source = "chrome.runtime.connectNative(\"host\");"
+        let result = try apply(NativeMessagingCallTransform(), source)
+        XCTAssertTrue(result.contains("/* vibeduck-native-messaging-shim v1 */"))
+        XCTAssertTrue(result.contains("chrome.runtime.__vibeduckConnectNative(\"host\")"))
+        // Shim comes before the rewritten line
+        let shimMarkerRange = result.range(of: "/* vibeduck-native-messaging-shim v1 */")!
+        let rewrittenRange = result.range(of: "__vibeduckConnectNative")!
+        XCTAssertTrue(shimMarkerRange.lowerBound < rewrittenRange.lowerBound)
+    }
+
+    func testShimPrependedOnlyOnceWithMultipleCallSites() throws {
+        let source = """
+            chrome.runtime.connectNative("host1");
+            chrome.runtime.sendNativeMessage("host2", {});
+        """
+        let result = try apply(NativeMessagingCallTransform(), source)
+        // Count occurrences of the shim marker
+        let marker = "/* vibeduck-native-messaging-shim v1 */"
+        let count = result.components(separatedBy: marker).count - 1
+        XCTAssertEqual(count, 1, "Shim should be prepended exactly once")
+        XCTAssertTrue(result.contains("__vibeduckConnectNative"))
+        XCTAssertTrue(result.contains("__vibeduckSendNativeMessage"))
+    }
+
+    func testIdempotencyNoDoublePrepend() throws {
+        let source = "chrome.runtime.connectNative(\"host\");"
+        let input = TransformInput(
+            path: "a.js",
+            bytes: Array(source.utf8),
+            language: .javascript,
+            facts: ManifestFacts()
+        )
+        // First run
+        let output1 = try runner.run(NativeMessagingCallTransform(), on: input)
+        // Second run on the output of the first
+        let input2 = input.replacing(bytes: output1.bytes)
+        let output2 = try runner.run(NativeMessagingCallTransform(), on: input2)
+        // Second pass should have no changes (idempotency)
+        XCTAssertTrue(output2.changes.isEmpty, "Second pass should be idempotent")
+        // Marker should still appear only once
+        let result = String(decoding: output2.bytes, as: UTF8.self)
+        let count = result.components(separatedBy: "/* vibeduck-native-messaging-shim v1 */").count - 1
+        XCTAssertEqual(count, 1, "Marker should appear exactly once after idempotency")
+    }
+
+    func testMarkerAlreadyPresentNoDoublePrepend() throws {
+        let shimMarker = "/* vibeduck-native-messaging-shim v1 */"
+        let source = """
+            /* vibeduck-native-messaging-shim v1 */
+            (function () { 'use strict'; /* existing shim */ })();
+            chrome.runtime.connectNative("host");
+        """
+        let result = try apply(NativeMessagingCallTransform(), source)
+        // Count occurrences of the shim marker
+        let count = result.components(separatedBy: shimMarker).count - 1
+        XCTAssertEqual(count, 1, "Should not prepend when marker already present")
+    }
+
+    func testUseStrictProloguePreserved() throws {
+        let source = "'use strict';\nchrome.runtime.connectNative(\"host\");"
+        let result = try apply(NativeMessagingCallTransform(), source)
+        // Shim should come after the directive
+        let strictRange = result.range(of: "'use strict'")!
+        let shimRange = result.range(of: "/* vibeduck-native-messaging-shim v1 */")!
+        XCTAssertTrue(strictRange.upperBound < shimRange.lowerBound, "Shim should come after 'use strict' directive")
+    }
+
+    func testBOMPreservedWithShimAfterBOM() throws {
+        let bom: [UInt8] = [0xEF, 0xBB, 0xBF]
+        let sourceBytes: [UInt8] = bom + Array("chrome.runtime.connectNative(\"host\");".utf8)
+        let input = TransformInput(
+            path: "a.js",
+            bytes: sourceBytes,
+            language: .javascript,
+            facts: ManifestFacts()
+        )
+        let output = try runner.run(NativeMessagingCallTransform(), on: input)
+        // BOM should be preserved
+        XCTAssertTrue(output.bytes.starts(with: bom), "BOM should be preserved")
+        // Shim should come after BOM
+        let result = String(decoding: output.bytes, as: UTF8.self)
+        XCTAssertTrue(result.contains("/* vibeduck-native-messaging-shim v1 */"))
+    }
+
+    func testModuleSyntaxFileGetsShim() throws {
+        let source = "export {};\nchrome.runtime.connectNative(\"host\");"
+        let input = TransformInput(
+            path: "a.mjs",
+            bytes: Array(source.utf8),
+            language: .module,
+            facts: ManifestFacts()
+        )
+        let output = try runner.run(NativeMessagingCallTransform(), on: input)
+        let result = String(decoding: output.bytes, as: UTF8.self)
+        XCTAssertTrue(result.contains("/* vibeduck-native-messaging-shim v1 */"))
+        XCTAssertTrue(result.contains("__vibeduckConnectNative"))
+    }
+
+    // MARK: - Degradation reporting
+
+    func testDegradationUNSUPPORTEDEmittedWhenRewritten() throws {
+        let source = "chrome.runtime.connectNative(\"host\");"
+        let input = TransformInput(
+            path: "a.js",
+            bytes: Array(source.utf8),
+            language: .javascript,
+            facts: ManifestFacts()
+        )
+        let output = try runner.run(NativeMessagingCallTransform(), on: input)
+        let reasons = output.degradations.map { $0.reason }
+        XCTAssertTrue(reasons.contains("NATIVE_MESSAGING_CALL_UNSUPPORTED"))
+    }
+
+    func testBothDegradationsWhenSeenGreaterThanRewritten() throws {
+        let source = """
+            const {connectNative} = chrome.runtime;
+            chrome.runtime.connectNative("host");
+        """
+        let input = TransformInput(
+            path: "a.js",
+            bytes: Array(source.utf8),
+            language: .javascript,
+            facts: ManifestFacts()
+        )
+        let output = try runner.run(NativeMessagingCallTransform(), on: input)
+        let reasons = output.degradations.map { $0.reason }
+        XCTAssertTrue(reasons.contains("NATIVE_MESSAGING_CALL_NOT_REWRITABLE"))
+        XCTAssertTrue(reasons.contains("NATIVE_MESSAGING_CALL_UNSUPPORTED"))
+    }
+
+    func testDestructuredOnlyNoUNSUPPORTED() throws {
+        let source = "const {connectNative} = chrome.runtime;"
+        let input = TransformInput(
+            path: "a.js",
+            bytes: Array(source.utf8),
+            language: .javascript,
+            facts: ManifestFacts()
+        )
+        let output = try runner.run(NativeMessagingCallTransform(), on: input)
+        let reasons = output.degradations.map { $0.reason }
+        XCTAssertTrue(reasons.contains("NATIVE_MESSAGING_CALL_NOT_REWRITABLE"))
+        XCTAssertFalse(reasons.contains("NATIVE_MESSAGING_CALL_UNSUPPORTED"))
+    }
+
+    func testStringLiteralOnlyNoDegradations() throws {
+        let source = #"const s = "chrome.runtime.connectNative";"#
+        let input = TransformInput(
+            path: "a.js",
+            bytes: Array(source.utf8),
+            language: .javascript,
+            facts: ManifestFacts()
+        )
+        let output = try runner.run(NativeMessagingCallTransform(), on: input)
+        XCTAssertTrue(output.degradations.isEmpty, "String literal only should have no degradations")
+        XCTAssertTrue(output.changes.isEmpty, "String literal only should have no changes")
     }
 
     // MARK: - §5.5 ancestorOrigins
