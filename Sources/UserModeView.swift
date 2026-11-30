@@ -79,7 +79,9 @@ struct UserModeView: View {
         .background(WebStorePasteCatcher(onPaste: handlePaste))
         // Edit → Paste reaches the window when no text field has focus. It follows the same rules as ⌘V.
         .onPasteCommand(of: [.plainText]) { _ in handlePasteCommand() }
-        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.phase)
+        // Phase swaps (idle → ready → done/failed) land with a spring overshoot
+        // so a picked or delivered card feels physical, not just faded in.
+        .animation(Theme.Motion.pick(Theme.Motion.bouncy, reduceMotion: reduceMotion), value: vm.phase)
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.options.inputPath)
         // Each phase change replays its motion once. The first value is skipped,
         // so opening the window never plays a finished state's motion again.

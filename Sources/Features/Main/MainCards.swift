@@ -86,6 +86,12 @@ struct DeliveredCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = false
     @State private var halo = false
+    /// Confetti burst progress (0...1); 0 means not playing. Skipped under Reduce Motion.
+    @State private var confetti: CGFloat = 0
+
+    private static let confettiColors: [Color] = [
+        Theme.Colors.accentGreen, Theme.Colors.primary, .yellow, .orange, .pink
+    ]
 
     var body: some View {
         let seal = RoundedRectangle(cornerRadius: mode == .agent ? 14 : 28, style: .continuous)
@@ -157,6 +163,11 @@ struct DeliveredCard: View {
         // The card has no controls of its own, and a click on it does nothing: only the
         // buttons below it act, so the result stays until one of them is chosen.
         .allowsHitTesting(false)
+        .overlay {
+            if !reduceMotion, confetti > 0 {
+                ConfettiBurst(progress: confetti, colors: Self.confettiColors)
+            }
+        }
         .agentDecoration(alignment: .bottomTrailing) {
             AgentStamp()
                 .offset(x: -Theme.Space.sm, y: -Theme.Space.xs)
@@ -165,6 +176,8 @@ struct DeliveredCard: View {
             landed = true
             if !reduceMotion {
                 withAnimation(.easeOut(duration: 0.7).delay(0.2)) { halo = true }
+                confetti = 0.001
+                withAnimation(.linear(duration: 1.1)) { confetti = 1 }
             }
             if mode == .standard {
                 SoundPlayer.play(.chime)
