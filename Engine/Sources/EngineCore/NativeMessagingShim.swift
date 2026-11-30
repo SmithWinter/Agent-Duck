@@ -37,7 +37,10 @@ enum NativeMessagingShim {
     ///   to them).
     /// - `sendNativeMessage`: sets `runtime.lastError` so the callback can read
     ///   it, calls the callback asynchronously, clears lastError after the
-    ///   callback returns (mirroring Chrome), returns undefined.
+    ///   callback returns (mirroring Chrome), returns undefined. `lastError` is
+    ///   a readonly IDL member in some engines, so a strict-mode assignment can
+    ///   throw TypeError — the exact failure this shim exists to prevent — hence
+    ///   the defensive `setLastError` (plain assignment, defineProperty fallback).
     /// - `connectNative`: returns a fake Port whose `onDisconnect` fires once,
     ///   asynchronously — no host exists in a converted Safari extension.
     /// - `console.warn` once per context that native messaging is stubbed.
@@ -75,12 +78,22 @@ enum NativeMessagingShim {
         };
     }
 
+    // runtime.lastError may be a readonly IDL slot: a strict-mode assignment
+    // to a read-only property throws TypeError, which is the exact failure
+    // this shim exists to prevent. Set it defensively instead.
+    function setLastError(rt, value) {
+        try { rt.lastError = value; return; } catch (e) {}
+        try {
+            Object.defineProperty(rt, 'lastError', { value: value, writable: true, configurable: true });
+        } catch (e2) {}
+    }
+
     function sendNativeMessageStub(rt) {
         return function (extensionId, message, callback) {
-            rt.lastError = { message: LAST_ERROR };
+            setLastError(rt, { message: LAST_ERROR });
             var done = function () {
                 if (typeof callback === 'function') { callback(); }
-                rt.lastError = undefined;
+                setLastError(rt, undefined);
             };
             if (typeof setTimeout === 'function') { setTimeout(done, 0); } else { done(); }
             return undefined;

@@ -402,17 +402,34 @@ public struct EditList: Sendable {
 /// Returns the byte offset just past the directive prologue of a JavaScript file.
 ///
 /// The directive prologue is the sequence of string-literal directives (like
-/// "use strict") at the very beginning of a script, optionally preceded by a BOM.
-/// Code placed in front of a directive turns it into a plain expression, which
-/// would quietly take a strict bundle out of strict mode.
+/// "use strict") at the very beginning of a script, optionally preceded by a BOM
+/// and/or a hashbang line. Code placed in front of a directive turns it into a
+/// plain expression, which would quietly take a strict bundle out of strict mode;
+/// a hashbang, conversely, must stay the first byte of the file, so it is scanned
+/// past (not included in the prologue) and insertion happens after it.
 ///
 /// This is the engine-local version adapted from
 /// `Sources/Features/KeepSettings/BackgroundHookPatcher.swift`.
 ///
 /// - Parameter bytes: The file bytes to scan.
-/// - Returns: The offset where non-prologue code begins (after BOM and directives).
+/// - Returns: The offset where non-prologue code begins (after BOM, hashbang and
+///   directives).
 func directivePrologueEnd(_ bytes: [UInt8]) -> Int {
-    var end = bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0
+    let bomLength = bytes.starts(with: [0xEF, 0xBB, 0xBF]) ? 3 : 0
+    var end = bomLength
+    // A hashbang is only valid as the file's first bytes; consume the whole line
+    // so inserted code lands after it, keeping `#!` at byte 0.
+    if end + 1 < bytes.count, bytes[end] == UInt8(ascii: "#"), bytes[end + 1] == UInt8(ascii: "!") {
+        var i = end + 2
+        while i < bytes.count, bytes[i] != 0x0A, bytes[i] != 0x0D { i += 1 }
+        // Consume the line terminator too, so inserted code starts on its own
+        // line instead of extending the hashbang line (the kernel would read
+        // the insertion as part of the interpreter path).
+        if i < bytes.count {
+            if bytes[i] == 0x0D, i + 1 < bytes.count, bytes[i + 1] == 0x0A { i += 2 } else { i += 1 }
+        }
+        end = i
+    }
     while true {
         var i = skipSpaceAndComments(bytes, from: end, crossingLines: true)
         guard i < bytes.count, bytes[i] == UInt8(ascii: "\"") || bytes[i] == UInt8(ascii: "'") else { break }

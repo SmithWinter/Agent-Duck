@@ -433,10 +433,12 @@ struct NativeMessagingCallTransform: Transform {
             // shim's leading `(` across the newline — ASI does not fire before
             // `(`, so the string literal is called and the file dies with a
             // TypeError on its first statement. Terminate the directive first.
-            let needsSemicolon = prologueEnd > 0
-                && input.bytes[prologueEnd - 1] != UInt8(ascii: ";")
-                && input.bytes[prologueEnd - 1] != 0x0A
-                && input.bytes[prologueEnd - 1] != 0x0D
+            // The byte before the insertion point is a quote exactly when the
+            // last prologue member was an unterminated directive; anything else
+            // (`;`, a line terminator, the tail of a BOM/hashbang-only file)
+            // needs no separator.
+            let prev = prologueEnd > 0 ? input.bytes[prologueEnd - 1] : 0
+            let needsSemicolon = prev == UInt8(ascii: "\"") || prev == UInt8(ascii: "'")
             let separator = needsSemicolon ? ";\n" : ""
             edits.replace(prologueEnd..<prologueEnd, with: separator + NativeMessagingShim.source + "\n")
         }

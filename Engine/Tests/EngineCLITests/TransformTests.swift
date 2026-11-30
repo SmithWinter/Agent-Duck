@@ -330,6 +330,46 @@ final class TransformTests: XCTestCase {
         XCTAssertTrue(result.contains("__vibeduckConnectNative"))
     }
 
+    func testShimInsertedAfterHashbangLine() throws {
+        // A hashbang must stay the file's first bytes; the shim goes after the
+        // whole `#!…` line, not in front of it and not glued onto it.
+        let source = "#!/usr/bin/env node\nchrome.runtime.connectNative(\"host\");"
+        let result = try apply(NativeMessagingCallTransform(), source)
+        let hashbangRange = result.range(of: "#!/usr/bin/env node")!
+        let shimRange = result.range(of: "/* vibeduck-native-messaging-shim v1 */")!
+        XCTAssertTrue(hashbangRange.upperBound <= shimRange.lowerBound,
+                      "shim must come after the hashbang line, got:\n\(result)")
+        XCTAssertTrue(result.hasPrefix("#!/usr/bin/env node\n"),
+                      "hashbang must remain the first line, got:\n\(result)")
+    }
+
+    func testBOMOnlyFileGetsNoStraySemicolon() throws {
+        // A BOM with no directive is not a directive prologue member: the shim
+        // must not gain a `;` that terminates nothing.
+        let bom: [UInt8] = [0xEF, 0xBB, 0xBF]
+        let sourceBytes: [UInt8] = bom + Array("chrome.runtime.connectNative(\"host\");".utf8)
+        let input = TransformInput(
+            path: "a.js",
+            bytes: sourceBytes,
+            language: .javascript,
+            facts: ManifestFacts()
+        )
+        let output = try runner.run(NativeMessagingCallTransform(), on: input)
+        let result = String(decoding: output.bytes, as: UTF8.self)
+        XCTAssertFalse(result.contains("\u{FEFF};"),
+                       "no stray semicolon after a BOM-only prologue, got:\n\(result)")
+    }
+
+    func testShimSetsLastErrorDefensively() throws {
+        // runtime.lastError can be a readonly IDL slot; a strict-mode plain
+        // assignment would throw the TypeError this shim exists to prevent.
+        // The shim must route both writes through the try/catch helper.
+        XCTAssertTrue(NativeMessagingShim.source.contains("function setLastError(rt, value)"))
+        // The only plain assignment left is the guarded one inside the helper.
+        XCTAssertTrue(NativeMessagingShim.source.contains("try { rt.lastError = value; return; } catch (e) {}"))
+        XCTAssertFalse(NativeMessagingShim.source.contains("rt.lastError = { message: LAST_ERROR }"))
+    }
+
     // MARK: - Degradation reporting
 
     func testDegradationUNSUPPORTEDEmittedWhenRewritten() throws {
@@ -345,7 +385,7 @@ final class TransformTests: XCTestCase {
         XCTAssertTrue(reasons.contains("NATIVE_MESSAGING_CALL_UNSUPPORTED"))
     }
 
-    func testBothDegradationsWhenSeenGreaterThanRewritten() throws {
+    func testFoldedSingleDegradationWhenSeenGreaterThanRewritten() throws {
         let source = """
             const {connectNative} = chrome.runtime;
             chrome.runtime.connectNative("host");
