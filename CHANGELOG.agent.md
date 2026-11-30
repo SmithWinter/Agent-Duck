@@ -2,6 +2,16 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.5-beta — 2026-12-01
+
+### Added
+- **Origin sections + foldable headers** (`Sources/Features/Shared/ExtensionListFilter.swift` `OriginSection`/`sections`/`groupedByOrigin`, `OriginLabel.swift` `ExtensionOrigin.sectionKey`, copy keys `settings.extensions.section.*`) — both extension lists (`Sources/UserModeView.swift` `RecentConversions`, `Sources/SettingsView.swift`) render one labeled section per origin (own → converted → App Store → native); each header is a Button that folds the group (`collapsedOrigins: Set<ExtensionOrigin>`, chevron rotates, VoiceOver-safe). Tests: `Tests/ExtensionListFilterTests.swift`.
+- **Liquid Glass extended** (`Sources/Theme.swift` `View.liquidGlass`) — phase stepper container + icon tile (`PhaseStepper.swift`), queue cards (`WorkspaceGrid.swift`, `ConversionQueueView.swift` `RaycastCard(glass:)`), Chrome import list (`ChromeImportView.swift`), setup cards (`SetupView.swift`); small chips and hover rows stay flat on purpose.
+- **Motion pass** (`Sources/Features/Animation/Motion.swift` `Drift`/`SheetEntrance`, `MainMotion.swift` symbol helpers) — drop-zone hover pulse + glyph pulse + title crossfade (`UserModeView.swift`, `MainCards.swift`, `DropGlyph.swift`), phase tick `bounceSymbol` + `PercentLoader` numeric count-up (`PhaseStepper.swift`, `Components.swift`), toggle knob `Pulse` (`Theme.swift` `SwitchFace`), `.reveal` cue on accepted drop, empty-state `Drift`, status-item `CAKeyframeAnimation` bounce on update badge (`StatusItemController.swift`), sheet `SheetEntrance` (`ExtensionDetailSheet`, `UninstallConfirmSheet`, `CertificateExpiryDialog`, `StoreButtonPromptSheet`), window open fade + 97% settle (`SettingsWindowController.swift` `MainWindow.animateOpen`, skipped for visible windows / Reduce Motion / test host). All one-shot phase-driven, transform/opacity only.
+
+### Fixed
+- Crossfading drop titles are `accessibilityHidden` in the hidden direction (VoiceOver no longer reads both); `StatusItemController.lastBadge` is seeded at install so an already-available update does not bounce the icon at launch.
+
 ## 3.0.4-beta — 2026-11-30
 
 ### Added

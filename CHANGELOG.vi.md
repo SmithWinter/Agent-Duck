@@ -2,6 +2,16 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.5-beta — 2026-12-01
+
+### Thêm
+- **Header nhóm nguồn gốc trên cả hai danh sách extension.** Extension nay được xếp thành các mục có nhãn — của Agent Duck, đã convert, từ App Store, native — và chạm vào header thì gập nhóm lại (chevron xoay; cả bàn phím và VoiceOver đều tới được chỗ gập).
+- **Liquid Glass cho các bề mặt còn lại.** Khung các bước chuyển đổi, thẻ hàng loạt, danh sách Chrome import và thẻ thiết lập nay nổi trên cùng một Liquid Glass với thẻ thả file và thẻ cài đặt (`.glassEffect` thật trên macOS 26, material đã tinh chỉnh ở các bản dưới).
+- **Một lượt motion cho cửa sổ chính.** Vùng thả "thở" khi kéo file vào và glyph nhấp nháy, title đổi bằng crossfade; tick của bước hoàn thành nảy lên và phần trăm đếm số; knob của toggle kính pulse mỗi lần gạt; tiếng "reveal" nhẹ khi thả file được chấp nhận; danh sách gần đây trống trôi 2 nhịp rồi nghỉ; icon trên menu bar nảy một lần khi có bản cập nhật; sheet vào bằng một cú stamp; cửa sổ mở bằng fade + settle. Tất cả one-shot và chỉ transform, không animation lúc rảnh, Reduce Motion chỉ còn fade.
+
+### Sửa lỗi
+- VoiceOver không còn đọc cả hai title của vùng thả trong lúc crossfade, và nút menu bar không còn bị nảy lúc mở app khi bản cập nhật đã sẵn có từ trước.
+
 ## 3.0.4-beta — 2026-11-30
 
 ### Thêm

@@ -2,6 +2,16 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.5-beta — 2026-12-01
+
+### Added
+- **Origin group headers in both extension lists.** Extensions now render as labeled sections — Agent Duck's own, converted, from the App Store, native — and each header folds its group away when tapped (the chevron rotates; keyboard and VoiceOver reach the fold too).
+- **Liquid Glass on the remaining surfaces.** The phase stepper, batch queue cards, Chrome import list and setup cards float on the same Liquid Glass as the drop card and the settings cards (real `glassEffect` on macOS 26, a tuned material below it).
+- **A motion pass across the main window.** The drop zone breathes while a drag hovers and its glyph pulses, with the idle/hover titles crossfading; the phase tick bounces in and the percentage counts up; the glass toggle's knob pulses on each flip; a soft reveal cue plays when a drop is accepted; the empty recent list drifts twice and rests; the menu-bar icon bounces once when an update appears; sheets land with a single stamp-in; the window opens with a fade and a settle. All one-shot and transform-only, so nothing animates at idle, and Reduce Motion keeps only fades.
+
+### Fixed
+- VoiceOver no longer reads both drop-zone titles during the crossfade, and the menu-bar button no longer bounces at launch when an update was already available.
+
 ## 3.0.4-beta — 2026-11-30
 
 ### Added

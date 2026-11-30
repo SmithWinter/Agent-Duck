@@ -2,6 +2,16 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.5-beta — 2026-12-01
+
+### Thêm
+- **Section theo nguồn gốc + header gập được** (`Sources/Features/Shared/ExtensionListFilter.swift` — `OriginSection`/`sections`/`groupedByOrigin`, `OriginLabel.swift` — `ExtensionOrigin.sectionKey`, copy key `settings.extensions.section.*`) — cả hai danh sách extension (`Sources/UserModeView.swift` `RecentConversions`, `Sources/SettingsView.swift`) render mỗi nhóm một section có nhãn (của app → đã convert → App Store → native); mỗi header là một Button gập nhóm lại (`collapsedOrigins: Set<ExtensionOrigin>`, chevron xoay, an toàn với VoiceOver). Test: `Tests/ExtensionListFilterTests.swift`.
+- **Liquid Glass mở rộng** (`Sources/Theme.swift` `View.liquidGlass`) — khung step + ô icon (`PhaseStepper.swift`), thẻ queue (`WorkspaceGrid.swift`, `ConversionQueueView.swift` `RaycastCard(glass:)`), danh sách Chrome import (`ChromeImportView.swift`), thẻ setup (`SetupView.swift`); chip nhỏ và hàng hover cố tình giữ phẳng.
+- **Lượt motion** (`Sources/Features/Animation/Motion.swift` — `Drift`/`SheetEntrance`, `MainMotion.swift`) — vùng thả pulse + glyph pulse + crossfade title (`UserModeView.swift`, `MainCards.swift`, `DropGlyph.swift`), tick phase `bounceSymbol` + `PercentLoader` đếm số (`PhaseStepper.swift`, `Components.swift`), knob toggle `Pulse` (`Theme.swift` `SwitchFace`), cue `.reveal` khi thả file được nhận, empty state `Drift`, icon menu bar bounce bằng `CAKeyframeAnimation` khi có badge update (`StatusItemController.swift`), sheet vào bằng `SheetEntrance` (`ExtensionDetailSheet`, `UninstallConfirmSheet`, `CertificateExpiryDialog`, `StoreButtonPromptSheet`), cửa sổ mở bằng fade + settle 97% (`SettingsWindowController.swift` `MainWindow.animateOpen`, bỏ qua khi cửa sổ đã hiện / Reduce Motion / test host). Tất cả one-shot, chỉ transform/opacity.
+
+### Sửa lỗi
+- Title crossfade ở vùng thả được `accessibilityHidden` theo hướng đang ẩn (VoiceOver không đọc cả hai); `StatusItemController.lastBadge` được seed lúc install nên bản update đã có sẵn từ trước không làm icon nảy lúc mở app.
+
 ## 3.0.4-beta — 2026-11-30
 
 ### Thêm
