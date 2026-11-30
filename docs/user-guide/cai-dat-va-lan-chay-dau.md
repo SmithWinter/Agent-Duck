@@ -12,7 +12,7 @@ Gatekeeper của macOS, chuẩn bị Xcode, và nâng cấp từ một bản cũ
 3. Mở Vibeduck từ Applications (hoặc Spotlight). Lần mở đầu sẽ hỏi và hướng dẫn
    các bước chuẩn bị ở mục 3 bên dưới.
 
-App chạy trên **macOS 13.5 trở lên**, cả Apple Silicon lẫn Intel (bản universal).
+App chạy trên **macOS 14.5 trở lên**, cả Apple Silicon lẫn Intel (bản universal).
 App hiện được ký bằng chứng chỉ **Apple Development** và bật hardened runtime,
 nhưng **chưa được Apple notarize** — vì vậy macOS sẽ chặn lần mở đầu tiên; xử lý
 ngay ở mục 2.
@@ -22,7 +22,7 @@ ngay ở mục 2.
 Vì app chưa qua notarize, Gatekeeper chặn lần mở đầu tiên sau khi tải DMG. Làm
 **một lần** là xong:
 
-- **macOS 13.5 đến macOS 14:** trong thư mục **Applications**, bấm chuột phải
+- **macOS 14 (từ 14.5):** trong thư mục **Applications**, bấm chuột phải
   (hoặc Control-click) vào **Vibeduck**, chọn **Open**, rồi bấm **Open** lần nữa
   trong hộp thoại hiện ra.
 - **macOS 15 trở lên:** bấm đúp Vibeduck. Khi bị chặn, vào
@@ -102,9 +102,9 @@ Chạy trong thư mục gốc của repo, mỗi lệnh kiểm một khẳng đ�
 ```bash
 cd /Users/merlindumbledore/Projects/Vibeduck
 
-# 1. Trang tải DMG và yêu cầu macOS 13.5 trong README gốc vẫn đúng như đã trích dẫn.
+# 1. Trang tải DMG và yêu cầu macOS 14.5 trong README gốc vẫn đúng như đã trích dẫn.
 grep -n "Vibeduck-releases/releases/latest" README.md
-grep -n 'macOS: "13.5"' project.yml
+grep -n 'macOS: "14.5"' project.yml
 
 # 2. Ở gốc repo khẳng định trạng thái thật: app chỉ bật hardened runtime, chưa qua notarize.
 grep -n "ENABLE_HARDENED_RUNTIME" project.yml            # kỳ vọng: YES cho app và appex

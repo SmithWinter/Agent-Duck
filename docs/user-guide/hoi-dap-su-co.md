@@ -28,7 +28,7 @@ lập…"**.
 ## 2. macOS chặn app khi mở lần đầu (Gatekeeper)
 
 Xem hướng dẫn chi tiết ở
-[cai-dat-va-lan-chay-dau.md](cai-dat-va-lan-chay-dau.md) mục 2: macOS 13.5–14
+[cai-dat-va-lan-chay-dau.md](cai-dat-va-lan-chay-dau.md) mục 2: macOS 14 (từ 14.5)
 chuột phải → **Open**; macOS 15+ vào **System Settings → Privacy & Security →
 Open Anyway**. App hiện được ký bằng chứng chỉ Apple Development, bật hardened
 runtime, chưa được Apple notarize — đây là lý do Gatekeeper chặn, và chỉ cần

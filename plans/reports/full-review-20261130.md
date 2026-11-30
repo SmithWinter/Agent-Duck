@@ -38,6 +38,12 @@ This is a decision recorded in a report, so I am not silently reversing it. Thre
 
 Take (a) or (c); leaving (b) implicit is how the current state arrived.
 
+**PM resolution (2026-11-30): option (c).** The floor stays at `(16, 0)` and the app's
+deployment target moves to macOS 14.5 (`project.yml`, `LSMinimumSystemVersion` follows),
+because Xcode 16 installs only on macOS 14.5+. The `.tooOld` panel additionally offers
+Apple's developer downloads next to the App Store link. Docs updated to match
+(README, user-guide, constraints, architecture).
+
 ### 2. MEDIUM — "is Xcode usable" now has three answers, and the fix path still uses the old one
 
 `Sources/CLIRunner.swift:364-368`:

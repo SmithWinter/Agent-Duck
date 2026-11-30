@@ -89,7 +89,7 @@ Engine là một binary Swift native, đóng gói trong app bundle, chạy như 
 nói chuyện bằng JSONL trên stdout.
 
 ```
-┌─ App (Swift / SwiftUI, macOS 13.5+) ──────────────────────────┐
+┌─ App (Swift / SwiftUI, macOS 14.5+) ─────────────────────────┐
 │                                                               │
 │  Features/ ──► Conversion/ ──► Core/                          │
 │                                                               │

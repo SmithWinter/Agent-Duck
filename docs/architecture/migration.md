@@ -645,7 +645,10 @@ Ghi ra để không ai tự thêm vào rồi ngạc nhiên vì phạm vi phình.
 - **Đổi định dạng report của app.** Chỉ thêm trường, không đổi shape cũ.
 - **Nâng deployment target.** `project.yml:4-6` chọn 13.5 vì Node. Sau G, Node
   không còn, nên 13.5 thành lựa chọn tự do — nhưng nâng nó là quyết định sản phẩm
-  (bỏ người dùng macOS 13), không phải hệ quả kỹ thuật. Không làm trong lộ trình.
+  (bỏ người dùng macOS 13), không phải hệ quả kỹ thuật. **Đã quyết định ngày
+  2026-11-30: nâng lên 14.5**, vì Xcode 16 (floor của R-05) chỉ cài được trên
+  macOS 14.5+; giữ app ở 13.5 sẽ chặn đứng toàn bộ dải macOS 13.5–14.4 với một
+  remedy không cài được.
 - **Sửa `Vibeduck.xcodeproj` hay `Info.plist`.** Cả hai bị `xcodegen generate` ghi
   đè (ràng buộc C8).
 - **Đa nền tảng.** macOS-only (ràng buộc C1).
