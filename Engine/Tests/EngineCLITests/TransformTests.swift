@@ -275,6 +275,30 @@ final class TransformTests: XCTestCase {
         XCTAssertTrue(strictRange.upperBound < shimRange.lowerBound, "Shim should come after 'use strict' directive")
     }
 
+    func testShimAfterDirectiveWithoutSemicolonTerminatesDirective() throws {
+        // 'use strict' with no `;` before the newline: without an explicit
+        // terminator the shim's leading `(` joins the directive across the
+        // newline (no ASI before `(`), calling the string literal.
+        let source = "'use strict'\nchrome.runtime.connectNative(\"host\");"
+        let result = try apply(NativeMessagingCallTransform(), source)
+        XCTAssertTrue(result.contains("'use strict';"), "directive must be terminated, got:\n\(result)")
+        let strictRange = result.range(of: "'use strict';")!
+        let shimRange = result.range(of: "/* vibeduck-native-messaging-shim v1 */")!
+        XCTAssertTrue(strictRange.upperBound <= shimRange.lowerBound)
+    }
+
+    func testShimAfterCRLFDirectiveWithoutSemicolonTerminatesDirective() throws {
+        let source = "'use strict'\r\nchrome.runtime.connectNative(\"host\");"
+        let result = try apply(NativeMessagingCallTransform(), source)
+        XCTAssertTrue(result.contains("'use strict';"), "directive must be terminated, got:\n\(result)")
+    }
+
+    func testShimAfterCommentThenDirectiveWithoutSemicolon() throws {
+        let source = "/* header */\n'use strict'\nchrome.runtime.connectNative(\"host\");"
+        let result = try apply(NativeMessagingCallTransform(), source)
+        XCTAssertTrue(result.contains("'use strict';"), "directive must be terminated, got:\n\(result)")
+    }
+
     func testBOMPreservedWithShimAfterBOM() throws {
         let bom: [UInt8] = [0xEF, 0xBB, 0xBF]
         let sourceBytes: [UInt8] = bom + Array("chrome.runtime.connectNative(\"host\");".utf8)
@@ -333,9 +357,15 @@ final class TransformTests: XCTestCase {
             facts: ManifestFacts()
         )
         let output = try runner.run(NativeMessagingCallTransform(), on: input)
-        let reasons = output.degradations.map { $0.reason }
-        XCTAssertTrue(reasons.contains("NATIVE_MESSAGING_CALL_NOT_REWRITABLE"))
-        XCTAssertTrue(reasons.contains("NATIVE_MESSAGING_CALL_UNSUPPORTED"))
+        // One entry per file (the report counts degraded once per transform and
+        // the spec ties that count to the entry count), with both facts folded
+        // into the detail.
+        XCTAssertEqual(output.degradations.count, 1)
+        let degradation = output.degradations.first!
+        XCTAssertEqual(degradation.reason, "NATIVE_MESSAGING_CALL_UNSUPPORTED")
+        let detail = degradation.detail ?? ""
+        XCTAssertTrue(detail.contains("redirected to stubs"))
+        XCTAssertTrue(detail.contains("destructured or bracket-accessed"))
     }
 
     func testDestructuredOnlyNoUNSUPPORTED() throws {

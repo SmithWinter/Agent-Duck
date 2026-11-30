@@ -427,25 +427,37 @@ struct NativeMessagingCallTransform: Transform {
         // == 0 so it consumes no diff budget.
         if rewritten > 0 && !input.bytes.containsSequence(Array(NativeMessagingShim.marker.utf8)) {
             let prologueEnd = directivePrologueEnd(input.bytes)
-            edits.replace(prologueEnd..<prologueEnd, with: NativeMessagingShim.source + "\n")
+            // When the prologue ends at a directive with no semicolon, the
+            // insertion point sits at the line terminator right after the
+            // closing quote. Inserting there would join `'use strict'` with the
+            // shim's leading `(` across the newline — ASI does not fire before
+            // `(`, so the string literal is called and the file dies with a
+            // TypeError on its first statement. Terminate the directive first.
+            let needsSemicolon = prologueEnd > 0
+                && input.bytes[prologueEnd - 1] != UInt8(ascii: ";")
+                && input.bytes[prologueEnd - 1] != 0x0A
+                && input.bytes[prologueEnd - 1] != 0x0D
+            let separator = needsSemicolon ? ";\n" : ""
+            edits.replace(prologueEnd..<prologueEnd, with: separator + NativeMessagingShim.source + "\n")
         }
 
+        // One degradation entry per file: ReportStage increments counts.degraded
+        // once per transform, and the report spec ties that count to the number of
+        // degradation entries — two entries from one transform would break it.
         var degradations: [Degradation] = []
-        if seen > rewritten {
+        if rewritten > 0 || seen > rewritten {
+            var detail = ""
+            if rewritten > 0 {
+                detail += "\(rewritten) native-messaging call site(s) redirected to stubs — Safari Web Extensions cannot reach third-party native hosts; the calls are no-ops"
+            }
+            if seen > rewritten {
+                if !detail.isEmpty { detail += "; " }
+                detail += "\(seen - rewritten) call site(s) are destructured or bracket-accessed"
+            }
             degradations.append(
                 Degradation(
-                    reason: "NATIVE_MESSAGING_CALL_NOT_REWRITABLE",
-                    detail: "\(seen - rewritten) call site(s) are destructured or bracket-accessed"
-                )
-            )
-        }
-        // Report the new degradation for every file where we redirected calls to stubs.
-        // This appears in addition to NOT_REWRITABLE when seen > rewritten > 0.
-        if rewritten > 0 {
-            degradations.append(
-                Degradation(
-                    reason: "NATIVE_MESSAGING_CALL_UNSUPPORTED",
-                    detail: "\(rewritten) native-messaging call site(s) redirected to stubs — Safari Web Extensions cannot reach third-party native hosts; the calls are no-ops"
+                    reason: rewritten > 0 ? "NATIVE_MESSAGING_CALL_UNSUPPORTED" : "NATIVE_MESSAGING_CALL_NOT_REWRITABLE",
+                    detail: detail
                 )
             )
         }

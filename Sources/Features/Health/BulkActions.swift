@@ -227,8 +227,8 @@ final class BulkActions: ObservableObject {
             gate.attach(continuation)
             let running = Task.detached(priority: .userInitiated) {
                 let value = await work()
-                // If work wins the race, cancel the timer so it doesn't linger
-                if gate.decide(.completed(value)) { } // timer is cancelled by decide
+                // First decide wins and cancels the losing timer.
+                gate.decide(.completed(value))
             }
             let timer = Task.detached {
                 try? await Task.sleep(nanoseconds: sleepNanoseconds(seconds))
@@ -374,10 +374,16 @@ final class BulkActions: ObservableObject {
 
     /// Registers one record's extensions with Safari again. The row shows a spinner meanwhile.
     func registerRecord(_ rec: ConversionRecord, generation: UUID? = nil) async throws {
-        guard let path = rec.installedPath else { return }
+        // Claim before the guard: an early return must still release the row,
+        // or a nil installedPath leaves it "resigning" for good.
         let gen = generation ?? UUID()
         resigningGenerations[rec.id] = gen
-        defer { resigningGenerations.removeValue(forKey: rec.id) }
+        defer {
+            if resigningGenerations[rec.id] == gen {
+                resigningGenerations.removeValue(forKey: rec.id)
+            }
+        }
+        guard let path = rec.installedPath else { return }
         try await ExtensionResigner.register(appPath: path)
         await refreshHealth(rec)
     }
@@ -437,11 +443,12 @@ private final class DeadlineGate<Value: Sendable>: @unchecked Sendable {
         lock.lock()
         let waiting = continuation
         continuation = nil
-        let shouldCancelTimer = waiting != nil
+        let timer = timerTask
+        timerTask = nil
         lock.unlock()
-        if shouldCancelTimer {
+        if waiting != nil {
             // The first decide wins: cancel the other task so it doesn't linger
-            timerTask?.cancel()
+            timer?.cancel()
         }
         waiting?.resume(returning: outcome)
         return waiting != nil

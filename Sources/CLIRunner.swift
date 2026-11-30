@@ -112,9 +112,11 @@ final class CLIRunner: @unchecked Sendable {
 
     // MARK: - Xcode availability
 
-    /// Minimum Xcode version required to build Safari extensions. Xcode 16 is the
-    /// conservative floor: it ships `safari-web-extension-packager` and supports
-    /// the modern extension build pipeline the app requires.
+    /// Minimum Xcode version required to build Safari extensions. 16.0 is a
+    /// support floor, not a capability boundary — `safari-web-extension-packager`
+    /// has shipped since Xcode 12/13. It is the oldest release line the team still
+    /// tests against, so anything older gets a clear message instead of a broken
+    /// build.
     static let minimumXcodeVersion = (16, 0)
 
     /// Whether the build/sign pipeline can run. Two things have to hold, and they
@@ -144,7 +146,8 @@ final class CLIRunner: @unchecked Sendable {
     static func parseXcodeVersion(_ output: String) -> (Int, Int)? {
         // Only the first line carries the marketing version; the second is the
         // build number, and without this split "16.2\nBuild" fails Int parsing.
-        guard let firstLine = output.split(separator: "\n", maxSplits: 1).first else { return nil }
+        // `isNewline` also covers \r\n, so a trailing \r never reaches Int parsing.
+        guard let firstLine = output.split(whereSeparator: \.isNewline).first.map(String.init) else { return nil }
         // First line is "Xcode M.m ..." or "Xcode M.m" — strip "Xcode " prefix
         let trimmed = firstLine.trimmingCharacters(in: .whitespacesAndNewlines)
         guard trimmed.hasPrefix("Xcode ") else { return nil }

@@ -129,6 +129,16 @@
       "vi": "Đi lấy Xcode"
     }
   },
+  "setup.action.xcode.update": {
+    "standard": {
+      "en": "Update Xcode",
+      "vi": "Cập nhật Xcode"
+    },
+    "agent": {
+      "en": "Update the Xcode crate",
+      "vi": "Cập nhật thùng Xcode"
+    }
+  },
   "setup.action.account.open": {
     "standard": {
       "en": "Sign In to Xcode",

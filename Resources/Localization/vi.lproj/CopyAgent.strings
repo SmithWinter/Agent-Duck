@@ -170,6 +170,7 @@
 "main.xcode.required.title" = "Không có Xcode thì không đóng dấu được";
 "main.xcode.setup_incomplete.title" = "Thiết lập Xcode chưa xong";
 "main.xcode.too_old.title" = "Thùng Xcode quá cũ";
+"main.xcode.update.button" = "Cập nhật thùng Xcode";
 "mark.label" = "Agent D";
 "menubar.deliveries.empty" = "Chưa có hàng nào được giao";
 "menubar.deliveries.more" = "…và %d kiện hàng nữa";
@@ -394,6 +395,7 @@
 "setup.action.xcode.get" = "Đi lấy Xcode";
 "setup.action.xcode.point" = "Chỉ đường tới Xcode";
 "setup.action.xcode.reinstall" = "Cài lại Xcode";
+"setup.action.xcode.update" = "Cập nhật thùng Xcode";
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Chọn Apple ID → Manage Certificates → + → Apple Development";

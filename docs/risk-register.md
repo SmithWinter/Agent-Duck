@@ -74,7 +74,7 @@ grep -rn "JavaScriptCore" Sources/    # phải rỗng
 git status --porcelain Vibeduck.xcodeproj   # phải rỗng
 grep -n "xcodegen" build.sh scripts/*.sh
 # Kiểm Xcode tối thiểu từ 76e0bcb (16.0), chặn ở mọi UI:
-grep -n "minimumXcodeVersion" Sources/Core/CLIRunner.swift
+grep -n "minimumXcodeVersion" Sources/CLIRunner.swift
 
 # R-06 — corpus có extension thật, không chỉ fixture tự chế. Đo bằng tay.
 ls Tests/Fixtures/

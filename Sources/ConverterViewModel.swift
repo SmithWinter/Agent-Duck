@@ -559,6 +559,9 @@ final class ConverterViewModel: ObservableObject {
                              chromeId: run.chromeId ?? facts.chromeId,
                              version: run.version,
                              debug: run.debug)
+            // A conversion can install over a path whose origin was cached
+            // (e.g. a native app of the same name); drop stale entries.
+            ConversionRecord.clearOriginCache()
             self.recordStat(outcome: .ok,
                             chromeId: run.chromeId ?? facts.chromeId,
                             extensionVersion: run.version,

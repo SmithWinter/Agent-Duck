@@ -628,12 +628,12 @@ struct UserModeView: View {
                 .buttonStyle(.secondary)
 
             case .tooOld:
-                // Xcode is installed but too old; user needs to update.
+                // Xcode is installed but too old; user needs to update it.
                 Button {
                     Feedback.haptic(.generic)
                     vm.openXcodeInstall()
                 } label: {
-                    CopyText("main.xcode.reinstall.button")
+                    CopyText("main.xcode.update.button")
                         .frame(maxWidth: .infinity)
                 }
                 .buttonStyle(.primary)

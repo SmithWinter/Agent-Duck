@@ -170,6 +170,7 @@
 "main.xcode.required.title" = "Cần Xcode để ký extension";
 "main.xcode.setup_incomplete.title" = "Thiết lập Xcode chưa hoàn tất";
 "main.xcode.too_old.title" = "Xcode quá cũ";
+"main.xcode.update.button" = "Cập nhật Xcode";
 "mark.label" = "Agent Duck";
 "menubar.deliveries.empty" = "Chưa có extension nào được chuyển đổi";
 "menubar.deliveries.more" = "…và %d nữa";
@@ -394,6 +395,7 @@
 "setup.action.xcode.get" = "Tải Xcode";
 "setup.action.xcode.point" = "Trỏ macOS tới Xcode";
 "setup.action.xcode.reinstall" = "Cài lại Xcode";
+"setup.action.xcode.update" = "Cập nhật Xcode";
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Chọn Apple ID → Manage Certificates → + → Apple Development";

@@ -170,6 +170,7 @@
 "main.xcode.required.title" = "No Xcode, no official stamp";
 "main.xcode.setup_incomplete.title" = "Xcode setup isn't finished";
 "main.xcode.too_old.title" = "Xcode crate is too old";
+"main.xcode.update.button" = "Update the Xcode crate";
 "mark.label" = "Agent D";
 "menubar.deliveries.empty" = "Nothing delivered yet";
 "menubar.deliveries.more" = "…and %d more crates";
@@ -394,6 +395,7 @@
 "setup.action.xcode.get" = "Fetch Xcode";
 "setup.action.xcode.point" = "Point Me at Xcode";
 "setup.action.xcode.reinstall" = "Reinstall Xcode";
+"setup.action.xcode.update" = "Update the Xcode crate";
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Select your Apple ID → Manage Certificates → + → Apple Development";

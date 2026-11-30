@@ -278,6 +278,12 @@ struct Ledger {
         case parseCheckUnavailable:
             return "Không quan sát được trực tiếp. File không bị sửa, nhưng cũng "
                 + "không được xác nhận là còn hợp lệ."
+        case "NATIVE_MESSAGING_CALL_UNSUPPORTED":
+            return "Tính năng native messaging không hoạt động trong Safari; các lời "
+                + "gọi tới native host bên thứ ba bị bỏ qua (no-op)."
+        case "NATIVE_MESSAGING_CALL_NOT_REWRITABLE":
+            return "Một số lời gọi native messaging không được chuyển đổi an toàn, "
+                + "nên vẫn đi vào slot native của Chrome và có thể không hoạt động đúng trong Safari."
         default:
             return "Chưa xác định."
         }

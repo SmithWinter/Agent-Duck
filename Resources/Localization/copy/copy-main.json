@@ -89,6 +89,16 @@
       "vi": "Thùng Xcode quá cũ"
     }
   },
+  "main.xcode.update.button": {
+    "standard": {
+      "en": "Update Xcode",
+      "vi": "Cập nhật Xcode"
+    },
+    "agent": {
+      "en": "Update the Xcode crate",
+      "vi": "Cập nhật thùng Xcode"
+    }
+  },
   "main.xcode.required.title": {
     "standard": {
       "en": "Xcode is required to sign extensions",

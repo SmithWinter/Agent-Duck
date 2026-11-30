@@ -129,6 +129,10 @@ final class LegacyCLIRunnerTests: XCTestCase {
         XCTAssertEqual(old?.0, 15)
         XCTAssertEqual(old?.1, 4)
         XCTAssertNil(CLIRunner.parseXcodeVersion("Build version 27B52\nXcode 27.2"))
+        // CRLF line endings: the \r is trimmed with the first line.
+        let crlf = CLIRunner.parseXcodeVersion("Xcode 16.2\r\nBuild version 16C5029f\r\n")
+        XCTAssertEqual(crlf?.0, 16)
+        XCTAssertEqual(crlf?.1, 2)
     }
 
     func testMinimumXcodeVersion() {

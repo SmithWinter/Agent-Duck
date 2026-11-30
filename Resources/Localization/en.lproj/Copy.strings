@@ -170,6 +170,7 @@
 "main.xcode.required.title" = "Xcode is required to sign extensions";
 "main.xcode.setup_incomplete.title" = "Xcode setup isn't finished";
 "main.xcode.too_old.title" = "Xcode is too old";
+"main.xcode.update.button" = "Update Xcode";
 "mark.label" = "Agent Duck";
 "menubar.deliveries.empty" = "No converted extensions yet";
 "menubar.deliveries.more" = "…and %d more";
@@ -394,6 +395,7 @@
 "setup.action.xcode.get" = "Get Xcode";
 "setup.action.xcode.point" = "Point macOS at Xcode";
 "setup.action.xcode.reinstall" = "Reinstall Xcode";
+"setup.action.xcode.update" = "Update Xcode";
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Select your Apple ID → Manage Certificates → + → Apple Development";

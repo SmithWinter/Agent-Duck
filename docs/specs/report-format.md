@@ -331,14 +331,14 @@ kèm bốn caveat.
       "userImpact": "Thiết lập vừa đổi trong phiên có thể quay về mặc định."
     },
     {
-      "id": "native-messaging-call",
+      "id": "NATIVE_MESSAGING_CALL",
       "state": "degraded",
       "confidence": "measured",
-      "capability": "chrome.runtime.connectNative / sendNativeMessage",
-      "symptom": "Extension dùng native messaging nhưng Safari không thể kết nối tới native host bên thứ ba.",
+      "capability": "quirk.native-messaging-call",
+      "symptom": "1 native-messaging call site(s) redirected to stubs — Safari Web Extensions cannot reach third-party native hosts; the calls are no-ops",
       "files": ["background.js"],
-      "detail": "Safari Web Extensions không thể kết nối tới third-party native hosts; mọi lời gọi đã được chuyển sang stub và là no-op.",
-      "userImpact": "Tính năng native messaging không hoạt động."
+      "detail": "NATIVE_MESSAGING_CALL_UNSUPPORTED: 1 native-messaging call site(s) redirected to stubs — Safari Web Extensions cannot reach third-party native hosts; the calls are no-ops",
+      "userImpact": "Tính năng native messaging không hoạt động trong Safari; các lời gọi tới native host bên thứ ba bị bỏ qua (no-op)."
     },
     {
       "id": "dynamic-rules-unverified",
