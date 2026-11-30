@@ -1,5 +1,15 @@
 import Foundation
 
+/// One origin group of an extension list: the history records and the native
+/// hosts that share the origin. Rendered as one labeled section.
+struct OriginSection: Identifiable {
+    let origin: ExtensionOrigin
+    var records: [ConversionRecord] = []
+    var nativeEntries: [NativeExtensionEntry] = []
+    var id: Int { origin.sortRank }
+    var count: Int { records.count + nativeEntries.count }
+}
+
 /// Filters an extension list by a search query and by health state.
 /// Pure: the same input always gives the same output, and no global state is read.
 enum ExtensionListFilter {
@@ -66,6 +76,34 @@ enum ExtensionListFilter {
                        origin: OriginFilter = .all) -> [NativeExtensionEntry] {
         guard !onlyProblems else { return [] }
         return entries.filter { origin.allows($0.origin) && matches($0.name, query: query) }
+    }
+
+    /// Groups `items` by origin in display order — this app's own, converted,
+    /// App Store, native — dropping empty groups and preserving each group's
+    /// input order. Pure like `apply`: the caller supplies each item's origin.
+    static func groupedByOrigin<T>(_ items: [T],
+                                   originOf: (T) -> ExtensionOrigin) -> [(origin: ExtensionOrigin, items: [T])] {
+        var buckets: [ExtensionOrigin: [T]] = [:]
+        for item in items { buckets[originOf(item), default: []].append(item) }
+        return buckets
+            .map { (origin: $0.key, items: $0.value) }
+            .sorted { $0.origin.sortRank < $1.origin.sortRank }
+    }
+
+    /// The filtered records and native hosts merged into one section per origin,
+    /// in display order, so the list reads as clearly separated groups instead of
+    /// one flat mix. `recordOrigins` is the same map `apply` takes.
+    static func sections(records: [ConversionRecord],
+                         recordOrigins: [ConversionRecord.ID: ExtensionOrigin],
+                         nativeEntries: [NativeExtensionEntry]) -> [OriginSection] {
+        var byOrigin: [ExtensionOrigin: OriginSection] = [:]
+        for group in groupedByOrigin(records, originOf: { recordOrigins[$0.id] ?? .converted }) {
+            byOrigin[group.origin, default: OriginSection(origin: group.origin)].records = group.items
+        }
+        for group in groupedByOrigin(nativeEntries, originOf: { $0.origin }) {
+            byOrigin[group.origin, default: OriginSection(origin: group.origin)].nativeEntries = group.items
+        }
+        return byOrigin.values.sorted { $0.origin.sortRank < $1.origin.sortRank }
     }
 
     /// Case- and diacritic-insensitive form, so "Đọc" matches "doc". `đ` has no

@@ -12,7 +12,7 @@ import Foundation
 /// the rest into App Store downloads and plain native hosts. Nothing else
 /// separates them: a native app can carry the converter's version key as well,
 /// because its developer ran the same Apple tool.
-enum ExtensionOrigin: Equatable {
+enum ExtensionOrigin: Hashable {
     /// This app's own bundled extension (Agent Duck itself carries a Safari
     /// appex). Listed so the user can tell it apart, never managed.
     case own

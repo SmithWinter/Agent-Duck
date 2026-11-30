@@ -148,6 +148,40 @@ final class ExtensionListFilterTests: XCTestCase {
                                                  issues: [:], origins: origins, origin: .converted).count, 1)
     }
 
+    func testGroupedByOriginOrdersGroupsAndKeepsOrderWithinThem() {
+        let a = record("Store app")
+        let b = record("Dark Reader")
+        let c = record("uBlock")
+        let origins: [ConversionRecord.ID: ExtensionOrigin] = [
+            a.id: .appStore, b.id: .converted, c.id: .converted,
+        ]
+
+        let groups = ExtensionListFilter.groupedByOrigin([a, b, c], originOf: { origins[$0.id] ?? .converted })
+
+        XCTAssertEqual(groups.map(\.origin), [.converted, .appStore])
+        XCTAssertEqual(groups[0].items.map(\.name), ["Dark Reader", "uBlock"])
+        XCTAssertEqual(groups[1].items.map(\.name), ["Store app"])
+    }
+
+    func testSectionsMergeRecordsAndNativeHostsPerOrigin() {
+        let converted = record("Dark Reader")
+        let replaced = record("2FAS")
+        let origins: [ConversionRecord.ID: ExtensionOrigin] = [replaced.id: .appStore]
+        let hosts = [native("Agent Duck", origin: .own), native("Refined GitHub", origin: .native)]
+
+        let sections = ExtensionListFilter.sections(records: [converted, replaced],
+                                                    recordOrigins: origins,
+                                                    nativeEntries: hosts)
+
+        // own → converted → appStore → native; empty groups are dropped.
+        XCTAssertEqual(sections.map(\.origin), [.own, .converted, .appStore, .native])
+        XCTAssertEqual(sections[0].nativeEntries.map(\.name), ["Agent Duck"])
+        XCTAssertEqual(sections[1].records.map(\.name), ["Dark Reader"])
+        XCTAssertEqual(sections[2].records.map(\.name), ["2FAS"])
+        XCTAssertEqual(sections[3].nativeEntries.map(\.name), ["Refined GitHub"])
+        XCTAssertEqual(sections.map(\.count), [1, 1, 1, 1])
+    }
+
     private func native(_ name: String, origin: ExtensionOrigin = .native) -> NativeExtensionEntry {
         NativeExtensionEntry(ExtensionRecovery.Found(
             name: name, appName: name, installedPath: "/Applications/\(name).app",

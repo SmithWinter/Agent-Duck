@@ -616,45 +616,94 @@ struct SettingsView: View {
                     .padding(.horizontal, Theme.Space.lg)
                     .padding(.vertical, Theme.Space.md)
             } else {
-                ForEach(filteredRecords) { rec in
-                    extensionRow(rec)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
-                }
-                .onChange(of: healthMonitor.issues) { new in
-                    // A problem the monitor just cleared must not keep its pill from
-                    // the stale signature check: re-derive the health of every row
-                    // that no longer has a finding but still shows one.
-                    for rec in history.records where new[rec.id] == nil {
-                        if let health = bulk.health[rec.id], health.isIssue {
-                            Task { await bulk.refreshHealth(rec) }
-                        }
-                    }
-                }
-                .onChange(of: bulk.health) { new in
-                    // The reverse direction: a signature-check problem the monitor
-                    // does not hold must not stick either — a flake sampled right
-                    // after a re-sign clears on the next refresh even when the
-                    // monitor's issues dict never changed. A refresh that writes the
-                    // same value does not re-fire this, so a genuine problem settles
-                    // instead of looping.
-                    for rec in history.records
-                        where new[rec.id]?.isIssue == true && healthMonitor.issues[rec.id] == nil {
-                        Task { await bulk.refreshHealth(rec) }
-                    }
-                }
-            }
-            // The native Safari extension hosts the last refresh found on disk,
-            // listed under their own header and labeled: this app doesn't manage
-            // them, so their rows carry no actions. The search narrows them with
-            // the converted rows; the "needs attention" switch hides them, since
-            // nothing about a native extension is this app's to fix.
-            if !filteredNative.isEmpty {
-                SettingsDivider()
-                nativeSection
+                sectionsList
             }
         }
-        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                   value: filteredRecords.map(\.id))
+    }
+
+    /// The extension list as one section per origin. Extracted from `body` so
+    /// the type checker gets a small expression; the two `onChange` hooks keep
+    /// row health in sync with the monitor and the bulk signature checks.
+    private var sectionsList: some View {
+        ForEach(originSections) { section in
+            sectionBlock(section)
+        }
+        .onChange(of: healthMonitor.issues, perform: refreshRowsClearedByMonitor)
+        .onChange(of: bulk.health, perform: refreshRowsFlaggedOnlyByBulk)
+    }
+
+    /// A problem the monitor just cleared must not keep its pill from the stale
+    /// signature check: re-derive the health of every row that no longer has a
+    /// finding but still shows one.
+    private func refreshRowsClearedByMonitor(_ new: [ConversionRecord.ID: ExtensionResigner.Health]) {
+        for rec in history.records where new[rec.id] == nil {
+            if let health = bulk.health[rec.id], health.isIssue {
+                Task { await bulk.refreshHealth(rec) }
+            }
+        }
+    }
+
+    /// The reverse direction: a signature-check problem the monitor does not
+    /// hold must not stick either — a flake sampled right after a re-sign clears
+    /// on the next refresh even when the monitor's issues dict never changed. A
+    /// refresh that writes the same value does not re-fire this, so a genuine
+    /// problem settles instead of looping.
+    private func refreshRowsFlaggedOnlyByBulk(_ new: [ConversionRecord.ID: ExtensionResigner.Health]) {
+        for rec in history.records
+            where new[rec.id]?.isIssue == true && healthMonitor.issues[rec.id] == nil {
+            Task { await bulk.refreshHealth(rec) }
+        }
+    }
+
+    /// The filtered records and native hosts as one section per origin — own,
+    /// converted, App Store, native — so each group is visibly its own block.
+    private var originSections: [OriginSection] {
+        ExtensionListFilter.sections(
+            records: filteredRecords,
+            recordOrigins: Dictionary(recordsProblemsFirst.map { ($0.id, $0.installedOrigin) },
+                                     uniquingKeysWith: { first, _ in first }),
+            nativeEntries: filteredNative)
+    }
+
+    /// One origin group: divider, header, then its record rows and native rows.
+    /// Kept as its own builder so the list body stays type-checkable.
+    private func sectionBlock(_ section: OriginSection) -> some View {
+        VStack(spacing: 0) {
+            SettingsDivider()
+            sectionHeader(origin: section.origin, count: section.count)
+            ForEach(section.records) { rec in
+                extensionRow(rec)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+            }
+            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                       value: section.records.map(\.id))
+            ForEach(section.nativeEntries) { entry in
+                nativeRow(entry)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+            }
+            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                       value: section.nativeEntries.map(\.id))
+        }
+    }
+
+    /// A group's header: the group label with its count, plus the explanation
+    /// line for the native group only.
+    private func sectionHeader(origin: ExtensionOrigin, count: Int) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(verbatim: copy(origin.sectionKey, mode: mode, args: [count]))
+                .font(Theme.Font.bodyStrong())
+                .foregroundStyle(Theme.Colors.ink)
+                .contentTransition(.numericText())
+                .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                           value: count)
+            if origin == .native {
+                Text(verbatim: t("settings.extensions.native.caption"))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+            }
+        }
+        .padding(.horizontal, Theme.Space.lg)
+        .padding(.vertical, Theme.Space.sm)
     }
 
     /// The native hosts the search and the filter keep.
@@ -664,34 +713,6 @@ struct SettingsView: View {
             // Own first, then converted, App Store, native — and within a group
             // the most recently seen host first.
             .sorted { ($0.origin.sortRank, $1.date) < ($1.origin.sortRank, $0.date) }
-    }
-
-    /// The native extension section: a header with the count and a one-line
-    /// explanation, then one labeled row per host the filter kept.
-    private var nativeSection: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(verbatim: copy("settings.extensions.native.section", mode: mode,
-                                    args: [filteredNative.count]))
-                    .font(Theme.Font.bodyStrong())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .contentTransition(.numericText())
-                    .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
-                               value: filteredNative.count)
-                Text(verbatim: t("settings.extensions.native.caption"))
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-            }
-            .padding(.horizontal, Theme.Space.lg)
-            .padding(.vertical, Theme.Space.sm)
-            ForEach(filteredNative) { entry in
-                nativeRow(entry)
-                    .transition(reduceMotion ? .opacity
-                                  : .opacity.combined(with: .move(edge: .top)))
-            }
-            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                       value: filteredNative.map(\.id))
-        }
     }
 
     /// One native host: icon, name and location, with the native label. Not a

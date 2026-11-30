@@ -332,6 +332,9 @@
 "settings.extensions.row.signed_via" = "Signed via Apple Development";
 "settings.extensions.row.update_failed" = "The new store version didn't clear customs. The one you have still works.";
 "settings.extensions.row.version_unknown" = "Crate version unknown";
+"settings.extensions.section.appstore" = "From the App Store (%d)";
+"settings.extensions.section.converted" = "Delivered (%d)";
+"settings.extensions.section.own" = "Pond-made (%d)";
 "settings.extensions.status.adhoc" = "Not signed with an Apple account";
 "settings.extensions.status.disabled" = "Turned off in Safari";
 "settings.extensions.status.expired" = "Certificate Expired";

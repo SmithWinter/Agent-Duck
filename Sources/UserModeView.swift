@@ -933,11 +933,14 @@ struct RecentConversions: View {
                     } else {
                         ScrollView {
                             LazyVStack(spacing: 2) {
-                                ForEach(filtered) { row($0).transition(rowTransition) }
-                                    .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                                               value: filtered.map(\.id))
-                                if !filteredNative.isEmpty {
-                                    nativeSection
+                                ForEach(originSections) { section in
+                                    sectionHeader(origin: section.origin, count: section.count)
+                                    ForEach(section.records) { row($0).transition(rowTransition) }
+                                        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                                                   value: section.records.map(\.id))
+                                    ForEach(section.nativeEntries) { nativeRow($0).transition(rowTransition) }
+                                        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                                                   value: section.nativeEntries.map(\.id))
                                 }
                             }
                         }
@@ -1047,6 +1050,28 @@ struct RecentConversions: View {
         Dictionary(records.map { ($0.id, $0.installedOrigin) }, uniquingKeysWith: { first, _ in first })
     }
 
+    /// The filtered records and native hosts as one section per origin, so the
+    /// list reads as separated groups — own, converted, App Store, native —
+    /// instead of one flat mix.
+    private var originSections: [OriginSection] {
+        ExtensionListFilter.sections(records: filtered,
+                                     recordOrigins: recordOrigins(history.records),
+                                     nativeEntries: filteredNative)
+    }
+
+    /// A group's header: the group label with its count, like the old native
+    /// section header.
+    private func sectionHeader(origin: ExtensionOrigin, count: Int) -> some View {
+        Text(verbatim: copy(origin.sectionKey, mode: mode, args: [count]))
+            .font(Theme.Font.caption())
+            .foregroundStyle(Theme.Colors.mute)
+            .contentTransition(.numericText())
+            .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                       value: count)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.vertical, Theme.Space.xs)
+    }
+
     /// The native Safari extension hosts the search keeps. The "needs attention"
     /// filter hides them: nothing about a native extension is this app's to fix.
     /// Within a group the most recently seen host comes first.
@@ -1054,23 +1079,6 @@ struct RecentConversions: View {
         ExtensionListFilter.native(vm.nativeExtensions, query: query, onlyProblems: onlyProblems,
                                    origin: originFilter)
             .sorted { ($0.origin.sortRank, $1.date) < ($1.origin.sortRank, $0.date) }
-    }
-
-    /// The native hosts as their own labelled group under the converted records.
-    private var nativeSection: some View {
-        VStack(spacing: 2) {
-            Text(copy("settings.extensions.native.section", mode: mode, args: [filteredNative.count]))
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-                .contentTransition(.numericText())
-                .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
-                           value: filteredNative.count)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.vertical, Theme.Space.xs)
-            ForEach(filteredNative) { nativeRow($0).transition(rowTransition) }
-                .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                           value: filteredNative.map(\.id))
-        }
     }
 
     /// Rows slide in from the top when the search or a filter adds them; Reduce

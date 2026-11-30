@@ -332,6 +332,9 @@
 "settings.extensions.row.signed_via" = "Đã ký bằng Apple Development";
 "settings.extensions.row.update_failed" = "Phiên bản mới từ Chrome Web Store chưa cập nhật được. Bản đang dùng vẫn hoạt động.";
 "settings.extensions.row.version_unknown" = "Chưa rõ phiên bản";
+"settings.extensions.section.appstore" = "Từ App Store (%d)";
+"settings.extensions.section.converted" = "Đã chuyển đổi (%d)";
+"settings.extensions.section.own" = "Của Agent Duck (%d)";
 "settings.extensions.status.adhoc" = "Chưa ký bằng tài khoản Apple";
 "settings.extensions.status.disabled" = "Đã tắt trong Safari";
 "settings.extensions.status.expired" = "Chứng chỉ đã hết hạn";

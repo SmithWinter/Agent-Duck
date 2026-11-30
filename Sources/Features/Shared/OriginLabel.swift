@@ -62,6 +62,20 @@ extension ExtensionListFilter.OriginFilter {
     }
 }
 
+extension ExtensionOrigin {
+    /// The section header key for this group in an extension list. The native
+    /// group reuses the existing native-section copy; the other three get their
+    /// own count-bearing headers.
+    var sectionKey: String {
+        switch self {
+        case .own: return "settings.extensions.section.own"
+        case .converted: return "settings.extensions.section.converted"
+        case .appStore: return "settings.extensions.section.appstore"
+        case .native: return "settings.extensions.native.section"
+        }
+    }
+}
+
 /// A compact menu that narrows an extension list to one origin group. Sits next
 /// to the search field and the "needs attention" toggle above the rows.
 struct OriginFilterPicker: View {

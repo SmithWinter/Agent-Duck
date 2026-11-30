@@ -839,6 +839,36 @@
       "vi": "Extension gốc của Safari (%d)"
     }
   },
+  "settings.extensions.section.own": {
+    "standard": {
+      "en": "Agent Duck's own (%d)",
+      "vi": "Của Agent Duck (%d)"
+    },
+    "agent": {
+      "en": "Pond-made (%d)",
+      "vi": "Do App làm (%d)"
+    }
+  },
+  "settings.extensions.section.converted": {
+    "standard": {
+      "en": "Converted (%d)",
+      "vi": "Đã chuyển đổi (%d)"
+    },
+    "agent": {
+      "en": "Delivered (%d)",
+      "vi": "Đã giao (%d)"
+    }
+  },
+  "settings.extensions.section.appstore": {
+    "standard": {
+      "en": "From App Store (%d)",
+      "vi": "Từ App Store (%d)"
+    },
+    "agent": {
+      "en": "From the App Store (%d)",
+      "vi": "Tải từ App Store (%d)"
+    }
+  },
   "settings.extensions.native.caption": {
     "standard": {
       "en": "Already built into Safari — no conversion needed.",

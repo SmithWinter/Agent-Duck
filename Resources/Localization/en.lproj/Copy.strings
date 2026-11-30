@@ -332,6 +332,9 @@
 "settings.extensions.row.signed_via" = "Signed via Apple Development";
 "settings.extensions.row.update_failed" = "The new store version wouldn't come across. The one you have still works.";
 "settings.extensions.row.version_unknown" = "Version unknown";
+"settings.extensions.section.appstore" = "From App Store (%d)";
+"settings.extensions.section.converted" = "Converted (%d)";
+"settings.extensions.section.own" = "Agent Duck's own (%d)";
 "settings.extensions.status.adhoc" = "Not signed with an Apple account";
 "settings.extensions.status.disabled" = "Turned off in Safari";
 "settings.extensions.status.expired" = "Certificate Expired";

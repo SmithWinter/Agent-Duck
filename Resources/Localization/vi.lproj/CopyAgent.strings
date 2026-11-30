@@ -332,6 +332,9 @@
 "settings.extensions.row.signed_via" = "Đã ký bằng Apple Development";
 "settings.extensions.row.update_failed" = "Bản mới từ store chưa qua hải quan được. Bản đang có vẫn chạy tốt.";
 "settings.extensions.row.version_unknown" = "Chưa rõ số hiệu thùng";
+"settings.extensions.section.appstore" = "Tải từ App Store (%d)";
+"settings.extensions.section.converted" = "Đã giao (%d)";
+"settings.extensions.section.own" = "Do App làm (%d)";
 "settings.extensions.status.adhoc" = "Chưa ký bằng tài khoản Apple";
 "settings.extensions.status.disabled" = "Đã tắt trong Safari";
 "settings.extensions.status.expired" = "Chứng chỉ đã hết hạn";
