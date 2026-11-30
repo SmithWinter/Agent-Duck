@@ -181,6 +181,9 @@ struct PercentLoader: View {
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
                 .monospacedDigit()
+                // The digits count up to the new value instead of swapping.
+                .contentTransition(.numericText())
+                .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: value)
                 .frame(width: labelWidth, alignment: .trailing)
         }
         .accessibilityElement(children: .combine)

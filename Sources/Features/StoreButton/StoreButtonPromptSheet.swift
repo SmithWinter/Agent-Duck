@@ -15,6 +15,11 @@ struct StoreButtonPromptSheet: View {
     private var t: ModeCopy { ModeCopy(mode: mode) }
 
     var body: some View {
+        sheetContent
+            .modifier(SheetEntrance())
+    }
+
+    private var sheetContent: some View {
         VStack(spacing: Theme.Space.lg) {
             Image(systemName: "safari")
                 .font(.system(size: 30, weight: .regular))

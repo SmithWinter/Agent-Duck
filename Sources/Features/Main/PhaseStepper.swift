@@ -194,6 +194,8 @@ private struct PhaseRow: View {
             Image(systemName: "checkmark.circle.fill")
                 .foregroundStyle(Theme.Colors.accentGreen)
                 .replaceSymbol()
+                // The tick lands with one bounce when the step completes.
+                .bounceSymbol(state)
         case .active:
             Image(systemName: "gearshape.2.fill")
                 .foregroundStyle(Theme.Colors.primary)

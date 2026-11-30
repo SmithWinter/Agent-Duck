@@ -34,6 +34,9 @@ struct DropGlyph: View {
                 .font(.system(size: 26))
                 .foregroundStyle(Theme.Colors.primary)
                 .symbolRenderingMode(.hierarchical)
+                // Two pulses each time the drag state flips, so the glyph
+                // answers a drag entering and leaving the zone.
+                .pulseSymbol(active, count: 2)
                 .modifier(Bob(phase: bob, amount: reduceMotion ? 0 : 2.5))
                 .offset(y: lifted ? -7 : 0)
                 .rotationEffect(.degrees(lifted ? -10 : 0))

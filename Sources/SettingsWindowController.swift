@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import QuartzCore
 import SwiftUI
 
 /// Owns the Settings window. Built in AppKit rather than as a SwiftUI
@@ -98,8 +99,37 @@ enum MainWindow {
                 if openWindow == nil { reopen() }
                 return
             }
+            // The open animation plays only when the window was not on screen:
+            // re-focusing an already visible window must not flash it.
+            let wasOnScreen = window.isVisible && !window.isMiniaturized
             if window.isMiniaturized { window.deminiaturize(nil) }
             window.makeKeyAndOrderFront(nil)
+            if !wasOnScreen { Self.animateOpen(of: window) }
+        }
+    }
+
+    /// The window's entrance: a quick fade plus a slight settle of the content
+    /// from 97% scale. Transform and opacity only, so both stay on the GPU.
+    /// Skipped under Reduce Motion and in the test host.
+    private static func animateOpen(of window: NSWindow) {
+        guard !TestHost.isRunning,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else { return }
+        window.alphaValue = 0
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = 0.18
+            context.allowsImplicitAnimation = true
+            window.animator().alphaValue = 1
+        }
+        let content = window.contentView
+        content?.wantsLayer = true
+        if let layer = content?.layer {
+            let anim = CABasicAnimation(keyPath: "transform.scale")
+            anim.fromValue = 0.97
+            anim.toValue = 1
+            anim.duration = 0.22
+            anim.timingFunction = CAMediaTimingFunction(name: .easeOut)
+            anim.isRemovedOnCompletion = true
+            layer.add(anim, forKey: "openSettle")
         }
     }
 

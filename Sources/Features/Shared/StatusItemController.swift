@@ -1,5 +1,6 @@
 import AppKit
 import Combine
+import QuartzCore
 
 /// Owns the menu-bar status item and the menu it opens.
 ///
@@ -43,6 +44,8 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         let item = NSStatusBar.system.statusItem(withLength: NSStatusItem.variableLength)
         item.button?.image = MenuBarIconState.shared.image
         item.button?.imagePosition = .imageOnly
+        // A layer, so the update badge's arrival can bounce the button once.
+        item.button?.wantsLayer = true
         // Assigning the menu is what makes AppKit present it on click. Without
         // it the button needs an action, and the click path runs through this
         // app again.
@@ -55,8 +58,30 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         MenuBarIconState.shared.$look
             .sink { [weak self] look in
                 self?.statusItem?.button?.image = MenuBarMark.image(for: look)
+                self?.bounceIfUpdateAppeared(look)
             }
             .store(in: &cancellables)
+    }
+
+    /// The badge the previous look carried, so a bounce plays only when the
+    /// update dot actually appears, not on every look change.
+    private var lastBadge = MenuBarMark.Badge.none
+
+    /// One bounce of the status button when an update becomes available. A
+    /// transform-only keyframe, skipped under Reduce Motion and in tests.
+    private func bounceIfUpdateAppeared(_ look: MenuBarMark.Look) {
+        let previous = lastBadge
+        lastBadge = look.badge
+        guard look.badge == .update, previous != .update else { return }
+        guard !TestHost.isRunning,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion,
+              let layer = statusItem?.button?.layer else { return }
+        let anim = CAKeyframeAnimation(keyPath: "transform.scale")
+        anim.values = [1, 1.35, 0.92, 1]
+        anim.keyTimes = [0, 0.35, 0.7, 1]
+        anim.duration = 0.5
+        anim.isRemovedOnCompletion = true
+        layer.add(anim, forKey: "updateBounce")
     }
 
     /// Removes the status item. Safe when not installed.

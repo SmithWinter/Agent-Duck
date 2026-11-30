@@ -23,6 +23,8 @@ struct UserModeView: View {
     @State private var failShake: Double = 0
     @State private var deliveryBump: Double = 0
     @State private var dropSquash: Double = 0
+    /// Replay counter for the drop-zone glow pulse: two units while a drag hovers.
+    @State private var hoverPulse: Double = 0
     /// The drop the app refused. The card shows why until the next pick.
     @State private var dropRejection: DropRejection?
     /// The ad-hoc guide, opened from the Delivered card.
@@ -329,10 +331,17 @@ struct UserModeView: View {
         )
         .shadow(color: Theme.Colors.primary.opacity(dropHover ? 0.25 : 0), radius: 12)
         .scaleEffect(dropHover && !reduceMotion ? 1.02 : 1)
+        // While a drag hovers, the card breathes twice and then rests: the glow
+        // is felt without an idle animation loop.
+        .modifier(Pulse(phase: hoverPulse, amount: 0.02))
         .animation(Theme.Motion.pick(Theme.Motion.bouncy, reduceMotion: reduceMotion, reduced: Theme.Motion.fade),
                    value: dropHover)
         .animation(Theme.Motion.pick(Theme.Motion.durationStandard, reduceMotion: reduceMotion),
                    value: vm.phase == .failed)
+        .onChange(of: dropHover) { on in
+            guard on, !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 0.55)) { hoverPulse += 2 }
+        }
         // A failed run shakes the card once, so the failure is felt as well as read.
         .modifier(Shake(phase: failShake))
     }
@@ -795,6 +804,8 @@ struct UserModeView: View {
             dropRejection = nil
             vm.resetUserFlow()
             vm.selectInput(path: url.path)
+            // The drop was accepted: one soft reveal cue, like the delivered chime.
+            SoundPlayer.play(.reveal)
         }
     }
 
@@ -903,12 +914,17 @@ struct RecentConversions: View {
     @State private var resignProgress: Double = 0
     /// The record waiting on the remove confirmation, the same sheet Settings uses.
     @State private var pendingRemoval: ConversionRecord?
+    /// Origin groups the user collapsed in this list. The group header is the
+    /// fold control, same as in Settings.
+    @State private var collapsedOrigins: Set<ExtensionOrigin> = []
     /// The panel's search text.
     @State private var query = ""
     /// Whether the list keeps only the extensions that need attention.
     @State private var onlyProblems = false
     /// Which origin group the native hosts below the records are narrowed to.
     @State private var originFilter: ExtensionListFilter.OriginFilter = .all
+    /// Replay counter for the empty state's one-shot float (two cycles, then rest).
+    @State private var emptyFloat: Double = 0
 
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
@@ -1177,6 +1193,12 @@ struct RecentConversions: View {
                 .font(.system(size: 26))
                 .foregroundStyle(Theme.Colors.primary)
                 .symbolRenderingMode(.hierarchical)
+                // Two gentle cycles on appear, then rest — no idle loop.
+                .modifier(Drift(phase: emptyFloat, amount: 2.5))
+                .onAppear {
+                    guard !reduceMotion else { return }
+                    withAnimation(.easeInOut(duration: 4.8)) { emptyFloat += 2 }
+                }
             CopyText("main.recent.empty")
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)

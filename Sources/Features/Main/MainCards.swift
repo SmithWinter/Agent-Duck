@@ -19,20 +19,36 @@ struct EmptyDropCard: View {
     /// Replay counter from the parent: each accepted drop squashes the glyph.
     var drop: Double
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         VStack(spacing: Theme.Space.md) {
             DropGlyph(active: isTargeted, drop: drop)
             VStack(spacing: Theme.Space.xs) {
-                CopyText(isTargeted ? "main.drop.hover.title" : "main.drop.idle.title")
-                    .font(Theme.Font.headingSM())
-                    .foregroundStyle(isTargeted ? Theme.Colors.primary : Theme.Colors.ink)
+                // The two titles crossfade instead of swapping hard, and the hint
+                // fades out, so a drag entering the zone reads as one motion.
+                ZStack {
+                    CopyText("main.drop.hover.title")
+                        .font(Theme.Font.headingSM())
+                        .foregroundStyle(Theme.Colors.primary)
+                        .opacity(isTargeted ? 1 : 0)
+                    CopyText("main.drop.idle.title")
+                        .font(Theme.Font.headingSM())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .opacity(isTargeted ? 0 : 1)
+                }
+                .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion),
+                           value: isTargeted)
                 if !isTargeted {
                     CopyText("main.drop.idle.subtitle")
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
                         .multilineTextAlignment(.center)
+                        .transition(.opacity)
                 }
             }
+            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion),
+                       value: isTargeted)
         }
         .allowsHitTesting(false)
     }

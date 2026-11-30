@@ -440,6 +440,19 @@ struct GlassToggleStyle: ToggleStyle {
     }
 
     private func switchFace(isOn: Bool) -> some View {
+        SwitchFace(isOn: isOn)
+    }
+}
+
+/// The switch's capsule and knob. Each flip pulses the knob once (one unit of
+/// `knobPulse` is one pulse, then rest), so the change is felt as well as seen.
+/// Reduce Motion skips the pulse; the slide still runs with the row's spring.
+private struct SwitchFace: View {
+    let isOn: Bool
+    @State private var knobPulse: Double = 0
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
         ZStack(alignment: isOn ? .trailing : .leading) {
             Capsule()
                 .fill(isOn
@@ -455,8 +468,13 @@ struct GlassToggleStyle: ToggleStyle {
                 .frame(width: 18, height: 18)
                 .padding(3)
                 .shadow(color: Theme.Colors.ink.opacity(0.18), radius: 2, y: 1)
+                .modifier(Pulse(phase: knobPulse, amount: 0.15))
         }
         .frame(width: 40, height: 24)
+        .onChange(of: isOn) { _ in
+            guard !reduceMotion else { return }
+            withAnimation(.easeOut(duration: 0.3)) { knobPulse += 1 }
+        }
     }
 }
 

@@ -37,6 +37,12 @@ struct ExtensionDetailSheet: View {
     }
 
     var body: some View {
+        sheetContent
+            // The sheet lands once from a slight overscale instead of popping in.
+            .modifier(SheetEntrance())
+    }
+
+    private var sheetContent: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
             Text(verbatim: copy("extension.detail.window_title", mode: mode))
                 .font(Theme.Font.headingSM())

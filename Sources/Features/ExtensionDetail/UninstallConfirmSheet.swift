@@ -11,6 +11,11 @@ struct UninstallConfirmSheet: View {
     @Environment(\.appMode) private var mode
 
     var body: some View {
+        sheetContent
+            .modifier(SheetEntrance())
+    }
+
+    private var sheetContent: some View {
         VStack(spacing: Theme.Space.lg) {
             RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                 .fill(Theme.Colors.accentRed.opacity(0.15))

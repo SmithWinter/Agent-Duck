@@ -91,3 +91,36 @@ struct StampIn: ViewModifier {
             .animation(.spring(response: 0.35, dampingFraction: 0.6).delay(delay), value: shown)
     }
 }
+
+/// A vertical drift: `amount` points up and down over each unit of `phase`, and
+/// every whole unit rests at identity. One-shot use — add whole units inside
+/// `withAnimation` on appear and the content bobs, then rests. Reduce Motion
+/// keeps the content still.
+struct Drift: ViewModifier, Animatable {
+    var phase: Double
+    var amount: CGFloat
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var animatableData: Double {
+        get { phase }
+        set { phase = newValue }
+    }
+
+    func body(content: Content) -> some View {
+        content.offset(y: reduceMotion ? 0 : -amount * CGFloat(sin(2 * .pi * phase)))
+    }
+}
+
+/// A sheet's entrance: the content lands once from a slightly larger scale and
+/// fades in, then rests. Reduce Motion keeps only the fade (StampIn already
+/// drops the scale and tilt there).
+struct SheetEntrance: ViewModifier {
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .modifier(StampIn(shown: shown, from: 1.08))
+            .onAppear { shown = true }
+    }
+}

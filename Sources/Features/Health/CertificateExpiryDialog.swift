@@ -32,8 +32,13 @@ struct CertificateExpiryDialog: View {
     }
 
     var body: some View {
+        sheetContent
+            .modifier(SheetEntrance())
+    }
+
+    private var sheetContent: some View {
         let shown = presentation
-        VStack(spacing: Theme.Space.lg) {
+        return VStack(spacing: Theme.Space.lg) {
             RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                 .fill(shown.tint.opacity(0.15))
                 .overlay(
