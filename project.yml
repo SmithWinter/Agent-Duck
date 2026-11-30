@@ -259,9 +259,9 @@ targets:
   VibeduckTests:
     type: bundle.unit-test
     platform: macOS
-    # The test bundle is never shipped. It links the macOS 14 XCTest, so it
-    # needs its own deployment target; the app keeps macOS 14.5.
-    deploymentTarget: "14.0"
+    # The test bundle is never shipped, but it imports the app module, so it
+    # cannot sit below the app's deployment target.
+    deploymentTarget: "14.5"
     sources:
       - path: Tests
     dependencies:
