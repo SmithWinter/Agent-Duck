@@ -130,7 +130,16 @@ private struct QueueCard: View {
                     .truncationMode(.middle)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: Theme.Space.xs)
+                // Settled states cascade down the grid: the status pill waits its
+                // turn by position, so a finished batch ripples instead of popping
+                // at once. Live states (preparing/converting) stay on the card's
+                // immediate animation above, so the busy chip never lags.
                 status
+                    .animation(
+                        Theme.Motion.pick(Theme.Motion.snappy.delay(min(Double(position - 1), 8) * 0.06),
+                                          reduceMotion: reduceMotion,
+                                          reduced: Theme.Motion.fade),
+                        value: item.status)
             }
             detail
             Spacer(minLength: 0)
@@ -143,13 +152,7 @@ private struct QueueCard: View {
         .background(shape.fill(Theme.Colors.surfaceElevated))
         .overlay(shape.strokeBorder(isLive ? Theme.Colors.primary.opacity(0.7) : Theme.Colors.hairline,
                                     lineWidth: 1))
-        // Settling states cascade down the grid: each card waits its turn by
-        // position, so a finished batch ripples instead of popping at once.
-        .animation(
-            Theme.Motion.pick(Theme.Motion.snappy.delay(Double(position - 1) * 0.07),
-                              reduceMotion: reduceMotion,
-                              reduced: Theme.Motion.fade),
-            value: item.status)
+        .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: item.status)
         // VoiceOver reads the card as one element: its name, its state, and its step.
         .accessibilityElement(children: .combine)
     }
