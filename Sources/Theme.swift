@@ -222,8 +222,39 @@ extension View {
 // system-adaptive canvas — nothing behind the content. Just the adaptive canvas
 // color. Struct name kept so consumers don't change.
 struct AmbientBackground: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// Drives the aurora blobs. Flipped once on appear; the slow linear
+    /// repeatForever animations do the drifting, so no timer runs.
+    @State private var drift = false
+
     var body: some View {
-        Theme.Colors.canvas.ignoresSafeArea()
+        GeometryReader { geo in
+            ZStack {
+                Theme.Colors.canvas
+                if !reduceMotion {
+                    // Two soft radial-gradient blobs drifting in opposite phases.
+                    // Gradients (not blur) keep this on the GPU and cheap.
+                    Circle()
+                        .fill(RadialGradient(
+                            colors: [Theme.Colors.primary.opacity(0.14), .clear],
+                            center: .center, startRadius: 0, endRadius: 280))
+                        .frame(width: 560, height: 560)
+                        .offset(x: drift ? geo.size.width * 0.18 : -geo.size.width * 0.12,
+                                y: drift ? -60 : 40)
+                        .animation(.linear(duration: 26).repeatForever(autoreverses: true), value: drift)
+                    Circle()
+                        .fill(RadialGradient(
+                            colors: [Theme.Colors.accentGreen.opacity(0.09), .clear],
+                            center: .center, startRadius: 0, endRadius: 320))
+                        .frame(width: 640, height: 640)
+                        .offset(x: drift ? -geo.size.width * 0.15 : geo.size.width * 0.1,
+                                y: drift ? 60 : -40)
+                        .animation(.linear(duration: 34).repeatForever(autoreverses: true), value: drift)
+                }
+            }
+            .ignoresSafeArea()
+            .onAppear { drift = true }
+        }
     }
 }
 

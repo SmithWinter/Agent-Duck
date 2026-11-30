@@ -224,7 +224,10 @@ struct FailedCard: View {
     @ObservedObject var vm: ConverterViewModel
     /// Set from the action row's "Show Details" toggle.
     var showingDetails = false
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulsed = false
+    /// The red seal slams in once, slightly after the card itself lands.
+    @State private var stamped = false
 
     var body: some View {
         VStack(spacing: Theme.Space.sm) {
@@ -248,8 +251,20 @@ struct FailedCard: View {
                     .frame(maxWidth: .infinity)
             }
         }
+        .overlay(alignment: .topTrailing) {
+            Image(systemName: "xmark.seal.fill")
+                .font(.system(size: 44))
+                .foregroundStyle(Theme.Colors.accentRed)
+                .rotationEffect(.degrees(stamped ? -12 : 0))
+                .scaleEffect(stamped || reduceMotion ? 1 : 2.4)
+                .opacity(stamped ? 0.9 : 0)
+                .offset(x: -Theme.Space.md, y: Theme.Space.md)
+                .animation(Theme.Motion.pick(Theme.Motion.durationStamp.delay(0.15), reduceMotion: reduceMotion),
+                           value: stamped)
+        }
         .onAppear {
             pulsed = true
+            stamped = true
         }
     }
 

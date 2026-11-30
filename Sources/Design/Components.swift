@@ -164,6 +164,15 @@ struct PercentLoader: View {
                     RoundedRectangle(cornerRadius: 2, style: .continuous)
                         .fill(Theme.Colors.primary)
                         .frame(width: max(width * CGFloat(value), 4))
+                    // Comet at the leading edge of the fill: a glowing dot riding
+                    // the bar's tip. Pure transform, animated with the bar itself.
+                    if !reduceMotion, value > 0.001 {
+                        Circle()
+                            .fill(Theme.Colors.primary)
+                            .frame(width: 8, height: 8)
+                            .shadow(color: Theme.Colors.primary.opacity(0.8), radius: 6)
+                            .offset(x: max(width * CGFloat(value), 4) - 4)
+                    }
                 }
             }
             .frame(height: 4)

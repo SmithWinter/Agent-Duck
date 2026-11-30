@@ -1,6 +1,6 @@
 ---
 title: "Wow motion — chuỗi animation thả → chạy → thành công cho Agent Duck"
-status: phase 1 DONE (0568162 + 0a6e45e: #3 confetti burst on DeliveredCard, #1 bouncy phase-card entrance; 870 app tests green) — phase 2 pending: #2 comet/duck swim, #4 rejected stamp, #5 batch cascade, #6 aurora background
+status: ALL DONE — phase 1 (0568162 + 0a6e45e): #3 confetti, #1 bouncy entrance; phase 2 (this commit): #2 comet at PercentLoader leading edge (duck-swim descoped — DuckScene already has its own motion), #4 red seal stamp on FailedCard, #5 position-delayed cascade on QueueCard status, #6 aurora blobs in AmbientBackground; 870 app tests green
 created: 2026-11-30
 ---
 
@@ -13,7 +13,7 @@ Làm app "sống" hơn ở 6 khoảnh khắc, nhưng vẫn bám design system hi
 | # | Khoảnh khắc | Hiệu ứng | Files | Phase |
 |---|---|---|---|---|
 | 1 | Drop file hợp lệ | Drop zone squash (đã có) + card mới vào bằng spring overshoot `bouncy` thay vì scale phẳng | `UserModeView.swift`, `MainCards.swift` | 1 |
-| 2 | Đang convert | Comet/vệt sáng theo PhaseStepper; agent mode duck bơi theo tiến trình | `PhaseStepper.swift`, `AgentMode/DuckScene.swift` | 2 |
+| 2 | Đang convert | Comet (đốm sáng) bám mép trước của thanh progress; duck bơi theo tiến trình đã có sẵn ở DuckScene nên không làm thêm | `Design/Components.swift` (PercentLoader) | 2 |
 | 3 | Delivered | Confetti burst một lần (~40 mảnh, GPU-only) + halo/check đang có; agent mode giữ stamp CLASSIFIED | `MainCards.swift` + mới `Features/Animation/ConfettiBurst.swift` | 1 |
 | 4 | Rejected/Failed | Shake (đã có `failShake`) + stamp đỏ đập xuống bằng `durationStamp` | `MainCards.swift`, `UserModeView.swift` | 2 |
 | 5 | Xong cả lô batch | Sóng domino: thẻ lật sang delivered theo delay = index | `WorkspaceGrid.swift` | 2 |

@@ -143,7 +143,13 @@ private struct QueueCard: View {
         .background(shape.fill(Theme.Colors.surfaceElevated))
         .overlay(shape.strokeBorder(isLive ? Theme.Colors.primary.opacity(0.7) : Theme.Colors.hairline,
                                     lineWidth: 1))
-        .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: item.status)
+        // Settling states cascade down the grid: each card waits its turn by
+        // position, so a finished batch ripples instead of popping at once.
+        .animation(
+            Theme.Motion.pick(Theme.Motion.snappy.delay(Double(position - 1) * 0.07),
+                              reduceMotion: reduceMotion,
+                              reduced: Theme.Motion.fade),
+            value: item.status)
         // VoiceOver reads the card as one element: its name, its state, and its step.
         .accessibilityElement(children: .combine)
     }
