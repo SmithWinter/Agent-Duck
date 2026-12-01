@@ -9,26 +9,34 @@ import SwiftUI
 struct OriginLabel: View {
     let origin: ExtensionOrigin
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        switch origin {
-        case .own:
-            chip(text: copy("settings.extensions.origin.own", mode: mode),
-                 symbol: "app.badge",
-                 tint: Theme.Colors.accentGreen)
-        case .converted:
-            chip(text: copy("settings.extensions.origin.converted", mode: mode),
-                 symbol: "arrow.triangle.2.circlepath",
-                 tint: Theme.Colors.primary)
-        case .appStore:
-            chip(text: copy("settings.extensions.origin.appstore", mode: mode),
-                 symbol: "bag",
-                 tint: .blue)
-        case .native:
-            chip(text: copy("settings.extensions.status.native", mode: mode),
-                 symbol: "safari",
-                 tint: Theme.Colors.mute)
+        Group {
+            switch origin {
+            case .own:
+                chip(text: copy("settings.extensions.origin.own", mode: mode),
+                     symbol: "app.badge",
+                     tint: Theme.Colors.accentGreen)
+            case .converted:
+                chip(text: copy("settings.extensions.origin.converted", mode: mode),
+                     symbol: "arrow.triangle.2.circlepath",
+                     tint: Theme.Colors.primary)
+            case .appStore:
+                chip(text: copy("settings.extensions.origin.appstore", mode: mode),
+                     symbol: "bag",
+                     tint: .blue)
+            case .native:
+                chip(text: copy("settings.extensions.status.native", mode: mode),
+                     symbol: "safari",
+                     tint: Theme.Colors.mute)
+            }
         }
+        // The group is read from the installed app, so it changes when the user
+        // replaces a converted extension with the App Store build. Cross-fading it
+        // keeps the row from swapping its pill with a jump cut.
+        .contentTransition(.opacity)
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: origin)
     }
 
     private func chip(text: String, symbol: String, tint: Color) -> some View {

@@ -115,6 +115,9 @@ private struct QueueCard: View {
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var t: ModeCopy { ModeCopy(mode: mode) }
+    /// The pointer is over this card. Lifts its glass a step, the same feedback the
+    /// recent-extensions rows give, so a grid of cards does not read as static.
+    @State private var hovering = false
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
@@ -153,10 +156,18 @@ private struct QueueCard: View {
         }
         .padding(Theme.Space.md)
         .frame(maxWidth: .infinity, minHeight: 96, alignment: .topLeading)
-        .background(Color.clear.liquidGlass(radius: Theme.Radius.lg))
+        .background(
+            Color.clear.liquidGlass(radius: Theme.Radius.lg)
+                // Drawn inside the background, so the lift sits under the card's
+                // content instead of washing over it.
+                .overlay(shape.fill(Theme.Colors.surfaceElevated.opacity(hovering ? 0.55 : 0)))
+        )
         .overlay(shape.strokeBorder(isLive ? Theme.Colors.primary.opacity(0.7) : Theme.Colors.hairline,
                                     lineWidth: 1))
         .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion), value: item.status)
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion, reduced: nil),
+                   value: hovering)
+        .onHover { hovering = $0 }
         // VoiceOver reads the card as one element: its name, its state, and its step.
         .accessibilityElement(children: .combine)
     }
