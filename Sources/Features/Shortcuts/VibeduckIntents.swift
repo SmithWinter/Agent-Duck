@@ -25,12 +25,15 @@ private func requireIdle() throws {
 @MainActor
 private func convertAndWait(_ item: QueueItem) async throws -> String {
     let queue = ConversionQueue.shared
-    queue.start([item], vm: ConverterViewModel.shared)
+    // A refused start leaves any previous batch's rows in place, so the result
+    // must be found by this item's id, never by position.
+    guard queue.start([item], vm: ConverterViewModel.shared) else { throw ShortcutsError.busy }
     // The batch drives the window; wait it out so the shortcut can act on the result.
-    while queue.isRunning {
+    // A batch parked on the signing question is pending, not finished.
+    while queue.isBatchPendingOrRunning {
         try await Task.sleep(nanoseconds: 500_000_000)
     }
-    guard let done = queue.items.first else { throw ShortcutsError.notReady }
+    guard let done = queue.items.first(where: { $0.id == item.id }) else { throw ShortcutsError.notReady }
     switch done.status {
     case .done:
         return done.installedPath ?? done.name
