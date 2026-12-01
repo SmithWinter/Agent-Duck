@@ -27,7 +27,7 @@ final class ActivationPolicyTests: XCTestCase {
     /// No window on screen is the state the menu-bar item is used in, and the
     /// one that has to be `.accessory`.
     func testNoWindowMeansAccessory() {
-        XCTAssertEqual(ActivationPolicy.policy(for: [], isActive: true), .accessory)
+        XCTAssertEqual(ActivationPolicy.policy(for: [], isActive: true, presenting: false), .accessory)
     }
 
     /// A window that is not on screen does not count, or closing the last one
@@ -35,7 +35,7 @@ final class ActivationPolicyTests: XCTestCase {
     func testAWindowThatIsNotOnScreenDoesNotCount() {
         XCTAssertFalse(window.isVisible)
 
-        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true), .accessory)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true, presenting: false), .accessory)
     }
 
     /// The Dock icon and Cmd-Tab entry come back with the window, while the user
@@ -43,7 +43,7 @@ final class ActivationPolicyTests: XCTestCase {
     func testAVisibleWindowInTheActiveAppMeansRegular() {
         window.orderFront(nil)
 
-        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true), .regular)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true, presenting: false), .regular)
     }
 
     /// The user is in another app, so the status item has to work from there —
@@ -52,7 +52,7 @@ final class ActivationPolicyTests: XCTestCase {
     func testAVisibleWindowInAnInactiveAppMeansAccessory() {
         window.orderFront(nil)
 
-        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: false), .accessory)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: false, presenting: false), .accessory)
     }
 
     /// The status item's own window and the Agent mode overlay are not app
@@ -61,6 +61,29 @@ final class ActivationPolicyTests: XCTestCase {
         window.level = .statusBar
         window.orderFront(nil)
 
-        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true), .accessory)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true, presenting: false), .accessory)
+    }
+
+    /// The state a `refresh()` reads a pass after a bring-to-front started: the
+    /// app is not active yet because the window server still has the activation,
+    /// and the window the scene creates is not on screen yet. Read as the
+    /// menu-bar state it took the policy back to `.accessory` mid-presentation,
+    /// which is what left the window up but never front.
+    func testAPresentationInFlightKeepsTheAppRegularBeforeItLands() {
+        XCTAssertEqual(ActivationPolicy.policy(for: [], isActive: false, presenting: true), .regular)
+
+        XCTAssertFalse(window.isVisible)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: false, presenting: true), .regular)
+    }
+
+    /// A presentation only holds the policy up for itself. Once it has landed the
+    /// usual rule decides again, or an app left in the menu bar would keep its
+    /// Dock icon and break its own status menu over a full-screen Space.
+    func testAFinishedPresentationLeavesThePolicyToTheUsualRule() {
+        window.orderFront(nil)
+
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: true, presenting: true), .regular)
+        XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: false, presenting: false), .accessory)
+        XCTAssertEqual(ActivationPolicy.policy(for: [], isActive: false, presenting: false), .accessory)
     }
 }

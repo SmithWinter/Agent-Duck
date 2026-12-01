@@ -138,11 +138,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         for w in NSApp.windows { w.close() }
     }
 
-    /// Reopen with no window open (from the Dock, Finder or Spotlight): make sure
-    /// the app runs as a regular app; AppKit/SwiftUI restores the window on the default path.
+    /// Reopen (a Dock double-click, Finder or Spotlight): bring the main window
+    /// back and forward here rather than leaving it to the default path.
+    ///
+    /// The default reopen does not order front a window SwiftUI keeps but the
+    /// user closed, and the activation it performs arrives while the app is still
+    /// `.accessory`. The presentation hold keeps the policy `.regular` until the
+    /// window is actually back, so the `didBecomeActive` it triggers cannot take
+    /// the policy down mid-restore.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
-        sender.setActivationPolicy(.regular)
-        return true
+        ActivationPolicy.beginPresentation()
+        // No window and no captured action that could create one: the system's
+        // own reopen is the only way back.
+        guard MainWindow.mainWindow() != nil else { return true }
+        MainWindow.show()
+        return false
     }
 
     /// vibeduck:// URLs land here, NOT on SwiftUI's .onOpenURL: that modifier

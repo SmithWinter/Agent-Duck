@@ -57,9 +57,6 @@ final class WhatsNewWindow: NSWindowController, NSWindowDelegate {
 
     static func show() {
         if shared == nil { shared = WhatsNewWindow() }
-        // Closing windows leaves the app running with its Dock icon. This makes
-        // sure the regular policy is set before the window opens.
-        NSApp.setActivationPolicy(.regular)
         shared?.window?.title = T("whatsnew.window.title")
         shared?.showWindow(nil)
     }
@@ -91,8 +88,9 @@ final class WhatsNewWindow: NSWindowController, NSWindowDelegate {
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
-        window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        // `.regular`, front and key, with the policy held up until the activation
+        // lands: the Help menu opens this while the app is in the menu bar.
+        ActivationPolicy.present(window)
     }
 
     func windowWillClose(_ notification: Notification) {

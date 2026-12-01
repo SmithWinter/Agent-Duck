@@ -21,6 +21,15 @@ import AppKit
 /// status menu work from anywhere.
 @MainActor
 enum ActivationPolicy {
+    /// How long a bring-to-front may hold the policy up before it is presumed to
+    /// have failed. Long enough for the window server round trip, short enough
+    /// that a window which never appears cannot leave the app `.regular`.
+    private static let presentationHold: TimeInterval = 3
+
+    /// When the bring-to-front in flight stops holding the policy, or nil when
+    /// none is.
+    private static var presentationDeadline: Date?
+
     /// Starts following window and activation changes. Call once, at launch.
     static func start() {
         guard !TestHost.isRunning else { return }
@@ -45,15 +54,76 @@ enum ActivationPolicy {
     /// Applies the policy the current state calls for.
     static func refresh() {
         guard !TestHost.isRunning else { return }
-        let wanted = policy(for: NSApp.windows, isActive: NSApp.isActive)
+        // A presentation releases its hold once it has landed — the app is
+        // active with a window on screen — or once its deadline passes, so every
+        // state after it is judged on the real window set.
+        if presentationInFlight, NSApp.isActive, hasWindow(in: NSApp.windows) {
+            presentationDeadline = nil
+        }
+        if let deadline = presentationDeadline, deadline <= Date() { presentationDeadline = nil }
+        setPolicy(policy(for: NSApp.windows, isActive: NSApp.isActive,
+                         presenting: presentationInFlight))
+    }
+
+    /// Registers a window the app is about to hand the user from outside itself —
+    /// the status menu, the Dock, a notification, a `vibeduck://` link — and
+    /// raises the policy to `.regular` for it.
+    ///
+    /// It has to be registered before the window is ordered front. Ordering it
+    /// front makes it key, and activating the app, and both post a notification
+    /// whose `refresh()` runs a pass later — while the activation is still with
+    /// the window server (`isActive` is still false) and the window may not be on
+    /// screen yet. Judged then the state looks like the menu-bar state, so the
+    /// policy went back to `.accessory` in the middle of the presentation and the
+    /// activation it interrupted was left unfinished: the window came up behind
+    /// the app the user was in.
+    ///
+    /// The hold is also a deadline. A presentation whose window never comes up
+    /// must not keep the app `.regular`, or the status menu stops opening over
+    /// another app's full-screen Space — the reason this policy exists. The
+    /// follow-up `refresh()` clears it even when nothing else changes state.
+    static func beginPresentation() {
+        guard !TestHost.isRunning else { return }
+        presentationDeadline = Date().addingTimeInterval(presentationHold)
+        setPolicy(.regular)
+        DispatchQueue.main.asyncAfter(deadline: .now() + presentationHold) {
+            MainActor.assumeIsolated { refresh() }
+        }
+    }
+
+    /// Hands `window` to the user: `.regular`, front and key. Every window the
+    /// app opens from outside its scenes goes through here, so no `refresh()`
+    /// that runs while the activation is in flight can undo it.
+    static func present(_ window: NSWindow?) {
+        beginPresentation()
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    /// Whether a bring-to-front is still waiting to land.
+    private static var presentationInFlight: Bool {
+        guard let presentationDeadline else { return false }
+        return Date() < presentationDeadline
+    }
+
+    private static func setPolicy(_ wanted: NSApplication.ActivationPolicy) {
         guard NSApp.activationPolicy() != wanted else { return }
         NSApp.setActivationPolicy(wanted)
     }
 
     /// The policy a given state calls for. Pure, so a test can hold it.
-    static func policy(for windows: [NSWindow],
-                       isActive: Bool) -> NSApplication.ActivationPolicy {
-        isActive && windows.contains(where: countsAsWindow) ? .regular : .accessory
+    ///
+    /// `presenting` is a window the app is handing the user from outside: its
+    /// activation and its ordering front have not landed, so the rest of the
+    /// state still reads as the menu-bar state and must not be taken for it.
+    static func policy(for windows: [NSWindow], isActive: Bool,
+                       presenting: Bool) -> NSApplication.ActivationPolicy {
+        presenting || (isActive && hasWindow(in: windows)) ? .regular : .accessory
+    }
+
+    /// Whether a window the user can see is among `windows`.
+    private static func hasWindow(in windows: [NSWindow]) -> Bool {
+        windows.contains(where: countsAsWindow)
     }
 
     /// Whether a window the user can see is on screen. Panels, the status item's

@@ -120,7 +120,9 @@ enum DiagnosticsExport {
 
         // The app lives in the menu bar, so the panel needs the regular policy and
         // the front position before it opens, or it comes up behind another window.
-        NSApp.setActivationPolicy(.regular)
+        // The hold keeps a refresh() posted by the activation from taking the
+        // policy back down before the panel is up.
+        ActivationPolicy.beginPresentation()
         NSApp.activate(ignoringOtherApps: true)
 
         let panel = NSSavePanel()

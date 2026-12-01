@@ -269,9 +269,6 @@ final class IntroWindow: NSWindowController, NSWindowDelegate {
 
     static func show() {
         if shared == nil { shared = IntroWindow() }
-        // Closing windows leaves the app running with its Dock icon. This makes
-        // sure the regular policy is set before the window opens.
-        NSApp.setActivationPolicy(.regular)
         shared?.window?.title = T("briefing.window.title")
         shared?.showWindow(nil)
     }
@@ -290,8 +287,10 @@ final class IntroWindow: NSWindowController, NSWindowDelegate {
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
-        window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        // `.regular`, front and key, with the policy held up until the activation
+        // lands: this window opens from the status menu and the Help menu, both
+        // of which run while the app is in the menu bar.
+        ActivationPolicy.present(window)
     }
 
     func windowWillClose(_ notification: Notification) {

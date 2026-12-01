@@ -16,9 +16,6 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     static func show(vm: ConverterViewModel) {
         if shared == nil { shared = SettingsWindowController(vm: vm) }
-        // Closing windows leaves the app running with its Dock icon. This makes
-        // sure the regular policy is set before the window opens.
-        NSApp.setActivationPolicy(.regular)
         shared?.showWindow(nil)
     }
 
@@ -53,8 +50,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     override func showWindow(_ sender: Any?) {
         super.showWindow(sender)
-        window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        // `.regular`, front and key, with the policy held up until the
+        // activation lands: closing windows leaves the app running in the menu
+        // bar, so this window is always opened from outside a scene.
+        ActivationPolicy.present(window)
     }
 
     func windowWillClose(_ notification: Notification) {
@@ -88,11 +87,19 @@ enum MainWindow {
     /// app has no window at all the system is asked to reopen it.
     static func show(using openWindow: OpenWindowAction?) {
         MenuBarDiagnostics.shared.record("open main window")
-        NSApp.setActivationPolicy(.regular)
+        // Before anything moves: ordering the window front and activating the app
+        // each post a notification whose `refresh()` runs a pass later, while the
+        // activation is still with the window server. Without the hold the policy
+        // went back to `.accessory` mid-presentation, which cancelled the
+        // activation and left the window up but never front.
+        ActivationPolicy.beginPresentation()
         openWindow?(id: "main")
-        NSApp.activate(ignoringOtherApps: true)
-        // Off this pass, so a window the scene still has to create is included.
+        // Off this pass, so a window the scene still has to create is included,
+        // and so the activation is not asked for while a menu is tracking: a
+        // status-menu item's action runs with its menu up, and activating the app
+        // from there is unreliable.
         DispatchQueue.main.async {
+            NSApp.activate(ignoringOtherApps: true)
             guard let window = mainWindow() else {
                 // Nothing to order front and no action that could create one, so
                 // the reopen path is the only way back to a window.

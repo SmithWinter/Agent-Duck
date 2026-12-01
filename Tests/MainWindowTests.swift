@@ -22,6 +22,18 @@ final class MainWindowTests: XCTestCase {
         XCTAssertNil(MainWindow.mainWindow(among: []))
     }
 
+    /// The scene keeps a window the user closed, so the identifier alone can
+    /// match one that is not on screen. Ordering that one front would look like
+    /// the reopen did nothing, which is why the visible window wins.
+    func testPrefersTheVisibleWindowWhenTheSceneKeepsAClosedOne() {
+        let closed = window(identifier: MainWindow.mainWindowIdentifier)
+        let visible = window(identifier: MainWindow.mainWindowIdentifier)
+        visible.orderFront(nil)
+        defer { visible.orderOut(nil) }
+
+        XCTAssertIdentical(MainWindow.mainWindow(among: [closed, visible]), visible)
+    }
+
     /// A window that is never ordered front, so the test host shows nothing.
     private func window(identifier: String?) -> NSWindow {
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 200, height: 120),
