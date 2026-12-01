@@ -84,11 +84,28 @@ enum ActivationPolicy {
     /// follow-up `refresh()` clears it even when nothing else changes state.
     static func beginPresentation() {
         guard !TestHost.isRunning else { return }
-        presentationDeadline = Date().addingTimeInterval(presentationHold)
         setPolicy(.regular)
+        // A window the app hands over while the user is already in it — a busy
+        // conversion asking for the main window, a flow that keeps the window it
+        // has — starts in the state the hold is there to reach, so it takes none.
+        // The hold would outlive it: releasing needs the app active with a window
+        // on screen again, and no notification fires while the window is already
+        // key. Leaving the app, or closing that window, inside the hold then kept
+        // the app `.regular` until the deadline — Dock icon and all, with the
+        // status menu no longer opening over another app's full-screen Space.
+        guard needsHold(for: NSApp.windows, isActive: NSApp.isActive) else { return }
+        presentationDeadline = Date().addingTimeInterval(presentationHold)
         DispatchQueue.main.asyncAfter(deadline: .now() + presentationHold) {
             MainActor.assumeIsolated { refresh() }
         }
+    }
+
+    /// Whether a bring-to-front still has to hold the policy up: it does while the
+    /// state on its own reads as the menu-bar state. Pure, so a test can hold it.
+    static func needsHold(for windows: [NSWindow], isActive: Bool) -> Bool {
+        // The same rule `refresh()` applies at the end, so the hold can never
+        // disagree with the policy it holds up.
+        policy(for: windows, isActive: isActive, presenting: false) == .accessory
     }
 
     /// Hands `window` to the user: `.regular`, front and key. Every window the

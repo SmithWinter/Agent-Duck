@@ -76,6 +76,29 @@ final class ActivationPolicyTests: XCTestCase {
         XCTAssertEqual(ActivationPolicy.policy(for: [window], isActive: false, presenting: true), .regular)
     }
 
+    /// A bring-to-front that starts in the state the hold is there to reach takes
+    /// none. Releasing a hold needs the app active with a window on screen again,
+    /// and nothing posts a notification while that window is already key, so a
+    /// hold taken there outlived its presentation: leaving the app, or closing
+    /// that window, inside the three seconds kept the app `.regular` — Dock icon
+    /// and all — with the status menu no longer opening over another app's
+    /// full-screen Space.
+    func testABringToFrontThatAlreadyLandedTakesNoHold() {
+        window.orderFront(nil)
+
+        XCTAssertFalse(ActivationPolicy.needsHold(for: [window], isActive: true))
+
+        // Everything still waiting to land keeps the hold: the app not active
+        // yet, no window of the user's on screen, or only the status item's own
+        // window, which the policy does not count.
+        XCTAssertTrue(ActivationPolicy.needsHold(for: [window], isActive: false))
+        XCTAssertTrue(ActivationPolicy.needsHold(for: [], isActive: true))
+        XCTAssertTrue(ActivationPolicy.needsHold(for: [], isActive: false))
+
+        window.level = .statusBar
+        XCTAssertTrue(ActivationPolicy.needsHold(for: [window], isActive: true))
+    }
+
     /// A presentation only holds the policy up for itself. Once it has landed the
     /// usual rule decides again, or an app left in the menu bar would keep its
     /// Dock icon and break its own status menu over a full-screen Space.
