@@ -33,7 +33,10 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
    (xem [health.md](health.md)).
 4. **Activation policy.** `ActivationPolicy` giữ app ở `.accessory` khi người
    dùng không ở trong app, để menu của status item vẫn mở được trên Space toàn
-   hình của app khác; `.regular` khi đang dùng (`ActivationPolicy.swift:25-67`,
+   hình của app khác; `.regular` khi đang dùng. Lúc bàn giao một window cho người
+   dùng từ ngoài app (status menu, Dock, `vibeduck://`), policy được giữ
+   `.regular` tối đa 3 giây cho tới khi window lên thật, để `refresh()` không hạ
+   nó giữa lúc activation còn ở window server (`ActivationPolicy.swift:34-160`,
    start ở `Sources/App.swift231`).
 5. **Hàng đợi convert (batch)** nay nằm ở feature BatchConvert — xem
    [batch-convert.md](batch-convert.md) (`Sources/Features/BatchConvert/ConversionQueue.swift`
@@ -96,7 +99,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 | `Sources/Features/Shared/MenuBarIconState.swift` | Trạng thái look của icon (mode, badge, pulse) | class `:15`, `look(...)` `:87` |
 | `Sources/Features/Shared/MenuBarMark.swift` | Vẽ và cache glyph (duck + chấm), 12 look | `Badge` `:10`, `Look` `:30`, `image(for:)` `:61` |
 | `Sources/Features/Shared/MenuBarDiagnostics.swift` | Ring buffer sự kiện thanh menu cho chẩn đoán | class `:9`, `capacity` 40 `:46`, `start()` `:59`, `lines()` `:121`, `classify` `:131` |
-| `Sources/Features/Shared/ActivationPolicy.swift` | Giữ app `.accessory` khi không active | enum `:23`, `start()` `:25`, `policy(for:isActive:)` `:54` |
+| `Sources/Features/Shared/ActivationPolicy.swift` | Giữ app `.accessory` khi không active | enum `:23`, `start()` `:34`, `beginPresentation()` `:85`, `needsHold(for:isActive:)` `:105`, `policy(for:isActive:presenting:)` `:142` |
 | `Sources/Features/Shared/ChromiumBrowsers.swift` | 9 trình duyệt nhân Chromium + profile + phát hiện bị chặn quyền đọc | `ChromiumBrowser` `:5`, `BrowserProfiles.all()` `:74`, `blocked()` `:88`, `privacySettingsURL` `:103` |
 | `Sources/Features/Shared/ExtensionIdentity.swift` | Suy Chrome extension id từ path hoặc manifest key | `chromeId(forSource:)` `:11`, `chromeId(fromKey:)` `:21` |
 | `Sources/Features/Shared/ExtensionGlyph.swift` | Icon extension hoặc monogram | struct `:6`, `monogram` `:30` |
@@ -118,7 +121,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
   `Sources/ConverterViewModel+Lifecycle.swift:15`. (Hàng đợi batch từng nằm ở đây,
   nay ở `Features/BatchConvert/` — xem [batch-convert.md](batch-convert.md).)
 - **Test:** `StatusItemMenuTests` 7, `MenuBarIconStateTests` 7,
-  `MenuBarDiagnosticsTests` 16, `ActivationPolicyTests` 5,
+  `MenuBarDiagnosticsTests` 16, `ActivationPolicyTests` 8,
   `ExtensionRecoveryTests` 22,
   `ExtensionListFilterTests` 7, `ConversionStatsTests` 23.
 - **Chưa:** không có test end-to-end cho việc bấm icon thanh menu mở menu thật
