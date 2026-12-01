@@ -148,6 +148,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// the policy down mid-restore.
     func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
         ActivationPolicy.beginPresentation()
+        // A hidden app (Cmd+H) has no Dock icon, but a Finder or Spotlight
+        // relaunch reaches here. Only the default path unhides it — returning
+        // false would order front a window of an app that stays hidden. The
+        // hold is already set, so the default restore cannot be taken down
+        // mid-flight either.
+        guard !NSApp.isHidden else { return true }
         // No window and no captured action that could create one: the system's
         // own reopen is the only way back.
         guard MainWindow.mainWindow() != nil else { return true }

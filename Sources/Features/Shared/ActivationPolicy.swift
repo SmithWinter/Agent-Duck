@@ -94,10 +94,16 @@ enum ActivationPolicy {
     /// Hands `window` to the user: `.regular`, front and key. Every window the
     /// app opens from outside its scenes goes through here, so no `refresh()`
     /// that runs while the activation is in flight can undo it.
+    ///
+    /// The order-front and the activation go on the next pass: a status-menu
+    /// item's action runs with its menu still tracking, and activating the app
+    /// from there is unreliable. The next pass runs after the menu has closed.
     static func present(_ window: NSWindow?) {
         beginPresentation()
-        window?.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
+        DispatchQueue.main.async {
+            window?.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        }
     }
 
     /// Whether a bring-to-front is still waiting to land.
