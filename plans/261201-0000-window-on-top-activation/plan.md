@@ -1,6 +1,6 @@
 ---
 title: "Window không on-top khi bấm Mở Agent Duck (Menu bar) hoặc double-click Dock icon"
-status: DONE — executor DeepSeek fix @ b3bfedc, QC GLM 5.3 verdict SHIP (F1/F2 do PM fix nhỏ sau QC), PM full gate all green 884/0
+status: DONE — 2 vòng review: b3bfedc (fix chính) + 4cc52e0 (PM fix F1/F2 của QC v1) + 5ebc910/85ce33c (vòng 2 phát hiện hold thừa khi app đã active) + QC v1/v2 đều SHIP; PM full gate all green 885/0; chưa push, cần 5 thao tác tay GUI trước publish
 created: 2026-12-01
 ---
 
