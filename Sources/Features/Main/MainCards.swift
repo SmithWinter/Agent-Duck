@@ -101,6 +101,9 @@ struct ReadyCard: View {
 /// same check in a seal, with the CLASSIFIED stamp landing over the card.
 struct DeliveredCard: View {
     @ObservedObject var vm: ConverterViewModel
+    /// Whether the carry-over list under the card's text is open. The fold that
+    /// answers it lives beside the buttons, because the card itself takes no clicks.
+    @Binding var showsCarryDetail: Bool
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = false
@@ -179,14 +182,13 @@ struct DeliveredCard: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            // What the browser's saved settings came to: the keys that came along and
-            // the ones that could not be carried, so a theme that did not survive is
-            // explained here rather than inside the extension.
-            if let report = vm.settingsCarryReport, !report.isEmpty {
+            // What the browser's saved settings came to, while the fold beside the
+            // buttons is open: the keys that came along and the ones that could not
+            // be carried, so a theme that did not survive is explained here rather
+            // than staying a mystery inside the extension.
+            if showsCarryDetail, let report = vm.settingsCarryReport, !report.isEmpty {
                 SettingsCarryDetail(report: report)
-                    // The card is inert so clicks reach the buttons below it; this
-                    // block is the one control on it, and it folds the list.
-                    .allowsHitTesting(true)
+                    .padding(.top, Theme.Space.xxs)
             }
         }
         .multilineTextAlignment(.center)
@@ -231,54 +233,33 @@ struct DeliveredCard: View {
     }
 }
 
-/// What a carry-over kept and what it could not. The summary line always says how
-/// many keys came along; the list folds away because one extension can keep dozens
-/// of them, and the delivered card would otherwise be taller than the window.
+/// What a carry-over kept and what it could not. The whole card is inert, so this
+/// list never carries a control of its own: the fold lives beside the card's
+/// buttons, and `showsCarryDetail` is the fold's answer. The list stays folded
+/// because one extension can keep dozens of keys and the card would then be
+/// taller than the window.
 private struct SettingsCarryDetail: View {
     let report: SettingsCarryReport
 
     @Environment(\.appMode) private var mode
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var expanded = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-            Button { expanded.toggle() } label: {
-                HStack(spacing: Theme.Space.xs) {
-                    CopyText("main.carry.title", report.kept.count)
-                    Image(systemName: "chevron.down")
-                        .imageScale(.small)
-                        .rotationEffect(.degrees(expanded ? 0 : -90))
-                        .accessibilityHidden(true)
-                }
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.body)
-                .contentShape(Rectangle())
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(report.kept, id: \.self) { key in
+                Text(verbatim: key)
+                    .font(Theme.Font.mono())
+                    .foregroundStyle(Theme.Colors.body)
             }
-            .buttonStyle(.plain)
-
-            if expanded {
-                VStack(alignment: .leading, spacing: 2) {
-                    ForEach(report.kept, id: \.self) { key in
-                        Text(verbatim: key)
-                            .font(Theme.Font.mono())
-                            .foregroundStyle(Theme.Colors.body)
-                    }
-                    ForEach(Array(report.dropped.enumerated()), id: \.offset) { _, drop in
-                        Text(verbatim: copy("main.carry.dropped", mode: mode,
-                                            args: [drop.key, reason(for: drop.reason)]))
-                            .font(Theme.Font.mono())
-                            .foregroundStyle(Theme.Colors.mute)
-                    }
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, Theme.Space.xxs)
-                .transition(.opacity)
+            ForEach(Array(report.dropped.enumerated()), id: \.offset) { _, drop in
+                Text(verbatim: copy("main.carry.dropped", mode: mode,
+                                    args: [drop.key, reason(for: drop.reason)]))
+                    .font(Theme.Font.mono())
+                    .foregroundStyle(Theme.Colors.mute)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .multilineTextAlignment(.leading)
-        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: expanded)
+        .transition(.opacity)
     }
 
     /// Why the browser's key is not in the extension, in the reader's own terms.

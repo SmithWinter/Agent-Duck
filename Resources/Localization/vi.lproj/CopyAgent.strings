@@ -101,6 +101,7 @@
 "import.title" = "Đột kích Thành phố Chromium";
 "main.browse.button" = "Chọn thùng hàng…";
 "main.carry.dropped" = "%@ — không qua được: %@";
+"main.carry.hide" = "Ẩn những gì đã mang theo";
 "main.carry.reason.json" = "giá trị không phải JSON thuần";
 "main.carry.reason.key" = "tên khoá không phải chữ đọc được";
 "main.carry.reason.value" = "giá trị không phải chữ đọc được";

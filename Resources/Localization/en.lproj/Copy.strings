@@ -101,6 +101,7 @@
 "import.title" = "Import from Chromium Browsers";
 "main.browse.button" = "Choose File…";
 "main.carry.dropped" = "%@ — left behind: %@";
+"main.carry.hide" = "Hide carried settings";
 "main.carry.reason.json" = "the value isn't plain JSON";
 "main.carry.reason.key" = "the key isn't readable text";
 "main.carry.reason.value" = "the value isn't readable text";

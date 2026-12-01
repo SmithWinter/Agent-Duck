@@ -101,6 +101,7 @@
 "import.title" = "Raid Chromium City";
 "main.browse.button" = "Pick a Crate…";
 "main.carry.dropped" = "%@ — didn't make it: %@";
+"main.carry.hide" = "Hide what came along";
 "main.carry.reason.json" = "the value isn't plain JSON";
 "main.carry.reason.key" = "the key isn't readable text";
 "main.carry.reason.value" = "the value isn't readable text";

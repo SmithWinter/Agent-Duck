@@ -763,6 +763,10 @@
     "standard": { "en": "Settings carried over (%d)", "vi": "Cài đặt đã mang theo (%d)" },
     "agent": { "en": "Settings that came along (%d)", "vi": "Cài đặt mang theo (%d)" }
   },
+  "main.carry.hide": {
+    "standard": { "en": "Hide carried settings", "vi": "Ẩn cài đặt đã mang theo" },
+    "agent": { "en": "Hide what came along", "vi": "Ẩn những gì đã mang theo" }
+  },
   "main.carry.dropped": {
     "standard": { "en": "%@ — left behind: %@", "vi": "%@ — bỏ lại: %@" },
     "agent": { "en": "%@ — didn't make it: %@", "vi": "%@ — không qua được: %@" }

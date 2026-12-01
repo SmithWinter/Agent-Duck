@@ -101,6 +101,7 @@
 "import.title" = "Nhập từ trình duyệt Chromium";
 "main.browse.button" = "Chọn tệp…";
 "main.carry.dropped" = "%@ — bỏ lại: %@";
+"main.carry.hide" = "Ẩn cài đặt đã mang theo";
 "main.carry.reason.json" = "giá trị không phải JSON thuần";
 "main.carry.reason.key" = "tên khoá không phải chữ đọc được";
 "main.carry.reason.value" = "giá trị không phải chữ đọc được";

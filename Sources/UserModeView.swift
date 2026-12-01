@@ -15,6 +15,8 @@ struct UserModeView: View {
     @State private var copiedLog = false
     /// The failure card's log excerpt, toggled from the action row.
     @State private var showingFailureDetails = false
+    /// The delivered card's carry-over fold, toggled from the action row.
+    @State private var showsCarryDetail = false
     /// What the failure card's report button is doing. Nil until it is pressed.
     @State private var reportSend: ReportSendState?
     /// Where a report that could not be sent was written, so the card can say so.
@@ -92,6 +94,7 @@ struct UserModeView: View {
         .onReceive(vm.$phase.dropFirst()) { phase in
             copiedLog = false
             showingFailureDetails = false
+            showsCarryDetail = false
             // A run of the user's own takes the column back: a batch that is already
             // over steps aside, so its results never hide the run just started. The
             // queue's own runs are skipped, since the panel is how they show.
@@ -376,7 +379,7 @@ struct UserModeView: View {
             case .failed:
                 FailedCard(vm: vm, showingDetails: showingFailureDetails)
             case .done:
-                DeliveredCard(vm: vm)
+                DeliveredCard(vm: vm, showsCarryDetail: $showsCarryDetail)
             case .idle:
                 ReadyCard(vm: vm)
             default:
@@ -441,6 +444,13 @@ struct UserModeView: View {
                 }
                 ctaButton("main.delivered.convert_another", fills: false) { vm.resetUserFlow() }
                     .buttonStyle(.raycastTertiary)
+                if let carry = vm.settingsCarryReport, !carry.isEmpty {
+                    Button { showsCarryDetail.toggle() } label: {
+                        CopyText(showsCarryDetail ? "main.carry.hide" : "main.carry.title", carry.kept.count)
+                            .frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.raycastTertiary)
+                }
             }
 
         case .failed where vm.needsXcode:
