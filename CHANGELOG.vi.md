@@ -2,6 +2,11 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.6-beta — 2026-12-01
+
+### Sửa lỗi
+- **Mở app từ menu bar hoặc Dock nay đưa cửa sổ lên trước.** Chọn "Mở Agent Duck" (hay bấm đúp icon Dock) khi đang ở app khác có thể để cửa sổ nằm sau app đó: activation policy không còn bị hạ về chế độ menu-bar giữa chừng khi đưa cửa sổ lên, và relaunch khi app đang ẩn vẫn khôi phục được cửa sổ.
+
 ## 3.0.5-beta — 2026-12-01
 
 ### Thêm

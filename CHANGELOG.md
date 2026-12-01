@@ -2,6 +2,11 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.6-beta — 2026-12-01
+
+### Fixed
+- **Opening the app from the menu bar or the Dock now brings its window to the front.** Choosing "Open Agent Duck" (or double-clicking the Dock icon) while another app was active could leave the window behind it: the activation policy no longer drops back to menu-bar mode in the middle of bringing a window up, and a relaunch while the app is hidden still restores it.
+
 ## 3.0.5-beta — 2026-12-01
 
 ### Added

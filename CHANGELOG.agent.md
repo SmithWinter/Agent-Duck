@@ -2,6 +2,11 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.6-beta — 2026-12-01
+
+### Fixed
+- **Window on-top khi mở từ ngoài app** (`Sources/Features/Shared/ActivationPolicy.swift` — `beginPresentation()`/`present(_:)`/`needsHold(for:isActive:)`, `Sources/SettingsWindowController.swift` — `MainWindow.show`, `Sources/App.swift` — `applicationShouldHandleReopen`) — presentation hold giữ `.regular` cho tới khi activation landed (deadline 3s nếu không), để policy không bị hạ về `.accessory` giữa chừng; `activate` dời khỏi pass của status-menu action; reopen trả `true` khi app đang hidden để hệ thống vẫn unhide. Test: `Tests/ActivationPolicyTests.swift`, `Tests/MainWindowTests.swift`.
+
 ## 3.0.5-beta — 2026-12-01
 
 ### Added
