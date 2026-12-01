@@ -878,5 +878,145 @@
       "en": "Already in Safari — nothing to convert.",
       "vi": "Đã có trong Safari — khỏi chuyển."
     }
+  },
+  "settings.advanced.settings_file.title": {
+    "standard": {
+      "en": "App settings",
+      "vi": "Cài đặt ứng dụng"
+    },
+    "agent": {
+      "en": "The app's own settings",
+      "vi": "Cài đặt của riêng app"
+    }
+  },
+  "settings.advanced.settings_file.subtitle": {
+    "standard": {
+      "en": "Export what you chose on these pages as one file, and import it on another Mac.",
+      "vi": "Xuất những gì bạn chọn trong các trang này thành một tệp, và nhập lại trên máy Mac khác."
+    },
+    "agent": {
+      "en": "Every choice you made here, in one file you can carry to another Mac.",
+      "vi": "Mọi lựa chọn bạn đặt ở đây, gói trong một tệp mang sang máy khác."
+    }
+  },
+  "settings.advanced.settings_file.export": {
+    "standard": {
+      "en": "Export…",
+      "vi": "Xuất…"
+    },
+    "agent": {
+      "en": "Export…",
+      "vi": "Xuất…"
+    }
+  },
+  "settings.advanced.settings_file.import": {
+    "standard": {
+      "en": "Import…",
+      "vi": "Nhập…"
+    },
+    "agent": {
+      "en": "Import…",
+      "vi": "Nhập…"
+    }
+  },
+  "settings.advanced.settings_file.exported": {
+    "standard": {
+      "en": "Saved to %@.",
+      "vi": "Đã lưu vào %@."
+    },
+    "agent": {
+      "en": "Saved to %@.",
+      "vi": "Đã lưu vào %@."
+    }
+  },
+  "settings.advanced.settings_file.choose": {
+    "standard": {
+      "en": "Choose an Agent Duck settings file.",
+      "vi": "Chọn tệp cài đặt Agent Duck."
+    },
+    "agent": {
+      "en": "Choose an Agent Duck settings file.",
+      "vi": "Chọn tệp cài đặt Agent Duck."
+    }
+  },
+  "settings.advanced.settings_file.confirm.title": {
+    "standard": {
+      "en": "Import settings from %@?",
+      "vi": "Nhập cài đặt từ %@?"
+    },
+    "agent": {
+      "en": "Take the settings from %@?",
+      "vi": "Lấy cài đặt từ %@?"
+    }
+  },
+  "settings.advanced.settings_file.confirm.body": {
+    "standard": {
+      "en": "The file's %d settings replace the ones on this Mac. Extensions and history are not touched.",
+      "vi": "%d cài đặt trong tệp sẽ thay cho cài đặt trên máy này. Extension và lịch sử không bị đụng tới."
+    },
+    "agent": {
+      "en": "The file's %d settings replace the ones here. Extensions and history stay put.",
+      "vi": "%d cài đặt trong tệp thay cho cài đặt ở đây. Extension và lịch sử giữ nguyên."
+    }
+  },
+  "settings.advanced.settings_file.confirm.body_restart": {
+    "standard": {
+      "en": "The file's %d settings replace the ones on this Mac. The language changes at the next launch. Extensions and history are not touched.",
+      "vi": "%d cài đặt trong tệp sẽ thay cho cài đặt trên máy này. Ngôn ngữ đổi ở lần mở tiếp theo. Extension và lịch sử không bị đụng tới."
+    },
+    "agent": {
+      "en": "The file's %d settings replace the ones here. The language switches at the next launch. Extensions and history stay put.",
+      "vi": "%d cài đặt trong tệp thay cho cài đặt ở đây. Ngôn ngữ đổi ở lần mở tiếp theo. Extension và lịch sử giữ nguyên."
+    }
+  },
+  "settings.advanced.settings_file.confirm.apply": {
+    "standard": {
+      "en": "Import",
+      "vi": "Nhập"
+    },
+    "agent": {
+      "en": "Import",
+      "vi": "Nhập"
+    }
+  },
+  "settings.advanced.settings_file.confirm.cancel": {
+    "standard": {
+      "en": "Cancel",
+      "vi": "Huỷ"
+    },
+    "agent": {
+      "en": "Cancel",
+      "vi": "Huỷ"
+    }
+  },
+  "settings.advanced.settings_file.imported": {
+    "standard": {
+      "en": "Imported %d settings.",
+      "vi": "Đã nhập %d cài đặt."
+    },
+    "agent": {
+      "en": "Imported %d settings.",
+      "vi": "Đã nhập %d cài đặt."
+    }
+  },
+  "settings.advanced.settings_file.imported_restart": {
+    "standard": {
+      "en": "Imported %d settings. The language changes at the next launch.",
+      "vi": "Đã nhập %d cài đặt. Ngôn ngữ đổi ở lần mở tiếp theo."
+    },
+    "agent": {
+      "en": "Imported %d settings. The language switches at the next launch.",
+      "vi": "Đã nhập %d cài đặt. Ngôn ngữ đổi ở lần mở tiếp theo."
+    }
+  },
+  "settings.advanced.settings_file.unchanged": {
+    "standard": {
+      "en": "This Mac already has those settings.",
+      "vi": "Máy này đã có đúng những cài đặt đó."
+    },
+    "agent": {
+      "en": "This Mac already has those settings.",
+      "vi": "Máy này đã có đúng những cài đặt đó."
+    }
   }
 }

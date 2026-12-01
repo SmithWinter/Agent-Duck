@@ -29,6 +29,9 @@ struct AdvancedSettingsPage: View {
                 pageScriptRows
             }
             SettingsCard {
+                SettingsSnapshotSection()
+            }
+            SettingsCard {
                 MigrationSection(vm: vm, history: vm.history)
             }
         }

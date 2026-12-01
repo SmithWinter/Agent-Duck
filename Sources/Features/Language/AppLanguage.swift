@@ -17,8 +17,9 @@ enum AppLanguage: String, CaseIterable, Identifiable {
         }
     }
 
-    /// The code written to AppleLanguages.
-    private var code: String {
+    /// The code written to AppleLanguages. Readable so a caller comparing a saved
+    /// file's language against the running one uses the same codes.
+    var code: String {
         switch self {
         case .english:    return "en"
         case .vietnamese: return "vi"

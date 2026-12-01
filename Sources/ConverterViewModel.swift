@@ -103,6 +103,9 @@ final class ConverterViewModel: ObservableObject {
     var pendingSettingsCarry: SettingsCarry?
     /// Set when the settings were too large to carry over. The delivered card says so.
     @Published var settingsNotice: String?
+    /// What the last run carried over and what it left behind, for the delivered
+    /// card. Nil when the run read no browser settings at all.
+    @Published var settingsCarryReport: SettingsCarryReport?
     /// The seeded settings copy the run in flight converts. Deleted when the run ends.
     private var runStaged: SettingsCarryOver.Staged?
     /// The history record the current input is being reconverted from, so Try Again
@@ -475,6 +478,7 @@ final class ConverterViewModel: ObservableObject {
         lastBuildAdHoc = false
         let tooLargeNotice = carried?.tooLarge == true ? T("settings.carry.too_large") : nil
         settingsNotice = tooLargeNotice
+        settingsCarryReport = carried?.report
         if let note = carried?.note ?? tooLargeNotice { appendLog("→ \(note)") }
         runStaged = carried?.staged
         // There is no pre-flight analyzer any more: a refusal is read off the run's
@@ -751,6 +755,7 @@ final class ConverterViewModel: ObservableObject {
         pendingChromeId = nil
         pendingSettingsCarry = nil
         settingsNotice = nil
+        settingsCarryReport = nil
     }
 
     /// Starts the engine run. `makeArgs` builds the arguments, so the flags an engine

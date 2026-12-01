@@ -5,6 +5,33 @@ struct ExtensionStorageSnapshot: Equatable {
     /// Storage key → the value's JSON text, exactly as the browser stored it.
     var local: [String: String]
     var sync: [String: String]
+    /// Keys the reader could not use, and why. Reported so the delivered card can
+    /// say what stayed behind instead of quietly carrying less than the browser held.
+    var dropped: [Dropped] = []
+
+    /// Which of the extension's two storage areas an entry came from.
+    enum Area: String, Equatable, Sendable {
+        case local
+        case sync
+    }
+
+    /// Why a key the browser stored was not carried.
+    enum DropReason: String, Equatable, Sendable {
+        /// The key's bytes are not UTF-8, so it cannot be named or written to a script.
+        case unreadableKey
+        /// The value's bytes are not UTF-8.
+        case unreadableValue
+        /// The value is JSON the seed script could not restore as it stands.
+        case notJSON
+    }
+
+    /// One key the browser held and the conversion left behind.
+    struct Dropped: Equatable, Sendable {
+        /// The key, decoded leniently: an unreadable one still gets a readable stand-in.
+        var key: String
+        var area: Area
+        var reason: DropReason
+    }
 
     var isEmpty: Bool { local.isEmpty && sync.isEmpty }
 
@@ -56,10 +83,12 @@ enum StoreSnapshotReader {
         defer { try? fm.removeItem(at: scratch) }
 
         let local = try readStore(profile.localSettingsDir.appendingPathComponent(chromeId, isDirectory: true),
-                                  via: scratch.appendingPathComponent("local", isDirectory: true))
+                                  via: scratch.appendingPathComponent("local", isDirectory: true),
+                                  area: .local)
         let sync = try readStore(profile.syncSettingsDir.appendingPathComponent(chromeId, isDirectory: true),
-                                 via: scratch.appendingPathComponent("sync", isDirectory: true))
-        return ExtensionStorageSnapshot(local: local, sync: sync)
+                                 via: scratch.appendingPathComponent("sync", isDirectory: true),
+                                 area: .sync)
+        return ExtensionStorageSnapshot(local: local.kept, sync: sync.kept, dropped: local.dropped + sync.dropped)
     }
 
     private static func isExtensionId(_ id: String) -> Bool {
@@ -91,18 +120,36 @@ enum StoreSnapshotReader {
         return newest
     }
 
-    private static func readStore(_ store: URL, via copy: URL) throws -> [String: String] {
-        guard FileManager.default.fileExists(atPath: store.path) else { return [:] }
+    /// What one storage area's read kept, and what it could not use.
+    private struct ReadResult {
+        var kept: [String: String] = [:]
+        var dropped: [ExtensionStorageSnapshot.Dropped] = []
+    }
+
+    private static func readStore(_ store: URL, via copy: URL,
+                                  area: ExtensionStorageSnapshot.Area) throws -> ReadResult {
+        guard FileManager.default.fileExists(atPath: store.path) else { return ReadResult() }
         try copyStore(store, to: copy)
-        var items: [String: String] = [:]
+        var result = ReadResult()
         for (rawKey, rawValue) in try LevelDBReader.entries(in: copy) {
-            guard let key = String(data: rawKey, encoding: .utf8),
-                  let value = String(data: rawValue, encoding: .utf8),
-                  (try? JSONSerialization.jsonObject(with: rawValue, options: .fragmentsAllowed)) != nil
-            else { continue }
-            items[key] = value
+            // A key that is not UTF-8 still gets a readable stand-in, so the report
+            // names something the user can look for in their browser.
+            guard let key = String(data: rawKey, encoding: .utf8) else {
+                result.dropped.append(.init(key: String(decoding: rawKey, as: UTF8.self),
+                                            area: area, reason: .unreadableKey))
+                continue
+            }
+            guard let value = String(data: rawValue, encoding: .utf8) else {
+                result.dropped.append(.init(key: key, area: area, reason: .unreadableValue))
+                continue
+            }
+            guard (try? JSONSerialization.jsonObject(with: rawValue, options: .fragmentsAllowed)) != nil else {
+                result.dropped.append(.init(key: key, area: area, reason: .notJSON))
+                continue
+            }
+            result.kept[key] = value
         }
-        return items
+        return result
     }
 
     /// Copies the files LevelDB reads. The browser can be writing while this

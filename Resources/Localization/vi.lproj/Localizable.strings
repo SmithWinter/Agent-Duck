@@ -348,6 +348,8 @@
 "The archive couldn't be unpacked." = "Không giải nén được tệp lưu trữ.";
 "Safari can't load it: the signature no longer matches the app — Fix to re-sign it" = "Safari không tải được: chữ ký không còn khớp với app — Sửa để ký lại";
 "That file isn't an Agent Duck extensions export." = "Tệp này không phải là bản xuất extension của Agent Duck.";
+"That file isn't an Agent Duck settings file." = "Tệp này không phải là tệp cài đặt của Agent Duck.";
+"That file was written by a newer version of Agent Duck (settings file version %lld), so it can't be read here." = "Tệp này do phiên bản Agent Duck mới hơn ghi (tệp cài đặt phiên bản %lld), nên không đọc được ở đây.";
 "Registered, but turned off in Safari — turn it on in Safari Settings → Extensions" = "Đã đăng ký nhưng đang tắt trong Safari — bật nó trong Cài đặt Safari → Tiện ích mở rộng";
 
 "Advanced" = "Nâng cao";

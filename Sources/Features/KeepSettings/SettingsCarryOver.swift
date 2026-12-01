@@ -46,6 +46,9 @@ enum SettingsCarryOver {
         let note: String?
         /// True when the settings were over the cap, so none were carried.
         let tooLarge: Bool
+        /// The per-key account of the carry, when the browser's settings were read.
+        /// Nil when nothing was read at all, so the result card has nothing to list.
+        var report: SettingsCarryReport?
     }
 
     /// Reads the settings of `carry` and seeds them into a copy of `source`. Blocking
@@ -76,7 +79,10 @@ enum SettingsCarryOver {
     static func seed(source: URL, snapshot: ExtensionStorageSnapshot, name: String,
                      browserName: String = "", seededRoot: URL = ExtensionSettingsTransfer.seededRoot) -> Outcome {
         guard snapshot.byteCount <= maxSnapshotBytes else {
-            return Outcome(input: source, staged: nil, note: nil, tooLarge: true)
+            // Nothing was carried, so the report lists no kept keys — the reason the
+            // card shows is the whole set being over the limit.
+            return Outcome(input: source, staged: nil, note: nil, tooLarge: true,
+                           report: SettingsCarryReport(kept: [], dropped: snapshot.dropped, overCap: true))
         }
         do {
             let folder = try ExtensionSettingsTransfer.stageWithSeed(source: source, snapshot: snapshot,
@@ -86,10 +92,35 @@ enum SettingsCarryOver {
             let note = count == 1
                 ? String(localized: "Bringing 1 saved setting over from \(browserName)")
                 : String(localized: "Bringing \(count) saved settings over from \(browserName)")
-            return Outcome(input: folder, staged: Staged(folder: folder), note: note, tooLarge: false)
+            return Outcome(input: folder, staged: Staged(folder: folder), note: note, tooLarge: false,
+                           report: SettingsCarryReport(kept: orderedKeys(of: snapshot),
+                                                       dropped: snapshot.dropped))
         } catch {
             return Outcome(input: source, staged: nil,
                            note: String(localized: "Settings stay behind: \(error.localizedDescription)"), tooLarge: false)
         }
     }
+
+    /// The snapshot's keys, local area first, each once: a key the extension keeps in
+    /// both areas is one setting to the user, not two.
+    static func orderedKeys(of snapshot: ExtensionStorageSnapshot) -> [String] {
+        var seen = Set<String>()
+        return (Array(snapshot.local.keys).sorted() + Array(snapshot.sync.keys).sorted())
+            .filter { seen.insert($0).inserted }
+    }
+}
+
+/// The per-key account of one carry-over: what the extension will find restored on
+/// its first run, and what the reader had to leave behind. The result card lists it,
+/// so someone who expected a saved theme can see whether it came along and why not.
+struct SettingsCarryReport: Equatable, Sendable {
+    /// Keys seeded into the extension, one entry per key.
+    var kept: [String] = []
+    /// Keys the browser held that could not be carried, with why.
+    var dropped: [ExtensionStorageSnapshot.Dropped] = []
+    /// True when the whole set was over the size limit, so none of it was carried.
+    var overCap = false
+
+    /// Nothing to list: no keys were read, or the run never got that far.
+    var isEmpty: Bool { kept.isEmpty && dropped.isEmpty && !overCap }
 }

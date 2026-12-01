@@ -178,6 +178,16 @@ struct DeliveredCard: View {
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
             }
+
+            // What the browser's saved settings came to: the keys that came along and
+            // the ones that could not be carried, so a theme that did not survive is
+            // explained here rather than inside the extension.
+            if let report = vm.settingsCarryReport, !report.isEmpty {
+                SettingsCarryDetail(report: report)
+                    // The card is inert so clicks reach the buttons below it; this
+                    // block is the one control on it, and it folds the list.
+                    .allowsHitTesting(true)
+            }
         }
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
@@ -217,6 +227,66 @@ struct DeliveredCard: View {
             if mode == .standard {
                 SoundPlayer.play(.chime)
             }
+        }
+    }
+}
+
+/// What a carry-over kept and what it could not. The summary line always says how
+/// many keys came along; the list folds away because one extension can keep dozens
+/// of them, and the delivered card would otherwise be taller than the window.
+private struct SettingsCarryDetail: View {
+    let report: SettingsCarryReport
+
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var expanded = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+            Button { expanded.toggle() } label: {
+                HStack(spacing: Theme.Space.xs) {
+                    CopyText("main.carry.title", report.kept.count)
+                    Image(systemName: "chevron.down")
+                        .imageScale(.small)
+                        .rotationEffect(.degrees(expanded ? 0 : -90))
+                        .accessibilityHidden(true)
+                }
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.body)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+
+            if expanded {
+                VStack(alignment: .leading, spacing: 2) {
+                    ForEach(report.kept, id: \.self) { key in
+                        Text(verbatim: key)
+                            .font(Theme.Font.mono())
+                            .foregroundStyle(Theme.Colors.body)
+                    }
+                    ForEach(Array(report.dropped.enumerated()), id: \.offset) { _, drop in
+                        Text(verbatim: copy("main.carry.dropped", mode: mode,
+                                            args: [drop.key, reason(for: drop.reason)]))
+                            .font(Theme.Font.mono())
+                            .foregroundStyle(Theme.Colors.mute)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.top, Theme.Space.xxs)
+                .transition(.opacity)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .multilineTextAlignment(.leading)
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: expanded)
+    }
+
+    /// Why the browser's key is not in the extension, in the reader's own terms.
+    private func reason(for drop: ExtensionStorageSnapshot.DropReason) -> String {
+        switch drop {
+        case .unreadableKey:   return copy("main.carry.reason.key", mode: mode)
+        case .unreadableValue: return copy("main.carry.reason.value", mode: mode)
+        case .notJSON:         return copy("main.carry.reason.json", mode: mode)
         }
     }
 }

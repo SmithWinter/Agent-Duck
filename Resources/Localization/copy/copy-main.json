@@ -758,5 +758,25 @@
       "en": "On the road for %@",
       "vi": "Đã đi được %@"
     }
+  },
+  "main.carry.title": {
+    "standard": { "en": "Settings carried over (%d)", "vi": "Cài đặt đã mang theo (%d)" },
+    "agent": { "en": "Settings that came along (%d)", "vi": "Cài đặt mang theo (%d)" }
+  },
+  "main.carry.dropped": {
+    "standard": { "en": "%@ — left behind: %@", "vi": "%@ — bỏ lại: %@" },
+    "agent": { "en": "%@ — didn't make it: %@", "vi": "%@ — không qua được: %@" }
+  },
+  "main.carry.reason.key": {
+    "standard": { "en": "the key isn't readable text", "vi": "tên khoá không phải chữ đọc được" },
+    "agent": { "en": "the key isn't readable text", "vi": "tên khoá không phải chữ đọc được" }
+  },
+  "main.carry.reason.value": {
+    "standard": { "en": "the value isn't readable text", "vi": "giá trị không phải chữ đọc được" },
+    "agent": { "en": "the value isn't readable text", "vi": "giá trị không phải chữ đọc được" }
+  },
+  "main.carry.reason.json": {
+    "standard": { "en": "the value isn't plain JSON", "vi": "giá trị không phải JSON thuần" },
+    "agent": { "en": "the value isn't plain JSON", "vi": "giá trị không phải JSON thuần" }
   }
 }
