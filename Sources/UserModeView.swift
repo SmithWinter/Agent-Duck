@@ -904,6 +904,9 @@ struct RecentConversions: View {
     @ObservedObject var vm: ConverterViewModel
     @ObservedObject var history: ConversionHistory
     @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
+    /// The dossier the menu bar or a menu command asked to open. The sheet lives
+    /// here, so the request is taken here.
+    @ObservedObject private var detailRequest = DetailSheetRequest.shared
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: ConversionRecord?
@@ -972,6 +975,11 @@ struct RecentConversions: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        // A row clicked in the menu bar's Recent Conversions submenu opens its
+        // dossier here; the window may only be created by that click, so the
+        // request is also taken on appear.
+        .onAppear { adoptDetailRequest() }
+        .onChange(of: detailRequest.recordID) { _ in adoptDetailRequest() }
         .sheet(item: $selected) { rec in
             ExtensionDetailSheet(record: rec, isBusy: resigningID != nil,
                                  resignProgress: resigningID == rec.id ? resignProgress : nil,
@@ -986,6 +994,16 @@ struct RecentConversions: View {
                                       history.remove(rec)
                                   })
         })
+    }
+
+    /// Opens the dossier a menu or shortcut asked for, then clears the request so
+    /// it fires once. A record the history no longer holds opens nothing — the
+    /// request is cleared anyway, or the panel would retry on every redraw.
+    private func adoptDetailRequest() {
+        guard let id = detailRequest.recordID else { return }
+        detailRequest.clear()
+        guard let rec = history.records.first(where: { $0.id == id }) else { return }
+        selected = rec
     }
 
     /// Re-signs one record from its dossier, then rescans health so the row and

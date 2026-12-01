@@ -142,6 +142,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(importer)
         menu.addItem(.separator())
 
+        menu.addItem(recentItem(history: vm.history, vm: vm))
         menu.addItem(deliveriesItem(history: vm.history))
         menu.addItem(.separator())
 
@@ -155,6 +156,55 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
         menu.addItem(action(T("menubar.menu.quit"), #selector(quit), key: "q"))
         return menu
+    }
+
+    /// How many conversions the Recent Conversions submenu lists. The window's
+    /// panel is where the full history lives; this is a shortcut to the last few.
+    static let recentCount = 5
+
+    /// The last few conversions as one-click actions: a row opens its dossier, and
+    /// the records whose original file is still on disk get a second entry that
+    /// converts that file again.
+    private func recentItem(history: ConversionHistory, vm: ConverterViewModel) -> NSMenuItem {
+        let item = NSMenuItem(title: T("menubar.menu.recent"), action: nil, keyEquivalent: "")
+        let submenu = NSMenu()
+        submenu.autoenablesItems = false
+        let recent = Array(history.records.prefix(Self.recentCount))
+
+        if recent.isEmpty {
+            let empty = NSMenuItem(title: T("menubar.deliveries.empty"), action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            submenu.addItem(empty)
+        } else {
+            for record in recent {
+                let title = record.lastUpdateFailed == true
+                    ? T("menubar.deliveries.update_failed", record.name)
+                    : record.name
+                let row = action(title, #selector(openDetail(_:)))
+                row.representedObject = record.id
+                submenu.addItem(row)
+            }
+            // Only a record whose source is still on disk can be converted again,
+            // so the submenu lists just those instead of greying the rest out.
+            let again = recent.filter { FileManager.default.fileExists(atPath: $0.sourcePath) }
+            if !again.isEmpty {
+                submenu.addItem(.separator())
+                let againItem = NSMenuItem(title: T("menubar.recent.convert_again"),
+                                           action: nil, keyEquivalent: "")
+                let againMenu = NSMenu()
+                againMenu.autoenablesItems = false
+                for record in again {
+                    let row = action(record.name, #selector(convertAgain(_:)))
+                    row.representedObject = record.id
+                    row.isEnabled = vm.canStartNewFlow
+                    againMenu.addItem(row)
+                }
+                againItem.submenu = againMenu
+                submenu.addItem(againItem)
+            }
+        }
+        item.submenu = submenu
+        return item
     }
 
     /// The converted extensions, newest first, capped at eight with a count for
@@ -240,6 +290,24 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func openSettings() {
         SettingsWindowController.show(vm: ConverterViewModel.shared)
+    }
+
+    /// Opens one record's dossier in the window's recent panel. The panel owns the
+    /// sheet, so the request carries the id, not the record.
+    @objc private func openDetail(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? ConversionRecord.ID else { return }
+        DetailSheetRequest.shared.request(id)
+    }
+
+    /// Converts a record's original source again, when it is still where it was.
+    @objc private func convertAgain(_ sender: NSMenuItem) {
+        guard let id = sender.representedObject as? ConversionRecord.ID,
+              let record = ConverterViewModel.shared.history.records.first(where: { $0.id == id })
+        else { return }
+        MainWindow.show()
+        // Off the menu's own run-loop pass, so the window is up before the run
+        // reports into it.
+        DispatchQueue.main.async { ConverterViewModel.shared.reconvert(record) }
     }
 
     @objc private func openBriefing() {

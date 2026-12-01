@@ -263,6 +263,8 @@ struct VibeduckApp: App {
         // Needs to know when the CLI is busy so an update never relaunches mid-conversion.
         Updater.shared.isBusy = { [weak vm] in vm?.isBusy ?? false }
         InstallProgressBridge.shared.start()
+        // The Dock icon shows a running batch: a progress bar and the count.
+        DockProgress.shared.start()
         InstallProgressBridge.shared.snapshot = { [weak vm] queryId in
             VibeduckApp.progressSnapshot(vm, queryId: queryId)
         }

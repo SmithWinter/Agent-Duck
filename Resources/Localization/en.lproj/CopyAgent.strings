@@ -183,7 +183,9 @@
 "menubar.menu.import_action" = "Raid Chromium City…";
 "menubar.menu.open_app" = "Open Agent Duck";
 "menubar.menu.quit" = "Quit Agent Duck";
+"menubar.menu.recent" = "Recent Deliveries";
 "menubar.menu.settings" = "Settings…";
+"menubar.recent.convert_again" = "Run It Again";
 "menubar.status.converting" = "Moving crate across border…";
 "menubar.status.idle" = "Agent D, reporting in";
 "menubar.status.needs_attention" = "Extensions Need Attention";

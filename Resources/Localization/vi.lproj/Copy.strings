@@ -183,7 +183,9 @@
 "menubar.menu.import_action" = "Nhập từ trình duyệt…";
 "menubar.menu.open_app" = "Mở Agent Duck";
 "menubar.menu.quit" = "Thoát Agent Duck";
+"menubar.menu.recent" = "Chuyển đổi gần đây";
 "menubar.menu.settings" = "Cài đặt…";
+"menubar.recent.convert_again" = "Chuyển đổi lại";
 "menubar.status.converting" = "Đang chuyển đổi…";
 "menubar.status.idle" = "Sẵn sàng";
 "menubar.status.needs_attention" = "Có extension cần chú ý";

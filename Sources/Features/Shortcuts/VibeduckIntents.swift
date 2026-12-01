@@ -7,6 +7,38 @@ struct ShortcutsError: Error, CustomLocalizedStringResourceConvertible {
     var localizedStringResource: LocalizedStringResource { LocalizedStringResource(stringLiteral: message) }
 
     static let notReady = ShortcutsError(message: String(localized: "Agent Duck isn't ready yet. Open it once, then run the shortcut again."))
+    static let busy = ShortcutsError(message: String(localized: "Agent Duck is busy converting something else."))
+    static let unfinished = ShortcutsError(message: String(localized: "The conversion didn't finish."))
+}
+
+/// Refuses a conversion shortcut while another run owns the engine. The CLI runs
+/// one process at a time, so a second run would queue behind it and never start.
+@MainActor
+private func requireIdle() throws {
+    let vm = ConverterViewModel.shared
+    guard !ConversionQueue.shared.isRunning, !vm.isRunning else { throw ShortcutsError.busy }
+}
+
+/// Runs `item` through the batch queue — the same path a drop takes, so signing
+/// and history behave the same — and waits for the batch to end. Returns the
+/// installed app's name on success.
+@MainActor
+private func convertAndWait(_ item: QueueItem) async throws -> String {
+    let queue = ConversionQueue.shared
+    queue.start([item], vm: ConverterViewModel.shared)
+    // The batch drives the window; wait it out so the shortcut can act on the result.
+    while queue.isRunning {
+        try await Task.sleep(nanoseconds: 500_000_000)
+    }
+    guard let done = queue.items.first else { throw ShortcutsError.notReady }
+    switch done.status {
+    case .done:
+        return done.installedPath ?? done.name
+    case let .failed(why), let .skipped(why):
+        throw ShortcutsError(message: why.isEmpty ? ShortcutsError.unfinished.message : why)
+    default:
+        throw ShortcutsError.unfinished
+    }
 }
 
 struct ConvertExtensionIntent: AppIntent {
@@ -19,11 +51,7 @@ struct ConvertExtensionIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ReturnsValue<String> {
-        let vm = ConverterViewModel.shared
-        let queue = ConversionQueue.shared
-        guard !queue.isRunning, !vm.isRunning else {
-            throw ShortcutsError(message: String(localized: "Agent Duck is busy converting something else."))
-        }
+        try requireIdle()
         let url = try localCopy(of: file)
         // The queue sheet and the signing question live on the main window,
         // which is closed if the app is sitting in the menu bar.
@@ -32,21 +60,7 @@ struct ConvertExtensionIntent: AppIntent {
         // the source is one — that blocks the thread it waits on, so it must not
         // run on the main actor this intent performs on.
         let item = try await ProcessSupervisor.offPool { QueueItem.file(url) }
-        queue.start([item], vm: vm)
-        // The batch drives the window; wait it out so the shortcut can act on
-        // the result.
-        while queue.isRunning {
-            try await Task.sleep(nanoseconds: 500_000_000)
-        }
-        guard let item = queue.items.first else { throw ShortcutsError.notReady }
-        switch item.status {
-        case .done:
-            return .result(value: item.installedPath ?? item.name)
-        case let .failed(why), let .skipped(why):
-            throw ShortcutsError(message: why.isEmpty ? String(localized: "The conversion didn't finish.") : why)
-        default:
-            throw ShortcutsError(message: String(localized: "The conversion didn't finish."))
-        }
+        return .result(value: try await convertAndWait(item))
     }
 
     /// Shortcuts may hand over bytes rather than a path (a file from another
@@ -80,6 +94,120 @@ enum ShortcutFileName {
     }
 }
 
+/// Downloads a package from a web address and converts it. For a Chrome Web Store
+/// extension the store's own install path is better — it carries the store id, so
+/// the extension keeps updating — but a project's release archive or a
+/// self-hosted package only has a link.
+struct ConvertFromLinkIntent: AppIntent {
+    static var title: LocalizedStringResource = "Convert Extension from a Link"
+    static var description = IntentDescription("Downloads a .zip or .crx from a web address and converts it into a Safari extension. Waits until it's done.")
+    static var openAppWhenRun = true
+
+    @Parameter(title: "Link", description: "An http or https address that serves a .zip or .crx file.")
+    var link: URL
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<String> {
+        guard ExtensionDownload.isWebAddress(link) else {
+            throw ShortcutsError(message: String(localized: "That link isn't a web address. Use one that starts with http:// or https://."))
+        }
+        try requireIdle()
+        MainWindow.show()
+        // The download and the archive read both block; neither may run on the
+        // main actor this intent performs on.
+        let package = try await ExtensionDownload.download(from: link)
+        let item = try await ProcessSupervisor.offPool { QueueItem.file(package) }
+        return .result(value: try await convertAndWait(item))
+    }
+}
+
+/// Re-signs the extensions the health monitor flagged, one after another, and
+/// reports how many came out signed. Runs the same per-record re-sign the
+/// window's own Fix All does, so the results and the notifications match.
+struct ResignExtensionsIntent: AppIntent {
+    static var title: LocalizedStringResource = "Re-sign Extensions That Need Attention"
+    static var description = IntentDescription("Re-signs every converted extension Safari has flagged, so it loads again. Waits until the re-signs are done.")
+    static var openAppWhenRun = true
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<Int> {
+        let bulk = BulkActions.shared
+        ExtensionHealthMonitor.shared.scan()
+        let targets = bulk.fixAllTargets
+        guard !targets.isEmpty else { return .result(value: 0) }
+        guard bulk.canFixAll else { throw ShortcutsError.busy }
+        var fixed = 0
+        for record in targets {
+            switch await bulk.resignRecord(record) {
+            case .signed, .adHoc:
+                fixed += 1
+            case .failed:
+                continue
+            }
+        }
+        ExtensionHealthMonitor.shared.scan()
+        return .result(value: fixed)
+    }
+}
+
+/// The settings pages a shortcut can ask for.
+enum SettingsPageChoice: String, AppEnum {
+    case general, extensions, advanced, about
+
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(name: "Settings Page")
+    static var caseDisplayRepresentations: [SettingsPageChoice: DisplayRepresentation] = [
+        .general: DisplayRepresentation(title: "General"),
+        .extensions: DisplayRepresentation(title: "Extensions"),
+        .advanced: DisplayRepresentation(title: "Advanced"),
+        .about: DisplayRepresentation(title: "About"),
+    ]
+
+    /// The page this choice opens in the window.
+    var tab: SettingsTab {
+        switch self {
+        case .general: return .general
+        case .extensions: return .extensions
+        case .advanced: return .advanced
+        case .about: return .about
+        }
+    }
+}
+
+struct OpenSettingsIntent: AppIntent {
+    static var title: LocalizedStringResource = "Open Agent Duck Settings"
+    static var description = IntentDescription("Opens Agent Duck's settings window, on the page you pick.")
+    static var openAppWhenRun = true
+
+    @Parameter(title: "Page", default: .general)
+    var page: SettingsPageChoice
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        HealthNotifications.openSettings(page.tab)
+        return .result()
+    }
+}
+
+/// The conversions the history holds, newest first, as readable lines. Read-only,
+/// so the shortcut can ask without the window coming forward.
+struct ShowConversionHistoryIntent: AppIntent {
+    static var title: LocalizedStringResource = "Show Conversion History"
+    static var description = IntentDescription("Returns the extensions Agent Duck converted, newest first.")
+
+    /// How many records to return. The history keeps up to 200.
+    @Parameter(title: "How Many", default: 10, inclusiveRange: (lowerBound: 1, upperBound: 50))
+    var limit: Int
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ReturnsValue<[String]> {
+        let style = Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)
+        let lines = ConverterViewModel.shared.history.records.prefix(limit).map { record in
+            "\(record.name) — \(record.date.formatted(style))"
+        }
+        return .result(value: Array(lines))
+    }
+}
+
 struct ListConvertedExtensionsIntent: AppIntent {
     static var title: LocalizedStringResource = "List Converted Extensions"
     static var description = IntentDescription("Returns the names of the extensions Agent Duck has installed in Safari.")
@@ -98,5 +226,15 @@ struct VibeduckShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(intent: ListConvertedExtensionsIntent(),
                     phrases: ["List my \(.applicationName) extensions"])
+        AppShortcut(intent: ConvertExtensionIntent(),
+                    phrases: ["Convert an extension with \(.applicationName)"])
+        AppShortcut(intent: ConvertFromLinkIntent(),
+                    phrases: ["Convert an extension link with \(.applicationName)"])
+        AppShortcut(intent: ResignExtensionsIntent(),
+                    phrases: ["Fix my \(.applicationName) extensions"])
+        AppShortcut(intent: OpenSettingsIntent(),
+                    phrases: ["Open \(.applicationName) settings"])
+        AppShortcut(intent: ShowConversionHistoryIntent(),
+                    phrases: ["Show my \(.applicationName) history"])
     }
 }

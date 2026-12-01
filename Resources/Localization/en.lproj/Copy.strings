@@ -183,7 +183,9 @@
 "menubar.menu.import_action" = "Import from Browsers…";
 "menubar.menu.open_app" = "Open Agent Duck";
 "menubar.menu.quit" = "Quit Agent Duck";
+"menubar.menu.recent" = "Recent Conversions";
 "menubar.menu.settings" = "Settings…";
+"menubar.recent.convert_again" = "Convert Again";
 "menubar.status.converting" = "Converting extension…";
 "menubar.status.idle" = "Ready";
 "menubar.status.needs_attention" = "Extensions Need Attention";

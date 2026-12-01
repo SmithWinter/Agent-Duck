@@ -349,3 +349,23 @@
 "Safari can't load it: the signature no longer matches the app — Fix to re-sign it" = "Safari không tải được: chữ ký không còn khớp với app — Sửa để ký lại";
 "That file isn't an Agent Duck extensions export." = "Tệp này không phải là bản xuất extension của Agent Duck.";
 "Registered, but turned off in Safari — turn it on in Safari Settings → Extensions" = "Đã đăng ký nhưng đang tắt trong Safari — bật nó trong Cài đặt Safari → Tiện ích mở rộng";
+
+"Advanced" = "Nâng cao";
+"An http or https address that serves a .zip or .crx file." = "Địa chỉ http hoặc https trả về tệp .zip hoặc .crx.";
+"Convert Extension from a Link" = "Chuyển đổi extension từ liên kết";
+"Downloads a .zip or .crx from a web address and converts it into a Safari extension. Waits until it's done." = "Tải tệp .zip hoặc .crx từ một địa chỉ web rồi chuyển thành extension Safari. Chờ đến khi xong.";
+"How Many" = "Số lượng";
+"Link" = "Liên kết";
+"Open Agent Duck Settings" = "Mở cài đặt Agent Duck";
+"Opens Agent Duck's settings window, on the page you pick." = "Mở cửa sổ cài đặt Agent Duck, ở trang bạn chọn.";
+"Page" = "Trang";
+"Re-sign Extensions That Need Attention" = "Ký lại extension cần chú ý";
+"Re-signs every converted extension Safari has flagged, so it loads again. Waits until the re-signs are done." = "Ký lại mọi extension Safari đã gắn cờ để nó tải lại được. Chờ đến khi xong.";
+"Returns the extensions Agent Duck converted, newest first." = "Trả về các extension Agent Duck đã chuyển đổi, mới nhất trước.";
+"Settings Page" = "Trang cài đặt";
+"Show Conversion History" = "Xem lịch sử chuyển đổi";
+"That file is larger than 512 MB, so Agent Duck won't download it." = "Tệp đó lớn hơn 512 MB nên Agent Duck sẽ không tải.";
+"That link didn't return a .zip or .crx file." = "Liên kết đó không trả về tệp .zip hay .crx.";
+"That link isn't a web address. Use one that starts with http:// or https://." = "Liên kết đó không phải địa chỉ web. Hãy dùng liên kết bắt đầu bằng http:// hoặc https://.";
+"That link returned an empty file." = "Liên kết đó trả về một tệp rỗng.";
+"The download failed with status %lld." = "Tải xuống thất bại với mã trạng thái %lld.";
