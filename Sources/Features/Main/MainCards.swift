@@ -189,8 +189,13 @@ struct DeliveredCard: View {
             if showsCarryDetail, let report = vm.settingsCarryReport, !report.isEmpty {
                 SettingsCarryDetail(report: report)
                     .padding(.top, Theme.Space.xxs)
+                    .transition(.opacity)
             }
         }
+        // Drives the carry fold's insert/remove; on the parent so the conditional
+        // content picks it up, and RM leaves a plain fade.
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                   value: showsCarryDetail)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
         // The card has no controls of its own, and a click on it does nothing: only the
@@ -259,7 +264,6 @@ private struct SettingsCarryDetail: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .multilineTextAlignment(.leading)
-        .transition(.opacity)
     }
 
     /// Why the browser's key is not in the extension, in the reader's own terms.
