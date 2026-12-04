@@ -94,7 +94,7 @@ Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render 
 bash scripts/test.sh
 ```
 
-Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiên: bộ XCTest (760 test), test của bộ ghi appcast, test chứng minh `--dry-run` không đăng gì, và kiểm tra bảng copy. Đặt `DD=/đường/dẫn` để dùng lại một thư mục DerivedData.
+Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiên: bộ XCTest (954 test), test của bộ ghi appcast, test chứng minh `--dry-run` không đăng gì, và kiểm tra bảng copy. Đặt `DD=/đường/dẫn` để dùng lại một thư mục DerivedData.
 
 Test bundle đặt ở cùng deployment target 27.0 với app, nên **chạy test cần macOS 27+**. Lần chạy đầu build mất vài phút; các lần sau khoảng 25 giây.
 
