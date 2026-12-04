@@ -2,11 +2,11 @@ name: Vibeduck
 options:
   bundleIdPrefix: com.smithwinter
   deploymentTarget:
-    # macOS 27 is the product minimum (decision 2026-12-04). The Xcode 16 floor
-    # of the conversion pipeline (R-05) is met by every Xcode that macOS 27 can
-    # install, so the old "oldest macOS that can install Xcode 16" alignment no
-    # longer binds the target.
-    macOS: "27.0"
+    # macOS 15 is the product minimum (decision 2026-12-04): macOS 14 is dropped,
+    # Intel Macs stay supported (they run 15-26 natively, no Rosetta needed). The
+    # Xcode 16 floor of the conversion pipeline (R-05) needs macOS 14.5+, so every
+    # Mac the app runs on can still install the required Xcode.
+    macOS: "15.0"
   createIntermediateGroups: true
   # English is the source language and the lookup key; Vietnamese lives in
   # Resources/Localization/vi.lproj. XcodeGen derives knownRegions from the
@@ -104,7 +104,7 @@ targets:
         SUPublicEDKey: "SQv8RB3Y/icFrHvHnebAzyb4lpYibeMqXwIwz0OsjLs="
         SUAutomaticallyUpdate: true
         SUEnableAutomaticChecks: true
-        LSMinimumSystemVersion: "27.0"
+        LSMinimumSystemVersion: "15.0"
         # One copy of the app at a time. Two instances would lose each other's
         # history records and install over the same ~/Applications/<App>.app.
         # The engine.lock in CLILease is the second line of defence, for the
@@ -215,7 +215,7 @@ targets:
         CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        LSMinimumSystemVersion: "27.0"
+        LSMinimumSystemVersion: "15.0"
         NSHumanReadableCopyright: "Copyright © 2026 Agent Duck."
         NSExtension:
           NSExtensionPointIdentifier: com.apple.Safari.web-extension
@@ -278,7 +278,7 @@ targets:
         CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
-        LSMinimumSystemVersion: "27.0"
+        LSMinimumSystemVersion: "15.0"
         NSHumanReadableCopyright: "Copyright © 2026 Agent Duck."
         NSExtension:
           NSExtensionPointIdentifier: com.apple.widgetkit-extension
@@ -307,7 +307,7 @@ targets:
     platform: macOS
     # The test bundle is never shipped, but it imports the app module, so it
     # cannot sit below the app's deployment target.
-    deploymentTarget: "27.0"
+    deploymentTarget: "15.0"
     sources:
       - path: Tests
     dependencies:
