@@ -6,7 +6,9 @@
 # same as a push to main.
 #
 # The app and the test bundle both target macOS 15.0, so the runner cannot go
-# below macos-15: the test host would refuse to launch on an older OS.
+# below macos-15: the test host would refuse to launch on an older OS. Staying
+# on macos-15 also runs the gate on the oldest OS the app supports, where the
+# Liquid Glass fallbacks are the path that actually executes.
 name: CI
 
 on:
@@ -20,6 +22,16 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
+
+      # The image defaults to Xcode 16.4, whose SDK predates the macOS 26 types
+      # the sources name (.glassEffect, Glass, scrollEdgeEffectStyle), so the
+      # build cannot find them until a newer toolchain is selected. 26 is the
+      # newest stable Xcode installed there; anything newer is a preview build.
+      - name: Select Xcode
+        run: |
+          xcode="$(ls -d /Applications/Xcode_26*.app | sort -V | tail -1)"
+          sudo xcode-select -s "$xcode"
+          xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
