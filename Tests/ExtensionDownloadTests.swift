@@ -62,6 +62,42 @@ final class ExtensionDownloadTests: XCTestCase {
         XCTAssertNil(ExtensionDownload.kind(ofFileAt: scratch.appendingPathComponent("absent.zip")))
     }
 
+    // MARK: - The size cap
+
+    /// A body the server already says is too big is answered before any of it is
+    /// read: a cap that only runs after the download costs the disk and the wait
+    /// it exists to save.
+    func testADeclaredLengthOverTheCapIsRefused() {
+        XCTAssertTrue(ExtensionDownload.refusesDeclaredSize(Int64(ExtensionDownload.maxBytes) + 1))
+        XCTAssertTrue(ExtensionDownload.refusesDeclaredSize(2 * 1024 * 1024 * 1024))
+        XCTAssertFalse(ExtensionDownload.refusesDeclaredSize(Int64(ExtensionDownload.maxBytes)),
+                       "a body exactly at the cap is accepted")
+        XCTAssertFalse(ExtensionDownload.refusesDeclaredSize(1024))
+    }
+
+    /// A server that declares no length is not trusted with the disk: the body is
+    /// counted while it is written, and the byte past the cap ends it.
+    func testABodyWithNoDeclaredLengthIsCountedAgainstTheCap() {
+        XCTAssertFalse(ExtensionDownload.refusesDeclaredSize(-1),
+                       "a non-positive length means none was declared")
+        XCTAssertFalse(ExtensionDownload.refusesDeclaredSize(0))
+        XCTAssertFalse(ExtensionDownload.exceedsCap(0))
+        XCTAssertFalse(ExtensionDownload.exceedsCap(Int64(ExtensionDownload.maxBytes)))
+        XCTAssertTrue(ExtensionDownload.exceedsCap(Int64(ExtensionDownload.maxBytes) + 1))
+    }
+
+    /// Both timeouts live in one place and are what the session is configured
+    /// with; a fetch that stalls or dribbles cannot hang forever.
+    func testTheTimeoutsAreDefinedOnceAndReachTheSession() {
+        let configuration = ExtensionDownload.configuration()
+
+        XCTAssertEqual(configuration.timeoutIntervalForRequest, ExtensionDownload.requestTimeout)
+        XCTAssertEqual(configuration.timeoutIntervalForResource, ExtensionDownload.resourceTimeout)
+        XCTAssertGreaterThan(ExtensionDownload.requestTimeout, 0)
+        XCTAssertGreaterThan(ExtensionDownload.resourceTimeout, ExtensionDownload.requestTimeout,
+                             "the whole response gets longer than one stalled request")
+    }
+
     // MARK: - The name it is written under
 
     func testTheNameKeepsOneComponentAndTakesTheBytesExtension() {
