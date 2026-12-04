@@ -28,4 +28,14 @@ final class TerminalRevealTests: XCTestCase {
         XCTAssertEqual(TerminalReveal.window(of: lines), lines)
         XCTAssertEqual(TerminalReveal.window(of: []), [])
     }
+
+    /// The reveal loop stops once it owes nothing: a caught-up log must not keep a
+    /// task ticking, which is how a dismissed panel used to leave one running.
+    func testACaughtUpLogOwesNoLines() {
+        XCTAssertTrue(TerminalReveal.owesLines(visible: 0, total: 1))
+        XCTAssertTrue(TerminalReveal.owesLines(visible: 4, total: 5))
+        XCTAssertFalse(TerminalReveal.owesLines(visible: 5, total: 5))
+        XCTAssertFalse(TerminalReveal.owesLines(visible: 0, total: 0))
+        XCTAssertFalse(TerminalReveal.owesLines(visible: 6, total: 5), "a clamped count must not re-open the loop")
+    }
 }

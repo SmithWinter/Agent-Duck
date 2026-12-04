@@ -16,6 +16,13 @@ enum TerminalReveal {
         min(total, visible + linesPerTick)
     }
 
+    /// Whether the reveal still owes lines. The loop that types a running log stops
+    /// here, so a caught-up log leaves no ticking task behind; a later append starts
+    /// a fresh loop through the view's `onChange`.
+    static func owesLines(visible: Int, total: Int) -> Bool {
+        visible < total
+    }
+
     /// The slice of `lines` the view renders: the last `window` lines, oldest first.
     static func window(of lines: [String]) -> [String] {
         Array(lines.suffix(window))
@@ -97,8 +104,9 @@ struct TerminalLogView: View {
 
     /// Drives the reveal: with Reduce Motion (or once the run is over) every buffered
     /// line shows at once; while running, a task reveals `linesPerTick` lines per tick
-    /// until it has caught up with the buffer. The task lives only as long as the
-    /// view, so nothing animates off-screen.
+    /// until it has caught up with the buffer. It stops there rather than sleeping on,
+    /// so a panel that is dismissed mid-run leaves no task ticking behind it; the next
+    /// appended line starts a new one.
     private func startRevealing() {
         revealTask?.cancel()
         let total = TerminalReveal.window(of: lines).count
@@ -108,11 +116,8 @@ struct TerminalLogView: View {
             return
         }
         revealTask = Task { @MainActor in
-            while !Task.isCancelled {
-                let target = TerminalReveal.window(of: lines).count
-                if visible < target {
-                    visible = TerminalReveal.advance(visible: visible, total: target)
-                }
+            while !Task.isCancelled, TerminalReveal.owesLines(visible: visible, total: total) {
+                visible = TerminalReveal.advance(visible: visible, total: total)
                 try? await Task.sleep(nanoseconds: TerminalReveal.tickNanos)
             }
         }
