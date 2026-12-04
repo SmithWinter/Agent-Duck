@@ -61,10 +61,65 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         // every look change. `look` republishes only when the drawing changes.
         MenuBarIconState.shared.$look
             .sink { [weak self] look in
-                self?.statusItem?.button?.image = MenuBarMark.image(for: look)
+                self?.apply(look)
                 self?.bounceIfUpdateAppeared(look)
             }
             .store(in: &cancellables)
+    }
+
+    /// The look last put on the button, so a new one can tell a state change from
+    /// the working pulse's own dim phase.
+    private var lastLook: MenuBarMark.Look?
+
+    /// Which fade owns the button. A look that arrives mid-fade bumps this, so the
+    /// older fade's completion leaves the button alone and the newer one wins.
+    private var fadeGeneration = 0
+
+    /// The opacity the button dips to while the mark is swapped. Low enough to read
+    /// as a cross-fade, high enough that the icon never blinks out.
+    private static let dipOpacity: CGFloat = 0.25
+    private static let fadeOutDuration: TimeInterval = 0.08
+    private static let fadeInDuration: TimeInterval = 0.12
+
+    /// Puts a look on the status button. A change of state — the mode, or a badge
+    /// arriving or leaving — cross-fades; the pulse's dim phase swaps straight,
+    /// because it is the same mark breathing, not a new one.
+    private func apply(_ look: MenuBarMark.Look) {
+        let previous = lastLook
+        lastLook = look
+        guard let button = statusItem?.button else { return }
+        let image = MenuBarMark.image(for: look)
+        let isStateChange = previous.map { $0.mode != look.mode || $0.badge != look.badge } ?? false
+        guard isStateChange,
+              !TestHost.isRunning,
+              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            button.image = image
+            return
+        }
+        crossfade(to: image, on: button)
+    }
+
+    /// Fades the button through, swapping the mark at the dimmest point. Opacity
+    /// only and one shot, which is the shape Reduce Motion would keep anyway.
+    private func crossfade(to image: NSImage, on button: NSButton) {
+        fadeGeneration += 1
+        let generation = fadeGeneration
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = Self.fadeOutDuration
+            context.timingFunction = CAMediaTimingFunction(name: .easeIn)
+            button.animator().alphaValue = Self.dipOpacity
+        } completionHandler: { [weak self, weak button] in
+            // AppKit runs this on the main thread, where the status item lives.
+            MainActor.assumeIsolated {
+                guard let self, let button, generation == self.fadeGeneration else { return }
+                button.image = image
+                NSAnimationContext.runAnimationGroup { context in
+                    context.duration = Self.fadeInDuration
+                    context.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                    button.animator().alphaValue = 1
+                }
+            }
+        }
     }
 
     /// The badge the previous look carried, so a bounce plays only when the
