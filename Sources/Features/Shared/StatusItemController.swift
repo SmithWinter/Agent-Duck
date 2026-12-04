@@ -73,7 +73,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     /// Which fade owns the button. A look that arrives mid-fade bumps this, so the
     /// older fade's completion leaves the button alone and the newer one wins.
-    private var fadeGeneration = 0
+    private var fade = MenuBarFadeState()
 
     /// The opacity the button dips to while the mark is swapped. Low enough to read
     /// as a cross-fade, high enough that the icon never blinks out.
@@ -93,20 +93,33 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         guard isStateChange,
               !TestHost.isRunning,
               !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
-            // A direct swap must also invalidate an in-flight cross-fade, or the
-            // fade's completion would overwrite this newer image at its trough.
-            fadeGeneration += 1
+            // A direct swap takes the button from a fade that may be mid-dip. The
+            // abandoned fade's own animation still runs to its trough and its
+            // completion no longer writes, so the swap puts the opacity back
+            // itself: inherited, the dip would leave the icon washed out until the
+            // next whole fade.
+            if fade.claimForSwap() { restoreOpacity(of: button) }
             button.image = image
             return
         }
         crossfade(to: image, on: button)
     }
 
+    /// The layer animation a cross-fade's dip runs under, so the swap that takes
+    /// the button over can stop it.
+    private static let opacityKey = "opacity"
+
+    /// Puts the button back to full strength, dropping the fade whose animation
+    /// would otherwise keep driving its opacity down to the dip.
+    private func restoreOpacity(of button: NSButton) {
+        button.layer?.removeAnimation(forKey: Self.opacityKey)
+        button.alphaValue = 1
+    }
+
     /// Fades the button through, swapping the mark at the dimmest point. Opacity
     /// only and one shot, which is the shape Reduce Motion would keep anyway.
     private func crossfade(to image: NSImage, on button: NSButton) {
-        fadeGeneration += 1
-        let generation = fadeGeneration
+        let generation = fade.claimForFade()
         NSAnimationContext.runAnimationGroup { context in
             context.duration = Self.fadeOutDuration
             context.timingFunction = CAMediaTimingFunction(name: .easeIn)
@@ -114,7 +127,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         } completionHandler: { [weak self, weak button] in
             // AppKit runs this on the main thread, where the status item lives.
             MainActor.assumeIsolated {
-                guard let self, let button, generation == self.fadeGeneration else { return }
+                guard let self, let button, self.fade.complete(generation) else { return }
                 button.image = image
                 NSAnimationContext.runAnimationGroup { context in
                     context.duration = Self.fadeInDuration
@@ -379,5 +392,46 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     @objc private func quit() {
         NSApp.terminate(nil)
+    }
+}
+
+/// The status button's cross-fade bookkeeping: which fade owns the button, and
+/// whether the dip one of them made is still owed back.
+///
+/// A fade dips the button's opacity and is the thing that puts it back, so the
+/// dip is a debt one look passes to the next. A look arriving mid-fade takes the
+/// button over; the fade it interrupted has already driven the opacity most of
+/// the way down and its own completion no longer writes, so the debt moves to the
+/// swap. Paying it there is what stops an interrupted cross-fade from leaving the
+/// icon washed out. Pure, so the hand-over is pinned without a status item.
+nonisolated struct MenuBarFadeState: Equatable {
+    /// Bumped by every look that claims the button, so a fade's completion can
+    /// tell it has been superseded.
+    private(set) var generation = 0
+    /// True while a dip is still owed back to the button.
+    private(set) var dipOwed = false
+
+    /// A cross-fade claims the button: it dips, and its completion pays the dip back.
+    mutating func claimForFade() -> Int {
+        generation += 1
+        dipOwed = true
+        return generation
+    }
+
+    /// A plain swap claims the button. Answers whether it inherited a dip it must
+    /// pay back itself, which also cancels the fade that would have paid it.
+    mutating func claimForSwap() -> Bool {
+        let inherited = dipOwed
+        generation += 1
+        dipOwed = false
+        return inherited
+    }
+
+    /// A fade's completion ran. Answers whether the image is still this fade's to
+    /// write: a superseded fade writes nothing and leaves the dip to its successor.
+    mutating func complete(_ generation: Int) -> Bool {
+        guard generation == self.generation else { return false }
+        dipOwed = false
+        return true
     }
 }

@@ -50,6 +50,7 @@
 		2B3EAF16A462C74BECBDAF2F /* UpdaterUserDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9A0C70D89DD5D152FEF8E276 /* UpdaterUserDriver.swift */; };
 		2C46B858026DBFF8D7D4F4E4 /* SigningSelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 097165C2BBC92C4C1EE1AA8D /* SigningSelectionTests.swift */; };
 		2C6503106E59B377796DD4DF /* ShortcutFileNameTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F82C852BC346309C88E85072 /* ShortcutFileNameTests.swift */; };
+		2CFD526663EAA6DB10045891 /* MenuBarFadeStateTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 909AC913EBFFFBFEC1DF74AF /* MenuBarFadeStateTests.swift */; };
 		2D55B54F86DD46C612EE8A0A /* StagedFolder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90E62156C6F09F7A0A4E04F8 /* StagedFolder.swift */; };
 		2D92F4F1E64D55B6AE5AD53E /* _locales in Resources */ = {isa = PBXBuildFile; fileRef = 28596CA240763C3F2CF31768 /* _locales */; };
 		2E4327CE300AE2BC50EE4189 /* AppIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = F5F9ECBD6733FF323EEB2DAB /* AppIcon.icon */; };
@@ -486,6 +487,7 @@
 		8A097F94ADA93422595079DF /* UpdatePolicyTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdatePolicyTests.swift; sourceTree = "<group>"; };
 		8C80EDE9B760BBC28C054C75 /* ConversionArgumentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionArgumentsTests.swift; sourceTree = "<group>"; };
 		8F256B0F855E371C7C006A09 /* InputValidation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputValidation.swift; sourceTree = "<group>"; };
+		909AC913EBFFFBFEC1DF74AF /* MenuBarFadeStateTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MenuBarFadeStateTests.swift; sourceTree = "<group>"; };
 		90E62156C6F09F7A0A4E04F8 /* StagedFolder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StagedFolder.swift; sourceTree = "<group>"; };
 		91F72F76E385B7AEAD1DDE9F /* ExtensionInfoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionInfoTests.swift; sourceTree = "<group>"; };
 		9316FF8C6AC8A00FF45B767D /* Sounds */ = {isa = PBXFileReference; lastKnownFileType = folder; name = Sounds; path = Resources/Sounds; sourceTree = SOURCE_ROOT; };
@@ -828,6 +830,7 @@
 				A55EE6FDCA0DDF7CDB3EE992 /* LogRedactorTests.swift */,
 				29DEAAA55953EA945EE201A4 /* MainWindowTests.swift */,
 				859293A083A34894476DFE9F /* MenuBarDiagnosticsTests.swift */,
+				909AC913EBFFFBFEC1DF74AF /* MenuBarFadeStateTests.swift */,
 				80F1A3C07B77F35B028E31BB /* MenuBarIconStateTests.swift */,
 				AA45F46E508CDDFF785000B5 /* MigrationArchiveTests.swift */,
 				3C7546338A1264CB2F6165DA /* OfficialVersionPromptTests.swift */,
@@ -1515,6 +1518,7 @@
 				33CA5C771BAC39C31CCBB99B /* LogRedactorTests.swift in Sources */,
 				B998114E0E125F78A8DC50FD /* MainWindowTests.swift in Sources */,
 				505CB03F3FA752F7EA301A8F /* MenuBarDiagnosticsTests.swift in Sources */,
+				2CFD526663EAA6DB10045891 /* MenuBarFadeStateTests.swift in Sources */,
 				AFF26ABF9A83133CABA79C7F /* MenuBarIconStateTests.swift in Sources */,
 				4D781968578A1B12EF470347 /* MigrationArchiveTests.swift in Sources */,
 				3753F1A14D29E28BA3609BBB /* OfficialVersionPromptTests.swift in Sources */,
