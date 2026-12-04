@@ -380,6 +380,13 @@ final class BulkActions: ObservableObject {
     func fixAll() {
         let plan = fixPlan
         guard canRunFix(plan) else { return }
+        // Claim the run before the task starts, exactly like resignAll: bulkStatus
+        // is what makes resignBusy true, and a second trigger landing before the
+        // task's first pass would otherwise read the flag as clear and start a
+        // second pass over the same bundles, two codesigns deep, on the same files.
+        let mode = ModeStore.shared.mode
+        bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [1, plan.count])
+        stopRequested = false
         Task {
             let result = await runFixPlan(plan)
             ResignReport.fixFailures(result.failures)
