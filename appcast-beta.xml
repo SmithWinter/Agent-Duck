@@ -6,6 +6,44 @@
         <description>Beta builds, for the Beta Channel toggle in Settings.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.8-beta</title>
+            <pubDate>Sat, 05 Dec 2026 00:15:45 +0700</pubDate>
+            <sparkle:version>3.0.8</sparkle:version>
+            <sparkle:shortVersionString>3.0.8-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.8-beta/Agent-Duck-3.0.8-beta.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><strong>Terminal-style update log.</strong> The app-update install scene now renders as a terminal panel — one line per phase, a live "Downloaded N%" line, and a "waiting for background work…" line when the relaunch is postponed, so a deferred restart no longer looks like a dead button. Extension update runs stream the same way: phase markers plus engine output in a log sheet (the Log button in Settings while a check runs). Lines reveal a few at a time with a blinking cursor; Reduce Motion shows everything at once.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><strong>App Store and third-party extension rows no longer show the green "healthy" tick</strong> — next to their origin pill the tick read as "this app converted it". Problems on foreign apps still show a mark, and VoiceOver still reads the row's status.</li>
+<li>Update-log repairs: the percent line rendered a literal <code>{0}</code>; a postponed relaunch that gave up no longer leaves the panel claiming it will relaunch; the cancel button ends with the download; closing the floated log panel no longer leaves the install scene without UI; the log's reveal animation stops once it has caught up.</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Thêm</h3>
+<ul>
+<li><strong>Nhật ký cập nhật kiểu terminal.</strong> Cảnh cài bản cập nhật của app giờ hiển thị như một terminal — mỗi giai đoạn một dòng, dòng "Đã tải N%" cập nhật trực tiếp, và dòng "đang đợi công việc nền…" khi việc mở lại bị hoãn, nên cú "mở lại" bị hoãn không còn trông như nút chết. Lần cập nhật extension cũng stream như vậy: marker từng pha plus output của engine trong một sheet log (nút Nhật ký trong Settings khi đang kiểm tra). Các dòng hiện từng cụm với con trỏ nhấp nháy; Reduce Motion thì hiện tất cả ngay.</li>
+</ul>
+<h3>Sửa</h3>
+<ul>
+<li><strong>Row extension từ App Store / bên thứ ba không còn hiện tick xanh "healthy"</strong> — ngay cạnh pill origin, tick đó đọc như "app này đã convert". App nước ngoài đang có vấn đề vẫn hiện cảnh báo, và VoiceOver vẫn đọc trạng thái của row.</li>
+<li>Sửa nhật ký cập nhật: dòng phần trăm bị in nguyên <code>{0}</code>; một lần mở lại bị hoãn rồi bỏ cuộc không còn để panel bảo "sẽ mở lại"; nút hủy kết thúc cùng lúc với lượt tải; đóng panel log dạng nổi không còn làm cảnh cài mất UI; animation hiện dòng của log tự dừng khi đã bắt kịp.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.8-beta/Agent-Duck-3.0.8-beta.dmg"
+                sparkle:edSignature="/Up05Q+EX4cGxlk2RXhS6ZxcyTb6rHWJZRz0Puie/AZ3ugiSX4KkgFzR57PH53YUpmbjR8ZnXL9JNy8eOVEiDg=="
+                length="12669742"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.7-beta</title>
             <pubDate>Fri, 04 Dec 2026 19:29:30 +0700</pubDate>
             <sparkle:version>3.0.7</sparkle:version>
