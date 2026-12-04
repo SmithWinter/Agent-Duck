@@ -93,6 +93,9 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         guard isStateChange,
               !TestHost.isRunning,
               !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+            // A direct swap must also invalidate an in-flight cross-fade, or the
+            // fade's completion would overwrite this newer image at its trough.
+            fadeGeneration += 1
             button.image = image
             return
         }
