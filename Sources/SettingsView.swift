@@ -59,6 +59,8 @@ struct SettingsView: View {
     /// The extension whose store check is running, and the result it leaves behind.
     @State private var checkingStoreID: ConversionRecord.ID?
     @State private var storeCheckStatus: String?
+    /// The terminal-style log of a running store check / update sweep.
+    @State private var showUpdateLog = false
     /// The extension list's search text and its "needs attention" filter.
     @State private var query = ""
     @State private var onlyProblems = false
@@ -156,6 +158,13 @@ struct SettingsView: View {
                                       cancel: { pendingRemovalID = nil },
                                       remove: { remove(rec) })
             }
+        }
+        .sheet(isPresented: $showUpdateLog) {
+            TerminalLogPanel(title: copy("settings.extensions.log.title", mode: mode),
+                             lines: storeChecker.logLines,
+                             isRunning: storeChecker.isRunning,
+                             cancelTitle: nil, onCancel: nil,
+                             onDone: { showUpdateLog = false })
         }
         // Settings can be the first window a menu-bar-resident launch ever
         // shows, so the store-button state can't rely on the launch hook.
@@ -603,6 +612,15 @@ struct SettingsView: View {
             if let storeCheckStatus {
                 statusLine(storeCheckStatus)
             }
+            // While a store check or update sweep is running, its terminal log is
+            // one click away.
+            if checkingStoreID != nil || storeChecker.isRunning {
+                Button(copy("settings.extensions.log.button", mode: mode)) { showUpdateLog = true }
+                    .buttonStyle(.raycastTertiary)
+                    .fixedSize()
+                    .padding(.horizontal, Theme.Space.lg)
+                    .padding(.bottom, Theme.Space.sm)
+            }
             if history.records.isEmpty && filteredNative.isEmpty {
                 SettingsDivider()
                 Text(verbatim: t("settings.extensions.list.empty"))
@@ -905,7 +923,10 @@ struct SettingsView: View {
                 ProgressView()
                     .controlSize(.small)
             } else {
-                if installed {
+                // A foreign app (App Store, another developer's) that is healthy shows
+                // no green pill: the check would read as "this app converted it". Its
+                // origin pill already says what it is; problems still get a pill.
+                if installed, ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
                     ExtensionHealthPill(health: state)
                         .animation(Theme.Motion.pick(.easeInOut(duration: 0.2),
                                                      reduceMotion: reduceMotion),
@@ -916,14 +937,16 @@ struct SettingsView: View {
         }
     }
 
-    /// The subtitle: the version, then the signature in words when it is team-signed.
-    /// A missing app says so here, since its row has no state pill to show it.
+    /// The subtitle: the version, then the signature in words when it is team-signed
+    /// by this app. A missing app says so here, since its row has no state pill to
+    /// show it. Foreign apps are signed by their own developer, so they get the
+    /// version only.
     private func rowSubtitle(_ rec: ConversionRecord, state: ExtensionResigner.Health, installed: Bool) -> String {
         let version = rec.version.map { "v\($0)" } ?? t("settings.extensions.row.version_unknown")
         if !installed {
             return "\(version) • \(t("settings.extensions.row.missing_app"))"
         }
-        guard state == .ok else { return version }
+        guard state == .ok, ExtensionOrigin.signedByThisApp(origin: rec.installedOrigin) else { return version }
         return "\(version) • \(t("settings.extensions.row.signed_via"))"
     }
 

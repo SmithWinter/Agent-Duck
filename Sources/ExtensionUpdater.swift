@@ -71,6 +71,12 @@ final class ExtensionUpdater: ObservableObject {
     /// Whether a poll pass or a manual rebuild is running. Published so the UI
     /// reads the live value, and read by the quit guard and Sparkle's busy hook.
     @Published private(set) var isRunning = false
+    /// The rolling log of the check/rebuild in flight: engine lines stream into it
+    /// plus "$ …" markers for each phase. Rendered as a terminal by the update-log
+    /// sheet in Settings.
+    private let log = ConversionLog()
+    /// The published view of `log`, refreshed whenever the log debounces a publish.
+    @Published private(set) var logLines: [String] = []
     /// How many flows currently hold `isRunning`. A manual "Check for updates"
     /// rebuild and a sweep pass can overlap, and each clearing the flag would
     /// leave the other invisible to quit.
@@ -97,6 +103,10 @@ final class ExtensionUpdater: ObservableObject {
         self.probe = probe
         self.rebuildTimeout = rebuildTimeout
         self.notifyFailure = notifyFailure
+        log.onPublish = { [weak self] in
+            guard let self else { return }
+            logLines = log.attemptLines
+        }
         Self.live.add(self)
     }
 
@@ -369,10 +379,16 @@ final class ExtensionUpdater: ObservableObject {
 
     private func update(_ rec: ConversionRecord) async -> StoreCheck {
         guard let sid = rec.storeId else { return .failed }
+        let name = NSString(string: rec.resolvedAppName)
+        // One attempt's lines in the log: the marker makes the log sheet show only
+        // this check/rebuild, even when a sweep ran others before it.
+        log.beginAttempt()
+        log.append("$ " + T("settings.extensions.log.start", name))
         // Poll the CWS. Any failure: stamp the check (don't retry until next week)
         // and move on — a transient store hiccup shouldn't spin.
         guard let crx = try? await ChromeStore.downloadCRX(id: sid) else {
             history.stampUpdateCheck(id: rec.id)
+            log.append("$ " + T("settings.extensions.log.unreachable"))
             return .unreachable
         }
         // Unpacking and reading the manifest walk the whole package, so they run off the main actor.
@@ -380,14 +396,17 @@ final class ExtensionUpdater: ObservableObject {
         let latest = await ToolchainProbe.measureOffMain { ExtensionInspector.inspectSync(path: crxPath)?.version }
         guard let latest else {
             history.stampUpdateCheck(id: rec.id)
+            log.append("$ " + T("settings.extensions.log.failed", name))
             return .failed
         }
         // Unchanged: just record the poll.
         guard UpdatePolicy.versionChanged(stored: rec.version, latest: latest) else {
             history.stampUpdateCheck(id: rec.id)
+            log.append("$ " + T("settings.extensions.log.up_to_date", name))
             return .upToDate
         }
         // New version — archive the fresh source and rebuild from it.
+        log.append("$ " + T("settings.extensions.log.found", name, NSString(string: latest)))
         return await rebuildRecord(rec, crxPath: crx.path, version: latest)
     }
 
@@ -411,13 +430,17 @@ final class ExtensionUpdater: ObservableObject {
             history.markUpdated(id: rec.id, version: latest,
                                 installedPath: installed,
                                 build: SigningAccount.inspectBuild(installedAppPath: installed))
+            log.append("$ " + T("settings.extensions.log.updated",
+                               NSString(string: rec.resolvedAppName), NSString(string: latest)))
             return .updated(version: latest)
         case .cancelled:
+            log.append("$ " + T("settings.extensions.log.cancelled"))
             return .cancelled
         case .failed:
             // Build failed: stamp the poll so we don't hammer it, and surface it.
             history.stampUpdateCheck(id: rec.id)
             history.markUpdateFailed(id: rec.id)
+            log.append("$ " + T("settings.extensions.log.failed", NSString(string: rec.resolvedAppName)))
             notifyFailure(rec)
             return .failed
         }
@@ -460,7 +483,9 @@ final class ExtensionUpdater: ObservableObject {
         if attached && !stopping {
             code = await withCheckedContinuation { cont in
                 let args = request.nativeArguments()
-                let onLine: (String) -> Void = { line in
+                let onLine: (String) -> Void = { [log] line in
+                    // The engine streams off the main actor; the log lives on it.
+                    Task { @MainActor in log.append(line) }
                     // The native engine reports the built app as a JSONL artifact
                     // event; a fixture engine still speaks prose, so both are read.
                     if let event = EngineEvent.decode(line),
