@@ -5,8 +5,8 @@
 # so the job needs no repository secret and a pull request from a fork runs the
 # same as a push to main.
 #
-# The test bundle links the macOS 14 XCTest, so the runner cannot go below
-# macos-14 even though the app itself runs on 13.5.
+# The app and the test bundle both target macOS 27.0, so the runner cannot go
+# below macos-27: the test host would refuse to launch on an older OS.
 name: CI
 
 on:
@@ -16,7 +16,7 @@ on:
 
 jobs:
   test:
-    runs-on: macos-14
+    runs-on: macos-27
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
