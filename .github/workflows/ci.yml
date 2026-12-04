@@ -37,7 +37,11 @@ jobs:
         run: brew install xcodegen
 
       - name: Generate project
-        run: xcodegen generate
+        run: |
+          # Resources/engine is gitignored and produced by the app's "Build
+          # Engine" script phase; XcodeGen only needs the folder to exist.
+          mkdir -p Resources/engine
+          xcodegen generate
 
       - name: Test
         run: bash scripts/test.sh
