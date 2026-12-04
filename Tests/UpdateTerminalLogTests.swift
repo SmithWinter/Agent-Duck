@@ -91,6 +91,25 @@ final class UpdateTerminalLogTests: XCTestCase {
         XCTAssertTrue(log.canCancel)
     }
 
+    /// The panel's cancel offer is a rule of the log, not of the view: it needs a
+    /// running log *and* a live download phase. Past extraction the Sparkle
+    /// cancellation closure is spent, and a finished run never offers cancel.
+    func testCanOfferCancelOnlyWhileADownloadRuns() {
+        let log = UpdateTerminalLog()
+        log.reset()
+        XCTAssertTrue(log.canOfferCancel)
+
+        log.setCanCancel(false)   // extraction/install: the closure is spent
+        XCTAssertFalse(log.canOfferCancel)
+
+        log.finish()              // run over: no cancel even if the flag were left on
+        XCTAssertFalse(log.canOfferCancel)
+
+        log.reset()
+        log.finish()
+        XCTAssertFalse(log.canOfferCancel)
+    }
+
     func testResetStartsARunWithAnEmptyLog() {
         let log = UpdateTerminalLog()
         log.reset()

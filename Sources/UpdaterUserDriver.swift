@@ -134,9 +134,11 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     func showDownloadDidStartExtractingUpdate() {
         updateLog.clearProgress()
-        // The download is done: its cancellation is spent, so the panel must not
-        // keep offering a live-looking cancel button through extraction/install.
+        // The download is done: its cancellation is spent, so drop the closure
+        // itself — no code path may fire it again — and the panel must not keep
+        // offering a live-looking cancel button through extraction/install.
         updateLog.setCanCancel(false)
+        logCancellation = nil
         updateLog.append("$ " + T("updates.log.extracting"))
     }
 
@@ -159,6 +161,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool,
                               retryTerminatingApplication: @escaping () -> Void) {
         updateLog.setCanCancel(false)
+        logCancellation = nil
         updateLog.append("$ " + T("updates.log.installing"))
         // The log panel carries the scene when there is one; without a window the
         // plain alert still says what is happening.
@@ -249,7 +252,10 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
                                    onCancel: { [weak self] in self?.logCancellation?() },
                                    onDone: { [weak self] in self?.dismissLogPanel() })
         let hosting = NSHostingView(rootView: sheet)
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 600, height: 420),
+        // Size the panel to the content rather than a fixed rect, so the floated
+        // log has no dead margins around it (a sheeted panel sizes itself anyway).
+        let fitting = hosting.fittingSize
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 600, height: max(fitting.height, 300)),
                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
         panel.title = T("updates.log.title")
         panel.contentView = hosting
@@ -285,7 +291,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         var body: some View {
             // The cancel button only while the download can still be cancelled:
             // past extraction/install the Sparkle cancellation closure is spent.
-            let canCancel = log.isRunning && log.canCancel
+            let canCancel = log.canOfferCancel
             return TerminalLogPanel(title: T("updates.log.title"),
                                     lines: log.displayLines,
                                     isRunning: log.isRunning,
@@ -326,6 +332,10 @@ final class UpdateTerminalLog: ObservableObject {
     /// past extraction/install Sparkle's download cancellation is spent, so the
     /// button must disappear rather than look live.
     @Published private(set) var canCancel = false
+
+    /// Whether the panel may offer cancel right now: only while the run is in
+    /// flight and the download phase has not ended. Pure rule, so tests pin it.
+    var canOfferCancel: Bool { isRunning && canCancel }
 
     private var lastPercent = -1
 
