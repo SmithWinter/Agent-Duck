@@ -1,6 +1,6 @@
 # Vibeduck 1.7.0 — Design Review & Rationale
 **Design Phase Completion Report**  
-**Location:** `/Users/merlindumbledore/Projects/viaduct-opengui/plans/261106-2105-v170-ui-ux-redesign/design/`  
+**Location:** `plans/261106-2105-v170-ui-ux-redesign/design/` (repo-relative; the author's absolute path redacted)  
 **Artifacts Generated:** `design-system.md`, `ia.md`, `copy.json`, `mockups/*.html`, `mockups/*.png`, `mockups/motion.html`, `mockups/easter-egg-interactive.html`, `review.html`, `review.png`
 
 > **Superseded for 2.0.0.** The single-column mockups in `mockups/` and the 540 × 600 pt single-column main window in this review no longer describe the app. The main window is two columns with a 760 × 600 pt minimum (`ia.md` §1, `design-system.md` §6.1). The secret unlock gesture and the fedora-in-Standard mockups are also replaced by the always-visible toggle and the plain duck in Standard mode (`ia.md` §5). Where this review and the newer documents disagree, the newer documents win.
@@ -84,7 +84,7 @@ Vibeduck 1.7.0 transforms the extension converter utility into a mature, dual-pe
 ## 4. Deliverables Index
 
 All files are located at:  
-`file:///Users/merlindumbledore/Projects/viaduct-opengui/plans/261106-2105-v170-ui-ux-redesign/design/`
+`plans/261106-2105-v170-ui-ux-redesign/design/`
 
 1. **`design-system.md`**: Complete token ladder (light/dark colors, SF Pro typography, radii, spacing, elevation), component specifications, comprehensive motion catalogue, animated icons, SwiftUI API compatibility matrix (with macOS 13 fallbacks), and original 3-sound UI audio system specification.
 2. **`ia.md`**: Navigation hierarchy, consolidated 4-tab settings structure, main window state machine, onboarding checklist flow, menu bar menu structure, Agent mode toggle specifications, Section 7 in-depth sheets & dialogs, and language selection rules.

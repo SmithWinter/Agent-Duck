@@ -132,7 +132,7 @@ In Vibeduck 1.6.x, the Settings window suffered from:
 - **Side Panel & Page Scripts:**
   - "Override side-panel query" toggle + input field (defines query parameters for Safari popovers).
   - "Extension Page Script": Select custom `<chrome-id>.js` script to inject into extension pages.
-  - "Open Page Scripts Folder" shortcut button (`~/.viaduct/page-scripts`).
+  - "Open Page Scripts Folder" shortcut button (the page-scripts folder).
 - **Mac-to-Mac Migration:**
   - "Export Converted Extensions…": Packages sources and manifests into a `.vibeduck-export` zip.
   - "Import Extensions Archive…": Restores extensions onto a new Mac and batch converts them.

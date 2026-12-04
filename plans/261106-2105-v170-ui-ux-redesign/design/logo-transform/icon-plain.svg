@@ -2,7 +2,7 @@
   <!-- Vibeduck Standard Mode App Mark — Plain Duck (No Hat)
        Re-centered and optically scaled to match the visual weight of the Agent mode mark.
        Single compound path with evenodd fill rule for transparent cutouts
-       (circular eye and viaduct arch doorway).
+       (circular eye and arch doorway).
   -->
   <defs>
     <linearGradient id="vibeduckTeal" x1="15%" y1="5%" x2="85%" y2="95%">
