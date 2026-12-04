@@ -1,0 +1,10 @@
+/* Vietnamese translations for the widget extension. Keys are the English source
+   strings; English needs no table because the literal is the key. This bundle is
+   its own (.appex), so it cannot read the app's Localizable.strings. */
+
+"%lld converted" = "%lld đã chuyển đổi";
+"Convert an extension in Agent Duck and it shows up here." = "Chuyển đổi một extension trong Agent Duck, nó sẽ hiện ở đây.";
+"Done" = "Xong";
+"Failed" = "Thất bại";
+"No conversions yet" = "Chưa chuyển đổi lần nào";
+"The last extension you converted, and how many you have done." = "Extension bạn chuyển đổi gần nhất, và tổng số lần đã chuyển đổi.";

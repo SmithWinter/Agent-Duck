@@ -2,6 +2,7 @@ import SwiftUI
 import AppKit
 import ServiceManagement
 import Combine
+import WidgetKit
 
 @MainActor
 final class ConverterViewModel: ObservableObject {
@@ -513,19 +514,23 @@ final class ConverterViewModel: ObservableObject {
         userConvert()
     }
 
+    /// The name this run is recorded under: the manifest name unless it's an
+    /// unresolved `__MSG_` i18n key, then the store display name (appName), then the
+    /// filename — which for store installs is the random-looking extension id, so it
+    /// is the last resort. A failed run has the same fields, so both use this rule.
+    private var runDisplayName: String {
+        if let name = extInfo?.name, !name.hasPrefix("__MSG_") { return name }
+        if !options.appName.isEmpty { return options.appName }
+        let file = URL(fileURLWithPath: options.inputPath).deletingPathExtension().lastPathComponent
+        return file.isEmpty ? String(localized: "Unknown extension") : file
+    }
+
     /// Records a delivered run, then ends it. The reads that inspect the built app
     /// and unpack the source run off the main actor, so the run ends once its record
     /// is in. Records therefore land in run order, and a batch's next item starts
     /// only after its own record.
     private func recordFinishedRun() {
-        // Manifest name unless it's an unresolved __MSG_ i18n key; then the store
-        // display name (appName), then the filename — which for store installs is
-        // the random-looking extension id, so it's the last resort.
-        let name = extInfo?.name.hasPrefix("__MSG_") == false
-            ? extInfo!.name
-            : (!options.appName.isEmpty
-                ? options.appName
-                : URL(fileURLWithPath: options.inputPath).deletingPathExtension().lastPathComponent)
+        let name = runDisplayName
         // The source is the unseeded input: the history archives it, so the settings
         // copy the run converted never reaches the archive or a migration export.
         let run = FinishedRun(name: name,
@@ -573,9 +578,45 @@ final class ConverterViewModel: ObservableObject {
                             adHoc: facts.build.adHoc,
                             seconds: elapsed)
             ExtensionHealthMonitor.shared.scanSoon()
+            self.noteFinishedRun(.done, name: run.name)
             self.finishUserPhase(code: 0, failure: nil)
             self.userRunEnded?(.installed)
         }
+    }
+
+    /// The store the widget's snapshot goes in, or nil when this Mac has nowhere to
+    /// put it yet: the widget's own container only exists once the widget has run.
+    /// Nil is the safe answer — the widget shows its empty state and the next run
+    /// writes it.
+    ///
+    /// A test run never writes one: the container belongs to the machine, not to the
+    /// test, and a snapshot written from a fake run would show up in the real widget.
+    private var widgetSnapshotStore: WidgetSnapshotStore? {
+        guard !TestHost.isRunning else { return nil }
+        return WidgetSnapshotStore.forWidget(ofApp: Bundle.main.bundleIdentifier)
+    }
+
+    /// Publishes a finished run to the widget, and asks WidgetKit to redraw now
+    /// instead of at its next scheduled refresh.
+    private func noteFinishedRun(_ status: WidgetSnapshot.Status, name: String) {
+        guard let store = widgetSnapshotStore else { return }
+        let run = WidgetSnapshot.LastRun(name: name, status: status, finishedAt: Date())
+        store.write(WidgetSnapshot(lastRun: run, totalCount: history.records.count))
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Rewrites the widget's snapshot from the history at launch, so a widget added
+    /// later still shows what this Mac has converted. The last run stays as the
+    /// previous snapshot had it: a launch says nothing about a conversion, and a
+    /// restart must not turn a failed run into a delivered one.
+    func refreshWidgetSnapshot() {
+        guard let store = widgetSnapshotStore else { return }
+        let newest = history.records.first
+        store.write(WidgetSnapshot.refreshed(previous: store.read(),
+                                             newestName: newest?.name,
+                                             newestDate: newest?.date,
+                                             totalCount: history.records.count))
+        WidgetCenter.shared.reloadAllTimelines()
     }
 
     /// Records what this attempt did, for the compatibility table. Nothing here
@@ -891,6 +932,7 @@ final class ConverterViewModel: ObservableObject {
                        compatibility: verdict,
                        failureKind: timedOut ? "timeout" : nil)
             phase = .failed
+            noteFinishedRun(.failed, name: runDisplayName)
             Feedback.failure()
         }
     }

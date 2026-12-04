@@ -87,6 +87,8 @@ targets:
     dependencies:
       - target: VibeduckExtension
         embed: true
+      - target: VibeduckWidget
+        embed: true
       - package: Sparkle
     info:
       path: Info.plist
@@ -255,6 +257,49 @@ targets:
           grep -q "'$PRODUCT_BUNDLE_IDENTIFIER'" "$bg" \
             || { echo "error: native host id not stamped in $bg"; exit 1; }
         basedOnDependencyAnalysis: false
+
+  # The Notification Center widget: the last conversion, its status and the total,
+  # read from a file the app writes into the shared app group. It ships inside the
+  # app (Contents/PlugIns), so it carries the same version and deployment target.
+  VibeduckWidget:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: Widget
+      # The snapshot is compiled into both bundles on purpose: an app extension
+      # cannot import the app module, and a second copy of the Codable in Widget/
+      # would drift from the one the app writes.
+      - path: Sources/Core/WidgetSnapshot.swift
+    info:
+      path: Widget/Info.plist
+      properties:
+        CFBundleName: VibeduckWidget
+        CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        LSMinimumSystemVersion: "14.5"
+        NSHumanReadableCopyright: "Copyright © 2026 Agent Duck."
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.widgetkit-extension
+    entitlements:
+      path: Widget/VibeduckWidget.entitlements
+      properties:
+        # The widget is sandboxed, as an extension is expected to be. An app group
+        # would be the tidy way to hand it a file, but a group needs a provisioning
+        # profile and this project builds unsigned (release.sh passes
+        # CODE_SIGNING_ALLOWED=NO) and signs ad-hoc or with a Development identity
+        # at release. So the app writes the snapshot into the widget's own
+        # container, which is the one folder this sandbox can always read.
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.widget
+        ENABLE_HARDENED_RUNTIME: YES
+        APP_DISPLAY_NAME: "Agent Duck"
+      configs:
+        Dev:
+          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev.widget
+          APP_DISPLAY_NAME: "Agent Duck Dev"
 
   VibeduckTests:
     type: bundle.unit-test

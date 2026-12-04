@@ -257,6 +257,9 @@ struct VibeduckApp: App {
         // download is retried at the next launch.
         Task { @MainActor in await LegacySeedScrub.runOnce(history: vm.history) }
         ExtensionHealthMonitor.shared.start(history: vm.history)
+        // The widget reads a file, not the history, so it is refreshed once a launch:
+        // a widget added after the last conversion still shows what this Mac has done.
+        vm.refreshWidgetSnapshot()
         CertificateExpiryMonitor.shared.start()
         // Dock icon for the saved mode, and the suit-up/suit-down on later changes.
         AgentModeCoordinator.shared.start()

@@ -546,6 +546,7 @@ sign_app() {
   local app="$1"
   local sparkle="$app/Contents/Frameworks/Sparkle.framework"
   local appex="$app/Contents/PlugIns/VibeduckExtension.appex"
+  local widget="$app/Contents/PlugIns/VibeduckWidget.appex"
   xattr -cr "$app"
   local item
   for item in "$sparkle/Versions/B/XPCServices/"*.xpc "$sparkle/Versions/B/Updater.app" "$sparkle/Versions/B/Autoupdate"; do
@@ -556,6 +557,10 @@ sign_app() {
   codesign --force --sign "$SIGN_IDENTITY" --timestamp=none "$sparkle"
   codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime \
     --entitlements "$ROOT/Extension/VibeduckExtension.entitlements" "$appex"
+  # The widget ships inside the app, and the app's signature covers it only when
+  # the appex is signed first: an unsigned nested bundle fails --verify --strict.
+  codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime \
+    --entitlements "$ROOT/Widget/VibeduckWidget.entitlements" "$widget"
   codesign --force --sign "$SIGN_IDENTITY" --timestamp=none --options runtime \
     --entitlements "$ROOT/Vibeduck.entitlements" "$app"
   codesign --verify --deep --strict "$app"
@@ -591,6 +596,10 @@ sign_app() {
   MIN_OS="$(/usr/libexec/PlistBuddy -c 'Print :LSMinimumSystemVersion' "$app/Contents/Info.plist")"
   entitlements="$(codesign -d --entitlements :- "$appex" 2>/dev/null || true)"
   [[ "$entitlements" == *app-sandbox* ]] || die "Safari extension lost its sandbox entitlement"
+  # The widget reads the last conversion from its own container, which the sandbox
+  # is what grants. A build that lost the entitlement would show nothing at all.
+  entitlements="$(codesign -d --entitlements :- "$widget" 2>/dev/null || true)"
+  [[ "$entitlements" == *app-sandbox* ]] || die "widget lost its sandbox entitlement"
   echo "archs: $archs"
   echo "version: $version"
   echo "minimum macOS: $MIN_OS"
