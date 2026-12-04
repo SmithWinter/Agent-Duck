@@ -172,12 +172,15 @@ struct ConversionQueueView: View {
                     .foregroundStyle(Theme.Colors.accentGreenText)
             }
         case let .failed(why):
-            Text(verbatim: why)
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.accentRedText)
-                .multilineTextAlignment(.trailing)
-                .lineLimit(2)
-                .fixedSize(horizontal: false, vertical: true)
+            HStack(alignment: .firstTextBaseline, spacing: Theme.Space.xs) {
+                FailedMark()
+                Text(verbatim: why)
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.accentRedText)
+                    .multilineTextAlignment(.trailing)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         case let .skipped(why):
             Text(verbatim: why)
                 .font(Theme.Font.caption())
@@ -274,6 +277,25 @@ struct BusyMark: View {
         } else {
             ProgressView().controlSize(.small)
         }
+    }
+}
+
+/// The warning for an item that failed. It shakes once as it appears — the same
+/// one-wobble cue the single-run failure card uses — so a row that stopped reads
+/// as stopped and not only as red text. Reduce Motion leaves it still.
+struct FailedMark: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shake: Double = 0
+
+    var body: some View {
+        Image(systemName: "exclamationmark.triangle.fill")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.Colors.accentRed)
+            .modifier(Shake(phase: shake, amplitude: 3))
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.linear(duration: 0.45)) { shake += 1 }
+            }
     }
 }
 
