@@ -1306,6 +1306,12 @@ struct RecentConversions: View {
                         .frame(width: 16)
                         .help(status)
                         .accessibilityLabel(status)
+                } else {
+                    // Hidden mark keeps its slot and its spoken status, so VoiceOver
+                    // still reads the health text without the misleading tick.
+                    Color.clear
+                        .frame(width: 16)
+                        .accessibilityLabel(status)
                 }
             }
             .padding(.horizontal, Theme.Space.sm)

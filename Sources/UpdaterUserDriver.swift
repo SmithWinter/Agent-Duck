@@ -134,6 +134,9 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     func showDownloadDidStartExtractingUpdate() {
         updateLog.clearProgress()
+        // The download is done: its cancellation is spent, so the panel must not
+        // keep offering a live-looking cancel button through extraction/install.
+        updateLog.setCanCancel(false)
         updateLog.append("$ " + T("updates.log.extracting"))
     }
 
@@ -155,6 +158,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool,
                               retryTerminatingApplication: @escaping () -> Void) {
+        updateLog.setCanCancel(false)
         updateLog.append("$ " + T("updates.log.installing"))
         // The log panel carries the scene when there is one; without a window the
         // plain alert still says what is happening.
@@ -166,7 +170,9 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     }
 
     /// Called by `Updater` when Sparkle postpones the relaunch because work is
-    /// running: the log says the app is waiting instead of appearing stuck.
+    /// running: the log says the app is waiting instead of appearing stuck. On the
+    /// manual path the ready prompt already dismissed the panel, so re-present it
+    /// — floated, since the plain installing alert may be sheeted on the key window.
     func showRelaunchPostponed(_ postponed: Bool) {
         guard postponed else {
             postponedLogged = false
@@ -175,6 +181,9 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         guard !postponedLogged else { return }
         postponedLogged = true
         updateLog.append("$ " + T("updates.log.waiting"))
+        if logPanel == nil, updateLog.isRunning {
+            presentLogPanel(forceFloat: true)
+        }
     }
 
     /// Called by `Updater` when the postponed relaunch gave up waiting: Sparkle
@@ -185,6 +194,11 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     func showRelaunchDeferredToQuit() {
         postponedLogged = false
         updateLog.finish("$ " + T("updates.log.installs_on_quit"))
+        // The app stays running and installs at quit, so say so on screen even
+        // when the ready prompt had dismissed the panel on the manual path.
+        if logPanel == nil {
+            presentLogPanel(forceFloat: true)
+        }
     }
 
     func showUpdateInstalledAndRelaunched(_ relaunched: Bool) async {
@@ -226,7 +240,10 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     // MARK: Terminal log panel
 
-    private func presentLogPanel() {
+    /// Presents the log panel. Sheeted on the key window by default; `forceFloat`
+    /// floats it instead, for when another sheet (the installing alert) may already
+    /// own the key window's sheet stack.
+    private func presentLogPanel(forceFloat: Bool = false) {
         dismissLogPanel()
         let sheet = UpdateLogSheet(log: updateLog,
                                    onCancel: { [weak self] in self?.logCancellation?() },
@@ -238,10 +255,11 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         panel.contentView = hosting
         panel.isReleasedWhenClosed = false
         panel.delegate = self
-        if let window = NSApp.keyWindow {
+        if !forceFloat, let window = NSApp.keyWindow {
             window.beginSheet(panel)
         } else {
-            // No window to attach to (a background check): float the panel instead.
+            // No window to attach to (a background check), or a sheet already owns
+            // the key window: float the panel instead.
             panel.center()
             panel.makeKeyAndOrderFront(nil)
         }
@@ -265,12 +283,15 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         let onDone: () -> Void
 
         var body: some View {
-            TerminalLogPanel(title: T("updates.log.title"),
-                             lines: log.displayLines,
-                             isRunning: log.isRunning,
-                             cancelTitle: log.isRunning ? T("updates.download.cancel") : nil,
-                             onCancel: log.isRunning ? onCancel : nil,
-                             onDone: onDone)
+            // The cancel button only while the download can still be cancelled:
+            // past extraction/install the Sparkle cancellation closure is spent.
+            let canCancel = log.isRunning && log.canCancel
+            return TerminalLogPanel(title: T("updates.log.title"),
+                                    lines: log.displayLines,
+                                    isRunning: log.isRunning,
+                                    cancelTitle: canCancel ? T("updates.download.cancel") : nil,
+                                    onCancel: canCancel ? onCancel : nil,
+                                    onDone: onDone)
         }
     }
 }
@@ -301,6 +322,10 @@ final class UpdateTerminalLog: ObservableObject {
     @Published private(set) var isRunning = false
     /// The live progress line, rendered after `lines` and replaced as bytes arrive.
     @Published private(set) var progressLine: String?
+    /// Whether the panel may still offer cancel. True only while the download runs:
+    /// past extraction/install Sparkle's download cancellation is spent, so the
+    /// button must disappear rather than look live.
+    @Published private(set) var canCancel = false
 
     private var lastPercent = -1
 
@@ -309,6 +334,11 @@ final class UpdateTerminalLog: ObservableObject {
         progressLine = nil
         lastPercent = -1
         isRunning = true
+        canCancel = true
+    }
+
+    func setCanCancel(_ value: Bool) {
+        canCancel = value
     }
 
     func append(_ line: String) {

@@ -154,7 +154,7 @@ struct TerminalLogPanel: View {
             }
         }
         .padding(Theme.Space.md)
-        .frame(width: 560)
+        .frame(width: 600)
     }
 }
 

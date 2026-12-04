@@ -73,6 +73,24 @@ final class UpdateTerminalLogTests: XCTestCase {
         XCTAssertEqual(log.displayLines.last, "$ done", "a finished run still renders a progress line")
     }
 
+    /// The panel's cancel button must only exist while the download can still be
+    /// cancelled: `reset` re-arms it, past-download phases drop it, and a finished
+    /// run never brings it back.
+    func testCanCancelSpansOnlyTheDownloadPhase() {
+        let log = UpdateTerminalLog()
+        log.reset()
+        XCTAssertTrue(log.canCancel)
+
+        log.setCanCancel(false)
+        XCTAssertFalse(log.canCancel)
+
+        log.finish()
+        XCTAssertFalse(log.canCancel)
+
+        log.reset()
+        XCTAssertTrue(log.canCancel)
+    }
+
     func testResetStartsARunWithAnEmptyLog() {
         let log = UpdateTerminalLog()
         log.reset()
