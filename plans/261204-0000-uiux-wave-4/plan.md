@@ -1,6 +1,6 @@
 ---
 title: "UI/UX wave 4 — polish pass: sheet transitions, menu-bar icon, sidebar selection, Reduce Motion sweep"
-status: PLANNED 2026-12-04 — waves 1-3 (261201-0000-uiux-waves-1-3) và wow-motion (261130-1530-wow-motion) đã ALL DONE; đây là wave tiếp theo
+status: ALL DONE — executor commits 62d6cf2/9df63ac/aef57d5/cf3e8c7/2a37390 + PM fix e62b009 (QC F1), QC verdict SHIP (plans/reports/uiux-wave-4-qc-20261204.md), test.sh all green; not pushed, PM owns release
 created: 2026-12-04
 ---
 
