@@ -6,6 +6,62 @@
         <description>Beta builds, for the Beta Channel toggle in Settings.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.7-beta</title>
+            <pubDate>Fri, 04 Dec 2026 19:29:30 +0700</pubDate>
+            <sparkle:version>3.0.7</sparkle:version>
+            <sparkle:shortVersionString>3.0.7-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.7-beta/Agent-Duck-3.0.7-beta.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Changed</h3>
+<ul>
+<li><strong>Requires macOS 15 or newer.</strong> The deployment target moved from 14.5 to 15.0 across the app, the Safari extension and the widget; the appcast item carries <code>minimumSystemVersion</code> so older Macs are not offered the update. macOS 14 is dropped; Intel Macs stay supported (they run 15–26 natively, no Rosetta), and every supported Mac can still install the Xcode 16 minimum of the conversion pipeline (needs macOS 14.5+).</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><strong>Notification Center widget</strong> showing the last conversion: extension name, status, relative time and total converted.</li>
+<li><strong>Dock progress and badge count</strong> while a batch is queued or running.</li>
+<li><strong>New App Intents</strong> — open Settings, re-sign extensions needing attention, convert from a Chrome Web Store link, show conversion history — plus a "Recent conversions" menu in the menu bar.</li>
+<li><strong>Settings export/import</strong> and a collapsible kept/dropped key diff on the delivered card after a settings carry-over.</li>
+</ul>
+<h3>Fixed</h3>
+<ul>
+<li><strong>Fix All repairs flagged extensions through the proper path</strong> (register in Safari instead of ad-hoc codesign) and claims its busy state synchronously, so shortcut-triggered batch starts no longer fail with a spurious "busy".</li>
+<li><strong>Downloads are refused before the disk fills</strong>: a declared Content-Length over the cap is rejected before the first byte, streamed bytes are counted, and 60 s/300 s timeouts apply.</li>
+<li><strong>The menu-bar icon cross-fades on state changes</strong>, and an interrupted fade no longer leaves it dimmed at 25 % opacity.</li>
+<li>Motion polish across lists and sheets: row transitions, numeric count rolls, hover lift, origin-pill cross-fade, animated Settings sidebar accent, a shake on failed batch rows, and a full Reduce Motion sweep so every animation site collapses to a fade.</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Thay đổi</h3>
+<ul>
+<li><strong>Yêu cầu macOS 15 trở lên.</strong> Deployment target nâng từ 14.5 lên 15.0 cho cả app, extension Safari và widget; appcast item có <code>minimumSystemVersion</code> nên máy Mac cũ không bị offer bản không chạy được. Bản macOS 14 bị loại; Mac Intel vẫn được hỗ trợ (chạy native ở 15–26, không cần Rosetta), và mọi máy chạy được app đều cài được Xcode 16 — sàn tối thiểu của pipeline convert (cần macOS 14.5+).</li>
+</ul>
+<h3>Thêm</h3>
+<ul>
+<li><strong>Widget Notification Center</strong> hiển thị lần convert gần nhất: tên extension, trạng thái, thời gian tương đối và tổng số đã convert.</li>
+<li><strong>Tiến độ và badge trên Dock</strong> khi đang có batch chạy.</li>
+<li><strong>App Intents mới</strong>: mở Settings, ký lại extension cần chú ý, convert từ link Chrome Web Store, xem lịch sử convert; thêm menu "Recent conversions" ở menu bar.</li>
+<li><strong>Export/import settings của app</strong> và danh sách key giữ/bỏ gọn được trên thẻ delivered sau lần convert có mang settings sang.</li>
+</ul>
+<h3>Sửa lỗi</h3>
+<ul>
+<li><strong>Fix All sửa đúng đường</strong> (đăng ký vào Safari thay vì codesign ad-hoc) và claim busy đồng bộ, nên batch do shortcut gọi không còn báo "busy" ảo.</li>
+<li><strong>Tải xuống bị chặn trước khi đầy đĩa</strong>: Content-Length khai báo vượt ngưỡng bị từ chối trước byte đầu tiên, byte stream được đếm, có timeout 60 s/300 s.</li>
+<li><strong>Icon menu bar cross-fade khi đổi trạng thái</strong>, và fade bị ngắt giữa chừng không còn để icon mờ ở 25 % opacity.</li>
+<li>Polish chuyển động: transition hàng list, đếm số bằng numeric roll, hover lift, cross-fade pill nguồn gốc, accent sidebar trong Settings động, shake hàng batch fail, và sweep Reduce Motion toàn bộ để mọi animation đều về fade.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.7-beta/Agent-Duck-3.0.7-beta.dmg"
+                sparkle:edSignature="z/Tp9vNGdue/MYGjbSuAQo2i3mpQYKRpSEAm5Kq71H3a4gXVUohdtT7g9C19ur8GgLY//Dg5Wmk009ZpP+u7Aw=="
+                length="12547932"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.6-beta</title>
             <pubDate>Tue, 01 Dec 2026 12:58:27 +0700</pubDate>
             <sparkle:version>3.0.6</sparkle:version>
