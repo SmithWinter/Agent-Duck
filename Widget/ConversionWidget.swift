@@ -4,8 +4,8 @@ import WidgetKit
 /// What the widget draws: the snapshot the app last wrote, and the time it was read.
 struct ConversionEntry: TimelineEntry {
     let date: Date
-    /// Nil until a run has finished on this Mac, or when the app group container
-    /// is unreachable. The views draw their empty state either way.
+    /// Nil until a run has finished on this Mac, or when the snapshot file has
+    /// not been written yet. The views draw their empty state either way.
     let snapshot: WidgetSnapshot?
 }
 

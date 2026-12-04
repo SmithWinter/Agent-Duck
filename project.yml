@@ -259,8 +259,9 @@ targets:
         basedOnDependencyAnalysis: false
 
   # The Notification Center widget: the last conversion, its status and the total,
-  # read from a file the app writes into the shared app group. It ships inside the
-  # app (Contents/PlugIns), so it carries the same version and deployment target.
+  # read from a file the app writes into the widget's own container. It ships
+  # inside the app (Contents/PlugIns), so it carries the same version and
+  # deployment target.
   VibeduckWidget:
     type: app-extension
     platform: macOS
