@@ -1295,13 +1295,18 @@ struct RecentConversions: View {
                 Spacer(minLength: Theme.Space.sm)
                 OriginLabel(origin: rec.installedOrigin)
                 // The status is an icon here so the name keeps the row's width; the
-                // full status text is the tooltip and the accessibility label.
-                Image(systemName: mark.symbol)
-                    .font(.system(size: 13, weight: .medium))
-                    .foregroundStyle(mark.tint)
-                    .frame(width: 16)
-                    .help(status)
-                    .accessibilityLabel(status)
+                // full status text is the tooltip and the accessibility label. A
+                // foreign app (App Store, another developer's) that is healthy gets
+                // no check — the tick next to its origin pill would read as
+                // "converted by this app", which is false.
+                if ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
+                    Image(systemName: mark.symbol)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(mark.tint)
+                        .frame(width: 16)
+                        .help(status)
+                        .accessibilityLabel(status)
+                }
             }
             .padding(.horizontal, Theme.Space.sm)
             .padding(.vertical, 6)

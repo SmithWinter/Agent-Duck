@@ -453,3 +453,42 @@ final class ExtensionRecoveryTests: XCTestCase {
         return app
     }
 }
+
+/// The row-mark rules: a foreign app (App Store or another developer's) that is
+/// healthy carries no green check, because the tick next to its origin pill reads
+/// as "this app converted it". Problems on foreign apps still show.
+final class ExtensionOriginMarkTests: XCTestCase {
+    func testOwnAndConvertedRowsAlwaysShowTheMark() {
+        for origin: ExtensionOrigin in [.own, .converted] {
+            for health: ExtensionResigner.Health in
+                [.ok, .adHoc, .missingSandbox, .invalidSignature, .unsigned, .notRegistered, .disabledInSafari, .native] {
+                XCTAssertTrue(ExtensionOrigin.showsHealthMark(origin: origin, health: health),
+                              "\(origin) \(health) should show the mark")
+            }
+        }
+    }
+
+    func testHealthyForeignAppShowsNoMark() {
+        for origin: ExtensionOrigin in [.appStore, .native] {
+            XCTAssertFalse(ExtensionOrigin.showsHealthMark(origin: origin, health: .ok),
+                           "\(origin) healthy should show no mark")
+        }
+    }
+
+    func testProblemOnForeignAppStillShowsMark() {
+        for origin: ExtensionOrigin in [.appStore, .native] {
+            for health: ExtensionResigner.Health in
+                [.adHoc, .missingSandbox, .invalidSignature, .unsigned, .notRegistered, .disabledInSafari] {
+                XCTAssertTrue(ExtensionOrigin.showsHealthMark(origin: origin, health: health),
+                              "\(origin) \(health) should show the mark")
+            }
+        }
+    }
+
+    func testOnlyOwnAndConvertedClaimThisAppSignedThem() {
+        XCTAssertTrue(ExtensionOrigin.signedByThisApp(origin: .own))
+        XCTAssertTrue(ExtensionOrigin.signedByThisApp(origin: .converted))
+        XCTAssertFalse(ExtensionOrigin.signedByThisApp(origin: .appStore))
+        XCTAssertFalse(ExtensionOrigin.signedByThisApp(origin: .native))
+    }
+}

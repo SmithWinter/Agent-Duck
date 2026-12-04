@@ -84,6 +84,30 @@ enum ExtensionOrigin: Hashable {
             .appendingPathComponent("Contents", isDirectory: true)
         return isNative(bundleID: ExtensionRecovery.hostBundleID(in: contents) ?? "")
     }
+
+    /// Whether a row with this origin should carry the health mark. Own and
+    /// converted apps always show it — the green check is what "this app built
+    /// and signed it" reads as. A foreign app (App Store or another developer's)
+    /// that is healthy gets no check: the tick next to an App Store pill reads as
+    /// "converted", which is false, and the origin pill already says what the app
+    /// is. Problems on a foreign app still show — a paused or broken extension is
+    /// worth flagging wherever it came from.
+    static func showsHealthMark(origin: ExtensionOrigin, health: ExtensionResigner.Health) -> Bool {
+        switch origin {
+        case .own, .converted: return true
+        case .appStore, .native: return health != .ok
+        }
+    }
+
+    /// Whether a row's subtitle may claim the app was signed through this app.
+    /// Foreign apps are signed by their own developer, so only own and converted
+    /// rows get the "signed via" line.
+    static func signedByThisApp(origin: ExtensionOrigin) -> Bool {
+        switch origin {
+        case .own, .converted: return true
+        case .appStore, .native: return false
+        }
+    }
 }
 
 /// Rebuilds the history from the extensions already installed on disk.
