@@ -4,7 +4,7 @@ Bộ hướng dẫn này dành cho **người dùng cuối** — bạn muốn ch
 sang Safari mà không cần biết app viết bằng gì. Mọi thuật ngữ kỹ thuật (extension,
 manifest, ad-hoc, engine, report) được giải thích ngắn gọn ngay chỗ dùng.
 
-Agent Duck là app macOS native (chạy trên macOS 14.5 trở lên, cả chip Apple Silicon
+Agent Duck là app macOS native (chạy trên macOS 27 trở lên, cả chip Apple Silicon
 lẫn Intel) biến một Chrome extension thành Safari Web Extension: app đọc extension,
 chuyển mã cho Safari hiểu, build và ký bằng chứng chỉ Apple của chính bạn, rồi cài
 vào máy. Engine chuyển đổi (`vibeduck-engine`) được đóng gói sẵn trong app, nên
@@ -45,8 +45,8 @@ ls docs/user-guide
 # 2. Mỗi liên kết .md trong mục lục trên trỏ tới một file đang tồn tại.
 grep -oE '\]\(([a-z0-9-]+\.md)\)' docs/user-guide/README.md | tr -d ']()' | sed 's/^/docs\/user-guide\//' | xargs -n1 test -f && echo "mọi liên kết đều đúng"
 
-# 3. App yêu cầu macOS 14.5+ và engine đi kèm app (không cần Node runtime ngoài).
-grep -n 'macOS: "14.5"' project.yml                       # kỳ vọng: macOS: "14.5"
+# 3. App yêu cầu macOS 27+ và engine đi kèm app (không cần Node runtime ngoài).
+grep -n 'macOS: "27.0"' project.yml                       # kỳ vọng: macOS: "27.0"
 grep -n "engine/vibeduck-engine" Sources/Conversion/NativeEngine.swift   # có trong bundle
 
 # 4. Không có emoji trong bất kỳ file nào của bộ hướng dẫn.

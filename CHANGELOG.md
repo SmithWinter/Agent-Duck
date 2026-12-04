@@ -4,6 +4,9 @@ What changed in each version of Agent Duck, newest first.
 
 ## 3.0.6-beta — 2026-12-01
 
+### Changed
+- **Requires macOS 27 or newer.** The deployment target moved from 14.5 to 27.0 across the app, the Safari extension and the widget; the appcast item carries `minimumSystemVersion` so older Macs are not offered the update. The old 14.5 floor existed only to match the Xcode 16 minimum of the conversion pipeline — on macOS 27 every installable Xcode already satisfies it.
+
 ### Fixed
 - **Opening the app from the menu bar or the Dock now brings its window to the front.** Choosing "Open Agent Duck" (or double-clicking the Dock icon) while another app was active could leave the window behind it: the activation policy no longer drops back to menu-bar mode in the middle of bringing a window up, and a relaunch while the app is hidden still restores it.
 

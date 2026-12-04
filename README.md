@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <img src="https://img.shields.io/badge/macOS-14.5%2B-1d252a" alt="macOS 14.5+">
+  <img src="https://img.shields.io/badge/macOS-27%2B-1d252a" alt="macOS 27+">
   <img src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-Universal-1d252a" alt="Universal">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-21AF9F" alt="SwiftUI">
   <img src="https://img.shields.io/badge/Auto--update-Sparkle%202-21AF9F" alt="Sparkle 2">
@@ -53,7 +53,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 ## Cài đặt 🪺
 
-1. Tải `Agent-Duck-<phiên bản>.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 14.5 trở lên.
+1. Tải `Agent-Duck-<phiên bản>.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 27 trở lên.
 2. Mở DMG, kéo **Vibeduck** vào **Applications**.
 3. Mở Vibeduck và thả extension đầu tiên vào.
 
@@ -65,14 +65,13 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 Vibeduck hiện được ký bằng chứng chỉ Apple Development miễn phí và chưa được Apple notarize, nên Gatekeeper sẽ chặn lần mở đầu tiên sau khi tải DMG. Làm một lần là xong:
 
-- **macOS 14 (từ 14.5):** trong **Applications**, bấm chuột phải (hoặc Control-click) vào **Vibeduck**, chọn **Open**, rồi bấm **Open** lần nữa trong hộp thoại.
-- **macOS 15 trở lên:** bấm đúp Vibeduck. Khi bị chặn, vào **System Settings → Privacy & Security**, kéo xuống mục bảo mật, bấm **Open Anyway** và xác nhận bằng mật khẩu hoặc Touch ID. Nút này chỉ hiện sau lần thử mở bị chặn.
+- **macOS 15 trở lên (app cần tối thiểu macOS 27):** bấm đúp Vibeduck. Khi bị chặn, vào **System Settings → Privacy & Security**, kéo xuống mục bảo mật, bấm **Open Anyway** và xác nhận bằng mật khẩu hoặc Touch ID. Nút này chỉ hiện sau lần thử mở bị chặn.
 
 ---
 
 ## Build từ source 🛠️
 
-Cần macOS 14.5+, Xcode 16+ và [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Cần macOS 27+, Xcode 16+ và [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 brew install xcodegen
@@ -97,7 +96,7 @@ bash scripts/test.sh
 
 Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiên: bộ XCTest (760 test), test của bộ ghi appcast, test chứng minh `--dry-run` không đăng gì, và kiểm tra bảng copy. Đặt `DD=/đường/dẫn` để dùng lại một thư mục DerivedData.
 
-Test bundle link XCTest của macOS 14, nên **chạy test cần macOS 14+** dù app chỉ cần 13.5. Lần chạy đầu build mất vài phút; các lần sau khoảng 25 giây.
+Test bundle đặt ở cùng deployment target 27.0 với app, nên **chạy test cần macOS 27+**. Lần chạy đầu build mất vài phút; các lần sau khoảng 25 giây.
 
 `scripts/release.sh` gọi chính bộ test này trong `preflight()`, ở cả đường thật lẫn `--dry-run`, nên test đỏ thì không phát hành được.
 

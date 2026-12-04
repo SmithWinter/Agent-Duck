@@ -648,7 +648,9 @@ Ghi ra để không ai tự thêm vào rồi ngạc nhiên vì phạm vi phình.
   (bỏ người dùng macOS 13), không phải hệ quả kỹ thuật. **Đã quyết định ngày
   2026-11-30: nâng lên 14.5**, vì Xcode 16 (floor của R-05) chỉ cài được trên
   macOS 14.5+; giữ app ở 13.5 sẽ chặn đứng toàn bộ dải macOS 13.5–14.4 với một
-  remedy không cài được.
+  remedy không cài được. **Đã quyết định ngày 2026-12-04: nâng lên 27.0** —
+  trên macOS 27 mọi Xcode cài được đều thoả floor 16 của R-05, nên không còn
+  lý do kỹ thuật nào níu app ở bản cũ.
 - **Sửa `Vibeduck.xcodeproj` hay `Info.plist`.** Cả hai bị `xcodegen generate` ghi
   đè (ràng buộc C8).
 - **Đa nền tảng.** macOS-only (ràng buộc C1).
