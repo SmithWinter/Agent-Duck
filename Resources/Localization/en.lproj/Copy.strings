@@ -510,7 +510,8 @@
 "updates.log.download" = "$ Downloading update…";
 "updates.log.extracting" = "$ Extracting update…";
 "updates.log.installing" = "$ Installing, then relaunching…";
-"updates.log.progress" = "$ Downloaded {0}%";
+"updates.log.installs_on_quit" = "$ The wait ran out — the update installs when you quit Agent Duck.";
+"updates.log.progress" = "$ Downloaded %@%%";
 "updates.log.title" = "Update log";
 "updates.log.waiting" = "$ Waiting for background work to finish, then relaunching…";
 "updates.not_found.body" = "Agent Duck %@ is the newest version on the channel you have on.";

@@ -818,8 +818,8 @@
     "agent": { "en": "$ Fetching the goods…", "vi": "$ Đang lấy hàng…" }
   },
   "updates.log.progress": {
-    "standard": { "en": "$ Downloaded {0}%", "vi": "$ Đã tải {0}%" },
-    "agent": { "en": "$ {0}% in the bag", "vi": "$ Đã gom được {0}%" }
+    "standard": { "en": "$ Downloaded %@%%", "vi": "$ Đã tải %@%%" },
+    "agent": { "en": "$ %@%% in the bag", "vi": "$ Đã gom được %@%%" }
   },
   "updates.log.extracting": {
     "standard": { "en": "$ Extracting update…", "vi": "$ Đang giải nén bản cập nhật…" },
@@ -832,6 +832,10 @@
   "updates.log.waiting": {
     "standard": { "en": "$ Waiting for background work to finish, then relaunching…", "vi": "$ Đang đợi công việc nền chạy xong, rồi sẽ mở lại…" },
     "agent": { "en": "$ Letting the current delivery finish first…", "vi": "$ Đợi đơn đang giao xong đã…" }
+  },
+  "updates.log.installs_on_quit": {
+    "standard": { "en": "$ The wait ran out — the update installs when you quit Agent Duck.", "vi": "$ Đã hết thời gian chờ — bản cập nhật sẽ cài khi bạn thoát Agent Duck." },
+    "agent": { "en": "$ Waited long enough — it lands when the shop closes.", "vi": "$ Đợi đủ rồi — sẽ giao khi đóng cửa." }
   },
   "updates.log.done": {
     "standard": { "en": "$ Update installed — relaunching Agent Duck.", "vi": "$ Đã cài xong — đang mở lại Agent Duck." },

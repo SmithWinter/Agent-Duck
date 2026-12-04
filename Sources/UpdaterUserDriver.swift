@@ -177,6 +177,16 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         updateLog.append("$ " + T("updates.log.waiting"))
     }
 
+    /// Called by `Updater` when the postponed relaunch gave up waiting: Sparkle
+    /// installs the download when the app quits, so nothing else is coming on its
+    /// own. The log says that and ends the run, which is also what re-enables the
+    /// panel's done button — a panel left running would keep it disabled with
+    /// "then relaunching…" on the last line, and no relaunch on the way.
+    func showRelaunchDeferredToQuit() {
+        postponedLogged = false
+        updateLog.finish("$ " + T("updates.log.installs_on_quit"))
+    }
+
     func showUpdateInstalledAndRelaunched(_ relaunched: Bool) async {
         dismissCheckAlert()
         updateLog.finish("$ " + T("updates.log.done"))
@@ -227,6 +237,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         panel.title = T("updates.log.title")
         panel.contentView = hosting
         panel.isReleasedWhenClosed = false
+        panel.delegate = self
         if let window = NSApp.keyWindow {
             window.beginSheet(panel)
         } else {
@@ -264,6 +275,20 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     }
 }
 
+/// A panel that had no window to sheet onto floats, and a floating panel can be
+/// closed by the user. Closing it hides the scene, not the download: Sparkle keeps
+/// going and installs when it is done. Clearing the reference here is what keeps
+/// the closed panel from reading as still on screen — `showInstallingUpdate` skips
+/// its plain alert whenever `logPanel` is set, so a stale one would leave the
+/// install with no UI at all.
+extension UpdaterUserDriver: NSWindowDelegate {
+    func windowWillClose(_ notification: Notification) {
+        guard let window = notification.object as? NSWindow, window === logPanel else { return }
+        logPanel = nil
+        logCancellation = nil
+    }
+}
+
 /// The buffer behind the update terminal panel: the lines Sparkle reports as the
 /// install progresses, plus an in-place progress line while bytes download. Pure
 /// buffer — the panel renders `displayLines` through `TerminalLogView`.
@@ -297,7 +322,7 @@ final class UpdateTerminalLog: ObservableObject {
         let percent = Int(fraction * 100)
         guard percent != lastPercent else { return }
         lastPercent = percent
-        progressLine = T("updates.log.progress", percent)
+        progressLine = T("updates.log.progress", NSString(string: String(percent)))
     }
 
     func clearProgress() {

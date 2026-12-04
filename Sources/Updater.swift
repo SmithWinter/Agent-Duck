@@ -222,7 +222,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
                     // The conversion outlasted the wait. Sparkle installs a
                     // downloaded update when the app quits, so stopping here costs
                     // the user nothing and keeps the poll from running forever.
-                    userDriver.showRelaunchPostponed(false)
+                    userDriver.showRelaunchDeferredToQuit()
                     NSLog("Vibeduck: a conversion outlasted the wait for an update relaunch; the update installs when the app quits.")
                 }
             }
