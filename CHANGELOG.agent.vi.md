@@ -2,6 +2,15 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.8-beta — 2026-12-05
+
+### Thêm
+- **Nhật ký giao hàng kiểu terminal** (`6828744`, `8938ad2`): cảnh cài bản mới giờ chạy như terminal — mỗi pha một dòng `$`, dòng `Đã gom được N%` nhích từng phần, và khi việc mở lại bị hoãn vì đang có đơn thì log nói thẳng `$ Đợi đơn đang giao xong đã…` thay vì im lặng như nút chết. Lần cập nhật extension cũng stream vào cùng một sheet log (nút Nhật ký ở Settings). Các dòng hiện từng cụm 4 dòng với con trỏ block nhấp nháy; Reduce Motion thì trải phẳng cả log ra ngay.
+
+### Sửa
+- **Row extension của App Store / bên thứ ba không còn tick xanh** (`3ca35ae`): cạnh pill origin, tick xanh đọc như "chính app này đã convert". App ngoài có vấn đề vẫn hiện cảnh báo; VoiceOver vẫn đọc trạng thái qua một nhãn ẩn.
+- Batch sửa của executor (`cadcce9`, `6aebc87`) + vòng PM (`a0aab76`): dòng phần trăm bị `{0}` nguyên văn (giờ là `%@%%`), hoãn mở lại quá 30 phút không còn để panel bảo sai, nút cancel chỉ sống trong pha download, đóng panel nổi không còn làm mất UI của cảnh cài, task reveal tự dừng khi đã bắt kịp log.
+
 ## 3.0.7-beta — 2026-12-04
 
 ### Thay đổi

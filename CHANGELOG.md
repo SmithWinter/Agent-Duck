@@ -2,6 +2,15 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.8-beta — 2026-12-05
+
+### Added
+- **Terminal-style update log.** The app-update install scene now renders as a terminal panel — one line per phase, a live "Downloaded N%" line, and a "waiting for background work…" line when the relaunch is postponed, so a deferred restart no longer looks like a dead button. Extension update runs stream the same way: phase markers plus engine output in a log sheet (the Log button in Settings while a check runs). Lines reveal a few at a time with a blinking cursor; Reduce Motion shows everything at once.
+
+### Fixed
+- **App Store and third-party extension rows no longer show the green "healthy" tick** — next to their origin pill the tick read as "this app converted it". Problems on foreign apps still show a mark, and VoiceOver still reads the row's status.
+- Update-log repairs: the percent line rendered a literal `{0}`; a postponed relaunch that gave up no longer leaves the panel claiming it will relaunch; the cancel button ends with the download; closing the floated log panel no longer leaves the install scene without UI; the log's reveal animation stops once it has caught up.
+
 ## 3.0.7-beta — 2026-12-04
 
 ### Changed

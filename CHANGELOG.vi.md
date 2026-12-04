@@ -2,6 +2,15 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.8-beta — 2026-12-05
+
+### Thêm
+- **Nhật ký cập nhật kiểu terminal.** Cảnh cài bản cập nhật của app giờ hiển thị như một terminal — mỗi giai đoạn một dòng, dòng "Đã tải N%" cập nhật trực tiếp, và dòng "đang đợi công việc nền…" khi việc mở lại bị hoãn, nên cú "mở lại" bị hoãn không còn trông như nút chết. Lần cập nhật extension cũng stream như vậy: marker từng pha plus output của engine trong một sheet log (nút Nhật ký trong Settings khi đang kiểm tra). Các dòng hiện từng cụm với con trỏ nhấp nháy; Reduce Motion thì hiện tất cả ngay.
+
+### Sửa
+- **Row extension từ App Store / bên thứ ba không còn hiện tick xanh "healthy"** — ngay cạnh pill origin, tick đó đọc như "app này đã convert". App nước ngoài đang có vấn đề vẫn hiện cảnh báo, và VoiceOver vẫn đọc trạng thái của row.
+- Sửa nhật ký cập nhật: dòng phần trăm bị in nguyên `{0}`; một lần mở lại bị hoãn rồi bỏ cuộc không còn để panel bảo "sẽ mở lại"; nút hủy kết thúc cùng lúc với lượt tải; đóng panel log dạng nổi không còn làm cảnh cài mất UI; animation hiện dòng của log tự dừng khi đã bắt kịp.
+
 ## 3.0.7-beta — 2026-12-04
 
 ### Thay đổi
