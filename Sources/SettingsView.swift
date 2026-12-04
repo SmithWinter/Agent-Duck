@@ -195,14 +195,19 @@ struct SettingsView: View {
             }
         }
         .overlay(alignment: .leading) {
-            if marked {
-                Capsule()
-                    .fill(Theme.Colors.primary)
-                    .frame(width: 3)
-                    .padding(.vertical, Theme.Space.xs)
-                    .offset(x: -Theme.Space.md)
-                    .accessibilityHidden(true)
-            }
+            // Always drawn and scaled away, rather than inserted: the line then
+            // grows out of the row as the selection moves instead of appearing
+            // whole on the newly selected one.
+            Capsule()
+                .fill(Theme.Colors.primary)
+                .frame(width: 3)
+                .padding(.vertical, Theme.Space.xs)
+                .offset(x: -Theme.Space.md)
+                .scaleEffect(x: 1, y: marked ? 1 : 0.4, anchor: .center)
+                .opacity(marked ? 1 : 0)
+                .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion),
+                           value: marked)
+                .accessibilityHidden(true)
         }
     }
 
