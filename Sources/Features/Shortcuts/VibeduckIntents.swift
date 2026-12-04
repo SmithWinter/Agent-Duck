@@ -124,9 +124,27 @@ struct ConvertFromLinkIntent: AppIntent {
     }
 }
 
+/// What the re-sign shortcut does once it owns the app: repair every extension
+/// the monitor flagged, and answer how many came out fixed. It runs the window's
+/// own Fix all path — the same plan, the same per-record repair, the same
+/// `bulkStatus` claim — so the two cannot drift apart again.
+@MainActor
+enum ResignShortcut {
+    /// Repairs `plan` and answers the fixed count. Throws `ShortcutsError.busy`
+    /// when another run already owns the bundles; a plan with nothing in it
+    /// answers 0 without claiming anything.
+    static func run(bulk: BulkActions, plan: [BulkActions.FixTarget]) async throws -> Int {
+        guard !plan.isEmpty else { return 0 }
+        guard bulk.canRunFix(plan) else { throw ShortcutsError.busy }
+        let result = await bulk.runFixPlan(plan)
+        ExtensionHealthMonitor.shared.scan()
+        return result.fixed
+    }
+}
+
 /// Re-signs the extensions the health monitor flagged, one after another, and
-/// reports how many came out signed. Runs the same per-record re-sign the
-/// window's own Fix All does, so the results and the notifications match.
+/// reports how many came out signed. Runs the same plan and the same per-record
+/// repair the window's own Fix All does, so the results and the notifications match.
 struct ResignExtensionsIntent: AppIntent {
     static var title: LocalizedStringResource = "Re-sign Extensions That Need Attention"
     static var description = IntentDescription("Re-signs every converted extension Safari has flagged, so it loads again. Waits until the re-signs are done.")
@@ -136,20 +154,9 @@ struct ResignExtensionsIntent: AppIntent {
     func perform() async throws -> some IntentResult & ReturnsValue<Int> {
         let bulk = BulkActions.shared
         ExtensionHealthMonitor.shared.scan()
-        let targets = bulk.fixAllTargets
-        guard !targets.isEmpty else { return .result(value: 0) }
-        guard bulk.canFixAll else { throw ShortcutsError.busy }
-        var fixed = 0
-        for record in targets {
-            switch await bulk.resignRecord(record) {
-            case .signed, .adHoc:
-                fixed += 1
-            case .failed:
-                continue
-            }
-        }
-        ExtensionHealthMonitor.shared.scan()
-        return .result(value: fixed)
+        let plan = BulkActions.fixPlan(records: bulk.records,
+                                       issues: ExtensionHealthMonitor.shared.issues)
+        return .result(value: try await ResignShortcut.run(bulk: bulk, plan: plan))
     }
 }
 

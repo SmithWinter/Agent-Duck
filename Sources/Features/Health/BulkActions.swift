@@ -97,14 +97,15 @@ final class BulkActions: ObservableObject {
         !resignBusy && noFlowRunning
     }
 
-    /// Records the health monitor flagged — the targets of Fix all.
-    var fixAllTargets: [ConversionRecord] {
-        let issues = ExtensionHealthMonitor.shared.issues
-        return history.records.filter { issues[$0.id] != nil }
-    }
+    /// The conversions the fix flows read.
+    var records: [ConversionRecord] { history.records }
 
-    var canFixAll: Bool {
-        !resignBusy && !fixAllTargets.isEmpty && noFlowRunning
+    var canFixAll: Bool { canRunFix(fixPlan) }
+
+    /// Whether a Fix all run may start over `plan`: something to repair, no
+    /// re-sign in flight, and no conversion flow signing the same bundles.
+    func canRunFix(_ plan: [FixTarget]) -> Bool {
+        !plan.isEmpty && !resignBusy && noFlowRunning
     }
 
     /// How one re-sign ended. `adHoc` means it succeeded without an Apple
@@ -114,6 +115,60 @@ final class BulkActions: ObservableObject {
         case adHoc
         case failed(Error)
     }
+
+    /// What one flagged record needs done to it.
+    enum FixStep: Equatable {
+        /// Safari holds no registration for it: register the extension again.
+        case register
+        /// Its signature is what Safari rejects: re-sign the app.
+        case resign
+    }
+
+    /// One record of a Fix all run, with the repair it needs.
+    struct FixTarget: Equatable {
+        let record: ConversionRecord
+        let step: FixStep
+    }
+
+    /// What a Fix all run accomplished: the targets that came out usable, and the
+    /// ones that did not.
+    struct FixAllResult {
+        let fixed: Int
+        let failures: [(name: String, error: Error)]
+    }
+
+    /// How one target's repair ended. `registered` is separate from the signature
+    /// outcomes because registering an extension again says nothing about the
+    /// certificate it carries.
+    enum FixOutcome: @unchecked Sendable {
+        case signed
+        case adHoc
+        case registered
+        case failed(Error)
+    }
+
+    /// Which records a Fix all run covers and what each needs. Pure, and the only
+    /// place the mapping lives: the window's Fix all and the re-sign shortcut both
+    /// plan from here, so a record Safari doesn't know about can never be re-signed
+    /// on one path and registered again on the other.
+    nonisolated static func fixPlan(
+        records: [ConversionRecord],
+        issues: [ConversionRecord.ID: ExtensionResigner.Health]
+    ) -> [FixTarget] {
+        records.compactMap { rec in
+            guard let issue = issues[rec.id] else { return nil }
+            return FixTarget(record: rec, step: issue == .notRegistered ? .register : .resign)
+        }
+    }
+
+    /// What Fix all would repair right now, for the records and findings on screen.
+    var fixPlan: [FixTarget] {
+        Self.fixPlan(records: history.records, issues: ExtensionHealthMonitor.shared.issues)
+    }
+
+    /// The codesign/register step of one target. A test replaces it to drive a run
+    /// without touching the machine's bundles; the app leaves it nil.
+    var repair: (@Sendable (FixTarget) async -> FixOutcome)?
 
     /// Computes a record's signature state off the main thread. A record whose app
     /// is gone clears its state rather than reporting it as unsigned. The read runs
@@ -323,52 +378,91 @@ final class BulkActions: ObservableObject {
     /// problem is re-signed, and a registration problem is registered again. Only
     /// failures are reported, and then the monitor rescans so the banner shows what is left.
     func fixAll() {
-        guard canFixAll else { return }
-        let issues = ExtensionHealthMonitor.shared.issues
-        let targets = history.records.filter { issues[$0.id] != nil }
-        let mode = ModeStore.shared.mode
-        // Claimed before the task starts, for the same reason `resignAll` does.
-        bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [1, targets.count])
-        stopRequested = false
+        let plan = fixPlan
+        guard canRunFix(plan) else { return }
         Task {
-            var failures: [(name: String, error: Error)] = []
-            for (index, rec) in targets.enumerated() {
-                guard !stopRequested else { break }
-                bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, targets.count])
-                let range = Self.bulkRange(index: index, count: targets.count)
-                let generation = UUID()
-                if issues[rec.id] == .notRegistered {
-                    resigningGenerations[rec.id] = generation
-                    switch await Self.withDeadline(Self.recordDeadline, {
-                        () async -> Result<Void, Error> in
-                            do { try await self.registerRecord(rec, generation: generation); return .success(()) }
-                            catch { return .failure(error) }
-                    }) {
-                    case .completed(.success):
-                        resignProgress = range.upperBound
-                    case .completed(.failure(let error)):
-                        failures.append((rec.name, error))
-                    case .timedOut:
-                        abandon(rec, progressRange: range)
-                        failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
-                    }
-                } else {
-                    resigningGenerations[rec.id] = generation
-                    switch await Self.withDeadline(Self.recordDeadline,
-                                                   { await self.resignRecord(rec, progressRange: range, generation: generation) }) {
-                    case .completed(.signed), .completed(.adHoc):
-                        break
-                    case .completed(.failed(let error)):
-                        failures.append((rec.name, error))
-                    case .timedOut:
-                        abandon(rec, progressRange: range)
-                        failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
-                    }
-                }
-            }
-            bulkStatus = nil
-            ResignReport.fixFailures(failures)
+            let result = await runFixPlan(plan)
+            ResignReport.fixFailures(result.failures)
             ExtensionHealthMonitor.shared.scan()
+        }
+    }
+
+    /// Repairs `plan`, one record at a time, claiming `bulkStatus` so the window
+    /// shows the run whoever started it. A record Safari doesn't know about is
+    /// registered again; anything else is re-signed. Only failures are collected:
+    /// the monitor rescans afterwards and the banner shows what is left.
+    @discardableResult
+    func runFixPlan(_ plan: [FixTarget]) async -> FixAllResult {
+        let mode = ModeStore.shared.mode
+        // Claimed before the first await, so a click or a shortcut that lands in
+        // the same turn reads the run as busy instead of starting a second pass
+        // over the same bundles.
+        bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [1, plan.count])
+        stopRequested = false
+        var fixed = 0
+        var signed = 0
+        var adHoc = 0
+        var failures: [(name: String, error: Error)] = []
+        for (index, target) in plan.enumerated() {
+            guard !stopRequested else { break }
+            bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [index + 1, plan.count])
+            let range = Self.bulkRange(index: index, count: plan.count)
+            let generation = UUID()
+            resigningGenerations[target.record.id] = generation
+            switch await Self.withDeadline(Self.recordDeadline, {
+                await self.repairTarget(target, generation: generation, range: range)
+            }) {
+            case .completed(.signed):
+                signed += 1
+                fixed += 1
+            case .completed(.adHoc):
+                adHoc += 1
+                fixed += 1
+            case .completed(.registered):
+                fixed += 1
+            case .completed(.failed(let error)):
+                failures.append((target.record.name, error))
+            case .timedOut:
+                abandon(target.record, progressRange: range)
+                failures.append((target.record.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
+            }
+            // The row belongs to this attempt only while the attempt runs. A repair
+            // that returned without clearing its generation would leave the row
+            // reading as a re-sign in flight for good, blocking every later run.
+            if resigningGenerations[target.record.id] == generation {
+                resigningGenerations.removeValue(forKey: target.record.id)
+            }
+        }
+        bulkStatus = nil
+        // Only a run that put the new certificate on the extensions it re-signed
+        // retires the renewal notice: registering one again says nothing about
+        // its signature.
+        if failures.isEmpty, adHoc == 0, signed > 0 {
+            CertificateExpiryMonitor.shared.renewalResigned()
+        }
+        return FixAllResult(fixed: fixed, failures: failures)
+    }
+
+    /// One target's repair: the codesign or the registration its step calls for,
+    /// or whatever a test put in `repair`.
+    private func repairTarget(_ target: FixTarget, generation: UUID,
+                              range: Range<Double>) async -> FixOutcome {
+        if let repair { return await repair(target) }
+        switch target.step {
+        case .register:
+            do {
+                try await registerRecord(target.record, generation: generation)
+                resignProgress = range.upperBound
+                return .registered
+            } catch {
+                return .failed(error)
+            }
+        case .resign:
+            switch await resignRecord(target.record, progressRange: range, generation: generation) {
+            case .signed: return .signed
+            case .adHoc: return .adHoc
+            case .failed(let error): return .failed(error)
+            }
         }
     }
 
