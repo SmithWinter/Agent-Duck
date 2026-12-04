@@ -52,6 +52,12 @@ shortcuts và các thành phần dùng chung), **vỏ app** (giao diện chung, 
 | [About](about.md) | Trang Settings → About và What's New | `Sources/Features/About/` |
 | [Advanced](advanced.md) | Cờ nâng cao cho một lần convert, lưu ở UserDefaults `advanced.*` | `Sources/Features/Advanced/` |
 
+## Widget Notification Center
+
+Widget là target `.appex` riêng ở `Widget/`, không nằm trong `Sources/Features/`, nên
+bảng trên không liệt kê nó. Snapshot app ghi cho widget, đường đi của file và giới hạn
+hiện tại: [widget.md](widget.md).
+
 ## Cách kiểm chứng tài liệu này còn đúng
 
 Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.

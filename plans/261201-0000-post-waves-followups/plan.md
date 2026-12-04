@@ -1,6 +1,6 @@
 ---
 title: "Outstanding follow-ups sau UI/UX waves 1-3 (2026-12-01)"
-status: F-01, F-02, F-03 DONE (fixes 4922171/9bf4320, QC SHIP, PM fix A-1, gate 931 tests green); còn lại F-04 (widget, chờ quyết định) + 2 mục nhỏ xem bên dưới
+status: F-01..F-04 DONE (F-04 widget ship ở commit feat(widget), gate 948 tests green); còn lại 2 mục nhỏ A-2/A-5 xem bên dưới
 created: 2026-12-01
 ---
 
@@ -21,7 +21,7 @@ main). Nguồn: QC verdict [plans/reports/uiux-waves-1-3-qc-20261201.md](../repo
 | F-01 | `ResignExtensionsIntent` đi đúng đường Fix All (register thay vì codesign `.notRegistered`, claim `bulkStatus`, trả count của runner) | `VibeduckIntents.swift`, `BulkActions.swift` (`fixPlan`/`runFixPlan`) | P2 | **DONE** `4922171` + test parity `FixAllPathParityTests`; QC SHIP; PM fix thêm A-1 (claim đồng bộ trong `fixAll`) ở `09862c3` |
 | F-02 | `ExtensionDownload` từ chối sớm theo Content-Length, cap khi stream, thêm timeout 60s/300s | `Sources/Core/ExtensionDownload.swift` | P2 | **DONE** `9bf4320`; QC SHIP. Cần **manual check 1 lần** trước khi bump version: 1 link Content-Length trá hình + 1 link lớn không length (QC objection 3) |
 | F-03 | QC re-check 2 commit fix của PM (`730515d`, `4772414`) nằm ngoài range audit cũ | — | quy trình | **DONE** trong [fix-f01-f02-qc-20261201.md](../reports/fix-f01-f02-qc-20261201.md) — cả 2 pass, verdict SHIP |
-| F-04 | Notification Center widget (macOS 14+) cho trạng thái lần convert gần nhất — cần thêm WidgetKit target vào `project.yml`, availability-gate vì app target 13.5 | chưa có code | tính năng mới | Chờ quyết định; lên plan riêng khi cần |
+| F-04 | Notification Center widget (macOS 14+) cho trạng thái lần convert gần nhất | `Sources/Core/WidgetSnapshot.swift`, `Widget/`, `project.yml` | tính năng mới | **DONE** — plan [261204-0000-notification-center-widget](../261204-0000-notification-center-widget/plan.md), tài liệu [docs/features/widget.md](../../docs/features/widget.md). Lệch plan: App Group không ký được ở repo này (cần provisioning profile) nên snapshot đi qua container sandbox của chính widget; runtime vẫn là manual gate |
 
 ## Ghi chú phạm vi
 

@@ -1,6 +1,6 @@
 ---
 title: "F-04 — Notification Center widget (macOS 14+): trạng thái lần convert gần nhất"
-status: delegated to executor (DeepSeek)
+status: DONE (executor commit feat(widget), gate 948 tests green) — lệch plan: App Group thay bằng container sandbox của widget
 created: 2026-12-04
 ---
 
