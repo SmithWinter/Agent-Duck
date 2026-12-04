@@ -1,4 +1,5 @@
 import AppKit
+import SwiftUI
 import Sparkle
 
 /// Sparkle's own update windows, replaced by alerts whose copy this app owns.
@@ -15,11 +16,17 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// The "checking…" alert while a user-initiated check runs, closed by the
     /// terminal callback (found / not found / error) or `dismissUpdateInstallation`.
     private var checkAlert: NSAlert?
-    /// The download/extract progress alert, same lifecycle.
-    private var progressAlert: NSAlert?
-    private var progressBar: NSProgressIndicator?
     private var downloadTotal: UInt64 = 0
     private var downloadReceived: UInt64 = 0
+    /// The terminal-style log panel shown while a download/install runs. Lines
+    /// append as Sparkle reports progress, so the scene reads as a terminal
+    /// running the update instead of a bare progress bar.
+    private let updateLog = UpdateTerminalLog()
+    private var logPanel: NSPanel?
+    private var logCancellation: (() -> Void)?
+    /// Set once the postponed-relaunch line is in the log, so the line is not
+    /// appended again on every poll tick.
+    private var postponedLogged = false
 
     // MARK: Permission
 
@@ -97,21 +104,21 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     }
 
     // MARK: Download & extract
+    //
+    // The download and extraction phases render as a terminal log panel: one line
+    // per phase, plus an in-place "$ Downloaded N%" line that updates as bytes
+    // arrive. `showRelaunchPostponed` adds the "waiting for background work" line
+    // when Sparkle defers the relaunch, so a postponed restart says so on screen
+    // instead of sitting silent.
 
     func showDownloadInitiated(cancellation: @escaping () -> Void) {
         dismissProgress()
         downloadTotal = 0
         downloadReceived = 0
-        let bar = NSProgressIndicator(frame: NSRect(x: 0, y: 0, width: 220, height: 12))
-        bar.isIndeterminate = true
-        bar.startAnimation(nil)
-        let alert = NSAlert()
-        alert.messageText = T("updates.download.title")
-        alert.accessoryView = bar
-        alert.addButton(withTitle: T("updates.download.cancel"))
-        presentSheet(alert) { _ in cancellation() }
-        progressAlert = alert
-        progressBar = bar
+        updateLog.reset()
+        updateLog.append("$ " + T("updates.log.download"))
+        logCancellation = cancellation
+        presentLogPanel()
     }
 
     func showDownloadDidReceiveExpectedContentLength(_ expectedContentLength: UInt64) {
@@ -120,23 +127,18 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     func showDownloadDidReceiveData(ofLength length: UInt64) {
         downloadReceived += length
-        updateProgressBar()
+        if downloadTotal > 0 {
+            updateLog.setProgress(min(1, Double(downloadReceived) / Double(downloadTotal)))
+        }
     }
 
     func showDownloadDidStartExtractingUpdate() {
-        progressBar?.isIndeterminate = true
-        progressBar?.startAnimation(nil)
+        updateLog.clearProgress()
+        updateLog.append("$ " + T("updates.log.extracting"))
     }
 
     func showExtractionReceivedProgress(_ progress: Double) {
-        progressBar?.isIndeterminate = false
-        progressBar?.doubleValue = progress
-    }
-
-    private func updateProgressBar() {
-        guard downloadTotal > 0 else { return }
-        progressBar?.isIndeterminate = false
-        progressBar?.doubleValue = min(1, Double(downloadReceived) / Double(downloadTotal))
+        updateLog.setProgress(progress)
     }
 
     // MARK: Install
@@ -153,15 +155,31 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool,
                               retryTerminatingApplication: @escaping () -> Void) {
-        dismissProgress()
+        updateLog.append("$ " + T("updates.log.installing"))
+        // The log panel carries the scene when there is one; without a window the
+        // plain alert still says what is happening.
+        guard logPanel == nil else { return }
         let alert = NSAlert()
         alert.messageText = T("updates.installing.title")
         presentSheet(alert)
         checkAlert = alert
     }
 
+    /// Called by `Updater` when Sparkle postpones the relaunch because work is
+    /// running: the log says the app is waiting instead of appearing stuck.
+    func showRelaunchPostponed(_ postponed: Bool) {
+        guard postponed else {
+            postponedLogged = false
+            return
+        }
+        guard !postponedLogged else { return }
+        postponedLogged = true
+        updateLog.append("$ " + T("updates.log.waiting"))
+    }
+
     func showUpdateInstalledAndRelaunched(_ relaunched: Bool) async {
         dismissCheckAlert()
+        updateLog.finish("$ " + T("updates.log.done"))
         let alert = NSAlert()
         alert.messageText = T("updates.installed.title")
         alert.addButton(withTitle: T("updates.ok"))
@@ -173,6 +191,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     func dismissUpdateInstallation() {
         dismissCheckAlert()
         dismissProgress()
+        updateLog.finish()
     }
 
     /// Sheets need a window; without one the alert is skipped and the
@@ -192,8 +211,108 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     }
 
     private func dismissProgress() {
-        if let window = progressAlert?.window { window.endSheet(window) }
-        progressAlert = nil
-        progressBar = nil
+        dismissLogPanel()
+    }
+
+    // MARK: Terminal log panel
+
+    private func presentLogPanel() {
+        dismissLogPanel()
+        let sheet = UpdateLogSheet(log: updateLog,
+                                   onCancel: { [weak self] in self?.logCancellation?() },
+                                   onDone: { [weak self] in self?.dismissLogPanel() })
+        let hosting = NSHostingView(rootView: sheet)
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 600, height: 420),
+                            styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        panel.title = T("updates.log.title")
+        panel.contentView = hosting
+        panel.isReleasedWhenClosed = false
+        if let window = NSApp.keyWindow {
+            window.beginSheet(panel)
+        } else {
+            // No window to attach to (a background check): float the panel instead.
+            panel.center()
+            panel.makeKeyAndOrderFront(nil)
+        }
+        logPanel = panel
+    }
+
+    private func dismissLogPanel() {
+        if let panel = logPanel {
+            if let parent = panel.sheetParent { parent.endSheet(panel) }
+            panel.orderOut(nil)
+        }
+        logPanel = nil
+        logCancellation = nil
+    }
+
+    /// The panel's content: the terminal log plus the cancel/done buttons. Observes
+    /// the log so new lines render as they arrive.
+    private struct UpdateLogSheet: View {
+        @ObservedObject var log: UpdateTerminalLog
+        let onCancel: () -> Void
+        let onDone: () -> Void
+
+        var body: some View {
+            TerminalLogPanel(title: T("updates.log.title"),
+                             lines: log.displayLines,
+                             isRunning: log.isRunning,
+                             cancelTitle: log.isRunning ? T("updates.download.cancel") : nil,
+                             onCancel: log.isRunning ? onCancel : nil,
+                             onDone: onDone)
+        }
+    }
+}
+
+/// The buffer behind the update terminal panel: the lines Sparkle reports as the
+/// install progresses, plus an in-place progress line while bytes download. Pure
+/// buffer — the panel renders `displayLines` through `TerminalLogView`.
+@MainActor
+final class UpdateTerminalLog: ObservableObject {
+    /// Cap so a long session stays cheap to render; old lines drop off the front.
+    private static let capacity = 400
+
+    @Published private(set) var lines: [String] = []
+    @Published private(set) var isRunning = false
+    /// The live progress line, rendered after `lines` and replaced as bytes arrive.
+    @Published private(set) var progressLine: String?
+
+    private var lastPercent = -1
+
+    func reset() {
+        lines = []
+        progressLine = nil
+        lastPercent = -1
+        isRunning = true
+    }
+
+    func append(_ line: String) {
+        lines.append(line)
+        if lines.count > Self.capacity { lines.removeFirst(lines.count - Self.capacity) }
+    }
+
+    /// Updates the in-place progress line, at most once per percent so the log
+    /// does not flood with one line per chunk.
+    func setProgress(_ fraction: Double) {
+        let percent = Int(fraction * 100)
+        guard percent != lastPercent else { return }
+        lastPercent = percent
+        progressLine = T("updates.log.progress", percent)
+    }
+
+    func clearProgress() {
+        progressLine = nil
+        lastPercent = -1
+    }
+
+    func finish(_ line: String? = nil) {
+        if let line { append(line) }
+        progressLine = nil
+        isRunning = false
+    }
+
+    /// What the panel renders: the buffered lines plus the live progress line.
+    var displayLines: [String] {
+        if let progressLine { lines + [progressLine] } else { lines }
     }
 }

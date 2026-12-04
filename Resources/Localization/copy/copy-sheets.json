@@ -809,6 +809,34 @@
     "standard": { "en": "Update installed", "vi": "Đã cài cập nhật" },
     "agent": { "en": "Updated", "vi": "Đã lên bản mới" }
   },
+  "updates.log.title": {
+    "standard": { "en": "Update log", "vi": "Nhật ký cập nhật" },
+    "agent": { "en": "Delivery log", "vi": "Nhật ký giao hàng" }
+  },
+  "updates.log.download": {
+    "standard": { "en": "$ Downloading update…", "vi": "$ Đang tải bản cập nhật…" },
+    "agent": { "en": "$ Fetching the goods…", "vi": "$ Đang lấy hàng…" }
+  },
+  "updates.log.progress": {
+    "standard": { "en": "$ Downloaded {0}%", "vi": "$ Đã tải {0}%" },
+    "agent": { "en": "$ {0}% in the bag", "vi": "$ Đã gom được {0}%" }
+  },
+  "updates.log.extracting": {
+    "standard": { "en": "$ Extracting update…", "vi": "$ Đang giải nén bản cập nhật…" },
+    "agent": { "en": "$ Unwrapping…", "vi": "$ Đang mở gói…" }
+  },
+  "updates.log.installing": {
+    "standard": { "en": "$ Installing, then relaunching…", "vi": "$ Đang cài đặt, lát nữa mở lại…" },
+    "agent": { "en": "$ Installing, then back on stage…", "vi": "$ Đang cài, lát nữa lên sóng lại…" }
+  },
+  "updates.log.waiting": {
+    "standard": { "en": "$ Waiting for background work to finish, then relaunching…", "vi": "$ Đang đợi công việc nền chạy xong, rồi sẽ mở lại…" },
+    "agent": { "en": "$ Letting the current delivery finish first…", "vi": "$ Đợi đơn đang giao xong đã…" }
+  },
+  "updates.log.done": {
+    "standard": { "en": "$ Update installed — relaunching Agent Duck.", "vi": "$ Đã cài xong — đang mở lại Agent Duck." },
+    "agent": { "en": "$ Done — back in a flash.", "vi": "$ Xong — quay lại ngay." }
+  },
   "menubar.menu.recent": {
     "standard": { "en": "Recent Conversions", "vi": "Chuyển đổi gần đây" },
     "agent": { "en": "Recent Deliveries", "vi": "Hàng giao gần đây" }

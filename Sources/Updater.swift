@@ -204,12 +204,17 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
                        shouldPostponeRelaunchForUpdate item: SUAppcastItem,
                        untilInvokingBlock installHandler: @escaping () -> Void) -> Bool {
         guard isBusy() else { return false }
+        // Say so on screen: the install scene is the terminal log panel, and a
+        // silent postpone reads as a restart button that does nothing.
+        userDriver.showRelaunchPostponed(true)
+        NSLog("Vibeduck: update relaunch postponed while work is running; installs when idle.")
         let deadline = Date().addingTimeInterval(Self.relaunchWaitLimit)
         func waitUntilIdle() {
             DispatchQueue.main.asyncAfter(deadline: .now() + Self.relaunchPollInterval) { [weak self] in
                 guard let self else { return }
                 let busy = self.isBusy()
                 if !busy {
+                    userDriver.showRelaunchPostponed(false)
                     installHandler()
                 } else if Self.keepsWaiting(busy: busy, now: Date(), deadline: deadline) {
                     waitUntilIdle()
@@ -217,6 +222,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
                     // The conversion outlasted the wait. Sparkle installs a
                     // downloaded update when the app quits, so stopping here costs
                     // the user nothing and keeps the poll from running forever.
+                    userDriver.showRelaunchPostponed(false)
                     NSLog("Vibeduck: a conversion outlasted the wait for an update relaunch; the update installs when the app quits.")
                 }
             }

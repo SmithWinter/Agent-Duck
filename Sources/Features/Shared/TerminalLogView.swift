@@ -1,0 +1,178 @@
+import SwiftUI
+
+/// The pure reveal arithmetic behind `TerminalLogView`, kept UI-free so tests pin
+/// it: how many lines the view renders, and how a running log catches up.
+enum TerminalReveal {
+    /// Lines the view renders, taken from the end of the log so a long run stays cheap.
+    static let window = 300
+    /// Lines revealed per tick while a run is streaming, so the log visibly types
+    /// itself instead of popping in whole.
+    static let linesPerTick = 4
+    /// How often a running log reveals the next batch.
+    static let tickNanos: UInt64 = 50_000_000
+
+    /// The next visible-line count after one tick: never past the end of the log.
+    static func advance(visible: Int, total: Int) -> Int {
+        min(total, visible + linesPerTick)
+    }
+
+    /// The slice of `lines` the view renders: the last `window` lines, oldest first.
+    static func window(of lines: [String]) -> [String] {
+        Array(lines.suffix(window))
+    }
+}
+
+/// A terminal-style log panel: dark chrome, monospaced lines, and a blinking block
+/// cursor while `isRunning`. While a run streams, buffered lines are revealed a few
+/// at a time (`TerminalReveal`), so the log reads as it is being typed rather than
+/// appearing whole. With Reduce Motion every line is shown at once and the cursor
+/// rests solid. Lines starting with "$" are command markers and render in the
+/// accent colour, like a shell prompt.
+struct TerminalLogView: View {
+    let title: String
+    let lines: [String]
+    let isRunning: Bool
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var visible = 0
+    @State private var revealTask: Task<Void, Never>?
+
+    var body: some View {
+        let window = TerminalReveal.window(of: lines)
+        let shown = reduceMotion ? window : Array(window.prefix(min(visible, window.count)))
+        VStack(spacing: 0) {
+            header
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(Array(shown.enumerated()), id: \.offset) { index, line in
+                            lineRow(line).id(index)
+                        }
+                        if isRunning {
+                            Cursor(isSolid: reduceMotion).id(shown.count)
+                        }
+                    }
+                    .padding(Theme.Space.sm)
+                }
+                .onChange(of: shown.count) { _ in
+                    withAnimation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion)) {
+                        proxy.scrollTo(shown.count, anchor: .bottom)
+                    }
+                }
+            }
+        }
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                .fill(Theme.Colors.surfaceElevated))
+        .onAppear { startRevealing() }
+        .onChange(of: lines.count) { _ in startRevealing() }
+        .onChange(of: isRunning) { _ in startRevealing() }
+        .onDisappear { revealTask?.cancel() }
+    }
+
+    /// The terminal's title bar: three traffic-light dots and the title, so the
+    /// panel reads as a window into a running process.
+    private var header: some View {
+        HStack(spacing: 6) {
+            Circle().fill(Color.red.opacity(0.85)).frame(width: 10, height: 10)
+            Circle().fill(Color.yellow.opacity(0.85)).frame(width: 10, height: 10)
+            Circle().fill(Color.green.opacity(0.85)).frame(width: 10, height: 10)
+            Text(verbatim: title)
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .lineLimit(1)
+                .padding(.leading, Theme.Space.xs)
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, Theme.Space.sm)
+        .padding(.vertical, 6)
+    }
+
+    private func lineRow(_ line: String) -> some View {
+        Text(verbatim: line.isEmpty ? " " : line)
+            .font(Theme.Font.mono())
+            .foregroundStyle(line.hasPrefix("$") ? Theme.Colors.primary : Theme.Colors.body)
+            .textSelection(.enabled)
+    }
+
+    /// Drives the reveal: with Reduce Motion (or once the run is over) every buffered
+    /// line shows at once; while running, a task reveals `linesPerTick` lines per tick
+    /// until it has caught up with the buffer. The task lives only as long as the
+    /// view, so nothing animates off-screen.
+    private func startRevealing() {
+        revealTask?.cancel()
+        let total = TerminalReveal.window(of: lines).count
+        if visible > total { visible = total }
+        guard !reduceMotion, isRunning else {
+            visible = total
+            return
+        }
+        revealTask = Task { @MainActor in
+            while !Task.isCancelled {
+                let target = TerminalReveal.window(of: lines).count
+                if visible < target {
+                    visible = TerminalReveal.advance(visible: visible, total: target)
+                }
+                try? await Task.sleep(nanoseconds: TerminalReveal.tickNanos)
+            }
+        }
+    }
+}
+
+/// A sheet-ready wrapper around `TerminalLogView` with a button row underneath:
+/// an optional cancel while the run is in flight, and a done button that is only
+/// enabled once the run has finished. Used for the app-update install scene and
+/// the extension-update log.
+struct TerminalLogPanel: View {
+    let title: String
+    let lines: [String]
+    let isRunning: Bool
+    let cancelTitle: String?
+    let onCancel: (() -> Void)?
+    let onDone: () -> Void
+
+    @Environment(\.appMode) private var mode
+
+    var body: some View {
+        VStack(spacing: Theme.Space.sm) {
+            TerminalLogView(title: title, lines: lines, isRunning: isRunning)
+                .frame(height: 260)
+            HStack(spacing: Theme.Space.sm) {
+                if isRunning, let cancelTitle, let onCancel {
+                    Button(cancelTitle, action: onCancel)
+                        .buttonStyle(.raycastTertiary)
+                }
+                Spacer(minLength: 0)
+                Button(copy("updates.ok", mode: mode), action: onDone)
+                    .buttonStyle(.raycastPrimary)
+                    .disabled(isRunning && onCancel == nil)
+            }
+        }
+        .padding(Theme.Space.md)
+        .frame(width: 560)
+    }
+}
+
+/// The blinking block cursor. `TimelineView` only ticks while the view is on
+/// screen, and the cursor renders only while a run is in flight, so nothing
+/// blinks idle. Reduce Motion keeps it solid.
+private struct Cursor: View {
+        let isSolid: Bool
+
+        var body: some View {
+            if isSolid {
+                block
+            } else {
+                TimelineView(.animation(minimumInterval: 0.6)) { context in
+                    block.opacity(context.date.timeIntervalSince1970
+                                  .truncatingRemainder(dividingBy: 1.2) < 0.6 ? 1 : 0.15)
+                }
+            }
+        }
+
+        private var block: some View {
+            Rectangle()
+                .fill(Theme.Colors.primary)
+                .frame(width: 7, height: 13)
+        }
+}

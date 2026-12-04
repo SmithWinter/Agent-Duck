@@ -759,6 +759,42 @@
       "vi": "Không kết nối được Chrome Web Store. Thử lại sau."
     }
   },
+  "settings.extensions.log.button": {
+    "standard": { "en": "Log", "vi": "Nhật ký" },
+    "agent": { "en": "Log", "vi": "Nhật ký" }
+  },
+  "settings.extensions.log.title": {
+    "standard": { "en": "Update log", "vi": "Nhật ký cập nhật" },
+    "agent": { "en": "Delivery log", "vi": "Nhật ký giao hàng" }
+  },
+  "settings.extensions.log.start": {
+    "standard": { "en": "$ Checking %@ on the Chrome Web Store…", "vi": "$ Đang kiểm tra %@ trên Chrome Web Store…" },
+    "agent": { "en": "$ Scouting %@…", "vi": "$ Đang soi %@…" }
+  },
+  "settings.extensions.log.up_to_date": {
+    "standard": { "en": "$ %@ is already the latest version.", "vi": "$ %@ đã là bản mới nhất." },
+    "agent": { "en": "$ %@ is fresh off the shelf.", "vi": "$ %@ vừa mới ra lò." }
+  },
+  "settings.extensions.log.found": {
+    "standard": { "en": "$ %@ %@ is out — rebuilding…", "vi": "$ %@ bản %@ mới ra — đang build lại…" },
+    "agent": { "en": "$ %@ %@ just dropped — rebuilding…", "vi": "$ %@ vừa lên bản %@ — đang build lại…" }
+  },
+  "settings.extensions.log.updated": {
+    "standard": { "en": "$ %@ updated to %@.", "vi": "$ Đã cập nhật %@ lên %@." },
+    "agent": { "en": "$ %@ is now %@. Fresh.", "vi": "$ %@ đã lên %@. Hàng nóng." }
+  },
+  "settings.extensions.log.unreachable": {
+    "standard": { "en": "$ Couldn't reach the Chrome Web Store.", "vi": "$ Không kết nối được Chrome Web Store." },
+    "agent": { "en": "$ The store didn't answer.", "vi": "$ Cửa hàng không trả lời." }
+  },
+  "settings.extensions.log.failed": {
+    "standard": { "en": "$ Rebuild of %@ failed — the installed version still works.", "vi": "$ Build lại %@ thất bại — bản đang cài vẫn chạy tốt." },
+    "agent": { "en": "$ Couldn't rebuild %@ — the old one still works.", "vi": "$ Không build lại được %@ — bản cũ vẫn chạy tốt." }
+  },
+  "settings.extensions.log.cancelled": {
+    "standard": { "en": "$ Cancelled.", "vi": "$ Đã hủy." },
+    "agent": { "en": "$ Aborted.", "vi": "$ Đã hủy." }
+  },
   "settings.extensions.store_updates.caption": {
     "standard": {
       "en": "Also adds Agent Duck to your login items, so checks run after you sign in.",
