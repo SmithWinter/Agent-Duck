@@ -29,6 +29,7 @@ struct FeedbackSheet: View {
     let onClose: () -> Void
 
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var title = ""
     @State private var whatHappened = ""
     @State private var entries: [ConversionStat] = []
@@ -104,11 +105,14 @@ struct FeedbackSheet: View {
             }
 
             HStack(spacing: Theme.Space.md) {
+                // A send that did not go through puts the reason beside the buttons.
+                // It enters with a fade, so the row never jumps under the pointer.
                 if let problem {
                     Text(verbatim: problem)
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.accentRedText)
                         .fixedSize(horizontal: false, vertical: true)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 4)))
                 }
                 Spacer(minLength: 0)
                 Button(copy("import.action.cancel", mode: mode), action: onClose)
@@ -120,6 +124,7 @@ struct FeedbackSheet: View {
                     .keyboardShortcut(.defaultAction)
                     .disabled(trimmedTitle.isEmpty || isSending)
             }
+            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: problem)
         }
         .padding(Theme.Space.xl)
         .frame(width: 480)

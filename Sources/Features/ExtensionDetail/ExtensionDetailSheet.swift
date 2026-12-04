@@ -17,6 +17,7 @@ struct ExtensionDetailSheet: View {
 
     @ObservedObject private var certificate = CertificateExpiryMonitor.shared
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var inspection: Inspection?
 
     /// What the installed bundle says about itself, read off the main thread.
@@ -73,6 +74,7 @@ struct ExtensionDetailSheet: View {
             // nothing about that.
             if isBusy, let resignProgress {
                 PercentLoader(progress: resignProgress)
+                    .transition(swapTransition)
             }
 
             // A native host is signed by its own developer, so this app won't touch
@@ -83,6 +85,7 @@ struct ExtensionDetailSheet: View {
                     .foregroundStyle(Theme.Colors.mute)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(swapTransition)
             }
 
             actionButtons
@@ -90,7 +93,17 @@ struct ExtensionDetailSheet: View {
         .padding(Theme.Space.xl)
         .frame(width: 520)
         .background(Theme.Colors.canvas)
+        // The loader and the native note arrive and leave as the re-sign state
+        // changes; a cross-fade carries them, so the sheet never jumps open.
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: isBusy)
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: isNative)
         .task(id: isBusy) { await inspect() }
+    }
+
+    /// How a part of the sheet that appears or leaves enters: a short fade with a
+    /// few points of travel. Reduce Motion keeps only the fade.
+    private var swapTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -4))
     }
 
     /// The three actions in one row when they fit; otherwise stacked, each full width.
@@ -146,8 +159,13 @@ struct ExtensionDetailSheet: View {
             Spacer(minLength: Theme.Space.sm)
             if installedPath != nil, let inspection {
                 ExtensionHealthPill(health: inspection.health)
+                    // The pill reads the installed bundle, which takes a moment, so
+                    // it fades in once the inspection returns instead of popping in.
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92)))
             }
         }
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                   value: inspection != nil)
     }
 
     /// The extension ID, then the version, in one mono line.

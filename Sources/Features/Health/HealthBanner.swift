@@ -177,6 +177,7 @@ struct HealthBanner: View {
     let fixAll: () -> Void
 
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Replay counter for the warning icon's pulse. Each new batch of issues
     /// plays three pulses and then rests, so the icon never pulses forever.
     @State private var pulse: Double = 0
@@ -197,11 +198,17 @@ struct HealthBanner: View {
                     Text(verbatim: progress)
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
+                        .transition(runningTransition)
                     if let progressValue {
                         PercentLoader(progress: progressValue)
+                            .transition(runningTransition)
                     }
                 }
             }
+            // The run's status line and loader arrive when Fix all starts and leave
+            // when it ends, so the banner grows instead of switching layout.
+            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                       value: progress != nil)
         } actions: {
             Button(copy("settings.extensions.health.fix_all", mode: mode), action: fixAll)
                 .buttonStyle(.raycastPrimary)
@@ -214,6 +221,12 @@ struct HealthBanner: View {
         .onChange(of: items.count) { count in
             if count > 0 { playPulse() }
         }
+    }
+
+    /// How the run's status line and loader enter: a short fade with a few points
+    /// of travel. Reduce Motion keeps only the fade.
+    private var runningTransition: AnyTransition {
+        reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -4))
     }
 
     /// Three pulses over 1.5 s, then the icon rests.

@@ -12,6 +12,7 @@ struct CertificateExpiryDialog: View {
     let openXcode: () -> Void
 
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     static func remindLater(now: Date = Date()) {
         UserDefaults.standard.set(now.addingTimeInterval(86_400), forKey: snoozeKey)
@@ -56,12 +57,17 @@ struct CertificateExpiryDialog: View {
                     .foregroundStyle(Theme.Colors.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
                 Text(verbatim: shown.detail)
                     .font(Theme.Font.body())
                     .foregroundStyle(Theme.Colors.mute)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
+                    .contentTransition(.opacity)
             }
+            // The certificate can reach a later state while this sheet is up: the
+            // warning goes from "expiring" to "expired" without the text blinking.
+            .animation(Theme.Motion.pick(Theme.Motion.fade, reduceMotion: reduceMotion), value: shown.headline)
 
             Text(verbatim: copy("cert.expiry.path", mode: mode))
                 .font(Theme.Font.mono())
