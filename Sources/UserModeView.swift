@@ -1170,6 +1170,8 @@ struct RecentConversions: View {
     /// Store, or native). Informational only — no dossier, no actions, this
     /// app doesn't manage it.
     private func nativeRow(_ entry: NativeExtensionEntry) -> some View {
+        // Fill the row's width so the origin pill right-aligns with the record
+        // rows above it, instead of hugging the name's length.
         HStack(spacing: Theme.Space.sm) {
             HistoryIcon(iconData: entry.iconData,
                         monogram: entry.name.first.map(String.init)?.uppercased() ?? "?")
@@ -1188,6 +1190,7 @@ struct RecentConversions: View {
             Spacer(minLength: Theme.Space.sm)
             OriginLabel(origin: entry.origin)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Theme.Space.sm)
         .padding(.vertical, 6)
     }
@@ -1276,6 +1279,9 @@ struct RecentConversions: View {
         let status = copy(ExtensionHealthCopy.pillKey(state), mode: mode)
         let mark = statusMark(state)
         return Button { selected = rec } label: {
+            // Fill the row's width so the Spacer really pushes the origin pill and
+            // the status mark to the right edge — otherwise each row hugs its own
+            // content and the pills land at a different x per name length.
             HStack(spacing: Theme.Space.sm) {
                 HistoryIcon(iconData: rec.iconData,
                             monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
@@ -1314,6 +1320,7 @@ struct RecentConversions: View {
                         .accessibilityLabel(status)
                 }
             }
+            .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.Space.sm)
             .padding(.vertical, 6)
             .background(
@@ -1322,6 +1329,7 @@ struct RecentConversions: View {
             .contentShape(shape)
         }
         .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion, reduced: nil),
                    value: hovered == rec.id)
         .onHover { hovered = $0 ? rec.id : (hovered == rec.id ? nil : hovered) }
