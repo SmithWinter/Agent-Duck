@@ -25,6 +25,9 @@ step "xcodegen project"
 # The release regenerates the project before building, so the gate must test the
 # regenerated project too: a stale tracked .xcodeproj would pass here while the
 # shipped test bundle silently misses files (or fails on ones it suddenly gains).
+# Resources/engine is gitignored and built by the "Build Engine" script phase, but
+# XcodeGen needs the folder to exist, so recreate it after a cache cleanup.
+mkdir -p Resources/engine
 xcodegen generate
 if ! git diff --quiet --exit-code -- Vibeduck.xcodeproj; then
   git checkout -- Vibeduck.xcodeproj
