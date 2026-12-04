@@ -1,6 +1,6 @@
 ---
 title: "Outstanding follow-ups sau UI/UX waves 1-3 (2026-12-01)"
-status: open — chưa lên lịch, ghi nhận tồn đọng
+status: open — F-01 và F-02 đang được xử lý ở plans/261201-0000-fix-f01-f02 (executor DeepSeek); F-03 sẽ gộp vào vòng QC của đợt đó; F-04 (widget) chờ quyết định tính năng
 created: 2026-12-01
 ---
 
