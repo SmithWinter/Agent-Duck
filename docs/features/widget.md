@@ -1,7 +1,7 @@
 # Widget Notification Center (Widget)
 
 Widget hiển thị lần convert gần nhất: tên extension, trạng thái Done/Failed, thời
-gian tương đối và tổng số đã convert. WidgetKit có sẵn ở deployment target 27.0 nên
+gian tương đối và tổng số đã convert. WidgetKit có sẵn ở deployment target 15.0 nên
 không cần `@available`.
 
 ## Người dùng thấy gì

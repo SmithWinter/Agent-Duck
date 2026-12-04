@@ -23,10 +23,10 @@ Xcode đầy đủ (không phải Command Line Tools), vì bước build và ký
 mà Safari đăng ký được. Việc đó chỉ làm được bằng toolchain của Apple.
 
 **Bằng chứng.** Cho vế macOS-only: `project.yml` (`options.deploymentTarget`) đặt
-deployment target macOS 27.0 — quyết định sản phẩm ngày 2026-12-04, nâng từ 14.5
-(nâng từ 13.5 ngày 2026-11-30 để khớp sàn Xcode 16 của R-05; trên macOS 27 mọi
-Xcode cài được đều thoả sàn đó nên không còn ràng buộc). Comment ngay trên
-`deploymentTarget` ghi lý do này
+deployment target macOS 15.0 — quyết định sản phẩm ngày 2026-12-04, nâng từ 14.5
+(nâng từ 13.5 ngày 2026-11-30 để khớp sàn Xcode 16 của R-05; từ 15.0 mọi máy chạy
+được app đều cài được Xcode 16, và Mac Intel vẫn chạy native ở 15–26). Comment
+ngay trên `deploymentTarget` ghi lý do này
 ([architecture/migration.md](architecture/migration.md) §13). Cho vế Xcode:
 `Sources/Core/ToolchainProbe.swift` tồn tại để phát hiện toolchain thiếu, và
 `Sources/Features/Main/MainCards.swift:210` (`FailedCard`) có nhánh `vm.needsXcode`

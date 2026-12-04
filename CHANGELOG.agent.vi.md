@@ -5,7 +5,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 ## 3.0.6-beta — 2026-12-01
 
 ### Thay đổi
-- **macOS tối thiểu 27.0** (`project.yml` deploymentTarget + `LSMinimumSystemVersion` của app/extension/widget, regen plist bằng xcodegen) — quyết định sản phẩm 2026-12-04; trên macOS 27 mọi Xcode cài được đều thoả sàn 16 của R-05. CI đổi runner `macos-14` → `macos-27`.
+- **macOS tối thiểu 15.0** (`project.yml` deploymentTarget + `LSMinimumSystemVersion` của app/extension/widget, regen plist bằng xcodegen) — quyết định sản phẩm 2026-12-04; từ 15.0 mọi máy chạy được app (kể cả Intel 15–26) đều thoả sàn Xcode 16 của R-05 (cần 14.5+). CI đổi runner `macos-14` → `macos-15`.
 
 ### Sửa lỗi
 - **Cửa sổ on-top khi mở từ ngoài app** (`Sources/Features/Shared/ActivationPolicy.swift` — `beginPresentation()`/`present(_:)`/`needsHold(for:isActive:)`, `Sources/SettingsWindowController.swift` — `MainWindow.show`, `Sources/App.swift` — `applicationShouldHandleReopen`) — presentation hold giữ `.regular` cho tới khi activation landed (deadline 3s nếu không), để policy không bị hạ về `.accessory` giữa chừng; `activate` dời khỏi pass của status-menu action; reopen trả `true` khi app đang ẩn để hệ thống vẫn unhide. Test: `Tests/ActivationPolicyTests.swift`, `Tests/MainWindowTests.swift`.

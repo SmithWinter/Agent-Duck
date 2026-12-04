@@ -1,6 +1,6 @@
 # Agent Duck — quy ước làm việc
 
-App macOS native (Swift 5 / SwiftUI, macOS 27+) chuyển extension Chrome thành
+App macOS native (Swift 5 / SwiftUI, macOS 15+) chuyển extension Chrome thành
 Safari Web Extension. Project sinh bằng XcodeGen: sửa `project.yml`, không sửa
 `Vibeduck.xcodeproj` hay `Info.plist` (cả hai bị ghi đè ở lần `xcodegen generate`).
 
@@ -47,7 +47,7 @@ bash scripts/test.sh
 ```
 
 Bốn bước, dừng ở bước đỏ đầu tiên. `DD=/đường/dẫn` để dùng lại DerivedData.
-Test bundle đặt ở cùng deployment target 27.0 với app nên chạy test cần macOS 27+.
+Test bundle đặt ở cùng deployment target 15.0 với app nên chạy test cần macOS 15+.
 
 Test đồng loạt theo yêu cầu (không nằm trong gate): `bash scripts/batch-test.sh`
 lấy ngẫu nhiên 10 extension đã cài trong Chrome, zip từng cái và convert bằng
