@@ -2,10 +2,24 @@
 
 What changed in each version of Agent Duck, newest first.
 
-## 3.0.6-beta — 2026-12-01
+## 3.0.7-beta — 2026-12-04
 
 ### Changed
 - **Requires macOS 15 or newer.** The deployment target moved from 14.5 to 15.0 across the app, the Safari extension and the widget; the appcast item carries `minimumSystemVersion` so older Macs are not offered the update. macOS 14 is dropped; Intel Macs stay supported (they run 15–26 natively, no Rosetta), and every supported Mac can still install the Xcode 16 minimum of the conversion pipeline (needs macOS 14.5+).
+
+### Added
+- **Notification Center widget** showing the last conversion: extension name, status, relative time and total converted.
+- **Dock progress and badge count** while a batch is queued or running.
+- **New App Intents** — open Settings, re-sign extensions needing attention, convert from a Chrome Web Store link, show conversion history — plus a "Recent conversions" menu in the menu bar.
+- **Settings export/import** and a collapsible kept/dropped key diff on the delivered card after a settings carry-over.
+
+### Fixed
+- **Fix All repairs flagged extensions through the proper path** (register in Safari instead of ad-hoc codesign) and claims its busy state synchronously, so shortcut-triggered batch starts no longer fail with a spurious "busy".
+- **Downloads are refused before the disk fills**: a declared Content-Length over the cap is rejected before the first byte, streamed bytes are counted, and 60 s/300 s timeouts apply.
+- **The menu-bar icon cross-fades on state changes**, and an interrupted fade no longer leaves it dimmed at 25 % opacity.
+- Motion polish across lists and sheets: row transitions, numeric count rolls, hover lift, origin-pill cross-fade, animated Settings sidebar accent, a shake on failed batch rows, and a full Reduce Motion sweep so every animation site collapses to a fade.
+
+## 3.0.6-beta — 2026-12-01
 
 ### Fixed
 - **Opening the app from the menu bar or the Dock now brings its window to the front.** Choosing "Open Agent Duck" (or double-clicking the Dock icon) while another app was active could leave the window behind it: the activation policy no longer drops back to menu-bar mode in the middle of bringing a window up, and a relaunch while the app is hidden still restores it.

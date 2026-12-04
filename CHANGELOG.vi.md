@@ -2,10 +2,24 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
-## 3.0.6-beta — 2026-12-01
+## 3.0.7-beta — 2026-12-04
 
 ### Thay đổi
 - **Yêu cầu macOS 15 trở lên.** Deployment target nâng từ 14.5 lên 15.0 cho cả app, extension Safari và widget; appcast item có `minimumSystemVersion` nên máy Mac cũ không bị offer bản không chạy được. Bản macOS 14 bị loại; Mac Intel vẫn được hỗ trợ (chạy native ở 15–26, không cần Rosetta), và mọi máy chạy được app đều cài được Xcode 16 — sàn tối thiểu của pipeline convert (cần macOS 14.5+).
+
+### Thêm
+- **Widget Notification Center** hiển thị lần convert gần nhất: tên extension, trạng thái, thời gian tương đối và tổng số đã convert.
+- **Tiến độ và badge trên Dock** khi đang có batch chạy.
+- **App Intents mới**: mở Settings, ký lại extension cần chú ý, convert từ link Chrome Web Store, xem lịch sử convert; thêm menu "Recent conversions" ở menu bar.
+- **Export/import settings của app** và danh sách key giữ/bỏ gọn được trên thẻ delivered sau lần convert có mang settings sang.
+
+### Sửa lỗi
+- **Fix All sửa đúng đường** (đăng ký vào Safari thay vì codesign ad-hoc) và claim busy đồng bộ, nên batch do shortcut gọi không còn báo "busy" ảo.
+- **Tải xuống bị chặn trước khi đầy đĩa**: Content-Length khai báo vượt ngưỡng bị từ chối trước byte đầu tiên, byte stream được đếm, có timeout 60 s/300 s.
+- **Icon menu bar cross-fade khi đổi trạng thái**, và fade bị ngắt giữa chừng không còn để icon mờ ở 25 % opacity.
+- Polish chuyển động: transition hàng list, đếm số bằng numeric roll, hover lift, cross-fade pill nguồn gốc, accent sidebar trong Settings động, shake hàng batch fail, và sweep Reduce Motion toàn bộ để mọi animation đều về fade.
+
+## 3.0.6-beta — 2026-12-01
 
 ### Sửa lỗi
 - **Mở app từ menu bar hoặc Dock nay đưa cửa sổ lên trước.** Chọn "Mở Agent Duck" (hay bấm đúp icon Dock) khi đang ở app khác có thể để cửa sổ nằm sau app đó: activation policy không còn bị hạ về chế độ menu-bar giữa chừng khi đưa cửa sổ lên, và relaunch khi app đang ẩn vẫn khôi phục được cửa sổ.

@@ -2,10 +2,21 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
-## 3.0.6-beta — 2026-12-01
+## 3.0.7-beta — 2026-12-04
 
 ### Changed
-- **Minimum macOS 15.0** (`project.yml` deploymentTarget + `LSMinimumSystemVersion` của app/extension/widget, plist regen bằng xcodegen) — quyết định sản phẩm 2026-12-04; từ 15.0 mọi máy chạy được app (kể cả Intel 15–26) đều thoả sàn Xcode 16 của R-05 (cần 14.5+). CI chuyển runner `macos-14` → `macos-15`.
+- **Minimum macOS 15.0** (`project.yml` deploymentTarget + `LSMinimumSystemVersion` của app/extension/widget, plist regen bằng xcodegen) — quyết định sản phẩm 2026-12-04; từ 15.0 mọi máy chạy được app (kể cả Intel 15–26) đều thoả sàn Xcode 16 của R-05 (cần 14.5+). CI runner `macos-14` → `macos-15` và thêm step chọn Xcode 26 trên image (`d079d2d`) vì default Xcode 16.4 không compile được symbol SDK 26 (`Glass`/`.glassEffect`).
+
+### Added
+- Widget Notification Center (F-04: `Widget/`, `Sources/Core/WidgetSnapshot.swift`, target mới trong `project.yml`) — `c98db65`.
+- Dock progress/badge khi batch chạy, App Intents mới + menu "Recent conversions" (`38aea9e`); export/import settings + carry-over diff trên thẻ delivered (`1775cb0`, `c0ed2f9`).
+
+### Fixed
+- F-01: Fix All đi đúng đường register + claim busy đồng bộ (`4922171`, `09862c3`, `730515d`); F-02: từ chối download vượt cap sớm + timeout (`9bf4320`).
+- Menu-bar cross-fade khi đổi state và khôi phục opacity khi fade bị ngắt (`9df63ac`, `e62b009`, `c114b25` + `Tests/MenuBarFadeStateTests.swift`).
+- Wave 4: fade content swap ở sheet/banner (`62d6cf2`), accent line sidebar động (`aef57d5`), sweep Reduce Motion 113 site fix 5 chỗ (`cf3e8c7`), shake cho hàng batch fail (`2a37390`).
+
+## 3.0.6-beta — 2026-12-01
 
 ### Fixed
 - **Window on-top khi mở từ ngoài app** (`Sources/Features/Shared/ActivationPolicy.swift` — `beginPresentation()`/`present(_:)`/`needsHold(for:isActive:)`, `Sources/SettingsWindowController.swift` — `MainWindow.show`, `Sources/App.swift` — `applicationShouldHandleReopen`) — presentation hold giữ `.regular` cho tới khi activation landed (deadline 3s nếu không), để policy không bị hạ về `.accessory` giữa chừng; `activate` dời khỏi pass của status-menu action; reopen trả `true` khi app đang hidden để hệ thống vẫn unhide. Test: `Tests/ActivationPolicyTests.swift`, `Tests/MainWindowTests.swift`.
