@@ -907,7 +907,9 @@ struct SettingsView: View {
             } else {
                 if installed {
                     ExtensionHealthPill(health: state)
-                        .animation(.easeInOut(duration: 0.2), value: state)
+                        .animation(Theme.Motion.pick(.easeInOut(duration: 0.2),
+                                                     reduceMotion: reduceMotion),
+                                   value: state)
                 }
                 extensionMenu(rec, state: state, installed: installed)
             }

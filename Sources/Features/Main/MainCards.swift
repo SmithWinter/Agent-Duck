@@ -61,6 +61,8 @@ struct EmptyDropCard: View {
 struct ReadyCard: View {
     @ObservedObject var vm: ConverterViewModel
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     var body: some View {
         if vm.inspecting {
             VStack(spacing: Theme.Space.md) {
@@ -92,7 +94,7 @@ struct ReadyCard: View {
                     OfficialVersionBanner(path: vm.options.inputPath, storeId: vm.pendingStoreId)
                 }
             }
-            .transition(.scale(scale: 0.92).combined(with: .opacity))
+            .transition(reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
         }
     }
 }

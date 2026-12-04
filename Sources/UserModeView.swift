@@ -80,7 +80,8 @@ struct UserModeView: View {
         }
         // Web addresses are accepted so a store link starts its install, and any
         // other address gets a refusal. See `handleDroppedWebURL`.
-        .onDrop(of: [.fileURL, .url], isTargeted: $isTargeted.animation(.easeInOut(duration: 0.15)),
+        .onDrop(of: [.fileURL, .url],
+                isTargeted: $isTargeted.animation(reduceMotion ? nil : .easeInOut(duration: 0.15)),
                 perform: handleDrop)
         .background(WebStorePasteCatcher(onPaste: handlePaste))
         // Edit → Paste reaches the window when no text field has focus. It follows the same rules as ⌘V.
@@ -107,10 +108,16 @@ struct UserModeView: View {
             // the transition, so re-creating the card never repeats it.
             if phase == .failed, !vm.needsXcode, !cancelledByUser {
                 SoundPlayer.play(.error)
-                withAnimation(.linear(duration: 0.45)) { failShake += 1 }
+                // Reduce Motion replays the counter without a transaction: the
+                // shake modifier is still, so there is nothing to animate.
+                withAnimation(Theme.Motion.pick(.linear(duration: 0.45), reduceMotion: reduceMotion,
+                                                reduced: nil)) { failShake += 1 }
             }
             if phase == .done {
-                withAnimation(.linear(duration: 0.6).delay(0.35)) { deliveryBump += 1 }
+                withAnimation(Theme.Motion.pick(.linear(duration: 0.6).delay(0.35),
+                                                reduceMotion: reduceMotion, reduced: nil)) {
+                    deliveryBump += 1
+                }
             }
             announce(phase)
             // A conversion started (drop, store install): the popup would sit
@@ -773,7 +780,8 @@ struct UserModeView: View {
     private func handleDrop(_ providers: [NSItemProvider]) -> Bool {
         guard canReselect else { return false }
         guard !providers.isEmpty else { return false }
-        withAnimation(.linear(duration: 0.3)) { dropSquash += 1 }
+        withAnimation(Theme.Motion.pick(.linear(duration: 0.3), reduceMotion: reduceMotion,
+                                        reduced: nil)) { dropSquash += 1 }
         if providers.count > 1 {
             BatchConvert.loadURLs(from: providers) { urls in
                 startBatch(urls)
@@ -897,7 +905,8 @@ struct UserModeView: View {
             dropRejection = rejection
         }
         SoundPlayer.play(.error)
-        withAnimation(.linear(duration: 0.45)) { failShake += 1 }
+        withAnimation(Theme.Motion.pick(.linear(duration: 0.45), reduceMotion: reduceMotion,
+                                        reduced: nil)) { failShake += 1 }
         Announcer.say([copy("drop.rejected.title", mode: mode), copy(rejection.messageKey, mode: mode)]
             .joined(separator: ". "))
     }

@@ -231,6 +231,8 @@ struct HealthBanner: View {
 
     /// Three pulses over 1.5 s, then the icon rests.
     private func playPulse() {
+        // `Pulse` is still under Reduce Motion, so the counter has nothing to drive.
+        guard !reduceMotion else { return }
         withAnimation(.linear(duration: 1.5)) { pulse += 3 }
     }
 }
