@@ -182,7 +182,7 @@ extension Color {
 //
 // Uses Apple's real Liquid Glass (`.glassEffect`, macOS 26 Tahoe) when
 // available, and falls back to a tuned `.ultraThinMaterial` glass on macOS
-// 13–15 so the app still runs and still reads as glass.
+// 15–25 so the app still reads as glass below Tahoe.
 
 extension View {
     /// Apply Liquid Glass clipped to a rounded rect. `tint` lightly colors the
@@ -478,15 +478,10 @@ private struct SwitchFace: View {
     }
 }
 
-/// Marks the control as a toggle for VoiceOver. The trait needs macOS 14; on
-/// macOS 13 the button keeps its name and On/Off value.
+/// Marks the control as a toggle for VoiceOver.
 private struct ToggleTraitModifier: ViewModifier {
     func body(content: Content) -> some View {
-        if #available(macOS 14.0, *) {
-            content.accessibilityAddTraits(.isToggle)
-        } else {
-            content
-        }
+        content.accessibilityAddTraits(.isToggle)
     }
 }
 

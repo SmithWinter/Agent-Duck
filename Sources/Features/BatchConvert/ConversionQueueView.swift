@@ -262,21 +262,16 @@ struct ConversionQueueView: View {
 
 // MARK: - Status marks
 
-/// The spinner for an item that is working: a turning gear on macOS 14+, the
-/// system spinner on macOS 13. Shared by the batch panel's rows and the grid's cards.
+/// The spinner for an item that is working: a turning gear. Shared by the batch
+/// panel's rows and the grid's cards.
 struct BusyMark: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    @ViewBuilder
     var body: some View {
-        if #available(macOS 14.0, *) {
-            Image(systemName: "gearshape.2.fill")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.Colors.primary)
-                .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
-        } else {
-            ProgressView().controlSize(.small)
-        }
+        Image(systemName: "gearshape.2.fill")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.Colors.primary)
+            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
     }
 }
 
@@ -299,31 +294,16 @@ struct FailedMark: View {
     }
 }
 
-/// The checkmark for a finished item. It bounces once as it appears: a symbol
-/// bounce on macOS 14+, a spring pop on macOS 13. Reduce Motion skips both.
-/// Shared by the batch panel's rows and the grid's cards.
+/// The checkmark for a finished item. It bounces once as it appears. Reduce
+/// Motion skips the bounce. Shared by the batch panel's rows and the grid's cards.
 struct DoneMark: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = false
-    @State private var pop: CGFloat = 1
 
     var body: some View {
-        if #available(macOS 14.0, *) {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.Colors.accentGreen)
-                .symbolEffect(.bounce, value: landed)
-                .onAppear { landed = true }
-        } else {
-            Image(systemName: "checkmark.circle.fill")
-                .font(.system(size: 13, weight: .medium))
-                .foregroundStyle(Theme.Colors.accentGreen)
-                .scaleEffect(pop)
-                .onAppear {
-                    guard !reduceMotion else { return }
-                    pop = 1.15
-                    withAnimation(Theme.Motion.snappy) { pop = 1 }
-                }
-        }
+        Image(systemName: "checkmark.circle.fill")
+            .font(.system(size: 13, weight: .medium))
+            .foregroundStyle(Theme.Colors.accentGreen)
+            .symbolEffect(.bounce, value: landed)
+            .onAppear { landed = true }
     }
 }

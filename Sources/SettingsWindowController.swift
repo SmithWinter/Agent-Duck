@@ -171,13 +171,8 @@ enum MainWindow {
 
 extension View {
     /// The sidebar toggle hides the page list, which Settings never wants.
-    @ViewBuilder
     func removingSidebarToggle() -> some View {
-        if #available(macOS 14.0, *) {
-            toolbar(removing: .sidebarToggle)
-        } else {
-            self
-        }
+        toolbar(removing: .sidebarToggle)
     }
 
     /// macOS 26's soft blur where content scrolls under the toolbar.

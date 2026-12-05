@@ -94,7 +94,7 @@ Muốn đóng gói DMG riêng: `./dmg/make-dmg.sh`. Hình nền được render 
 bash scripts/test.sh
 ```
 
-Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiên: bộ XCTest (hơn 900 test), test của bộ ghi appcast, test chứng minh `--dry-run` không đăng gì, và kiểm tra bảng copy. Đặt `DD=/đường/dẫn` để dùng lại một thư mục DerivedData.
+Một lệnh chạy hết bốn bước và dừng ở bước đỏ đầu tiên: bộ XCTest của app, test của bộ ghi appcast, test chứng minh `--dry-run` không đăng gì, và kiểm tra bảng copy. Đặt `DD=/đường/dẫn` để dùng lại một thư mục DerivedData.
 
 Test bundle đặt ở cùng deployment target 15.0 với app, nên **chạy test cần macOS 15+**. Lần chạy đầu build mất vài phút; các lần sau khoảng 25 giây.
 
@@ -134,7 +134,7 @@ Vibeduck/
 │   ├── Conversion/               # Pipeline convert, ký code, log
 │   ├── Design/                   # Token, component, copy, contrast
 │   └── Features/                 # Health, Resign, ChromeImport, KeepSettings, About, …
-├── Tests/                        # 760 test, chạy bằng scripts/test.sh
+├── Tests/                        # bộ test của app, chạy bằng scripts/test.sh
 ├── Extension/                    # Extension Safari đi kèm ("Add to Safari")
 ├── Resources/                    # Engine đi kèm, icon thanh menu, bản dịch
 ├── dmg/                          # Hình nền và script đóng gói DMG

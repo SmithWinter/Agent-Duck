@@ -1260,22 +1260,21 @@ private struct SettingsGridTexture: View {
 }
 
 extension View {
-    /// A bounce each time `value` changes (macOS 14+). Earlier systems, and Reduce
-    /// Motion, keep the symbol still.
+    /// A bounce each time `value` changes. Reduce Motion keeps the symbol still.
     @ViewBuilder
     func symbolBounce<Value: Equatable>(_ value: Value, reduceMotion: Bool) -> some View {
-        if #available(macOS 14.0, *), !reduceMotion {
+        if !reduceMotion {
             self.symbolEffect(.bounce, value: value)
         } else {
             self
         }
     }
 
-    /// The iterative variable-color effect while `active` (macOS 14+). Earlier
-    /// systems, and Reduce Motion, keep the symbol still.
+    /// The iterative variable-color effect while `active`. Reduce Motion keeps
+    /// the symbol still.
     @ViewBuilder
     func symbolWorking(_ active: Bool, reduceMotion: Bool) -> some View {
-        if #available(macOS 14.0, *), !reduceMotion {
+        if !reduceMotion {
             self.symbolEffect(.variableColor.iterative, isActive: active)
         } else {
             self
