@@ -46,6 +46,22 @@ final class LocalizationParityTests: XCTestCase {
         }
     }
 
+    /// An `Int` interpolation makes `String(localized:)` look its text up under a key
+    /// that spells the argument `%lld`; a table entry keyed with a narrower specifier
+    /// never resolves, so the translation silently never renders. The literals gate
+    /// compares keys by shape and cannot see the difference. `Int32` arguments really
+    /// do use a bare `%d`, which is why this pins the count case instead of banning it.
+    func testTheFixAllResultIsKeyedAsSwiftLooksItUp() {
+        let vietnamese = entries("Localizable", "vi")
+        XCTAssertFalse(vietnamese.isEmpty)
+
+        let value = vietnamese["Fixed %lld extensions."]
+        XCTAssertNotNil(value,
+                        "an Int interpolation is looked up as %lld, so a %d key never resolves")
+        XCTAssertEqual(value?.contains("%lld"), true,
+                       "the value has to spell its Int argument the same way: \(value ?? "")")
+    }
+
     // MARK: - Reading .strings
 
     private func entries(_ table: String, _ language: String) -> [String: String] {
