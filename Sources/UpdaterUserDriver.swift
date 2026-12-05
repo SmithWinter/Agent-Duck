@@ -219,6 +219,9 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         dismissCheckAlert()
         dismissProgress()
         updateLog.finish()
+        // The update session is over, so the download's cancellation goes with it:
+        // this is the teardown that owns it, since a panel's own teardown does not.
+        logCancellation = nil
     }
 
     /// Sheets need a window; without one the alert is skipped and the
@@ -278,7 +281,11 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             panel.orderOut(nil)
         }
         logPanel = nil
-        logCancellation = nil
+        // The download's cancellation outlives this panel, and presenting a panel
+        // dismisses whatever was up first: dropping it here would leave the download
+        // panel's cancel button wired to nothing. It is dropped where the download
+        // itself ends instead — extraction, install, a closed panel, or the teardown
+        // of the whole update session.
     }
 
     /// The panel's content: the terminal log plus the cancel/done buttons. Observes
