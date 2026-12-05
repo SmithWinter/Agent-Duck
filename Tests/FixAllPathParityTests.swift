@@ -86,7 +86,7 @@ final class FixAllPathParityTests: XCTestCase {
         XCTAssertEqual(windowSteps, [.resign, .register, .resign])
         XCTAssertEqual(shortcutSteps, windowSteps, "the shortcut's run diverged from the window's")
         XCTAssertEqual(window.fixed, 3)
-        XCTAssertEqual(shortcut, window.fixed, "the shortcut counted a different number of fixes")
+        XCTAssertEqual(shortcut.fixed, window.fixed, "the shortcut counted a different number of fixes")
         XCTAssertTrue(window.failures.isEmpty)
     }
 
@@ -113,7 +113,9 @@ final class FixAllPathParityTests: XCTestCase {
 
         XCTAssertEqual(window.fixed, 1)
         XCTAssertEqual(window.failures.count, 1)
-        XCTAssertEqual(shortcut, window.fixed)
+        XCTAssertEqual(shortcut.fixed, window.fixed)
+        XCTAssertEqual(shortcut.failures.count, window.failures.count,
+                       "the shortcut must carry the same per-record failures as the window run")
     }
 
     /// A count of extensions that came out signed is not the same as a count of
@@ -160,9 +162,10 @@ final class FixAllPathParityTests: XCTestCase {
         made.bulk.bulkStatus = "Re-signing 1 of 2…"
         defer { made.bulk.bulkStatus = nil }
 
-        let fixed = try await ResignShortcut.run(bulk: made.bulk, plan: [])
+        let outcome = try await ResignShortcut.run(bulk: made.bulk, plan: [])
 
-        XCTAssertEqual(fixed, 0)
+        XCTAssertEqual(outcome.fixed, 0)
+        XCTAssertTrue(outcome.failures.isEmpty)
         XCTAssertEqual(made.bulk.bulkStatus, "Re-signing 1 of 2…",
                        "an empty plan must not clear another run's status")
     }

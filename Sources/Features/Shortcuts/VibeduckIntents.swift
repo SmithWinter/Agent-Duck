@@ -130,33 +130,64 @@ struct ConvertFromLinkIntent: AppIntent {
 /// `bulkStatus` claim — so the two cannot drift apart again.
 @MainActor
 enum ResignShortcut {
-    /// Repairs `plan` and answers the fixed count. Throws `ShortcutsError.busy`
+    /// What a shortcut-driven fix-all ended with: how many records came out fixed,
+    /// and each failure by name and error, so the intent can say which extension
+    /// failed instead of reporting only a count.
+    struct Outcome {
+        let fixed: Int
+        let failures: [(name: String, error: Error)]
+
+        var summary: String { ResignShortcut.summary(fixed: fixed, failures: failures) }
+    }
+
+    /// The spoken result of a fix-all: the fixed count, then one clause per failed
+    /// record. Pure, so tests pin the wording.
+    nonisolated static func summary(fixed: Int, failures: [(name: String, error: Error)]) -> String {
+        var parts: [String] = []
+        if fixed > 0 {
+            parts.append(String(localized: "Fixed \(fixed) extensions.",
+                                comment: "Shortcut result: how many extensions the fix-all repaired."))
+        }
+        for failure in failures {
+            parts.append(String(localized: "\(failure.name) failed: \(failure.error.localizedDescription)",
+                                comment: "Shortcut result: one clause per extension that could not be repaired, with its name and error."))
+        }
+        if parts.isEmpty {
+            return String(localized: "Nothing needed fixing.",
+                          comment: "Shortcut result when the fix-all found no flagged extensions.")
+        }
+        return parts.joined(separator: " ")
+    }
+
+    /// Repairs `plan` and answers the outcome. Throws `ShortcutsError.busy`
     /// when another run already owns the bundles; a plan with nothing in it
-    /// answers 0 without claiming anything.
-    static func run(bulk: BulkActions, plan: [BulkActions.FixTarget]) async throws -> Int {
-        guard !plan.isEmpty else { return 0 }
+    /// answers an empty outcome without claiming anything.
+    static func run(bulk: BulkActions, plan: [BulkActions.FixTarget]) async throws -> Outcome {
+        guard !plan.isEmpty else { return Outcome(fixed: 0, failures: []) }
         guard bulk.canRunFix(plan) else { throw ShortcutsError.busy }
         let result = await bulk.runFixPlan(plan)
         ExtensionHealthMonitor.shared.scan()
-        return result.fixed
+        return Outcome(fixed: result.fixed, failures: result.failures)
     }
 }
 
 /// Re-signs the extensions the health monitor flagged, one after another, and
-/// reports how many came out signed. Runs the same plan and the same per-record
-/// repair the window's own Fix All does, so the results and the notifications match.
+/// reports how many came out signed — and, spoken aloud, which ones failed and why.
+/// Runs the same plan and the same per-record repair the window's own Fix All does,
+/// so the results and the notifications match.
 struct ResignExtensionsIntent: AppIntent {
     static var title: LocalizedStringResource = "Re-sign Extensions That Need Attention"
     static var description = IntentDescription("Re-signs every converted extension Safari has flagged, so it loads again. Waits until the re-signs are done.")
     static var openAppWhenRun = true
 
     @MainActor
-    func perform() async throws -> some IntentResult & ReturnsValue<Int> {
+    func perform() async throws -> some IntentResult & ReturnsValue<Int> & ProvidesDialog {
         let bulk = BulkActions.shared
         ExtensionHealthMonitor.shared.scan()
         let plan = BulkActions.fixPlan(records: bulk.records,
                                        issues: ExtensionHealthMonitor.shared.issues)
-        return .result(value: try await ResignShortcut.run(bulk: bulk, plan: plan))
+        let outcome = try await ResignShortcut.run(bulk: bulk, plan: plan)
+        return .result(value: outcome.fixed, dialog: IntentDialog("\(outcome.summary)"))
     }
 }
 

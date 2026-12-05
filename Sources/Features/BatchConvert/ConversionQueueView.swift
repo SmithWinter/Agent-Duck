@@ -14,6 +14,24 @@ struct ConversionQueueView: View {
     private var t: ModeCopy { ModeCopy(mode: mode) }
     /// The failed row whose log popover is open.
     @State private var logRowID: UUID?
+    /// Confetti burst progress (0...1) for a fully delivered batch; 0 means not
+    /// playing. Skipped under Reduce Motion. `celebrated` drives the header stamp
+    /// and is re-armed when a new batch starts.
+    @State private var celebration: CGFloat = 0
+    @State private var celebrated = false
+    /// Bumped on every burst, so a late unmount task only clears its own burst.
+    @State private var celebrateToken = UUID()
+
+    private static let confettiColors: [Color] = [
+        Theme.Colors.accentGreen, Theme.Colors.primary, .yellow, .orange, .pink
+    ]
+
+    /// Whether the batch on screen just became fully delivered.
+    private var celebrates: Bool {
+        ConversionQueue.celebrates(isRunning: queue.isRunning,
+                                   itemCount: queue.items.count,
+                                   doneCount: queue.doneCount)
+    }
 
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
@@ -24,10 +42,43 @@ struct ConversionQueueView: View {
                         .foregroundStyle(Theme.Colors.ink)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
+                        // StampIn hides content at shown == false, so under Reduce
+                        // Motion the title is always "shown" and the stamp is a fade.
+                        .modifier(StampIn(shown: celebrated || reduceMotion))
                     Text(verbatim: subtitle)
                         .font(Theme.Font.body())
                         .foregroundStyle(Theme.Colors.mute)
                         .fixedSize(horizontal: false, vertical: true)
+                }
+                .overlay {
+                    if !reduceMotion, celebration > 0 {
+                        ConfettiBurst(progress: celebration, colors: Self.confettiColors)
+                            // The header is inert, and so is its confetti: particles
+                            // flung above it must not catch clicks or VoiceOver focus.
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                }
+                .onChange(of: celebrates) { _ in
+                    // Fires only on the flip to fully delivered, not on appear, so
+                    // re-opening the panel does not replay the burst.
+                    guard celebrates, !celebrated else { return }
+                    celebrated = true
+                    guard !reduceMotion else { return }
+                    celebrateToken = UUID()
+                    celebration = 0.001
+                    withAnimation(.linear(duration: 1.1)) { celebration = 1 }
+                    // Unmount the burst once it has played out, so the particles
+                    // stop being laid out for the rest of the panel's life. The
+                    // token guards a replayed task from unmounting a newer burst.
+                    let token = celebrateToken
+                    Task { @MainActor in
+                        try? await Task.sleep(for: .seconds(1.3))
+                        if token == celebrateToken { celebration = 0 }
+                    }
+                }
+                .onChange(of: queue.isRunning) { running in
+                    if running { celebrated = false; celebration = 0 }
                 }
 
                 if queue.isRunning {

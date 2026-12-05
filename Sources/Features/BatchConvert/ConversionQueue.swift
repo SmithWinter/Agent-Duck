@@ -135,6 +135,12 @@ final class ConversionQueue: ObservableObject {
         isRunning || itemCount > 0
     }
 
+    /// Whether a finished batch earns the one-shot celebration burst: every item
+    /// delivered, none failed. Kept pure so it is testable without a batch.
+    nonisolated static func celebrates(isRunning: Bool, itemCount: Int, doneCount: Int) -> Bool {
+        !isRunning && itemCount > 0 && doneCount == itemCount
+    }
+
     /// Whether the main window shows the batch as a grid of cards, one per extension.
     /// A running batch shows each item's own state that way, so the whole batch is
     /// readable at once; once it ends the row panel takes the column back, because the

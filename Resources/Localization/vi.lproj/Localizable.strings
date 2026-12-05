@@ -372,3 +372,5 @@
 "That link isn't a web address. Use one that starts with http:// or https://." = "Liên kết đó không phải địa chỉ web. Hãy dùng liên kết bắt đầu bằng http:// hoặc https://.";
 "That link returned an empty file." = "Liên kết đó trả về một tệp rỗng.";
 "The download failed with status %lld." = "Tải xuống thất bại với mã trạng thái %lld.";
+"Fixed %d extensions." = "Đã sửa %d tiện ích.";
+"Nothing needed fixing." = "Không có gì cần sửa.";

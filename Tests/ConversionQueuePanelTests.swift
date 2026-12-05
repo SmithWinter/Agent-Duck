@@ -102,4 +102,17 @@ final class ConversionQueuePanelTests: XCTestCase {
             }
         }
     }
+
+    /// The celebration burst is for a fully delivered batch: every item done, none
+    /// failed, and the run over. A partial batch, a running batch, or no batch at
+    /// all must not fire it.
+    func testCelebrationNeedsEveryItemDelivered() {
+        XCTAssertTrue(ConversionQueue.celebrates(isRunning: false, itemCount: 3, doneCount: 3))
+        XCTAssertFalse(ConversionQueue.celebrates(isRunning: false, itemCount: 3, doneCount: 2),
+                       "one failure or skip means no burst")
+        XCTAssertFalse(ConversionQueue.celebrates(isRunning: true, itemCount: 3, doneCount: 3),
+                       "a running batch has not finished yet")
+        XCTAssertFalse(ConversionQueue.celebrates(isRunning: false, itemCount: 0, doneCount: 0),
+                       "an empty queue is not a delivered batch")
+    }
 }
