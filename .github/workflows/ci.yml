@@ -43,11 +43,18 @@ jobs:
           mkdir -p Resources/engine
           xcodegen generate
 
-      # Same SwiftPM invocation as the app target's "Build Engine" script phase,
-      # run directly so a failure prints its compiler output in the job log
-      # (xcodebuild swallows script-phase stdout into the xcresult).
+      # Mirrors the app target's "Build Engine" script phase command for command,
+      # so a failure prints in the job log (xcodebuild swallows script-phase
+      # stdout into the xcresult). The Test step re-runs the phase itself.
       - name: Build engine
-        run: /usr/bin/swift build -c debug --package-path Engine --arch arm64 --arch x86_64
+        run: |
+          /usr/bin/swift build -c debug --package-path Engine --arch arm64 --arch x86_64
+          bin="$(/usr/bin/swift build -c debug --package-path Engine --arch arm64 --arch x86_64 --show-bin-path)"
+          echo "bin=$bin"
+          ls -la "$bin/vibeduck-engine"
+          /usr/bin/install -m 755 "$bin/vibeduck-engine" /tmp/vibeduck-engine
+          /usr/bin/codesign --force --sign - --options runtime /tmp/vibeduck-engine
+          /usr/bin/codesign --verify --verbose /tmp/vibeduck-engine
 
       - name: Test
         run: bash scripts/test.sh
