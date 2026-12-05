@@ -43,5 +43,11 @@ jobs:
           mkdir -p Resources/engine
           xcodegen generate
 
+      # Same SwiftPM invocation as the app target's "Build Engine" script phase,
+      # run directly so a failure prints its compiler output in the job log
+      # (xcodebuild swallows script-phase stdout into the xcresult).
+      - name: Build engine
+        run: /usr/bin/swift build -c debug --package-path Engine --arch arm64 --arch x86_64
+
       - name: Test
         run: bash scripts/test.sh
