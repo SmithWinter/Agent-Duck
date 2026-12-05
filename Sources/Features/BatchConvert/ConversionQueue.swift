@@ -141,6 +141,20 @@ final class ConversionQueue: ObservableObject {
         !isRunning && itemCount > 0 && doneCount == itemCount
     }
 
+    /// Whether a finished batch is still owed its celebration. Set where a batch
+    /// stops fully delivered. The panel is only built once the batch is over — the
+    /// grid holds the column while it runs — so the signal has to outlive the view
+    /// that would otherwise hold it, and wait for the panel that plays it.
+    @Published private(set) var isCelebrationPending = false
+
+    /// Takes the owed celebration, so exactly one panel plays it: a panel re-created
+    /// later finds nothing pending and stays quiet. Answers false when there is none.
+    func takeCelebration() -> Bool {
+        guard isCelebrationPending else { return false }
+        isCelebrationPending = false
+        return true
+    }
+
     /// Whether the main window shows the batch as a grid of cards, one per extension.
     /// A running batch shows each item's own state that way, so the whole batch is
     /// readable at once; once it ends the row panel takes the column back, because the
@@ -327,6 +341,7 @@ final class ConversionQueue: ObservableObject {
         guard !isRunning else { return }
         items = []
         stopReason = nil
+        isCelebrationPending = false
     }
 
     private func launch(_ newItems: [QueueItem], vm: ConverterViewModel, signingAnswered: Bool) {
@@ -341,6 +356,7 @@ final class ConversionQueue: ObservableObject {
         self.vm = vm
         items = newItems
         stopReason = nil
+        isCelebrationPending = false
         batchID = UUID()
         isRunning = true
         vm.batchActive = true
@@ -460,6 +476,10 @@ final class ConversionQueue: ObservableObject {
             items[i].status = .skipped(leftover)
         }
         isRunning = false
+        // Every item is settled by now, so this is the one place the batch can be
+        // known fully delivered. The panel reads it when it takes the column.
+        isCelebrationPending = Self.celebrates(isRunning: isRunning, itemCount: items.count,
+                                             doneCount: doneCount)
         batchEnded()
         Announcer.say(closingTitle)
         if let vm {

@@ -484,6 +484,83 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertNil(harness.queue.stopReason)
     }
 
+    /// The celebration is played by the panel, and the panel is only built once the
+    /// batch is over: while a batch runs, the grid holds the column. So the burst
+    /// cannot be a change the panel observes — it has to be waiting in the queue when
+    /// the panel arrives, and be taken exactly once so a re-opened panel stays quiet.
+    func testAFullyDeliveredBatchLeavesOneCelebrationToTake() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+
+        XCTAssertTrue(harness.queue.isCelebrationPending,
+                      "a batch that delivered every item owes the burst")
+        XCTAssertTrue(harness.queue.takeCelebration(), "the panel that shows it plays it")
+        XCTAssertFalse(harness.queue.takeCelebration(), "the burst is one per batch")
+        XCTAssertFalse(harness.queue.isCelebrationPending)
+    }
+
+    /// One failure means the batch did not land clean, so nothing is owed.
+    func testAPartialBatchLeavesNoCelebrationToTake() async throws {
+        let harness = try makeHarness(engine: FakeEngine(exits: [1, 0]))
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+
+        XCTAssertFalse(harness.queue.isCelebrationPending)
+        XCTAssertFalse(harness.queue.takeCelebration(), "a partial batch must not celebrate")
+    }
+
+    /// Taking the celebration must not retire it for good: a batch that failed one
+    /// item and then delivered it on Retry Failed lands fully delivered, and that is
+    /// where the burst belongs — not on the partial end it passed through.
+    func testARetryThatDeliversTheRestEarnsTheCelebration() async throws {
+        let engine = FakeEngine(exits: [1, 0, 0])
+        let harness = try makeHarness(engine: engine, signedIn: false)
+        let names = ["Alpha", "Beta"]
+        let folders = try names.map(makeExtension)
+
+        harness.queue.start(zip(folders, names).map { item($0.0, named: $0.1) }, vm: harness.vm)
+        let parked = await waitUntil { harness.queue.isAwaitingSigningAnswer }
+        XCTAssertTrue(parked, "the batch never asked the signing question")
+        harness.queue.confirmParkedBatch()
+
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertTrue(harness.queue.items[0].status.isFailed)
+        XCTAssertEqual(harness.queue.items[1].status, .done)
+        XCTAssertFalse(harness.queue.takeCelebration(), "a batch that lost an item does not celebrate")
+
+        harness.queue.retryFailed()
+        let retried = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(retried)
+        XCTAssertEqual(harness.queue.items.map(\.status), [.done, .done])
+        XCTAssertTrue(harness.queue.takeCelebration(), "the retry delivered the last item")
+        XCTAssertFalse(harness.queue.takeCelebration())
+    }
+
+    /// Dismissing drops the rows, so an owed burst has nothing left to celebrate.
+    func testDismissingABatchDropsItsCelebration() async throws {
+        let harness = try makeHarness(engine: FakeEngine())
+        let folder = try makeExtension("Alpha")
+
+        harness.queue.start([item(folder, named: "Alpha")], vm: harness.vm)
+        let finished = await waitUntil { harness.queue.isFinished }
+        XCTAssertTrue(finished)
+        XCTAssertTrue(harness.queue.isCelebrationPending)
+
+        harness.queue.dismiss()
+        XCTAssertFalse(harness.queue.isCelebrationPending)
+        XCTAssertFalse(harness.queue.takeCelebration())
+    }
+
     /// The window's column rule, read off a real finished batch. The panel keeps the
     /// column afterwards only because `finish()` resets the view model: a leftover
     /// `.done` phase hides the rows behind a single-run card, and no queue-level

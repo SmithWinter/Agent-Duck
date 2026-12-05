@@ -15,10 +15,8 @@ struct ConversionQueueView: View {
     /// The failed row whose log popover is open.
     @State private var logRowID: UUID?
     /// Confetti burst progress (0...1) for a fully delivered batch; 0 means not
-    /// playing. Skipped under Reduce Motion. `celebrated` drives the header stamp
-    /// and is re-armed when a new batch starts.
+    /// playing. Skipped under Reduce Motion.
     @State private var celebration: CGFloat = 0
-    @State private var celebrated = false
     /// Bumped on every burst, so a late unmount task only clears its own burst.
     @State private var celebrateToken = UUID()
 
@@ -26,12 +24,10 @@ struct ConversionQueueView: View {
         Theme.Colors.accentGreen, Theme.Colors.primary, .yellow, .orange, .pink
     ]
 
-    /// Whether the batch on screen just became fully delivered.
-    private var celebrates: Bool {
-        ConversionQueue.celebrates(isRunning: queue.isRunning,
-                                   itemCount: queue.items.count,
-                                   doneCount: queue.doneCount)
-    }
+    /// Whether the header shows its title. A batch that landed fully delivered holds
+    /// the stamp until the panel takes its celebration; every other case — a partial
+    /// batch, a panel re-opened after the burst played — shows the title at once.
+    private var stampShown: Bool { !queue.isCelebrationPending }
 
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
@@ -44,7 +40,7 @@ struct ConversionQueueView: View {
                         .fixedSize(horizontal: false, vertical: true)
                         // StampIn hides content at shown == false, so under Reduce
                         // Motion the title is always "shown" and the stamp is a fade.
-                        .modifier(StampIn(shown: celebrated || reduceMotion))
+                        .modifier(StampIn(shown: stampShown || reduceMotion))
                     Text(verbatim: subtitle)
                         .font(Theme.Font.body())
                         .foregroundStyle(Theme.Colors.mute)
@@ -59,11 +55,13 @@ struct ConversionQueueView: View {
                             .accessibilityHidden(true)
                     }
                 }
-                .onChange(of: celebrates) { _ in
-                    // Fires only on the flip to fully delivered, not on appear, so
-                    // re-opening the panel does not replay the burst.
-                    guard celebrates, !celebrated else { return }
-                    celebrated = true
+                .onAppear {
+                    // The panel is only built once the batch is over — a running batch
+                    // holds the column through the grid — so landing fully delivered
+                    // happens here, not as a change on a live view. The queue keeps
+                    // the celebration until a panel takes it, which is also what
+                    // releases the header stamp, so the burst is one per batch.
+                    guard queue.takeCelebration() else { return }
                     guard !reduceMotion else { return }
                     celebrateToken = UUID()
                     celebration = 0.001
@@ -76,9 +74,6 @@ struct ConversionQueueView: View {
                         try? await Task.sleep(for: .seconds(1.3))
                         if token == celebrateToken { celebration = 0 }
                     }
-                }
-                .onChange(of: queue.isRunning) { running in
-                    if running { celebrated = false; celebration = 0 }
                 }
 
                 if queue.isRunning {
