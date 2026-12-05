@@ -2,6 +2,23 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.9-beta — 2026-12-05
+
+### Added
+- **Batch celebration.** When every queued extension comes out done, the batch panel's header stamps in and a one-shot confetti burst plays over it — the same language the single-run delivered card already speaks. It fires once per batch and is skipped under Reduce Motion.
+- **Spoken fix-all results name the failures.** The re-sign shortcut's intent now returns a dialog naming each failed extension with its error, instead of reporting only the fixed count.
+
+### Fixed
+- **Origin pills in the recent list are right-aligned again** — the pill no longer drifts left on rows with long extension names.
+- **The update log panel's Cancel button works again.** Presenting the panel used to drop the download's cancellation closure, leaving a live-looking button wired to nothing; the cancellation now belongs to the download and ends with it (extraction, install, panel close, or session end).
+- **The terminal log panel fits its content** instead of leaving dead margins around it.
+- **A fully delivered batch no longer loses its closing title.** The celebration signal now lives on the queue and is handed to exactly one panel, so the burst actually plays and the header stamp is never left hidden.
+- **The Vietnamese fix-all count renders in Vietnamese.** The table entry is keyed the way Swift looks it up (`%lld`, not `%d`), pinned by a parity test.
+- CI: the engine script phase now runs under a scrubbed environment, fixing duplicate-output failures that previously showed only inside the xcresult; CI also compiles the engine package as its own visible step and uploads the test xcresult on failure.
+
+### Changed
+- Dead macOS 13/14 `#available` branches removed now that the deployment floor is macOS 15.0.
+
 ## 3.0.8-beta — 2026-12-05
 
 ### Added

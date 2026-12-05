@@ -2,6 +2,22 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.9-beta — 2026-12-05
+
+### Thêm
+- **Pháo hoa cho batch giao đủ** (`b262c18`): khi cả hàng đợi xong xuôi, header panel stamp vào kèm một burst confetti một lần — cùng ngôn ngữ thẻ delivered của chạy đơn. Mỗi batch một phát, tắt khi Reduce Motion, key bằng token nên unmount muộn chỉ xoá burst của chính nó.
+- **Intent re-sign báo lỗi từng extension** (`b262c18`): dialog nêu tên từng extension lỗi kèm error thay vì chỉ đếm số đã sửa (`ResignShortcut.Outcome` + summary thuần, có test).
+
+### Sửa
+- **Pill origin trong list gần đây canh phải lại** (`2afe286`) — cột pill không còn trôi sang trái ở tên dài.
+- **Nút Hủy của log cập nhật sống lại** (`eedc9ea`): teardown của `presentLogPanel` từng nil closure hủy Sparkle của lượt tải nên nút bấm không ăn; giờ closure sống cùng lượt tải, chỉ mất khi tải hoặc phiên kết thúc. Panel cũng vừa nội dung hơn (`50a9abe`).
+- **Batch giao đủ giữ được tiêu đề đóng và thực sự ăn mừng** (`27b1955`): panel chỉ được dựng sau khi batch kết thúc nên `onChange` cũ không bao giờ chạy — và `StampIn` còn `opacity(0)` giấu luôn cả title. Queue giờ ghi nhận phát ăn mừng đang chờ và chuyển cho đúng một panel.
+- **Clause số đã sửa bản Việt hiện đúng** (`6d12ee8`): `String(localized:)` tra `Int` theo `%lld`, entry key `%d` là chết. Có test parity ghim.
+- **Phase kịch bản engine của CI chạy dưới `env -i`** (`30e6f14`): env thừa kế từ xcodebuild làm SwiftPM báo duplicate-output chỉ thấy trong xcresult. CI còn biên dịch sẵn gói engine thành step riêng và upload xcresult khi fail (`8a1b93e`, `e9ba392`, `11a2d1e`, `dfcca7f`, `6d0baee`).
+
+### Thay đổi
+- **Bỏ nhánh macOS 13/14 đã chết** (`02e1614`) — gập 9 nhánh else của `#available` từ khi sàn lên 15.0; README không còn hard-code số test dễ trôi.
+
 ## 3.0.8-beta — 2026-12-05
 
 ### Thêm

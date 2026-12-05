@@ -2,6 +2,22 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.9-beta — 2026-12-05
+
+### Added
+- **Batch celebration** (`b262c18`): when a queued batch lands fully delivered, the panel header stamps in with a one-shot confetti burst — the same language as the single-run delivered card. One per batch, skipped under Reduce Motion, token-keyed so a late unmount clears only its own burst.
+- **The re-sign intent reports per-extension failures** (`b262c18`): the dialog names each failed extension with its error instead of only the fixed count (`ResignShortcut.Outcome` + pure summary, tested).
+
+### Fixed
+- **Origin pills right-aligned again in the recent list** (`2afe286`) — the pill column no longer drifts left on long names.
+- **Update-log Cancel is armed again** (`eedc9ea`): `presentLogPanel`'s teardown used to nil the download's Sparkle cancellation, leaving the button inert; the cancellation now belongs to the download and is dropped only where the download or session ends. The panel also fits its content (`50a9abe`).
+- **A fully delivered batch keeps its closing title and actually celebrates** (`27b1955`): the panel is only instantiated after the batch ends, so the old `onChange` never fired — and `StampIn`'s `opacity(0)` hid the title too. The queue now records the pending celebration and hands it to exactly one panel.
+- **The Vietnamese fix-count clause renders** (`6d12ee8`): `String(localized:)` looks an `Int` up as `%lld`; the vi entry keyed `%d` was dead. Pinned by a parity test.
+- **CI engine phase runs under `env -i`** (`30e6f14`): inherited xcodebuild env made SwiftPM emit duplicate-output errors visible only in the xcresult. CI also compiles the engine as its own step and uploads the test xcresult on failure (`8a1b93e`, `e9ba392`, `11a2d1e`, `dfcca7f`, `6d0baee`).
+
+### Changed
+- **Dead macOS 13/14 branches removed** (`02e1614`) — nine `#available` else-branches collapsed now that the floor is 15.0; README no longer hard-codes drifting test counts.
+
 ## 3.0.8-beta — 2026-12-05
 
 ### Added

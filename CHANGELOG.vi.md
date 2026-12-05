@@ -2,6 +2,23 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.9-beta — 2026-12-05
+
+### Thêm
+- **Pháo mừng cho batch giao đủ.** Khi mọi extension trong hàng đợi đều xong, header của panel batch stamp vào và một burst confetti một lần chạy qua — cùng ngôn ngữ với thẻ delivered của lần chạy đơn. Mỗi batch một lần, bỏ qua khi Reduce Motion.
+- **Kết quả fix-all đọc lên nêu cả phần lỗi.** Intent re-sign giờ trả về một dialog nêu tên từng extension lỗi kèm lỗi, thay vì chỉ báo số đã sửa.
+
+### Sửa
+- **Pill origin trong danh sách gần đây được canh phải lại** — pill không còn trôi sang trái ở các row có tên extension dài.
+- **Nút Hủy của panel log cập nhật hoạt động lại.** Mở panel từng làm rơi closure hủy của lượt tải, để lại một nút trông sống nhưng bấm không ăn; giờ closure hủy sống cùng lượt tải và mất cùng nó (khi giải nén, cài, đóng panel, hoặc hết phiên).
+- **Panel log kiểu terminal vừa khít nội dung** thay vì để lề chết xung quanh.
+- **Batch giao đủ không còn bị mất tiêu đề đóng.** Tín hiệu ăn mừng giờ nằm trên queue và được chuyển cho đúng một panel, nên burst thực sự chạy và stamp của header không bao giờ bị ẩn.
+- **Số extension đã sửa bản tiếng Việt hiện đúng tiếng Việt.** Entry trong bảng được key đúng cách Swift tra (`%lld`, không phải `%d`), có test parity ghim lại.
+- CI: phase kịch bản engine chạy trong môi trường đã scrub, sửa lỗi duplicate-output trước chỉ hiện trong xcresult; CI cũng biên dịch sẵn gói engine thành một step riêng và upload xcresult của test khi fail.
+
+### Thay đổi
+- Bỏ các nhánh `#available` macOS 13/14 đã chết từ khi sàn được nâng lên 15.0.
+
 ## 3.0.8-beta — 2026-12-05
 
 ### Thêm
