@@ -21,6 +21,13 @@ if [ "${CI:-}" = "true" ]; then
   PARALLEL_FLAG="-parallel-testing-enabled NO"
 fi
 
+# VERBOSE=1 adds -verbose so script-phase output (e.g. Build Engine's SwiftPM
+# run) lands in the log instead of only in the xcresult.
+VERBOSE_FLAG=""
+if [ "${VERBOSE:-0}" = "1" ]; then
+  VERBOSE_FLAG="-verbose"
+fi
+
 step "xcodegen project"
 # The release regenerates the project before building, so the gate must test the
 # regenerated project too: a stale tracked .xcodeproj would pass here while the
@@ -49,7 +56,7 @@ if [ -n "$installed_app" ]; then
   defaults write com.smithwinter.vibeduck.testhost AppleLanguages -array en
 fi
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
-  -destination 'platform=macOS' -derivedDataPath "$DD" $PARALLEL_FLAG $TESTHOST_ARG
+  -destination 'platform=macOS' -derivedDataPath "$DD" $PARALLEL_FLAG $TESTHOST_ARG $VERBOSE_FLAG
 
 step "appcast writer"
 bash scripts/test-appcast-insert.sh

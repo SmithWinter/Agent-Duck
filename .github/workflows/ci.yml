@@ -57,4 +57,4 @@ jobs:
           /usr/bin/codesign --verify --verbose /tmp/vibeduck-engine
 
       - name: Test
-        run: bash scripts/test.sh
+        run: VERBOSE=1 bash scripts/test.sh
