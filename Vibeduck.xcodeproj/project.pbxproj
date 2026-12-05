@@ -1463,7 +1463,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -eu\ncase \"${CONFIGURATION:-Debug}\" in\n  Release) config=release ;;\n  *) config=debug ;;\nesac\nbuild() {\n  /usr/bin/swift build -c \"$config\" --package-path \"$SRCROOT/Engine\" \\\n    --arch arm64 --arch x86_64 \"$@\"\n}\nbuild\nbin=\"$(build --show-bin-path)\"\ndest=\"$SRCROOT/Resources/engine\"\n/bin/rm -rf \"$dest\"\n/bin/mkdir -p \"$dest\"\n/usr/bin/install -m 755 \"$bin/vibeduck-engine\" \"$dest/vibeduck-engine\"\n/usr/bin/codesign --force --sign - --options runtime \"$dest/vibeduck-engine\"\n";
+			shellScript = "set -eu\ncase \"${CONFIGURATION:-Debug}\" in\n  Release) config=release ;;\n  *) config=debug ;;\nesac\nbuild() {\n  # Script phases inherit the outer build's settings as env vars\n  # (PRODUCT_NAME, TARGET_BUILD_DIR, OBJROOT, ...). SwiftPM's xcbuild\n  # backend picks them up and tries to produce the *app* inside the\n  # package's .build, dying on duplicate output files. Scrub to a\n  # minimal env; xcode-select still resolves the chosen toolchain.\n  env -i HOME=\"${HOME:?}\" PATH=/usr/bin:/bin:/usr/sbin:/sbin \\\n    /usr/bin/swift build -c \"$config\" --package-path \"$SRCROOT/Engine\" \\\n    --arch arm64 --arch x86_64 \"$@\"\n}\nbuild\nbin=\"$(build --show-bin-path)\"\ndest=\"$SRCROOT/Resources/engine\"\n/bin/rm -rf \"$dest\"\n/bin/mkdir -p \"$dest\"\n/usr/bin/install -m 755 \"$bin/vibeduck-engine\" \"$dest/vibeduck-engine\"\n/usr/bin/codesign --force --sign - --options runtime \"$dest/vibeduck-engine\"\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 

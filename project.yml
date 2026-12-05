@@ -167,7 +167,13 @@ targets:
             *) config=debug ;;
           esac
           build() {
-            /usr/bin/swift build -c "$config" --package-path "$SRCROOT/Engine" \
+            # Script phases inherit the outer build's settings as env vars
+            # (PRODUCT_NAME, TARGET_BUILD_DIR, OBJROOT, ...). SwiftPM's xcbuild
+            # backend picks them up and tries to produce the *app* inside the
+            # package's .build, dying on duplicate output files. Scrub to a
+            # minimal env; xcode-select still resolves the chosen toolchain.
+            env -i HOME="${HOME:?}" PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+              /usr/bin/swift build -c "$config" --package-path "$SRCROOT/Engine" \
               --arch arm64 --arch x86_64 "$@"
           }
           build
