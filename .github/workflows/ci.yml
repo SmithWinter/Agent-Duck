@@ -58,3 +58,13 @@ jobs:
 
       - name: Test
         run: VERBOSE=1 bash scripts/test.sh
+
+      # The Build Engine script phase's output only lands in the xcresult;
+      # upload it on failure so the failing command is readable offline.
+      - name: Upload xcresult on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-xcresult
+          path: .build/test-dd/Logs/Test/*.xcresult
+          retention-days: 3
