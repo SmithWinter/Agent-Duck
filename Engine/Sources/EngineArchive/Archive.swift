@@ -154,6 +154,7 @@ public enum Archive {
 
         let root = URL(fileURLWithPath: destination, isDirectory: true)
         try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        var writtenBytes = 0
         for entry in found {
             let target = root.appendingPathComponent(entry.relative)
             if entry.isDirectory {
@@ -164,9 +165,32 @@ public enum Archive {
                 at: target.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
+            // Re-checked at read time, not trusted from the walk: a file swapped
+            // for a symlink since must not be followed, a FIFO or device must
+            // not block the read, and a file that grew (or reported no size)
+            // must still respect the byte ceiling.
+            let check: URLResourceValues
+            do {
+                check = try entry.url.resourceValues(
+                    forKeys: [.isSymbolicLinkKey, .isRegularFileKey]
+                )
+            } catch {
+                throw ArchiveError.corrupt("cannot read \(entry.url.path)")
+            }
+            if check.isSymbolicLink == true {
+                throw ArchiveError.symlink(entry.relative)
+            }
+            guard check.isRegularFile == true else {
+                throw ArchiveError.corrupt("not a regular file: \(entry.relative)")
+            }
             let data: Data
             do { data = try Data(contentsOf: entry.url) } catch {
                 throw ArchiveError.corrupt("cannot read \(entry.url.path)")
+            }
+            writtenBytes += data.count
+            guard writtenBytes <= limits.maxUncompressedBytes else {
+                throw ArchiveError.tooLarge(limit: limits.maxUncompressedBytes,
+                                            found: writtenBytes)
             }
             try data.write(to: target)
         }

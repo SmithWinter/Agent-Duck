@@ -63,11 +63,11 @@
 "failure.cause.bundle_id" = "Bundle ID của app vừa build không khớp với Safari yêu cầu.";
 "failure.cause.incomplete" = "Quá trình chuyển đổi dừng trước khi hoàn tất.";
 "failure.cause.input_missing" = "File extension không còn ở vị trí đã chọn.";
-"failure.cause.input_unreadable" = "Không đọc được extension — file có thể bị hỏng, hoặc macOS đang chặn quyền đọc vị trí của nó.";
+"failure.cause.input_unreadable" = "Không đọc được extension — có thể bị hỏng, hoặc macOS đang chặn quyền đọc vị trí của nó.";
 "failure.cause.packager" = "Công cụ đóng gói của Apple không tạo được dự án Safari.";
 "failure.fix.build_failed" = "Mở chi tiết để xem lỗi của Xcode, rồi thử lại.";
 "failure.fix.input_missing" = "Chọn lại extension.";
-"failure.fix.input_unreadable" = "Kiểm tra lại file, hoặc cấp quyền cho Agent Duck ở System Settings → Privacy & Security, rồi chọn lại.";
+"failure.fix.input_unreadable" = "Kiểm tra lại extension, hoặc cấp quyền cho Agent Duck ở System Settings → Privacy & Security, rồi chọn lại.";
 "failure.fix.packager" = "Kiểm tra Xcode đã được cài và chọn đúng, rồi thử lại.";
 "failure.fix.retry_or_report" = "Thử lại. Nếu vẫn lỗi, sao chép nhật ký và báo lỗi cho chúng tôi.";
 "feedback.sheet.body_placeholder" = "Đã xảy ra chuyện gì?";

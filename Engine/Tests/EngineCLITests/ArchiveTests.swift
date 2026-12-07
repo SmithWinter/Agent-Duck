@@ -444,4 +444,18 @@ final class ArchiveTests: XCTestCase {
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination))
     }
+
+    /// A FIFO in a folder input must not block the copy on `Data(contentsOf:)`:
+    /// the read-time check refuses non-regular files instead of reading them.
+    func testExtractDirectoryRefusesANonRegularFile() throws {
+        let source = try makeFolder("fifo-src", files: ["manifest.json": "{}"])
+        let fifo = URL(fileURLWithPath: source).appendingPathComponent("pipe")
+        XCTAssertEqual(mkfifo(fifo.path, 0o600), 0)
+        defer { unlink(fifo.path) }
+
+        let destination = scratch.appendingPathComponent("fifo-out").path
+        XCTAssertThrowsError(try Archive.extract(at: source, to: destination)) { error in
+            XCTAssertEqual(error as? ArchiveError, .corrupt("not a regular file: pipe"))
+        }
+    }
 }

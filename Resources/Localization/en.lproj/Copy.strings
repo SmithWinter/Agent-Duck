@@ -63,11 +63,11 @@
 "failure.cause.bundle_id" = "The built app's bundle ID doesn't match what Safari expects.";
 "failure.cause.incomplete" = "The conversion stopped before it finished.";
 "failure.cause.input_missing" = "The extension file is no longer at the picked location.";
-"failure.cause.input_unreadable" = "The extension couldn't be read — the archive may be corrupt, or macOS may be blocking access to its location.";
+"failure.cause.input_unreadable" = "The extension couldn't be read — it may be corrupt, or macOS may be blocking access to its location.";
 "failure.cause.packager" = "Apple's packager did not create the Safari project.";
 "failure.fix.build_failed" = "Open the details to see Xcode's error, then try again.";
 "failure.fix.input_missing" = "Pick the extension again.";
-"failure.fix.input_unreadable" = "Check the file, or grant Agent Duck access to its folder under System Settings → Privacy & Security, then pick it again.";
+"failure.fix.input_unreadable" = "Check the extension, or grant Agent Duck access to its folder under System Settings → Privacy & Security, then pick it again.";
 "failure.fix.packager" = "Check that Xcode is installed and selected, then try again.";
 "failure.fix.retry_or_report" = "Try again. If it keeps failing, copy the log and report it.";
 "feedback.sheet.body_placeholder" = "What happened?";
