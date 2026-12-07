@@ -46,6 +46,21 @@ public enum Installer {
     /// installer uses for exactly this.
     public static let ditto = "/usr/bin/ditto"
 
+    /// `/usr/bin/pluginkit`. Safari lists web extensions from the PlugInKit
+    /// database, and `lsregister` alone does not reliably put an appex into it,
+    /// so registration has to name each appex itself.
+    public static let pluginkit = "/usr/bin/pluginkit"
+
+    /// The app extensions inside an app bundle, sorted so registration runs in
+    /// a deterministic order. Empty when the app has no `Contents/PlugIns`.
+    public static func appexPaths(in app: URL, fileManager: FileManager = .default) -> [URL] {
+        let plugIns = app.appendingPathComponent("Contents/PlugIns", isDirectory: true)
+        return ((try? fileManager.contentsOfDirectory(atPath: plugIns.path)) ?? [])
+            .filter { $0.hasSuffix(".appex") }
+            .sorted()
+            .map { plugIns.appendingPathComponent($0, isDirectory: true) }
+    }
+
     public static func install(
         app: URL,
         into destination: Destination,
@@ -120,18 +135,38 @@ public enum Installer {
         return Installed(app: target, registered: true)
     }
 
-    /// Tells Launch Services about a bundle that is already in place.
+    /// Tells PlugInKit and Launch Services about a bundle that is already in place.
     ///
     /// Separate from `install` because packaging copies the bundle itself: the
     /// step that is easy to forget is the registration, not the copy, and a
     /// forgotten registration looks like a conversion that worked until the user
-    /// opens Safari and finds nothing.
+    /// opens Safari and finds nothing. PlugInKit comes first and runs per appex:
+    /// Safari reads extensions from its database, and a `Path = …` entry for the
+    /// installed copy is what makes the extension visible — and what the app's
+    /// own health check later looks for.
     @discardableResult
     public static func register(
         app: URL,
         launcher: @escaping ToolLauncher = Subprocess.system,
-        environment: [String: String] = Subprocess.safeEnvironment()
+        environment: [String: String] = Subprocess.safeEnvironment(),
+        fileManager: FileManager = .default
     ) throws -> URL {
+        for appex in appexPaths(in: app, fileManager: fileManager) {
+            let added = try run(
+                pluginkit,
+                ["-a", appex.path],
+                launcher: launcher,
+                environment: environment
+            )
+            guard added.exitCode == 0 else {
+                throw EngineError(
+                    code: .installFailed,
+                    message: "the app was copied but not registered",
+                    detail: "pluginkit -a \(appex.lastPathComponent) exited \(added.exitCode): \(Verifier.tail(added))",
+                    phase: .installing
+                )
+            }
+        }
         let result = try run(
             lsregister,
             ["-f", app.path],
