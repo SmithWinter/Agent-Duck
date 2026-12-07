@@ -9,6 +9,10 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 - **A wedged bulk re-sign can no longer hold the doors locked** (`5771751`): the busy flag is released on every exit path (`defer`), not just the happy one.
 - **Store-bought and native goods no longer wear the "original" compass** (`63425b6`, `296c8d2`, `c97eeb4`): foreign rows show no mark unless something is actually broken, and the dossier's re-sign call is made by origin at once — foreign stock gets the refusal note immediately, not a button that fails on someone else's signature.
 - **Settings shelves keep one shape at any width** (`2bfa184`): pills stay pinned right and long names truncate, instead of some rows wrapping their tags underneath. Window default 820 pt, minimum 720 pt.
+- **Fresh cargo is now entered in PlugInKit's ledger at install** (`1f34ac8`): the engine only ran `lsregister` before, which does not reliably file the appex in the database Safari reads, so a fresh conversion could sit with a red "Not registered in Safari" tag until Fix. The engine now files every appex with `pluginkit -a` before `lsregister`, and a refused filing fails the install instead of reporting success.
+
+### Added
+- **Setup can mint the signing stamp itself** (`d8c6c82`): on a Mac where Xcode holds an Apple ID but the keychain has no "Apple Development" stamp yet — the state that used to ship ad-hoc and wear "Not signed with an Apple account" — the Apple Account step's button now builds a throwaway probe project with automatic signing, which makes Xcode mint the stamp. The probe lives in a temp folder and is deleted after the run; the keychain decides success, not the build's exit code, and a failure shows the build output beside the manual Xcode steps.
 
 ## 3.0.11-beta — 2026-12-07
 

@@ -9,6 +9,10 @@ Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở
 - **Một đợt ký lại / sửa tất cả bị kẹt không còn chặn thoát app hay cập nhật cho tới khi khởi động lại** (`5771751`): cờ bận nay được giải phóng ở mọi đường thoát (`defer`), không chỉ đường thành công.
 - **Row App Store và native không còn dấu la-bàn "Bản gốc"** (`63425b6`, `296c8d2`, `c97eeb4`): hàng của người khác không hiện mark trừ khi có vấn đề thật, chip origin của hàng native nay chỉ còn chữ, và nút Ký lại trong dossier được quyết theo origin ngay khi mở — app nước ngoài nhận ghi chú từ chối ngay, thay vì một nút sẽ lỗi vì chữ ký của nhà phát triển.
 - **Row extension ở Settings giữ một layout ở mọi độ rộng cửa sổ** (`2bfa184`): pill luôn neo bên phải, tên dài thì thu gọn lại, thay vì một số row bị gãy pill xuống dưới tên. Cửa sổ Settings nay mặc định 820 pt, tối thiểu 720 pt.
+- **Bản chuyển đổi mới nay được đăng ký với PlugInKit ngay khi cài** (`1f34ac8`): engine trước đây chỉ chạy `lsregister`, vốn không thêm được appex một cách đáng tin vào cơ sở dữ liệu mà Safari đọc, nên extension vừa convert có thể bị pill đỏ "Chưa đăng ký trong Safari" cho tới khi bấm Sửa. Engine nay chạy `pluginkit -a` cho mọi appex trước `lsregister`, và nếu PlugInKit từ chối đăng ký thì ca cài bị báo lỗi thay vì báo thành công.
+
+### Thêm
+- **Setup tự tạo được chứng chỉ ký** (`d8c6c82`): trên máy có Apple ID trong Xcode nhưng chưa có chứng chỉ "Apple Development" trong keychain — trạng thái trước đây bị ký ad-hoc và hiện "Chưa ký bằng tài khoản Apple" — nút ở bước Tài khoản Apple nay build một project mồi với ký tự động, nhờ đó Xcode tự tạo chứng chỉ. Project mồi được ghi ra thư mục tạm và xóa sau khi chạy; thành công được quyết bởi keychain chứ không phải exit code của build, và nếu thất bại thì output của build hiện ngay bên dưới các bước làm tay trong Xcode.
 
 ## 3.0.11-beta — 2026-12-07
 

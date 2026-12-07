@@ -9,6 +9,10 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 - **Một đợt ký lại bị kẹt không còn khóa cửa mãi** (`5771751`): cờ bận được trả ở mọi đường thoát (`defer`), không chỉ đường thành công.
 - **Hàng App Store và native không còn đeo la-bàn "bản gốc"** (`63425b6`, `296c8d2`, `c97eeb4`): hàng nước ngoài không có mark trừ khi hỏng thật, và dossier gọi ký lại theo origin ngay từ đầu — hàng ngoài nhận ghi chú từ chối ngay, thay vì nút sẽ lỗi vì chữ ký người khác.
 - **Kệ ở Settings giữ một hình dạng ở mọi độ rộng** (`2bfa184`): pill luôn neo phải, tên dài thì thu gọn, thay vì một số hàng bị gãy thẻ xuống dưới. Cửa sổ mặc định 820 pt, tối thiểu 720 pt.
+- **Hàng mới chuyển đổi nay được ghi vào sổ của PlugInKit ngay khi cài** (`1f34ac8`): engine trước đây chỉ chạy `lsregister`, vốn không ghi appex vào cơ sở dữ liệu mà Safari đọc một cách đáng tin, nên hàng vừa chuyển đổi có thể bị thẻ đỏ "Chưa đăng ký trong Safari" cho tới khi Sửa. Engine nay ghi mọi appex bằng `pluginkit -a` trước `lsregister`, và nếu PlugInKit từ chối ghi thì ca cài bị báo lỗi thay vì báo thành công.
+
+### Thêm
+- **Setup tự đúc được con dấu ký** (`d8c6c82`): trên máy có Apple ID trong Xcode nhưng keychain chưa có dấu "Apple Development" — trạng thái trước đây bị ký ad-hoc và đeo thẻ "Chưa ký bằng tài khoản Apple" — nút ở bước Tài khoản Apple nay build một project mồi với ký tự động, nhờ đó Xcode tự đúc dấu. Project mồi nằm trong thư mục tạm và bị xóa sau khi chạy; keychain quyết định thành công chứ không phải exit code của build, và nếu thất bại thì output của build hiện ngay bên dưới các bước làm tay trong Xcode.
 
 ## 3.0.11-beta — 2026-12-07
 

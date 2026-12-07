@@ -9,6 +9,10 @@ What changed in each version of Agent Duck, newest first.
 - **A wedged bulk re-sign / fix-all can no longer block quitting or updating until restart** (`5771751`): the busy claim is now released on every exit path (`defer`), not only the happy one.
 - **App Store and native rows no longer show Safari's "Bản gốc" compass mark** (`63425b6`, `296c8d2`, `c97eeb4`): foreign rows carry no mark unless something is actually broken, the native origin chip is text-only, and the dossier's Re-sign is decided by origin the moment the sheet opens — a foreign app gets the refusal note immediately instead of a button that fails on the developer's signature.
 - **Settings extension rows keep one layout at any window width** (`2bfa184`): pills stay right-aligned and long names truncate, instead of some rows wrapping their pills under the name. The Settings window now defaults to 820 pt with a 720 pt minimum.
+- **A fresh conversion is now registered with PlugInKit on install** (`1f34ac8`): the engine previously ran only `lsregister`, which does not reliably add the appex to the database Safari reads, so a converted extension could sit with a red "Not registered in Safari" pill until Fix. The engine now runs `pluginkit -a` on every appex before `lsregister`, and a registration PlugInKit refuses fails the install instead of reporting success.
+
+### Added
+- **Setup can create the signing certificate itself** (`d8c6c82`): on a Mac where Xcode has an Apple ID but no "Apple Development" certificate in the keychain yet — the state that used to convert ad-hoc and show "Not signed with an Apple account" — the Apple Account step's button now builds a throwaway probe project with automatic signing, which makes Xcode mint the certificate. The probe is written to a temp folder and deleted after the run; success is decided by the keychain, not the build's exit code, and a failure shows the build output next to the manual Xcode steps.
 
 ## 3.0.11-beta — 2026-12-07
 
