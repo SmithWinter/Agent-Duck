@@ -78,7 +78,14 @@ enum ExtensionOrigin: Hashable {
 
     /// System Settings → Extensions pane (macOS 13+): the one thing worth doing
     /// with a foreign row — enable or disable the extension there.
-    static let systemExtensionsURL = URL(string: "x-apple.systempreferences:com.apple.Extensions")!
+    ///
+    /// The identifier is the pane's own bundle id, which is what System Settings
+    /// resolves in this URL scheme. `com.apple.Extensions` is not one of them —
+    /// only `com.apple.ExtensionsPreferences` and
+    /// `com.apple.LoginItems-Settings.extension` are — so an invented id opens
+    /// whatever page was showing last instead of the extensions list.
+    static let systemExtensionsURL =
+        URL(string: "x-apple.systempreferences:com.apple.ExtensionsPreferences")!
 
     /// True when the app at `path` is one this app didn't build. One Info.plist
     /// read and no PlugIns walk, because the per-row and per-target-list checks
