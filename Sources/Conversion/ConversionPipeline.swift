@@ -321,7 +321,9 @@ final class ConversionPipeline {
     /// Known CLI failures, matched by the start of the reason text. Each maps to
     /// copy keys in the copy tables (see `failure.cause.*` and `failure.fix.*`).
     /// This table exists for the prose engine only; the native engine names its
-    /// failures by code, and `knownCodes` is the same five in that vocabulary.
+    /// failures by code, and `knownCodes` carries the same failures in that
+    /// vocabulary plus `INPUT_UNREADABLE`, which the prose engine had no heading
+    /// for.
     private static let knownFailures: [(prefix: String, causeKey: String, fixKey: String)] = [
         ("Build failed", "failure.cause.build_failed", "failure.fix.build_failed"),
         ("Packager did not produce", "failure.cause.packager", "failure.fix.packager"),
