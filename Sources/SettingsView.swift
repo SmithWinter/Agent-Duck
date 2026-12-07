@@ -91,6 +91,10 @@ struct SettingsView: View {
     private static let storeControlsWidth: CGFloat = 232
     /// Width reserved for the Safari reinstall button, so its spinner doesn't shift the text.
     private static let reinstallControlWidth: CGFloat = 48
+    /// The slot the row menu occupies at the trailing edge: its 28 pt click
+    /// target. A native row reserves the same width with an invisible placeholder,
+    /// so the origin pills of both row kinds land at the same x in a mixed section.
+    static let rowMenuSlotWidth: CGFloat = 28
 
     private func t(_ key: String) -> String { copy(key, mode: mode) }
 
@@ -828,6 +832,7 @@ struct SettingsView: View {
                     OriginLabel(origin: entry.origin)
                     Image(systemName: "ellipsis.circle")
                         .font(.system(size: 15))
+                        .frame(width: Self.rowMenuSlotWidth, height: Self.rowMenuSlotWidth)
                         .opacity(0)
                         .accessibilityHidden(true)
                 }
@@ -935,13 +940,11 @@ struct SettingsView: View {
                             monogram: rec.name.first.map(String.init)?.uppercased() ?? "?")
                     .frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(spacing: Theme.Space.xs) {
-                        Text(verbatim: rec.name)
-                            .font(Theme.Font.bodyStrong())
-                            .foregroundStyle(Theme.Colors.ink)
-                            .lineLimit(1).truncationMode(.middle)
-                            .layoutPriority(1)
-                    }
+                    Text(verbatim: rec.name)
+                        .font(Theme.Font.bodyStrong())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .lineLimit(1).truncationMode(.middle)
+                        .layoutPriority(1)
                     Text(verbatim: rowSubtitle(rec, state: state, installed: installed))
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
@@ -1032,8 +1035,8 @@ struct SettingsView: View {
             Image(systemName: "ellipsis.circle")
                 .font(.system(size: 15))
                 .foregroundStyle(Theme.Colors.mute)
-                // The icon is 15 pt; the click target is the 28 pt square around it.
-                .frame(minWidth: 28, minHeight: 28)
+                // The icon is 15 pt; the click target is the square around it.
+                .frame(width: Self.rowMenuSlotWidth, height: Self.rowMenuSlotWidth)
                 .contentShape(Rectangle())
         }
         .menuStyle(.borderlessButton)
