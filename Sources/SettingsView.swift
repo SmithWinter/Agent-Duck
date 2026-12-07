@@ -85,8 +85,6 @@ struct SettingsView: View {
 
     private var activeTab: SettingsTab { navigation.selectedTab ?? .general }
 
-    /// The narrowest an extension row's name and subtitle column may get before its pill and menu wrap.
-    private static let rowTextMinWidth: CGFloat = 280
     /// Width reserved for the store button's pill and button, in either state.
     private static let storeControlsWidth: CGFloat = 232
     /// Width reserved for the Safari reinstall button, so its spinner doesn't shift the text.
@@ -119,7 +117,7 @@ struct SettingsView: View {
         }
         .navigationTitle(t("settings.window.title"))
         .navigationSplitViewStyle(.balanced)
-        .frame(minWidth: 680, minHeight: 520)
+        .frame(minWidth: 720, minHeight: 520)
         .toolbar {
             ToolbarItemGroup(placement: .navigation) {
                 Button { step(-1) } label: { Image(systemName: "chevron.left") }
@@ -236,8 +234,11 @@ struct SettingsView: View {
                 }
             }
             // System Settings' rhythm: one readable column, not cards stretched
-            // across whatever width the window happens to be.
-            .frame(maxWidth: 560, alignment: .leading)
+            // across whatever width the window happens to be. Wide enough that an
+            // extension row keeps its pills on the right (icon + pills + gaps
+            // need ~330 pt), so rows do not truncate their names into unreadable
+            // slivers at the window's default width.
+            .frame(maxWidth: 640, alignment: .leading)
             .padding(Theme.Space.xl)
             .frame(maxWidth: .infinity)
         }
@@ -827,8 +828,7 @@ struct SettingsView: View {
                             .foregroundStyle(Theme.Colors.mute)
                             .lineLimit(1).truncationMode(.middle)
                     }
-                    .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
-                           maxWidth: .infinity, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     // Same trailing cluster as the record rows (label + menu slot,
                     // sm gap), so the pills align exactly in a mixed section.
                     HStack(spacing: Theme.Space.sm) {
@@ -914,22 +914,16 @@ struct SettingsView: View {
         let installed = rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
         return VStack(spacing: 0) {
             SettingsDivider()
-            ViewThatFits(in: .horizontal) {
-                HStack(alignment: .center, spacing: Theme.Space.md) {
-                    extensionIdentity(rec, state: state, installed: installed)
-                        .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
-                               maxWidth: .infinity, alignment: .leading)
-                    extensionTrailing(rec, state: state, installed: installed)
-                        .fixedSize()
-                }
-                VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                    extensionIdentity(rec, state: state, installed: installed)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                    HStack(spacing: Theme.Space.sm) {
-                        extensionTrailing(rec, state: state, installed: installed)
-                        Spacer(minLength: 0)
-                    }
-                }
+            // One row shape at every width, like the main window's list: the
+            // name truncates and the pills stay right-aligned, instead of the
+            // row flipping to a stacked layout at narrower widths and reading
+            // as a broken layout next to rows that did not flip. The text
+            // column fills what is left, so the pills align across rows.
+            HStack(alignment: .center, spacing: Theme.Space.md) {
+                extensionIdentity(rec, state: state, installed: installed)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                extensionTrailing(rec, state: state, installed: installed)
+                    .fixedSize()
             }
             .padding(.horizontal, Theme.Space.lg)
             .padding(.vertical, Theme.Space.sm)

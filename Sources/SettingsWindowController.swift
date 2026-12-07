@@ -21,7 +21,7 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
 
     private init(vm: ConverterViewModel) {
         let window = NSWindow(
-            contentRect: NSRect(origin: .zero, size: CGSize(width: 720, height: 580)),
+            contentRect: NSRect(origin: .zero, size: CGSize(width: 820, height: 580)),
             styleMask: [.titled, .closable, .resizable, .miniaturizable, .fullSizeContentView],
             backing: .buffered,
             defer: false)
@@ -38,7 +38,10 @@ final class SettingsWindowController: NSWindowController, NSWindowDelegate {
         } else {
             window.setFrameAutosaveName("SettingsWindow")
         }
-        window.minSize = NSSize(width: 680, height: 520)
+        // Wide enough that an extension row keeps icon + name + pills on one
+        // line (sidebar 190 + page padding 48 + row needs ~420); below this the
+        // name column would truncate into a sliver.
+        window.minSize = NSSize(width: 720, height: 520)
         window.center()
         window.delegate = self
         window.contentViewController = NSHostingController(
