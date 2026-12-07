@@ -103,6 +103,29 @@ final class ConversionPipelineTests: XCTestCase {
                        "an error issue belongs to the report, not the log: \(lines)")
     }
 
+    /// A contract error carries `detail`, the engine's specific reason — which
+    /// file, which limit. It goes into the log whatever the copy tables know, and
+    /// the exit keeps it so the card can name it when the code has no copy.
+    func testAContractFailureKeepsAndLogsItsDetail() async throws {
+        let run = PipelineHarness(engine: DetailFailureEngine())
+        await run.run(args: ["--install"])
+
+        let lines = run.events.compactMap { event -> String? in
+            if case let .line(line) = event { return line }
+            return nil
+        }
+        XCTAssertTrue(lines.contains("cannot read the archive"), "\(lines)")
+        XCTAssertTrue(lines.contains("/tmp/ext.zip: notAnArchive"),
+                      "the engine's detail must reach the log: \(lines)")
+
+        XCTAssertEqual(run.exit?.code, 1)
+        XCTAssertTrue(run.exit?.contract == true)
+        let failure = try XCTUnwrap(run.exit?.failure)
+        XCTAssertEqual(failure.raw, "cannot read the archive")
+        XCTAssertEqual(failure.causeKey, "failure.cause.input_unreadable")
+        XCTAssertEqual(failure.detail, "/tmp/ext.zip: notAnArchive")
+    }
+
     func testLaunchFailureEndsTheRunAndGivesTheEngineSlotBack() async {
         let run = PipelineHarness(engine: ThrowingEngine())
         await run.run(args: ["--install"])
@@ -213,6 +236,20 @@ private final class IssueEngine: ConversionEngine {
         onLine(#"{"v":1,"seq":1,"type":"issue","severity":"warning","category":"web_accessible","message":"bg.js is web-accessible","autoFixed":false,"blocking":false}"#)
         onLine(#"{"v":1,"seq":2,"type":"issue","severity":"error","category":"manifest","message":"blocked","autoFixed":false,"blocking":true}"#)
         onExit(0)
+    }
+
+    func cancel() {}
+}
+
+/// An engine that ends the session on a contract error carrying the engine's own
+/// reason for it, the way the native engine reports an unreadable input.
+private final class DetailFailureEngine: ConversionEngine {
+    func run(args: [String],
+             onLine: @escaping (String) -> Void,
+             onExit: @escaping (Int32) -> Void) throws {
+        onLine(#"{"v":1,"seq":1,"type":"phase","phase":"extracting"}"#)
+        onLine(#"{"v":1,"seq":2,"type":"error","phase":"extracting","code":"INPUT_UNREADABLE","message":"cannot read the archive","detail":"/tmp/ext.zip: notAnArchive","blocking":true,"fix":"CHOOSE_INPUT"}"#)
+        onExit(1)
     }
 
     func cancel() {}
