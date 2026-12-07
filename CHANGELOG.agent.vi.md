@@ -2,6 +2,15 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.10-beta — 2026-12-07
+
+### Sửa
+- **Extension nhập từ Chrome convert được trên mọi máy** (`1873277`, `23d4f8a`, `93be06e`): hàng nhập từ trình duyệt là thư mục đã giải nén, engine cũ từ chối bằng "cannot read the archive". Thư mục nay là input hạng nhất: từ chối symlink, giới hạn 20.000 mục / 500 MB kiểm tra ngay trong lúc duyệt (không ghi gì trước khi qua), và từng mục kiểm tra lại lúc đọc (symlink đánh tráo, FIFO, file phình đều bị từ chối).
+- **Thư mục không đọc được báo đúng là không đọc được** (`72d7e9f`): trước bị nhầm là thư mục rỗng nên báo input không hỗ trợ; nay báo hỏng kèm đường dẫn cụ thể.
+- **Thẻ lỗi và log chạy kèm chi tiết của engine** (`1873277`, test `96d2270`): file nào, giới hạn nào — không còn một câu chung chung cho mọi lỗi.
+- **Thẻ báo input không đọc được nay trung lập** (`93be06e`): không còn chữ "file archive" khi input là thư mục.
+- **Lần chạy lại cưỡng bức không đụng tới phiên contract** (`72d7e9f`, test `04dcb44`): retry `--force` bị chặn nếu phiên đó chưa từng nói contract JSONL.
+
 ## 3.0.9-beta — 2026-12-05
 
 ### Thêm

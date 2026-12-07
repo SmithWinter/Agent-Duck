@@ -2,6 +2,15 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.10-beta — 2026-12-07
+
+### Fixed
+- **Chrome-imported extensions convert on any Mac** (`1873277`, `23d4f8a`, `93be06e`): browser imports arrive as unpacked folders, which the engine used to refuse with "cannot read the archive". Folder input is now first-class: symlinks refused, 20,000-entry / 500 MB limits enforced during the walk with nothing written before they pass, and every entry re-checked at read time (swapped symlink, FIFO, grown file all refused).
+- **Unreadable folders report as unreadable** (`72d7e9f`): a folder the app cannot list was mistaken for an empty one and misreported as unsupported input; it now fails as corrupt with the exact path.
+- **Failure cards and the run log carry the engine's own detail** (`1873277`, test `96d2270`): which file, which limit — no more single generic sentence for every failure.
+- **The unreadable-input card is input-neutral** (`93be06e`): no more "archive" wording for folder input.
+- **The forced rerun can't hit a contract run** (`72d7e9f`, test `04dcb44`): the `--force` retry is guarded on the session actually having spoken the JSONL contract.
+
 ## 3.0.9-beta — 2026-12-05
 
 ### Added

@@ -2,6 +2,15 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.10-beta — 2026-12-07
+
+### Fixed
+- **Extensions imported from Chrome convert on any Mac.** Chrome-imported extensions arrive as unpacked folders, and the engine used to read only archive files, so on a machine using the Chrome import path every conversion failed with "cannot read the archive". The engine now accepts a folder as input and copies it safely: symlinks refused, the 20,000-entry / 500 MB limits enforced while the tree is walked (nothing is written before they pass), and every entry re-checked at read time so a swapped symlink, a FIFO, or a file that grew can no longer slip through.
+- **An unreadable folder inside an import now says so.** It used to be mistaken for an empty folder and reported as "unsupported input"; it is now reported as unreadable/corrupt with the exact path.
+- **Failure cards and the run log show the engine's own reason.** The engine's specific detail (which file, which limit) now reaches both the failure card and the copyable log, instead of every failure reading as one generic sentence.
+- **The unreadable-input card no longer says "archive"** — the wording is input-neutral now that folders are first-class input.
+- The retry path can no longer append a contract-only flag to an engine session that never spoke the contract.
+
 ## 3.0.9-beta — 2026-12-05
 
 ### Added

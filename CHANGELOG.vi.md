@@ -2,6 +2,15 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.10-beta — 2026-12-07
+
+### Sửa
+- **Extension nhập từ Chrome giờ convert được trên mọi máy.** Extension nhập từ Chrome là thư mục đã giải nén, còn engine cũ chỉ đọc file archive, nên trên máy dùng đường nhập Chrome mọi lần convert đều lỗi "cannot read the archive". Engine nay nhận cả thư mục và copy an toàn: từ chối symlink, giới hạn 20.000 mục / 500 MB được kiểm tra ngay trong lúc duyệt cây (không ghi gì trước khi qua giới hạn), và từng mục được kiểm tra lại lúc đọc để symlink bị đánh tráo, FIFO, hay file bị chỉnh đổi không thể lọt qua.
+- **Thư mục con không đọc được giờ báo đúng nguyên nhân.** Trước bị nhầm là thư mục rỗng và báo "input không hỗ trợ"; nay báo không đọc được/hỏng kèm đường dẫn cụ thể.
+- **Thẻ lỗi và log chạy hiển thị đúng lý do của engine.** Chi tiết cụ thể của engine (file nào, giới hạn nào) nay tới được cả thẻ lỗi lẫn log có thể copy, thay vì mọi lỗi đều đọc như một câu chung chung.
+- **Thẻ báo input không đọc được không còn nói "file archive"** — câu chữ trung lập với mọi loại input, nay cả thư mục là input hạng nhất.
+- Đường retry không còn thêm cờ contract-only cho một phiên engine chưa từng nói contract.
+
 ## 3.0.9-beta — 2026-12-05
 
 ### Thêm
