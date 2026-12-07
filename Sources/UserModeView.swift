@@ -1310,7 +1310,8 @@ struct RecentConversions: View {
                 // full status text is the tooltip and the accessibility label. A
                 // foreign app (App Store, another developer's) that is healthy gets
                 // no check — the tick next to its origin pill would read as
-                // "converted by this app", which is false.
+                // "converted by this app", which is false — but it still gets
+                // Safari's mark below, so the slot is never blank.
                 if ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
                     Image(systemName: mark.symbol)
                         .font(.system(size: 13, weight: .medium))
