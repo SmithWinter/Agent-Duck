@@ -90,12 +90,13 @@ public enum Archive {
 
     /// Copies an unpacked extension tree under `destination`.
     ///
-    /// The limits are enforced against the real files, counted over the whole
-    /// walk before a single byte is written — the same guarantee `validate`
-    /// gives an archive — and symlinks are refused exactly like symlink entries
-    /// in a zip. Files are written via `Data.write`, not `copyItem`, so a
-    /// read-only source (store packages ship r-x files) still yields writable
-    /// copies the transform stage can patch in place.
+    /// The limits are enforced against the real files as the walk goes, so a
+    /// folder with a million entries is refused at the limit instead of after
+    /// listing all of them, and nothing is written until the whole walk passes —
+    /// the same guarantee `validate` gives an archive. Symlinks are refused
+    /// exactly like symlink entries in a zip. Files are written via `Data.write`,
+    /// not `copyItem`, so a read-only source (store packages ship r-x files)
+    /// still yields writable copies the transform stage can patch in place.
     static func copyTree(at path: String, to destination: String, limits: Limits) throws {
         let fm = FileManager.default
         let source = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
@@ -105,8 +106,9 @@ public enum Archive {
         // (`/private/var/...`) while the caller's path says `/var/...`, and
         // deriving the relative path from `url.path` then silently flattens
         // nested files onto their last path component.
-        var found: [(url: URL, relative: String, isDirectory: Bool, size: Int)] = []
+        var found: [(url: URL, relative: String, isDirectory: Bool)] = []
         var stack: [(url: URL, relative: String)] = [(source, "")]
+        var totalBytes = 0
         while let (dir, relative) = stack.popLast() {
             // A folder that cannot be listed is unreadable, not empty: an
             // empty result must only come from a folder that listed fine.
@@ -129,22 +131,21 @@ public enum Archive {
                     throw ArchiveError.symlink(childRelative)
                 }
                 let isDirectory = values.isDirectory == true
-                found.append((url, childRelative, isDirectory, values.fileSize ?? 0))
-                if isDirectory { stack.append((url, childRelative)) }
-            }
-        }
-
-        var count = 0
-        var total = 0
-        for entry in found {
-            count += 1
-            guard count <= limits.maxEntries else {
-                throw ArchiveError.tooManyEntries(limit: limits.maxEntries, found: count)
-            }
-            if !entry.isDirectory {
-                total += entry.size
-                guard total <= limits.maxUncompressedBytes else {
-                    throw ArchiveError.tooLarge(limit: limits.maxUncompressedBytes, found: total)
+                found.append((url, childRelative, isDirectory))
+                // Counted here, not after the walk: an oversized folder must be
+                // refused by the limit, not by how long its tree took to list.
+                guard found.count <= limits.maxEntries else {
+                    throw ArchiveError.tooManyEntries(limit: limits.maxEntries,
+                                                      found: found.count)
+                }
+                guard !isDirectory else {
+                    stack.append((url, childRelative))
+                    continue
+                }
+                totalBytes += values.fileSize ?? 0
+                guard totalBytes <= limits.maxUncompressedBytes else {
+                    throw ArchiveError.tooLarge(limit: limits.maxUncompressedBytes,
+                                                found: totalBytes)
                 }
             }
         }

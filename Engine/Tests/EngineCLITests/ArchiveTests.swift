@@ -414,4 +414,34 @@ final class ArchiveTests: XCTestCase {
         }
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination))
     }
+
+    /// The limits are counted as the walk goes, so a folder over the limit is
+    /// refused at the limit instead of after listing the whole tree — and a
+    /// subfolder that cannot be listed later in that tree never replaces the real
+    /// reason with "cannot read". Only the root's own entries can decide this, so
+    /// the listing order does not matter.
+    func testExtractDirectoryDecidesTheLimitBeforeItVisitsASubfolder() throws {
+        let files = Dictionary(uniqueKeysWithValues: (0..<5).map { ("f\($0).js", "x") })
+        let source = try makeFolder("src", files: files)
+        let fm = FileManager.default
+        let unreadable = URL(fileURLWithPath: source).appendingPathComponent("sub")
+        try fm.createDirectory(at: unreadable, withIntermediateDirectories: true)
+        try fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: unreadable.path)
+        defer {
+            try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: unreadable.path)
+        }
+
+        let destination = scratch.appendingPathComponent("out").path
+        XCTAssertThrowsError(
+            try Archive.extract(
+                at: source, to: destination,
+                limits: .init(maxEntries: 3, maxUncompressedBytes: 1_000)
+            )
+        ) { error in
+            guard case ArchiveError.tooManyEntries = error else {
+                return XCTFail("expected tooManyEntries, got \(error)")
+            }
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination))
+    }
 }
