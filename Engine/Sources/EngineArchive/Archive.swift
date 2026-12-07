@@ -40,8 +40,10 @@ public enum Archive {
 
     /// Parses the archive and enforces every limit, without writing anything.
     ///
-    /// Callers that only want to know whether an input is usable — the app's
-    /// preflight, for instance — use this and never touch the disk.
+    /// Callers that only want to know whether an *archive* is usable use this and
+    /// never touch the disk. An unpacked folder is not an archive: this reads it
+    /// as bytes and reports it corrupt, so a folder input belongs to `extract`,
+    /// whose `copyTree` walk is what applies the same limits to it.
     public static func inspect(at path: String, limits: Limits = .standard) throws -> ZipArchive {
         let archive = try ZipArchive(bytes: try zipPayload(at: path))
         try validate(archive.entries, limits: limits)
