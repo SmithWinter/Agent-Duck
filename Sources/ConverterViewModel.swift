@@ -861,8 +861,10 @@ final class ConverterViewModel: ObservableObject {
         publishLog()
         appendLog(exit.code == 0 ? "✓ Done." : "✗ Exit \(exit.code).")
         // Refused only for being a webRequest content blocker: it still
-        // installs and its element hiding works, so convert it anyway.
-        if exit.code != 0, !exit.args.contains("--force"),
+        // installs and its element hiding works, so convert it anyway. The
+        // refusal prose is the node engine's, and the native engine rejects
+        // the unknown `--force` flag outright, so a contract run never retries.
+        if exit.code != 0, !exit.args.contains("--force"), !exit.contract,
            let refused = CompatibilityCheck.refusal(inLog: logLines),
            !refused.isEmpty, refused.allSatisfy(\.isContentBlocker) {
             // The forced run reads the same seeded copy, so it is kept until that run ends.

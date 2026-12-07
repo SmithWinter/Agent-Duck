@@ -70,6 +70,10 @@ final class ConversionPipeline {
         /// cancel bumps the generation so this event never fires for it; a timeout
         /// does not, so this flag is how the exit tells the two apart.
         let timedOut: Bool
+        /// True when the session spoke the JSONL contract. The native engine
+        /// rejects flags it does not know, so a caller must not append a
+        /// prose-engine flag (like `--force`) to a contract run's args.
+        let contract: Bool
     }
 
     /// The deadline for a user-driven conversion, matching the auto-updater's
@@ -282,7 +286,8 @@ final class ConversionPipeline {
         // `onExit` fired after the engine recorded its outcome, so this reads the
         // real one: a timeout is not the same event as a cancel.
         let timedOut = engine.lastOutcome == .timedOut
-        onEvent(.exited(Exit(code: code, args: args, failure: lastFailure, timedOut: timedOut)))
+        onEvent(.exited(Exit(code: code, args: args, failure: lastFailure, timedOut: timedOut,
+                             contract: engineContractVersion != nil)))
     }
 
     // MARK: - CLI output

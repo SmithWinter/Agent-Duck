@@ -108,13 +108,23 @@ public enum Archive {
         var found: [(url: URL, relative: String, isDirectory: Bool, size: Int)] = []
         var stack: [(url: URL, relative: String)] = [(source, "")]
         while let (dir, relative) = stack.popLast() {
-            let names = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
+            // A folder that cannot be listed is unreadable, not empty: an
+            // empty result must only come from a folder that listed fine.
+            let names: [String]
+            do { names = try fm.contentsOfDirectory(atPath: dir.path) } catch {
+                throw ArchiveError.corrupt("cannot read \(dir.path)")
+            }
             for name in names {
                 let url = dir.appendingPathComponent(name)
                 let childRelative = relative.isEmpty ? name : relative + "/" + name
-                let values = try url.resourceValues(
-                    forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
-                )
+                let values: URLResourceValues
+                do {
+                    values = try url.resourceValues(
+                        forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
+                    )
+                } catch {
+                    throw ArchiveError.corrupt("cannot read \(url.path)")
+                }
                 if values.isSymbolicLink == true {
                     throw ArchiveError.symlink(childRelative)
                 }
@@ -151,7 +161,11 @@ public enum Archive {
                 at: target.deletingLastPathComponent(),
                 withIntermediateDirectories: true
             )
-            try Data(contentsOf: entry.url).write(to: target)
+            let data: Data
+            do { data = try Data(contentsOf: entry.url) } catch {
+                throw ArchiveError.corrupt("cannot read \(entry.url.path)")
+            }
+            try data.write(to: target)
         }
     }
 

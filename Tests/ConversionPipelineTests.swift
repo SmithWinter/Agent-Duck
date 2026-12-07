@@ -67,6 +67,25 @@ final class ConversionPipelineTests: XCTestCase {
         XCTAssertFalse(run.exit?.timedOut == true)
     }
 
+    /// The exit records whether the session spoke the JSONL contract, so the UI
+    /// knows a prose-only engine answered (and must not be sent contract flags).
+    func testAContractRunIsMarkedAsOneAndAProseRunIsNot() async {
+        let contractRun = PipelineHarness(engine: ScriptEngine(script: fixture("contract-ok.sh")))
+        await contractRun.run(args: ["--install"])
+
+        XCTAssertEqual(contractRun.exit?.code, 0)
+        XCTAssertTrue(contractRun.exit?.contract == true,
+                      "a run that emitted JSONL envelopes must be marked as a contract run")
+        XCTAssertEqual(contractRun.phases, [.reading, .staging])
+
+        let proseRun = PipelineHarness(engine: ScriptEngine(script: fixture("conversion-ok.sh")))
+        await proseRun.run(args: ["--install"])
+
+        XCTAssertEqual(proseRun.exit?.code, 0)
+        XCTAssertFalse(proseRun.exit?.contract == true,
+                       "a prose-only run must not be marked as a contract run")
+    }
+
     /// A warning the engine emits must land in the run log — "copy the log" is the
     /// failure card's advice — while an error issue stays report-only and does not
     /// duplicate the failure line in the log.

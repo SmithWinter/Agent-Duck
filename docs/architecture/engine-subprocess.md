@@ -193,6 +193,10 @@ nguồn gốc".
   --contract-version 1
 ```
 
+Tham số đầu tiên là đường dẫn input: một archive `.zip`/`.crx` hoặc một **thư
+mục extension đã giải nén** (app stage thư mục như vậy cho nhập từ trình duyệt
+và cho bản sao seed cài đặt) — engine copy cả cây với cùng giới hạn với archive.
+
 `--contract-version` không phải tuỳ chọn khi app gọi: `NativeEngine.arguments`
 (`Sources/Conversion/NativeEngine.swift:56-59`) thêm nó vào argv nếu caller chưa
 nêu. Thiếu nó, engine rơi vào chế độ prose (`Engine/Sources/EngineCLI/Runner.swift`)

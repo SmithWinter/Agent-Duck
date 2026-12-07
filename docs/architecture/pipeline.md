@@ -15,7 +15,7 @@ ingest → parse → model → plan → transform → emit → verify → report
 
 | # | Stage | Vào | Ra | Hỏng thì | Loại lỗi |
 |---|---|---|---|---|---|
-| 1 | ingest | đường dẫn archive (zip/crx) | cây file trong thư mục tạm | dừng | input |
+| 1 | ingest | đường dẫn archive (zip/crx) hoặc thư mục extension đã giải nén | cây file trong thư mục tạm | dừng | input |
 | 2 | parse | cây file | `manifest.json` thô + danh sách file JS/CSS/HTML | dừng | input |
 | 3 | model | manifest thô | `ExtensionModel` đã validate | dừng | input |
 | 4 | plan | `ExtensionModel` | `Plan` — danh sách bước có thứ tự | dừng | nội bộ |
@@ -40,22 +40,25 @@ không nói được: 130 là cancel, 2 là vi phạm contract.
 
 ### Stage 1 — ingest
 
-Mở archive, liệt kê entry, kiểm trước khi ghi byte nào: số entry, tổng kích
-thước khai báo, hình dạng path. Giải nén vào một thư mục mới, không ghi đè.
+Input là archive (zip/crx) hoặc thư mục extension đã giải nén (unpacked) — app
+stage thư mục như vậy cho luồng nhập từ trình duyệt và bản sao có seed cài đặt.
+Với archive: mở archive, liệt kê entry, kiểm trước khi ghi byte nào: số entry,
+tổng kích thước khai báo, hình dạng path. Với thư mục: walk cả cây và kiểm
+cùng ngưỡng (số entry, tổng dung lượng) trước khi copy byte nào. Cả hai đều
+ghi vào một thư mục mới, không ghi đè.
 
 Đây là bản sao phía engine của `SafeUnzip` (`Sources/Core/SafeUnzip.swift:18-22`:
 20 000 entry, 500 MB). Engine không tin app đã kiểm, nên nó kiểm lại bằng cùng
 ngưỡng.
 
-Lỗi: archive không đọc được, quá nhiều entry, quá lớn, entry có path thoát ra
-ngoài thư mục đích, giải nén thất bại. Mỗi lỗi là một dòng:
+Lỗi: input không đọc được (file hoặc thư mục không đọc được quyền),
+archive hỏng/không giải nén được, quá nhiều entry, quá lớn, entry có path
+thoát ra ngoài thư mục đích, hoặc symlink (bị từ chối cả trong archive lẫn
+trong thư mục). Mỗi lỗi là một dòng:
 
 ```json
 {"v":1,"type":"error","stage":"ingest","code":"archive.too_large","message":"…","fix":"…"}
 ```
-
-Symlink trỏ ra ngoài bị xoá và ghi vào report như một degradation, không phải
-lỗi — extension thật hiếm khi cần symlink, và xoá nó không làm hỏng phần còn lại.
 
 ### Stage 2 — parse
 

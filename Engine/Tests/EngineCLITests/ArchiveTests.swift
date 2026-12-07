@@ -377,6 +377,24 @@ final class ArchiveTests: XCTestCase {
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination))
     }
 
+    /// A folder that cannot be listed is unreadable, not empty: the error must
+    /// say "cannot read", not fall through to a missing-manifest verdict.
+    func testExtractDirectoryUnreadableFolderIsCorruptNotEmpty() throws {
+        let source = try makeFolder("src", files: ["manifest.json": "{}"])
+        let fm = FileManager.default
+        try fm.setAttributes([.posixPermissions: 0o000], ofItemAtPath: source)
+        defer { try? fm.setAttributes([.posixPermissions: 0o755], ofItemAtPath: source) }
+
+        let destination = scratch.appendingPathComponent("out").path
+        XCTAssertThrowsError(try Archive.extract(at: source, to: destination)) { error in
+            guard case ArchiveError.corrupt(let message) = error else {
+                return XCTFail("expected corrupt, got \(error)")
+            }
+            XCTAssertTrue(message.contains("cannot read"), message)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination))
+    }
+
     func testExtractDirectoryEnforcesSizeLimitBeforeWriting() throws {
         let files = Dictionary(uniqueKeysWithValues: (0..<5).map { ("f\($0).js", "x") })
         let source = try makeFolder("src", files: files)
