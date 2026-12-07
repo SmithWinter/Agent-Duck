@@ -31,10 +31,12 @@ struct ExtensionDetailSheet: View {
         return path
     }
 
-    /// True when the app on disk is Safari's own extension rather than one this
-    /// app built, so its signature is not this app's to re-sign.
-    private var isNative: Bool {
-        inspection?.health == .native
+    /// True when the app on disk is not this app's to re-sign: an App Store
+    /// download or another developer's native host. Decided by origin, not by the
+    /// health sample — before the inspection lands there is no sample yet, and a
+    /// re-sign button enabled for that window fails on the developer's signature.
+    private var isForeign: Bool {
+        !ExtensionOrigin.signedByThisApp(origin: record.installedOrigin)
     }
 
     var body: some View {
@@ -80,10 +82,9 @@ struct ExtensionDetailSheet: View {
             // A foreign host is signed by its own developer, so this app won't touch
             // it: the reason sits where the button is, not only in a tooltip. The
             // copy follows the origin — App Store vs another developer's native.
-            if isNative {
-                Text(verbatim: copy(record.installedOrigin == .appStore
-                                    ? "settings.extensions.row.resign_foreign"
-                                    : "settings.extensions.row.resign_native", mode: mode))
+            if isForeign {
+                Text(verbatim: copy(ExtensionOrigin.resignRefusalKey(origin: record.installedOrigin),
+                                    mode: mode))
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
                     .fixedSize(horizontal: false, vertical: true)
@@ -99,7 +100,7 @@ struct ExtensionDetailSheet: View {
         // The loader and the native note arrive and leave as the re-sign state
         // changes; a cross-fade carries them, so the sheet never jumps open.
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: isBusy)
-        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: isNative)
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: isForeign)
         .task(id: isBusy) { await inspect() }
     }
 
@@ -124,7 +125,7 @@ struct ExtensionDetailSheet: View {
                 Button(action: resign) { Text(verbatim: resignTitle) }
                     .buttonStyle(.raycastPrimary)
                     .fixedSize()
-                    .disabled(isBusy || installedPath == nil || isNative)
+                    .disabled(isBusy || installedPath == nil || isForeign)
                 Button(action: close) { Text(verbatim: doneTitle) }
                     .buttonStyle(.raycastTertiary)
                     .fixedSize()
@@ -136,7 +137,7 @@ struct ExtensionDetailSheet: View {
                     .disabled(installedPath == nil)
                 Button(action: resign) { Text(verbatim: resignTitle).frame(maxWidth: .infinity) }
                     .buttonStyle(.raycastPrimary)
-                    .disabled(isBusy || installedPath == nil || isNative)
+                    .disabled(isBusy || installedPath == nil || isForeign)
                 Button(action: close) { Text(verbatim: doneTitle).frame(maxWidth: .infinity) }
                     .buttonStyle(.raycastTertiary)
                     .keyboardShortcut(.cancelAction)

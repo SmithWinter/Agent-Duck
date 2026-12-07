@@ -1020,9 +1020,7 @@ struct SettingsView: View {
                     Button(t("settings.extensions.row.resign")) { bulk.resignOne(rec) }
                         .disabled(!bulk.canResignOne)
                 } else {
-                    Button(t(rec.installedOrigin == .appStore
-                               ? "settings.extensions.row.resign_foreign"
-                               : "settings.extensions.row.resign_native")) {}
+                    Button(t(ExtensionOrigin.resignRefusalKey(origin: rec.installedOrigin))) {}
                         .disabled(true)
                 }
                 Button(t("settings.extensions.row.reveal")) { reveal(rec) }

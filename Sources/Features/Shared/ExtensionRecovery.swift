@@ -103,8 +103,15 @@ enum ExtensionOrigin: Hashable {
     /// "converted", which is false, and the origin pill already says what the app
     /// is. A MAS-receipt app reads as `.native` health, which is likewise not a
     /// finding — an App Store download is "native" by receipt, not "Bản gốc" — so
-    /// it shows no mark either. Real problems on a foreign app still show: a
-    /// paused or broken extension is worth flagging wherever it came from.
+    /// it shows no mark either.
+    ///
+    /// In practice that leaves a foreign row with no mark at all:
+    /// `ExtensionResigner.health(appPath:)` answers `.native` for any app this app
+    /// didn't build, before it reads a signature, so a foreign origin never pairs
+    /// with a problem sample today. The `health != .ok && health != .native`
+    /// clause is the rule kept for the day it does: a real problem on a foreign
+    /// app is worth flagging wherever it came from, and dropping the clause would
+    /// silently hide it.
     static func showsHealthMark(origin: ExtensionOrigin, health: ExtensionResigner.Health) -> Bool {
         switch origin {
         case .own, .converted: return true
@@ -119,6 +126,17 @@ enum ExtensionOrigin: Hashable {
         switch origin {
         case .own, .converted: return true
         case .appStore, .native: return false
+        }
+    }
+
+    /// The copy key explaining why this app won't re-sign an app it didn't
+    /// build. Same refusal, different reason: an App Store download is not
+    /// "Safari's own extension". One place, so the row menu and the dossier
+    /// cannot drift apart on which key they show.
+    static func resignRefusalKey(origin: ExtensionOrigin) -> String {
+        switch origin {
+        case .appStore: return "settings.extensions.row.resign_foreign"
+        case .own, .converted, .native: return "settings.extensions.row.resign_native"
         }
     }
 }

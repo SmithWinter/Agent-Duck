@@ -492,6 +492,28 @@ final class ExtensionOriginMarkTests: XCTestCase {
         XCTAssertFalse(ExtensionOrigin.signedByThisApp(origin: .native))
     }
 
+    /// The row menu and the dossier explain a refused re-sign with one key chosen
+    /// by origin: an App Store download is not "Safari's own extension", and both
+    /// surfaces must say the same thing. Only a foreign origin ever reaches the
+    /// key, so own and converted rows never show a refusal at all.
+    @MainActor
+    func testResignRefusalCopyFollowsTheOrigin() {
+        XCTAssertEqual(ExtensionOrigin.resignRefusalKey(origin: .appStore),
+                       "settings.extensions.row.resign_foreign")
+        XCTAssertEqual(ExtensionOrigin.resignRefusalKey(origin: .native),
+                       "settings.extensions.row.resign_native")
+        XCTAssertFalse(ExtensionOrigin.signedByThisApp(origin: .appStore))
+        XCTAssertFalse(ExtensionOrigin.signedByThisApp(origin: .native))
+
+        for mode: AppMode in [.standard, .agent] {
+            let appStore = Vibeduck.copy("settings.extensions.row.resign_foreign", mode: mode)
+            let native = Vibeduck.copy("settings.extensions.row.resign_native", mode: mode)
+            XCTAssertFalse(appStore.isEmpty)
+            XCTAssertFalse(native.isEmpty)
+            XCTAssertNotEqual(appStore, native, "an App Store row must not read as Safari's own extension")
+        }
+    }
+
     /// A MAS-receipt app reads as `.native` health, but an App Store or native row
     /// carrying that health is not "Bản gốc" — the origin pill already classifies
     /// it, so no mark/pill shows and mixed sections keep their pills aligned.
