@@ -94,7 +94,9 @@ enum ExtensionHealthCopy {
              .unsigned:        return "wrench.and.screwdriver.fill"
         case .notRegistered:   return "exclamationmark.circle.fill"
         case .disabledInSafari: return "pause.circle.fill"
-        case .native:          return "safari"
+        // No compass here: a native app is not this app's to judge, and the
+        // safari glyph reads as a health mark that was never earned.
+        case .native:          return "circle.dashed"
         }
     }
 

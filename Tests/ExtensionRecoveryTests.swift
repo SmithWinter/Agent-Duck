@@ -502,6 +502,18 @@ final class ExtensionOriginMarkTests: XCTestCase {
         }
     }
 
+    /// Native is never drawn with Safari's compass: the glyph reads as a mark this
+    /// app gave, and a native extension is not this app's to judge. The origin chip
+    /// carries text only, and the health glyph is a neutral ring, not "safari".
+    func testNativeNeverCarriesTheCompassGlyph() {
+        XCTAssertNil(OriginLabel.symbol(for: .native))
+        XCTAssertNotEqual(ExtensionHealthCopy.symbol(.native), "safari")
+        for origin: ExtensionOrigin in [.own, .converted, .appStore] {
+            XCTAssertNotNil(OriginLabel.symbol(for: origin))
+            XCTAssertNotEqual(OriginLabel.symbol(for: origin), "safari")
+        }
+    }
+
     /// Native rows open System Settings' Extensions pane. The path must be that
     /// pane's own bundle id: System Settings resolves only ids it knows, and an
     /// unknown one opens whatever page was showing last, which reads as a dead tap.

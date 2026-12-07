@@ -1410,8 +1410,9 @@ struct RecentConversions: View {
     }
 
     /// The row's glyph: a check when healthy, a warning for ad-hoc signing, a
-    /// cross for a problem that needs a fix, and Safari's own mark for an
-    /// extension this app didn't build and can't repair.
+    /// cross for a problem that needs a fix, and a neutral dashed ring for a
+    /// native extension this app didn't build — deliberately not Safari's
+    /// compass, which reads as a mark this app gave.
     /// The 16pt status mark in a list row. The symbol swaps with a replace
     /// transition when health or origin changes, and lands with a one-shot stamp
     /// on first appear. Reduce Motion keeps a plain fade for both.
@@ -1446,7 +1447,9 @@ struct RecentConversions: View {
         case .adHoc:                                     return ("exclamationmark.triangle.fill", Theme.Colors.accentYellowText)
         case .missingSandbox, .invalidSignature, .unsigned, .notRegistered: return ("xmark.circle.fill", Theme.Colors.accentRed)
         case .disabledInSafari:                              return ("pause.circle.fill", Theme.Colors.accentYellowText)
-        case .native:                                    return ("safari", Theme.Colors.mute)
+        // Native carries no compass: the safari glyph reads as a mark this app
+        // gave, and a native extension was never this app's to judge.
+        case .native:                                    return ("circle.dashed", Theme.Colors.mute)
         }
     }
 

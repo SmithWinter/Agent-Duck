@@ -16,19 +16,19 @@ struct OriginLabel: View {
             switch origin {
             case .own:
                 chip(text: copy("settings.extensions.origin.own", mode: mode),
-                     symbol: "app.badge",
+                     symbol: Self.symbol(for: .own),
                      tint: Theme.Colors.accentGreen)
             case .converted:
                 chip(text: copy("settings.extensions.origin.converted", mode: mode),
-                     symbol: "arrow.triangle.2.circlepath",
+                     symbol: Self.symbol(for: .converted),
                      tint: Theme.Colors.primary)
             case .appStore:
                 chip(text: copy("settings.extensions.origin.appstore", mode: mode),
-                     symbol: "bag",
+                     symbol: Self.symbol(for: .appStore),
                      tint: .blue)
             case .native:
                 chip(text: copy("settings.extensions.status.native", mode: mode),
-                     symbol: "safari",
+                     symbol: Self.symbol(for: .native),
                      tint: Theme.Colors.mute)
             }
         }
@@ -39,16 +39,33 @@ struct OriginLabel: View {
         .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: origin)
     }
 
-    private func chip(text: String, symbol: String, tint: Color) -> some View {
-        Label {
-            Text(verbatim: text)
-                .foregroundStyle(tint)
-        } icon: {
-            Image(systemName: symbol)
-                .foregroundStyle(tint)
+    /// The chip's glyph, or nil for a text-only chip. Native gets none: the
+    /// safari compass reads as a health mark next to the row, and a native
+    /// app is not this app's to judge — the text alone says what it is.
+    static func symbol(for origin: ExtensionOrigin) -> String? {
+        switch origin {
+        case .own: return "app.badge"
+        case .converted: return "arrow.triangle.2.circlepath"
+        case .appStore: return "bag"
+        case .native: return nil
         }
-        .font(Theme.Font.caption())
-        .labelStyle(.titleAndIcon)
+    }
+
+    private func chip(text: String, symbol: String?, tint: Color) -> some View {
+        let label = Text(verbatim: text)
+            .foregroundStyle(tint)
+            .font(Theme.Font.caption())
+        return Group {
+            if let symbol {
+                Label { label } icon: {
+                    Image(systemName: symbol)
+                        .foregroundStyle(tint)
+                }
+                .labelStyle(.titleAndIcon)
+            } else {
+                label
+            }
+        }
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 18)
         .background(Capsule().fill(tint.opacity(0.12)))
