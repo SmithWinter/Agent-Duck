@@ -361,6 +361,7 @@
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.remove" = "Remove";
 "settings.extensions.row.resign" = "Re-sign";
+"settings.extensions.row.resign_foreign" = "Signed by its own developer — Agent Duck can't re-sign it";
 "settings.extensions.row.resign_native" = "Safari's own extension — Agent Duck can't re-sign it";
 "settings.extensions.row.reveal" = "Reveal in Finder";
 "settings.extensions.row.signed_via" = "Signed via Apple Development";

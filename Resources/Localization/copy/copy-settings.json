@@ -825,6 +825,16 @@
       "vi": "Extension gốc của Safari — không phải của mình để ký"
     }
   },
+  "settings.extensions.row.resign_foreign": {
+    "standard": {
+      "en": "Signed by its own developer — Agent Duck can't re-sign it",
+      "vi": "Do nhà phát triển tự ký — Agent Duck không ký lại được"
+    },
+    "agent": {
+      "en": "Not mine to sign — the developer signed it themselves",
+      "vi": "Không phải của mình để ký — nhà phát triển tự ký"
+    }
+  },
   "settings.extensions.origin.own": {
     "standard": {
       "en": "Agent Duck's own",

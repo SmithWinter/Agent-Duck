@@ -77,10 +77,13 @@ struct ExtensionDetailSheet: View {
                     .transition(swapTransition)
             }
 
-            // A native host is signed by its own developer, so this app won't touch
-            // it: the reason sits where the button is, not only in a tooltip.
+            // A foreign host is signed by its own developer, so this app won't touch
+            // it: the reason sits where the button is, not only in a tooltip. The
+            // copy follows the origin — App Store vs another developer's native.
             if isNative {
-                Text(verbatim: copy("settings.extensions.row.resign_native", mode: mode))
+                Text(verbatim: copy(record.installedOrigin == .appStore
+                                    ? "settings.extensions.row.resign_foreign"
+                                    : "settings.extensions.row.resign_native", mode: mode))
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
                     .fixedSize(horizontal: false, vertical: true)
@@ -157,7 +160,12 @@ struct ExtensionDetailSheet: View {
                     .lineLimit(1).truncationMode(.middle)
             }
             Spacer(minLength: Theme.Space.sm)
-            if installedPath != nil, let inspection {
+            OriginLabel(origin: record.installedOrigin)
+            if installedPath != nil, let inspection,
+               // Same rule as the list rows: a foreign app (App Store, another
+               // developer's) gets no health pill unless it has a real problem —
+               // a MAS receipt reads as `.native` health, which is not "Bản gốc".
+               ExtensionOrigin.showsHealthMark(origin: record.installedOrigin, health: inspection.health) {
                 ExtensionHealthPill(health: inspection.health)
                     // The pill reads the installed bundle, which takes a moment, so
                     // it fades in once the inspection returns instead of popping in.

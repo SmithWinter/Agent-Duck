@@ -361,6 +361,7 @@
 "settings.extensions.row.more" = "Thêm thao tác";
 "settings.extensions.row.remove" = "Gỡ bỏ";
 "settings.extensions.row.resign" = "Ký lại";
+"settings.extensions.row.resign_foreign" = "Không phải của mình để ký — nhà phát triển tự ký";
 "settings.extensions.row.resign_native" = "Extension gốc của Safari — không phải của mình để ký";
 "settings.extensions.row.reveal" = "Hiện trong Finder";
 "settings.extensions.row.signed_via" = "Đã ký bằng Apple Development";

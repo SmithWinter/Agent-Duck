@@ -991,7 +991,7 @@ struct SettingsView: View {
                                                      reduceMotion: reduceMotion),
                                    value: state)
                 }
-                extensionMenu(rec, state: state, installed: installed)
+                extensionMenu(rec, installed: installed)
             }
         }
     }
@@ -1009,8 +1009,7 @@ struct SettingsView: View {
         return "\(version) • \(t("settings.extensions.row.signed_via"))"
     }
 
-    private func extensionMenu(_ rec: ConversionRecord, state: ExtensionResigner.Health,
-                               installed: Bool) -> some View {
+    private func extensionMenu(_ rec: ConversionRecord, installed: Bool) -> some View {
         Menu {
             Button(t("settings.extensions.row.details")) { detailID = rec.id }
             if rec.storeId != nil {
@@ -1019,14 +1018,18 @@ struct SettingsView: View {
             }
             Divider()
             if installed {
-                if state == .native {
-                    // Safari's own extension: the item carries the reason instead
-                    // of a button that would fail on the developer's signature.
-                    Button(t("settings.extensions.row.resign_native")) {}
-                        .disabled(true)
-                } else {
+                // Decided by origin, not health: a foreign app (App Store, another
+                // developer's) can never be re-signed by this app, whatever the last
+                // health sample said, so it gets the reason instead of a button
+                // that would fail on the developer's signature.
+                if ExtensionOrigin.signedByThisApp(origin: rec.installedOrigin) {
                     Button(t("settings.extensions.row.resign")) { bulk.resignOne(rec) }
                         .disabled(!bulk.canResignOne)
+                } else {
+                    Button(t(rec.installedOrigin == .appStore
+                               ? "settings.extensions.row.resign_foreign"
+                               : "settings.extensions.row.resign_native")) {}
+                        .disabled(true)
                 }
                 Button(t("settings.extensions.row.reveal")) { reveal(rec) }
             }

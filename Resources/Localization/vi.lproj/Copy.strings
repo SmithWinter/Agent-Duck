@@ -361,6 +361,7 @@
 "settings.extensions.row.more" = "Thêm thao tác";
 "settings.extensions.row.remove" = "Gỡ bỏ";
 "settings.extensions.row.resign" = "Ký lại";
+"settings.extensions.row.resign_foreign" = "Do nhà phát triển tự ký — Agent Duck không ký lại được";
 "settings.extensions.row.resign_native" = "Extension gốc của Safari — Agent Duck không ký lại được";
 "settings.extensions.row.reveal" = "Hiện trong Finder";
 "settings.extensions.row.signed_via" = "Đã ký bằng Apple Development";
