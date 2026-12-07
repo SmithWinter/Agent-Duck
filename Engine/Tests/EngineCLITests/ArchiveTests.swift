@@ -318,4 +318,82 @@ final class ArchiveTests: XCTestCase {
         XCTAssertThrowsError(try Archive.extract(at: path, to: destination))
         XCTAssertFalse(FileManager.default.fileExists(atPath: destination))
     }
+
+    // MARK: - Directory input
+
+    private func makeFolder(_ name: String, files: [String: String]) throws -> String {
+        let fm = FileManager.default
+        let source = scratch.appendingPathComponent(name, isDirectory: true)
+        for (relative, contents) in files {
+            let url = source.appendingPathComponent(relative)
+            try fm.createDirectory(
+                at: url.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try contents.write(to: url, atomically: true, encoding: .utf8)
+        }
+        return source.path
+    }
+
+    /// An unpacked extension folder — what the app stages for browser imports —
+    /// extracts to the same tree a zip of it would.
+    func testExtractDirectoryCopiesTheTree() throws {
+        let source = try makeFolder("src", files: [
+            "manifest.json": #"{"manifest_version":3}"#,
+            "_locales/en/messages.json": "{}",
+        ])
+
+        let destination = scratch.appendingPathComponent("out").path
+        let entries = try Archive.extract(at: source, to: destination)
+
+        XCTAssertEqual(entries, [])
+        let root = URL(fileURLWithPath: destination)
+        XCTAssertEqual(
+            try String(contentsOf: root.appendingPathComponent("manifest.json"), encoding: .utf8),
+            #"{"manifest_version":3}"#
+        )
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: root.appendingPathComponent("_locales/en/messages.json").path
+        ))
+    }
+
+    func testExtractDirectoryEnforcesEntryLimitBeforeWriting() throws {
+        let files = Dictionary(uniqueKeysWithValues: (0..<5).map { ("f\($0).js", "x") })
+        let source = try makeFolder("src", files: files)
+
+        let destination = scratch.appendingPathComponent("out").path
+        XCTAssertThrowsError(
+            try Archive.extract(
+                at: source, to: destination,
+                limits: .init(maxEntries: 3, maxUncompressedBytes: 1_000)
+            )
+        ) { error in
+            guard case ArchiveError.tooManyEntries(let limit, let found) = error else {
+                return XCTFail("expected tooManyEntries, got \(error)")
+            }
+            XCTAssertEqual(limit, 3)
+            XCTAssertEqual(found, 4)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination))
+    }
+
+    func testExtractDirectoryEnforcesSizeLimitBeforeWriting() throws {
+        let files = Dictionary(uniqueKeysWithValues: (0..<5).map { ("f\($0).js", "x") })
+        let source = try makeFolder("src", files: files)
+
+        let destination = scratch.appendingPathComponent("out").path
+        XCTAssertThrowsError(
+            try Archive.extract(
+                at: source, to: destination,
+                limits: .init(maxEntries: 100, maxUncompressedBytes: 3)
+            )
+        ) { error in
+            guard case ArchiveError.tooLarge(let limit, let found) = error else {
+                return XCTFail("expected tooLarge, got \(error)")
+            }
+            XCTAssertEqual(limit, 3)
+            XCTAssertEqual(found, 4)
+        }
+        XCTAssertFalse(FileManager.default.fileExists(atPath: destination))
+    }
 }

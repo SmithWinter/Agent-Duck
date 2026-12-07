@@ -187,7 +187,7 @@ viết thì code của nó chưa gặp được; đừng đọc bảng này như
 |---|---|---|---|
 | `INPUT_NOT_FOUND` | đường dẫn input không tồn tại | CLI, trước pipeline | kiểm lại đường dẫn; app hiện nút chọn file |
 | `CONTRACT_VERSION_UNSUPPORTED` | không thoả thuận được version (§5) | CLI | cài lại app, hoặc sửa cờ khi chạy tay |
-| `INPUT_UNREADABLE` | zip/crx hỏng, hoặc là thư mục không đọc được | ingest | thử giải nén bằng tay để xác nhận archive hỏng |
+| `INPUT_UNREADABLE` | zip/crx hỏng không giải nén được; hoặc thư mục unpacked quá giới hạn (entry / dung lượng) hoặc chứa symlink; hoặc file/thư mục tồn tại nhưng không đọc được (quyền/TCC) | ingest | đọc `detail` trong dòng `error` — nó ghi rõ nguyên nhân (`notAnArchive`, `truncated`, `checksumMismatch`, `unsupportedCompression`, `symlink`, `tooManyEntries`, `tooLarge`, `cannot read <path>`); với `cannot read <path>` kiểm tra quyền ở System Settings → Privacy & Security |
 | `INPUT_UNSUPPORTED` | không có `manifest.json` ở gốc (hoặc trong thư mục con duy nhất) | parse | kiểm lại đây có phải extension không |
 | `MANIFEST_INVALID` | `manifest.json` không parse được | parse | xem `detail`; engine chấp nhận comment và trailing comma (JSONC), nên lỗi ở đây là lỗi thật |
 | `PARSE_CHECK_FAILED` | kết quả transform không còn parse được | transform | regression của tokenizer; lấy `before`/`after` trong dòng `transform` |

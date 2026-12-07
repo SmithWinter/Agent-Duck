@@ -74,6 +74,18 @@ final class EngineEventTests: XCTestCase {
         XCTAssertEqual(failure.message, "xcodebuild exited 65")
         XCTAssertEqual(failure.fix, "OPEN_XCODE_SETTINGS")
         XCTAssertTrue(failure.blocking)
+        XCTAssertNil(failure.detail)
+    }
+
+    /// The `detail` field is the engine's specific reason — which file, which
+    /// limit — and is what makes a generic message like "cannot read the
+    /// archive" diagnosable on the failure card.
+    func testFailureKeepsTheDetail() throws {
+        let line = #"{"v":1,"seq":2,"type":"error","phase":"extracting","code":"INPUT_UNREADABLE","message":"cannot read the archive","detail":"/tmp/ext.zip: unsupportedCompression(method: 93, path: bg.js)","blocking":true,"fix":"CHOOSE_INPUT"}"#
+
+        let failure = try XCTUnwrap(Self.failure(in: line))
+        XCTAssertEqual(failure.code, "INPUT_UNREADABLE")
+        XCTAssertEqual(failure.detail, "/tmp/ext.zip: unsupportedCompression(method: 93, path: bg.js)")
     }
 
     func testLinesWithoutAnEventDecodeToNothing() {

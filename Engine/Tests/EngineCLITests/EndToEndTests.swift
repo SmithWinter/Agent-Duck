@@ -237,6 +237,32 @@ final class EndToEndTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: reportPath))
     }
 
+    /// A directory input — an unpacked extension, as the app stages for
+    /// browser imports — is a first-class input: the same full session as a
+    /// zip comes out the other end.
+    func testDirectoryInputConvertsEndToEnd() throws {
+        let dir = URL(fileURLWithPath: NSTemporaryDirectory())
+            .appendingPathComponent("vibeduck-e2e-dir-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        addTeardownBlock { try? FileManager.default.removeItem(at: dir) }
+        try #"{"manifest_version":3,"name":"Demo","version":"1.0","background":{"service_worker":"bg.js"}}"#
+            .write(to: dir.appendingPathComponent("manifest.json"), atomically: true, encoding: .utf8)
+        try "console.log(1)".write(to: dir.appendingPathComponent("bg.js"), atomically: true, encoding: .utf8)
+
+        let output = run([dir.path, "--contract-version", "1"])
+        XCTAssertEqual(output.code, .ok)
+
+        let lines = try output.jsonLines()
+        let phases = lines.filter { $0["type"] as? String == "phase" }
+            .compactMap { $0["phase"] as? String }
+        XCTAssertEqual(phases.first, "extracting")
+        let result = try XCTUnwrap(lines.last)
+        XCTAssertEqual(result["type"] as? String, "result")
+        XCTAssertEqual(result["ok"] as? Bool, true)
+        let reportPath = try XCTUnwrap(result["reportPath"] as? String)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: reportPath))
+    }
+
     /// §7 on a full run: asking for a version above what the engine speaks
     /// negotiates down to 1 on every line; asking for 0 is the one case that
     /// emits `CONTRACT_VERSION_UNSUPPORTED` and exits 2.

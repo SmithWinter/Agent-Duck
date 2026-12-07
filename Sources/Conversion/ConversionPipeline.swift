@@ -33,10 +33,13 @@ protocol TimedConversionEngine: ConversionEngine {
 
 /// A `✗` line the CLI printed. `raw` is always the CLI's own text. `causeKey` and
 /// `fixKey` are copy keys, set only when the line is one the failure table knows.
+/// `detail` is the engine's specific reason for a contract error (which file,
+/// which limit), shown when the table has no copy for the code.
 struct FailureReason: Equatable {
     let raw: String
     let causeKey: String?
     let fixKey: String?
+    let detail: String?
 }
 
 /// One conversion run, from the moment it takes the engine slot until the engine
@@ -227,7 +230,7 @@ final class ConversionPipeline {
     /// the session carries it (ENGINE_PROTOCOL_VIOLATION, contract §5).
     private func noteProtocolViolation(_ what: String) {
         lastFailure = FailureReason(raw: "ENGINE_PROTOCOL_VIOLATION: \(what)",
-                                    causeKey: nil, fixKey: nil)
+                                    causeKey: nil, fixKey: nil, detail: nil)
     }
 
     /// Applies one contract event. The phase guard holds for both engines: a run
@@ -242,13 +245,20 @@ final class ConversionPipeline {
             if artifact.kind == .app { onEvent(.installed(artifact.path)) }
         case let .failure(failure):
             onEvent(.line(failure.message))
+            // The detail is the engine's specific reason — which file, which
+            // limit — so it always goes to the log even when the failure card
+            // has localized copy for the code.
+            if let detail = failure.detail, !detail.isEmpty {
+                onEvent(.line(detail))
+            }
             // A non-blocking failure is one the engine recovered from, so the run
             // goes on and must not be reported as failed.
             guard failure.blocking else { return }
             let keys = Self.knownCodes[failure.code]
             lastFailure = FailureReason(raw: failure.message,
                                         causeKey: keys?.causeKey,
-                                        fixKey: keys?.fixKey)
+                                        fixKey: keys?.fixKey,
+                                        detail: failure.detail)
         case let .issue(issue):
             // Warnings are report-only, but "copy the log" is the failure card's
             // advice, so a warning the engine emitted must land in that log —
@@ -286,16 +296,20 @@ final class ConversionPipeline {
         let text = trimmed.dropFirst().trimmingCharacters(in: .whitespaces)
         guard !text.isEmpty else { return nil }
         if let known = knownFailures.first(where: { text.hasPrefix($0.prefix) }) {
-            return FailureReason(raw: text, causeKey: known.causeKey, fixKey: known.fixKey)
+            return FailureReason(raw: text, causeKey: known.causeKey, fixKey: known.fixKey, detail: nil)
         }
-        return FailureReason(raw: text, causeKey: nil, fixKey: nil)
+        return FailureReason(raw: text, causeKey: nil, fixKey: nil, detail: nil)
     }
 
     /// The failure card's text for a CLI reason: the plain cause and the next step
     /// when the reason is in the table, otherwise the CLI's own words. The raw
     /// line stays in the log either way.
     static func failureText(for reason: FailureReason) -> String {
-        guard let causeKey = reason.causeKey, let fixKey = reason.fixKey else { return reason.raw }
+        guard let causeKey = reason.causeKey, let fixKey = reason.fixKey else {
+            // No copy for this code: the engine's own sentence, plus its detail
+            // when it carried one, so the card still says *why*.
+            return reason.detail.map { "\(reason.raw) — \($0)" } ?? reason.raw
+        }
         return "\(T(causeKey)) \(T(fixKey))"
     }
 
@@ -313,13 +327,15 @@ final class ConversionPipeline {
 
     /// The failure codes the copy tables carry, with the keys they read. The
     /// contract's other codes are absent here, so a failure the tables don't know
-    /// shows the engine's own sentence; the tables grow the rest as their copy
-    /// lands, and a code with no entry costs nobody an error path.
+    /// shows the engine's own sentence plus its `detail`; the tables grow the
+    /// rest as their copy lands, and a code with no entry costs nobody an error
+    /// path.
     private static let knownCodes: [String: (causeKey: String, fixKey: String)] = [
         "BUILD_FAILED": ("failure.cause.build_failed", "failure.fix.build_failed"),
         "PACKAGER_NO_OUTPUT": ("failure.cause.packager", "failure.fix.packager"),
         "BUNDLE_ID_MISMATCH": ("failure.cause.bundle_id", "failure.fix.retry_or_report"),
         "INPUT_NOT_FOUND": ("failure.cause.input_missing", "failure.fix.input_missing"),
+        "INPUT_UNREADABLE": ("failure.cause.input_unreadable", "failure.fix.input_unreadable"),
         "CONVERSION_INCOMPLETE": ("failure.cause.incomplete", "failure.fix.retry_or_report"),
     ]
 }

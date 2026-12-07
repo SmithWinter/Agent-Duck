@@ -69,9 +69,12 @@ enum EngineEvent: Equatable {
     }
 
     /// A session-ending failure, or one the engine recovered from (contract §3.6).
+    /// `detail` is the engine's specific reason — which file, which limit — and
+    /// is what turns a generic "cannot read the archive" into a diagnosis.
     struct Failure: Equatable {
         let code: String
         let message: String
+        let detail: String?
         let fix: String?
         let blocking: Bool
     }
@@ -158,6 +161,7 @@ extension EngineEvent {
                   let blocking = event.blocking else { return nil }
             return .failure(Failure(code: code,
                                     message: message,
+                                    detail: event.detail,
                                     fix: event.fix,
                                     blocking: blocking))
         default:

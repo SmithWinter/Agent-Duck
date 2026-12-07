@@ -295,7 +295,7 @@ của `error.blocking`.
 | `BUNDLE_ID_MISMATCH` | bundle id của `.appex` khác id app yêu cầu | `appex bundle id does not match the app` | `RETRY_OR_REPORT` | có |
 | `INPUT_NOT_FOUND` | `inputPath` không tồn tại | `input not found: <path>` | `CHOOSE_INPUT` | có |
 | `CONVERSION_INCOMPLETE` | engine thoát mà chưa tới `installing` | `conversion did not complete` | `RETRY_OR_REPORT` | có |
-| `INPUT_UNREADABLE` | zip/crx hỏng, không giải nén được | `cannot read the archive` | `CHOOSE_INPUT` | có |
+| `INPUT_UNREADABLE` | input không đọc được: zip/crx hỏng, không giải nén được; hoặc thư mục unpacked quá giới hạn (số entry / tổng dung lượng) hoặc chứa symlink | `cannot read the archive` | `CHOOSE_INPUT` | có |
 | `INPUT_UNSUPPORTED` | không có `manifest.json` ở gốc | `not a browser extension` | `CHOOSE_INPUT` | có |
 | `MANIFEST_INVALID` | `manifest.json` không parse được | `manifest.json is not valid JSON` | `RETRY_OR_REPORT` | có |
 | `COMPAT_BLOCKING` | analyzer tìm thấy lỗi blocking | `the extension has blocking errors` | `NONE` | có |
@@ -470,6 +470,8 @@ sạch — chạy nó là cài một app Demo thật vào `/Applications`.
   --bundle-id com.vibeduck.demo \
   --contract-version 1
 ```
+
+`inputPath` (tham số positional đầu tiên) là **hoặc** một archive `.zip`/`.crx`, **hoặc** một thư mục extension đã giải nén (unpacked) — app stage thư mục như vậy cho luồng nhập từ trình duyệt và cho bản sao có seed cài đặt. Thư mục được copy nguyên cây vào workspace với cùng giới hạn với archive (tối đa 20.000 entry và 500 MB tổng dung lượng, đếm trước khi ghi byte nào) và từ chối symlink giống như entry symlink trong zip (`Engine/Sources/EngineArchive/Archive.swift`, `copyTree`).
 
 `--team` nhận ba dạng: một team id cụ thể, `auto` để lấy identity Apple
 Development đầu tiên, và `adhoc` để **ép** ký ad-hoc kể cả khi máy có identity —

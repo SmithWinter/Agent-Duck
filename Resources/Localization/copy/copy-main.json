@@ -729,6 +729,26 @@
       "vi": "Chọn lại extension."
     }
   },
+  "failure.cause.input_unreadable": {
+    "standard": {
+      "en": "The extension couldn't be read — the archive may be corrupt, or macOS may be blocking access to its location.",
+      "vi": "Không đọc được extension — file có thể bị hỏng, hoặc macOS đang chặn quyền đọc vị trí của nó."
+    },
+    "agent": {
+      "en": "The extension couldn't be read — the archive may be corrupt, or macOS may be blocking access to its location.",
+      "vi": "Không đọc được extension — file có thể bị hỏng, hoặc macOS đang chặn quyền đọc vị trí của nó."
+    }
+  },
+  "failure.fix.input_unreadable": {
+    "standard": {
+      "en": "Check the file, or grant Agent Duck access to its folder under System Settings → Privacy & Security, then pick it again.",
+      "vi": "Kiểm tra lại file, hoặc cấp quyền cho Agent Duck ở System Settings → Privacy & Security, rồi chọn lại."
+    },
+    "agent": {
+      "en": "Check the file, or grant Agent Duck access to its folder under System Settings → Privacy & Security, then pick it again.",
+      "vi": "Kiểm tra lại file, hoặc cấp quyền cho Agent Duck ở System Settings → Privacy & Security, rồi chọn lại."
+    }
+  },
   "failure.cause.incomplete": {
     "standard": {
       "en": "The conversion stopped before it finished.",

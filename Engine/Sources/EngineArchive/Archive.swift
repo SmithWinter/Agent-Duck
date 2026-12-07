@@ -1,8 +1,10 @@
 import Foundation
 
-/// Zip and CRX extraction, with the app's declared limits.
+/// Zip, CRX and unpacked-folder extraction, with the app's declared limits.
 ///
-/// Spec: `docs/architecture/pipeline.md`, stage `ingest`.
+/// Spec: `docs/architecture/pipeline.md`, stage `ingest`. An input that is a
+/// directory (an unpacked extension, staged by the app) is copied as a tree
+/// under the same limits; an archive is parsed as before.
 ///
 /// The limits are checked against the central directory before anything is
 /// written. That is the whole reason this module parses zip itself instead of
@@ -47,12 +49,24 @@ public enum Archive {
     }
 
     /// Extracts every entry under `destination`, creating it if needed.
+    ///
+    /// The input may also be an unpacked extension folder — the app stages one
+    /// for browser imports and settings carry-over — in which case the tree is
+    /// copied with the same limits and the same symlink refusal as an archive.
     @discardableResult
     public static func extract(
         at path: String,
         to destination: String,
         limits: Limits = .standard
     ) throws -> [ArchiveEntry] {
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: path, isDirectory: &isDirectory) else {
+            throw ArchiveError.corrupt("cannot read \(path)")
+        }
+        if isDirectory.boolValue {
+            try copyTree(at: path, to: destination, limits: limits)
+            return []
+        }
         let archive = try ZipArchive(bytes: try zipPayload(at: path))
         try validate(archive.entries, limits: limits)
 
@@ -72,6 +86,73 @@ public enum Archive {
             try Data(try archive.contents(of: entry)).write(to: target)
         }
         return archive.entries
+    }
+
+    /// Copies an unpacked extension tree under `destination`.
+    ///
+    /// The limits are enforced against the real files, counted over the whole
+    /// walk before a single byte is written — the same guarantee `validate`
+    /// gives an archive — and symlinks are refused exactly like symlink entries
+    /// in a zip. Files are written via `Data.write`, not `copyItem`, so a
+    /// read-only source (store packages ship r-x files) still yields writable
+    /// copies the transform stage can patch in place.
+    static func copyTree(at path: String, to destination: String, limits: Limits) throws {
+        let fm = FileManager.default
+        let source = URL(fileURLWithPath: path, isDirectory: true).standardizedFileURL
+
+        // Walk by hand, carrying each entry's relative path, instead of using
+        // `enumerator(at:)`: enumerator URLs may come back symlink-resolved
+        // (`/private/var/...`) while the caller's path says `/var/...`, and
+        // deriving the relative path from `url.path` then silently flattens
+        // nested files onto their last path component.
+        var found: [(url: URL, relative: String, isDirectory: Bool, size: Int)] = []
+        var stack: [(url: URL, relative: String)] = [(source, "")]
+        while let (dir, relative) = stack.popLast() {
+            let names = (try? fm.contentsOfDirectory(atPath: dir.path)) ?? []
+            for name in names {
+                let url = dir.appendingPathComponent(name)
+                let childRelative = relative.isEmpty ? name : relative + "/" + name
+                let values = try url.resourceValues(
+                    forKeys: [.isDirectoryKey, .isSymbolicLinkKey, .fileSizeKey]
+                )
+                if values.isSymbolicLink == true {
+                    throw ArchiveError.symlink(childRelative)
+                }
+                let isDirectory = values.isDirectory == true
+                found.append((url, childRelative, isDirectory, values.fileSize ?? 0))
+                if isDirectory { stack.append((url, childRelative)) }
+            }
+        }
+
+        var count = 0
+        var total = 0
+        for entry in found {
+            count += 1
+            guard count <= limits.maxEntries else {
+                throw ArchiveError.tooManyEntries(limit: limits.maxEntries, found: count)
+            }
+            if !entry.isDirectory {
+                total += entry.size
+                guard total <= limits.maxUncompressedBytes else {
+                    throw ArchiveError.tooLarge(limit: limits.maxUncompressedBytes, found: total)
+                }
+            }
+        }
+
+        let root = URL(fileURLWithPath: destination, isDirectory: true)
+        try fm.createDirectory(at: root, withIntermediateDirectories: true)
+        for entry in found {
+            let target = root.appendingPathComponent(entry.relative)
+            if entry.isDirectory {
+                try fm.createDirectory(at: target, withIntermediateDirectories: true)
+                continue
+            }
+            try fm.createDirectory(
+                at: target.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try Data(contentsOf: entry.url).write(to: target)
+        }
     }
 
     /// The checks that must pass before a single byte is written.

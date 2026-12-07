@@ -35,6 +35,25 @@ final class ErrorMappingTests: XCTestCase {
         XCTAssertEqual(ConverterViewModel.failureText(for: reason), "Something new went wrong.")
     }
 
+    /// A contract error the copy tables don't know still shows the engine's
+    /// `detail` on the card, so a generic message stays diagnosable.
+    func testUnknownFailureAppendsTheEngineDetail() throws {
+        let reason = FailureReason(raw: "cannot read the archive",
+                                   causeKey: nil, fixKey: nil,
+                                   detail: "/tmp/ext.zip: notAnArchive")
+        XCTAssertEqual(
+            ConverterViewModel.failureText(for: reason),
+            "cannot read the archive — /tmp/ext.zip: notAnArchive"
+        )
+    }
+
+    func testInputUnreadableHasCopyInBothModes() throws {
+        for key in ["failure.cause.input_unreadable", "failure.fix.input_unreadable"] {
+            XCTAssertNotNil(CopyTables.lookup(key, table: CopyTables.standard), "standard copy missing: \(key)")
+            XCTAssertNotNil(CopyTables.lookup(key, table: CopyTables.agent), "agent copy missing: \(key)")
+        }
+    }
+
     func testPrefixMustStartTheReason() {
         // A known phrase inside a longer line is a different message.
         let reason = ConverterViewModel.errorReason(in: "✗ The Build failed earlier")
