@@ -2,6 +2,14 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.12-beta — 2026-12-07
+
+### Fixed
+- **"Install and Relaunch" now reliably quits the app for the update** (`239f790`, `5771751`, `c5fc67f`): when the quit is declined, it is re-sent a bounded number of times (3, five seconds apart) and the update log says the install lands when the app quits, instead of the restart button going silent. The update's wait-for-idle and the quit guard now read the same busy flag (pending/running batches included), so Sparkle's quit no longer meets a surprise confirmation dialog mid-install.
+- **A wedged bulk re-sign / fix-all can no longer block quitting or updating until restart** (`5771751`): the busy claim is now released on every exit path (`defer`), not only the happy one.
+- **App Store and native rows no longer show Safari's "Bản gốc" compass mark** (`63425b6`, `296c8d2`, `c97eeb4`): foreign rows carry no mark unless something is actually broken, the native origin chip is text-only, and the dossier's Re-sign is decided by origin the moment the sheet opens — a foreign app gets the refusal note immediately instead of a button that fails on the developer's signature.
+- **Settings extension rows keep one layout at any window width** (`2bfa184`): pills stay right-aligned and long names truncate, instead of some rows wrapping their pills under the name. The Settings window now defaults to 820 pt with a 720 pt minimum.
+
 ## 3.0.11-beta — 2026-12-07
 
 ### Fixed

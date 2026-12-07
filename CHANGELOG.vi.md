@@ -2,6 +2,14 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.12-beta — 2026-12-07
+
+### Sửa
+- **"Cài và mở lại" nay thoát app đều đặn để cài bản mới** (`239f790`, `5771751`, `c5fc67f`): lần thoát bị từ chối được gửi lại có giới hạn (3 lần, cách nhau 5 giây) và nhật ký cập nhật báo rõ bản sẽ cài khi bạn thoát app, thay vì nút khởi động lại im lặng không làm gì. Việc "chờ rảnh" của bản cập nhật và cơ chế hỏi khi thoát nay cùng đọc một cờ bận (gồm cả lô đang đậu/chờ ký), nên quit của Sparkle không còn đụng một dialog xác nhận bất ngờ giữa lúc cài.
+- **Một đợt ký lại / sửa tất cả bị kẹt không còn chặn thoát app hay cập nhật cho tới khi khởi động lại** (`5771751`): cờ bận nay được giải phóng ở mọi đường thoát (`defer`), không chỉ đường thành công.
+- **Row App Store và native không còn dấu la-bàn "Bản gốc"** (`63425b6`, `296c8d2`, `c97eeb4`): hàng của người khác không hiện mark trừ khi có vấn đề thật, chip origin của hàng native nay chỉ còn chữ, và nút Ký lại trong dossier được quyết theo origin ngay khi mở — app nước ngoài nhận ghi chú từ chối ngay, thay vì một nút sẽ lỗi vì chữ ký của nhà phát triển.
+- **Row extension ở Settings giữ một layout ở mọi độ rộng cửa sổ** (`2bfa184`): pill luôn neo bên phải, tên dài thì thu gọn lại, thay vì một số row bị gãy pill xuống dưới tên. Cửa sổ Settings nay mặc định 820 pt, tối thiểu 720 pt.
+
 ## 3.0.11-beta — 2026-12-07
 
 ### Sửa

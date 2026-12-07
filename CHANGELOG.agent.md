@@ -2,6 +2,14 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.12-beta — 2026-12-07
+
+### Fixed
+- **"Relaunch" on an update now actually closes the shop** (`239f790`, `5771751`, `c5fc67f`): a declined quit is re-sent a bounded three times, five seconds apart, before the delivery log says the install lands on quit — instead of the button going dead. The update's wait-for-idle and the quit guard now read the same busy ledger (parked/pending batches included), so Sparkle's quit no longer meets a surprise dialog mid-install.
+- **A wedged bulk re-sign can no longer hold the doors locked** (`5771751`): the busy flag is released on every exit path (`defer`), not just the happy one.
+- **Store-bought and native goods no longer wear the "original" compass** (`63425b6`, `296c8d2`, `c97eeb4`): foreign rows show no mark unless something is actually broken, and the dossier's re-sign call is made by origin at once — foreign stock gets the refusal note immediately, not a button that fails on someone else's signature.
+- **Settings shelves keep one shape at any width** (`2bfa184`): pills stay pinned right and long names truncate, instead of some rows wrapping their tags underneath. Window default 820 pt, minimum 720 pt.
+
 ## 3.0.11-beta — 2026-12-07
 
 ### Fixed

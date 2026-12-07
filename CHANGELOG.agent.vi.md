@@ -2,6 +2,14 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.12-beta — 2026-12-07
+
+### Sửa
+- **"Mở lại" khi có bản mới nay đóng app đều đặn** (`239f790`, `5771751`, `c5fc67f`): lần thoát bị từ chối được gửi lại tối đa 3 lần, cách nhau 5 giây, trước khi nhật ký giao hàng báo sẽ cài khi đóng app — thay vì nút bị "chết". Việc chờ rảnh của bản cập nhật và cơ chế hỏi khi thoát nay cùng đọc một sổ bận (gồm cả lô đang đậu/chờ), nên quit của Sparkle không đụng dialog bất ngờ giữa lúc cài.
+- **Một đợt ký lại bị kẹt không còn khóa cửa mãi** (`5771751`): cờ bận được trả ở mọi đường thoát (`defer`), không chỉ đường thành công.
+- **Hàng App Store và native không còn đeo la-bàn "bản gốc"** (`63425b6`, `296c8d2`, `c97eeb4`): hàng nước ngoài không có mark trừ khi hỏng thật, và dossier gọi ký lại theo origin ngay từ đầu — hàng ngoài nhận ghi chú từ chối ngay, thay vì nút sẽ lỗi vì chữ ký người khác.
+- **Kệ ở Settings giữ một hình dạng ở mọi độ rộng** (`2bfa184`): pill luôn neo phải, tên dài thì thu gọn, thay vì một số hàng bị gãy thẻ xuống dưới. Cửa sổ mặc định 820 pt, tối thiểu 720 pt.
+
 ## 3.0.11-beta — 2026-12-07
 
 ### Sửa
