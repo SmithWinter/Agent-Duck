@@ -6,6 +6,42 @@
         <description>Beta builds, for the Beta Channel toggle in Settings.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.10-beta</title>
+            <pubDate>Mon, 07 Dec 2026 13:49:13 +0700</pubDate>
+            <sparkle:version>3.0.10</sparkle:version>
+            <sparkle:shortVersionString>3.0.10-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.10-beta/Agent-Duck-3.0.10-beta.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Fixed</h3>
+<ul>
+<li><strong>Extensions imported from Chrome convert on any Mac.</strong> Chrome-imported extensions arrive as unpacked folders, and the engine used to read only archive files, so on a machine using the Chrome import path every conversion failed with "cannot read the archive". The engine now accepts a folder as input and copies it safely: symlinks refused, the 20,000-entry / 500 MB limits enforced while the tree is walked (nothing is written before they pass), and every entry re-checked at read time so a swapped symlink, a FIFO, or a file that grew can no longer slip through.</li>
+<li><strong>An unreadable folder inside an import now says so.</strong> It used to be mistaken for an empty folder and reported as "unsupported input"; it is now reported as unreadable/corrupt with the exact path.</li>
+<li><strong>Failure cards and the run log show the engine's own reason.</strong> The engine's specific detail (which file, which limit) now reaches both the failure card and the copyable log, instead of every failure reading as one generic sentence.</li>
+<li><strong>The unreadable-input card no longer says "archive"</strong> — the wording is input-neutral now that folders are first-class input.</li>
+<li>The retry path can no longer append a contract-only flag to an engine session that never spoke the contract.</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Sửa</h3>
+<ul>
+<li><strong>Extension nhập từ Chrome giờ convert được trên mọi máy.</strong> Extension nhập từ Chrome là thư mục đã giải nén, còn engine cũ chỉ đọc file archive, nên trên máy dùng đường nhập Chrome mọi lần convert đều lỗi "cannot read the archive". Engine nay nhận cả thư mục và copy an toàn: từ chối symlink, giới hạn 20.000 mục / 500 MB được kiểm tra ngay trong lúc duyệt cây (không ghi gì trước khi qua giới hạn), và từng mục được kiểm tra lại lúc đọc để symlink bị đánh tráo, FIFO, hay file bị chỉnh đổi không thể lọt qua.</li>
+<li><strong>Thư mục con không đọc được giờ báo đúng nguyên nhân.</strong> Trước bị nhầm là thư mục rỗng và báo "input không hỗ trợ"; nay báo không đọc được/hỏng kèm đường dẫn cụ thể.</li>
+<li><strong>Thẻ lỗi và log chạy hiển thị đúng lý do của engine.</strong> Chi tiết cụ thể của engine (file nào, giới hạn nào) nay tới được cả thẻ lỗi lẫn log có thể copy, thay vì mọi lỗi đều đọc như một câu chung chung.</li>
+<li><strong>Thẻ báo input không đọc được không còn nói "file archive"</strong> — câu chữ trung lập với mọi loại input, nay cả thư mục là input hạng nhất.</li>
+<li>Đường retry không còn thêm cờ contract-only cho một phiên engine chưa từng nói contract.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.10-beta/Agent-Duck-3.0.10-beta.dmg"
+                sparkle:edSignature="Ibp0EmwOU3Q/YZJs4aODetq1PMQAK+j5Ee3l0Xrkn7uCUYDzy647Y8MB+mEm6PsqzNmDsNbe45yrVyE7ZcucAQ=="
+                length="12709885"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.9-beta</title>
             <pubDate>Sat, 05 Dec 2026 20:45:26 +0700</pubDate>
             <sparkle:version>3.0.9</sparkle:version>
