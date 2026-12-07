@@ -6,6 +6,54 @@
         <description>Beta builds, for the Beta Channel toggle in Settings.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.11-beta</title>
+            <pubDate>Mon, 07 Dec 2026 15:52:30 +0700</pubDate>
+            <sparkle:version>3.0.11</sparkle:version>
+            <sparkle:shortVersionString>3.0.11-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.11-beta/Agent-Duck-3.0.11-beta.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Fixed</h3>
+<ul>
+<li><strong>Origin pills now line up in every list.</strong> In Settings, record rows and native rows used different trailing layouts, so in a mixed group (e.g. App Store) the pills sat at different x positions. Both row kinds now share one trailing cluster — origin label, status pill, menu — so pills align; only rows with a problem (status pill shown) sit slightly left, which reads as a signal.</li>
+<li>The native-row tap target actually opens the Extensions pane (the deep link now resolves on current macOS).</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><strong>Tap a native or App Store row to open System Settings → Extensions</strong>, where that extension can be enabled or disabled — no more dead rows in the list.</li>
+<li><strong>The origin filter is now a row of count chips on wide windows</strong> (counts follow your search; "All" shows the total), falling back to the menu on narrow windows.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>Smoother list motion.</strong> Rows cascade in with a small capped stagger, the status mark swaps symbols with a replace transition and lands with a one-shot stamp, and native rows are fully clickable with their subtitle still spoken. Reduce Motion keeps plain fades throughout.</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Sửa</h3>
+<ul>
+<li><strong>Pill origin nay thẳng hàng ở mọi list.</strong> Ở Settings, row record và row native dùng layout khác nhau nên trong một nhóm trộn (vd App Store) pill bị lệch x. Hai loại row nay dùng chung một cụm trailing — pill origin, pill trạng thái, menu — nên các pill thẳng hàng; chỉ row có vấn đề (hiện pill trạng thái) mới lùi sang trái, đọc như một tín hiệu.</li>
+<li>Cú bấm vào row native nay mở đúng pane Tiện ích mở rộng (deep link đã resolve đúng trên macOS hiện tại).</li>
+</ul>
+<h3>Thêm</h3>
+<ul>
+<li><strong>Bấm vào row native hoặc App Store để mở Cài đặt hệ thống → Tiện ích mở rộng</strong>, để bật/tắt extension đó — không còn row "chết" trong list.</li>
+<li><strong>Bộ lọc origin ở cửa sổ rộng nay là hàng chip có số đếm</strong> (số theo cả ô tìm kiếm; "Tất cả" là tổng), cửa sổ hẹp vẫn dùng menu.</li>
+</ul>
+<h3>Thay đổi</h3>
+<ul>
+<li><strong>Chuyển động của list mượt hơn.</strong> Row vào list có stagger nhỏ (tối đa 10 nhịp), mark trạng thái đổi symbol bằng replace transition và đáp xuống bằng một cú stamp một lần, và row native bấm được toàn bộ với subtitle vẫn được đọc. Reduce Motion vẫn chỉ fade đơn giản.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.11-beta/Agent-Duck-3.0.11-beta.dmg"
+                sparkle:edSignature="dpdN4AyX069B89LJ0bHEC+r6iE/bNMsziGcFi4EJugJy5D9FqDKrMiNj/VqlkmRH/qLqfY3+EQia78+T1xBvBw=="
+                length="12789329"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.10-beta</title>
             <pubDate>Mon, 07 Dec 2026 13:49:13 +0700</pubDate>
             <sparkle:version>3.0.10</sparkle:version>
