@@ -1219,8 +1219,7 @@ struct RecentConversions: View {
                         .foregroundStyle(Theme.Colors.ink)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Text(verbatim: entry.date.formatted(
-                            Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)))
+                    Text(verbatim: nativeSeenText(entry))
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
                 }
@@ -1238,9 +1237,19 @@ struct RecentConversions: View {
             .padding(.vertical, 6)
         }
         .buttonStyle(.plain)
+        // The label's padding and the gaps between its pieces are empty space, so
+        // the row needs a shape of its own to be clickable end to end — the same
+        // whole-row target the record rows take.
+        .contentShape(Rectangle())
         .help(copy("settings.extensions.native.open_help", mode: mode))
         .accessibilityLabel(entry.name)
+        .accessibilityValue(nativeSeenText(entry))
         .accessibilityHint(copy("settings.extensions.native.open_help", mode: mode))
+    }
+
+    /// The native row's subtitle: when the host app was first seen here, in words.
+    private func nativeSeenText(_ entry: NativeExtensionEntry) -> String {
+        entry.date.formatted(Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale))
     }
 
     /// The chips sit in one row when they fit. Narrower than that, they stack so

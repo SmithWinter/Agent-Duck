@@ -840,8 +840,10 @@ struct SettingsView: View {
                 .padding(.vertical, Theme.Space.sm)
             }
             .buttonStyle(.plain)
+            .contentShape(Rectangle())
             .help(t("settings.extensions.native.open_help"))
             .accessibilityLabel(entry.name)
+            .accessibilityValue(nativeSubtitle(entry))
             .accessibilityHint(t("settings.extensions.native.open_help"))
         }
     }
