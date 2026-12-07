@@ -310,6 +310,13 @@ final class BulkActions: ObservableObject {
         let generation = UUID()
         resigningGenerations[rec.id] = generation
         Task {
+            // Whatever path the run ends on, a row still owned by this attempt
+            // must not keep reading as a re-sign in flight.
+            defer {
+                if resigningGenerations[rec.id] == generation {
+                    resigningGenerations.removeValue(forKey: rec.id)
+                }
+            }
             // Same ceiling as the bulk loops: an in-process step that wedges must
             // not leave this row's generation for good, which would read
             // as a re-sign in flight and block every later run, the auto-update
@@ -346,6 +353,10 @@ final class BulkActions: ObservableObject {
         bulkStatus = copy("settings.extensions.list.resigning", mode: mode, args: [1, targets.count])
         stopRequested = false
         Task {
+            // The claim is released on every exit, including one that throws —
+            // otherwise `resignBusy` stays true for good and blocks every later
+            // run, the auto-update and the quit guard until restart.
+            defer { bulkStatus = nil }
             var signed = 0
             var adHoc = 0
             var failures: [(name: String, error: Error)] = []
@@ -364,7 +375,6 @@ final class BulkActions: ObservableObject {
                     failures.append((rec.name, ProcessError.timedOut(seconds: Self.recordDeadline)))
                 }
             }
-            bulkStatus = nil
             // Only a run that put the new certificate on every extension retires the renewal notice.
             if failures.isEmpty, adHoc == 0 {
                 CertificateExpiryMonitor.shared.renewalResigned()
@@ -406,6 +416,10 @@ final class BulkActions: ObservableObject {
         // over the same bundles.
         bulkStatus = copy("settings.extensions.health.progress", mode: mode, args: [1, plan.count])
         stopRequested = false
+        // Released on every exit, including one that throws — a claim left set
+        // reads as a fix run in flight for good and blocks the quit guard and
+        // the update relaunch until restart.
+        defer { bulkStatus = nil }
         var fixed = 0
         var signed = 0
         var adHoc = 0
@@ -440,7 +454,6 @@ final class BulkActions: ObservableObject {
                 resigningGenerations.removeValue(forKey: target.record.id)
             }
         }
-        bulkStatus = nil
         // Only a run that put the new certificate on the extensions it re-signed
         // retires the renewal notice: registering one again says nothing about
         // its signature.

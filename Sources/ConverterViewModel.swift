@@ -271,11 +271,15 @@ final class ConverterViewModel: ObservableObject {
         }
     }
 
-    /// Something holds the CLI or the app's relaunch: a user conversion, a background
-    /// update, an engine query, a re-sign, or a Chrome Web Store download. Sparkle
-    /// waits for this to clear, so the app isn't relaunched under any of them.
+    /// Something holds the CLI or the app's relaunch: a user conversion, a batch
+    /// (including one parked before its first item), a background update, an engine
+    /// query, a re-sign, or a Chrome Web Store download. Sparkle waits for this to
+    /// clear, so the app isn't relaunched under any of them — and the quit guard
+    /// reads this same predicate, so a quit Sparkle sends after that wait never
+    /// meets a second question.
     var isBusy: Bool {
-        hasActiveAttempt || engineBusy || extensionUpdater.isRunning || extensionResignInFlight()
+        hasActiveAttempt || ConversionQueue.shared.isBatchPendingOrRunning || engineBusy
+            || extensionUpdater.isRunning || extensionResignInFlight()
             || WebStoreDownloadState.shared.isDownloading
     }
 

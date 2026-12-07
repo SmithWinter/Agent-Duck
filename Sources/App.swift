@@ -94,11 +94,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     static func confirmQuitIfRunning() -> Bool {
         let vm = ConverterViewModel.shared
         let queue = ConversionQueue.shared
-        // A re-sign counts too: it swaps installed bundles, and killing it mid-run
-        // leaves its staging folder behind (the launch sweep clears it, but the
-        // user should still be asked first).
-        guard vm.hasActiveAttempt || queue.isRunning || vm.isUpdatingExtensions
-            || WebStoreDownloadState.shared.isDownloading || BulkActions.shared.resignBusy else { return true }
+        // The same predicate the update relaunch waits on (`vm.isBusy`), so a quit
+        // Sparkle sends after that wait never meets a second question here — that
+        // mismatch is what left an install hanging on a declined quit. A re-sign
+        // counts too: it swaps installed bundles, and killing it mid-run leaves its
+        // staging folder behind (the launch sweep clears it, but the user should
+        // still be asked first).
+        guard vm.isBusy else { return true }
 
         let alert = NSAlert()
         alert.messageText = T("quit.running.message")
