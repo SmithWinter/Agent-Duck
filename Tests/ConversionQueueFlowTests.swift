@@ -397,6 +397,30 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertFalse(harness.vm.logLines.contains { $0.contains("Waiting for a background update") })
     }
 
+    /// A contract run is never rerun with the prose engine's forced flag. The
+    /// native engine rejects a flag it does not know, so a second run would report
+    /// a usage error and hide the reason the first one failed.
+    func testAContractRunIsNotRerunWithTheForcedFlag() async throws {
+        let refusal = [
+            #"{"v":1,"seq":1,"type":"phase","phase":"reading"}"#,
+            "ERROR (1):",
+            "  • [content-blocker] a.js",
+            "    chrome.webRequest.onBeforeRequest",
+            "✗ 1 blocking error(s). Refusing to convert.",
+        ]
+        let engine = FakeEngine(exits: [1], output: [refusal])
+        let harness = try makeHarness(engine: engine)
+        let folder = try makeExtension("Alpha")
+        harness.vm.selectInput(path: folder.path)
+
+        harness.vm.userConvert()
+        let failed = await waitUntil { harness.vm.phase == .failed }
+
+        XCTAssertTrue(failed)
+        XCTAssertEqual(engine.runs.count, 1,
+                       "a contract run must not be rerun with --force")
+    }
+
     // MARK: - Signing label
 
     /// The account warning sets the "no certificate yet" label for the question it
