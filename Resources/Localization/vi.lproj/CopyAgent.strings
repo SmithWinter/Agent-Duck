@@ -421,10 +421,14 @@
 "settings.tab.general" = "Chung";
 "settings.uninstall.headline" = "Tiêu hủy dấu vết '%@'?";
 "settings.window.title" = "Cài đặt";
+"setup.account.auto_hint" = "Giấy tờ đã có, chỉ thiếu con dấu. Nút bên dưới tự đúc cho bạn — không cần click trong Xcode.";
 "setup.account.blocked" = "Hoàn tất bước Xcode trước, rồi quay lại đây.";
 "setup.account.cert_label" = "2. Tạo chứng chỉ";
+"setup.account.create_failed" = "Đóng dấu không ăn. Output của build ở bên dưới — mở Xcode và build thử một project bất kỳ cũng đóng được dấu.";
 "setup.account.later_note" = "Không có tài khoản, Safari sẽ tắt từng thùng hàng mỗi khi thoát.";
 "setup.account.signin_label" = "1. Đăng nhập";
+"setup.action.account.create_cert" = "Đóng dấu giấy tờ";
+"setup.action.account.creating" = "Đang đóng dấu…";
 "setup.action.account.open" = "Đăng nhập Xcode";
 "setup.action.checking" = "Đang kiểm tra giấy tờ…";
 "setup.action.continue" = "Bắt tay vào việc";

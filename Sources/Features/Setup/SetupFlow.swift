@@ -37,6 +37,10 @@ final class SetupFlow: ObservableObject {
     /// asked, because the check itself is what raises the macOS prompt.
     @Published private(set) var blockedBrowsers: [ChromiumBrowser]?
     @Published private(set) var checkingDiskAccess = false
+    /// True while the probe build that creates the signing certificate runs.
+    @Published private(set) var creatingCertificate = false
+    /// The tail of the failed probe build's output, shown under the account step.
+    @Published private(set) var certificateError: String?
 
     private let doneKey = "setupDone"
 
@@ -157,6 +161,30 @@ final class SetupFlow: ObservableObject {
         ConverterViewModel.shared.refreshStoreButton()
         // Disk access only once the user has been asked: checking is asking.
         if step == .diskAccess, blockedBrowsers != nil { checkDiskAccess() }
+    }
+
+    /// Builds the throwaway probe project so Xcode mints the "Apple Development"
+    /// certificate into the login keychain. Only the account step offers it, and
+    /// only in the state that is missing exactly that. On success the probe cache
+    /// is dropped and the checks re-run, which flips the step to done.
+    func createCertificate() {
+        guard !creatingCertificate, account == .needsCertificate else { return }
+        creatingCertificate = true
+        certificateError = nil
+        // The build can take minutes on a first run, and runSync parks its
+        // thread, so it goes off the main actor.
+        Task.detached(priority: .userInitiated) {
+            let result = CertificateCreator.createCertificate()
+            await MainActor.run {
+                self.creatingCertificate = false
+                guard result.created else {
+                    self.certificateError = result.outputTail
+                    return
+                }
+                ToolchainProbe.shared.invalidate()
+                self.refresh()
+            }
+        }
     }
 
     /// Reads each browser's folder. The first read is what makes macOS show its

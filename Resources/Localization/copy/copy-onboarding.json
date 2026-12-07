@@ -358,5 +358,45 @@
       "en": "Without an account, Safari switches each crate off every time it quits.",
       "vi": "Không có tài khoản, Safari sẽ tắt từng thùng hàng mỗi khi thoát."
     }
+  },
+  "setup.action.account.create_cert": {
+    "standard": {
+      "en": "Create Certificate",
+      "vi": "Tạo chứng chỉ"
+    },
+    "agent": {
+      "en": "Stamp the Papers",
+      "vi": "Đóng dấu giấy tờ"
+    }
+  },
+  "setup.action.account.creating": {
+    "standard": {
+      "en": "Creating certificate…",
+      "vi": "Đang tạo chứng chỉ…"
+    },
+    "agent": {
+      "en": "Stamping…",
+      "vi": "Đang đóng dấu…"
+    }
+  },
+  "setup.account.auto_hint": {
+    "standard": {
+      "en": "You're signed in to Xcode; only the signing certificate is missing. The button creates it for you — no clicking around in Xcode needed.",
+      "vi": "Đã đăng nhập Xcode rồi, chỉ thiếu chứng chỉ ký. Nút bên dưới tự tạo giúp bạn — không cần click trong Xcode."
+    },
+    "agent": {
+      "en": "Papers are in; only the stamp is missing. The button mints it for you — no clicking around in Xcode.",
+      "vi": "Giấy tờ đã có, chỉ thiếu con dấu. Nút bên dưới tự đúc cho bạn — không cần click trong Xcode."
+    }
+  },
+  "setup.account.create_failed": {
+    "standard": {
+      "en": "Xcode couldn't create the certificate automatically. Build output below — opening Xcode and building any project once also creates it.",
+      "vi": "Xcode không tự tạo được chứng chỉ. Output của build ở bên dưới — mở Xcode và build thử một project bất kỳ cũng sẽ tạo được."
+    },
+    "agent": {
+      "en": "The stamp wouldn't take. Build output below — opening Xcode and building any project once also stamps it.",
+      "vi": "Đóng dấu không ăn. Output của build ở bên dưới — mở Xcode và build thử một project bất kỳ cũng đóng được dấu."
+    }
   }
 }

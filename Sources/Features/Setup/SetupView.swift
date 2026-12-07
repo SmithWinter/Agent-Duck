@@ -210,8 +210,17 @@ struct SetupView: View {
                 VStack(spacing: Theme.Space.xxs) {
                     if flow.xcode != .ready {
                         CopyText("setup.account.blocked")
+                    } else if flow.account == .needsCertificate {
+                        CopyText("setup.account.auto_hint")
                     }
                     CopyText("setup.account.later_note")
+                    if let tail = flow.certificateError {
+                        CopyText("setup.account.create_failed")
+                            .foregroundStyle(Theme.Colors.accentRedText)
+                        codeBlock(tail)
+                            .lineLimit(4)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
                 }
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
@@ -258,7 +267,17 @@ struct SetupView: View {
     /// One full-width primary: the open step's fix until it's done, then Continue.
     @ViewBuilder
     private var primary: some View {
-        if flow.preparing || checking {
+        if flow.creatingCertificate {
+            Button {} label: {
+                HStack(spacing: Theme.Space.sm) {
+                    ProgressView().controlSize(.small)
+                    CopyText("setup.action.account.creating")
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .buttonStyle(.primary)
+            .disabled(true)
+        } else if flow.preparing || checking {
             Button {} label: {
                 HStack(spacing: Theme.Space.sm) {
                     ProgressView().controlSize(.small)
@@ -297,7 +316,11 @@ struct SetupView: View {
             default:                  return copy("setup.action.xcode.get", mode: mode)
             }
         case .appleAccount:
-            return copy("setup.action.account.open", mode: mode)
+            // Signed in but no certificate yet: the button creates it instead
+            // of sending the user into Xcode to click through it.
+            return flow.account == .needsCertificate
+                ? copy("setup.action.account.create_cert", mode: mode)
+                : copy("setup.action.account.open", mode: mode)
         case .diskAccess:
             return copy(flow.blockedBrowsers == nil ? "setup.action.disk.allow" : "setup.action.disk.open", mode: mode)
         case .storeButton:
@@ -308,7 +331,7 @@ struct SetupView: View {
     private func actionDisabled(_ step: SetupFlow.Step) -> Bool {
         switch step {
         case .xcode:        return vm.xcodeFixing
-        case .appleAccount: return flow.xcode != .ready || openingXcode
+        case .appleAccount: return flow.xcode != .ready || openingXcode || flow.creatingCertificate
         case .diskAccess, .storeButton: return false
         }
     }
@@ -334,7 +357,11 @@ struct SetupView: View {
                 vm.openXcodeInstall()
             }
         case .appleAccount:
-            openXcode()
+            if flow.account == .needsCertificate {
+                flow.createCertificate()
+            } else {
+                openXcode()
+            }
         case .diskAccess:
             if flow.blockedBrowsers == nil {
                 flow.checkDiskAccess()

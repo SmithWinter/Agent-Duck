@@ -421,10 +421,14 @@
 "settings.tab.general" = "General";
 "settings.uninstall.headline" = "Erase all traces of '%@'?";
 "settings.window.title" = "Settings";
+"setup.account.auto_hint" = "Papers are in; only the stamp is missing. The button mints it for you — no clicking around in Xcode.";
 "setup.account.blocked" = "Finish the Xcode step first, then come back here.";
 "setup.account.cert_label" = "2. Create a certificate";
+"setup.account.create_failed" = "The stamp wouldn't take. Build output below — opening Xcode and building any project once also stamps it.";
 "setup.account.later_note" = "Without an account, Safari switches each crate off every time it quits.";
 "setup.account.signin_label" = "1. Sign in";
+"setup.action.account.create_cert" = "Stamp the Papers";
+"setup.action.account.creating" = "Stamping…";
 "setup.action.account.open" = "Sign In to Xcode";
 "setup.action.checking" = "Checking the Papers…";
 "setup.action.continue" = "Let's Get to Work";
