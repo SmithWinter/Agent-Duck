@@ -96,27 +96,19 @@ enum ExtensionOrigin: Hashable {
         return isNative(bundleID: ExtensionRecovery.hostBundleID(in: contents) ?? "")
     }
 
-    /// True for origins this app did not produce: App Store downloads and other
-    /// developers' native hosts. Both are Safari's own extensions ("Bản gốc"),
-    /// so their rows carry Safari's mark rather than this app's check.
-    var isForeign: Bool {
-        switch self {
-        case .own, .converted: return false
-        case .appStore, .native: return true
-        }
-    }
-
     /// Whether a row with this origin should carry the health mark. Own and
     /// converted apps always show it — the green check is what "this app built
     /// and signed it" reads as. A foreign app (App Store or another developer's)
     /// that is healthy gets no check: the tick next to an App Store pill reads as
     /// "converted", which is false, and the origin pill already says what the app
-    /// is. Problems on a foreign app still show — a paused or broken extension is
-    /// worth flagging wherever it came from.
+    /// is. A MAS-receipt app reads as `.native` health, which is likewise not a
+    /// finding — an App Store download is "native" by receipt, not "Bản gốc" — so
+    /// it shows no mark either. Real problems on a foreign app still show: a
+    /// paused or broken extension is worth flagging wherever it came from.
     static func showsHealthMark(origin: ExtensionOrigin, health: ExtensionResigner.Health) -> Bool {
         switch origin {
         case .own, .converted: return true
-        case .appStore, .native: return health != .ok
+        case .appStore, .native: return health != .ok && health != .native
         }
     }
 

@@ -1359,19 +1359,11 @@ struct RecentConversions: View {
                 OriginLabel(origin: rec.installedOrigin)
                 // The status is an icon here so the name keeps the row's width; the
                 // full status text is the tooltip and the accessibility label. A
-                // foreign app (App Store, another developer's) that is healthy gets
-                // no check — the tick next to its origin pill would read as
-                // "converted by this app", which is false — but it still gets
-                // Safari's mark below, so the slot is never blank.
+                // foreign app (App Store, another developer's) gets no mark at all:
+                // a filled slot next to its origin pill reads as "this app manages
+                // it", which is false — only a real problem earns a mark there.
                 if ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
                     StatusMarkView(symbol: mark.symbol, tint: mark.tint, label: status)
-                } else if rec.installedOrigin.isForeign {
-                    // A foreign app that is healthy still carries Safari's mark —
-                    // Settings shows the same fact as the "Bản gốc" pill — so an
-                    // App Store row has a filled mark slot like every other row.
-                    let native = statusMark(.native)
-                    StatusMarkView(symbol: native.symbol, tint: native.tint,
-                                   label: copy(ExtensionHealthCopy.pillKey(.native), mode: mode))
                 } else {
                     // Hidden mark keeps its slot and its spoken status, so VoiceOver
                     // still reads the health text without the misleading tick.

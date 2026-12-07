@@ -981,8 +981,10 @@ struct SettingsView: View {
                     .controlSize(.small)
             } else {
                 // A foreign app (App Store, another developer's) that is healthy shows
-                // no green pill: the check would read as "this app converted it". Its
-                // origin pill already says what it is; problems still get a pill.
+                // no pill: the check would read as "this app converted it", and a
+                // MAS-receipt `.native` reads as "Bản gốc" even though an App Store
+                // row is not one. Its origin pill already says what it is; real
+                // problems still get a pill.
                 if installed, ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
                     ExtensionHealthPill(health: state)
                         .animation(Theme.Motion.pick(.easeInOut(duration: 0.2),

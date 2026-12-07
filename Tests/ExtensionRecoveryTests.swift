@@ -492,13 +492,14 @@ final class ExtensionOriginMarkTests: XCTestCase {
         XCTAssertFalse(ExtensionOrigin.signedByThisApp(origin: .native))
     }
 
-    /// Foreign origins are the rows that carry Safari's "Bản gốc" mark instead of
-    /// this app's check — both App Store downloads and other developers' hosts.
-    func testForeignOriginsAreExactlyAppStoreAndNative() {
-        XCTAssertFalse(ExtensionOrigin.own.isForeign)
-        XCTAssertFalse(ExtensionOrigin.converted.isForeign)
-        XCTAssertTrue(ExtensionOrigin.appStore.isForeign)
-        XCTAssertTrue(ExtensionOrigin.native.isForeign)
+    /// A MAS-receipt app reads as `.native` health, but an App Store or native row
+    /// carrying that health is not "Bản gốc" — the origin pill already classifies
+    /// it, so no mark/pill shows and mixed sections keep their pills aligned.
+    func testNativeHealthOnForeignAppShowsNoMark() {
+        for origin: ExtensionOrigin in [.appStore, .native] {
+            XCTAssertFalse(ExtensionOrigin.showsHealthMark(origin: origin, health: .native),
+                           "\(origin) with .native health should show no mark")
+        }
     }
 
     /// Native rows open System Settings' Extensions pane. The path must be that
