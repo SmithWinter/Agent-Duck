@@ -31,8 +31,10 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// quit again. Kept so a declined quit does not leave the install waiting
     /// on a process that never ends.
     private var retryTermination: (() -> Void)?
-    /// How many times the quit has been re-sent for the install in progress.
-    private var terminationRetries = 0
+    /// The quit-retry budget for the install in progress, kept outside the
+    /// callback: Sparkle reports the same install again for every quit it
+    /// re-sends, so a budget held in the callback restarts itself.
+    private var terminationRetry = TerminationRetryBudget(maxAttempts: UpdaterUserDriver.maxTerminationRetries)
     /// True while a re-sent quit is waiting out its delay, so a second
     /// `showInstallingUpdate` cannot start a parallel retry chain.
     private var terminationRetryScheduled = false
@@ -172,21 +174,27 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
                               retryTerminatingApplication: @escaping () -> Void) {
         updateLog.setCanCancel(false)
         logCancellation = nil
-        updateLog.append("$ " + T("updates.log.installing"))
         if applicationTerminated {
             resetTerminationRetry()
+            updateLog.append("$ " + T("updates.log.installing"))
         } else {
             // The quit was declined or delayed, and Sparkle's installer waits for
             // this process to end before it installs — with no end in sight that
             // reads as a restart button that does nothing. Re-send the quit a
             // bounded number of times; past that the update installs when the
             // app quits on its own, which the log says.
+            //
+            // Sparkle restarts the installer's stage 2 for every quit it re-sends,
+            // so this callback arrives once per re-send as well as once for a new
+            // install. Only the first one may announce the retry — and the budget
+            // must outlive all of them, or the bound resets itself.
             retryTermination = retryTerminatingApplication
-            terminationRetries = 0
-            terminationRetryScheduled = false
-            updateLog.append("$ " + T("updates.log.quit_retry"))
-            if logPanel == nil, updateLog.isRunning {
-                presentLogPanel(forceFloat: true)
+            if terminationRetry.isFirstReport {
+                updateLog.append("$ " + T("updates.log.installing"))
+                updateLog.append("$ " + T("updates.log.quit_retry"))
+                if logPanel == nil, updateLog.isRunning {
+                    presentLogPanel(forceFloat: true)
+                }
             }
             scheduleTerminationRetry()
         }
@@ -211,34 +219,89 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         attempt < maxAttempts
     }
 
+    /// What one quit re-send may do next.
+    enum TerminationAttempt: Equatable {
+        /// The budget has an attempt left: send the quit again.
+        case resend
+        /// The budget just ran out: nothing more goes out, and this is the one
+        /// caller that says the update installs on quit.
+        case spentNow
+        /// The budget was already spent: nothing goes out and nothing is said
+        /// again.
+        case alreadySpent
+    }
+
+    /// The quit-retry budget for the install in progress.
+    ///
+    /// Sparkle restarts the installer's stage 2 for every quit it re-sends, so
+    /// `showInstallingUpdate` arrives again for each re-send. A budget that
+    /// restarted there would never run out: the count has to belong to the
+    /// install, not to the callback. The only thing that resets it is a new
+    /// install's own download or the end of the update session.
+    struct TerminationRetryBudget: Equatable {
+        let maxAttempts: Int
+        /// Quit re-sends taken for the install in progress.
+        private(set) var attempts = 0
+        /// True once the budget ran out, so the closing line is logged once and
+        /// no later report arms another retry.
+        private(set) var spent = false
+
+        init(maxAttempts: Int) { self.maxAttempts = maxAttempts }
+
+        /// Whether a still-running report opens the chain — the only one that
+        /// announces why the quit is being re-sent.
+        var isFirstReport: Bool { attempts == 0 && !spent }
+
+        /// Spends the next quit re-send, or reports the budget as spent.
+        mutating func takeAttempt() -> TerminationAttempt {
+            if spent { return .alreadySpent }
+            guard UpdaterUserDriver.shouldRetryTermination(attempt: attempts, maxAttempts: maxAttempts) else {
+                spent = true
+                return .spentNow
+            }
+            attempts += 1
+            return .resend
+        }
+
+        /// Starts over: the next report belongs to a new install.
+        mutating func reset() {
+            attempts = 0
+            spent = false
+        }
+    }
+
     /// Drops any pending quit retry: the install it belonged to is over.
     private func resetTerminationRetry() {
         retryTermination = nil
-        terminationRetries = 0
+        terminationRetry.reset()
         terminationRetryScheduled = false
     }
 
     /// Re-sends the quit to a still-running app until the retry budget is spent.
-    /// Each retry goes through Sparkle's own handler, so it re-enters the same
-    /// install path; the budget keeps a quit the user keeps declining from
-    /// looping, and the last line says what happens instead.
+    /// Each retry goes through Sparkle's own handler, which restarts stage 2 and
+    /// reports this install again; the budget keeps that from looping, and the
+    /// last line says what happens instead.
     private func scheduleTerminationRetry() {
-        guard !terminationRetryScheduled,
-              let retry = retryTermination,
-              Self.shouldRetryTermination(attempt: terminationRetries,
-                                          maxAttempts: Self.maxTerminationRetries) else {
-            if retryTermination != nil && terminationRetries >= Self.maxTerminationRetries {
-                resetTerminationRetry()
-                updateLog.append("$ " + T("updates.log.installs_on_quit"))
-            }
+        guard !terminationRetryScheduled, retryTermination != nil else { return }
+        switch terminationRetry.takeAttempt() {
+        case .resend:
+            break
+        case .spentNow:
+            retryTermination = nil
+            // The download installs when the app quits, so the run is over: the
+            // panel stops promising a relaunch and its done button comes back.
+            updateLog.finish("$ " + T("updates.log.installs_on_quit"))
+            return
+        case .alreadySpent:
+            retryTermination = nil
             return
         }
         terminationRetryScheduled = true
-        terminationRetries += 1
         DispatchQueue.main.asyncAfter(deadline: .now() + Self.terminationRetryDelay) { [weak self] in
-            guard let self, let retry = self.retryTermination else { return }
-            retry()
+            guard let self else { return }
             self.terminationRetryScheduled = false
+            guard let retry = self.retryTermination else { return }
+            retry()
             self.scheduleTerminationRetry()
         }
     }

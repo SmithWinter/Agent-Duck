@@ -28,4 +28,51 @@ final class UpdaterTerminationRetryTests: XCTestCase {
         XCTAssertGreaterThan(UpdaterUserDriver.terminationRetryDelay, 0)
         XCTAssertLessThanOrEqual(UpdaterUserDriver.terminationRetryDelay * Double(UpdaterUserDriver.maxTerminationRetries), 60)
     }
+
+    /// Sparkle restarts the installer's stage 2 for every quit it re-sends, so it
+    /// reports the same install again after each one. The budget must survive
+    /// that: a count kept per callback restarts itself, which is how a declined
+    /// quit was re-sent every five seconds for good instead of three times.
+    func testReportAfterEachResentQuitKeepsTheBudgetBounded() {
+        var budget = UpdaterUserDriver.TerminationRetryBudget(maxAttempts: 3)
+        var announces = 0
+        var resends = 0
+        var gaveUpLines = 0
+        // Ten Sparkle reports: the install itself, then one per re-sent quit. The
+        // driver spends one attempt per report.
+        for _ in 0..<10 {
+            if budget.isFirstReport { announces += 1 }
+            switch budget.takeAttempt() {
+            case .resend: resends += 1
+            case .spentNow: gaveUpLines += 1
+            case .alreadySpent: break
+            }
+        }
+        XCTAssertEqual(announces, 1, "only the first report may announce the retry")
+        XCTAssertEqual(resends, 3, "no more quit re-sends than the budget allows")
+        XCTAssertEqual(gaveUpLines, 1, "the installs-on-quit line is logged once")
+    }
+
+    /// The report that opens a chain is the only one that may announce why the
+    /// quit is being re-sent: the later ones answer our own re-send.
+    func testOnlyTheFirstReportAnnouncesTheRetry() {
+        var budget = UpdaterUserDriver.TerminationRetryBudget(maxAttempts: 3)
+        XCTAssertTrue(budget.isFirstReport)
+        XCTAssertEqual(budget.takeAttempt(), .resend)
+        XCTAssertFalse(budget.isFirstReport)
+    }
+
+    /// A new install starts its own budget: the previous install's spent one must
+    /// not leave the retry disabled for the next update in the same session.
+    func testANewInstallGetsItsOwnBudget() {
+        var budget = UpdaterUserDriver.TerminationRetryBudget(maxAttempts: 1)
+        XCTAssertEqual(budget.takeAttempt(), .resend)
+        XCTAssertEqual(budget.takeAttempt(), .spentNow)
+        XCTAssertEqual(budget.takeAttempt(), .alreadySpent)
+
+        budget.reset()
+        XCTAssertTrue(budget.isFirstReport)
+        XCTAssertEqual(budget.takeAttempt(), .resend)
+        XCTAssertEqual(budget.attempts, 1)
+    }
 }
