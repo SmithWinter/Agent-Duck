@@ -1438,6 +1438,11 @@ struct RecentConversions: View {
                 .help(label)
                 .accessibilityLabel(label)
                 .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                // A content transition only plays inside an animation, and nothing
+                // above this view animates the symbol: scope one to the swap so the
+                // replace effect runs (and stays a fade under Reduce Motion).
+                .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                           value: symbol)
                 .modifier(StampIn(shown: shown, from: 1.4, tilt: -8))
                 .onAppear { shown = true }
         }
