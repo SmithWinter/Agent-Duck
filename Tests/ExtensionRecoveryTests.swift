@@ -234,6 +234,27 @@ final class ExtensionRecoveryTests: XCTestCase {
         XCTAssertEqual(skipping.map(\.name), ["VozNext"])
     }
 
+    /// A path and its other Unicode spelling are one path: the known-path skip
+    /// must not miss an app because the record spelled its name NFC and the
+    /// folder listing (or pluginkit) came back NFD, or the other way round.
+    /// The two spellings differ byte for byte, which is what argv and tool
+    /// output carry across a process boundary.
+    func testScanSkipsAKnownPathInEitherUnicodeSpelling() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let nfc = "Mua Th\u{00F4}ng Minh"
+        let nfd = "Mua Tho\u{0302}ng Minh"
+        XCTAssertNotEqual(Array(nfc.utf8), Array(nfd.utf8))
+        let app = try makeApp(named: nfc, version: "1.0", in: folder)
+
+        let nfcPath = folder.path + "/\(nfc).app"
+        XCTAssertEqual(
+            ExtensionRecovery.standardized(nfcPath),
+            ExtensionRecovery.standardized(app.path)
+        )
+        XCTAssertTrue(ExtensionRecovery.scan(folders: [folder], skipping: [nfcPath]).isEmpty)
+    }
+
     func testScanOfAMissingFolderIsEmpty() {
         let missing = base.appendingPathComponent("nowhere", isDirectory: true)
 

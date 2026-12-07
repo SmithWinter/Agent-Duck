@@ -684,6 +684,19 @@ final class PackagingTests: XCTestCase {
         )
     }
 
+    /// A non-ASCII display name arrives from the manifest in either Unicode
+    /// spelling (NFC or NFD — same string visually, different bytes), and the
+    /// resolved name becomes a folder, a `.app` and a scheme name, all compared
+    /// byte for byte downstream. Both spellings must resolve to one name.
+    func testAppNameIsNormalizedToOneUnicodeSpelling() {
+        let nfc = "Mua Th\u{00F4}ng Minh"
+        let nfd = "Mua Tho\u{0302}ng Minh"
+        XCTAssertNotEqual(Array(nfc.utf8), Array(nfd.utf8))
+        XCTAssertEqual(PackagingStage.resolveAppName(nfd, displayName: "Demo"), nfc)
+        XCTAssertEqual(PackagingStage.resolveAppName(nfc, displayName: "Demo"), nfc)
+        XCTAssertEqual(PackagingStage.resolveAppName(nil, displayName: nfd), nfc)
+    }
+
     func testDerivedBundleIDIsAValidSegment() {
         XCTAssertEqual(
             PackagingStage.resolveBundleID(nil, appName: "My Demo"),

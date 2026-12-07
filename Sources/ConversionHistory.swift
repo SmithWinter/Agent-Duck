@@ -146,10 +146,11 @@ final class ConversionHistory: ObservableObject {
         let chrome = chromeId ?? storeId
         let key = ConversionRecord.identityKey(storeId: storeId, chromeId: chrome, appName: appName)
         let appKey = SafeName.fileName(appName)
+        let newPath = installedPath.map(Self.standardizedPath)
         let replaced = records.firstIndex { rec in
             rec.identityKey == key
                 && (SafeName.fileName(rec.resolvedAppName) == appKey
-                    || (installedPath != nil && rec.installedPath == installedPath))
+                    || (newPath.map { Self.standardizedPath(rec.installedPath ?? "") == $0 } ?? false))
         }
         // A replaced record keeps its id, so its slot is overwritten in place and
         // the record can't be left pointing at a folder that was deleted.
@@ -199,7 +200,10 @@ final class ConversionHistory: ObservableObject {
         var added: [ConversionRecord] = []
         for item in found {
             let key = ConversionRecord.identityKey(storeId: nil, chromeId: nil, appName: item.appName)
-            let known = records.contains { $0.identityKey == key || $0.installedPath == item.installedPath }
+            let known = records.contains {
+                $0.identityKey == key
+                    || Self.standardizedPath($0.installedPath ?? "") == Self.standardizedPath(item.installedPath)
+            }
             guard !known else { continue }
             let id = UUID()
             var record = ConversionRecord(
@@ -391,8 +395,11 @@ final class ConversionHistory: ObservableObject {
     }
 
     /// One spelling of a path, so two spellings of one file compare equal.
+    /// Symlinks resolve, and Unicode is normalized to the decomposed (NFD) form,
+    /// so an app name spelled NFC or NFD still matches the same file on disk.
     private static func standardizedPath(_ path: String) -> String {
         URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
+            .decomposedStringWithCanonicalMapping
     }
 
     /// Takes an extension off the list at once, but waits `undoWindow` before the

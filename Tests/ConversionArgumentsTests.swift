@@ -95,6 +95,17 @@ final class ConversionArgumentsTests: XCTestCase {
                        ConversionRequest.bundleID(for: "Voz Next"))
     }
 
+    /// The same display name in its NFC and NFD spellings must yield one bundle
+    /// id: the id is what makes a re-convert update the installed app instead of
+    /// registering a second one, and ids compare byte for byte.
+    func testTheSameNameInEitherUnicodeSpellingGetsTheSameId() {
+        let nfc = "Mua Th\u{00F4}ng Minh"
+        let nfd = "Mua Tho\u{0302}ng Minh"
+        XCTAssertNotEqual(Array(nfc.utf8), Array(nfd.utf8))
+        XCTAssertEqual(ConversionRequest.bundleID(for: nfd),
+                       ConversionRequest.bundleID(for: nfc))
+    }
+
     func testBundleIDStartsAtItsRelease() {
         let req = request(appName: "Ext")
         XCTAssertFalse(req.arguments(cliVersion: "1.17.9").contains("--bundle-id"))

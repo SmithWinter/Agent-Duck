@@ -14,9 +14,15 @@ enum SafeName {
     /// ".." and no hidden files) or leading hyphens (so no value that a CLI
     /// parser reads as a flag), single spaces between words, at most
     /// `maxBytes` of UTF-8, and never empty.
+    ///
+    /// The result is Unicode-normalized to the precomposed (NFC) form: the same
+    /// display name arrives from Chrome manifests in either NFC or NFD depending
+    /// on how the extension's author saved the file, and the name feeds file
+    /// names, bundle-id digests and history keys — all of which compare strings
+    /// byte for byte, so the two spellings must collapse to one here.
     static func fileName(_ raw: String) -> String {
         var scalars = String.UnicodeScalarView()
-        for scalar in raw.unicodeScalars {
+        for scalar in raw.precomposedStringWithCanonicalMapping.unicodeScalars {
             // Whitespace (tabs and newlines included) becomes a space so that
             // words on either side of it stay apart.
             if scalar.properties.isWhitespace {

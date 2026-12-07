@@ -572,12 +572,19 @@ public struct PackagingStage {
     /// name. Path-hostile characters are removed because the name becomes a
     /// `.xcodeproj`, a `.app` and a scheme name, and it is capped at 60
     /// characters, the practical limit for a target name.
+    ///
+    /// The result is Unicode-normalized to the precomposed (NFC) form: a
+    /// non-ASCII display name arrives in either NFC or NFD depending on how the
+    /// manifest was saved, and the name becomes a folder, a `.app` and a scheme
+    /// — names the filesystem and xcodebuild compare byte for byte, so the two
+    /// spellings must collapse to one here.
     public static func resolveAppName(_ requested: String?, displayName: String) -> String {
         let base = (requested?.isEmpty == false ? requested : nil) ?? displayName
         let cleaned = base
             .components(separatedBy: CharacterSet(charactersIn: "/\\:\n\r"))
             .joined()
             .trimmingCharacters(in: .whitespaces)
+            .precomposedStringWithCanonicalMapping
         guard !cleaned.isEmpty else { return "Extension" }
         return String(cleaned.prefix(60))
     }

@@ -67,4 +67,16 @@ final class SafeNameTests: XCTestCase {
     func testOrdinaryNameIsUnchanged() {
         XCTAssertEqual(SafeName.fileName("uBlock Origin Lite"), "uBlock Origin Lite")
     }
+
+    /// One spelling out: the same display name saved precomposed (NFC) or
+    /// decomposed (NFD) in a Chrome manifest becomes one file name, because the
+    /// name feeds file names, bundle-id digests and history keys — all of which
+    /// compare strings byte for byte, and NFC/NFD differ byte for byte.
+    func testUnicodeSpellingsCollapseToOneName() {
+        let nfc = "Mua Th\u{00F4}ng Minh"
+        let nfd = "Mua Tho\u{0302}ng Minh"
+        XCTAssertNotEqual(Array(nfc.utf8), Array(nfd.utf8))
+        XCTAssertEqual(SafeName.fileName(nfd), nfc)
+        XCTAssertEqual(SafeName.fileName(nfc), nfc)
+    }
 }

@@ -403,7 +403,11 @@ enum ExtensionResigner {
     }
 
     private static func normalizedPath(_ path: String) -> String {
+        // Decomposed (NFD) on top of symlink resolution: a non-ASCII app name can
+        // reach this comparison spelled NFC (our own records) or NFD (pluginkit's
+        // listing), and the bytes differ even though it is the same file.
         URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+            .decomposedStringWithCanonicalMapping
     }
 
     /// Where Safari keeps the per-extension on/off switch for web extensions

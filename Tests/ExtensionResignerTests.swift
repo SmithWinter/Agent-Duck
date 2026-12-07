@@ -177,6 +177,23 @@ final class ExtensionResignerTests: XCTestCase {
             appexPath: "/Applications/New.app/Contents/PlugIns/ext.appex", status: 0, stdout: Data()))
     }
 
+    /// The appex path this app holds and the path pluginkit prints can spell a
+    /// non-ASCII app name in different Unicode forms (NFC vs NFD); the bytes
+    /// differ, the file is one, so the registration match must still hit.
+    func testRegisteredCopyMatchesAcrossUnicodeSpellings() {
+        let nfc = "/Applications/Mua Th\u{00F4}ng Minh.app/Contents/PlugIns/ext.appex"
+        let nfd = "/Applications/Mua Tho\u{0302}ng Minh.app/Contents/PlugIns/ext.appex"
+        XCTAssertNotEqual(Array(nfc.utf8), Array(nfd.utf8))
+        let listing = Data("""
+        com.example.ext(1.0)
+          Path = \(nfd)
+          BundleID = com.example.ext
+
+        """.utf8)
+        XCTAssertTrue(ExtensionResigner.isRegisteredCopy(appexPath: nfc, status: 0, stdout: listing))
+        XCTAssertTrue(ExtensionResigner.isRegisteredCopy(appexPath: nfd, status: 0, stdout: listing))
+    }
+
     /// Safari's own on/off switch is read from the WebExtensions plist: an explicit
     /// false is "off", an explicit true is "on", and anything else — missing file,
     /// missing key, unreadable bytes — is unknown (nil), never a problem.

@@ -325,8 +325,13 @@ enum ExtensionRecovery {
     }
 
     /// One spelling of a path, so two spellings of one file compare equal.
+    /// Symlinks resolve, and Unicode is normalized to the decomposed (NFD) form:
+    /// an app whose name carries diacritics can be spelled NFC or NFD depending
+    /// on which tool wrote the path, and the bytes differ even though the file
+    /// is one.
     static func standardized(_ path: String) -> String {
         URL(fileURLWithPath: path).resolvingSymlinksInPath().standardizedFileURL.path
+            .decomposedStringWithCanonicalMapping
     }
 }
 
