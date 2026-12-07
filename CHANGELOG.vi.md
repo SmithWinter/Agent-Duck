@@ -2,6 +2,19 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.11-beta — 2026-12-07
+
+### Sửa
+- **Pill origin nay thẳng hàng ở mọi list.** Ở Settings, row record và row native dùng layout khác nhau nên trong một nhóm trộn (vd App Store) pill bị lệch x. Hai loại row nay dùng chung một cụm trailing — pill origin, pill trạng thái, menu — nên các pill thẳng hàng; chỉ row có vấn đề (hiện pill trạng thái) mới lùi sang trái, đọc như một tín hiệu.
+- Cú bấm vào row native nay mở đúng pane Tiện ích mở rộng (deep link đã resolve đúng trên macOS hiện tại).
+
+### Thêm
+- **Bấm vào row native hoặc App Store để mở Cài đặt hệ thống → Tiện ích mở rộng**, để bật/tắt extension đó — không còn row "chết" trong list.
+- **Bộ lọc origin ở cửa sổ rộng nay là hàng chip có số đếm** (số theo cả ô tìm kiếm; "Tất cả" là tổng), cửa sổ hẹp vẫn dùng menu.
+
+### Thay đổi
+- **Chuyển động của list mượt hơn.** Row vào list có stagger nhỏ (tối đa 10 nhịp), mark trạng thái đổi symbol bằng replace transition và đáp xuống bằng một cú stamp một lần, và row native bấm được toàn bộ với subtitle vẫn được đọc. Reduce Motion vẫn chỉ fade đơn giản.
+
 ## 3.0.10-beta — 2026-12-07
 
 ### Sửa

@@ -2,6 +2,19 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.11-beta — 2026-12-07
+
+### Fixed
+- **Origin pills now line up in every list.** In Settings, record rows and native rows used different trailing layouts, so in a mixed group (e.g. App Store) the pills sat at different x positions. Both row kinds now share one trailing cluster — origin label, status pill, menu — so pills align; only rows with a problem (status pill shown) sit slightly left, which reads as a signal.
+- The native-row tap target actually opens the Extensions pane (the deep link now resolves on current macOS).
+
+### Added
+- **Tap a native or App Store row to open System Settings → Extensions**, where that extension can be enabled or disabled — no more dead rows in the list.
+- **The origin filter is now a row of count chips on wide windows** (counts follow your search; "All" shows the total), falling back to the menu on narrow windows.
+
+### Changed
+- **Smoother list motion.** Rows cascade in with a small capped stagger, the status mark swaps symbols with a replace transition and lands with a one-shot stamp, and native rows are fully clickable with their subtitle still spoken. Reduce Motion keeps plain fades throughout.
+
 ## 3.0.10-beta — 2026-12-07
 
 ### Fixed

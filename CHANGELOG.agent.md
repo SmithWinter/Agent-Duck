@@ -2,6 +2,19 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.11-beta — 2026-12-07
+
+### Fixed
+- **Origin pills line up in every list** (`defacdc`, `dbe9eef`, `4ff5770`): record and native rows now share one trailing cluster (label, status pill, menu slot) in both the main list and Settings, so pills in a mixed App Store group no longer drift. Only rows with a problem sit slightly left — a signal, not an accident.
+- **The native-row tap opens the right pane** (`1fd81ad`): the deep link now resolves to `com.apple.ExtensionsPreferences`, pinned by an exact-URL test.
+
+### Added
+- **Native/App Store rows are tappable** (`defacdc`, `5fe18b5`): they open System Settings → Extensions to enable or disable the extension — fully clickable (`contentShape`), subtitle still spoken via `accessibilityValue`, localized help (`settings.extensions.native.open_help`).
+- **Origin filter as count chips on wide windows** (`defacdc`): `OriginFilterBar` shows per-group counts that follow the search query; narrow windows keep the menu picker.
+
+### Changed
+- **Smoother list motion** (`defacdc`, `4dcaaff`): rows cascade in with a capped 10-beat stagger (`Theme.Motion.entranceDelay`/`rowEntrance`), the status mark swaps symbols with a real `symbolEffect(.replace)` transition and lands with a one-shot `StampIn`. Reduce Motion keeps plain fades, no delay.
+
 ## 3.0.10-beta — 2026-12-07
 
 ### Fixed

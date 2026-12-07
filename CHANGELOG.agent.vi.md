@@ -2,6 +2,19 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.11-beta — 2026-12-07
+
+### Sửa
+- **Pill origin thẳng hàng ở mọi list** (`defacdc`, `dbe9eef`, `4ff5770`): row record và row native nay dùng chung một cụm trailing (pill, pill trạng thái, slot menu) ở cả list chính lẫn Settings, nên pill trong nhóm App Store trộn không còn trôi. Chỉ row có vấn đề mới lùi sang trái — tín hiệu, không phải lỗi.
+- **Bấm row native mở đúng pane** (`1fd81ad`): deep link nay resolve tới `com.apple.ExtensionsPreferences`, có test kiểm bằng đúng URL.
+
+### Thêm
+- **Row native/App Store bấm được** (`defacdc`, `5fe18b5`): mở Cài đặt hệ thống → Tiện ích mở rộng để bật/tắt extension — bấm full hàng (`contentShape`), subtitle vẫn được đọc qua `accessibilityValue`, có help bản địa hóa (`settings.extensions.native.open_help`).
+- **Bộ lọc origin thành hàng chip số đếm ở cửa sổ rộng** (`defacdc`): `OriginFilterBar` hiện số từng nhóm theo cả ô tìm kiếm; cửa sổ hẹp vẫn dùng menu.
+
+### Thay đổi
+- **Chuyển động list mượt hơn** (`defacdc`, `4dcaaff`): row vào list cascade với stagger tối đa 10 nhịp (`Theme.Motion.entranceDelay`/`rowEntrance`), mark trạng thái đổi symbol bằng `symbolEffect(.replace)` thật và đáp xuống bằng một cú `StampIn` một lần. Reduce Motion vẫn chỉ fade, không delay.
+
 ## 3.0.10-beta — 2026-12-07
 
 ### Sửa
