@@ -699,4 +699,102 @@ final class PackagingTests: XCTestCase {
             "com.example.mine"
         )
     }
+
+    // MARK: - Scheme names read back from the generated project
+
+    /// "Mua Thông Minh" written precomposed (NFC) and decomposed (NFD): one
+    /// string visually, two byte strings on the wire.
+    private static let nfcName = "Mua Th\u{00F4}ng Minh"
+    private static let nfdName = "Mua Tho\u{0302}ng Minh"
+
+    func testParseSchemeListReadsOnlyTheSchemesSection() {
+        let output = """
+        Project 'Demo':
+            Targets:
+                Demo
+                Demo Extension
+            Build configurations:
+                Debug
+                Release
+            Schemes:
+                Demo
+        """
+        XCTAssertEqual(PackagingStage.parseSchemeList(output), ["Demo"])
+        XCTAssertEqual(PackagingStage.parseSchemeList("no sections here"), [])
+    }
+
+    func testResolveSchemeMatchesModuloUnicodeNormalization() {
+        XCTAssertNotEqual(
+            Array(Self.nfcName.utf8), Array(Self.nfdName.utf8),
+            "the two forms must differ on the wire for this test to mean anything"
+        )
+        XCTAssertEqual(PackagingStage.resolveScheme(Self.nfcName, in: [Self.nfcName]), Self.nfcName)
+        // The packager stored the NFD form; the build must be told that exact
+        // string, not the NFC one from argv.
+        XCTAssertEqual(PackagingStage.resolveScheme(Self.nfcName, in: [Self.nfdName]), Self.nfdName)
+        XCTAssertEqual(
+            PackagingStage.resolveScheme(Self.nfcName, in: ["Other", Self.nfdName]),
+            Self.nfdName
+        )
+        XCTAssertEqual(PackagingStage.resolveScheme(Self.nfcName, in: ["Only"]), "Only")
+        XCTAssertEqual(
+            PackagingStage.resolveScheme(Self.nfcName, in: ["Other", "Another"]),
+            Self.nfcName
+        )
+    }
+
+    /// The regression for the reported failure: a Vietnamese app name whose
+    /// scheme the packager stores in the other Unicode normalization form.
+    /// xcodebuild's scheme lookup is byte-exact, so building with the argv name
+    /// dies with "does not contain a scheme named …" quoting the same name
+    /// twice. The stage must read the scheme back and build that.
+    func testStageBuildsTheSchemeTheProjectActuallyHas() throws {
+        toolchain.packagerWritesSchemeInNFD = true
+        let options = PackagingOptions(
+            appName: Self.nfcName,
+            bundleID: "com.vibeduck.mua-thong-minh"
+        )
+
+        var ledger = Ledger()
+        let product = try stage(options).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
+
+        let build = try XCTUnwrap(toolchain.invocation(of: SystemTool.xcodebuild, containing: "build"))
+        XCTAssertEqual(
+            build.arguments[build.arguments.firstIndex(of: "-scheme")! + 1],
+            Self.nfdName
+        )
+        // The product's file name follows the project's normalization, not the
+        // argv one, and the stage still finds it.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: product.appPath))
+        XCTAssertEqual(product.bundleID, "com.vibeduck.mua-thong-minh")
+    }
+
+    /// When the scheme listing fails, the stage falls back to the app name —
+    /// the pre-fix behavior — instead of failing the conversion outright.
+    func testStageFallsBackToTheAppNameWhenTheListingFails() throws {
+        toolchain.fail(.list("boom"))
+        let options = PackagingOptions(
+            appName: Self.nfcName,
+            bundleID: "com.vibeduck.mua-thong-minh"
+        )
+
+        var ledger = Ledger()
+        _ = try stage(options).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
+
+        let build = try XCTUnwrap(toolchain.invocation(of: SystemTool.xcodebuild, containing: "build"))
+        XCTAssertEqual(
+            build.arguments[build.arguments.firstIndex(of: "-scheme")! + 1],
+            Self.nfcName
+        )
+    }
 }

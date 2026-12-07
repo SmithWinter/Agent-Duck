@@ -26,6 +26,8 @@ final class ScriptedToolchain: @unchecked Sendable {
         case preflight(String)
         /// The packager refuses, with `output` on stderr.
         case packager(String)
+        /// `xcodebuild -list` fails, with `output` on stderr.
+        case list(String)
         /// `xcodebuild build` fails, with `output` on stderr.
         case build(String)
         /// `codesign` fails, with `output` on stderr.
@@ -44,6 +46,12 @@ final class ScriptedToolchain: @unchecked Sendable {
     var identities: [String] = [
         #"  1) 8B40E8ABFFCEF284AA29509642507AC600AFEE33 "Apple Development: Jane Doe (CS3U3MX3Z4)""#
     ]
+
+    /// When true, the packager stores the app name inside the project in
+    /// decomposed (NFD) form even though it was given the precomposed (NFC)
+    /// argv string — the drift that makes a byte-exact `-scheme` lookup fail
+    /// on a non-ASCII name while both strings print identically.
+    var packagerWritesSchemeInNFD = false
 
     func fail(_ failure: Failure) {
         lock.lock()
@@ -92,6 +100,12 @@ final class ScriptedToolchain: @unchecked Sendable {
                 return ToolResult(exitCode: 1, stdout: "", stderr: output)
             }
             return ToolResult(exitCode: 0, stdout: "Xcode 27.2\nBuild version 27B52", stderr: "")
+
+        case (SystemTool.xcodebuild, "-list"):
+            if case .list(let output) = currentFailure {
+                return ToolResult(exitCode: 1, stdout: "", stderr: output)
+            }
+            return listSchemes(arguments: arguments)
 
         case (SystemTool.security, "find-identity"):
             return ToolResult(exitCode: 0, stdout: identities.joined(separator: "\n"), stderr: "")
@@ -173,9 +187,14 @@ final class ScriptedToolchain: @unchecked Sendable {
             .appendingPathComponent(name, isDirectory: true)
             .appendingPathComponent("\(name).xcodeproj", isDirectory: true)
         try FileManager.default.createDirectory(at: project, withIntermediateDirectories: true)
+        // The folder and project file keep the name as given; only the names
+        // stored inside the project may come back normalized differently.
+        let storedName = packagerWritesSchemeInNFD
+            ? name.decomposedStringWithCanonicalMapping
+            : name
         try ScriptedToolchain.projectText(
-            appName: name,
-            appBundleID: ScriptedToolchain.packagerAppID(identifier: identifier, appName: name),
+            appName: storedName,
+            appBundleID: ScriptedToolchain.packagerAppID(identifier: identifier, appName: storedName),
             appexBundleID: "\(identifier).Extension"
         ).write(
             to: project.appendingPathComponent("project.xcproj"),
@@ -243,7 +262,42 @@ final class ScriptedToolchain: @unchecked Sendable {
         try data.write(to: url)
     }
 
+    /// `xcodebuild -project <proj> -list`: the schemes a project with no
+    /// explicit scheme files gets are the autocreated ones, named after the
+    /// targets stored in the project file — in whatever normalization the
+    /// packager wrote them.
+    private func listSchemes(arguments: [String]) -> ToolResult {
+        func value(after flag: String) -> String? {
+            guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count
+            else { return nil }
+            return arguments[index + 1]
+        }
+        guard let projectPath = value(after: "-project") else {
+            return ToolResult(exitCode: 1, stdout: "", stderr: "missing -project")
+        }
+        let project = URL(fileURLWithPath: projectPath)
+        guard let names = try? ScriptedToolchain.targetNames(in: project) else {
+            return ToolResult(exitCode: 1, stdout: "", stderr: "no such project")
+        }
+        var out = "Project '\(project.deletingPathExtension().lastPathComponent)':\n"
+        out += "    Targets:\n"
+        for name in names { out += "        \(name)\n" }
+        out += "    Build configurations:\n        Debug\n        Release\n"
+        out += "    Schemes:\n"
+        for name in names { out += "        \(name)\n" }
+        return ToolResult(exitCode: 0, stdout: out, stderr: "")
+    }
+
     // MARK: - Reading the patched project
+
+    /// The target names in the project file, read the way `-list` reports them.
+    static func targetNames(in project: URL) throws -> [String] {
+        let url = project.appendingPathComponent("project.xcproj")
+        let text = try String(contentsOf: url, encoding: .utf8)
+        let document = try JSONC.parse(text)
+        return (document["targets"]?.arrayValue ?? [])
+            .compactMap { $0["name"]?.stringValue }
+    }
 
     /// The two ids in the project file, read the way a build would read them.
     static func identifiers(in project: URL) throws -> (app: String, appex: String) {

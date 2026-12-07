@@ -65,7 +65,11 @@ public struct SigningIdentity: Sendable, Equatable {
 ///    `XCODE_NOT_READY`.
 /// 4. `XcodeProject.patch` — rewrites bundle ids and versions in the generated
 ///    project.
-/// 5. `xcodebuild … build` — builds the `.app` with its `.appex`, maps to
+/// 5. `xcodebuild -list` — reads back the scheme names the project actually
+///    offers, so the build does not assume the packager stored the app name
+///    byte-for-byte (a non-ASCII name can come back in a different Unicode
+///    normalization form, and xcodebuild's scheme lookup is byte-exact).
+/// 6. `xcodebuild … build` — builds the `.app` with its `.appex`, maps to
 ///    `BUILD_FAILED`; a signing complaint inside the build maps to
 ///    `SIGNING_NO_IDENTITY`; missing products map to `PACKAGER_NO_OUTPUT`; a
 ///    wrong bundle id maps to `BUNDLE_ID_MISMATCH`.
@@ -250,6 +254,57 @@ public struct PackagingStage {
         ]
     }
 
+    /// The scheme names the project at `project` actually offers, read with
+    /// `xcodebuild -list` — the same source the build's `-scheme` lookup uses,
+    /// so the two cannot disagree. nil when the listing fails; the caller then
+    /// falls back to the app name, which is what the packager was told to write.
+    static func schemeNames(project: URL, launcher: ToolLauncher) -> [String]? {
+        guard let list = try? Subprocess.run(
+            SystemTool.xcodebuild,
+            ["-project", project.path, "-list"],
+            timeout: 60,
+            launcher: launcher
+        ), list.exitCode == 0 else { return nil }
+        return parseSchemeList(list.stdout + "\n" + list.stderr)
+    }
+
+    /// The `Schemes:` section of `xcodebuild -list` output: every line indented
+    /// deeper than the header, up to the next section at the header's indent.
+    static func parseSchemeList(_ output: String) -> [String] {
+        let lines = output.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        guard let header = lines.firstIndex(where: {
+            $0.trimmingCharacters(in: .whitespaces) == "Schemes:"
+        }) else { return [] }
+        let headerIndent = lines[header].prefix { $0 == " " || $0 == "\t" }.count
+        var schemes: [String] = []
+        for line in lines[(header + 1)...] {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if trimmed.isEmpty { continue }
+            let indent = line.prefix { $0 == " " || $0 == "\t" }.count
+            if indent <= headerIndent { break }
+            schemes.append(trimmed)
+        }
+        return schemes
+    }
+
+    /// The scheme to build for `appName` out of the schemes the project offers.
+    /// Exact match first, then the same string modulo Unicode normalization —
+    /// NFC and NFD are one string visually and two byte strings to xcodebuild's
+    /// exact scheme lookup — then case-insensitively. A single scheme is taken
+    /// as the app's; otherwise the app name itself, what the packager was told.
+    static func resolveScheme(_ appName: String, in schemes: [String]) -> String {
+        if schemes.contains(appName) { return appName }
+        let wanted = appName.decomposedStringWithCanonicalMapping
+        if let match = schemes.first(where: {
+            $0.decomposedStringWithCanonicalMapping == wanted
+        }) { return match }
+        if let match = schemes.first(where: {
+            $0.decomposedStringWithCanonicalMapping.lowercased() == wanted.lowercased()
+        }) { return match }
+        if schemes.count == 1 { return schemes[0] }
+        return appName
+    }
+
     /// Runs the stage. Emits `.packaging` → `.building` → (`artifact` appex) →
     /// (`.installing`) → (`artifact` app); throws a contract `EngineError` on
     /// any tool failure.
@@ -350,12 +405,23 @@ public struct PackagingStage {
             )
         }
 
-        // 5. Build.
+        // 5. Which scheme to build. The packager names the project's schemes
+        // after the app name, but a non-ASCII name (a Vietnamese extension
+        // title, say) can be stored in a different Unicode normalization form
+        // than the string we passed on the command line — NFC versus NFD look
+        // identical and differ byte for byte, and xcodebuild's scheme lookup
+        // is byte-exact, so the build would die with "does not contain a scheme
+        // named …" quoting the same name twice. Read the schemes back from the
+        // project and build the one that matches modulo normalization.
+        let schemeName = Self.schemeNames(project: project, launcher: launcher)
+            .map { Self.resolveScheme(appName, in: $0) } ?? appName
+
+        // 6. Build.
         emitter.emit(.phase(.building))
         let buildDir = workspace.appendingPathComponent("build", isDirectory: true)
         let build = try Subprocess.run(
             SystemTool.xcodebuild,
-            Self.buildArguments(project: project, name: appName, derivedData: buildDir),
+            Self.buildArguments(project: project, name: schemeName, derivedData: buildDir),
             in: packageDir,
             launcher: launcher
         )
@@ -380,8 +446,16 @@ public struct PackagingStage {
         }
 
         // Locate the products and check their bundle ids against what was asked.
+        // The `.app` is found by listing the products directory, not by building
+        // its name from the app name: when the scheme name had to be read back
+        // in another normalization form, the product's file name follows the
+        // project's form, not ours.
         let products = buildDir.appendingPathComponent("Build/Products/Release", isDirectory: true)
-        let app = products.appendingPathComponent("\(appName).app", isDirectory: true)
+        let builtApps = (try? fileManager.contentsOfDirectory(at: products, includingPropertiesForKeys: nil))
+            .map { $0.filter { $0.pathExtension == "app" } } ?? []
+        let app = builtApps.count == 1
+            ? builtApps[0]
+            : products.appendingPathComponent("\(appName).app", isDirectory: true)
         guard fileManager.fileExists(atPath: app.path) else {
             throw EngineError(
                 code: .packagerNoOutput,
@@ -410,7 +484,7 @@ public struct PackagingStage {
             )
         }
 
-        // 6. Sign: the appex first, then the app over it. The appex keeps its own
+        // 7. Sign: the appex first, then the app over it. The appex keeps its own
         // signature, so the app does not need `--deep` (deprecated, and it re-walks
         // and re-signs the appex a second time). `-` means ad-hoc. Each call gets a
         // timeout: a codesign stuck on the keychain or the timestamp server must
@@ -459,7 +533,7 @@ public struct PackagingStage {
             adhoc: signing.adhoc
         )))
 
-        // 7. Optionally install into the install directory.
+        // 8. Optionally install into the install directory.
         var finalAppPath = app.path
         var installed = false
         if options.install {
