@@ -27,6 +27,15 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// Set once the postponed-relaunch line is in the log, so the line is not
     /// appended again on every poll tick.
     private var postponedLogged = false
+    /// Sparkle's retry for a quit the app did not take: invoking it sends the
+    /// quit again. Kept so a declined quit does not leave the install waiting
+    /// on a process that never ends.
+    private var retryTermination: (() -> Void)?
+    /// How many times the quit has been re-sent for the install in progress.
+    private var terminationRetries = 0
+    /// True while a re-sent quit is waiting out its delay, so a second
+    /// `showInstallingUpdate` cannot start a parallel retry chain.
+    private var terminationRetryScheduled = false
 
     // MARK: Permission
 
@@ -115,6 +124,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         dismissProgress()
         downloadTotal = 0
         downloadReceived = 0
+        resetTerminationRetry()
         updateLog.reset()
         updateLog.append("$ " + T("updates.log.download"))
         logCancellation = cancellation
@@ -163,6 +173,23 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         updateLog.setCanCancel(false)
         logCancellation = nil
         updateLog.append("$ " + T("updates.log.installing"))
+        if applicationTerminated {
+            resetTerminationRetry()
+        } else {
+            // The quit was declined or delayed, and Sparkle's installer waits for
+            // this process to end before it installs — with no end in sight that
+            // reads as a restart button that does nothing. Re-send the quit a
+            // bounded number of times; past that the update installs when the
+            // app quits on its own, which the log says.
+            retryTermination = retryTerminatingApplication
+            terminationRetries = 0
+            terminationRetryScheduled = false
+            updateLog.append("$ " + T("updates.log.quit_retry"))
+            if logPanel == nil, updateLog.isRunning {
+                presentLogPanel(forceFloat: true)
+            }
+            scheduleTerminationRetry()
+        }
         // The log panel carries the scene when there is one; without a window the
         // plain alert still says what is happening.
         guard logPanel == nil else { return }
@@ -170,6 +197,50 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.messageText = T("updates.installing.title")
         presentSheet(alert)
         checkAlert = alert
+    }
+
+    /// How long to wait before asking a still-running app to quit again.
+    static let terminationRetryDelay: TimeInterval = 5
+    /// How many times one install re-sends the quit before giving up and
+    /// letting the update install when the app quits on its own.
+    static let maxTerminationRetries = 3
+
+    /// Whether an install that has re-sent the quit `attempt` times may send it
+    /// once more. Pure, so a test pins the budget.
+    static func shouldRetryTermination(attempt: Int, maxAttempts: Int) -> Bool {
+        attempt < maxAttempts
+    }
+
+    /// Drops any pending quit retry: the install it belonged to is over.
+    private func resetTerminationRetry() {
+        retryTermination = nil
+        terminationRetries = 0
+        terminationRetryScheduled = false
+    }
+
+    /// Re-sends the quit to a still-running app until the retry budget is spent.
+    /// Each retry goes through Sparkle's own handler, so it re-enters the same
+    /// install path; the budget keeps a quit the user keeps declining from
+    /// looping, and the last line says what happens instead.
+    private func scheduleTerminationRetry() {
+        guard !terminationRetryScheduled,
+              let retry = retryTermination,
+              Self.shouldRetryTermination(attempt: terminationRetries,
+                                          maxAttempts: Self.maxTerminationRetries) else {
+            if retryTermination != nil && terminationRetries >= Self.maxTerminationRetries {
+                resetTerminationRetry()
+                updateLog.append("$ " + T("updates.log.installs_on_quit"))
+            }
+            return
+        }
+        terminationRetryScheduled = true
+        terminationRetries += 1
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.terminationRetryDelay) { [weak self] in
+            guard let self, let retry = self.retryTermination else { return }
+            retry()
+            self.terminationRetryScheduled = false
+            self.scheduleTerminationRetry()
+        }
     }
 
     /// Called by `Updater` when Sparkle postpones the relaunch because work is
@@ -218,6 +289,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     func dismissUpdateInstallation() {
         dismissCheckAlert()
         dismissProgress()
+        resetTerminationRetry()
         updateLog.finish()
         // The update session is over, so the download's cancellation goes with it:
         // this is the teardown that owns it, since a panel's own teardown does not.

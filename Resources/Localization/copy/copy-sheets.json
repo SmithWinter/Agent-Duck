@@ -829,6 +829,10 @@
     "standard": { "en": "$ Installing, then relaunching…", "vi": "$ Đang cài đặt, lát nữa mở lại…" },
     "agent": { "en": "$ Installing, then back on stage…", "vi": "$ Đang cài, lát nữa lên sóng lại…" }
   },
+  "updates.log.quit_retry": {
+    "standard": { "en": "$ The app is still running — asking it to quit again…", "vi": "$ Ứng dụng vẫn đang chạy — đang yêu cầu thoát lại…" },
+    "agent": { "en": "$ Still open — asking the shop to close again…", "vi": "$ Cửa hàng vẫn mở — bảo đóng cửa lần nữa…" }
+  },
   "updates.log.waiting": {
     "standard": { "en": "$ Waiting for background work to finish, then relaunching…", "vi": "$ Đang đợi công việc nền chạy xong, rồi sẽ mở lại…" },
     "agent": { "en": "$ Letting the current delivery finish first…", "vi": "$ Đợi đơn đang giao xong đã…" }

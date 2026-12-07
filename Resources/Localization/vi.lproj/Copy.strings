@@ -516,6 +516,7 @@
 "updates.log.installing" = "$ Đang cài đặt, lát nữa mở lại…";
 "updates.log.installs_on_quit" = "$ Đã hết thời gian chờ — bản cập nhật sẽ cài khi bạn thoát Agent Duck.";
 "updates.log.progress" = "$ Đã tải %@%%";
+"updates.log.quit_retry" = "$ Ứng dụng vẫn đang chạy — đang yêu cầu thoát lại…";
 "updates.log.title" = "Nhật ký cập nhật";
 "updates.log.waiting" = "$ Đang đợi công việc nền chạy xong, rồi sẽ mở lại…";
 "updates.not_found.body" = "Agent Duck %@ là bản mới nhất trên kênh bạn đang bật.";

@@ -516,6 +516,7 @@
 "updates.log.installing" = "$ Đang cài, lát nữa lên sóng lại…";
 "updates.log.installs_on_quit" = "$ Đợi đủ rồi — sẽ giao khi đóng cửa.";
 "updates.log.progress" = "$ Đã gom được %@%%";
+"updates.log.quit_retry" = "$ Cửa hàng vẫn mở — bảo đóng cửa lần nữa…";
 "updates.log.title" = "Nhật ký giao hàng";
 "updates.log.waiting" = "$ Đợi đơn đang giao xong đã…";
 "updates.not_found.body" = "%@ là bản mới nhất trên kênh của bạn.";

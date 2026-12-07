@@ -516,6 +516,7 @@
 "updates.log.installing" = "$ Installing, then back on stage…";
 "updates.log.installs_on_quit" = "$ Waited long enough — it lands when the shop closes.";
 "updates.log.progress" = "$ %@%% in the bag";
+"updates.log.quit_retry" = "$ Still open — asking the shop to close again…";
 "updates.log.title" = "Delivery log";
 "updates.log.waiting" = "$ Letting the current delivery finish first…";
 "updates.not_found.body" = "Agent Duck %@ is the newest on your channel.";
