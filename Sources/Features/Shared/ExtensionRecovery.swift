@@ -76,6 +76,10 @@ enum ExtensionOrigin: Hashable {
             && !ExtensionRecovery.convertedBundleIDPrefixes.contains(where: bundleID.hasPrefix)
     }
 
+    /// System Settings → Extensions pane (macOS 13+): the one thing worth doing
+    /// with a foreign row — enable or disable the extension there.
+    static let systemExtensionsURL = URL(string: "x-apple.systempreferences:com.apple.Extensions")!
+
     /// True when the app at `path` is one this app didn't build. One Info.plist
     /// read and no PlugIns walk, because the per-row and per-target-list checks
     /// run on the main thread.

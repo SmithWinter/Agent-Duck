@@ -349,6 +349,7 @@
 "settings.extensions.log.up_to_date" = "$ %@ vừa mới ra lò.";
 "settings.extensions.log.updated" = "$ %@ đã lên %@. Hàng nóng.";
 "settings.extensions.native.caption" = "Đã có trong Safari — khỏi chuyển.";
+"settings.extensions.native.open_help" = "Mở Cài đặt hệ thống → Tiện ích mở rộng để bật/tắt cái này.";
 "settings.extensions.native.section" = "Extension gốc của Safari (%d)";
 "settings.extensions.origin.appstore" = "Tải từ App Store";
 "settings.extensions.origin.converted" = "Đã giao";

@@ -600,7 +600,7 @@ struct SettingsView: View {
                     Toggle(t("search.extensions.problems"), isOn: $onlyProblems)
                         .toggleStyle(.button)
                         .controlSize(.small)
-                    OriginFilterPicker(selection: $originFilter)
+                    OriginFilterBar(selection: $originFilter, counts: originCounts)
                 }
                 .padding(.horizontal, Theme.Space.lg)
                 .padding(.vertical, Theme.Space.sm)
@@ -691,6 +691,34 @@ struct SettingsView: View {
             nativeEntries: filteredNative)
     }
 
+    /// Per-origin row counts for the filter bar, computed with the origin filter
+    /// off (and the query on), so every chip keeps its count while another group
+    /// is selected. "all" is the total.
+    private var originCounts: [ExtensionListFilter.OriginFilter: Int] {
+        let origins = Dictionary(recordsProblemsFirst.map { ($0.id, $0.installedOrigin) },
+                                uniquingKeysWith: { first, _ in first })
+        let records = ExtensionListFilter.apply(recordsProblemsFirst, query: query,
+                                                onlyProblems: onlyProblems,
+                                                issues: healthMonitor.issues,
+                                                origins: origins, origin: .all)
+        let natives = ExtensionListFilter.native(vm.nativeExtensions, query: query,
+                                                 onlyProblems: onlyProblems, origin: .all)
+        var counts: [ExtensionListFilter.OriginFilter: Int] = [.all: 0]
+        for section in ExtensionListFilter.sections(records: records, recordOrigins: origins,
+                                                    nativeEntries: natives) {
+            let key: ExtensionListFilter.OriginFilter
+            switch section.origin {
+            case .own: key = .own
+            case .converted: key = .converted
+            case .appStore: key = .appStore
+            case .native: key = .native
+            }
+            counts[key] = section.count
+            counts[.all, default: 0] += section.count
+        }
+        return counts
+    }
+
     /// One origin group: divider, header, then its record rows and native rows.
     /// Kept as its own builder so the list body stays type-checkable. A collapsed
     /// group keeps only its header, which is the fold control.
@@ -701,15 +729,16 @@ struct SettingsView: View {
             sectionHeader(origin: section.origin, count: section.count)
             Group {
                 if !collapsed {
-                    ForEach(section.records) { rec in
+                    let slide: AnyTransition = reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top))
+                    ForEach(Array(section.records.enumerated()), id: \.element.id) { index, rec in
                         extensionRow(rec)
-                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                            .transition(Theme.Motion.rowEntrance(base: slide, index: index, reduceMotion: reduceMotion))
                     }
                     .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
                                value: section.records.map(\.id))
-                    ForEach(section.nativeEntries) { entry in
+                    ForEach(Array(section.nativeEntries.enumerated()), id: \.element.id) { index, entry in
                         nativeRow(entry)
-                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
+                            .transition(Theme.Motion.rowEntrance(base: slide, index: index, reduceMotion: reduceMotion))
                     }
                     .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
                                value: section.nativeEntries.map(\.id))
@@ -768,31 +797,47 @@ struct SettingsView: View {
             .sorted { ($0.origin.sortRank, $1.date) < ($1.origin.sortRank, $0.date) }
     }
 
-    /// One native host: icon, name and location, with the native label. Not a
-    /// button — there is nothing this app would do with it.
+    /// One native host: icon, name and location, with the origin label. No
+    /// dossier — this app doesn't manage it — but tapping the row opens System
+    /// Settings → Extensions, where it can be enabled or disabled. The trailing
+    /// keeps the record rows' shape (label + menu slot) so the pills of both row
+    /// kinds align within a mixed section; the menu slot is an invisible
+    /// placeholder here, since there is no menu to show.
     private func nativeRow(_ entry: NativeExtensionEntry) -> some View {
         VStack(spacing: 0) {
             SettingsDivider()
-            HStack(alignment: .center, spacing: Theme.Space.md) {
-                HistoryIcon(iconData: entry.iconData,
-                            monogram: entry.name.first.map(String.init)?.uppercased() ?? "?")
-                    .frame(width: 28, height: 28)
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(verbatim: entry.name)
-                        .font(Theme.Font.bodyStrong())
-                        .foregroundStyle(Theme.Colors.ink)
-                        .lineLimit(1).truncationMode(.middle)
-                    Text(verbatim: nativeSubtitle(entry))
-                        .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.mute)
-                        .lineLimit(1).truncationMode(.middle)
+            Button {
+                NSWorkspace.shared.open(ExtensionOrigin.systemExtensionsURL)
+            } label: {
+                HStack(alignment: .center, spacing: Theme.Space.md) {
+                    HistoryIcon(iconData: entry.iconData,
+                                monogram: entry.name.first.map(String.init)?.uppercased() ?? "?")
+                        .frame(width: 28, height: 28)
+                    VStack(alignment: .leading, spacing: 1) {
+                        Text(verbatim: entry.name)
+                            .font(Theme.Font.bodyStrong())
+                            .foregroundStyle(Theme.Colors.ink)
+                            .lineLimit(1).truncationMode(.middle)
+                        Text(verbatim: nativeSubtitle(entry))
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                            .lineLimit(1).truncationMode(.middle)
+                    }
+                    .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
+                           maxWidth: .infinity, alignment: .leading)
+                    OriginLabel(origin: entry.origin)
+                    Image(systemName: "ellipsis.circle")
+                        .font(.system(size: 15))
+                        .opacity(0)
+                        .accessibilityHidden(true)
                 }
-                .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
-                       maxWidth: .infinity, alignment: .leading)
-                OriginLabel(origin: entry.origin)
+                .padding(.horizontal, Theme.Space.lg)
+                .padding(.vertical, Theme.Space.sm)
             }
-            .padding(.horizontal, Theme.Space.lg)
-            .padding(.vertical, Theme.Space.sm)
+            .buttonStyle(.plain)
+            .help(t("settings.extensions.native.open_help"))
+            .accessibilityLabel(entry.name)
+            .accessibilityHint(t("settings.extensions.native.open_help"))
         }
     }
 
@@ -896,7 +941,6 @@ struct SettingsView: View {
                             .foregroundStyle(Theme.Colors.ink)
                             .lineLimit(1).truncationMode(.middle)
                             .layoutPriority(1)
-                        OriginLabel(origin: rec.installedOrigin)
                     }
                     Text(verbatim: rowSubtitle(rec, state: state, installed: installed))
                         .font(Theme.Font.caption())
@@ -915,10 +959,14 @@ struct SettingsView: View {
         .buttonStyle(.plain)
     }
 
-    /// The state pill and the row menu, or a spinner while this row re-signs.
+    /// The origin label, the state pill and the row menu, or a spinner while this
+    /// row re-signs. The label leads the cluster so it sits at the same x on
+    /// every row kind — native rows carry an invisible menu placeholder for the
+    /// same right edge.
     private func extensionTrailing(_ rec: ConversionRecord, state: ExtensionResigner.Health,
                                    installed: Bool) -> some View {
         HStack(spacing: Theme.Space.sm) {
+            OriginLabel(origin: rec.installedOrigin)
             if bulk.resigningGenerations[rec.id] != nil {
                 ProgressView()
                     .controlSize(.small)

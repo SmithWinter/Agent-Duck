@@ -915,6 +915,16 @@
       "vi": "Đã có trong Safari — khỏi chuyển."
     }
   },
+  "settings.extensions.native.open_help": {
+    "standard": {
+      "en": "Open System Settings → Extensions, where this extension can be enabled or disabled.",
+      "vi": "Mở Cài đặt hệ thống → Tiện ích mở rộng, nơi bạn có thể bật hoặc tắt extension này."
+    },
+    "agent": {
+      "en": "Open System Settings → Extensions to enable or disable this one.",
+      "vi": "Mở Cài đặt hệ thống → Tiện ích mở rộng để bật/tắt cái này."
+    }
+  },
   "settings.advanced.settings_file.title": {
     "standard": {
       "en": "App settings",

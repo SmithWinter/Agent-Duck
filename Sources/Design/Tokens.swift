@@ -33,6 +33,22 @@ extension Theme {
         static func stampTilt(stamped: Bool, reduceMotion: Bool) -> Double {
             reduceMotion ? 0 : (stamped ? -12 : 0)
         }
+
+        /// Entrance stagger for list rows: each row starts a beat after the
+        /// previous one, capped so a long section never makes the last row wait.
+        /// Reduce Motion gets no delay — the transition is a fade there anyway.
+        static func entranceDelay(index: Int, reduceMotion: Bool) -> Double {
+            reduceMotion ? 0 : Double(min(max(index, 0), 10)) * 0.02
+        }
+
+        /// A row's entrance transition with the per-index stagger baked into its
+        /// animation (`AnyTransition` has no `delay`, so it rides on `animation`).
+        /// Reduce Motion collapses both the transition animation and the delay.
+        static func rowEntrance(base: AnyTransition, index: Int, reduceMotion: Bool) -> AnyTransition {
+            let delay = entranceDelay(index: index, reduceMotion: reduceMotion)
+            let animation = pick(gentle, reduceMotion: reduceMotion, reduced: fade) ?? fade
+            return base.animation(animation.delay(delay))
+        }
     }
 }
 

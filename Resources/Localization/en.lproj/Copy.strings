@@ -349,6 +349,7 @@
 "settings.extensions.log.up_to_date" = "$ %@ is already the latest version.";
 "settings.extensions.log.updated" = "$ %@ updated to %@.";
 "settings.extensions.native.caption" = "Already built into Safari — no conversion needed.";
+"settings.extensions.native.open_help" = "Open System Settings → Extensions, where this extension can be enabled or disabled.";
 "settings.extensions.native.section" = "Native Safari Extensions (%d)";
 "settings.extensions.origin.appstore" = "From App Store";
 "settings.extensions.origin.converted" = "Converted";

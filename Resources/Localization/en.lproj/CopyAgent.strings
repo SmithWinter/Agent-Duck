@@ -349,6 +349,7 @@
 "settings.extensions.log.up_to_date" = "$ %@ is fresh off the shelf.";
 "settings.extensions.log.updated" = "$ %@ is now %@. Fresh.";
 "settings.extensions.native.caption" = "Already in Safari — nothing to convert.";
+"settings.extensions.native.open_help" = "Open System Settings → Extensions to enable or disable this one.";
 "settings.extensions.native.section" = "Native Safari Extensions (%d)";
 "settings.extensions.origin.appstore" = "From the App Store";
 "settings.extensions.origin.converted" = "Delivered";

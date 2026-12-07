@@ -53,6 +53,9 @@ struct OriginLabel: View {
         .frame(height: 18)
         .background(Capsule().fill(tint.opacity(0.12)))
         .fixedSize()
+        // The text crossfades on origin change (above); ease the capsule's width
+        // too, so the pill does not snap wider/narrower under the fading text.
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: text)
     }
 }
 
@@ -102,5 +105,43 @@ struct OriginFilterPicker: View {
         .pickerStyle(.menu)
         .controlSize(.small)
         .fixedSize()
+    }
+}
+
+/// The origin filter as count chips when there is horizontal room, falling back
+/// to the menu picker on narrow windows. The counts come from the list's current
+/// sections, so they narrow with the search query too; "all" shows the total.
+struct OriginFilterBar: View {
+    @Binding var selection: ExtensionListFilter.OriginFilter
+    let counts: [ExtensionListFilter.OriginFilter: Int]
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: Theme.Space.xs) {
+                ForEach(ExtensionListFilter.OriginFilter.allCases) { option in
+                    let selected = selection == option
+                    Button {
+                        withAnimation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion)) {
+                            selection = option
+                        }
+                    } label: {
+                        Text(verbatim: "\(option.label(mode: mode)) \(counts[option] ?? 0)")
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(selected ? Theme.Colors.primary : Theme.Colors.body)
+                            .padding(.horizontal, Theme.Space.sm)
+                            .frame(height: 22)
+                            .background(Capsule().fill(
+                                (selected ? Theme.Colors.primary : Theme.Colors.mute).opacity(0.12)))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(option.label(mode: mode))
+                    .accessibilityValue("\(counts[option] ?? 0)")
+                    .accessibilityAddTraits(selected ? .isSelected : [])
+                }
+            }
+            OriginFilterPicker(selection: $selection)
+        }
     }
 }

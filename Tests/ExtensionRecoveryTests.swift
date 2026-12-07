@@ -500,4 +500,12 @@ final class ExtensionOriginMarkTests: XCTestCase {
         XCTAssertTrue(ExtensionOrigin.appStore.isForeign)
         XCTAssertTrue(ExtensionOrigin.native.isForeign)
     }
+
+    /// Native rows open System Settings' Extensions pane — the URL must stay a
+    /// System Settings deep link, or the tap opens the wrong place.
+    func testSystemExtensionsURLTargetsTheExtensionsPane() {
+        let url = ExtensionOrigin.systemExtensionsURL
+        XCTAssertEqual(url.scheme, "x-apple.systempreferences")
+        XCTAssertTrue(url.absoluteString.contains("com.apple.Extensions"))
+    }
 }

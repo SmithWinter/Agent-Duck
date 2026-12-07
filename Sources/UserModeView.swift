@@ -975,12 +975,18 @@ struct RecentConversions: View {
                                     sectionHeader(origin: section.origin, count: section.count)
                                     Group {
                                         if !collapsedOrigins.contains(section.origin) {
-                                            ForEach(section.records) { row($0).transition(rowTransition) }
-                                                .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                                                           value: section.records.map(\.id))
-                                            ForEach(section.nativeEntries) { nativeRow($0).transition(rowTransition) }
-                                                .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                                                           value: section.nativeEntries.map(\.id))
+                                            ForEach(Array(section.records.enumerated()), id: \.element.id) { index, rec in
+                                                row(rec).transition(Theme.Motion.rowEntrance(
+                                                    base: rowTransition, index: index, reduceMotion: reduceMotion))
+                                            }
+                                            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                                                       value: section.records.map(\.id))
+                                            ForEach(Array(section.nativeEntries.enumerated()), id: \.element.id) { index, entry in
+                                                nativeRow(entry).transition(Theme.Motion.rowEntrance(
+                                                    base: rowTransition, index: index, reduceMotion: reduceMotion))
+                                            }
+                                            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                                                       value: section.nativeEntries.map(\.id))
                                         }
                                     }
                                     .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
@@ -1087,9 +1093,36 @@ struct RecentConversions: View {
                 .textFieldStyle(.plain)
                 .font(Theme.Font.caption())
                 .frame(maxWidth: .infinity, alignment: .leading)
-            OriginFilterPicker(selection: $originFilter)
+            OriginFilterBar(selection: $originFilter, counts: originCounts)
             problemsToggle
         }
+    }
+
+    /// Per-origin row counts for the filter bar, computed with the origin filter
+    /// off (and the query on), so every chip keeps its count while another group
+    /// is selected. "all" is the total.
+    private var originCounts: [ExtensionListFilter.OriginFilter: Int] {
+        let records = ExtensionListFilter.apply(history.records, query: query, onlyProblems: onlyProblems,
+                                                issues: healthMonitor.issues,
+                                                origins: recordOrigins(history.records), origin: .all)
+        let natives = ExtensionListFilter.native(vm.nativeExtensions, query: query,
+                                                 onlyProblems: onlyProblems, origin: .all)
+        let sections = ExtensionListFilter.sections(records: records,
+                                                    recordOrigins: recordOrigins(history.records),
+                                                    nativeEntries: natives)
+        var counts: [ExtensionListFilter.OriginFilter: Int] = [.all: 0]
+        for section in sections {
+            let key: ExtensionListFilter.OriginFilter
+            switch section.origin {
+            case .own: key = .own
+            case .converted: key = .converted
+            case .appStore: key = .appStore
+            case .native: key = .native
+            }
+            counts[key] = section.count
+            counts[.all, default: 0] += section.count
+        }
+        return counts
     }
 
     /// The records the search and the "needs attention" filter keep. The origin
@@ -1167,38 +1200,47 @@ struct RecentConversions: View {
     }
 
     /// A native host row: icon, name, date, and its origin label (own, App
-    /// Store, or native). Informational only — no dossier, no actions, this
-    /// app doesn't manage it.
+    /// Store, or native). No dossier — this app doesn't manage it — but tapping
+    /// the row opens System Settings → Extensions, where it can be enabled or
+    /// disabled.
     private func nativeRow(_ entry: NativeExtensionEntry) -> some View {
         // Fill the row's width so the origin pill right-aligns with the record
         // rows above it, instead of hugging the name's length.
-        HStack(spacing: Theme.Space.sm) {
-            HistoryIcon(iconData: entry.iconData,
-                        monogram: entry.name.first.map(String.init)?.uppercased() ?? "?")
-                .frame(width: 28, height: 28)
-            VStack(alignment: .leading, spacing: 1) {
-                Text(verbatim: entry.name)
-                    .font(Theme.Font.body())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                Text(verbatim: entry.date.formatted(
-                        Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)))
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
+        Button {
+            NSWorkspace.shared.open(ExtensionOrigin.systemExtensionsURL)
+        } label: {
+            HStack(spacing: Theme.Space.sm) {
+                HistoryIcon(iconData: entry.iconData,
+                            monogram: entry.name.first.map(String.init)?.uppercased() ?? "?")
+                    .frame(width: 28, height: 28)
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(verbatim: entry.name)
+                        .font(Theme.Font.body())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                    Text(verbatim: entry.date.formatted(
+                            Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                }
+                Spacer(minLength: Theme.Space.sm)
+                OriginLabel(origin: entry.origin)
+                // The record rows reserve a fixed slot for their status mark after
+                // the pill; reserve the same slot here so the origin pills right-align
+                // across row kinds within a section, not per row kind.
+                Color.clear
+                    .frame(width: 16)
+                    .accessibilityHidden(true)
             }
-            Spacer(minLength: Theme.Space.sm)
-            OriginLabel(origin: entry.origin)
-            // The record rows reserve a fixed slot for their status mark after
-            // the pill; reserve the same slot here so the origin pills right-align
-            // across row kinds within a section, not per row kind.
-            Color.clear
-                .frame(width: 16)
-                .accessibilityHidden(true)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, Theme.Space.sm)
+            .padding(.vertical, 6)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, Theme.Space.sm)
-        .padding(.vertical, 6)
+        .buttonStyle(.plain)
+        .help(copy("settings.extensions.native.open_help", mode: mode))
+        .accessibilityLabel(entry.name)
+        .accessibilityHint(copy("settings.extensions.native.open_help", mode: mode))
     }
 
     /// The chips sit in one row when they fit. Narrower than that, they stack so
@@ -1313,24 +1355,14 @@ struct RecentConversions: View {
                 // "converted by this app", which is false — but it still gets
                 // Safari's mark below, so the slot is never blank.
                 if ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
-                    Image(systemName: mark.symbol)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(mark.tint)
-                        .frame(width: 16)
-                        .help(status)
-                        .accessibilityLabel(status)
+                    StatusMarkView(symbol: mark.symbol, tint: mark.tint, label: status)
                 } else if rec.installedOrigin.isForeign {
                     // A foreign app that is healthy still carries Safari's mark —
                     // Settings shows the same fact as the "Bản gốc" pill — so an
                     // App Store row has a filled mark slot like every other row.
                     let native = statusMark(.native)
-                    let nativeStatus = copy(ExtensionHealthCopy.pillKey(.native), mode: mode)
-                    Image(systemName: native.symbol)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(native.tint)
-                        .frame(width: 16)
-                        .help(nativeStatus)
-                        .accessibilityLabel(nativeStatus)
+                    StatusMarkView(symbol: native.symbol, tint: native.tint,
+                                   label: copy(ExtensionHealthCopy.pillKey(.native), mode: mode))
                 } else {
                     // Hidden mark keeps its slot and its spoken status, so VoiceOver
                     // still reads the health text without the misleading tick.
@@ -1379,6 +1411,29 @@ struct RecentConversions: View {
     /// The row's glyph: a check when healthy, a warning for ad-hoc signing, a
     /// cross for a problem that needs a fix, and Safari's own mark for an
     /// extension this app didn't build and can't repair.
+    /// The 16pt status mark in a list row. The symbol swaps with a replace
+    /// transition when health or origin changes, and lands with a one-shot stamp
+    /// on first appear. Reduce Motion keeps a plain fade for both.
+    private struct StatusMarkView: View {
+        let symbol: String
+        let tint: Color
+        let label: String
+        @Environment(\.accessibilityReduceMotion) private var reduceMotion
+        @State private var shown = false
+
+        var body: some View {
+            Image(systemName: symbol)
+                .font(.system(size: 13, weight: .medium))
+                .foregroundStyle(tint)
+                .frame(width: 16)
+                .help(label)
+                .accessibilityLabel(label)
+                .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                .modifier(StampIn(shown: shown, from: 1.4, tilt: -8))
+                .onAppear { shown = true }
+        }
+    }
+
     private func statusMark(_ health: ExtensionResigner.Health) -> (symbol: String, tint: Color) {
         switch health {
         case .ok:                                        return ("checkmark.circle.fill", Theme.Colors.accentGreen)

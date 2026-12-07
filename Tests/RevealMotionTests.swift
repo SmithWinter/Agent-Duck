@@ -43,4 +43,15 @@ final class RevealMotionTests: XCTestCase {
         XCTAssertEqual(Theme.Motion.stampTilt(stamped: true, reduceMotion: true), 0)
         XCTAssertEqual(Theme.Motion.stampTilt(stamped: false, reduceMotion: true), 0)
     }
+
+    func testEntranceDelayStaggersThenCapsAndDisablesUnderReduceMotion() {
+        XCTAssertEqual(Theme.Motion.entranceDelay(index: 0, reduceMotion: false), 0)
+        XCTAssertEqual(Theme.Motion.entranceDelay(index: 3, reduceMotion: false), 0.06)
+        // Capped at 10 beats: a long section never makes the last row wait.
+        XCTAssertEqual(Theme.Motion.entranceDelay(index: 10, reduceMotion: false), 0.2)
+        XCTAssertEqual(Theme.Motion.entranceDelay(index: 500, reduceMotion: false), 0.2)
+        XCTAssertEqual(Theme.Motion.entranceDelay(index: -2, reduceMotion: false), 0)
+        // Reduce Motion gets no delay at all — the entrance is a fade there.
+        XCTAssertEqual(Theme.Motion.entranceDelay(index: 5, reduceMotion: true), 0)
+    }
 }
