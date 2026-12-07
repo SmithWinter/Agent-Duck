@@ -29,17 +29,17 @@ final class UpdaterTerminationRetryTests: XCTestCase {
         XCTAssertLessThanOrEqual(UpdaterUserDriver.terminationRetryDelay * Double(UpdaterUserDriver.maxTerminationRetries), 60)
     }
 
-    /// Sparkle restarts the installer's stage 2 for every quit it re-sends, so it
-    /// reports the same install again after each one. The budget must survive
-    /// that: a count kept per callback restarts itself, which is how a declined
-    /// quit was re-sent every five seconds for good instead of three times.
+    /// The budget must survive repeated reports of the same install: Sparkle
+    /// 2.10.1 fires `showInstallingUpdate` once per install, but a count kept
+    /// per callback would restart itself if a future Sparkle re-resolve
+    /// reported again per re-sent quit. Drive the budget through ten reports
+    /// to pin that it belongs to the install, not the callback.
     func testReportAfterEachResentQuitKeepsTheBudgetBounded() {
         var budget = UpdaterUserDriver.TerminationRetryBudget(maxAttempts: 3)
         var announces = 0
         var resends = 0
         var gaveUpLines = 0
-        // Ten Sparkle reports: the install itself, then one per re-sent quit. The
-        // driver spends one attempt per report.
+        // Ten reports of the same install; the driver spends one attempt per report.
         for _ in 0..<10 {
             if budget.isFirstReport { announces += 1 }
             switch budget.takeAttempt() {
@@ -54,7 +54,7 @@ final class UpdaterTerminationRetryTests: XCTestCase {
     }
 
     /// The report that opens a chain is the only one that may announce why the
-    /// quit is being re-sent: the later ones answer our own re-send.
+    /// quit is being re-sent: any later report of the same install stays quiet.
     func testOnlyTheFirstReportAnnouncesTheRetry() {
         var budget = UpdaterUserDriver.TerminationRetryBudget(maxAttempts: 3)
         XCTAssertTrue(budget.isFirstReport)

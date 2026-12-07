@@ -31,9 +31,11 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// quit again. Kept so a declined quit does not leave the install waiting
     /// on a process that never ends.
     private var retryTermination: (() -> Void)?
-    /// The quit-retry budget for the install in progress, kept outside the
-    /// callback: Sparkle reports the same install again for every quit it
-    /// re-sends, so a budget held in the callback restarts itself.
+    /// The quit-retry budget for the install in progress. It lives outside the
+    /// callback because the budget belongs to the install: only a new download
+    /// or the session teardown resets it, and the bound holds however often
+    /// the callback fires (Sparkle 2.10.1 reports once per install, but a
+    /// future re-resolve of the 2.x range could report more).
     private var terminationRetry = TerminationRetryBudget(maxAttempts: UpdaterUserDriver.maxTerminationRetries)
     /// True while a re-sent quit is waiting out its delay, so a second
     /// `showInstallingUpdate` cannot start a parallel retry chain.
@@ -184,10 +186,11 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             // bounded number of times; past that the update installs when the
             // app quits on its own, which the log says.
             //
-            // Sparkle restarts the installer's stage 2 for every quit it re-sends,
-            // so this callback arrives once per re-send as well as once for a new
-            // install. Only the first one may announce the retry — and the budget
-            // must outlive all of them, or the bound resets itself.
+            // Sparkle 2.10.1 reports this once per install: a re-sent quit is
+            // re-purposed into another terminate Apple event, not another
+            // report. The budget still belongs to the install rather than this
+            // callback, so the bound holds however often it fires, and only
+            // the first report announces the retry.
             retryTermination = retryTerminatingApplication
             if terminationRetry.isFirstReport {
                 updateLog.append("$ " + T("updates.log.installing"))
@@ -233,11 +236,12 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     /// The quit-retry budget for the install in progress.
     ///
-    /// Sparkle restarts the installer's stage 2 for every quit it re-sends, so
-    /// `showInstallingUpdate` arrives again for each re-send. A budget that
-    /// restarted there would never run out: the count has to belong to the
-    /// install, not to the callback. The only thing that resets it is a new
-    /// install's own download or the end of the update session.
+    /// The count belongs to the install, not to the callback: Sparkle 2.10.1
+    /// fires `showInstallingUpdate` once per install, and even if a future
+    /// Sparkle re-resolve reported it again per re-sent quit, a per-callback
+    /// count would restart itself and the bound would never run out. The only
+    /// thing that resets it is a new install's own download or the end of the
+    /// update session.
     struct TerminationRetryBudget: Equatable {
         let maxAttempts: Int
         /// Quit re-sends taken for the install in progress.
