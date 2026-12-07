@@ -6,6 +6,50 @@
         <description>Beta builds, for the Beta Channel toggle in Settings.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.12-beta</title>
+            <pubDate>Tue, 08 Dec 2026 00:28:05 +0700</pubDate>
+            <sparkle:version>3.0.12</sparkle:version>
+            <sparkle:shortVersionString>3.0.12-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.12-beta/Agent-Duck-3.0.12-beta.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Fixed</h3>
+<ul>
+<li><strong>"Install and Relaunch" now reliably quits the app for the update</strong> (<code>239f790</code>, <code>5771751</code>, <code>c5fc67f</code>): when the quit is declined, it is re-sent a bounded number of times (3, five seconds apart) and the update log says the install lands when the app quits, instead of the restart button going silent. The update's wait-for-idle and the quit guard now read the same busy flag (pending/running batches included), so Sparkle's quit no longer meets a surprise confirmation dialog mid-install.</li>
+<li><strong>A wedged bulk re-sign / fix-all can no longer block quitting or updating until restart</strong> (<code>5771751</code>): the busy claim is now released on every exit path (<code>defer</code>), not only the happy one.</li>
+<li><strong>App Store and native rows no longer show Safari's "Bản gốc" compass mark</strong> (<code>63425b6</code>, <code>296c8d2</code>, <code>c97eeb4</code>): foreign rows carry no mark unless something is actually broken, the native origin chip is text-only, and the dossier's Re-sign is decided by origin the moment the sheet opens — a foreign app gets the refusal note immediately instead of a button that fails on the developer's signature.</li>
+<li><strong>Settings extension rows keep one layout at any window width</strong> (<code>2bfa184</code>): pills stay right-aligned and long names truncate, instead of some rows wrapping their pills under the name. The Settings window now defaults to 820 pt with a 720 pt minimum.</li>
+<li><strong>A fresh conversion is now registered with PlugInKit on install</strong> (<code>1f34ac8</code>): the engine previously ran only <code>lsregister</code>, which does not reliably add the appex to the database Safari reads, so a converted extension could sit with a red "Not registered in Safari" pill until Fix. The engine now runs <code>pluginkit -a</code> on every appex before <code>lsregister</code>, and a registration PlugInKit refuses fails the install instead of reporting success.</li>
+</ul>
+<h3>Added</h3>
+<ul>
+<li><strong>Setup can create the signing certificate itself</strong> (<code>d8c6c82</code>): on a Mac where Xcode has an Apple ID but no "Apple Development" certificate in the keychain yet — the state that used to convert ad-hoc and show "Not signed with an Apple account" — the Apple Account step's button now builds a throwaway probe project with automatic signing, which makes Xcode mint the certificate. The probe is written to a temp folder and deleted after the run; success is decided by the keychain, not the build's exit code, and a failure shows the build output next to the manual Xcode steps.</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Sửa</h3>
+<ul>
+<li><strong>"Cài và mở lại" nay thoát app đều đặn để cài bản mới</strong> (<code>239f790</code>, <code>5771751</code>, <code>c5fc67f</code>): lần thoát bị từ chối được gửi lại có giới hạn (3 lần, cách nhau 5 giây) và nhật ký cập nhật báo rõ bản sẽ cài khi bạn thoát app, thay vì nút khởi động lại im lặng không làm gì. Việc "chờ rảnh" của bản cập nhật và cơ chế hỏi khi thoát nay cùng đọc một cờ bận (gồm cả lô đang đậu/chờ ký), nên quit của Sparkle không còn đụng một dialog xác nhận bất ngờ giữa lúc cài.</li>
+<li><strong>Một đợt ký lại / sửa tất cả bị kẹt không còn chặn thoát app hay cập nhật cho tới khi khởi động lại</strong> (<code>5771751</code>): cờ bận nay được giải phóng ở mọi đường thoát (<code>defer</code>), không chỉ đường thành công.</li>
+<li><strong>Row App Store và native không còn dấu la-bàn "Bản gốc"</strong> (<code>63425b6</code>, <code>296c8d2</code>, <code>c97eeb4</code>): hàng của người khác không hiện mark trừ khi có vấn đề thật, chip origin của hàng native nay chỉ còn chữ, và nút Ký lại trong dossier được quyết theo origin ngay khi mở — app nước ngoài nhận ghi chú từ chối ngay, thay vì một nút sẽ lỗi vì chữ ký của nhà phát triển.</li>
+<li><strong>Row extension ở Settings giữ một layout ở mọi độ rộng cửa sổ</strong> (<code>2bfa184</code>): pill luôn neo bên phải, tên dài thì thu gọn lại, thay vì một số row bị gãy pill xuống dưới tên. Cửa sổ Settings nay mặc định 820 pt, tối thiểu 720 pt.</li>
+<li><strong>Bản chuyển đổi mới nay được đăng ký với PlugInKit ngay khi cài</strong> (<code>1f34ac8</code>): engine trước đây chỉ chạy <code>lsregister</code>, vốn không thêm được appex một cách đáng tin vào cơ sở dữ liệu mà Safari đọc, nên extension vừa convert có thể bị pill đỏ "Chưa đăng ký trong Safari" cho tới khi bấm Sửa. Engine nay chạy <code>pluginkit -a</code> cho mọi appex trước <code>lsregister</code>, và nếu PlugInKit từ chối đăng ký thì ca cài bị báo lỗi thay vì báo thành công.</li>
+</ul>
+<h3>Thêm</h3>
+<ul>
+<li><strong>Setup tự tạo được chứng chỉ ký</strong> (<code>d8c6c82</code>): trên máy có Apple ID trong Xcode nhưng chưa có chứng chỉ "Apple Development" trong keychain — trạng thái trước đây bị ký ad-hoc và hiện "Chưa ký bằng tài khoản Apple" — nút ở bước Tài khoản Apple nay build một project mồi với ký tự động, nhờ đó Xcode tự tạo chứng chỉ. Project mồi được ghi ra thư mục tạm và xóa sau khi chạy; thành công được quyết bởi keychain chứ không phải exit code của build, và nếu thất bại thì output của build hiện ngay bên dưới các bước làm tay trong Xcode.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.12-beta/Agent-Duck-3.0.12-beta.dmg"
+                sparkle:edSignature="0Tqxl9AY7nzb4cOACqu2T3ZzjQaQyftVwXBA1tpw/lNuCJ1qFZHAOdljf+K4IXweLBL9I/lxa9ZsFpSZaqnBBA=="
+                length="12822827"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.11-beta</title>
             <pubDate>Mon, 07 Dec 2026 15:52:30 +0700</pubDate>
             <sparkle:version>3.0.11</sparkle:version>
