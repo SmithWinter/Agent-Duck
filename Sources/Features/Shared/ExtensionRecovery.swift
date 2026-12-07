@@ -85,6 +85,16 @@ enum ExtensionOrigin: Hashable {
         return isNative(bundleID: ExtensionRecovery.hostBundleID(in: contents) ?? "")
     }
 
+    /// True for origins this app did not produce: App Store downloads and other
+    /// developers' native hosts. Both are Safari's own extensions ("Bản gốc"),
+    /// so their rows carry Safari's mark rather than this app's check.
+    var isForeign: Bool {
+        switch self {
+        case .own, .converted: return false
+        case .appStore, .native: return true
+        }
+    }
+
     /// Whether a row with this origin should carry the health mark. Own and
     /// converted apps always show it — the green check is what "this app built
     /// and signed it" reads as. A foreign app (App Store or another developer's)

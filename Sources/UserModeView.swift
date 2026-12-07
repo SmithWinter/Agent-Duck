@@ -1189,6 +1189,12 @@ struct RecentConversions: View {
             }
             Spacer(minLength: Theme.Space.sm)
             OriginLabel(origin: entry.origin)
+            // The record rows reserve a fixed slot for their status mark after
+            // the pill; reserve the same slot here so the origin pills right-align
+            // across row kinds within a section, not per row kind.
+            Color.clear
+                .frame(width: 16)
+                .accessibilityHidden(true)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, Theme.Space.sm)
@@ -1312,6 +1318,18 @@ struct RecentConversions: View {
                         .frame(width: 16)
                         .help(status)
                         .accessibilityLabel(status)
+                } else if rec.installedOrigin.isForeign {
+                    // A foreign app that is healthy still carries Safari's mark —
+                    // Settings shows the same fact as the "Bản gốc" pill — so an
+                    // App Store row has a filled mark slot like every other row.
+                    let native = statusMark(.native)
+                    let nativeStatus = copy(ExtensionHealthCopy.pillKey(.native), mode: mode)
+                    Image(systemName: native.symbol)
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(native.tint)
+                        .frame(width: 16)
+                        .help(nativeStatus)
+                        .accessibilityLabel(nativeStatus)
                 } else {
                     // Hidden mark keeps its slot and its spoken status, so VoiceOver
                     // still reads the health text without the misleading tick.

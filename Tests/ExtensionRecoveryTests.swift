@@ -491,4 +491,13 @@ final class ExtensionOriginMarkTests: XCTestCase {
         XCTAssertFalse(ExtensionOrigin.signedByThisApp(origin: .appStore))
         XCTAssertFalse(ExtensionOrigin.signedByThisApp(origin: .native))
     }
+
+    /// Foreign origins are the rows that carry Safari's "Bản gốc" mark instead of
+    /// this app's check — both App Store downloads and other developers' hosts.
+    func testForeignOriginsAreExactlyAppStoreAndNative() {
+        XCTAssertFalse(ExtensionOrigin.own.isForeign)
+        XCTAssertFalse(ExtensionOrigin.converted.isForeign)
+        XCTAssertTrue(ExtensionOrigin.appStore.isForeign)
+        XCTAssertTrue(ExtensionOrigin.native.isForeign)
+    }
 }
