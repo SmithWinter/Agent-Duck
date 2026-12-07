@@ -829,12 +829,16 @@ struct SettingsView: View {
                     }
                     .frame(minWidth: Self.rowTextMinWidth, idealWidth: Self.rowTextMinWidth,
                            maxWidth: .infinity, alignment: .leading)
-                    OriginLabel(origin: entry.origin)
-                    Image(systemName: "ellipsis.circle")
-                        .font(.system(size: 15))
-                        .frame(width: Self.rowMenuSlotWidth, height: Self.rowMenuSlotWidth)
-                        .opacity(0)
-                        .accessibilityHidden(true)
+                    // Same trailing cluster as the record rows (label + menu slot,
+                    // sm gap), so the pills align exactly in a mixed section.
+                    HStack(spacing: Theme.Space.sm) {
+                        OriginLabel(origin: entry.origin)
+                        Image(systemName: "ellipsis.circle")
+                            .font(.system(size: 15))
+                            .frame(width: Self.rowMenuSlotWidth, height: Self.rowMenuSlotWidth)
+                            .opacity(0)
+                            .accessibilityHidden(true)
+                    }
                 }
                 .padding(.horizontal, Theme.Space.lg)
                 .padding(.vertical, Theme.Space.sm)
