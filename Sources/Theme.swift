@@ -27,8 +27,8 @@ enum Theme {
         // a hair warm-cool-neutral, that flip with the system appearance.
         static let canvas          = Color(light: LightHex.canvas, dark: DarkHex.canvas)
         static let surface         = Color(light: LightHex.surface, dark: DarkHex.surface)
-        static let surfaceElevated = Color(light: 0xF0F0F2, dark: 0x2A2A2E)
-        static let surfaceCard     = Color(light: 0xEAEAEC, dark: 0x323237)
+        static let surfaceElevated = Color(light: LightHex.surfaceElevated, dark: DarkHex.surfaceElevated)
+        static let surfaceCard     = Color(light: LightHex.surfaceCard, dark: DarkHex.surfaceCard)
 
         // Hairlines — neutral separators, visible in both themes.
         static let hairline       = Color(light: 0x000000, dark: 0xFFFFFF).opacity(0.10)
@@ -48,9 +48,11 @@ enum Theme {
         static let accentGreen  = Color(light: LightHex.accentGreen, dark: DarkHex.accentGreen) // success & progress (true green, distinct from teal accent)
         static let accentYellow = Color(light: LightHex.accentYellow, dark: DarkHex.accentYellow) // warning
 
-        // Text variants. Light values reach WCAG AA 4.5:1 on white and on the
-        // accent's 15% tint over white (pinned by ContrastTests). Dark values equal
-        // the accents, which already pass on the dark surfaces.
+        // Text variants. Light values reach WCAG AA 4.5:1 on all four ladder steps
+        // and on the accent's 15% tint (pinned by ContrastTests); surfaceCard is
+        // the darkest step, so it sets the ceiling for every light text value.
+        // Dark values mostly equal the accents, which already pass on the dark
+        // ladder.
         static let accentRedText    = Color(light: LightHex.accentRedText, dark: DarkHex.accentRedText)
         static let accentGreenText  = Color(light: LightHex.accentGreenText, dark: DarkHex.accentGreenText)
         static let accentYellowText = Color(light: LightHex.accentYellowText, dark: DarkHex.accentYellowText)
@@ -63,17 +65,19 @@ enum Theme {
             static let onPrimary: UInt = 0xFFFFFF
             static let canvas: UInt = 0xF5F5F7
             static let surface: UInt = 0xFFFFFF
+            static let surfaceElevated: UInt = 0xF0F0F2
+            static let surfaceCard: UInt = 0xEAEAEC
             static let ink: UInt = 0x1D1D1F
             static let body: UInt = 0x3A3A3C
-            static let mute: UInt = 0x6E6E73
+            static let mute: UInt = 0x646469
             static let accentRed: UInt = 0xE5484D
             static let accentGreen: UInt = 0x1A9D5A
             static let accentYellow: UInt = 0xD4A017
             static let ash: UInt = 0x9A9AA0
             static let accentRedText: UInt = 0xCE1D23
-            static let accentGreenText: UInt = 0x147A46
-            static let accentYellowText: UInt = 0x8A680F
-            static let ashText: UInt = 0x6C6C73
+            static let accentGreenText: UInt = 0x12703F
+            static let accentYellowText: UInt = 0x826108
+            static let ashText: UInt = 0x66666D
         }
 
         /// The dark half of the same tokens, for the same reason.
@@ -82,9 +86,11 @@ enum Theme {
             static let onPrimary: UInt = 0x0A1A1E
             static let canvas: UInt = 0x1A1A1C
             static let surface: UInt = 0x222225
+            static let surfaceElevated: UInt = 0x2A2A2E
+            static let surfaceCard: UInt = 0x323237
             static let ink: UInt = 0xF5F5F7
             static let body: UInt = 0xD4D4D8
-            static let mute: UInt = 0x98989F
+            static let mute: UInt = 0xA0A0A8
             static let accentRed: UInt = 0xFF6369
             static let accentGreen: UInt = 0x30D158
             static let accentYellow: UInt = 0xFFC53D

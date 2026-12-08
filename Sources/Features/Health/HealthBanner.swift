@@ -199,7 +199,7 @@ struct HealthBanner: View {
                 if let progress {
                     Text(verbatim: progress)
                         .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.mute)
+                        .foregroundStyle(Theme.Colors.body)
                         .transition(runningTransition)
                     if let progressValue {
                         PercentLoader(progress: progressValue)

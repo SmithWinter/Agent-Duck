@@ -21,6 +21,8 @@ final class ContrastTests: XCTestCase {
         let name: String
         let canvas: UInt
         let surface: UInt
+        let surfaceElevated: UInt
+        let surfaceCard: UInt
         let primary: UInt
         let onPrimary: UInt
         let ink: UInt
@@ -33,11 +35,19 @@ final class ContrastTests: XCTestCase {
         let accentRedText: UInt
         let accentGreenText: UInt
         let accentYellowText: UInt
+
+        /// The surface ladder from top to bottom: canvas, surface, elevated, card.
+        /// Text has to survive the darkest step, so every check walks all four.
+        var ladder: [(String, UInt)] {
+            [("canvas", canvas), ("surface", surface),
+             ("surfaceElevated", surfaceElevated), ("surfaceCard", surfaceCard)]
+        }
     }
 
     private var schemes: [Scheme] {
         [
             Scheme(name: "light", canvas: Light.canvas, surface: Light.surface,
+                   surfaceElevated: Light.surfaceElevated, surfaceCard: Light.surfaceCard,
                    primary: Light.primary, onPrimary: Light.onPrimary,
                    ink: Light.ink, body: Light.body, mute: Light.mute, ashText: Light.ashText,
                    accentRed: Light.accentRed, accentGreen: Light.accentGreen,
@@ -45,6 +55,7 @@ final class ContrastTests: XCTestCase {
                    accentRedText: Light.accentRedText, accentGreenText: Light.accentGreenText,
                    accentYellowText: Light.accentYellowText),
             Scheme(name: "dark", canvas: Dark.canvas, surface: Dark.surface,
+                   surfaceElevated: Dark.surfaceElevated, surfaceCard: Dark.surfaceCard,
                    primary: Dark.primary, onPrimary: Dark.onPrimary,
                    ink: Dark.ink, body: Dark.body, mute: Dark.mute, ashText: Dark.ashText,
                    accentRed: Dark.accentRed, accentGreen: Dark.accentGreen,
@@ -56,8 +67,8 @@ final class ContrastTests: XCTestCase {
 
     // MARK: - Text
 
-    /// Every token that carries words, on both surfaces it can sit on.
-    func testTextTokensMeetAAOnBothSurfaces() {
+    /// Every token that carries words, on every step of the surface ladder.
+    func testTextTokensMeetAAOnEverySurfaceStep() {
         for scheme in schemes {
             let tokens: [(String, UInt)] = [
                 ("ink", scheme.ink),
@@ -69,7 +80,7 @@ final class ContrastTests: XCTestCase {
                 ("accentYellowText", scheme.accentYellowText),
             ]
             for (name, value) in tokens {
-                for (surfaceName, surface) in [("surface", scheme.surface), ("canvas", scheme.canvas)] {
+                for (surfaceName, surface) in scheme.ladder {
                     let ratio = Contrast.ratio(value, surface)
                     XCTAssertGreaterThanOrEqual(
                         ratio, minimumTextRatio,
