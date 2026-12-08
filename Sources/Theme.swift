@@ -373,6 +373,34 @@ struct RaycastTertiaryButtonStyle: ButtonStyle {
     }
 }
 
+/// The destructive action — a solid red fill carrying `onPrimary`.
+///
+/// It deliberately does not use Liquid Glass: a glass destructive pill puts a
+/// white label on a translucent light surface, which reads worse than either
+/// solid state. The fill is `accentRedText`, not `accentRed`, because white on
+/// `accentRed` is 3.9:1 in light mode — below AA for a button label — while the
+/// text variant carries it at 5.5:1 there and 6.8:1 in dark.
+struct RaycastDestructiveButtonStyle: ButtonStyle {
+    @Environment(\.isEnabled) private var isEnabled
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.Font.button())
+            .foregroundStyle(Theme.Colors.onPrimary)
+            .padding(.horizontal, Theme.Space.lg)
+            .frame(height: 36)
+            .frame(maxWidth: .infinity)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                .fill(Theme.Colors.accentRedText))
+            .contentShape(Rectangle())
+            .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
+            .opacity(configuration.isPressed ? 0.85 : (isEnabled ? 1 : 0.4))
+            .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion, reduced: nil),
+                       value: configuration.isPressed)
+    }
+}
+
 /// Lowest-emphasis text button.
 struct RaycastGhostButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
@@ -394,6 +422,9 @@ extension ButtonStyle where Self == RaycastTertiaryButtonStyle {
 }
 extension ButtonStyle where Self == RaycastGhostButtonStyle {
     static var raycastGhost: RaycastGhostButtonStyle { .init() }
+}
+extension ButtonStyle where Self == RaycastDestructiveButtonStyle {
+    static var raycastDestructive: RaycastDestructiveButtonStyle { .init() }
 }
 
 // MARK: - Glass form controls

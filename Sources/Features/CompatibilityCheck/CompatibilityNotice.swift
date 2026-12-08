@@ -9,7 +9,7 @@ struct CompatibilityNotice: View {
         VStack(spacing: Theme.Space.xxs) {
             Text(verdict.title)
                 .font(Theme.Font.body())
-                .foregroundStyle(Theme.Colors.accentRed)
+                .foregroundStyle(Theme.Colors.accentRedText)
             Text(verdict.message)
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)

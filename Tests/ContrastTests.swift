@@ -105,6 +105,18 @@ final class ContrastTests: XCTestCase {
         }
     }
 
+    /// The destructive button's label. It paints `onPrimary` on `accentRedText`,
+    /// not on `accentRed`: white on the accent fill is 3.91:1 in light mode, below
+    /// AA for a button label, while the text variant carries it at 5.49:1 there.
+    func testOnPrimaryMeetsAAOnTheDestructiveFill() {
+        for scheme in schemes {
+            let ratio = Contrast.ratio(scheme.onPrimary, scheme.accentRedText)
+            XCTAssertGreaterThanOrEqual(
+                ratio, minimumTextRatio,
+                "\(scheme.name): onPrimary on accentRedText is \(String(format: "%.2f", ratio)):1")
+        }
+    }
+
     /// Status text on its own 15% pill tint, which is how the status pills paint
     /// behind their labels.
     func testStatusTextMeetsAAOnItsPillTint() {

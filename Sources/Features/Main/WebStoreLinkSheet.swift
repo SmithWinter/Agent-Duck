@@ -71,7 +71,7 @@ struct WebStoreLinkSheet: View {
             if let errorKey {
                 Text(verbatim: copy(errorKey, mode: mode))
                     .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.accentRed)
+                    .foregroundStyle(Theme.Colors.accentRedText)
                     .fixedSize(horizontal: false, vertical: true)
             }
 

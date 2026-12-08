@@ -47,9 +47,7 @@ struct UninstallConfirmSheet: View {
                     .keyboardShortcut(.cancelAction)
                     .frame(maxWidth: .infinity)
                 Button(copy("uninstall.confirm.action.delete", mode: mode), role: .destructive, action: remove)
-                    .buttonStyle(.borderedProminent)
-                    .tint(Theme.Colors.accentRed)
-                    .frame(maxWidth: .infinity)
+                    .buttonStyle(.raycastDestructive)
             }
         }
         .padding(28)
