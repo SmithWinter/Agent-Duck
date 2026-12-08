@@ -383,12 +383,12 @@ final class ExtensionUpdater: ObservableObject {
         // One attempt's lines in the log: the marker makes the log sheet show only
         // this check/rebuild, even when a sweep ran others before it.
         log.beginAttempt()
-        log.append("$ " + T("settings.extensions.log.start", name))
+        log.append(T("settings.extensions.log.start", name))
         // Poll the CWS. Any failure: stamp the check (don't retry until next week)
         // and move on — a transient store hiccup shouldn't spin.
         guard let crx = try? await ChromeStore.downloadCRX(id: sid) else {
             history.stampUpdateCheck(id: rec.id)
-            log.append("$ " + T("settings.extensions.log.unreachable"))
+            log.append(T("settings.extensions.log.unreachable"))
             return .unreachable
         }
         // Unpacking and reading the manifest walk the whole package, so they run off the main actor.
@@ -396,17 +396,17 @@ final class ExtensionUpdater: ObservableObject {
         let latest = await ToolchainProbe.measureOffMain { ExtensionInspector.inspectSync(path: crxPath)?.version }
         guard let latest else {
             history.stampUpdateCheck(id: rec.id)
-            log.append("$ " + T("settings.extensions.log.failed", name))
+            log.append(T("settings.extensions.log.failed", name))
             return .failed
         }
         // Unchanged: just record the poll.
         guard UpdatePolicy.versionChanged(stored: rec.version, latest: latest) else {
             history.stampUpdateCheck(id: rec.id)
-            log.append("$ " + T("settings.extensions.log.up_to_date", name))
+            log.append(T("settings.extensions.log.up_to_date", name))
             return .upToDate
         }
         // New version — archive the fresh source and rebuild from it.
-        log.append("$ " + T("settings.extensions.log.found", name, NSString(string: latest)))
+        log.append(T("settings.extensions.log.found", name, NSString(string: latest)))
         return await rebuildRecord(rec, crxPath: crx.path, version: latest)
     }
 
@@ -430,17 +430,17 @@ final class ExtensionUpdater: ObservableObject {
             history.markUpdated(id: rec.id, version: latest,
                                 installedPath: installed,
                                 build: SigningAccount.inspectBuild(installedAppPath: installed))
-            log.append("$ " + T("settings.extensions.log.updated",
+            log.append(T("settings.extensions.log.updated",
                                NSString(string: rec.resolvedAppName), NSString(string: latest)))
             return .updated(version: latest)
         case .cancelled:
-            log.append("$ " + T("settings.extensions.log.cancelled"))
+            log.append(T("settings.extensions.log.cancelled"))
             return .cancelled
         case .failed:
             // Build failed: stamp the poll so we don't hammer it, and surface it.
             history.stampUpdateCheck(id: rec.id)
             history.markUpdateFailed(id: rec.id)
-            log.append("$ " + T("settings.extensions.log.failed", NSString(string: rec.resolvedAppName)))
+            log.append(T("settings.extensions.log.failed", NSString(string: rec.resolvedAppName)))
             notifyFailure(rec)
             return .failed
         }

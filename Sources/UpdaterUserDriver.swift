@@ -139,7 +139,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         downloadReceived = 0
         resetTerminationRetry()
         updateLog.reset()
-        updateLog.append("$ " + T("updates.log.download"))
+        updateLog.append(T("updates.log.download"))
         logCancellation = cancellation
         presentLogPanel()
     }
@@ -162,7 +162,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         // offering a live-looking cancel button through extraction/install.
         updateLog.setCanCancel(false)
         logCancellation = nil
-        updateLog.append("$ " + T("updates.log.extracting"))
+        updateLog.append(T("updates.log.extracting"))
     }
 
     func showExtractionReceivedProgress(_ progress: Double) {
@@ -187,7 +187,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         logCancellation = nil
         if applicationTerminated {
             resetTerminationRetry()
-            updateLog.append("$ " + T("updates.log.installing"))
+            updateLog.append(T("updates.log.installing"))
         } else {
             // The quit was declined or delayed, and Sparkle's installer waits for
             // this process to end before it installs — with no end in sight that
@@ -202,8 +202,8 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             // the first report announces the retry.
             retryTermination = retryTerminatingApplication
             if terminationRetry.isFirstReport {
-                updateLog.append("$ " + T("updates.log.installing"))
-                updateLog.append("$ " + T("updates.log.quit_retry"))
+                updateLog.append(T("updates.log.installing"))
+                updateLog.append(T("updates.log.quit_retry"))
                 if logPanel == nil, updateLog.isRunning {
                     presentLogPanel(forceFloat: true)
                 }
@@ -303,7 +303,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             retryTermination = nil
             // The download installs when the app quits, so the run is over: the
             // panel stops promising a relaunch and its done button comes back.
-            updateLog.finish("$ " + T("updates.log.installs_on_quit"))
+            updateLog.finish(T("updates.log.installs_on_quit"))
             return
         case .alreadySpent:
             retryTermination = nil
@@ -330,7 +330,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         }
         guard !postponedLogged else { return }
         postponedLogged = true
-        updateLog.append("$ " + T("updates.log.waiting"))
+        updateLog.append(T("updates.log.waiting"))
         if logPanel == nil, updateLog.isRunning {
             presentLogPanel(forceFloat: true)
         }
@@ -343,7 +343,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// "then relaunching…" on the last line, and no relaunch on the way.
     func showRelaunchDeferredToQuit() {
         postponedLogged = false
-        updateLog.finish("$ " + T("updates.log.installs_on_quit"))
+        updateLog.finish(T("updates.log.installs_on_quit"))
         // The app stays running and installs at quit, so say so on screen even
         // when the ready prompt had dismissed the panel on the manual path.
         if logPanel == nil {
@@ -353,7 +353,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     func showUpdateInstalledAndRelaunched(_ relaunched: Bool) async {
         dismissCheckAlert()
-        updateLog.finish("$ " + T("updates.log.done"))
+        updateLog.finish(T("updates.log.done"))
         let alert = NSAlert()
         alert.messageText = T("updates.installed.title")
         alert.addButton(withTitle: T("updates.ok"))
