@@ -99,6 +99,29 @@ final class InputSelectionTests: XCTestCase {
         XCTAssertFalse(vm.inspecting)
     }
 
+    /// A flow that moves on while the manifest is still being read keeps the card
+    /// on "Inspecting…" unless the answer ends the waiting itself. The reset takes
+    /// the input away, so the answer must not need it to still be picked: the card
+    /// would otherwise show a spinner for a pick that is gone, and the Convert
+    /// button beside it stays disabled, until another file is picked.
+    func testAForgottenInspectionStillEndsTheWaiting() throws {
+        var pending: [(path: String, completion: (ExtensionInfo?) -> Void)] = []
+        let vm = try makeViewModel(inspect: { path, completion in
+            pending.append((path, completion))
+        })
+        let alpha = try makeExtension("Alpha")
+
+        vm.selectInput(path: alpha.path)
+        XCTAssertTrue(vm.inspecting)
+        // A store install, a retry or a batch starts and takes the input away.
+        vm.resetUserFlow()
+        pending[0].completion(ExtensionInfo(name: "Alpha", icon: nil, version: nil))
+
+        XCTAssertFalse(vm.inspecting,
+                       "the card kept waiting on an input the flow had already left")
+        XCTAssertNil(vm.extInfo, "a forgotten input's inspection must not be stamped")
+    }
+
     // MARK: - Helpers
 
     /// A view model wired to fakes. The toolchain answer is `xcode`, with one signing

@@ -16,6 +16,10 @@ final class ConverterViewModel: ObservableObject {
     @Published var failureSummary: String? = nil
     @Published var extInfo: ExtensionInfo? = nil
     @Published var inspecting = false
+    /// The number of the inspection the card is waiting on. A pick bumps it, so an
+    /// answer that arrives for an input the flow has already left cannot end the
+    /// spinner of the one now picked.
+    private var inspectionToken = 0
     /// Highest real track phase reached this run — survives the flip to `.failed`
     /// so the failure card can name the step that broke.
     @Published var lastReachedTrackPhase: ConvertPhase? = nil
@@ -1010,11 +1014,18 @@ final class ConverterViewModel: ObservableObject {
         }
         extInfo = nil
         inspecting = true
+        inspectionToken += 1
+        let inspection = inspectionToken
         inspectInput(path) { [weak self] info in
+            guard let self else { return }
+            // The newest inspection is the only one that ends the spinner. Tying it
+            // to the answered path would leave the card on "Inspecting…" whenever the
+            // input was replaced or cleared meanwhile, since a fresh pick sets the
+            // flag without waiting for the old answer.
+            if self.inspectionToken == inspection { self.inspecting = false }
             // An inspection of an input that has since been replaced must not stamp
             // its name and icon on the one picked after it.
-            guard let self, self.options.inputPath == path else { return }
-            self.inspecting = false
+            guard self.options.inputPath == path else { return }
             self.extInfo = info
             // Prefer the manifest name for the app if the user hasn't typed one.
             if let n = info?.name, !n.hasPrefix("__MSG_"), self.options.appName.isEmpty {
