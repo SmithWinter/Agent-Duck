@@ -41,6 +41,15 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// `showInstallingUpdate` cannot start a parallel retry chain.
     private var terminationRetryScheduled = false
 
+    /// Runs an alert modally with the app activated: Sparkle's callbacks can
+    /// arrive while the app is menu-bar-only and inactive (a background check
+    /// finding an update, a re-sent quit), and an alert from an app that is
+    /// not active is easy to miss.
+    private func activateAndRunModal(_ alert: NSAlert) -> NSApplication.ModalResponse {
+        NSApp.activate(ignoringOtherApps: true)
+        return alert.runModal()
+    }
+
     // MARK: Permission
 
     func show(_ request: SPUUpdatePermissionRequest,
@@ -50,7 +59,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.informativeText = T("updates.permission.body")
         alert.addButton(withTitle: T("updates.permission.allow"))
         alert.addButton(withTitle: T("updates.permission.decline"))
-        let allowed = alert.runModal() == .alertFirstButtonReturn
+        let allowed = activateAndRunModal(alert) == .alertFirstButtonReturn
         reply(SUUpdatePermissionResponse(automaticUpdateChecks: allowed, sendSystemProfile: false))
     }
 
@@ -79,7 +88,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.addButton(withTitle: T("updates.found.install"))
         alert.addButton(withTitle: T("updates.found.later"))
         alert.addButton(withTitle: T("updates.found.skip"))
-        switch alert.runModal() {
+        switch activateAndRunModal(alert) {
         case .alertFirstButtonReturn: reply(.install)
         case .alertThirdButtonReturn: reply(.skip)
         default: reply(.dismiss)
@@ -103,7 +112,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.messageText = T("updates.not_found.title")
         alert.informativeText = T("updates.not_found.body", running)
         alert.addButton(withTitle: T("updates.ok"))
-        alert.runModal()
+        activateAndRunModal(alert)
     }
 
     func showUpdaterError(_ error: Error) async {
@@ -113,7 +122,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.messageText = T("updates.error.title")
         alert.informativeText = T("updates.error.body", error.localizedDescription)
         alert.addButton(withTitle: T("updates.ok"))
-        alert.runModal()
+        activateAndRunModal(alert)
     }
 
     // MARK: Download & extract
@@ -169,7 +178,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.informativeText = T("updates.ready.body")
         alert.addButton(withTitle: T("updates.ready.install"))
         alert.addButton(withTitle: T("updates.ready.later"))
-        reply(alert.runModal() == .alertFirstButtonReturn ? .install : .dismiss)
+        reply(activateAndRunModal(alert) == .alertFirstButtonReturn ? .install : .dismiss)
     }
 
     func showInstallingUpdate(withApplicationTerminated applicationTerminated: Bool,
@@ -348,7 +357,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         let alert = NSAlert()
         alert.messageText = T("updates.installed.title")
         alert.addButton(withTitle: T("updates.ok"))
-        alert.runModal()
+        activateAndRunModal(alert)
     }
 
     // MARK: Teardown
@@ -363,14 +372,18 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         logCancellation = nil
     }
 
-    /// Sheets need a window; without one the alert is skipped and the
-    /// completion handler runs at once so Sparkle never waits on invisible UI.
+    /// Sheets need a window; without one (the app is menu-bar-only) the alert
+    /// runs modally instead, so it is still shown and its button still works.
     private func presentSheet(_ alert: NSAlert,
                               completion: ((NSApplication.ModalResponse) -> Void)? = nil) {
         if let window = NSApp.keyWindow {
             alert.beginSheetModal(for: window, completionHandler: completion)
         } else {
-            completion?(.alertFirstButtonReturn)
+            // Only the response actually chosen is reported: synthesizing
+            // `.alertFirstButtonReturn` here fired the checking alert's cancel
+            // button and aborted the update check before it began.
+            NSApp.activate(ignoringOtherApps: true)
+            completion?(alert.runModal())
         }
     }
 

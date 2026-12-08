@@ -386,8 +386,12 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     @objc private func checkForUpdates() {
-        NSApp.activate(ignoringOtherApps: true)
-        Updater.shared.checkForUpdates()
+        // The check's alerts sheet onto a window; a menu-bar-only app has
+        // none, and without one the checking alert is dropped. Bring the main
+        // window up first — its ordering is queued on this pass, so the check
+        // goes on the next, like `convert` below.
+        MainWindow.show()
+        DispatchQueue.main.async { Updater.shared.checkForUpdates() }
     }
 
     @objc private func quit() {

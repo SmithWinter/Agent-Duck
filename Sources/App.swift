@@ -102,6 +102,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // still be asked first).
         guard vm.isBusy else { return true }
 
+        // The quit can arrive from Sparkle's install while the app is
+        // menu-bar-only and inactive, so the question has to come forward.
+        NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = T("quit.running.message")
         alert.informativeText = T("quit.running.informative")
@@ -537,11 +540,23 @@ private struct SigningWarningAlert: ViewModifier {
 private struct AppMenuCommands: Commands {
     let vm: ConverterViewModel
     @ObservedObject private var modes = ModeStore.shared
+    // Read for `canOfferUpdateCheck`, so the menu item disables while a check
+    // runs or the updater never started, instead of clicking into nothing.
+    @ObservedObject private var updater = Updater.shared
 
     var body: some Commands {
         // Sparkle's check sits in the application menu, where macOS users look for it.
         CommandGroup(after: .appInfo) {
-            Button(copy("menubar.menu.check_updates", mode: modes.mode)) { Updater.shared.checkForUpdates() }
+            Button(copy("menubar.menu.check_updates", mode: modes.mode)) {
+                // The check's alerts sheet onto a window, and a menu-bar-only
+                // app has none — without one the checking alert is dropped and
+                // the check is cancelled before it starts. Bring the main
+                // window up first; its ordering is queued on this pass, so the
+                // check goes on the next.
+                MainWindow.show()
+                DispatchQueue.main.async { Updater.shared.checkForUpdates() }
+            }
+            .disabled(!updater.canOfferUpdateCheck)
         }
         // Settings lives in an AppKit window (see SettingsWindowController),
         // so ⌘, has to be wired to it by hand.

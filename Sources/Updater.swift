@@ -143,6 +143,10 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
             showDevBuildNotice()
             return
         }
+        // Sparkle no-ops when a check is already running or it never started, and
+        // then no callback ever clears `checkInProgress` — so only mark the check
+        // once Sparkle will actually run it.
+        guard canCheckForUpdates else { return }
         checkInProgress = true
         controller.checkForUpdates()
     }

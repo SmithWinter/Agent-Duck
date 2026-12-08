@@ -93,6 +93,7 @@ enum AppRelaunch {
                     // The new copy never started, so this copy keeps running and the
                     // background updates the confirmation stopped may run again.
                     ExtensionUpdater.resumeAllUpdates()
+                    NSApp.activate(ignoringOtherApps: true)
                     let alert = NSAlert()
                     alert.messageText = String(localized: "Couldn't relaunch Agent Duck. Quit it and open it again to switch languages.")
                     alert.runModal()
