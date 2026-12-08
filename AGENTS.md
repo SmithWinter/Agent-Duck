@@ -74,25 +74,52 @@ trong `body`.
 - App bật hardened runtime nhưng **chưa notarize**. Đừng viết trong tài liệu rằng
   app đã được Apple xác nhận.
 
-## Điều phối đa agent (trước khi publish)
+## Team dev chuẩn (đầy đủ vai trò)
 
-Trước mỗi lần publish bản mới, bắt buộc chạy một vòng rà soát đa agent:
+Mọi đợt làm việc nhiều bước — feature, fix wave, rà soát trước publish — điều
+phối qua MỘT team dev đầy đủ năm vai trò, từ PM tới Designer. Controller session
+giữ vai trò PM (model chuẩn: Mistral Large 4); bốn vai trò còn lại spawn bằng
+`delegate_task` với `mode: "async"`, provider `acpRegistry_mistral_vibe` trừ khi
+ghi rõ khác.
 
-1. **DeepSeek thực thi** (`delegate_task`, provider `acpRegistry_mistral_vibe`,
-   model `deepseek-v4-1-flash-1017`): deep-review diff kể từ tag bản trước, săn
-   bug chưa được test nào đếm, fix + thêm test, commit **local, không push**,
-   chạy app + engine tests, báo cáo FINDINGS/TESTS/OBJECTIONS.
-2. **GLM 5.3 giám sát/QC** (model `zai-glm-5-3`, cùng provider): audit các fix ở
-   trên, **read-only** (không sửa code), chấm từng fix, ruling các objection, ra
-   verdict SHIP/NO-SHIP + danh sách remaining risks.
-3. **Mistral Large 4 làm quản lý dự án**: tổng hợp verdict, tự fix các finding
-   nhỏ của QC (không tách thêm delegate cho fix nhỏ), chạy lại full suite, rồi
-   mới bump version + changelog + `xcodegen generate` + `scripts/release.sh`.
+| Vai trò | Model | Nhiệm vụ | Được phép |
+|---|---|---|---|
+| PM | controller (`mistral-large-4-0`) | Chốt scope + acceptance criteria, phân việc theo đúng vai trò, tổng hợp, tự fix finding nhỏ (không tách delegate cho fix nhỏ), chạy full suite, quyết định ship và push | Sửa code, push |
+| Designer | `gemini-4-hydrogen` (provider `antigravity_gemini`) | Brief UI mới, audit mọi diff đụng giao diện: token, layout, contrast, motion, screenshot regression; thiết kế phải ra từ token gốc của app (clean-room với Viaduct) | Read-only với code |
+| Developer | `deepseek-v4-1-flash-1017` | Implement, fix, refactor, viết test, chạy test hẹp, commit local | Sửa code, KHÔNG push |
+| Tester | `zai-glm-5-3-flash` | Verify độc lập theo acceptance criteria: chạy test hẹp, reproduce bug, `scripts/batch-test.sh` khi cần, báo PASS/FAIL từng tiêu chí | KHÔNG sửa code, chỉ chạy lệnh verify |
+| QC | `zai-glm-5-3` | Audit read-only toàn bộ diff, chấm từng fix, ruling các objection, verdict SHIP/NO-SHIP + remaining risks | Read-only tuyệt đối |
+
+Luồng một đợt việc: PM chốt scope → Designer brief (khi đụng UI) → Developer
+thực thi → Tester verify → QC audit → PM tổng hợp, fix nhỏ, chạy lại full suite,
+quyết định. Vai trò không dính tới đợt việc được bỏ qua (ví dụ Designer khi diff
+không đụng UI), nhưng không bao giờ gộp hai vai trò vào một delegate.
+
+Mỗi delegate nhận đủ context theo Orchestration Protocol: task, file đọc, file
+được sửa, acceptance criteria, constraints, reports path (`plans/reports/`),
+và mọi scope-affecting flag (`--yagni`).
+
+## Rà soát đa agent trước khi publish
+
+Trước mỗi lần publish bản mới, bắt buộc chạy đủ team qua diff kể từ tag bản trước:
+
+1. **Developer deep-review**: săn bug chưa được test nào đếm, fix + thêm test,
+   commit **local, không push**, chạy app + engine tests, báo cáo
+   FINDINGS/TESTS/OBJECTIONS.
+2. **Designer UI audit** (khi diff đụng UI): audit layout/token/motion theo
+   design gốc, chỉ ra regression, không sửa code.
+3. **Tester verify**: chạy test hẹp cho từng fix, broaden khi contract dùng chung
+   thay đổi, báo PASS/FAIL theo acceptance criteria.
+4. **QC ruling** (read-only): chấm từng fix, ruling các objection, verdict
+   SHIP/NO-SHIP + remaining risks.
+5. **PM ship**: tổng hợp verdict, tự fix finding nhỏ, chạy lại full suite xanh,
+   rồi mới bump version + changelog + `xcodegen generate` + `scripts/release.sh`.
 
 Quy tắc mechanics: gọi `orchestrator_capabilities` một lần mỗi thread trước
 `delegate_task` đầu tiên; delegate chạy `mode: "async"`, không poll — completion
-tự đánh thức thread; child không bao giờ push hay watch PR. Lệnh test app khi
-`/Applications/Agent Duck.app` đang chạy phải truyền
+tự đánh thức thread; child không bao giờ push hay watch PR; mỗi lượt review hoặc
+re-check mới luôn là một `delegate_task` mới, không dùng `t3_thread_send`. Lệnh
+test app khi `/Applications/Agent Duck.app` đang chạy phải truyền
 `PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost` như một **argument**
 của xcodebuild (env var không ăn). `scripts/test.sh` tự truyền argument này khi
 app đang được cài ở `/Applications/Agent Duck.app`.
