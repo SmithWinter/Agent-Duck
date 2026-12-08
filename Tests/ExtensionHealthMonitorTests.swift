@@ -204,7 +204,36 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         XCTAssertEqual(monitor.issues[rec.id], .notRegistered, "the pill must not flap")
         XCTAssertEqual(posted.value, 1, "a persistent finding must not re-notify every scan")
     }
+
+    /// A request that arrives while a scan is running runs once more afterwards. A
+    /// sweep that comes back empty-handed is no exception: dropping that replay
+    /// left the request marked as queued with nothing to drain it, so it fired on
+    /// some later scan instead of this one and carried its confirming flag with it.
+    func testAScanQueuedBehindAFailingSweepStillRuns() async throws {
+        let (history, _) = try makeHistoryWithOneApp()
+        let sweeps = Box(0)
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in
+                let thisSweep = sweeps.value
+                sweeps.value += 1
+                if thisSweep == 0 { throw SweepFailure() }
+                return [:]
+            },
+            post: { _, _, _ in })
+
+        monitor.scan()
+        monitor.scan()      // arrives mid-scan, so it is owed a scan of its own
+        let replayed = await waitUntil(timeout: 2) { sweeps.value == 2 }
+
+        XCTAssertTrue(replayed, "the queued scan never ran after the sweep failed")
+        XCTAssertNil(monitor.scanTask)
+    }
 }
+
+/// A sweep that comes back without its findings, as an interrupted or failed
+/// `pluginkit` run does.
+private struct SweepFailure: Error {}
 
 /// A mutable box for values a `@Sendable` closure captures in these tests. The
 /// monitor is a main-actor object and the tests are `@MainActor`, so the value is

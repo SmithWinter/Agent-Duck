@@ -149,8 +149,13 @@ final class ExtensionHealthMonitor: ObservableObject {
             let found = try? await sweep(targets)
             scanTask = nil
             // A sweep that was stopped before it read anything leaves the badges as
-            // they are rather than reporting every extension healthy.
-            guard let found else { return }
+            // they are rather than reporting every extension healthy — but the
+            // request that arrived while it ran is still owed a scan, so it is
+            // replayed here too.
+            guard let found else {
+                drainQueuedScan()
+                return
+            }
             let split = Self.splitForConfirmation(found, confirming: confirming,
                                                   pendingConfirmation: pendingConfirmation,
                                                   visible: issues)
@@ -165,13 +170,20 @@ final class ExtensionHealthMonitor: ObservableObject {
                 }
             }
             apply(toApply, heldBack: heldBack)
-            if rescanQueued {
-                let replayConfirming = rescanConfirming
-                rescanQueued = false
-                rescanConfirming = false
-                scan(confirming: replayConfirming)
-            }
+            drainQueuedScan()
         }
+    }
+
+    /// Runs the scan that was requested while another one was in flight, with the
+    /// confirming flag it asked for. Both are cleared first: a stale flag would
+    /// apply a held-back `notRegistered` finding on a scan nobody asked for, and a
+    /// flag left set would fire this replay on some later scan instead of now.
+    private func drainQueuedScan() {
+        guard rescanQueued else { return }
+        let replayConfirming = rescanConfirming
+        rescanQueued = false
+        rescanConfirming = false
+        scan(confirming: replayConfirming)
     }
 
     /// Splits a sweep's findings into what applies now and what is held back for a
