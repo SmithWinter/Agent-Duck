@@ -84,11 +84,15 @@ struct StampIn: ViewModifier {
 
     func body(content: Content) -> some View {
         let settled = shown || reduceMotion
+        // Reduce Motion keeps the fade and drops the landing: the spring becomes the
+        // shared 150 ms cross-fade, and the stagger it was riding on goes with it —
+        // a delay exists to sequence movement, and nothing moves here.
+        let animation = Theme.Motion.pick(Theme.Motion.bouncy, reduceMotion: reduceMotion)
         content
             .scaleEffect(settled ? 1 : from)
             .rotationEffect(.degrees(settled ? 0 : tilt))
             .opacity(shown ? 1 : 0)
-            .animation(.spring(response: 0.35, dampingFraction: 0.6).delay(delay), value: shown)
+            .animation(reduceMotion ? animation : animation?.delay(delay), value: shown)
     }
 }
 

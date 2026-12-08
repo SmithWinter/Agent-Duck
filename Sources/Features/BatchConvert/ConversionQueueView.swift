@@ -349,7 +349,7 @@ struct DoneMark: View {
         Image(systemName: "checkmark.circle.fill")
             .font(.system(size: 13, weight: .medium))
             .foregroundStyle(Theme.Colors.accentGreen)
-            .symbolEffect(.bounce, value: landed)
+            .bounceSymbol(landed)
             .onAppear { landed = true }
     }
 }
