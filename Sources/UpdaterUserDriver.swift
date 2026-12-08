@@ -210,13 +210,12 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             }
             scheduleTerminationRetry()
         }
-        // The log panel carries the scene when there is one; without a window the
-        // plain alert still says what is happening.
+        // The install needs one scene, and it has to be the log panel: floated, so
+        // no other sheet owns it. A plain alert is not an option here — AppKit adds
+        // an OK button to a buttonless alert, and that button would close the only
+        // thing saying the update is still installing.
         guard logPanel == nil else { return }
-        let alert = NSAlert()
-        alert.messageText = T("updates.installing.title")
-        presentSheet(alert)
-        checkAlert = alert
+        presentLogPanel(forceFloat: true)
     }
 
     /// How long to wait before asking a still-running app to quit again.
@@ -407,17 +406,21 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
                                    onCancel: { [weak self] in self?.logCancellation?() },
                                    onDone: { [weak self] in self?.dismissLogPanel() })
         let hosting = NSHostingView(rootView: sheet)
-        // Size the panel to the content rather than a fixed rect, so the floated
-        // log has no dead margins around it (a sheeted panel sizes itself anyway).
+        // Size the panel to its content, then fit that inside the window it will be
+        // sheeted on. A fixed 600pt panel is wider than Setup (540) and the intro and
+        // what's-new windows (560), which is where the sheet used to hang over the
+        // edge of its parent.
         let fitting = hosting.fittingSize
-        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 600, height: max(fitting.height, 300)),
+        let host = forceFloat ? nil : NSApp.keyWindow
+        let width = Self.logPanelWidth(content: fitting.width, host: host?.contentLayoutRect.width)
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: max(fitting.height, 300)),
                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
         panel.title = T("updates.log.title")
         panel.contentView = hosting
         panel.isReleasedWhenClosed = false
         panel.delegate = self
-        if !forceFloat, let window = NSApp.keyWindow {
-            window.beginSheet(panel)
+        if let host {
+            host.beginSheet(panel)
         } else {
             // No window to attach to (a background check), or a sheet already owns
             // the key window: float the panel instead.
@@ -425,6 +428,19 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             panel.makeKeyAndOrderFront(nil)
         }
         logPanel = panel
+    }
+
+    /// The narrowest the log panel may be drawn. Below this the line grid and the
+    /// button row stop reading, so the panel stays put and hangs over the edge of a
+    /// window narrower than this rather than becoming useless.
+    static let minimumLogPanelWidth: CGFloat = 420
+
+    /// The width to give the log panel: its own content, capped so it leaves the
+    /// window it sheets onto some margin. `host` is nil for a floated panel, which
+    /// has no parent to fit inside.
+    static func logPanelWidth(content: CGFloat, host: CGFloat?) -> CGFloat {
+        let room = host.map { $0 - Theme.Space.xxl } ?? content
+        return max(minimumLogPanelWidth, min(content, room))
     }
 
     private func dismissLogPanel() {
@@ -456,7 +472,11 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
                                     isRunning: log.isRunning,
                                     cancelTitle: canCancel ? T("updates.download.cancel") : nil,
                                     onCancel: canCancel ? onCancel : nil,
-                                    onDone: onDone)
+                                    onDone: onDone,
+                                    // The panel draws the titlebar for us; the
+                                    // drawn one would repeat the title under a
+                                    // second set of traffic-light dots.
+                                    showsHeader: false)
         }
     }
 }

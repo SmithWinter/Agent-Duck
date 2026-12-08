@@ -39,6 +39,10 @@ struct TerminalLogView: View {
     let title: String
     let lines: [String]
     let isRunning: Bool
+    /// The drawn title bar — three traffic-light dots and the title. A window that
+    /// already has a real titlebar passes false, so the panel does not repeat its
+    /// own name under a second set of dots.
+    var showsHeader: Bool = true
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visible = 0
@@ -48,7 +52,7 @@ struct TerminalLogView: View {
         let window = TerminalReveal.window(of: lines)
         let shown = reduceMotion ? window : Array(window.prefix(min(visible, window.count)))
         VStack(spacing: 0) {
-            header
+            if showsHeader { header }
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 2) {
@@ -135,12 +139,15 @@ struct TerminalLogPanel: View {
     let cancelTitle: String?
     let onCancel: (() -> Void)?
     let onDone: () -> Void
+    /// Passed through to `TerminalLogView`. False inside a titled `NSPanel`.
+    var showsHeader: Bool = true
 
     @Environment(\.appMode) private var mode
 
     var body: some View {
         VStack(spacing: Theme.Space.sm) {
-            TerminalLogView(title: title, lines: lines, isRunning: isRunning)
+            TerminalLogView(title: title, lines: lines, isRunning: isRunning,
+                            showsHeader: showsHeader)
                 .frame(height: 260)
             HStack(spacing: Theme.Space.sm) {
                 if isRunning, let cancelTitle, let onCancel {
@@ -154,7 +161,9 @@ struct TerminalLogPanel: View {
             }
         }
         .padding(Theme.Space.md)
-        .frame(width: 600)
+        // The panel gives in before the parent window does: 420 is the narrowest
+        // the line grid and the button row still read at, 600 the width it had.
+        .frame(minWidth: 420, idealWidth: 600, maxWidth: 600)
     }
 }
 

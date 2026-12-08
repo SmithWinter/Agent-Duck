@@ -53,6 +53,37 @@ final class UpdaterTerminationRetryTests: XCTestCase {
         XCTAssertEqual(gaveUpLines, 1, "the installs-on-quit line is logged once")
     }
 
+    // MARK: Log panel width
+
+    /// A log sheet on a window narrower than its content gives way, so the sheet
+    /// sits inside its parent instead of hanging over the edge of Setup (540) or
+    /// the intro and what's-new windows (560).
+    func testTheLogPanelFitsInsideANarrowHost() {
+        XCTAssertEqual(UpdaterUserDriver.logPanelWidth(content: 600, host: 540), 508)
+        XCTAssertEqual(UpdaterUserDriver.logPanelWidth(content: 600, host: 560), 528)
+    }
+
+    /// A host with room to spare gets the content's own width; the panel does not
+    /// stretch to fill a large window.
+    func testTheLogPanelKeepsItsContentWidthWhenTheHostIsWide() {
+        XCTAssertEqual(UpdaterUserDriver.logPanelWidth(content: 600, host: 900), 600)
+    }
+
+    /// A floated panel has no parent to fit inside, so it keeps its content width.
+    func testAFloatingLogPanelKeepsItsContentWidth() {
+        XCTAssertEqual(UpdaterUserDriver.logPanelWidth(content: 600, host: nil), 600)
+    }
+
+    /// The floor holds even where the window cannot seat it: below 420 the line
+    /// grid stops reading, so the panel stays at the minimum rather than shrinking
+    /// with the parent.
+    func testTheLogPanelNeverGoesBelowTheFloor() {
+        XCTAssertEqual(UpdaterUserDriver.logPanelWidth(content: 600, host: 300),
+                       UpdaterUserDriver.minimumLogPanelWidth)
+        XCTAssertEqual(UpdaterUserDriver.logPanelWidth(content: 300, host: nil),
+                       UpdaterUserDriver.minimumLogPanelWidth)
+    }
+
     /// The report that opens a chain is the only one that may announce why the
     /// quit is being re-sent: any later report of the same install stays quiet.
     func testOnlyTheFirstReportAnnouncesTheRetry() {
