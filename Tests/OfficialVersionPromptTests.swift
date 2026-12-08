@@ -129,15 +129,34 @@ final class OfficialVersionPromptTests: XCTestCase {
         XCTAssertFalse(second.converted)
     }
 
-    func testLocalPendingQuestionSwallowsSecondClick() {
-        let prompt = OfficialVersionPrompt()
+    /// A click while an ask is up used to be dropped: the button did nothing at
+    /// all, which reads as broken when the window is behind another app and the
+    /// click came from a menu command or a shortcut. It still must not convert
+    /// behind the open question, and must not replace it — it brings it forward.
+    func testSecondClickBringsThePendingQuestionForward() {
+        var reveals = 0
+        let prompt = OfficialVersionPrompt(revealWindow: { reveals += 1 })
         _ = localAsk(prompt: prompt, chromeId: officialId)
         let before = prompt.question?.id
-        // A click while an ask is up neither converts nor replaces it.
+
         let second = localAsk(prompt: prompt, chromeId: adBlock)
-        XCTAssertFalse(second.converted)
-        XCTAssertEqual(prompt.question?.id, before)
+
+        XCTAssertFalse(second.converted, "a click must not convert behind the open question")
+        XCTAssertEqual(prompt.question?.id, before, "a click must not replace the open question")
+        XCTAssertEqual(reveals, 1, "the click puts the open question back in front of the user")
         // Tidiness: retire the ask so the deadline task has nothing to find.
+        prompt.question = nil
+    }
+
+    /// The reveal happens only when there is a question to show; a first click that
+    /// asks one of its own is already in the window the user clicked in.
+    func testAFirstClickDoesNotAskForTheWindow() {
+        var reveals = 0
+        let prompt = OfficialVersionPrompt(revealWindow: { reveals += 1 })
+
+        _ = localAsk(prompt: prompt, chromeId: officialId)
+
+        XCTAssertEqual(reveals, 0, "the first click asks from the window it was made in")
         prompt.question = nil
     }
 

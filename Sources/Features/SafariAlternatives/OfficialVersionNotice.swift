@@ -37,6 +37,14 @@ struct OfficialVersionBanner: View {
 final class OfficialVersionPrompt: ObservableObject {
     static let shared = OfficialVersionPrompt()
 
+    /// Brings the window that hosts the question's sheet to the front. Injectable so
+    /// a test can see that a click asked for it without opening a window.
+    private let revealWindow: @MainActor () -> Void
+
+    init(revealWindow: @escaping @MainActor () -> Void = { MainWindow.show() }) {
+        self.revealWindow = revealWindow
+    }
+
     struct Question: Identifiable {
         let id = UUID()
         let alternative: SafariAlternative
@@ -95,10 +103,15 @@ final class OfficialVersionPrompt: ObservableObject {
     /// is up already stays the only thing waiting for an answer. Never blocks
     /// a conversion on missing identity: a nil chrome id converts at once.
     func checkBeforeLocalConvert(chromeId: String?, convert: @escaping () -> Void) {
-        // An ask is already up (or waiting to show). Answering it is the only
-        // way forward, the same way a pending question already blocks every
-        // pick and store install.
-        guard question == nil else { return }
+        // An ask is already up (or waiting to show). Answering it is the only way
+        // forward, so the click brings that question back in front of the user
+        // instead of being dropped: Convert can be reached from a menu command or a
+        // shortcut while the window sits behind another app, and a click that does
+        // nothing reads as a broken button.
+        guard question == nil else {
+            revealWindow()
+            return
+        }
         guard let chromeId, let alt = SafariAlternatives.lookup(chromeId: chromeId) else {
             convert()
             return
