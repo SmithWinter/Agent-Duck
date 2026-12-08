@@ -33,8 +33,11 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
             guard betaChannel != oldValue else { return }
             UserDefaults.standard.set(betaChannel, forKey: Self.betaChannelKey)
             // Sparkle reads the feed URL on every check, so the change takes
-            // effect now instead of on the next launch.
-            checkInProgress = true
+            // effect now instead of on the next launch — but only through a check
+            // Sparkle will actually run. Claiming one it declines leaves
+            // `checkInProgress` set with no delegate callback to clear it, which
+            // disables every update entry until the next launch.
+            guard claimsCheck() else { return }
             controller.checkForUpdatesInBackground()
         }
     }
@@ -102,6 +105,25 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         devBuild || (started && !checking)
     }
 
+    /// Whether asking for a check may mark one as running. Sparkle declines
+    /// silently while another check is in flight and when its updater never
+    /// started; nothing but a delegate callback clears `checkInProgress`, so a
+    /// claim Sparkle never honours keeps every update entry disabled until the
+    /// next launch. Both entry points claim through this.
+    static func claimsCheck(started: Bool, checking: Bool, sparkleCanCheck: Bool) -> Bool {
+        started && !checking && sparkleCanCheck
+    }
+
+    /// Claims a check for the caller, or answers false when Sparkle would decline
+    /// to run the one the claim would mark.
+    private func claimsCheck() -> Bool {
+        guard Self.claimsCheck(started: updaterStarted,
+                               checking: checkInProgress,
+                               sparkleCanCheck: canCheckForUpdates) else { return false }
+        checkInProgress = true
+        return true
+    }
+
     /// The feed for the current opt-in state. Sparkle otherwise prefers a
     /// SUFeedURL left in user defaults (a test override, or one carried over from
     /// the previous bundle id), which would leave the app checking a dead feed.
@@ -146,8 +168,7 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
         // Sparkle no-ops when a check is already running or it never started, and
         // then no callback ever clears `checkInProgress` — so only mark the check
         // once Sparkle will actually run it.
-        guard canCheckForUpdates else { return }
-        checkInProgress = true
+        guard claimsCheck() else { return }
         controller.checkForUpdates()
     }
 

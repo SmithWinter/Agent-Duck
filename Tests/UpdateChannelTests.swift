@@ -71,4 +71,19 @@ final class UpdateChannelTests: XCTestCase {
         XCTAssertFalse(Updater.canOfferCheck(devBuild: false, started: true, checking: true))
         XCTAssertFalse(Updater.canOfferCheck(devBuild: false, started: false, checking: false))
     }
+
+    /// Switching channel starts a check so the new feed is read now rather than on
+    /// the next launch, but a claim is only worth making when Sparkle will run the
+    /// check it marks: nothing but a delegate callback clears `checkInProgress`, so
+    /// a claim Sparkle declines leaves every update entry disabled until the app is
+    /// launched again.
+    func testACheckIsClaimedOnlyWhenSparkleWillRunIt() {
+        XCTAssertTrue(Updater.claimsCheck(started: true, checking: false, sparkleCanCheck: true))
+        XCTAssertFalse(Updater.claimsCheck(started: true, checking: false, sparkleCanCheck: false),
+                       "a claim Sparkle declines is never cleared")
+        XCTAssertFalse(Updater.claimsCheck(started: true, checking: true, sparkleCanCheck: true),
+                       "a check already in flight already owns the flag")
+        XCTAssertFalse(Updater.claimsCheck(started: false, checking: false, sparkleCanCheck: true),
+                       "an updater that never started runs nothing")
+    }
 }
