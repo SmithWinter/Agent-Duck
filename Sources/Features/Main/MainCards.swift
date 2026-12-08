@@ -200,9 +200,9 @@ struct DeliveredCard: View {
                    value: showsCarryDetail)
         .multilineTextAlignment(.center)
         .frame(maxWidth: .infinity)
-        // The card has no controls of its own, and a click on it does nothing: only the
-        // buttons below it act, so the result stays until one of them is chosen.
-        .allowsHitTesting(false)
+        // The card takes no action of its own — the buttons beside it do — but it does
+        // take hits: the folded carry-over list scrolls inside it, and a card that
+        // ignored the pointer could not be read past its first few keys.
         .overlay {
             if !reduceMotion, confetti > 0 {
                 ConfettiBurst(progress: confetti, colors: Self.confettiColors)
@@ -248,9 +248,21 @@ struct DeliveredCard: View {
 private struct SettingsCarryDetail: View {
     let report: SettingsCarryReport
 
+    /// How tall the list may get before it scrolls. A browser profile can carry
+    /// dozens of keys, and every one of them would otherwise push the buttons under
+    /// the card out of the window.
+    private static let maxHeight: CGFloat = 96
+
     @Environment(\.appMode) private var mode
 
     var body: some View {
+        ScrollView {
+            rows
+        }
+        .frame(maxHeight: Self.maxHeight)
+    }
+
+    private var rows: some View {
         VStack(alignment: .leading, spacing: 2) {
             ForEach(report.kept, id: \.self) { key in
                 Text(verbatim: key)

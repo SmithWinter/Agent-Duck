@@ -46,6 +46,10 @@ struct UserModeView: View {
 
     /// The drop card grows with the window's height from its phase minimum, up to this cap.
     private static let dropCardMaxHeight: CGFloat = 520
+    /// The route row agent mode puts above the card. It is decoration, but it still
+    /// costs height, and that height has to come out of the card's floor rather than
+    /// out of the buttons under it.
+    private static let routeRowHeight: CGFloat = 26
 
     var body: some View {
         ZStack {
@@ -304,6 +308,23 @@ struct UserModeView: View {
         }
     }
 
+    /// The floor the card may not be drawn below. Agent mode spends the route row's
+    /// height above the card and the gap under it, so the card gives that back: at
+    /// the window's 600 pt minimum the column has 472 pt, and reserving 124 pt for
+    /// the delivered button stack plus one gap leaves 332 pt for card and row
+    /// together in either mode.
+    private var dropCardFloor: CGFloat {
+        guard mode == .agent else { return dropCardHeight }
+        return dropCardHeight - Self.routeRowHeight - Theme.Space.lg
+    }
+
+    /// Whether the card body can outgrow the height its state asks for: the
+    /// delivered card opens a carry-over list and the failed card shows a log
+    /// excerpt. Both scroll instead of pushing the buttons below the fold.
+    private var cardBodyScrolls: Bool {
+        vm.phase == .done || vm.phase == .failed
+    }
+
     private var dropCard: some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
         // Glass is applied to the sized frame (not a ZStack sibling), so the
@@ -322,11 +343,11 @@ struct UserModeView: View {
                 .accessibilityLabel(copy(vm.options.inputPath.isEmpty ? "main.drop.idle.title" : "main.browse.button",
                                          mode: mode))
             }
-            cardContent
+            cardBody
                 .padding(Theme.Space.xl)
         }
         .frame(maxWidth: .infinity)
-        .frame(minHeight: dropCardHeight, maxHeight: Self.dropCardMaxHeight)
+        .frame(minHeight: dropCardFloor, maxHeight: Self.dropCardMaxHeight)
         .liquidGlass(radius: Theme.Radius.xl)
         // The tint and border only paint: they must never take a click meant for the card.
         .background(shape.fill(Theme.Colors.primary.opacity(dropHover ? 0.08 : 0)).allowsHitTesting(false))
@@ -371,6 +392,24 @@ struct UserModeView: View {
     /// The drop highlight. A drag over a card that is busy is refused, so it gets no highlight.
     private var dropHover: Bool {
         isTargeted && canReselect
+    }
+
+    /// The card's inside. A state that cannot grow draws straight, so no inert
+    /// scroll view sits under a card at rest; one that can wraps its content and
+    /// scrolls when the window leaves it too little room.
+    @ViewBuilder
+    private var cardBody: some View {
+        if cardBodyScrolls {
+            // The content stays centred while it fits — the card has always centred
+            // it — and scrolls itself once the window leaves it less room than it
+            // needs, instead of growing over the buttons.
+            ViewThatFits(in: .vertical) {
+                cardContent
+                ScrollView { cardContent }
+            }
+        } else {
+            cardContent
+        }
     }
 
     @ViewBuilder
