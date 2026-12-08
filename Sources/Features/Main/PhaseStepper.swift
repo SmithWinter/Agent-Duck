@@ -65,11 +65,11 @@ struct ConvertingCard: View {
                 Spacer(minLength: Theme.Space.sm)
                 CopyText("main.converting.title")
                     .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.primary)
+                    .foregroundStyle(Theme.Colors.primaryText)
                     .fixedSize()
                     .padding(.horizontal, Theme.Space.sm)
                     .frame(height: 20)
-                    .background(Capsule().fill(Theme.Colors.primary.opacity(0.15)))
+                    .background(Capsule().fill(Theme.Colors.primary.opacity(0.12)))
             }
 
             VStack(alignment: .leading, spacing: Theme.Space.sm) {

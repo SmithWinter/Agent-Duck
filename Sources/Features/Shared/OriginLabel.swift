@@ -17,19 +17,19 @@ struct OriginLabel: View {
             case .own:
                 chip(text: copy("settings.extensions.origin.own", mode: mode),
                      symbol: Self.symbol(for: .own),
-                     tint: Theme.Colors.accentGreen)
+                     tint: Theme.Colors.accentGreen, textTint: Theme.Colors.accentGreenText)
             case .converted:
                 chip(text: copy("settings.extensions.origin.converted", mode: mode),
                      symbol: Self.symbol(for: .converted),
-                     tint: Theme.Colors.primary)
+                     tint: Theme.Colors.primary, textTint: Theme.Colors.primaryText)
             case .appStore:
                 chip(text: copy("settings.extensions.origin.appstore", mode: mode),
                      symbol: Self.symbol(for: .appStore),
-                     tint: .blue)
+                     tint: Theme.Colors.accentBlue, textTint: Theme.Colors.accentBlueText)
             case .native:
                 chip(text: copy("settings.extensions.status.native", mode: mode),
                      symbol: Self.symbol(for: .native),
-                     tint: Theme.Colors.mute)
+                     tint: Theme.Colors.mute, textTint: Theme.Colors.body)
             }
         }
         // The group is read from the installed app, so it changes when the user
@@ -51,9 +51,12 @@ struct OriginLabel: View {
         }
     }
 
-    private func chip(text: String, symbol: String?, tint: Color) -> some View {
+    /// `tint` paints the capsule behind the words and the glyph; `textTint` is
+    /// the matching text variant. They are separate because a fill that reads as
+    /// an accent is often too light to carry 12 pt text.
+    private func chip(text: String, symbol: String?, tint: Color, textTint: Color) -> some View {
         let label = Text(verbatim: text)
-            .foregroundStyle(tint)
+            .foregroundStyle(textTint)
             .font(Theme.Font.caption())
         return Group {
             if let symbol {

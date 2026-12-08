@@ -185,7 +185,7 @@ struct SetupView: View {
                 .buttonStyle(PillButtonStyle(filled: true))
                 .disabled(actionDisabled(step))
         } else if step == .storeButton {
-            TagPill(text: copy("setup.row.optional", mode: mode), tint: Theme.Colors.accentYellowText)
+            TagPill(text: copy("setup.row.optional", mode: mode))
         } else {
             Button { flow.select(step) } label: { Text(verbatim: actionTitle(step)) }
                 .buttonStyle(PillButtonStyle(filled: false))
@@ -463,18 +463,20 @@ private struct PillButtonStyle: ButtonStyle {
     }
 }
 
-/// A plain tag, for a step that is optional.
+/// A plain tag, for a step that is optional. The tag has one meaning, so it owns
+/// its own colour pair: the warning text token for the words and the warning fill
+/// under them. Keeping both here means the tag cannot be handed one without the
+/// other, which is how it ended up as olive text on an olive tint.
 private struct TagPill: View {
     let text: String
-    let tint: Color
 
     var body: some View {
         Text(verbatim: text)
             .font(Theme.Font.caption())
-            .foregroundStyle(tint)
+            .foregroundStyle(Theme.Colors.accentYellowText)
             .padding(.horizontal, Theme.Space.sm)
             .frame(height: 20)
-            .background(Capsule().fill(tint.opacity(0.18)))
+            .background(Capsule().fill(Theme.Colors.accentYellow.opacity(0.12)))
             .fixedSize()
     }
 }

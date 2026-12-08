@@ -76,9 +76,9 @@ struct StoreButtonPromptSheet: View {
         HStack(spacing: Theme.Space.md) {
             Text(verbatim: "\(number)")
                 .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(Theme.Colors.primary)
+                .foregroundStyle(Theme.Colors.primaryText)
                 .frame(width: 24, height: 24)
-                .background(Circle().fill(Theme.Colors.primary.opacity(0.18)))
+                .background(Circle().fill(Theme.Colors.primary.opacity(0.12)))
             Text(verbatim: text)
                 .font(Theme.Font.body())
                 .foregroundStyle(Theme.Colors.ink)

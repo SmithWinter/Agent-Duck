@@ -521,6 +521,7 @@ struct SettingsView: View {
                                     ? t("settings.extensions.store_button.status_on")
                                     : t("settings.extensions.store_button.status_off"),
                                  tint: enabled ? Theme.Colors.accentGreen : Theme.Colors.mute,
+                                 textTint: enabled ? Theme.Colors.accentGreenText : Theme.Colors.body,
                                  symbol: enabled ? "checkmark.circle.fill" : "circle")
                     if enabled {
                         Button(t("settings.extensions.store_button.open_store")) { StoreButton.openWebStore() }
@@ -1271,23 +1272,30 @@ struct SettingsDivider: View {
 }
 
 /// A tinted capsule that states a store or engine condition.
+///
+/// `tint` paints the capsule and the glyph, `textTint` the words. They are
+/// split for the same reason `StatusPill` splits them: a status fill is light
+/// enough to read as an accent, not light enough to carry 12 pt text on the
+/// 15% tint it makes of itself.
 private struct SettingsPill: View {
     let text: String
     let tint: Color
+    let textTint: Color
     let symbol: String
 
     var body: some View {
         Label {
             Text(verbatim: text)
+                .foregroundStyle(textTint)
         } icon: {
             Image(systemName: symbol)
+                .foregroundStyle(tint)
         }
         .font(Theme.Font.caption())
-        .foregroundStyle(tint)
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 20)
-        .background(Capsule().fill(tint.opacity(0.15)))
+        .background(Capsule().fill(tint.opacity(0.12)))
         .fixedSize()
     }
 }

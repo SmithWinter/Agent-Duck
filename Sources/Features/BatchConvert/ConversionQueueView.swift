@@ -146,7 +146,7 @@ struct ConversionQueueView: View {
                 Button { logRowID = item.id } label: {
                     Text(verbatim: t("queue.action.show_log"))
                         .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.primary)
+                        .foregroundStyle(Theme.Colors.primaryText)
                         .lineLimit(1)
                 }
                 .buttonStyle(.plain)
@@ -157,7 +157,7 @@ struct ConversionQueueView: View {
         }
         .padding(.horizontal, Theme.Space.md)
         .padding(.vertical, Theme.Space.sm)
-        .background(shape.fill(active ? Theme.Colors.primary.opacity(0.16) : Theme.Colors.surfaceElevated))
+        .background(shape.fill(active ? Theme.Colors.primary.opacity(0.12) : Theme.Colors.surfaceElevated))
         .overlay(shape.strokeBorder(active ? Theme.Colors.primary.opacity(0.7) : Color.clear, lineWidth: 1))
         .animation(reduceMotion ? nil : Theme.Motion.snappy, value: active)
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -6)))
@@ -200,14 +200,14 @@ struct ConversionQueueView: View {
                 BusyMark()
                 Text(verbatim: t("queue.status.preparing"))
                     .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.primary)
+                    .foregroundStyle(Theme.Colors.primaryText)
             }
         case .converting:
             HStack(spacing: Theme.Space.xs) {
                 BusyMark()
                 Text(verbatim: vm.phase == .idle ? t("queue.status.starting") : vm.phase.title)
                     .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.primary)
+                    .foregroundStyle(Theme.Colors.primaryText)
                     .lineLimit(1)
             }
         case .done:

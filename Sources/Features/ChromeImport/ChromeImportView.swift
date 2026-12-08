@@ -260,10 +260,10 @@ struct ChromeImportView: View {
     private var settingsBadge: some View {
         Text(verbatim: t("import.row.settings_found"))
             .font(Theme.Font.caption())
-            .foregroundStyle(Theme.Colors.primary)
+            .foregroundStyle(Theme.Colors.primaryText)
             .padding(.horizontal, Theme.Space.sm)
             .frame(height: 20)
-            .background(Capsule().fill(Theme.Colors.primary.opacity(0.15)))
+            .background(Capsule().fill(Theme.Colors.primary.opacity(0.12)))
             .fixedSize()
     }
 

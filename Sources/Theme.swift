@@ -22,6 +22,10 @@ enum Theme {
         static let primary        = Color(light: LightHex.primary, dark: DarkHex.primary)
         static let primaryPressed = Color(light: 0x0F5551, dark: 0x1B958A)
         static let onPrimary      = Color(light: LightHex.onPrimary, dark: DarkHex.onPrimary)   // text on the teal pill
+        /// Words set on a `primary` tint. `primary` reads fine straight on any
+        /// ladder step, but drops to ~3.9:1 once the same hue is behind it at
+        /// 12–18%, which is exactly how a badge paints. This is the pair for that.
+        static let primaryText    = Color(light: LightHex.primaryText, dark: DarkHex.primaryText)
 
         // Surface ladder (canvas → surface → elevated → card). Neutral greys,
         // a hair warm-cool-neutral, that flip with the system appearance.
@@ -47,6 +51,7 @@ enum Theme {
         static let accentRed    = Color(light: LightHex.accentRed, dark: DarkHex.accentRed)   // failure / destructive
         static let accentGreen  = Color(light: LightHex.accentGreen, dark: DarkHex.accentGreen) // success & progress (true green, distinct from teal accent)
         static let accentYellow = Color(light: LightHex.accentYellow, dark: DarkHex.accentYellow) // warning
+        static let accentBlue   = Color(light: LightHex.accentBlue, dark: DarkHex.accentBlue)   // App Store provenance
 
         // Text variants. Light values reach WCAG AA 4.5:1 on all four ladder steps
         // and on the accent's 15% tint (pinned by ContrastTests); surfaceCard is
@@ -56,12 +61,14 @@ enum Theme {
         static let accentRedText    = Color(light: LightHex.accentRedText, dark: DarkHex.accentRedText)
         static let accentGreenText  = Color(light: LightHex.accentGreenText, dark: DarkHex.accentGreenText)
         static let accentYellowText = Color(light: LightHex.accentYellowText, dark: DarkHex.accentYellowText)
+        static let accentBlueText   = Color(light: LightHex.accentBlueText, dark: DarkHex.accentBlueText)
         static let ashText          = Color(light: LightHex.ashText, dark: DarkHex.ashText)
 
         /// Light-mode hex values behind the tokens. Exposed so the contrast test
         /// checks the exact values the app paints, in both schemes.
         enum LightHex {
             static let primary: UInt = 0x16746F
+            static let primaryText: UInt = 0x0F5551
             static let onPrimary: UInt = 0xFFFFFF
             static let canvas: UInt = 0xF5F5F7
             static let surface: UInt = 0xFFFFFF
@@ -73,16 +80,19 @@ enum Theme {
             static let accentRed: UInt = 0xE5484D
             static let accentGreen: UInt = 0x1A9D5A
             static let accentYellow: UInt = 0xD4A017
+            static let accentBlue: UInt = 0x0A6FD8
             static let ash: UInt = 0x9A9AA0
             static let accentRedText: UInt = 0xCE1D23
             static let accentGreenText: UInt = 0x12703F
             static let accentYellowText: UInt = 0x826108
+            static let accentBlueText: UInt = 0x0A57B0
             static let ashText: UInt = 0x66666D
         }
 
         /// The dark half of the same tokens, for the same reason.
         enum DarkHex {
             static let primary: UInt = 0x21AF9F
+            static let primaryText: UInt = 0x3FCBBD
             static let onPrimary: UInt = 0x0A1A1E
             static let canvas: UInt = 0x1A1A1C
             static let surface: UInt = 0x222225
@@ -94,10 +104,12 @@ enum Theme {
             static let accentRed: UInt = 0xFF6369
             static let accentGreen: UInt = 0x30D158
             static let accentYellow: UInt = 0xFFC53D
+            static let accentBlue: UInt = 0x4A9BFF
             static let ash: UInt = 0x68686E
             static let accentRedText: UInt = 0xFF7378
             static let accentGreenText: UInt = 0x30D158
             static let accentYellowText: UInt = 0xFFC53D
+            static let accentBlueText: UInt = 0x64A8FF
             static let ashText: UInt = 0x9A9AA0
         }
     }

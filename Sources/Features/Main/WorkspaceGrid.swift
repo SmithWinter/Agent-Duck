@@ -203,13 +203,13 @@ private struct QueueCard: View {
         HStack(spacing: Theme.Space.xs) {
             BusyMark()
             Text(verbatim: text)
-                .foregroundStyle(Theme.Colors.primary)
+                .foregroundStyle(Theme.Colors.primaryText)
                 .lineLimit(1)
         }
         .font(Theme.Font.caption())
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 20)
-        .background(Capsule().fill(Theme.Colors.primary.opacity(0.15)))
+        .background(Capsule().fill(Theme.Colors.primary.opacity(0.12)))
     }
 
     /// What the card has to add beyond its state: where the item is in line, the step

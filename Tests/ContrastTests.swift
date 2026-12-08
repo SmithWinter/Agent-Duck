@@ -24,6 +24,7 @@ final class ContrastTests: XCTestCase {
         let surfaceElevated: UInt
         let surfaceCard: UInt
         let primary: UInt
+        let primaryText: UInt
         let onPrimary: UInt
         let ink: UInt
         let body: UInt
@@ -32,9 +33,11 @@ final class ContrastTests: XCTestCase {
         let accentRed: UInt
         let accentGreen: UInt
         let accentYellow: UInt
+        let accentBlue: UInt
         let accentRedText: UInt
         let accentGreenText: UInt
         let accentYellowText: UInt
+        let accentBlueText: UInt
 
         /// The surface ladder from top to bottom: canvas, surface, elevated, card.
         /// Text has to survive the darkest step, so every check walks all four.
@@ -48,20 +51,20 @@ final class ContrastTests: XCTestCase {
         [
             Scheme(name: "light", canvas: Light.canvas, surface: Light.surface,
                    surfaceElevated: Light.surfaceElevated, surfaceCard: Light.surfaceCard,
-                   primary: Light.primary, onPrimary: Light.onPrimary,
+                   primary: Light.primary, primaryText: Light.primaryText, onPrimary: Light.onPrimary,
                    ink: Light.ink, body: Light.body, mute: Light.mute, ashText: Light.ashText,
                    accentRed: Light.accentRed, accentGreen: Light.accentGreen,
-                   accentYellow: Light.accentYellow,
+                   accentYellow: Light.accentYellow, accentBlue: Light.accentBlue,
                    accentRedText: Light.accentRedText, accentGreenText: Light.accentGreenText,
-                   accentYellowText: Light.accentYellowText),
+                   accentYellowText: Light.accentYellowText, accentBlueText: Light.accentBlueText),
             Scheme(name: "dark", canvas: Dark.canvas, surface: Dark.surface,
                    surfaceElevated: Dark.surfaceElevated, surfaceCard: Dark.surfaceCard,
-                   primary: Dark.primary, onPrimary: Dark.onPrimary,
+                   primary: Dark.primary, primaryText: Dark.primaryText, onPrimary: Dark.onPrimary,
                    ink: Dark.ink, body: Dark.body, mute: Dark.mute, ashText: Dark.ashText,
                    accentRed: Dark.accentRed, accentGreen: Dark.accentGreen,
-                   accentYellow: Dark.accentYellow,
+                   accentYellow: Dark.accentYellow, accentBlue: Dark.accentBlue,
                    accentRedText: Dark.accentRedText, accentGreenText: Dark.accentGreenText,
-                   accentYellowText: Dark.accentYellowText),
+                   accentYellowText: Dark.accentYellowText, accentBlueText: Dark.accentBlueText),
         ]
     }
 
@@ -78,6 +81,8 @@ final class ContrastTests: XCTestCase {
                 ("accentRedText", scheme.accentRedText),
                 ("accentGreenText", scheme.accentGreenText),
                 ("accentYellowText", scheme.accentYellowText),
+                ("accentBlueText", scheme.accentBlueText),
+                ("primaryText", scheme.primaryText),
             ]
             for (name, value) in tokens {
                 for (surfaceName, surface) in scheme.ladder {
@@ -119,6 +124,25 @@ final class ContrastTests: XCTestCase {
         }
     }
 
+    /// A teal badge: `primaryText` on a `primary` tint of up to 18%, on any step
+    /// of the ladder. `primary` itself clears AA straight on every step, but the
+    /// badge puts its own hue behind the words and drops it to ~3.9:1, which is
+    /// what `primaryText` exists to fix. 18% is the heaviest tint the app ever
+    /// painted, so passing there covers 12% and 15% too.
+    func testPrimaryTextMeetsAAOnItsBadgeTint() {
+        for scheme in schemes {
+            for alpha in [0.12, 0.15, 0.18] {
+                for (surfaceName, surface) in scheme.ladder {
+                    let tint = Contrast.blend(scheme.primary, over: surface, alpha: alpha)
+                    let ratio = Contrast.ratio(scheme.primaryText, tint)
+                    XCTAssertGreaterThanOrEqual(
+                        ratio, minimumTextRatio,
+                        "\(scheme.name): primaryText on \(Int(alpha * 100))% tint over \(surfaceName) is \(String(format: "%.2f", ratio)):1")
+                }
+            }
+        }
+    }
+
     // MARK: - Icons
 
     /// A lone status icon is a UI component, so 3:1 is the bar (WCAG 1.4.11).
@@ -129,6 +153,7 @@ final class ContrastTests: XCTestCase {
             let tokens: [(String, UInt)] = [
                 ("accentRed", scheme.accentRed),
                 ("accentGreen", scheme.accentGreen),
+                ("accentBlue", scheme.accentBlue),
                 ("accentRedText", scheme.accentRedText),
                 ("accentGreenText", scheme.accentGreenText),
                 ("accentYellowText", scheme.accentYellowText),
