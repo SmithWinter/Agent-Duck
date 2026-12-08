@@ -78,25 +78,25 @@ trong `body`.
 
 Mọi đợt làm việc nhiều bước — feature, fix wave, rà soát trước publish — điều
 phối qua MỘT team dev đầy đủ năm vai trò, từ PM tới Designer. Controller session
-giữ vai trò PM (model chuẩn: Mistral Large 4); bốn vai trò còn lại spawn bằng
+giữ vai trò PM (model chuẩn: GLM 5.3); bốn vai trò còn lại spawn bằng
 `delegate_task` với `mode: "async"`, provider `acpRegistry_mistral_vibe` trừ khi
 ghi rõ khác.
 
 | Vai trò | Model | Nhiệm vụ | Được phép |
 |---|---|---|---|
-| PM | controller (`mistral-large-4-0`, thinking `high`) | Chốt scope + acceptance criteria, phân việc theo đúng vai trò, tổng hợp, tự fix finding nhỏ (không tách delegate cho fix nhỏ), chạy full suite, quyết định ship và push | Sửa code, push |
+| PM | controller (`zai-glm-5-3`, thinking `max`) | Chốt scope + acceptance criteria, phân việc theo đúng vai trò, tổng hợp, tự fix finding nhỏ (không tách delegate cho fix nhỏ), chạy full suite, quyết định ship và push | Sửa code, push |
 | Designer | `gemini-4-hydrogen` (provider `antigravity_gemini`) | Brief UI mới, audit mọi diff đụng giao diện: token, layout, contrast, motion, screenshot regression; thiết kế phải ra từ token gốc của app (clean-room với Viaduct) | Read-only với code |
 | Developer | `deepseek-v4-1-flash-1017` (thinking `high`) | Implement, fix, refactor, viết test, chạy test hẹp, commit local | Sửa code, KHÔNG push |
 | Tester | `zai-glm-5-3-flash` (thinking `high`) | Verify độc lập theo acceptance criteria: chạy test hẹp, reproduce bug, `scripts/batch-test.sh` khi cần, báo PASS/FAIL từng tiêu chí | KHÔNG sửa code, chỉ chạy lệnh verify |
-| QC | `zai-glm-5-3` (thinking `max`) — đổi vai theo cặp dưới | Audit read-only toàn bộ diff, chấm từng fix, ruling các objection, verdict SHIP/NO-SHIP + remaining risks | Read-only tuyệt đối |
+| QC | `mistral-large-4-0` (thinking `medium`) — đổi vai theo cặp dưới | Audit read-only toàn bộ diff, chấm từng fix, ruling các objection, verdict SHIP/NO-SHIP + remaining risks | Read-only tuyệt đối |
 
 **PM và QC phải khác họ model** — auditor không được yếu hơn PM nó chấm,
 nên hai vai này đi theo cặp:
 
-- PM Mistral Large 4 (`mistral-large-4-0`, thinking `high`) ⇔ QC
-  `zai-glm-5-3` (thinking `max`) — cặp mặc định.
 - PM GLM 5.3 (`zai-glm-5-3`, thinking `max`) ⇔ QC Mistral Large 4
-  (`mistral-large-4-0`, thinking `high`).
+  (`mistral-large-4-0`, thinking `medium`) — cặp mặc định.
+- PM Mistral Large 4 (`mistral-large-4-0`, thinking `high`) ⇔ QC
+  `zai-glm-5-3` (thinking `max`) — khi controller chạy Mistral.
 
 Không dùng model hạng trung (Medium, Small, Flash) cho QC; nếu buộc phải dùng,
 verdict của QC chỉ mang tính tư vấn và PM tự chịu trách nhiệm ship.
