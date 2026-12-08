@@ -207,6 +207,43 @@ final class BulkActionsTests: XCTestCase {
                        "current generation should be gen2")
     }
 
+    /// A re-sign in flight is the hole the main window's list used to have: it
+    /// guarded only on "is this view already signing", so a second click on another
+    /// row, or a click while a bulk run was signing, started a second codesign pass
+    /// over the same bundles. The list now defers to this flag.
+    func testAResignInFlightBlocksTheNextOne() {
+        let bulk = BulkActions.shared
+        let rec = record(name: "OneTab", path: nil)
+        XCTAssertTrue(bulk.canResignOne, "nothing is signing yet")
+
+        bulk.resigningGenerations[rec.id] = UUID()
+        XCTAssertFalse(bulk.canResignOne, "a row is signing; nothing else may start")
+
+        bulk.resigningGenerations.removeValue(forKey: rec.id)
+        XCTAssertTrue(bulk.canResignOne)
+    }
+
+    /// One owner for the re-sign pipeline. The main window used to call
+    /// `history.resign` itself, which is how it ended up with a weaker guard than
+    /// the Settings rows: everything that signs now goes through `BulkActions`, and
+    /// through the one no-race rule beside it.
+    func testOnlyBulkActionsStartsAResign() throws {
+        let sources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: sources,
+                                                               includingPropertiesForKeys: nil))
+        var owners: [String] = []
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            guard text.contains("history.resign(") else { continue }
+            owners.append(file.lastPathComponent)
+        }
+        XCTAssertEqual(owners, ["BulkActions.swift"],
+                       "the re-sign pipeline has one owner; a second caller re-creates the weaker guard")
+    }
+
     private func record(name: String, path: String?) -> ConversionRecord {
         ConversionRecord(name: name, sourcePath: "/archive/\(name).crx", appName: name,
                          installedPath: path, date: Date())

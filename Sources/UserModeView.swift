@@ -962,6 +962,9 @@ struct RecentConversions: View {
     @ObservedObject var vm: ConverterViewModel
     @ObservedObject var history: ConversionHistory
     @ObservedObject private var healthMonitor = ExtensionHealthMonitor.shared
+    /// The re-sign runs. The list hands its dossier's re-sign to the same owner the
+    /// Settings rows and the bulk runs use, so the no-race rule has one definition.
+    @ObservedObject private var bulk = BulkActions.shared
     /// The dossier the menu bar or a menu command asked to open. The sheet lives
     /// here, so the request is taken here.
     @ObservedObject private var detailRequest = DetailSheetRequest.shared
@@ -969,10 +972,6 @@ struct RecentConversions: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: ConversionRecord?
     @State private var hovered: UUID?
-    /// The record being re-signed from its dossier, so the sheet shows it busy.
-    @State private var resigningID: UUID?
-    /// 0…1 progress of that re-sign, for the sheet's percent loader.
-    @State private var resignProgress: Double = 0
     /// The record waiting on the remove confirmation, the same sheet Settings uses.
     @State private var pendingRemoval: ConversionRecord?
     /// Origin groups the user collapsed in this list. The group header is the
@@ -1045,9 +1044,10 @@ struct RecentConversions: View {
         .onAppear { adoptDetailRequest() }
         .onChange(of: detailRequest.recordID) { _ in adoptDetailRequest() }
         .sheet(item: $selected) { rec in
-            ExtensionDetailSheet(record: rec, isBusy: resigningID != nil,
-                                 resignProgress: resigningID == rec.id ? resignProgress : nil,
-                                 resign: { resign(rec) },
+            ExtensionDetailSheet(record: rec, isBusy: bulk.resignBusy,
+                                 resignProgress: bulk.resigningGenerations[rec.id] != nil
+                                     ? bulk.resignProgress : nil,
+                                 resign: { bulk.resignOne(rec) },
                                  close: { selected = nil })
         }
         .background(Color.clear.sheet(item: $pendingRemoval) { rec in
@@ -1068,27 +1068,6 @@ struct RecentConversions: View {
         detailRequest.clear()
         guard let rec = history.records.first(where: { $0.id == id }) else { return }
         selected = rec
-    }
-
-    /// Re-signs one record from its dossier, then rescans health so the row and
-    /// the summary chips follow the new state.
-    private func resign(_ rec: ConversionRecord) {
-        guard resigningID == nil else { return }
-        resigningID = rec.id
-        resignProgress = 0
-        Task {
-            do {
-                if try await history.resign(rec, progress: { value in
-                    Task { @MainActor in resignProgress = value }
-                }) {
-                    ResignReport.adHocNotice(name: rec.name)
-                }
-            } catch {
-                ResignReport.failure(name: rec.name, error: error)
-            }
-            resigningID = nil
-            ExtensionHealthMonitor.shared.scan()
-        }
     }
 
     private var header: some View {
