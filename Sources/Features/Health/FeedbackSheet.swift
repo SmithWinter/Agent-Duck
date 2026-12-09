@@ -76,15 +76,17 @@ struct FeedbackSheet: View {
                     CopyText("feedback.sheet.stats_caption")
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
-                    ScrollView {
-                        Text(verbatim: StatsReport.statsBlock(entries))
-                            .font(Theme.Font.mono())
-                            .foregroundStyle(Theme.Colors.body)
-                            .textSelection(.enabled)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(Theme.Space.sm)
-                    }
-                    .frame(height: 104)
+                    // One scroll region per sheet: the outer scroller owns the
+                    // wheel everywhere, so no bounded inner scroller can swallow
+                    // it and leave the reader with a middle that does not move.
+                    Text(verbatim: StatsReport.statsBlock(entries))
+                        .font(Theme.Font.mono())
+                        .foregroundStyle(Theme.Colors.body)
+                        .textSelection(.enabled)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(Theme.Space.sm)
+                        .frame(height: 104, alignment: .topLeading)
+                        .clipped()
                     .background(Theme.Colors.surface)
                     .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
                         .strokeBorder(Theme.Colors.hairline))
@@ -96,15 +98,14 @@ struct FeedbackSheet: View {
                     // caption above can be true. Collapsed by default so the sheet still
                     // fits a 13-inch screen.
                     DisclosureGroup(isExpanded: $showsFullReport) {
-                        ScrollView {
-                            Text(verbatim: DiagnosticsExport.report(DiagnosticsExport.liveInput()))
-                                .font(Theme.Font.mono())
-                                .foregroundStyle(Theme.Colors.body)
-                                .textSelection(.enabled)
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(Theme.Space.sm)
-                        }
-                        .frame(height: 160)
+                        Text(verbatim: DiagnosticsExport.report(DiagnosticsExport.liveInput()))
+                            .font(Theme.Font.mono())
+                            .foregroundStyle(Theme.Colors.body)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(Theme.Space.sm)
+                            .frame(height: 160, alignment: .topLeading)
+                            .clipped()
                         .background(Theme.Colors.surface)
                         .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
                             .strokeBorder(Theme.Colors.hairline))
