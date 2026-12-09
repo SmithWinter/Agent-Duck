@@ -73,16 +73,10 @@ struct TransformationOverlay: View {
                              userInfo: [.announcement: message])
     }
 
-    /// The CLASSIFIED / TUYỆT MẬT rubber stamp: a teal frame at -12 degrees.
+    /// The CLASSIFIED / TUYỆT MẬT rubber stamp. The scene owns its entrance: it
+    /// scales down into place as the suit-up finishes.
     private var stamp: some View {
-        CopyText("reveal.stamp.text")
-            .font(.system(size: 15, weight: .bold))
-            .foregroundStyle(Theme.Colors.tealBright)
-            .padding(.horizontal, Theme.Space.md)
-            .padding(.vertical, Theme.Space.xs)
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                .strokeBorder(Theme.Colors.tealBright, lineWidth: 2.5))
-            .rotationEffect(.degrees(-12))
+        AgentStamp(presence: .hero)
             .scaleEffect(stampShown || reduceMotion ? 1 : 1.25)
             .opacity(stampShown ? 1 : 0)
     }

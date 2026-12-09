@@ -88,14 +88,7 @@ struct IntroHeader: View {
 
     /// The CLASSIFIED stamp, tilted as if struck on the page.
     private var stamp: some View {
-        CopyText("reveal.stamp.text")
-            .font(Theme.Font.captionStrong())
-            .foregroundStyle(Theme.Colors.primary)
-            .padding(.horizontal, Theme.Space.md)
-            .padding(.vertical, Theme.Space.xxs)
-            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous)
-                .strokeBorder(Theme.Colors.primary, lineWidth: 2))
-            .rotationEffect(.degrees(-4))
+        AgentStamp(presence: .regular)
             .padding(.top, Theme.Space.xs)
     }
 }

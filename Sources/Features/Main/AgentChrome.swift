@@ -75,26 +75,3 @@ private struct RouteChip: View {
         .overlay(Capsule().strokeBorder(Theme.Colors.hairline, lineWidth: 1))
     }
 }
-
-/// The CLASSIFIED seal that slams down on delivery. It lands at a slight tilt,
-/// with the stamp sound, and holds still under Reduce Motion.
-struct AgentStamp: View {
-    @State private var landed = false
-
-    var body: some View {
-        CopyText("reveal.stamp.text")
-            .font(Theme.Font.captionStrong())
-            .foregroundStyle(Theme.Colors.primary)
-            .padding(.horizontal, Theme.Space.sm)
-            .padding(.vertical, Theme.Space.xxs + 1)
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .strokeBorder(Theme.Colors.primary, lineWidth: 2))
-            .modifier(StampIn(shown: landed, from: 1.3))
-            .rotationEffect(.degrees(-12))
-            .onAppear {
-                landed = true
-                SoundPlayer.play(.stamp)
-            }
-    }
-}

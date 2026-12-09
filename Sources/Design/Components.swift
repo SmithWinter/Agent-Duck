@@ -138,6 +138,93 @@ struct HistoryIcon: View {
     }
 }
 
+// MARK: - Agent stamp
+
+/// The CLASSIFIED / TUYỆT MẬT seal that marks Agent mode: one mark in three
+/// sizes, so the badge in the window chrome, the tilt beside the intro copy and
+/// the rubber stamp over the transformation scene stop drifting apart.
+///
+/// The mark owns its shape and tilt. Callers own the entrance, because each
+/// place lands it differently: the delivered card slams it down, the overlay
+/// fades it in on the scene's schedule, and the intro just shows it.
+struct AgentStamp: View {
+    /// Where the seal is drawn. The sizes differ in scale, tilt, tint and border
+    /// weight; everything else — the copy, the radius family, the padding tokens
+    /// — is shared.
+    enum Presence {
+        /// The window chrome's badge: small, steeply tilted, in the accent colour.
+        case compact
+        /// The seal beside intro copy: same scale, a gentler tilt so it sits on
+        /// the text instead of cutting across it.
+        case regular
+        /// The overlay's rubber stamp: larger, teal, with a heavier frame.
+        case hero
+    }
+
+    var presence: Presence = .regular
+
+    var body: some View {
+        CopyText("reveal.stamp.text")
+            .font(font)
+            .foregroundStyle(tint)
+            .padding(.horizontal, horizontalPadding)
+            .padding(.vertical, verticalPadding)
+            .overlay(
+                RoundedRectangle(cornerRadius: radius, style: .continuous)
+                    .strokeBorder(tint, lineWidth: borderWidth))
+            .rotationEffect(.degrees(angle))
+    }
+
+    private var font: SwiftUI.Font {
+        switch presence {
+        case .compact, .regular: return Theme.Font.captionStrong()
+        case .hero: return Theme.Font.headingSM()
+        }
+    }
+
+    private var tint: Color {
+        switch presence {
+        case .compact, .regular: return Theme.Colors.primary
+        case .hero: return Theme.Colors.tealBright
+        }
+    }
+
+    private var horizontalPadding: CGFloat {
+        switch presence {
+        case .compact: return Theme.Space.sm
+        case .regular, .hero: return Theme.Space.md
+        }
+    }
+
+    private var verticalPadding: CGFloat {
+        switch presence {
+        case .compact, .regular: return Theme.Space.xxs
+        case .hero: return Theme.Space.xs
+        }
+    }
+
+    private var radius: CGFloat {
+        switch presence {
+        case .compact, .hero: return Theme.Radius.sm
+        case .regular: return Theme.Radius.xs
+        }
+    }
+
+    private var borderWidth: CGFloat {
+        switch presence {
+        case .compact, .regular: return 2
+        case .hero: return 2.5
+        }
+    }
+
+    private var angle: Double {
+        switch presence {
+        case .compact, .hero: return -12
+        case .regular: return -4
+        }
+    }
+}
+
 // MARK: - Agent decoration
 
 /// Adds an agent-only decoration over the view. Standard mode renders the view

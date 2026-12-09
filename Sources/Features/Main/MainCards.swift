@@ -215,7 +215,10 @@ struct DeliveredCard: View {
             }
         }
         .agentDecoration(alignment: .bottomTrailing) {
-            AgentStamp()
+            AgentStamp(presence: .compact)
+                // The seal slams down a beat after the check lands, which is the
+                // card's entrance rather than the mark's own.
+                .modifier(StampIn(shown: landed, from: 1.3))
                 .offset(x: -Theme.Space.sm, y: -Theme.Space.xs)
         }
         .onAppear {
@@ -237,6 +240,8 @@ struct DeliveredCard: View {
             }
             if mode == .standard {
                 SoundPlayer.play(.chime)
+            } else {
+                SoundPlayer.play(.stamp)
             }
         }
     }
