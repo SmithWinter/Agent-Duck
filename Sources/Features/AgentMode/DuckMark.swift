@@ -251,7 +251,14 @@ struct DuckMark: View {
     }
 
     private func adoptRest(_ hat: Bool) {
-        pose = DuckPose.resting(hat: hat, reduceMotion: reduceMotion)
+        let rest = DuckPose.resting(hat: hat, reduceMotion: reduceMotion)
+        // Reduce Motion keeps the shared cross-fade where a movement would be; with
+        // motion on, the rest pose lands at once, as it always has.
+        if reduceMotion {
+            withAnimation(Theme.Motion.fade) { pose = rest }
+        } else {
+            pose = rest
+        }
     }
 
     // MARK: - Playing a moment

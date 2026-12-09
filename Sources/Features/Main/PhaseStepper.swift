@@ -199,7 +199,7 @@ private struct PhaseRow: View {
         case .active:
             Image(systemName: "gearshape.2.fill")
                 .foregroundStyle(Theme.Colors.primary)
-                .runningGear(running && !reduceMotion)
+                .runningGear(running)
         case .pending:
             Image(systemName: "circle")
                 .foregroundStyle(Theme.Colors.mute)

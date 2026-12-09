@@ -187,7 +187,10 @@ struct Staggered: ViewModifier {
         content
             .opacity(shown ? 1 : 0)
             .offset(y: (shown || reduceMotion) ? 0 : 8)
-            .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.gentle.delay(0.06 * Double(index)),
+            .animation(reduceMotion
+                       ? Theme.Motion.fade
+                       : Theme.Motion.gentle.delay(Theme.Motion.entranceDelay(index: index,
+                                                                              reduceMotion: reduceMotion)),
                        value: shown)
     }
 }

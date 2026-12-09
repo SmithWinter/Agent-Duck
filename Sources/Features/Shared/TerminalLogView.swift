@@ -10,6 +10,9 @@ enum TerminalReveal {
     static let linesPerTick = 4
     /// How often a running log reveals the next batch.
     static let tickNanos: UInt64 = 50_000_000
+    /// How close to the bottom the reader must be for new lines to pull the view
+    /// along with them, in points.
+    static let followThreshold: CGFloat = 24
 
     /// The next visible-line count after one tick: never past the end of the log.
     static func advance(visible: Int, total: Int) -> Int {
@@ -47,6 +50,10 @@ struct TerminalLogView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var visible = 0
     @State private var revealTask: Task<Void, Never>?
+    /// Whether the log still follows new lines. It starts true and turns false once
+    /// the reader scrolls back, so a run cannot yank the view out from under them;
+    /// returning to the bottom turns it back on.
+    @State private var followsTheEnd = true
 
     var body: some View {
         let window = TerminalReveal.window(of: lines)
@@ -65,7 +72,16 @@ struct TerminalLogView: View {
                     }
                     .padding(Theme.Space.sm)
                 }
+                // "Near the end" is generous on purpose: a line lands mid-scroll and
+                // the reader has not moved yet.
+                .onScrollGeometryChange(for: Bool.self) { geometry in
+                    geometry.contentOffset.y + geometry.containerSize.height
+                        >= geometry.contentSize.height - TerminalReveal.followThreshold
+                } action: { _, nearEnd in
+                    followsTheEnd = nearEnd
+                }
                 .onChange(of: shown.count) { _ in
+                    guard followsTheEnd else { return }
                     withAnimation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion)) {
                         proxy.scrollTo(shown.count, anchor: .bottom)
                     }
@@ -143,6 +159,7 @@ struct TerminalLogPanel: View {
     var showsHeader: Bool = true
 
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(spacing: Theme.Space.sm) {
@@ -153,12 +170,16 @@ struct TerminalLogPanel: View {
                 if isRunning, let cancelTitle, let onCancel {
                     Button(cancelTitle, action: onCancel)
                         .buttonStyle(.raycastTertiary)
+                        // The cancel appears with the run and leaves with it; fading
+                        // it keeps the done button from jumping sideways.
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .leading)))
                 }
                 Spacer(minLength: 0)
                 Button(copy("updates.ok", mode: mode), action: onDone)
                     .buttonStyle(.raycastPrimary)
                     .disabled(isRunning && onCancel == nil)
             }
+            .animation(Theme.Motion.pick(Theme.Motion.fade, reduceMotion: reduceMotion), value: isRunning)
         }
         .padding(Theme.Space.md)
         // The panel gives in before the parent window does: 420 is the narrowest

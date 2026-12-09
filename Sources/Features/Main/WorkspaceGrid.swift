@@ -143,7 +143,8 @@ private struct QueueCard: View {
                         Theme.Motion.pick(
                             item.status.isBusy
                                 ? Theme.Motion.snappy
-                                : Theme.Motion.snappy.delay(min(Double(position - 1), 8) * 0.06),
+                                : Theme.Motion.snappy.delay(Theme.Motion.entranceDelay(
+                                    index: position - 1, reduceMotion: reduceMotion)),
                             reduceMotion: reduceMotion,
                             reduced: Theme.Motion.fade),
                         value: item.status)

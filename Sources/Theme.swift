@@ -492,8 +492,7 @@ struct GlassToggleStyle: ToggleStyle {
             // A style is not a View, so it cannot read the environment. The setting is
             // read when the switch is flipped, which is the only moment the spring runs.
             let reduced = NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
-            withAnimation(Theme.Motion.pick(.spring(response: 0.25, dampingFraction: 0.75),
-                                            reduceMotion: reduced)) {
+            withAnimation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduced)) {
                 configuration.isOn.toggle()
             }
         } label: {
@@ -551,7 +550,7 @@ private struct SwitchFace: View {
         .frame(width: 40, height: 24)
         .onChange(of: isOn) { _ in
             guard !reduceMotion else { return }
-            withAnimation(.easeOut(duration: 0.3)) { knobPulse += 1 }
+            withAnimation(Theme.Motion.micro) { knobPulse += 1 }
         }
     }
 }

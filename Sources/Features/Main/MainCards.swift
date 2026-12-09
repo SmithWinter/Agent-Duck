@@ -64,38 +64,44 @@ struct ReadyCard: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        if vm.inspecting {
-            VStack(spacing: Theme.Space.md) {
-                ProgressView().controlSize(.small)
-                CopyText("main.inspecting.title")
-                    .font(Theme.Font.body())
-                    .foregroundStyle(Theme.Colors.mute)
-            }
-        } else if let info = vm.extInfo {
-            VStack(spacing: Theme.Space.md) {
-                // The icon and name take no clicks, so a click on them reopens the picker
-                // like the rest of the card. The banner's own buttons keep theirs.
-                ExtensionIcon(image: info.icon)
-                    .allowsHitTesting(false)
-                Text(verbatim: extensionDisplayName(info, inputPath: vm.options.inputPath))
-                    .font(Theme.Font.headingMD())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                    .allowsHitTesting(false)
-                if let verdict = vm.compatibility {
-                    CompatibilityNotice(verdict: verdict)
-                } else {
-                    if let version = info.version, !version.isEmpty {
-                        CopyText("main.version.caption", NSString(string: version))
-                            .font(Theme.Font.caption())
-                            .foregroundStyle(Theme.Colors.mute)
-                    }
-                    OfficialVersionBanner(path: vm.options.inputPath, storeId: vm.pendingStoreId)
+        Group {
+            if vm.inspecting {
+                VStack(spacing: Theme.Space.md) {
+                    ProgressView().controlSize(.small)
+                    CopyText("main.inspecting.title")
+                        .font(Theme.Font.body())
+                        .foregroundStyle(Theme.Colors.mute)
                 }
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+            } else if let info = vm.extInfo {
+                VStack(spacing: Theme.Space.md) {
+                    // The icon and name take no clicks, so a click on them reopens the picker
+                    // like the rest of the card. The banner's own buttons keep theirs.
+                    ExtensionIcon(image: info.icon)
+                        .allowsHitTesting(false)
+                    Text(verbatim: extensionDisplayName(info, inputPath: vm.options.inputPath))
+                        .font(Theme.Font.headingMD())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .allowsHitTesting(false)
+                    if let verdict = vm.compatibility {
+                        CompatibilityNotice(verdict: verdict)
+                    } else {
+                        if let version = info.version, !version.isEmpty {
+                            CopyText("main.version.caption", NSString(string: version))
+                                .font(Theme.Font.caption())
+                                .foregroundStyle(Theme.Colors.mute)
+                        }
+                        OfficialVersionBanner(path: vm.options.inputPath, storeId: vm.pendingStoreId)
+                    }
+                }
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
             }
-            .transition(reduceMotion ? .opacity : .scale(scale: 0.92).combined(with: .opacity))
         }
+        // The spinner gives way to the known extension in one motion instead of
+        // a hard swap.
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: vm.inspecting)
     }
 }
 

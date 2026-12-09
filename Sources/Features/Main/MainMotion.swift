@@ -20,9 +20,10 @@ extension View {
     }
 
     /// Runs the gear's iterative colour cycle while `running` is true. It stops
-    /// as soon as the step ends, because the effect is tied to that state.
+    /// as soon as the step ends, because the effect is tied to that state, and
+    /// Reduce Motion leaves the gear still like the other symbol effects here.
     func runningGear(_ running: Bool) -> some View {
-        self.symbolEffect(.variableColor.iterative, isActive: running)
+        modifier(RunningGearModifier(running: running))
     }
 }
 
@@ -34,6 +35,20 @@ private struct BounceSymbolModifier<Value: Equatable>: ViewModifier {
     func body(content: Content) -> some View {
         if !reduceMotion {
             content.symbolEffect(.bounce, value: value)
+        } else {
+            content
+        }
+    }
+}
+
+private struct RunningGearModifier: ViewModifier {
+    let running: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    @ViewBuilder
+    func body(content: Content) -> some View {
+        if !reduceMotion {
+            content.symbolEffect(.variableColor.iterative, isActive: running)
         } else {
             content
         }

@@ -99,7 +99,7 @@ struct SettingsView: View {
     private func t(_ key: String) -> String { copy(key, mode: mode) }
 
     private var pageAnimation: Animation? {
-        Theme.Motion.pick(.easeOut(duration: 0.18), reduceMotion: reduceMotion)
+        Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion)
     }
 
     private var bannerTransition: AnyTransition {
@@ -545,7 +545,7 @@ struct SettingsView: View {
                             .fixedSize()
                     }
                 }
-                .symbolBounce(enabled, reduceMotion: reduceMotion)
+                .bounceSymbol(enabled)
                 .frame(minWidth: Self.storeControlsWidth, alignment: .trailing)
             }
             SettingsDivider()
@@ -763,7 +763,6 @@ struct SettingsView: View {
                                value: section.nativeEntries.map(\.id))
                 }
             }
-            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: collapsed)
         }
     }
 
@@ -995,8 +994,7 @@ struct SettingsView: View {
                 // problems still get a pill.
                 if installed, ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
                     ExtensionHealthPill(health: state)
-                        .animation(Theme.Motion.pick(.easeInOut(duration: 0.2),
-                                                     reduceMotion: reduceMotion),
+                        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
                                    value: state)
                 }
                 extensionMenu(rec, installed: installed)
@@ -1261,8 +1259,7 @@ struct SettingsRow<Trailing: View>: View {
             .fixedSize(horizontal: false, vertical: true)
         if let toggle {
             Button {
-                withAnimation(Theme.Motion.pick(.spring(response: 0.25, dampingFraction: 0.75),
-                                                reduceMotion: reduceMotion)) {
+                withAnimation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion)) {
                     toggle.wrappedValue.toggle()
                 }
             } label: {
@@ -1334,28 +1331,5 @@ private struct SettingsGridTexture: View {
             }
         }
         .allowsHitTesting(false)
-    }
-}
-
-extension View {
-    /// A bounce each time `value` changes. Reduce Motion keeps the symbol still.
-    @ViewBuilder
-    func symbolBounce<Value: Equatable>(_ value: Value, reduceMotion: Bool) -> some View {
-        if !reduceMotion {
-            self.symbolEffect(.bounce, value: value)
-        } else {
-            self
-        }
-    }
-
-    /// The iterative variable-color effect while `active`. Reduce Motion keeps
-    /// the symbol still.
-    @ViewBuilder
-    func symbolWorking(_ active: Bool, reduceMotion: Bool) -> some View {
-        if !reduceMotion {
-            self.symbolEffect(.variableColor.iterative, isActive: active)
-        } else {
-            self
-        }
     }
 }

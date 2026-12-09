@@ -50,7 +50,7 @@ struct RouteRun: View {
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 14)
         .opacity(visible ? 1 : 0)
-        .animation(.easeInOut(duration: 0.3), value: visible)
+        .animation(Theme.Motion.pick(Theme.Motion.fade, reduceMotion: reduceMotion), value: visible)
         .accessibilityHidden(true)
     }
 }

@@ -85,7 +85,8 @@ struct UserModeView: View {
         // Web addresses are accepted so a store link starts its install, and any
         // other address gets a refusal. See `handleDroppedWebURL`.
         .onDrop(of: [.fileURL, .url],
-                isTargeted: $isTargeted.animation(reduceMotion ? nil : .easeInOut(duration: 0.15)),
+                isTargeted: $isTargeted.animation(Theme.Motion.pick(Theme.Motion.fade, reduceMotion: reduceMotion,
+                                                                    reduced: nil)),
                 perform: handleDrop)
         .background(WebStorePasteCatcher(onPaste: handlePaste))
         // Edit → Paste reaches the window when no text field has focus. It follows the same rules as ⌘V.
@@ -1027,8 +1028,6 @@ struct RecentConversions: View {
                                                        value: section.nativeEntries.map(\.id))
                                         }
                                     }
-                                    .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
-                                               value: collapsedOrigins.contains(section.origin))
                                 }
                             }
                         }

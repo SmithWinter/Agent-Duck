@@ -561,7 +561,7 @@ private struct SetupWelcome: View {
             if reduceMotion {
                 settled = true
             } else {
-                withAnimation(.spring(response: 0.6, dampingFraction: 0.8)) { settled = true }
+                withAnimation(Theme.Motion.gentle) { settled = true }
             }
         }
     }
