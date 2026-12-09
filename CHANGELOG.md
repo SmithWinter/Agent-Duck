@@ -2,6 +2,11 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.14-beta — 2026-12-09
+
+### Fixed
+- **A menu-bar "Check for Updates" with every window closed now completes** (`2c61e35`): the checking scene floats as a small panel instead of running modally, so the check itself starts the moment the scene appears — it used to wait for the scene to be answered first, and answering cancelled a check that had never begun, leaving the spinner with nothing behind it. Cancel (click or Esc) still stops the check, once, and the check's own result — found, up to date, or failed — takes the panel down.
+
 ## 3.0.13-beta — 2026-12-09
 
 ### Fixed

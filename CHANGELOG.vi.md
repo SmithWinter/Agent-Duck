@@ -2,6 +2,11 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.14-beta — 2026-12-09
+
+### Sửa
+- **"Kiểm tra cập nhật" trên menu-bar khi mọi cửa sổ đã đóng giờ chạy trọn vẹn** (`2c61e35`): cảnh "Đang kiểm tra…" nổi lên như một panel nhỏ thay vì chạy modal, nên lần check bắt đầu ngay khi cảnh xuất hiện — trước đây nó phải chờ bạn trả lời cảnh trước, mà trả lời tức là hủy một check chưa từng bắt đầu, để con spinner quay mà sau lưng không có gì. Hủy (bấm hoặc Esc) vẫn dừng được check, đúng một lần, và kết quả của chính check — có bản mới, đã cập nhật, hay lỗi — tự hạ panel xuống.
+
 ## 3.0.13-beta — 2026-12-09
 
 ### Sửa

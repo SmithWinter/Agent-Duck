@@ -2,6 +2,11 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.14-beta — 2026-12-09
+
+### Fixed
+- **The menu-bar stakeout can finally radio in** (`2c61e35`): with every window closed, the checking scene floats as a small panel that takes no prisoner — the check starts the instant the scene is up. Before, the scene stood at attention holding the check behind its own alert, and the only way out was calling off a job that had never begun. Cancel (click or Esc) still calls it off once; the check's own report — new cargo, all clear, or a dead radio — takes the panel down itself.
+
 ## 3.0.13-beta — 2026-12-09
 
 ### Fixed

@@ -17,8 +17,8 @@ settings:
     # A beta carries the suffix people read; the build number stays numeric
     # because Sparkle orders updates by it and its comparator stops at the first
     # dash, which would make 2.0.5-beta compare equal to 2.0.5.
-    MARKETING_VERSION: "3.0.13-beta"
-    CURRENT_PROJECT_VERSION: "3.0.13"
+    MARKETING_VERSION: "3.0.14-beta"
+    CURRENT_PROJECT_VERSION: "3.0.14"
     SWIFT_VERSION: "5.0"
     # Checks concurrency only where code opts in (@MainActor, Sendable, actors),
     # not the full Swift 6 rules. The complete mode reports more and is not enabled.

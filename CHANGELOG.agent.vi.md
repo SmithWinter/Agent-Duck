@@ -2,6 +2,11 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.14-beta — 2026-12-09
+
+### Sửa
+- **Trinh sát trên menu-bar cuối cùng cũng gọi về được** (`2c61e35`): khi mọi cửa sổ đã đóng, cảnh "Đang kiểm tra…" nổi lên thành một panel nhỏ không giữ ai làm tù binh — lần check bắt đầu ngay khi cảnh lên hình. Trước đây cảnh đứng gác và giữ lần check sau lưng chính nó, lối ra duy nhất là gọi hủy một ca chưa từng bắt đầu. Hủy (bấm hoặc Esc) vẫn gọi hủy đúng một lần; báo cáo của chính ca check — có hàng mới, sạch, hay mất tín hiệu — tự hạ panel xuống.
+
 ## 3.0.13-beta — 2026-12-09
 
 ### Sửa
