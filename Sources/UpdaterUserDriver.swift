@@ -40,6 +40,11 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// True while a re-sent quit is waiting out its delay, so a second
     /// `showInstallingUpdate` cannot start a parallel retry chain.
     private var terminationRetryScheduled = false
+    /// Called when the user answers "skip" or "later" to a found update: the
+    /// release it named will not be offered again (skip) or not until the next
+    /// check finds it again (later), so the menu's update mark must stop
+    /// promising it. Wired by `Updater`, which owns the flag.
+    var onDeclineFoundUpdate: (() -> Void)?
 
     /// Runs an alert modally with the app activated: Sparkle's callbacks can
     /// arrive while the app is menu-bar-only and inactive (a background check
@@ -99,8 +104,12 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.addButton(withTitle: T("updates.found.skip"))
         switch activateAndRunModal(alert) {
         case .alertFirstButtonReturn: reply(.install)
-        case .alertThirdButtonReturn: reply(.skip)
-        default: reply(.dismiss)
+        case .alertThirdButtonReturn:
+            onDeclineFoundUpdate?()
+            reply(.skip)
+        default:
+            onDeclineFoundUpdate?()
+            reply(.dismiss)
         }
     }
 

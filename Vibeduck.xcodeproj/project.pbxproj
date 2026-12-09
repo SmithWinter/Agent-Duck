@@ -185,6 +185,7 @@
 		9933A14C68DC9CED00FEE22C /* FixAllPathParityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52B65DA5B5F56076A6E7322A /* FixAllPathParityTests.swift */; };
 		993C477B6EFAE6D83AD63750 /* ExtensionUpdaterCancelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DA676384B0A7C4537245052 /* ExtensionUpdaterCancelTests.swift */; };
 		99C19A6839F6BB6D1A3C8802 /* SheetEscape.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9DCB18FC0C93E44E3BA128B /* SheetEscape.swift */; };
+		9A03699623848189B65528D8 /* UpdateDeclineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7CA0D16D48BD8724336CF5 /* UpdateDeclineTests.swift */; };
 		9CF4AD091790901981D17378 /* AgentModeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E6BB6A8425423C36CBE38BB /* AgentModeCoordinator.swift */; };
 		9D622C544F4A343E236E5B9E /* ConversionPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCC203A546DBC41F071F258 /* ConversionPipeline.swift */; };
 		9FE7D5FCFC048B4E41A605F2 /* SigningAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9E707C8DC8A93AF96F3AC5 /* SigningAccount.swift */; };
@@ -514,6 +515,7 @@
 		9A0C70D89DD5D152FEF8E276 /* UpdaterUserDriver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdaterUserDriver.swift; sourceTree = "<group>"; };
 		9B0EEF2AC0693E65C8611B86 /* CompatibilityCheck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityCheck.swift; sourceTree = "<group>"; };
 		9B206A3FE61BC3669BE1EE80 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/InfoPlist.strings; sourceTree = "<group>"; };
+		9C7CA0D16D48BD8724336CF5 /* UpdateDeclineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateDeclineTests.swift; sourceTree = "<group>"; };
 		9C932D5A8731487E92AFB7B5 /* BackgroundHookPatcherTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BackgroundHookPatcherTests.swift; sourceTree = "<group>"; };
 		9CD02314C9E157472AD66D30 /* CompatibilityRefusalTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompatibilityRefusalTests.swift; sourceTree = "<group>"; };
 		9E1E0563FE3BD80FDE593050 /* TerminalRevealTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalRevealTests.swift; sourceTree = "<group>"; };
@@ -878,6 +880,7 @@
 				E242789510B17C398CD02A15 /* StatusItemMenuTests.swift */,
 				9E1E0563FE3BD80FDE593050 /* TerminalRevealTests.swift */,
 				261F1E5934C6598AB15A6A4E /* UpdateChannelTests.swift */,
+				9C7CA0D16D48BD8724336CF5 /* UpdateDeclineTests.swift */,
 				8A097F94ADA93422595079DF /* UpdatePolicyTests.swift */,
 				C2158E492E3796DF4DAE53ED /* UpdaterCheckAlertTests.swift */,
 				98F79FCBC897A7D3255EEE7A /* UpdaterRelaunchWaitTests.swift */,
@@ -1575,6 +1578,7 @@
 				F907326670B2B776093E0CC7 /* StatusItemMenuTests.swift in Sources */,
 				509B5F2B16BC2A9694ED9926 /* TerminalRevealTests.swift in Sources */,
 				5623861D691EBA4B9D86A531 /* UpdateChannelTests.swift in Sources */,
+				9A03699623848189B65528D8 /* UpdateDeclineTests.swift in Sources */,
 				F53D9829F9916DD3A0DF854B /* UpdatePolicyTests.swift in Sources */,
 				7ED4DCDC29411499CFC859D3 /* UpdateTerminalLogTests.swift in Sources */,
 				D0D164A440EFF3FF5E929E32 /* UpdaterCheckAlertTests.swift in Sources */,

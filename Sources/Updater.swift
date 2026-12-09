@@ -88,6 +88,10 @@ final class Updater: NSObject, ObservableObject, SPUUpdaterDelegate {
     private override init() {
         betaChannel = UserDefaults.standard.bool(forKey: Self.betaChannelKey)
         super.init()
+        // A declined update stops being "ready": Sparkle will not offer the
+        // skipped release again, so the menu mark and the update-entry wording
+        // must stop promising it.
+        userDriver.onDeclineFoundUpdate = { [weak self] in self?.updateAvailable = false }
         _ = controller   // starts the updater and its background checks (release builds)
     }
 
