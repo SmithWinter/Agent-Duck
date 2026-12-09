@@ -121,7 +121,6 @@
 		6279CA2B6B7EE938548E2B3A /* CompatibilityCheck.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B0EEF2AC0693E65C8611B86 /* CompatibilityCheck.swift */; };
 		62E271159A229157068A5854 /* ExtensionRecoveryTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF28B5450AB5A3AF54ED83F1 /* ExtensionRecoveryTests.swift */; };
 		649399F33979806FF6416F8B /* EngineEvent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 379219BFE4A1090EC7806B22 /* EngineEvent.swift */; };
-		65411E5A7C5C97E4C135E3C7 /* ExtensionGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7DBA7DF4E403D3A5009F34F1 /* ExtensionGlyph.swift */; };
 		658FDDC244F54FD8456D69E5 /* ExtensionResignerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 26F68FBD22875D038A0F4E09 /* ExtensionResignerTests.swift */; };
 		65A47837DE406EDD66233594 /* VibeduckWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 84F057938F8E4DB704931BAF /* VibeduckWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		69A2F603131025DBBF2180C9 /* MainDashboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38F439BC024EADD259241EB3 /* MainDashboard.swift */; };
@@ -478,7 +477,6 @@
 		7A964F93D0484525DEAAC9A6 /* icon-96.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "icon-96.png"; sourceTree = "<group>"; };
 		7B4E05F091EE28E11FE376FC /* ConversionLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionLog.swift; sourceTree = "<group>"; };
 		7C1695A76ACCCA5BA238107A /* ConversionQueue.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionQueue.swift; sourceTree = "<group>"; };
-		7DBA7DF4E403D3A5009F34F1 /* ExtensionGlyph.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ExtensionGlyph.swift; sourceTree = "<group>"; };
 		7DCE835F27713C1D091F330F /* LevelDBFixtureWriter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LevelDBFixtureWriter.swift; sourceTree = "<group>"; };
 		8009B02E80F581C9CB335FC3 /* SetupFlow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SetupFlow.swift; sourceTree = "<group>"; };
 		804B73E3A218EE4FF595D6B0 /* Copy.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Copy.swift; sourceTree = "<group>"; };
@@ -1188,7 +1186,6 @@
 			children = (
 				58A0B3C3A29C7AF826FF709F /* ActivationPolicy.swift */,
 				A6D147396E481D34990B36F1 /* ChromiumBrowsers.swift */,
-				7DBA7DF4E403D3A5009F34F1 /* ExtensionGlyph.swift */,
 				0ABD98F576576EB3970AA8C7 /* ExtensionIdentity.swift */,
 				F81FB8FBD36D763DF4008ABE /* ExtensionListFilter.swift */,
 				A57EF223CAAE99272BC32A25 /* ExtensionRecovery.swift */,
@@ -1667,7 +1664,6 @@
 				649399F33979806FF6416F8B /* EngineEvent.swift in Sources */,
 				3816180E03C6C348E34A7B55 /* ExtensionDetailSheet.swift in Sources */,
 				E4878F5E707EE6A4879BF615 /* ExtensionDownload.swift in Sources */,
-				65411E5A7C5C97E4C135E3C7 /* ExtensionGlyph.swift in Sources */,
 				F81FC6FEE1F2F25EEC5C2CE6 /* ExtensionHealthMonitor.swift in Sources */,
 				D60E745A860396E289D7F85B /* ExtensionIdentity.swift in Sources */,
 				ACD0A018DC4AECCA0A14CD50 /* ExtensionInfo.swift in Sources */,

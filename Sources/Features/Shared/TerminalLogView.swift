@@ -85,9 +85,9 @@ struct TerminalLogView: View {
     /// panel reads as a window into a running process.
     private var header: some View {
         HStack(spacing: Theme.Space.xs) {
-            Circle().fill(Color.red.opacity(0.85)).frame(width: 10, height: 10)
-            Circle().fill(Color.yellow.opacity(0.85)).frame(width: 10, height: 10)
-            Circle().fill(Color.green.opacity(0.85)).frame(width: 10, height: 10)
+            Circle().fill(Theme.Colors.accentRed.opacity(0.85)).frame(width: 10, height: 10)
+            Circle().fill(Theme.Colors.accentYellow.opacity(0.85)).frame(width: 10, height: 10)
+            Circle().fill(Theme.Colors.accentGreen.opacity(0.85)).frame(width: 10, height: 10)
             Text(verbatim: title)
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)

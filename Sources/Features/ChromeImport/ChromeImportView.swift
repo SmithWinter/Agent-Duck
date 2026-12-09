@@ -220,7 +220,8 @@ struct ChromeImportView: View {
                 .toggleStyle(.checkbox)
                 .labelsHidden()
                 .accessibilityLabel(ext.name)
-            ExtensionGlyph(iconData: ext.iconPNG, monogram: ExtensionGlyph.monogram(for: ext.name))
+            HistoryIcon(iconData: ext.iconPNG, monogram: HistoryIcon.monogram(for: ext.name))
+                .frame(width: 26, height: 26)
             VStack(alignment: .leading, spacing: 1) {
                 Text(verbatim: ext.name)
                     .font(Theme.Font.body())

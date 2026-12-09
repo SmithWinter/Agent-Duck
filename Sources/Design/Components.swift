@@ -100,6 +100,44 @@ enum Announcer {
     }
 }
 
+// MARK: - Extension tile
+
+/// An extension's own icon on a glass tile, or its first letter when no icon was
+/// captured (older records, or an extension with no manifest icon). One tile for
+/// every list: the rows, the import sheet, the batch grid and the queue all wear
+/// the same radius, background and fallback type, so an extension looks the same
+/// wherever it is listed.
+///
+/// The caller sets the size; the tile fills it.
+struct HistoryIcon: View {
+    let iconData: Data?
+    var monogram: String = "?"
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+        Group {
+            if let data = iconData, let img = NSImage(data: data) {
+                Image(nsImage: img)
+                    .resizable().interpolation(.high)
+                    .scaledToFit()
+                    .padding(3)
+            } else {
+                Text(monogram)
+                    .font(Theme.Font.captionStrong())
+                    .foregroundStyle(Theme.Colors.body)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color.clear.liquidGlass(radius: Theme.Radius.sm))
+        .clipShape(shape)
+    }
+
+    /// The first letter of a name, upper-cased, for the tile fallback.
+    static func monogram(for name: String) -> String {
+        name.first.map { String($0).uppercased() } ?? "?"
+    }
+}
+
 // MARK: - Agent decoration
 
 /// Adds an agent-only decoration over the view. Standard mode renders the view

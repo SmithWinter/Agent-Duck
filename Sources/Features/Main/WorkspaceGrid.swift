@@ -124,7 +124,7 @@ private struct QueueCard: View {
         return VStack(alignment: .leading, spacing: Theme.Space.sm) {
             HStack(alignment: .top, spacing: Theme.Space.sm) {
                 HistoryIcon(iconData: item.iconPNG,
-                            monogram: ExtensionGlyph.monogram(for: item.name))
+                            monogram: HistoryIcon.monogram(for: item.name))
                     .frame(width: 32, height: 32)
                 Text(verbatim: item.name)
                     .font(Theme.Font.bodyStrong())

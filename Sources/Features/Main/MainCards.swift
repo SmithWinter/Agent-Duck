@@ -115,10 +115,6 @@ struct DeliveredCard: View {
     /// Bumped on every appear, so a late unmount task only clears its own burst.
     @State private var playToken = UUID()
 
-    private static let confettiColors: [Color] = [
-        Theme.Colors.accentGreen, Theme.Colors.primary, .yellow, .orange, .pink
-    ]
-
     var body: some View {
         let seal = RoundedRectangle(cornerRadius: mode == .agent ? 14 : 28, style: .continuous)
         VStack(spacing: Theme.Space.sm) {
@@ -205,7 +201,7 @@ struct DeliveredCard: View {
         // ignored the pointer could not be read past its first few keys.
         .overlay {
             if !reduceMotion, confetti > 0 {
-                ConfettiBurst(progress: confetti, colors: Self.confettiColors)
+                ConfettiBurst(progress: confetti, colors: Theme.Colors.confetti)
                     // The card is inert, and so is its confetti: particles flung
                     // above the card must not catch clicks or VoiceOver focus.
                     .allowsHitTesting(false)

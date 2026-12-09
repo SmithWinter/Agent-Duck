@@ -216,6 +216,41 @@ final class ContrastTests: XCTestCase {
                        "these tokens are below 4.5:1; use the ...Text variant for text and icons")
     }
 
+    /// A shadow cast with `Theme.Colors.ink` turns into a glow in dark mode, where
+    /// ink is near-white — which is what the switch knob did before it got its own
+    /// fixed dark value. A palette test cannot see a shadow, so this reads the
+    /// sources: no shadow anywhere may be painted with the ink token, and the
+    /// knob's value must stay a fixed black.
+    func testShadowsAreNotPaintedWithTheInkToken() throws {
+        let sources = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources")
+        let files = try XCTUnwrap(FileManager.default.enumerator(at: sources,
+                                                               includingPropertiesForKeys: nil))
+        var offenders: [String] = []
+        for case let file as URL in files where file.pathExtension == "swift" {
+            let text = try String(contentsOf: file, encoding: .utf8)
+            for (index, line) in text.components(separatedBy: "\n").enumerated()
+                where line.contains(".shadow(color: Theme.Colors.ink") {
+                offenders.append("\(file.lastPathComponent):\(index + 1): \(line.trimmingCharacters(in: .whitespaces))")
+            }
+        }
+        XCTAssertEqual(offenders, [],
+                       "ink is near-white in dark mode; a shadow needs a fixed dark value")
+    }
+
+    /// The knob's shadow is that fixed dark value, not an adaptive ink.
+    func testSwitchKnobShadowIsAFixedDarkValue() throws {
+        let theme = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Sources/Theme.swift")
+        let text = try String(contentsOf: theme, encoding: .utf8)
+        XCTAssertTrue(text.contains("static let knobShadow = Color.black.opacity"),
+                      "Theme.Colors.knobShadow must be a fixed black, not an adaptive ink")
+    }
+
     // MARK: - The math
 
     func testRelativeLuminanceMatchesWCAGReferencePoints() {

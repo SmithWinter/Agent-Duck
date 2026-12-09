@@ -64,6 +64,17 @@ enum Theme {
         static let accentBlueText   = Color(light: LightHex.accentBlueText, dark: DarkHex.accentBlueText)
         static let ashText          = Color(light: LightHex.ashText, dark: DarkHex.ashText)
 
+        /// The switch knob's shadow. A fixed dark value rather than a theme ink:
+        /// `ink` is near-white in dark mode, where a shadow painted with it reads
+        /// as a glowing outline instead of a shadow.
+        static let knobShadow = Color.black.opacity(0.22)
+
+        /// The confetti for a delivered run: the brand's two teals, then the warm
+        /// and blue accents, so the burst reads as celebration in the app's own
+        /// colours instead of the system's saturated primaries. One list, so the
+        /// delivered card and the batch panel throw the same confetti.
+        static let confetti: [Color] = [accentGreen, primary, accentYellow, tealBright, accentBlue]
+
         /// Light-mode hex values behind the tokens. Exposed so the contrast test
         /// checks the exact values the app paints, in both schemes.
         enum LightHex {
@@ -534,7 +545,7 @@ private struct SwitchFace: View {
                     isOn ? Color.clear : Theme.Colors.hairlineStrong, lineWidth: 1))
                 .frame(width: 18, height: 18)
                 .padding(3)
-                .shadow(color: Theme.Colors.ink.opacity(0.18), radius: 2, y: 1)
+                .shadow(color: Theme.Colors.knobShadow, radius: 2, y: 1)
                 .modifier(Pulse(phase: knobPulse, amount: 0.15))
         }
         .frame(width: 40, height: 24)

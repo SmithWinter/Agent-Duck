@@ -1483,33 +1483,6 @@ struct RecentConversions: View {
     }
 }
 
-/// Small history-row tile showing the extension's own icon. Falls back to a
-/// monogram of the name when an icon wasn't captured (e.g. older records or
-/// extensions with no manifest icon).
-struct HistoryIcon: View {
-    let iconData: Data?
-    var monogram: String = "?"
-
-    var body: some View {
-        let shape = RoundedRectangle(cornerRadius: Theme.Radius.xs, style: .continuous)
-        Group {
-            if let data = iconData, let img = NSImage(data: data) {
-                Image(nsImage: img)
-                    .resizable().interpolation(.high)
-                    .scaledToFit()
-                    .padding(3)
-            } else {
-                Text(monogram)
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.body)
-            }
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color.clear.liquidGlass(radius: Theme.Radius.xs))
-        .clipShape(shape)
-    }
-}
-
 /// Rounded-glass icon tile. Shows the extension icon, or — in `placeholder`
 /// mode — a dashed "select an extension" slot.
 struct ExtensionIcon: View {

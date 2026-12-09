@@ -20,10 +20,6 @@ struct ConversionQueueView: View {
     /// Bumped on every burst, so a late unmount task only clears its own burst.
     @State private var celebrateToken = UUID()
 
-    private static let confettiColors: [Color] = [
-        Theme.Colors.accentGreen, Theme.Colors.primary, .yellow, .orange, .pink
-    ]
-
     /// Whether the header shows its title. A batch that landed fully delivered holds
     /// the stamp until the panel takes its celebration; every other case — a partial
     /// batch, a panel re-opened after the burst played — shows the title at once.
@@ -48,7 +44,7 @@ struct ConversionQueueView: View {
                 }
                 .overlay {
                     if !reduceMotion, celebration > 0 {
-                        ConfettiBurst(progress: celebration, colors: Self.confettiColors)
+                        ConfettiBurst(progress: celebration, colors: Theme.Colors.confetti)
                             // The header is inert, and so is its confetti: particles
                             // flung above it must not catch clicks or VoiceOver focus.
                             .allowsHitTesting(false)
@@ -134,7 +130,8 @@ struct ConversionQueueView: View {
         let active = item.status.isBusy
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
         return HStack(spacing: Theme.Space.sm) {
-            ExtensionGlyph(iconData: item.iconPNG, monogram: ExtensionGlyph.monogram(for: item.name))
+            HistoryIcon(iconData: item.iconPNG, monogram: HistoryIcon.monogram(for: item.name))
+                .frame(width: 26, height: 26)
             Text(verbatim: item.name)
                 .font(Theme.Font.body())
                 .foregroundStyle(item.status == .pending ? Theme.Colors.ashText : Theme.Colors.ink)
