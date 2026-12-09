@@ -6,6 +6,58 @@
         <description>Beta builds, for the Beta Channel toggle in Settings.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.13-beta</title>
+            <pubDate>Wed, 09 Dec 2026 15:28:37 +0700</pubDate>
+            <sparkle:version>3.0.13</sparkle:version>
+            <sparkle:shortVersionString>3.0.13-beta</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.13-beta/Agent-Duck-3.0.13-beta.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Fixed</h3>
+<ul>
+<li><strong>The "Checking for Updates…" alert no longer outlives the check on the menu-bar path</strong> (<code>124a9b4</code>): with no window open (another app frontmost), the alert is claimed before it is presented and taken down by the check's own result, instead of stranding on screen behind the result alert — and a stray click on a finished check can no longer cancel it.</li>
+<li><strong>Skipping or deferring an update clears the menu's "new version ready" mark</strong> (<code>498a1e9</code>): a skipped release is never offered again, so the dot and the update entry stop promising it until some later check finds nothing.</li>
+<li><strong>The status pills pass WCAG AA in Light mode on every macOS</strong> (<code>1def8b2</code>, <code>df07d51</code>, <code>75ed546</code>): the settings cards paint the solid ground the pills' contrast is pinned to, and the dossier header sits on a properly inset card — not glass that renders darker than the tests measure.</li>
+<li><strong>The disabled primary button reads as disabled, not as a blank pill</strong> (<code>836d3de</code>): the whole-button 40% fade (near-black on teal, ~1.3:1) is replaced by a neutral surface and an ash label.</li>
+<li><strong>Words on a teal tint read in the darker pair</strong> (<code>504fcd6</code>, <code>9f8fb76</code>): the selected origin chip, the agent-mode row and the setup's open step use <code>primaryText</code>, the pair the palette keeps for exactly that ground.</li>
+<li><strong>The feedback form and the dossier scroll their middle and keep their buttons reachable</strong> (<code>c0dba2f</code>, <code>1e5fe44</code>): one scroll region each — the stats and full-report previews are clipped, not nested scrollers that swallow the wheel.</li>
+<li><strong>The terminal log's last lines always scroll into view</strong> (<code>1df6f4c</code>): the cursor stays mounted after the run ends, so the final reveal has an anchor; the update-log sheet sits on the flat canvas like every other sheet (<code>0d3179d</code>), and the panel's edge is legible in Light mode (<code>3e4ee10</code>).</li>
+<li><strong>A delivered card pins its seal and title and lets only the tail scroll</strong> (<code>6b99083</code>): two scrollers never nest, and the confetti overlay never takes a click.</li>
+<li><strong>Reduce Motion keeps its cross-fades</strong> (<code>5514fec</code>, <code>1b38d6c</code>): the menu-bar cross-fade and the setup welcome's 150 ms fade stay under Reduce Motion, dropping only scale and travel; every animation now reads one motion owner (<code>c4c58f8</code>).</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>One conversions list in the menu bar</strong> (<code>012fffa</code>): the duplicated deliveries submenu is gone, the update entry is marked when a release is waiting, and a check no longer forces the main window open. Search fields wear the same glass capsule (<code>8339ce8</code>), settings rows got dividers and a labelled version row (<code>d11b913</code>), and destructive buttons stretch to their caller's row (<code>69ce28e</code>).</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Sửa</h3>
+<ul>
+<li><strong>Alert "Đang kiểm tra cập nhật…" không còn sống lâu hơn ca kiểm tra trên đường menu-bar</strong> (<code>124a9b4</code>): khi không có cửa sổ nào mở (ứng dụng khác đang ở trước), alert được giữ trước khi trình và được chính kết quả ca kiểm tra đóng lại, thay vì kẹt trên màn hình sau alert kết quả — và một cú bấm nhầm vào ca kiểm tra đã xong không còn huỷ được nó.</li>
+<li><strong>Bỏ qua hoặc "để sau" một bản cập nhật xoá dấu "có bản mới" trên menu</strong> (<code>498a1e9</code>): bản bị bỏ qua sẽ không bao giờ được đề nghị lại, nên chấm teal và dòng cập nhật ngừng hứa suông cho tới khi một lần kiểm tra sau không tìm thấy gì.</li>
+<li><strong>Pill trạng thái đạt WCAG AA ở chế độ Sáng trên mọi macOS</strong> (<code>1def8b2</code>, <code>df07d51</code>, <code>75ed546</code>): thẻ Settings vẽ đúng nền đặc mà tỉ lệ tương phản của pill được ghim vào, và header dossier nằm trên một thẻ có inset đúng — không còn nền kính vẽ đậm hơn mức test đo.</li>
+<li><strong>Nút chính bị vô hiệu đọc ra là "bị vô hiệu", không phải một nút trống</strong> (<code>836d3de</code>): kiểu mờ 40% cả nút (gần đen trên nền teal, ~1.3:1) được thay bằng nền trung tính và chữ ash.</li>
+<li><strong>Chữ nằm trên nền teal nhạt đọc bằng cặp màu đậm hơn</strong> (<code>504fcd6</code>, <code>9f8fb76</code>): chip origin đang chọn, row agent-mode và bước đang mở ở Setup dùng <code>primaryText</code> — đúng cặp mà bảng màu giữ riêng cho nền đó.</li>
+<li><strong>Form báo cáo và dossier cuộn phần giữa, nút luôn với tới</strong> (<code>c0dba2f</code>, <code>1e5fe44</code>): mỗi sheet một vùng cuộn — khối thống kê và báo cáo đầy đủ là preview bị cắt khung, không còn scroller lồng nhau nuốt con lăn.</li>
+<li><strong>Dòng cuối của log terminal luôn cuộn vào tầm nhìn</strong> (<code>1df6f4c</code>): con trỏ giữ chỗ sau khi run kết thúc nên đợt tiết lộ cuối có chỗ neo; sheet nhật ký cập nhật nằm trên nền canvas phẳng như mọi sheet (<code>0d3179d</code>), và mép panel đọc rõ ở chế độ Sáng (<code>3e4ee10</code>).</li>
+<li><strong>Card giao hàng ghim con dấu và tiêu đề, chỉ phần đuôi cuộn</strong> (<code>6b99083</code>): hai scroller không bao giờ lồng nhau, và lớp confetti không bao giờ chắn cú bấm.</li>
+<li><strong>Reduce Motion giữ các cross-fade</strong> (<code>5514fec</code>, <code>1b38d6c</code>): cross-fade menu-bar và fade 150 ms của màn chào Setup vẫn chạy dưới Reduce Motion, chỉ bỏ scale và dịch chuyển; mọi animation nay đọc một nguồn motion (<code>c4c58f8</code>).</li>
+</ul>
+<h3>Thay đổi</h3>
+<ul>
+<li><strong>Menu-bar còn một danh sách chuyển đổi duy nhất</strong> (<code>012fffa</code>): submenu giao hàng trùng lặp biến mất, entry cập nhật được đánh dấu khi có bản chờ, và một lần kiểm tra không còn ép mở cửa sổ chính. Ô tìm kiếm mặc capsule kính chung (<code>8339ce8</code>), các row Settings có divider và hàng phiên bản có nhãn (<code>d11b913</code>), nút phá huỷ giãn theo row gọi nó (<code>69ce28e</code>).</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.13-beta/Agent-Duck-3.0.13-beta.dmg"
+                sparkle:edSignature="YIUVrErMZfJdzDzB/+u/oSl0BlRvv/pCcANh80X523wqwFXvjp7Ff7EicUglDrhnrL1pX+MFG4pKaR+c1un2Bg=="
+                length="12877198"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.12-beta</title>
             <pubDate>Tue, 08 Dec 2026 00:28:05 +0700</pubDate>
             <sparkle:version>3.0.12</sparkle:version>
