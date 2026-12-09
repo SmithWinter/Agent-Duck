@@ -86,7 +86,9 @@ struct SettingsView: View {
     private var activeTab: SettingsTab { navigation.selectedTab ?? .general }
 
     /// Width reserved for the store button's pill and button, in either state.
-    private static let storeControlsWidth: CGFloat = 232
+    /// Sized to fit beside the row's text at the window's 720 pt minimum, so the
+    /// store row holds one line like the rows above it instead of folding first.
+    private static let storeControlsWidth: CGFloat = 216
     /// Width reserved for the Safari reinstall button, so its spinner doesn't shift the text.
     private static let reinstallControlWidth: CGFloat = 48
     /// The slot the row menu occupies at the trailing edge: its 28 pt click
@@ -612,7 +614,8 @@ struct SettingsView: View {
                 SettingsDivider()
                 HStack(spacing: Theme.Space.sm) {
                     TextField(t("search.extensions.placeholder"), text: $query)
-                        .textFieldStyle(.roundedBorder)
+                        .textFieldStyle(.glassSearch)
+                        .accessibilityLabel(t("search.extensions.placeholder"))
                     Toggle(t("search.extensions.problems"), isOn: $onlyProblems)
                         .toggleStyle(.button)
                         .controlSize(.small)
@@ -1210,7 +1213,10 @@ struct SettingsRow<Trailing: View>: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    private static var textMinWidth: CGFloat { 280 }
+    /// The narrowest the text may get before the row folds its controls under it.
+    /// 280 pt folded the store row at the window's own 720 pt minimum, while the
+    /// rows around it held one line; 220 keeps that card's rows folding together.
+    private static var textMinWidth: CGFloat { 220 }
 
     var body: some View {
         ViewThatFits(in: .horizontal) {

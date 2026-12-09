@@ -431,22 +431,36 @@ extension ButtonStyle where Self == RaycastDestructiveButtonStyle {
 
 /// A Liquid Glass text field — clear glass capsule, ink text, hairline edge.
 struct GlassTextFieldStyle: TextFieldStyle {
+    /// A symbol drawn inside the capsule at its leading edge, for a search field.
+    /// The text is laid out after it, so the glyph and the text never overlap.
+    var leadingSymbol: String? = nil
+
     func _body(configuration: TextField<Self._Label>) -> some View {
-        configuration
-            .textFieldStyle(.plain)
-            .font(Theme.Font.body())
-            .foregroundStyle(Theme.Colors.ink)
-            .padding(.horizontal, Theme.Space.md)
-            .frame(height: 32)
-            .background(Color.clear.liquidGlass(radius: Theme.Radius.md))
-            .overlay(
-                RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
-                    .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+        HStack(spacing: Theme.Space.sm) {
+            if let leadingSymbol {
+                Image(systemName: leadingSymbol)
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .accessibilityHidden(true)
+            }
+            configuration
+                .textFieldStyle(.plain)
+                .font(Theme.Font.body())
+                .foregroundStyle(Theme.Colors.ink)
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .frame(height: 32)
+        .background(Color.clear.liquidGlass(radius: Theme.Radius.md))
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
     }
 }
 
 extension TextFieldStyle where Self == GlassTextFieldStyle {
     static var glass: GlassTextFieldStyle { .init() }
+    /// A glass field that shows a magnifier at its leading edge.
+    static var glassSearch: GlassTextFieldStyle { GlassTextFieldStyle(leadingSymbol: "magnifyingglass") }
 }
 
 /// A Liquid Glass switch with an accent-green "on" track. The label and the

@@ -1102,17 +1102,20 @@ struct RecentConversions: View {
         }
     }
 
-    /// The search field and the "needs attention" filter, on their own row under
-    /// the chips. The header has no width left for a field: the title already
-    /// wraps there, and the chips need most of this row.
+    /// The search field with the "needs attention" filter, on their own row under
+    /// the chips, and the origin chips on a second row beneath. The field gets the
+    /// full width of the 360 pt column: sharing one row with the picker left it a
+    /// bare ~80 pt outline that read as invisible when empty.
     private var searchRow: some View {
-        HStack(spacing: Theme.Space.sm) {
+        VStack(alignment: .leading, spacing: Theme.Space.sm) {
             TextField(copy("search.recent.placeholder", mode: mode), text: $query)
-                .textFieldStyle(.plain)
-                .font(Theme.Font.caption())
-                .frame(maxWidth: .infinity, alignment: .leading)
-            OriginFilterBar(selection: $originFilter, counts: originCounts)
-            problemsToggle
+                .textFieldStyle(.glassSearch)
+                .accessibilityLabel(copy("search.recent.placeholder", mode: mode))
+            HStack(spacing: Theme.Space.sm) {
+                OriginFilterBar(selection: $originFilter, counts: originCounts)
+                Spacer(minLength: 0)
+                problemsToggle
+            }
         }
     }
 
