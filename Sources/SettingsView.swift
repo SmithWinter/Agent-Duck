@@ -475,7 +475,9 @@ struct SettingsView: View {
         let title = t("settings.general.agentmode.title")
         return SettingsRow(title: title,
                            caption: t("settings.general.agentmode.subtitle"),
-                           titleColor: mode == .agent ? Theme.Colors.primary : Theme.Colors.ink,
+                           // Words on the agent wash's 6% primary tint read in
+                           // primaryText — plain primary drops below AA there.
+                           titleColor: mode == .agent ? Theme.Colors.primaryText : Theme.Colors.ink,
                            toggle: agentModeBinding) {
             Toggle(isOn: agentModeBinding) {
                 Text(verbatim: title)

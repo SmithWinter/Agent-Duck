@@ -156,7 +156,9 @@ struct SetupView: View {
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     CopyText(Self.titleKey(step))
                         .font(open ? Theme.Font.bodyStrong() : Theme.Font.body())
-                        .foregroundStyle(open ? Theme.Colors.primary : Theme.Colors.ink)
+                        // The open step rides a 6% primary tint; words on a
+                        // primary tint read in primaryText, not plain primary.
+                        .foregroundStyle(open ? Theme.Colors.primaryText : Theme.Colors.ink)
                     CopyText(Self.descriptionKey(step))
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
