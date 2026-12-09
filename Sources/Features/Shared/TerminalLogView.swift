@@ -192,6 +192,10 @@ struct TerminalLogPanel: View {
             .animation(Theme.Motion.pick(Theme.Motion.fade, reduceMotion: reduceMotion), value: isRunning)
         }
         .padding(Theme.Space.md)
+        // Sheets sit on the flat canvas — only the main window and setup keep
+        // the aurora — so the update-log sheet paints its own ground instead of
+        // leaving the default sheet material behind the log.
+        .background(Theme.Colors.canvas)
         // The panel gives in before the parent window does: 420 is the narrowest
         // the line grid and the button row still read at, 600 the width it had.
         .frame(minWidth: 420, idealWidth: 600, maxWidth: 600)
