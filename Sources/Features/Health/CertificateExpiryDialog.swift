@@ -53,7 +53,7 @@ struct CertificateExpiryDialog: View {
 
             VStack(spacing: Theme.Space.sm) {
                 Text(verbatim: shown.headline)
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(Theme.Font.headingMD())
                     .foregroundStyle(Theme.Colors.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -91,7 +91,7 @@ struct CertificateExpiryDialog: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .padding(28)
+        .padding(Theme.Space.xl)
         .frame(width: 460)
     }
 

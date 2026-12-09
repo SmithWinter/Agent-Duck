@@ -148,11 +148,15 @@ enum Theme {
     // `.heading()` text modifiers below so it's one call, not scattered numbers.
     enum Font {
         static func displayLG() -> SwiftUI.Font { .system(size: 30, weight: .semibold, design: .default) }
+        /// The window header's title, a step under the display size.
+        static func headingLG() -> SwiftUI.Font { .system(size: 20, weight: .semibold, design: .default) }
         static func headingMD() -> SwiftUI.Font { .system(size: 18, weight: .semibold, design: .default) }
         static func headingSM() -> SwiftUI.Font { .system(size: 16, weight: .medium,   design: .default) }
         static func body()      -> SwiftUI.Font { .system(size: 14, weight: .regular,  design: .default) }
         static func bodyStrong()-> SwiftUI.Font { .system(size: 14, weight: .medium,   design: .default) }
         static func caption()   -> SwiftUI.Font { .system(size: 12, weight: .regular,  design: .default) }
+        /// A caption that carries a value: a stamp, a count, a step's number.
+        static func captionStrong() -> SwiftUI.Font { .system(size: 12, weight: .semibold, design: .default) }
         static func button()    -> SwiftUI.Font { .system(size: 13, weight: .medium,   design: .default) }
         static func mono()      -> SwiftUI.Font { .system(size: 12, weight: .regular,  design: .monospaced) }
     }

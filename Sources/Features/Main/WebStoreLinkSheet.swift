@@ -62,7 +62,7 @@ struct WebStoreLinkSheet: View {
                 .fixedSize(horizontal: false, vertical: true)
 
             TextField(copy("webstore.sheet.placeholder", mode: mode), text: $text)
-                .textFieldStyle(.roundedBorder)
+                .textFieldStyle(.glass)
                 .focused($fieldFocused)
                 .onSubmit(convert)
                 .accessibilityLabel(copy("webstore.sheet.placeholder", mode: mode))

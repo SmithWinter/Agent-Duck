@@ -18,7 +18,7 @@ struct ExtensionGlyph: View {
                     .fill(Theme.Colors.surfaceCard)
                     .overlay(
                         Text(verbatim: monogram)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(Theme.Font.captionStrong())
                             .foregroundStyle(Theme.Colors.mute))
             }
         }

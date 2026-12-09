@@ -190,10 +190,10 @@ struct UserModeView: View {
                 BrandMark(size: 36)
                 VStack(alignment: .leading, spacing: 2) {
                     CopyText("main.title")
-                        .font(.system(size: 20, weight: .semibold))
+                        .font(Theme.Font.headingLG())
                         .foregroundStyle(Theme.Colors.ink)
                     CopyText("main.subtitle")
-                        .font(.system(size: 13))
+                        .font(Theme.Font.body())
                         .foregroundStyle(Theme.Colors.mute)
                         .lineLimit(2)
                         .fixedSize(horizontal: false, vertical: true)
@@ -796,7 +796,7 @@ struct UserModeView: View {
     /// works instead of looking dead.
     @ViewBuilder
     private func fixLabel(_ title: String, busy: String) -> some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Theme.Space.sm) {
             if vm.xcodeFixing {
                 ProgressView().controlSize(.small)
                 CopyText(busy)
@@ -1255,7 +1255,7 @@ struct RecentConversions: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.Space.sm)
-            .padding(.vertical, 6)
+            .padding(.vertical, Theme.Space.sm)
         }
         .buttonStyle(.plain)
         // The label's padding and the gaps between its pieces are empty space, so
@@ -1395,7 +1395,7 @@ struct RecentConversions: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.Space.sm)
-            .padding(.vertical, 6)
+            .padding(.vertical, Theme.Space.sm)
             .background(
                 RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
                     .fill(hovered == rec.id ? Theme.Colors.surfaceElevated : .clear))
@@ -1522,7 +1522,7 @@ struct ExtensionIcon: View {
     var body: some View {
         ZStack {
             Color.clear
-                .liquidGlass(radius: 16)
+                .liquidGlass(radius: Theme.Radius.xl)
                 .overlay(border)
 
             if let image {
@@ -1548,7 +1548,7 @@ struct ExtensionIcon: View {
 
     @ViewBuilder
     private var border: some View {
-        let shape = RoundedRectangle(cornerRadius: 16, style: .continuous)
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.xl, style: .continuous)
         if placeholder {
             shape.strokeBorder(
                 (hovering ? Theme.Colors.primary : Theme.Colors.hairlineStrong),

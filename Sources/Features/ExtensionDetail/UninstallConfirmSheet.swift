@@ -30,7 +30,7 @@ struct UninstallConfirmSheet: View {
 
             VStack(spacing: Theme.Space.sm) {
                 Text(verbatim: copy("settings.uninstall.headline", mode: mode, args: [name]))
-                    .font(.system(size: 17, weight: .semibold))
+                    .font(Theme.Font.headingMD())
                     .foregroundStyle(Theme.Colors.ink)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
@@ -50,7 +50,7 @@ struct UninstallConfirmSheet: View {
                     .buttonStyle(.raycastDestructive)
             }
         }
-        .padding(28)
+        .padding(Theme.Space.xl)
         .frame(width: 460)
         .background(Theme.Colors.canvas)
     }

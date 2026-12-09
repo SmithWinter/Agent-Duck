@@ -55,7 +55,7 @@ struct TerminalLogView: View {
             if showsHeader { header }
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 2) {
+                    LazyVStack(alignment: .leading, spacing: Theme.Space.xxs) {
                         ForEach(Array(shown.enumerated()), id: \.offset) { index, line in
                             lineRow(line).id(index)
                         }
@@ -84,7 +84,7 @@ struct TerminalLogView: View {
     /// The terminal's title bar: three traffic-light dots and the title, so the
     /// panel reads as a window into a running process.
     private var header: some View {
-        HStack(spacing: 6) {
+        HStack(spacing: Theme.Space.xs) {
             Circle().fill(Color.red.opacity(0.85)).frame(width: 10, height: 10)
             Circle().fill(Color.yellow.opacity(0.85)).frame(width: 10, height: 10)
             Circle().fill(Color.green.opacity(0.85)).frame(width: 10, height: 10)
@@ -96,7 +96,7 @@ struct TerminalLogView: View {
             Spacer(minLength: 0)
         }
         .padding(.horizontal, Theme.Space.sm)
-        .padding(.vertical, 6)
+        .padding(.vertical, Theme.Space.sm)
     }
 
     private func lineRow(_ line: String) -> some View {

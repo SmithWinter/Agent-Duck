@@ -83,7 +83,7 @@ struct AgentStamp: View {
 
     var body: some View {
         CopyText("reveal.stamp.text")
-            .font(.system(size: 11, weight: .bold))
+            .font(Theme.Font.captionStrong())
             .foregroundStyle(Theme.Colors.primary)
             .padding(.horizontal, Theme.Space.sm)
             .padding(.vertical, Theme.Space.xxs + 1)

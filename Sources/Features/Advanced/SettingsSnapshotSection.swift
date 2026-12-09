@@ -122,7 +122,7 @@ struct SettingsSnapshotSection: View {
                     .frame(maxWidth: .infinity)
             }
         }
-        .padding(28)
+        .padding(Theme.Space.xl)
         .frame(width: 460)
         .background(Theme.Colors.canvas)
         .modifier(SheetEntrance())

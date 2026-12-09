@@ -89,7 +89,7 @@ struct IntroHeader: View {
     /// The CLASSIFIED stamp, tilted as if struck on the page.
     private var stamp: some View {
         CopyText("reveal.stamp.text")
-            .font(.system(size: 12, weight: .bold))
+            .font(Theme.Font.captionStrong())
             .foregroundStyle(Theme.Colors.primary)
             .padding(.horizontal, Theme.Space.md)
             .padding(.vertical, Theme.Space.xxs)

@@ -202,7 +202,7 @@ struct SettingsView: View {
             if marked {
                 Spacer(minLength: Theme.Space.xs)
                 Image(systemName: "lock.fill")
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(Theme.Font.captionStrong())
                     .foregroundStyle(Theme.Colors.primary)
                     .accessibilityHidden(true)
             }

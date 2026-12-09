@@ -281,10 +281,7 @@ struct ChromeImportView: View {
         let count = selected.count
         return HStack(alignment: .center) {
             Button(t("import.action.cancel"), action: dismiss)
-                .buttonStyle(.plain)
-                .font(Theme.Font.button())
-                .foregroundStyle(Theme.Colors.body)
-                .padding(.horizontal, Theme.Space.md)
+                .buttonStyle(.raycastGhost)
                 .keyboardShortcut(.cancelAction)
             Spacer()
             Button(count == 0 ? t("import.action.convert") : t("import.action.convert_count", count)) { start() }

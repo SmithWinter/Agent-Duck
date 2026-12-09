@@ -52,10 +52,7 @@ struct StoreButtonPromptSheet: View {
 
             HStack(spacing: Theme.Space.md) {
                 Button(t("store.prompt.action.dismiss"), action: dismiss)
-                    .buttonStyle(.plain)
-                    .font(Theme.Font.button())
-                    .foregroundStyle(Theme.Colors.body)
-                    .padding(.horizontal, Theme.Space.md)
+                    .buttonStyle(.raycastGhost)
                     .keyboardShortcut(.cancelAction)
                 Spacer(minLength: Theme.Space.sm)
                 Button(t("store.prompt.action.open_safari")) {
@@ -75,7 +72,7 @@ struct StoreButtonPromptSheet: View {
     private func step(_ number: Int, _ text: String) -> some View {
         HStack(spacing: Theme.Space.md) {
             Text(verbatim: "\(number)")
-                .font(.system(size: 12, weight: .semibold))
+                .font(Theme.Font.captionStrong())
                 .foregroundStyle(Theme.Colors.primaryText)
                 .frame(width: 24, height: 24)
                 .background(Circle().fill(Theme.Colors.primary.opacity(0.12)))
