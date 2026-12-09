@@ -120,6 +120,9 @@ final class ContrastTests: XCTestCase {
     /// Status text on its own 15% pill tint, which is how `StatusPill` and
     /// `ExtensionHealthPill` paint behind their labels: a 15% capsule of the
     /// status accent, with the `...Text` variant of that accent for the words.
+    /// The yellow pill paints its own `accentYellowText` as the fill too — the
+    /// plain `accentYellow` is too light to read as a tint at 15% — so that
+    /// pair checks the text variant on itself, the way the app paints it.
     /// The `mute` pair is the ad-hoc and native pills, which paint `body` on a
     /// `mute` capsule.
     ///
@@ -129,7 +132,7 @@ final class ContrastTests: XCTestCase {
             let pairs: [(String, UInt, UInt)] = [
                 ("accentRedText", scheme.accentRedText, scheme.accentRed),
                 ("accentGreenText", scheme.accentGreenText, scheme.accentGreen),
-                ("accentYellowText", scheme.accentYellowText, scheme.accentYellow),
+                ("accentYellowText", scheme.accentYellowText, scheme.accentYellowText),
                 ("body on mute", scheme.body, scheme.mute),
             ]
             for (name, text, fill) in pairs {
@@ -151,7 +154,7 @@ final class ContrastTests: XCTestCase {
             let pairs: [(String, UInt, UInt)] = [
                 ("accentRedText", scheme.accentRedText, scheme.accentRed),
                 ("accentGreenText", scheme.accentGreenText, scheme.accentGreen),
-                ("accentYellowText", scheme.accentYellowText, scheme.accentYellow),
+                ("accentYellowText", scheme.accentYellowText, scheme.accentYellowText),
             ]
             for (name, text, fill) in pairs {
                 let tint = Contrast.blend(fill, over: scheme.surface, alpha: 0.15)
