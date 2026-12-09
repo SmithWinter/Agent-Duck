@@ -303,6 +303,8 @@
 "settings.advanced.page_script.subtitle" = "Slip a <chrome-id>.js from %@ into its pages";
 "settings.advanced.page_script.subtitle_legacy" = "Slip a <chrome-id>.js in from the page-scripts folder of the earlier install";
 "settings.advanced.page_script.title" = "Slip in Page Scripts";
+"settings.advanced.panel_query.example" = "e.g. ?view=sidebar";
+"settings.advanced.panel_query.field" = "Query to carry in";
 "settings.advanced.panel_query.subtitle" = "Pass custom query parameters into the popovers Safari shows";
 "settings.advanced.panel_query.title" = "Override side-panel query";
 "settings.advanced.settings_file.choose" = "Choose an Agent Duck settings file.";

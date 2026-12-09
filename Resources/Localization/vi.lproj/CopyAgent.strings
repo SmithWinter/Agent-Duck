@@ -303,6 +303,8 @@
 "settings.advanced.page_script.subtitle" = "Lén chèn <chrome-id>.js từ %@ vào các trang";
 "settings.advanced.page_script.subtitle_legacy" = "Lén chèn <chrome-id>.js từ thư mục page-scripts của bản cài đặt trước đó";
 "settings.advanced.page_script.title" = "Lén cài page script";
+"settings.advanced.panel_query.example" = "ví dụ ?view=sidebar";
+"settings.advanced.panel_query.field" = "Query mang theo";
 "settings.advanced.panel_query.subtitle" = "Truyền tham số truy vấn riêng vào popover mà Safari hiển thị";
 "settings.advanced.panel_query.title" = "Đổi query của side panel";
 "settings.advanced.settings_file.choose" = "Chọn tệp cài đặt Agent Duck.";

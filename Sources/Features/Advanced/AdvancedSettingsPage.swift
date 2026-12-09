@@ -13,6 +13,7 @@ struct AdvancedSettingsPage: View {
     @AppStorage(AdvancedConversionSettings.Key.pageScriptPath) private var pageScriptPath = ""
 
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: Theme.Space.lg) {
@@ -97,17 +98,23 @@ struct AdvancedSettingsPage: View {
                 }
                 .toggleStyle(GlassToggleStyle(showsLabel: false))
             }
-            HStack {
-                Spacer(minLength: Theme.Space.sm)
-                TextField("", text: $panelQuery, prompt: Text(verbatim: "?view=sidebar"))
-                    .textFieldStyle(GlassTextFieldStyle())
-                    .accessibilityLabel(title)
-                    .frame(width: 180)
-                    .disabled(!overridePanelQuery)
+            // The field is a row of its own, labelled and captioned like every
+            // other dependent row in Settings, and only while the override is on:
+            // a bare field pushed to the right edge read as unrelated to the switch
+            // above it.
+            if overridePanelQuery {
+                SettingsRow(title: t("settings.advanced.panel_query.field"),
+                            caption: t("settings.advanced.panel_query.example")) {
+                    TextField("", text: $panelQuery, prompt: Text(verbatim: "?view=sidebar"))
+                        .textFieldStyle(.glass)
+                        .accessibilityLabel(t("settings.advanced.panel_query.field"))
+                        .frame(width: 180)
+                }
+                .transition(.opacity)
             }
-            .padding(.horizontal, Theme.Space.lg)
-            .padding(.bottom, Theme.Space.sm)
         }
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                   value: overridePanelQuery)
     }
 
     private var pageScriptRows: some View {

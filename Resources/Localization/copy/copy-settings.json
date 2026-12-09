@@ -389,6 +389,26 @@
       "vi": "Truyền tham số truy vấn riêng vào popover mà Safari hiển thị"
     }
   },
+  "settings.advanced.panel_query.field": {
+    "standard": {
+      "en": "Query to pass",
+      "vi": "Query truyền vào"
+    },
+    "agent": {
+      "en": "Query to carry in",
+      "vi": "Query mang theo"
+    }
+  },
+  "settings.advanced.panel_query.example": {
+    "standard": {
+      "en": "For example, ?view=sidebar",
+      "vi": "Ví dụ: ?view=sidebar"
+    },
+    "agent": {
+      "en": "e.g. ?view=sidebar",
+      "vi": "ví dụ ?view=sidebar"
+    }
+  },
   "settings.advanced.page_script.subtitle": {
     "standard": {
       "en": "Inject <chrome-id>.js from %@",
