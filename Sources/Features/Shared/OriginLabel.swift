@@ -149,7 +149,10 @@ struct OriginFilterBar: View {
                     } label: {
                         Text(verbatim: "\(option.label(mode: mode)) \(counts[option] ?? 0)")
                             .font(Theme.Font.caption())
-                            .foregroundStyle(selected ? Theme.Colors.primary : Theme.Colors.body)
+                            // The selected chip carries words on a 12% primary
+                            // tint — `primaryText` is the pair for that; plain
+                            // `primary` drops below AA on its own tint.
+                            .foregroundStyle(selected ? Theme.Colors.primaryText : Theme.Colors.body)
                             .padding(.horizontal, Theme.Space.sm)
                             .frame(height: 22)
                             .background(Capsule().fill(
