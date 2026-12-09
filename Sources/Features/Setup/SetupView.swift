@@ -530,7 +530,9 @@ private struct SetupWelcome: View {
     var body: some View {
         VStack(spacing: Theme.Space.lg) {
             DuckMark(look: .followMode, size: 96)
-                .scaleEffect(settled ? 1 : 0.85)
+                // Reduce Motion keeps the 150 ms fade and drops only the
+                // scale, like every other entrance in the app.
+                .scaleEffect(settled || reduceMotion ? 1 : 0.85)
                 .opacity(settled ? 1 : 0)
                 .padding(.bottom, Theme.Space.xs)
             VStack(spacing: Theme.Space.sm) {
@@ -560,10 +562,8 @@ private struct SetupWelcome: View {
             .padding(.top, Theme.Space.xs)
         }
         .onAppear {
-            if reduceMotion {
+            withAnimation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion)) {
                 settled = true
-            } else {
-                withAnimation(Theme.Motion.gentle) { settled = true }
             }
         }
     }
