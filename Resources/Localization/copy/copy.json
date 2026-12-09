@@ -929,16 +929,6 @@
       "vi": "Đột kích Thành phố Chromium…"
     }
   },
-  "menubar.menu.deliveries": {
-    "standard": {
-      "en": "Converted Extensions",
-      "vi": "Extension đã chuyển đổi"
-    },
-    "agent": {
-      "en": "Delivered Extensions",
-      "vi": "Hàng đã giao"
-    }
-  },
   "menubar.menu.settings": {
     "standard": {
       "en": "Settings…",
@@ -967,6 +957,16 @@
     "agent": {
       "en": "Check for Updates…",
       "vi": "Kiểm tra cập nhật…"
+    }
+  },
+  "menubar.menu.check_updates_ready": {
+    "standard": {
+      "en": "Check for Updates — New Version Ready",
+      "vi": "Kiểm tra cập nhật — có bản mới"
+    },
+    "agent": {
+      "en": "Check for Updates — New Drop Waiting",
+      "vi": "Kiểm tra cập nhật — có hàng mới"
     }
   },
   "menubar.menu.quit": {

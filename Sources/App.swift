@@ -547,14 +547,23 @@ private struct AppMenuCommands: Commands {
     var body: some Commands {
         // Sparkle's check sits in the application menu, where macOS users look for it.
         CommandGroup(after: .appInfo) {
-            Button(copy("menubar.menu.check_updates", mode: modes.mode)) {
-                // The check's alerts sheet onto a window, and a menu-bar-only
-                // app has none — without one the checking alert is dropped and
-                // the check is cancelled before it starts. Bring the main
-                // window up first; its ordering is queued on this pass, so the
-                // check goes on the next.
-                MainWindow.show()
+            // The entry names a waiting release the same way the status menu does,
+            // so the teal dot on the status mark is answered wherever the user looks.
+            let entry = StatusItemController.updateEntry(
+                baseTitle: copy("menubar.menu.check_updates", mode: modes.mode),
+                readyTitle: copy("menubar.menu.check_updates_ready", mode: modes.mode),
+                updateAvailable: updater.updateAvailable)
+            Button {
+                // Nothing is raised first: the updater's driver sheets onto the key
+                // window when there is one and presents modally on an activated app
+                // when there is not, so a background check stays in the background.
                 DispatchQueue.main.async { Updater.shared.checkForUpdates() }
+            } label: {
+                if let symbol = entry.symbolName {
+                    Label(entry.title, systemImage: symbol)
+                } else {
+                    Text(verbatim: entry.title)
+                }
             }
             .disabled(!updater.canOfferUpdateCheck)
         }

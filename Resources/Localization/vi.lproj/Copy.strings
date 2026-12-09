@@ -185,9 +185,9 @@
 "menubar.deliveries.update_failed" = "⚠︎ %@: cập nhật thất bại";
 "menubar.menu.briefing" = "Hướng dẫn sử dụng…";
 "menubar.menu.check_updates" = "Kiểm tra cập nhật…";
+"menubar.menu.check_updates_ready" = "Kiểm tra cập nhật — có bản mới";
 "menubar.menu.convert_action" = "Chuyển đổi extension…";
 "menubar.menu.convert_web_store" = "Chuyển đổi từ liên kết Web Store…";
-"menubar.menu.deliveries" = "Extension đã chuyển đổi";
 "menubar.menu.import_action" = "Nhập từ trình duyệt…";
 "menubar.menu.open_app" = "Mở Agent Duck";
 "menubar.menu.quit" = "Thoát Agent Duck";

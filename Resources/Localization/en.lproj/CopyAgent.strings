@@ -185,9 +185,9 @@
 "menubar.deliveries.update_failed" = "⚠︎ %@: update failed";
 "menubar.menu.briefing" = "Mission Briefing…";
 "menubar.menu.check_updates" = "Check for Updates…";
+"menubar.menu.check_updates_ready" = "Check for Updates — New Drop Waiting";
 "menubar.menu.convert_action" = "Smuggle into Safari…";
 "menubar.menu.convert_web_store" = "Fetch from the Web Store…";
-"menubar.menu.deliveries" = "Delivered Extensions";
 "menubar.menu.import_action" = "Raid Chromium City…";
 "menubar.menu.open_app" = "Open Agent Duck";
 "menubar.menu.quit" = "Quit Agent Duck";

@@ -214,19 +214,41 @@ final class StatusItemController: NSObject, NSMenuDelegate {
         menu.addItem(.separator())
 
         menu.addItem(recentItem(history: vm.history, vm: vm))
-        menu.addItem(deliveriesItem(history: vm.history))
         menu.addItem(.separator())
 
         menu.addItem(action(T("menubar.menu.settings"), #selector(openSettings), key: ","))
         menu.addItem(action(T("menubar.menu.briefing"), #selector(openBriefing)))
-        let updates = action(T("menubar.menu.check_updates"), #selector(checkForUpdates))
         // Reading `Updater.shared` starts Sparkle, which a test run must not do.
+        let updateEntry = Self.updateEntry(
+            baseTitle: T("menubar.menu.check_updates"),
+            readyTitle: T("menubar.menu.check_updates_ready"),
+            updateAvailable: TestHost.isRunning ? false : Updater.shared.updateAvailable)
+        let updates = action(updateEntry.title, #selector(checkForUpdates))
+        if let symbol = updateEntry.symbolName {
+            updates.image = NSImage(systemSymbolName: symbol, accessibilityDescription: nil)
+        }
         updates.isEnabled = TestHost.isRunning ? false : Updater.shared.canOfferUpdateCheck
         menu.addItem(updates)
         menu.addItem(.separator())
 
         menu.addItem(action(T("menubar.menu.quit"), #selector(quit), key: "q"))
         return menu
+    }
+
+    /// The Check for Updates entry in the state the updater is in. A release
+    /// waiting to install says so, in words and with the download glyph, so the
+    /// open menu answers the teal dot the status mark is already showing.
+    /// Pure, so both the status menu and the app menu read it the same way.
+    struct UpdateMenuEntry: Equatable {
+        let title: String
+        let symbolName: String?
+    }
+
+    static func updateEntry(baseTitle: String, readyTitle: String,
+                            updateAvailable: Bool) -> UpdateMenuEntry {
+        updateAvailable
+            ? UpdateMenuEntry(title: readyTitle, symbolName: "arrow.down.circle.fill")
+            : UpdateMenuEntry(title: baseTitle, symbolName: nil)
     }
 
     /// How many conversions the Recent Conversions submenu lists. The window's
@@ -272,40 +294,6 @@ final class StatusItemController: NSObject, NSMenuDelegate {
                 }
                 againItem.submenu = againMenu
                 submenu.addItem(againItem)
-            }
-        }
-        item.submenu = submenu
-        return item
-    }
-
-    /// The converted extensions, newest first, capped at eight with a count for
-    /// the rest. A submenu rather than inline items, so a long history never
-    /// pushes Quit off the bottom of the screen.
-    private func deliveriesItem(history: ConversionHistory) -> NSMenuItem {
-        let item = NSMenuItem(title: T("menubar.menu.deliveries"), action: nil, keyEquivalent: "")
-        let submenu = NSMenu()
-        submenu.autoenablesItems = false
-
-        if history.records.isEmpty {
-            let empty = NSMenuItem(title: T("menubar.deliveries.empty"), action: nil, keyEquivalent: "")
-            empty.isEnabled = false
-            submenu.addItem(empty)
-        } else {
-            for record in history.records.prefix(8) {
-                let title = record.lastUpdateFailed == true
-                    ? T("menubar.deliveries.update_failed", record.name)
-                    : record.name
-                // A plain label: the submenu lists what is installed, and the
-                // detail sheet is where an extension is acted on.
-                let row = NSMenuItem(title: title, action: nil, keyEquivalent: "")
-                row.isEnabled = false
-                submenu.addItem(row)
-            }
-            if history.records.count > 8 {
-                let more = NSMenuItem(title: T("menubar.deliveries.more", history.records.count - 8),
-                                      action: nil, keyEquivalent: "")
-                more.isEnabled = false
-                submenu.addItem(more)
             }
         }
         item.submenu = submenu
@@ -386,11 +374,11 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     @objc private func checkForUpdates() {
-        // The check's alerts sheet onto a window; a menu-bar-only app has
-        // none, and without one the checking alert is dropped. Bring the main
-        // window up first — its ordering is queued on this pass, so the check
-        // goes on the next, like `convert` below.
-        MainWindow.show()
+        // No window is raised first: `UpdaterUserDriver.presentSheet` shows the
+        // check's alerts on the key window when there is one and runs them
+        // modally on an activated app when there is not, so a check started from
+        // the menu bar stays a menu-bar check instead of pulling the user out of
+        // the app or Space they were in.
         DispatchQueue.main.async { Updater.shared.checkForUpdates() }
     }
 

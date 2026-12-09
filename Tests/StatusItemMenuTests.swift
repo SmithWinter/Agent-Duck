@@ -37,7 +37,7 @@ final class StatusItemMenuTests: XCTestCase {
         XCTAssertNotNil(item(T("menubar.menu.open_app")))
         XCTAssertNotNil(item(T("menubar.menu.convert_action")))
         XCTAssertNotNil(item(T("menubar.menu.import_action")))
-        XCTAssertNotNil(item(T("menubar.menu.deliveries")))
+        XCTAssertNotNil(item(T("menubar.menu.recent")))
         XCTAssertNotNil(item(T("menubar.menu.settings")))
         XCTAssertNotNil(item(T("menubar.menu.briefing")))
         XCTAssertNotNil(item(T("menubar.menu.check_updates")))
@@ -58,10 +58,28 @@ final class StatusItemMenuTests: XCTestCase {
         XCTAssertEqual(item(T("menubar.menu.settings"))?.keyEquivalent, ",")
     }
 
-    /// The converted extensions live in a submenu, so the list can be long
-    /// without the menu itself growing.
-    func testTheDeliveriesItemHasASubmenu() {
-        XCTAssertNotNil(item(T("menubar.menu.deliveries"))?.submenu)
+    /// The converted extensions live in one submenu — the recent list, where a
+    /// row opens its dossier — so the list can be long without the menu itself
+    /// growing, and there is no second list repeating the same records.
+    func testTheRecentItemHasASubmenu() {
+        XCTAssertNotNil(item(T("menubar.menu.recent"))?.submenu)
+    }
+
+    /// A release waiting to install is named in the menu, so the teal dot on the
+    /// status mark is answered where the user then looks. Without one, the entry
+    /// keeps its plain label and takes no glyph.
+    func testTheUpdateEntryNamesAWaitingRelease() {
+        let idle = StatusItemController.updateEntry(baseTitle: "Check for Updates…",
+                                                    readyTitle: "Check for Updates — New Version Ready",
+                                                    updateAvailable: false)
+        XCTAssertEqual(idle.title, "Check for Updates…")
+        XCTAssertNil(idle.symbolName)
+
+        let ready = StatusItemController.updateEntry(baseTitle: "Check for Updates…",
+                                                     readyTitle: "Check for Updates — New Version Ready",
+                                                     updateAvailable: true)
+        XCTAssertEqual(ready.title, "Check for Updates — New Version Ready")
+        XCTAssertEqual(ready.symbolName, "arrow.down.circle.fill")
     }
 
     /// Every action points at this controller. A nil target would send the

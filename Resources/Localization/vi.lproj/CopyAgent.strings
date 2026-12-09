@@ -185,9 +185,9 @@
 "menubar.deliveries.update_failed" = "⚠︎ %@: cập nhật thất bại";
 "menubar.menu.briefing" = "Hồ sơ nhiệm vụ…";
 "menubar.menu.check_updates" = "Kiểm tra cập nhật…";
+"menubar.menu.check_updates_ready" = "Kiểm tra cập nhật — có hàng mới";
 "menubar.menu.convert_action" = "Tuồn vào Safari…";
 "menubar.menu.convert_web_store" = "Tuồn từ Web Store…";
-"menubar.menu.deliveries" = "Hàng đã giao";
 "menubar.menu.import_action" = "Đột kích Thành phố Chromium…";
 "menubar.menu.open_app" = "Mở Agent Duck";
 "menubar.menu.quit" = "Thoát Agent Duck";

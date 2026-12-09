@@ -185,9 +185,9 @@
 "menubar.deliveries.update_failed" = "⚠︎ %@: update failed";
 "menubar.menu.briefing" = "Welcome Tour…";
 "menubar.menu.check_updates" = "Check for Updates…";
+"menubar.menu.check_updates_ready" = "Check for Updates — New Version Ready";
 "menubar.menu.convert_action" = "Convert Extension…";
 "menubar.menu.convert_web_store" = "Convert from Web Store Link…";
-"menubar.menu.deliveries" = "Converted Extensions";
 "menubar.menu.import_action" = "Import from Browsers…";
 "menubar.menu.open_app" = "Open Agent Duck";
 "menubar.menu.quit" = "Quit Agent Duck";
