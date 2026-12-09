@@ -2,6 +2,22 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.13-beta — 2026-12-09
+
+### Sửa
+- **Alert "Đang kiểm tra cập nhật…" không còn sống lâu hơn ca kiểm tra trên đường menu-bar** (`124a9b4`): khi không có cửa sổ nào mở (ứng dụng khác đang ở trước), alert được giữ trước khi trình và được chính kết quả ca kiểm tra đóng lại, thay vì kẹt trên màn hình sau alert kết quả — và một cú bấm nhầm vào ca kiểm tra đã xong không còn huỷ được nó.
+- **Bỏ qua hoặc "để sau" một bản cập nhật xoá dấu "có bản mới" trên menu** (`498a1e9`): bản bị bỏ qua sẽ không bao giờ được đề nghị lại, nên chấm teal và dòng cập nhật ngừng hứa suông cho tới khi một lần kiểm tra sau không tìm thấy gì.
+- **Pill trạng thái đạt WCAG AA ở chế độ Sáng trên mọi macOS** (`1def8b2`, `df07d51`, `75ed546`): thẻ Settings vẽ đúng nền đặc mà tỉ lệ tương phản của pill được ghim vào, và header dossier nằm trên một thẻ có inset đúng — không còn nền kính vẽ đậm hơn mức test đo.
+- **Nút chính bị vô hiệu đọc ra là "bị vô hiệu", không phải một nút trống** (`836d3de`): kiểu mờ 40% cả nút (gần đen trên nền teal, ~1.3:1) được thay bằng nền trung tính và chữ ash.
+- **Chữ nằm trên nền teal nhạt đọc bằng cặp màu đậm hơn** (`504fcd6`, `9f8fb76`): chip origin đang chọn, row agent-mode và bước đang mở ở Setup dùng `primaryText` — đúng cặp mà bảng màu giữ riêng cho nền đó.
+- **Form báo cáo và dossier cuộn phần giữa, nút luôn với tới** (`c0dba2f`, `1e5fe44`): mỗi sheet một vùng cuộn — khối thống kê và báo cáo đầy đủ là preview bị cắt khung, không còn scroller lồng nhau nuốt con lăn.
+- **Dòng cuối của log terminal luôn cuộn vào tầm nhìn** (`1df6f4c`): con trỏ giữ chỗ sau khi run kết thúc nên đợt tiết lộ cuối có chỗ neo; sheet nhật ký cập nhật nằm trên nền canvas phẳng như mọi sheet (`0d3179d`), và mép panel đọc rõ ở chế độ Sáng (`3e4ee10`).
+- **Card giao hàng ghim con dấu và tiêu đề, chỉ phần đuôi cuộn** (`6b99083`): hai scroller không bao giờ lồng nhau, và lớp confetti không bao giờ chắn cú bấm.
+- **Reduce Motion giữ các cross-fade** (`5514fec`, `1b38d6c`): cross-fade menu-bar và fade 150 ms của màn chào Setup vẫn chạy dưới Reduce Motion, chỉ bỏ scale và dịch chuyển; mọi animation nay đọc một nguồn motion (`c4c58f8`).
+
+### Thay đổi
+- **Menu-bar còn một danh sách chuyển đổi duy nhất** (`012fffa`): submenu giao hàng trùng lặp biến mất, entry cập nhật được đánh dấu khi có bản chờ, và một lần kiểm tra không còn ép mở cửa sổ chính. Ô tìm kiếm mặc capsule kính chung (`8339ce8`), các row Settings có divider và hàng phiên bản có nhãn (`d11b913`), nút phá huỷ giãn theo row gọi nó (`69ce28e`).
+
 ## 3.0.12-beta — 2026-12-07
 
 ### Sửa

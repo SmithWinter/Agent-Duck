@@ -2,6 +2,22 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.13-beta — 2026-12-09
+
+### Fixed
+- **The "Checking for Updates…" alert no longer outlives the stakeout on the menu-bar route** (`124a9b4`): with no window in the field (another app frontmost), the alert is claimed before it is presented and taken down by the check's own report — instead of standing stranded behind the result card. A stray click on a finished check can no longer blow it off either.
+- **Skipping or deferring a delivery clears the menu's "cargo waiting" dot** (`498a1e9`): a skipped release is never offered again, so the dot and the update entry stop promising what HQ already let go.
+- **Status pills pass WCAG AA in Light mode on every Mac on the beat** (`1def8b2`, `df07d51`, `75ed546`): the Settings shelves paint the solid ground the pills' contrast is pinned to, and the dossier header sits on a properly inset card — no more glass rendering darker than the tests measure.
+- **A disabled primary button reads as off-duty, not as a blank pill** (`836d3de`): the whole-button 40% fade (near-black on teal, ~1.3:1) is replaced by a neutral surface and an ash label.
+- **Words on a teal tint read in the darker pair** (`504fcd6`, `9f8fb76`): the selected origin chip, the agent-mode row and the setup's open step use `primaryText`, the pair the palette keeps for exactly that ground.
+- **The feedback form and the dossier scroll their middle and keep their buttons within reach** (`c0dba2f`, `1e5fe44`): one scroll region each — the stats and full-report previews are clipped, not nested scrollers that swallow the wheel.
+- **The terminal log's last lines always roll into view** (`1df6f4c`): the cursor stays mounted after the run signs off, so the final reveal has an anchor; the update-log sheet sits on the flat canvas like every other sheet (`0d3179d`), and the panel's edge is legible in Light mode (`3e4ee10`).
+- **A delivered card pins its seal and title and lets only the tail scroll** (`6b99083`): two scrollers never nest, and the confetti overlay never takes a click meant for the button.
+- **Reduce Motion keeps its cross-fades** (`5514fec`, `1b38d6c`): the menu-bar cross-fade and the setup welcome's 150 ms fade stay on under Reduce Motion, dropping only scale and travel; every animation now reads one motion owner (`c4c58f8`).
+
+### Changed
+- **One conversions list on the menu-bar beat** (`012fffa`): the duplicated deliveries submenu is gone, the update entry is marked when a release is waiting, and a check no longer forces the main window open. Search fields wear the same glass capsule (`8339ce8`), Settings rows got dividers and a labelled version row (`d11b913`), and destructive buttons stretch to their caller's row (`69ce28e`).
+
 ## 3.0.12-beta — 2026-12-07
 
 ### Fixed
