@@ -66,9 +66,14 @@ struct TerminalLogView: View {
                         ForEach(Array(shown.enumerated()), id: \.offset) { index, line in
                             lineRow(line).id(index)
                         }
-                        if isRunning {
-                            Cursor(isSolid: reduceMotion).id(shown.count)
-                        }
+                        // The cursor carries the id the final reveal scrolls to,
+                        // so it stays mounted even after the run ends —
+                        // invisible, but still findable, or the last lines land
+                        // below the fold.
+                        Cursor(isSolid: reduceMotion)
+                            .opacity(isRunning ? 1 : 0)
+                            .accessibilityHidden(!isRunning)
+                            .id(shown.count)
                     }
                     .padding(Theme.Space.sm)
                 }
