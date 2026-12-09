@@ -47,61 +47,74 @@ struct FeedbackSheet: View {
             CopyText("feedback.sheet.title")
                 .font(Theme.Font.headingSM())
                 .foregroundStyle(Theme.Colors.ink)
-            CopyText("feedback.sheet.message")
-                .font(Theme.Font.body())
-                .foregroundStyle(Theme.Colors.mute)
-                .fixedSize(horizontal: false, vertical: true)
 
-            TextField(copy("feedback.sheet.title_placeholder", mode: mode), text: $title)
-                .textFieldStyle(.roundedBorder)
-                .accessibilityLabel(copy("feedback.sheet.title_placeholder", mode: mode))
-
-            CopyText("feedback.sheet.body_placeholder")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-            TextEditor(text: $whatHappened)
-                .font(Theme.Font.body())
-                .frame(height: 88)
-                .focused($bodyFocused)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.Colors.hairline))
-                .accessibilityLabel(copy("feedback.sheet.body_placeholder", mode: mode))
-
-            CopyText("feedback.sheet.stats_caption")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
+            // The form scrolls between the title and the buttons: expanding the full
+            // report adds 160 pt, and a multi-line send failure adds more, which used
+            // to push the buttons past the bottom of a 13-inch screen.
             ScrollView {
-                Text(verbatim: StatsReport.statsBlock(entries))
-                    .font(Theme.Font.mono())
-                    .foregroundStyle(Theme.Colors.body)
-                    .textSelection(.enabled)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(Theme.Space.sm)
-            }
-            .frame(height: 104)
-            .background(Theme.Colors.surface)
-            .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.Colors.hairline))
+                VStack(alignment: .leading, spacing: Theme.Space.md) {
+                    CopyText("feedback.sheet.message")
+                        .font(Theme.Font.body())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .fixedSize(horizontal: false, vertical: true)
 
-            // The stats block above is only part of what is posted: the payload also
-            // carries the whole diagnostics report, which names every converted
-            // extension and includes the log. Showing the exact string that will be
-            // sent — not a rebuild of it — is the only way the caption above can be
-            // true. Collapsed by default so the sheet still fits a 13-inch screen.
-            DisclosureGroup(isExpanded: $showsFullReport) {
-                ScrollView {
-                    Text(verbatim: DiagnosticsExport.report(DiagnosticsExport.liveInput()))
-                        .font(Theme.Font.mono())
-                        .foregroundStyle(Theme.Colors.body)
-                        .textSelection(.enabled)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(Theme.Space.sm)
+                    TextField(copy("feedback.sheet.title_placeholder", mode: mode), text: $title)
+                        .textFieldStyle(.glass)
+                        .accessibilityLabel(copy("feedback.sheet.title_placeholder", mode: mode))
+
+                    CopyText("feedback.sheet.body_placeholder")
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                    TextEditor(text: $whatHappened)
+                        .font(Theme.Font.body())
+                        .frame(height: 88)
+                        .focused($bodyFocused)
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                            .strokeBorder(Theme.Colors.hairline))
+                        .accessibilityLabel(copy("feedback.sheet.body_placeholder", mode: mode))
+
+                    CopyText("feedback.sheet.stats_caption")
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                    ScrollView {
+                        Text(verbatim: StatsReport.statsBlock(entries))
+                            .font(Theme.Font.mono())
+                            .foregroundStyle(Theme.Colors.body)
+                            .textSelection(.enabled)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(Theme.Space.sm)
+                    }
+                    .frame(height: 104)
+                    .background(Theme.Colors.surface)
+                    .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                        .strokeBorder(Theme.Colors.hairline))
+
+                    // The stats block above is only part of what is posted: the payload
+                    // also carries the whole diagnostics report, which names every
+                    // converted extension and includes the log. Showing the exact string
+                    // that will be sent — not a rebuild of it — is the only way the
+                    // caption above can be true. Collapsed by default so the sheet still
+                    // fits a 13-inch screen.
+                    DisclosureGroup(isExpanded: $showsFullReport) {
+                        ScrollView {
+                            Text(verbatim: DiagnosticsExport.report(DiagnosticsExport.liveInput()))
+                                .font(Theme.Font.mono())
+                                .foregroundStyle(Theme.Colors.body)
+                                .textSelection(.enabled)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(Theme.Space.sm)
+                        }
+                        .frame(height: 160)
+                        .background(Theme.Colors.surface)
+                        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                            .strokeBorder(Theme.Colors.hairline))
+                    } label: {
+                        CopyText("feedback.sheet.full_report_label")
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                    }
                 }
-                .frame(height: 160)
-                .background(Theme.Colors.surface)
-                .overlay(RoundedRectangle(cornerRadius: 6).stroke(Theme.Colors.hairline))
-            } label: {
-                CopyText("feedback.sheet.full_report_label")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
 
             HStack(spacing: Theme.Space.md) {

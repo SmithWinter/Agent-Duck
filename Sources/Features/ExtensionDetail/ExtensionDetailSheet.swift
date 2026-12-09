@@ -51,45 +51,53 @@ struct ExtensionDetailSheet: View {
                 .font(Theme.Font.headingSM())
                 .foregroundStyle(Theme.Colors.ink)
 
-            header
+            // The dossier scrolls between the title and the buttons: a foreign host
+            // with a long name, or a re-sign's loader and note, used to push the
+            // buttons off a short screen. The button row stays put and clickable.
+            ScrollView {
+                VStack(alignment: .leading, spacing: Theme.Space.lg) {
+                    header
 
-            SettingsCard {
-                VStack(alignment: .leading, spacing: Theme.Space.sm) {
-                    Text(verbatim: copy("extension.detail.section.tech", mode: mode).uppercased())
-                        .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.primary)
-                        .padding(.bottom, Theme.Space.xxs)
-                    propertyRow(copy("extension.detail.label.app_path", mode: mode),
-                                value: installedPath ?? "—", mono: true)
-                    propertyRow(copy("extension.detail.label.signing", mode: mode), value: signingText)
-                    propertyRow(copy("extension.detail.label.expiry", mode: mode), value: expiryText)
-                    propertyRow(copy("extension.detail.label.sandbox", mode: mode), value: sandboxText)
-                    propertyRow(copy("extension.detail.label.pluginkit", mode: mode), value: pluginKitText)
+                    SettingsCard {
+                        VStack(alignment: .leading, spacing: Theme.Space.sm) {
+                            Text(verbatim: copy("extension.detail.section.tech", mode: mode).uppercased())
+                                .font(Theme.Font.caption())
+                                .foregroundStyle(Theme.Colors.primary)
+                                .padding(.bottom, Theme.Space.xxs)
+                            propertyRow(copy("extension.detail.label.app_path", mode: mode),
+                                        value: installedPath ?? "—", mono: true)
+                            propertyRow(copy("extension.detail.label.signing", mode: mode), value: signingText)
+                            propertyRow(copy("extension.detail.label.expiry", mode: mode), value: expiryText)
+                            propertyRow(copy("extension.detail.label.sandbox", mode: mode), value: sandboxText)
+                            propertyRow(copy("extension.detail.label.pluginkit", mode: mode), value: pluginKitText)
+                        }
+                        .padding(Theme.Space.lg)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    // While this extension re-signs, the percent loader shows where it is —
+                    // the steps (copy, sign each extension, sign the app, swap, register) can
+                    // take a while on a big extension, and a disabled button alone says
+                    // nothing about that.
+                    if isBusy, let resignProgress {
+                        PercentLoader(progress: resignProgress)
+                            .transition(swapTransition)
+                    }
+
+                    // A foreign host is signed by its own developer, so this app won't touch
+                    // it: the reason sits where the button is, not only in a tooltip. The
+                    // copy follows the origin — App Store vs another developer's native.
+                    if isForeign {
+                        Text(verbatim: copy(ExtensionOrigin.resignRefusalKey(origin: record.installedOrigin),
+                                            mode: mode))
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .transition(swapTransition)
+                    }
                 }
-                .padding(Theme.Space.lg)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            }
-
-            // While this extension re-signs, the percent loader shows where it is —
-            // the steps (copy, sign each extension, sign the app, swap, register) can
-            // take a while on a big extension, and a disabled button alone says
-            // nothing about that.
-            if isBusy, let resignProgress {
-                PercentLoader(progress: resignProgress)
-                    .transition(swapTransition)
-            }
-
-            // A foreign host is signed by its own developer, so this app won't touch
-            // it: the reason sits where the button is, not only in a tooltip. The
-            // copy follows the origin — App Store vs another developer's native.
-            if isForeign {
-                Text(verbatim: copy(ExtensionOrigin.resignRefusalKey(origin: record.installedOrigin),
-                                    mode: mode))
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .transition(swapTransition)
             }
 
             actionButtons
