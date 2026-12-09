@@ -319,11 +319,12 @@ struct UserModeView: View {
         return dropCardHeight - Self.routeRowHeight - Theme.Space.lg
     }
 
-    /// Whether the card body can outgrow the height its state asks for: the
-    /// delivered card opens a carry-over list and the failed card shows a log
-    /// excerpt. Both scroll instead of pushing the buttons below the fold.
+    /// Whether the card body can outgrow the height its state asks for. The failed
+    /// card shows a log excerpt, which scrolls instead of pushing the buttons below
+    /// the fold. The delivered card is not here: it pins its own head and scrolls
+    /// only its tail, so a second scroll view around it would nest two.
     private var cardBodyScrolls: Bool {
-        vm.phase == .done || vm.phase == .failed
+        vm.phase == .failed
     }
 
     private var dropCard: some View {

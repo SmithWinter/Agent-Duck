@@ -124,76 +124,20 @@ struct DeliveredCard: View {
     var body: some View {
         let seal = RoundedRectangle(cornerRadius: mode == .agent ? 14 : 28, style: .continuous)
         VStack(spacing: Theme.Space.sm) {
-            ZStack {
-                if !reduceMotion {
-                    // One ring that expands and fades: the success halo.
-                    Circle()
-                        .stroke(Theme.Colors.accentGreen, lineWidth: 2)
-                        .frame(width: 56, height: 56)
-                        .scaleEffect(halo ? 1.8 : 1)
-                        .opacity(halo ? 0 : 0.6)
-                }
-                seal
-                    .fill(Theme.Colors.accentGreen.opacity(0.15))
-                    .overlay(seal.strokeBorder(Theme.Colors.accentGreen, lineWidth: 2))
-                    .frame(width: 56, height: 56)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Theme.Colors.accentGreen)
-                    .bounceSymbol(landed)
-            }
-            .scaleEffect(landed || reduceMotion ? 1 : 0.8)
-            .animation(Theme.Motion.pick(Theme.Motion.durationStandard, reduceMotion: reduceMotion), value: landed)
+            // The seal and the titles are what the card is about, so they stay put.
+            head(seal: seal)
 
-            VStack(spacing: Theme.Space.xxs) {
-                Text(verbatim: extensionDisplayName(vm.extInfo, inputPath: vm.options.inputPath))
-                    .font(Theme.Font.headingMD())
-                    .foregroundStyle(Theme.Colors.ink)
-                    .lineLimit(1)
-                    .truncationMode(.middle)
-                CopyText("main.delivered.title")
-                    .font(Theme.Font.bodyStrong())
-                    .foregroundStyle(Theme.Colors.body)
-                CopyText("main.delivered.subtitle")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .multilineTextAlignment(.center)
-            }
-
-            // How the build is signed decides whether Safari needs anything more
-            // from the user: a team-signed build only needs the switch in Safari.
-            StatusPill(text: copy(vm.lastBuildAdHoc ? "main.delivered.pill.adhoc" : "main.delivered.pill.team",
-                                  mode: mode),
-                       kind: vm.lastBuildAdHoc ? .adHoc : .healthy)
-                .fixedSize()
-
-            // A run can succeed and still come out ad-hoc: Safari then refuses
-            // the extension until the unsigned toggle is on, so it is said here.
-            if vm.lastBuildAdHoc {
-                CopyText("main.delivered.adhoc")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.accentYellowText)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            // Saved settings over the size cap were left in the browser.
-            if vm.settingsNotice != nil {
-                CopyText("settings.carry.too_large")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.mute)
-                    .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-
-            // What the browser's saved settings came to, while the fold beside the
-            // buttons is open: the keys that came along and the ones that could not
-            // be carried, so a theme that did not survive is explained here rather
-            // than staying a mystery inside the extension.
-            if showsCarryDetail, let report = vm.settingsCarryReport, !report.isEmpty {
-                SettingsCarryDetail(report: report)
-                    .padding(.top, Theme.Space.xxs)
-                    .transition(.opacity)
+            // The rest is what can grow: the signing pill, the notes, and the
+            // carry-over keys when the fold beside the buttons is open. Only this
+            // part scrolls, and only when the window leaves the card too little
+            // room, so a long carry list never pushes the seal out of sight or
+            // nests a second scroll view under the card.
+            ViewThatFits(in: .vertical) {
+                tail(carryScrolls: true)
+                // Too little room: the tail is the one thing that scrolls. The
+                // carry list then expands inside it instead of taking a scroll
+                // view of its own, so the card never nests two.
+                ScrollView { tail(carryScrolls: false) }
             }
         }
         // Drives the carry fold's insert/remove; on the parent so the conditional
@@ -245,6 +189,97 @@ struct DeliveredCard: View {
             }
         }
     }
+
+    /// The seal and the delivery headline: fixed, so the result reads the same
+    /// whether or not the tail below it is scrolling.
+    private func head(seal: RoundedRectangle) -> some View {
+        VStack(spacing: Theme.Space.sm) {
+            ZStack {
+                if !reduceMotion {
+                    // One ring that expands and fades: the success halo.
+                    Circle()
+                        .stroke(Theme.Colors.accentGreen, lineWidth: 2)
+                        .frame(width: 56, height: 56)
+                        .scaleEffect(halo ? 1.8 : 1)
+                        .opacity(halo ? 0 : 0.6)
+                }
+                seal
+                    .fill(Theme.Colors.accentGreen.opacity(0.15))
+                    .overlay(seal.strokeBorder(Theme.Colors.accentGreen, lineWidth: 2))
+                    .frame(width: 56, height: 56)
+                Image(systemName: "checkmark")
+                    .font(.system(size: 24, weight: .bold))
+                    .foregroundStyle(Theme.Colors.accentGreen)
+                    .bounceSymbol(landed)
+            }
+            .scaleEffect(landed || reduceMotion ? 1 : 0.8)
+            .animation(Theme.Motion.pick(Theme.Motion.durationStandard, reduceMotion: reduceMotion), value: landed)
+
+            VStack(spacing: Theme.Space.xxs) {
+                Text(verbatim: extensionDisplayName(vm.extInfo, inputPath: vm.options.inputPath))
+                    .font(Theme.Font.headingMD())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                CopyText("main.delivered.title")
+                    .font(Theme.Font.bodyStrong())
+                    .foregroundStyle(Theme.Colors.body)
+                CopyText("main.delivered.subtitle")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .multilineTextAlignment(.center)
+            }
+        }
+    }
+
+    /// Everything under the headline: the signing pill, the two notes and the
+    /// carry-over keys. `carryScrolls` says whether the carry list keeps its own
+    /// scroll view, which it only does while the tail as a whole still fits.
+    private func tail(carryScrolls: Bool) -> some View {
+        tailBody(carryScrolls: carryScrolls)
+    }
+
+    @ViewBuilder
+    private func tailBody(carryScrolls: Bool) -> some View {
+        VStack(spacing: Theme.Space.sm) {
+            // How the build is signed decides whether Safari needs anything more
+            // from the user: a team-signed build only needs the switch in Safari.
+            StatusPill(text: copy(vm.lastBuildAdHoc ? "main.delivered.pill.adhoc" : "main.delivered.pill.team",
+                                  mode: mode),
+                       kind: vm.lastBuildAdHoc ? .adHoc : .healthy)
+                .fixedSize()
+
+            // A run can succeed and still come out ad-hoc: Safari then refuses
+            // the extension until the unsigned toggle is on, so it is said here.
+            if vm.lastBuildAdHoc {
+                CopyText("main.delivered.adhoc")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.accentYellowText)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            // Saved settings over the size cap were left in the browser.
+            if vm.settingsNotice != nil {
+                CopyText("settings.carry.too_large")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            // What the browser's saved settings came to, while the fold beside the
+            // buttons is open: the keys that came along and the ones that could not
+            // be carried, so a theme that did not survive is explained here rather
+            // than staying a mystery inside the extension.
+            if showsCarryDetail, let report = vm.settingsCarryReport, !report.isEmpty {
+                SettingsCarryDetail(report: report, scrolls: carryScrolls)
+                    .padding(.top, Theme.Space.xxs)
+                    .transition(.opacity)
+            }
+        }
+    }
+
 }
 
 /// What a carry-over kept and what it could not. The whole card is inert, so this
@@ -254,6 +289,10 @@ struct DeliveredCard: View {
 /// taller than the window.
 private struct SettingsCarryDetail: View {
     let report: SettingsCarryReport
+    /// Whether the list caps its own height and scrolls. False when the card is
+    /// already scrolling the list's parent, which keeps one scroll region under
+    /// the pointer instead of two.
+    var scrolls: Bool = true
 
     /// How tall the list may get before it scrolls. A browser profile can carry
     /// dozens of keys, and every one of them would otherwise push the buttons under
@@ -262,11 +301,16 @@ private struct SettingsCarryDetail: View {
 
     @Environment(\.appMode) private var mode
 
+    @ViewBuilder
     var body: some View {
-        ScrollView {
+        if scrolls {
+            ScrollView {
+                rows
+            }
+            .frame(maxHeight: Self.maxHeight)
+        } else {
             rows
         }
-        .frame(maxHeight: Self.maxHeight)
     }
 
     private var rows: some View {
