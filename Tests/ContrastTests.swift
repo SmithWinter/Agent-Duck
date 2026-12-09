@@ -117,14 +117,20 @@ final class ContrastTests: XCTestCase {
         }
     }
 
-    /// Status text on its own 15% pill tint, which is how the status pills paint
-    /// behind their labels.
+    /// Status text on its own 15% pill tint, which is how `StatusPill` and
+    /// `ExtensionHealthPill` paint behind their labels: a 15% capsule of the
+    /// status accent, with the `...Text` variant of that accent for the words.
+    /// The `mute` pair is the ad-hoc and native pills, which paint `body` on a
+    /// `mute` capsule.
+    ///
+    /// The ground here is `surface`, where a list row paints its pills.
     func testStatusTextMeetsAAOnItsPillTint() {
         for scheme in schemes {
             let pairs: [(String, UInt, UInt)] = [
                 ("accentRedText", scheme.accentRedText, scheme.accentRed),
                 ("accentGreenText", scheme.accentGreenText, scheme.accentGreen),
                 ("accentYellowText", scheme.accentYellowText, scheme.accentYellow),
+                ("body on mute", scheme.body, scheme.mute),
             ]
             for (name, text, fill) in pairs {
                 let tint = Contrast.blend(fill, over: scheme.surface, alpha: 0.15)
@@ -132,6 +138,68 @@ final class ContrastTests: XCTestCase {
                 XCTAssertGreaterThanOrEqual(
                     ratio, minimumTextRatio,
                     "\(scheme.name): \(name) on its 15% tint is \(String(format: "%.2f", ratio)):1")
+            }
+        }
+    }
+
+    /// The same pills on the other ground the app paints them on.
+    ///
+    /// `ExtensionDetailSheet`'s header and the health banner put their pills
+    /// straight on the sheet `canvas` instead of on a card, and the canvas is
+    /// darker than the surface underneath a text pill. Light mode misses AA
+    /// there: the red pill lands at 4.18:1 and the yellow at 4.31:1, while the
+    /// same two clear it on a card.
+    ///
+    /// Recorded as an expected failure rather than dropped or asserted as-is, so
+    /// the gap stays visible in the suite and cannot silently spread. Closing it
+    /// takes a design decision — a card ground under those pills, or a darker
+    /// red and yellow text token — and `strict` will fail this test the moment it
+    /// lands, which is the signal to promote the pair back into the AA test above.
+    func testStatusTextOnTheCanvasGroundIsTheKnownGap() {
+        XCTExpectFailure(
+            "light red 4.18:1 and yellow 4.31:1 on canvas: the pills need a card ground or a darker text token",
+            strict: true)
+        for scheme in schemes {
+            let pairs: [(String, UInt, UInt)] = [
+                ("accentRedText", scheme.accentRedText, scheme.accentRed),
+                ("accentGreenText", scheme.accentGreenText, scheme.accentGreen),
+                ("accentYellowText", scheme.accentYellowText, scheme.accentYellow),
+            ]
+            for (name, text, fill) in pairs {
+                let tint = Contrast.blend(fill, over: scheme.canvas, alpha: 0.15)
+                let ratio = Contrast.ratio(text, tint)
+                XCTAssertGreaterThanOrEqual(
+                    ratio, minimumTextRatio,
+                    "\(scheme.name): \(name) on its 15% tint over canvas is \(String(format: "%.2f", ratio)):1")
+            }
+        }
+    }
+
+    /// The `OriginLabel` chips: 12% capsules, with their own text variant.
+    ///
+    /// They appear on a list row (`surface`), on a row inside the queue panel
+    /// (`surfaceElevated`) and in the detail sheet's header (`canvas`). No red
+    /// chip exists — the origin groups are green, teal, blue and mute — so the
+    /// red pair is not part of this table.
+    func testOriginChipTextMeetsAAOnEveryGroundItSits() {
+        for scheme in schemes {
+            let chips: [(String, UInt, UInt)] = [
+                ("own: accentGreenText on green", scheme.accentGreenText, scheme.accentGreen),
+                ("converted: primaryText on primary", scheme.primaryText, scheme.primary),
+                ("appStore: accentBlueText on blue", scheme.accentBlueText, scheme.accentBlue),
+                ("native: body on mute", scheme.body, scheme.mute),
+            ]
+            let grounds: [(String, UInt)] = [("surface", scheme.surface),
+                                             ("surfaceElevated", scheme.surfaceElevated),
+                                             ("canvas", scheme.canvas)]
+            for (name, text, fill) in chips {
+                for (groundName, ground) in grounds {
+                    let tint = Contrast.blend(fill, over: ground, alpha: 0.12)
+                    let ratio = Contrast.ratio(text, tint)
+                    XCTAssertGreaterThanOrEqual(
+                        ratio, minimumTextRatio,
+                        "\(scheme.name): \(name) on its 12% tint over \(groundName) is \(String(format: "%.2f", ratio)):1")
+                }
             }
         }
     }
