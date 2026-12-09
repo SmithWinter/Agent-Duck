@@ -93,6 +93,7 @@ struct CertificateExpiryDialog: View {
         }
         .padding(Theme.Space.xl)
         .frame(width: 460)
+        .background(Theme.Colors.canvas)
     }
 
     private struct Presentation {

@@ -248,7 +248,7 @@ struct OfficialVersionSheet: View {
         }
         .padding(Theme.Space.xxl)
         .frame(width: 440)
-        .background(AmbientBackground())
+        .background(Theme.Colors.canvas)
         .closesOnEscape(close)
         .onAppear { OfficialVersionPrompt.shared.questionPresented(question.id) }
     }

@@ -93,7 +93,7 @@ struct ChromeImportView: View {
         }
         .padding(Theme.Space.xl)
         .frame(width: 520)
-        .background(AmbientBackground())
+        .background(Theme.Colors.canvas)
         .task { await load() }
         // Back from System Settings with access granted: look again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in

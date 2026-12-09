@@ -65,7 +65,7 @@ struct StoreButtonPromptSheet: View {
         }
         .padding(Theme.Space.xxl)
         .frame(width: 460)
-        .background(AmbientBackground())
+        .background(Theme.Colors.canvas)
     }
 
     /// One numbered instruction on an elevated card.

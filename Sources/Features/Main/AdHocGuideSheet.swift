@@ -60,7 +60,7 @@ struct AdHocGuideSheet: View {
         }
         .padding(Theme.Space.xl)
         .frame(width: 460)
-        .background(AmbientBackground())
+        .background(Theme.Colors.canvas)
         .closesOnEscape(close)
     }
 }
