@@ -1164,9 +1164,12 @@ struct SettingsView: View {
 
 // MARK: - Settings building blocks
 
-/// A Settings card: a hairline-bordered glass surface holding stacked rows. Callers
-/// place `SettingsRow`s and `SettingsDivider`s inside it. `tint` adds the Agent-mode
-/// wash without changing the card's geometry.
+/// A Settings card: a hairline-bordered solid surface holding stacked rows. The
+/// ground is solid `surface` — the exact step the status pills' AA ratios are
+/// pinned to — because the glass composite on macOS 15–25 renders darker than
+/// `surface` and drops the red and yellow pill text below AA in Light mode.
+/// Callers place `SettingsRow`s and `SettingsDivider`s inside it. `tint` adds
+/// the Agent-mode wash without changing the card's geometry.
 struct SettingsCard<Content: View>: View {
     var tint: Color?
     @ViewBuilder var content: () -> Content
@@ -1177,7 +1180,7 @@ struct SettingsCard<Content: View>: View {
     }
 
     var body: some View {
-        RaycastCard(padding: 0, glass: true) {
+        RaycastCard(padding: 0, glass: false) {
             VStack(alignment: .leading, spacing: 0) {
                 content()
             }
