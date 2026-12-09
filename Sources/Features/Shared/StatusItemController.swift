@@ -83,16 +83,16 @@ final class StatusItemController: NSObject, NSMenuDelegate {
 
     /// Puts a look on the status button. A change of state — the mode, or a badge
     /// arriving or leaving — cross-fades; the pulse's dim phase swaps straight,
-    /// because it is the same mark breathing, not a new one.
+    /// because it is the same mark breathing, not a new one. Reduce Motion keeps
+    /// the cross-fade: it is opacity only, with no travel, which is the shape that
+    /// setting asks for. Only the bounce stands down there.
     private func apply(_ look: MenuBarMark.Look) {
         let previous = lastLook
         lastLook = look
         guard let button = statusItem?.button else { return }
         let image = MenuBarMark.image(for: look)
         let isStateChange = previous.map { $0.mode != look.mode || $0.badge != look.badge } ?? false
-        guard isStateChange,
-              !TestHost.isRunning,
-              !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion else {
+        guard isStateChange, !TestHost.isRunning else {
             // A direct swap takes the button from a fade that may be mid-dip. The
             // abandoned fade's own animation still runs to its trough and its
             // completion no longer writes, so the swap puts the opacity back
@@ -117,7 +117,7 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     /// Fades the button through, swapping the mark at the dimmest point. Opacity
-    /// only and one shot, which is the shape Reduce Motion would keep anyway.
+    /// only and one shot, so it stays on under Reduce Motion.
     private func crossfade(to image: NSImage, on button: NSButton) {
         let generation = fade.claimForFade()
         NSAnimationContext.runAnimationGroup { context in
