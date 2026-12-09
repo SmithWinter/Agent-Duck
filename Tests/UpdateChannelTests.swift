@@ -47,13 +47,28 @@ final class UpdateChannelTests: XCTestCase {
                        (official as NSString).deletingLastPathComponent)
     }
 
-    /// A fresh install has no opt-in, so it stays on official releases.
-    func testTheChannelIsOffUntilTheUserAsksForIt() {
+    /// A fresh install has no opt-in, so it stays on official releases. Pinning
+    /// the feed the app would actually read, not the raw default's own value:
+    /// the app's rule is what keeps a fresh install official, and the feeds must
+    /// differ or the pin cannot tell them apart.
+    func testTheChannelIsOffUntilTheUserAsksForIt() throws {
         let suite = "vibeduck-update-channel-tests-\(UUID().uuidString)"
-        let defaults = try? XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults?.removePersistentDomain(forName: suite) }
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
 
-        XCTAssertFalse(defaults?.bool(forKey: Updater.betaChannelKey) ?? true)
+        let official = try XCTUnwrap(
+            Bundle.main.object(forInfoDictionaryKey: "SUFeedURL") as? String)
+        let betaFeed = try XCTUnwrap(
+            Bundle.main.object(forInfoDictionaryKey: Updater.betaFeedURLKey) as? String)
+
+        XCTAssertNotEqual(betaFeed, official,
+                          "the feeds must differ, or the test cannot tell them apart")
+        XCTAssertEqual(
+            Updater.feedURL(beta: defaults.bool(forKey: Updater.betaChannelKey),
+                            official: official,
+                            betaFeed: betaFeed),
+            official,
+            "with no opt-in the resolved feed must be the official one")
     }
 
     /// The update entry is always offered in a test build, where choosing it
