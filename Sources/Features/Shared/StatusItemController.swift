@@ -374,11 +374,10 @@ final class StatusItemController: NSObject, NSMenuDelegate {
     }
 
     @objc private func checkForUpdates() {
-        // No window is raised first: `UpdaterUserDriver.presentSheet` shows the
-        // check's alerts on the key window when there is one and runs them
-        // modally on an activated app when there is not, so a check started from
-        // the menu bar stays a menu-bar check instead of pulling the user out of
-        // the app or Space they were in.
+        // No window is raised first: `UpdaterUserDriver` sheets the check on the
+        // key window when there is one and floats a non-modal panel when there
+        // is not, so a check started from the menu bar stays a menu-bar check
+        // instead of pulling the user out of the app or Space they were in.
         DispatchQueue.main.async { Updater.shared.checkForUpdates() }
     }
 
