@@ -242,6 +242,7 @@
 		CF59DA557C323C04458DF6E7 /* ConversionStatsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC691B66B19DA0792B0562AC /* ConversionStatsTests.swift */; };
 		CFDF7A0A1683AD1C731BBFB8 /* Feedback.swift in Sources */ = {isa = PBXBuildFile; fileRef = F052B2ECBD5C8CDC73812A2B /* Feedback.swift */; };
 		D07D5C144221A213B13912BC /* Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD416514581648B464560666 /* Tokens.swift */; };
+		D0D164A440EFF3FF5E929E32 /* UpdaterCheckAlertTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2158E492E3796DF4DAE53ED /* UpdaterCheckAlertTests.swift */; };
 		D1A6037F081A6D90AE23F5CB /* ConversionWidgetView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6868B8D9E81DEC3DCD2DFC0 /* ConversionWidgetView.swift */; };
 		D1AFF07FF4A5AC6D53688B6A /* CHANGELOG.vi.md in Resources */ = {isa = PBXBuildFile; fileRef = 694CE9166A85149F4B93DCE7 /* CHANGELOG.vi.md */; };
 		D2CC3F2EE725CEF1F8D340DD /* WebStoreLink.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AEE5BBAFEFE2AF4C46790E5 /* WebStoreLink.swift */; };
@@ -556,6 +557,7 @@
 		BCDD9D5F26B115A07F45858A /* NativeEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NativeEngine.swift; sourceTree = "<group>"; };
 		BD492848467F76E86BAE3E74 /* TerminalLogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TerminalLogView.swift; sourceTree = "<group>"; };
 		BFEB35849E6F0CAA5D50533F /* contract-ok.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = "contract-ok.sh"; sourceTree = "<group>"; };
+		C2158E492E3796DF4DAE53ED /* UpdaterCheckAlertTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdaterCheckAlertTests.swift; sourceTree = "<group>"; };
 		C41BC168AAED3CD370752C03 /* ConversionHistory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConversionHistory.swift; sourceTree = "<group>"; };
 		C42B2AF13CA85936BC6D3B66 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/CopyAgent.strings; sourceTree = "<group>"; };
 		C48C8D888BF2404800C1A201 /* AboutSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsPage.swift; sourceTree = "<group>"; };
@@ -877,6 +879,7 @@
 				9E1E0563FE3BD80FDE593050 /* TerminalRevealTests.swift */,
 				261F1E5934C6598AB15A6A4E /* UpdateChannelTests.swift */,
 				8A097F94ADA93422595079DF /* UpdatePolicyTests.swift */,
+				C2158E492E3796DF4DAE53ED /* UpdaterCheckAlertTests.swift */,
 				98F79FCBC897A7D3255EEE7A /* UpdaterRelaunchWaitTests.swift */,
 				F068D97FF5EA165CD24D8A2E /* UpdaterTerminationRetryTests.swift */,
 				E8DDF498BCDFE18597E63759 /* UpdateTerminalLogTests.swift */,
@@ -1574,6 +1577,7 @@
 				5623861D691EBA4B9D86A531 /* UpdateChannelTests.swift in Sources */,
 				F53D9829F9916DD3A0DF854B /* UpdatePolicyTests.swift in Sources */,
 				7ED4DCDC29411499CFC859D3 /* UpdateTerminalLogTests.swift in Sources */,
+				D0D164A440EFF3FF5E929E32 /* UpdaterCheckAlertTests.swift in Sources */,
 				50AF3BE4B1589BF9E9541E65 /* UpdaterRelaunchWaitTests.swift in Sources */,
 				30D76D5502850D74FBFE0C75 /* UpdaterTerminationRetryTests.swift in Sources */,
 				24808F929BA4C43663D54AEC /* WebStoreCopyTests.swift in Sources */,

@@ -70,8 +70,17 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         let alert = NSAlert()
         alert.messageText = T("updates.checking.title")
         alert.addButton(withTitle: T("updates.checking.cancel"))
-        presentSheet(alert) { _ in cancellation() }
+        // Claimed before presenting: the no-window path blocks inside runModal,
+        // so a reference taken afterwards would leave every terminal callback
+        // with nothing to dismiss and the alert on screen for the rest of the run.
         checkAlert = alert
+        presentSheet(alert) { [weak self] response in
+            // A terminal callback may already have retired this alert; a click on
+            // it then must not cancel a check that has finished.
+            guard let self, self.checkAlert === alert else { return }
+            self.checkAlert = nil
+            if response == .alertFirstButtonReturn { cancellation() }
+        }
     }
 
     // MARK: Update found
@@ -387,8 +396,20 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     }
 
     private func dismissCheckAlert() {
-        if let window = checkAlert?.window { window.endSheet(window) }
+        guard let alert = checkAlert else { return }
+        // Cleared first: ending the presentation re-enters the completion handler
+        // above, which must find nothing to speak for.
         checkAlert = nil
+        let window = alert.window
+        if let parent = window.sheetParent {
+            parent.endSheet(window)
+        } else if window.isVisible {
+            // Presented modally (there was no key window to sheet onto): stop the
+            // modal session it is holding open, then take the panel down. Without
+            // this the check's own alert outlives the check.
+            NSApp.stopModal(withCode: .abort)
+            window.orderOut(nil)
+        }
     }
 
     private func dismissProgress() {
