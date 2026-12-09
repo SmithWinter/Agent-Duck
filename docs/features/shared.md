@@ -52,10 +52,10 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
    extension id từ đường dẫn (thư mục `Extensions/<id>/<version>` hoặc file
    `<id>.crx`) hoặc từ trường `key` trong `manifest.json` (128 bit đầu của
    SHA-256, viết bằng chữ a–p) — dùng cho trang chính thức và mang cài đặt sang
-   (`ExtensionIdentity.swift:11-27`). `ExtensionGlyph` vẽ icon của extension hoặc
-   ô chữ cái đầu nếu không có icon (`ExtensionGlyph.swift:6-33`). Danh sách
-   extension lọc theo tên không phân biệt hoa thường/dấu (kể cả `đ`→`d`) và có
-   thể chỉ hiện mục lỗi (`ExtensionListFilter.swift:10-31`).
+   (`ExtensionIdentity.swift:11-27`). `HistoryIcon` vẽ icon của extension hoặc
+   ô chữ cái đầu nếu không có icon (`Sources/Design/Components.swift:112-137`).
+   Danh sách extension lọc theo tên không phân biệt hoa thường/dấu (kể cả
+   `đ`→`d`) và có thể chỉ hiện mục lỗi (`ExtensionListFilter.swift:10-31`).
 8. **Khôi phục history.** Nếu người dùng xoá app và cài lại (mất Application
    Support) nhưng các `.app` đã chuyển vẫn còn trong `~/Applications` hoặc
    `/Applications`, `ExtensionRecovery` quét các folder đó, nhận ra app chuyển
@@ -95,14 +95,13 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 
 | File | Vai trò | Neo đã kiểm tra |
 |---|---|---|
-| `Sources/Features/Shared/StatusItemController.swift` | Sở hữu `NSStatusItem` và menu của nó | class `:32`, `install()` `:40`, `makeMenu()` `:85`, `deliveriesItem` `:134`, `statusLine` `:166`, `menuNeedsUpdate` `:184` |
+| `Sources/Features/Shared/StatusItemController.swift` | Sở hữu `NSStatusItem` và menu của nó | class `:33`, `install()` `:41`, `makeMenu()` `:185`, `recentItem` `:261`, `statusLine` `:304`, `menuNeedsUpdate` `:322` |
 | `Sources/Features/Shared/MenuBarIconState.swift` | Trạng thái look của icon (mode, badge, pulse) | class `:15`, `look(...)` `:87` |
 | `Sources/Features/Shared/MenuBarMark.swift` | Vẽ và cache glyph (duck + chấm), 12 look | `Badge` `:10`, `Look` `:30`, `image(for:)` `:61` |
 | `Sources/Features/Shared/MenuBarDiagnostics.swift` | Ring buffer sự kiện thanh menu cho chẩn đoán | class `:9`, `capacity` 40 `:46`, `start()` `:59`, `lines()` `:121`, `classify` `:131` |
 | `Sources/Features/Shared/ActivationPolicy.swift` | Giữ app `.accessory` khi không active | enum `:23`, `start()` `:34`, `beginPresentation()` `:85`, `needsHold(for:isActive:)` `:105`, `policy(for:isActive:presenting:)` `:142` |
 | `Sources/Features/Shared/ChromiumBrowsers.swift` | 9 trình duyệt nhân Chromium + profile + phát hiện bị chặn quyền đọc | `ChromiumBrowser` `:5`, `BrowserProfiles.all()` `:74`, `blocked()` `:88`, `privacySettingsURL` `:103` |
 | `Sources/Features/Shared/ExtensionIdentity.swift` | Suy Chrome extension id từ path hoặc manifest key | `chromeId(forSource:)` `:11`, `chromeId(fromKey:)` `:21` |
-| `Sources/Features/Shared/ExtensionGlyph.swift` | Icon extension hoặc monogram | struct `:6`, `monogram` `:30` |
 | `Sources/Features/Shared/ExtensionListFilter.swift` | Lọc danh sách extension theo tên / chỉ-lỗi | `apply` `:10` |
 | `Sources/Features/Shared/ExtensionRecovery.swift` | Quét đĩa khôi phục history các extension đã cài | `ExtensionOrigin` `:14`, `convertedBundleIDPrefixes` `:78`, `run` `:100`, `scan` `:110`, `read(appAt:)` `:129` |
 | `Sources/Features/Shared/ExternalRequestDialog.swift` | Hỏi xác nhận trước `vibeduck://` từ trang web | `confirmInstall` `:8`, `confirmRemove` `:15` |
