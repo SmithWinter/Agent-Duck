@@ -56,7 +56,13 @@ struct ExtensionDetailSheet: View {
             // buttons off a short screen. The button row stays put and clickable.
             ScrollView {
                 VStack(alignment: .leading, spacing: Theme.Space.lg) {
-                    header
+                    // The health pills' red and yellow text miss AA on the bare
+                    // sheet canvas (4.18:1 and 4.31:1), so the header sits on a
+                    // card like the sections below it — the pills clear AA on a
+                    // card ground (4.53:1 and 4.64:1).
+                    SettingsCard {
+                        header
+                    }
 
                     SettingsCard {
                         VStack(alignment: .leading, spacing: Theme.Space.sm) {

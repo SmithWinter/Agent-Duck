@@ -142,23 +142,11 @@ final class ContrastTests: XCTestCase {
         }
     }
 
-    /// The same pills on the other ground the app paints them on.
-    ///
-    /// `ExtensionDetailSheet`'s header and the health banner put their pills
-    /// straight on the sheet `canvas` instead of on a card, and the canvas is
-    /// darker than the surface underneath a text pill. Light mode misses AA
-    /// there: the red pill lands at 4.18:1 and the yellow at 4.31:1, while the
-    /// same two clear it on a card.
-    ///
-    /// Recorded as an expected failure rather than dropped or asserted as-is, so
-    /// the gap stays visible in the suite and cannot silently spread. Closing it
-    /// takes a design decision — a card ground under those pills, or a darker
-    /// red and yellow text token — and `strict` will fail this test the moment it
-    /// lands, which is the signal to promote the pair back into the AA test above.
-    func testStatusTextOnTheCanvasGroundIsTheKnownGap() {
-        XCTExpectFailure(
-            "light red 4.18:1 and yellow 4.31:1 on canvas: the pills need a card ground or a darker text token",
-            strict: true)
+    /// The status pills' red and yellow text miss AA on the bare sheet canvas
+    /// (4.18:1 and 4.31:1 in Light), so the dossier's header carries a card
+    /// ground and the pills no longer sit on canvas anywhere. Pinned to the
+    /// card ground they actually paint on, which they clear.
+    func testStatusTextMeetsAAOnTheCardGroundItSits() {
         for scheme in schemes {
             let pairs: [(String, UInt, UInt)] = [
                 ("accentRedText", scheme.accentRedText, scheme.accentRed),
@@ -166,11 +154,11 @@ final class ContrastTests: XCTestCase {
                 ("accentYellowText", scheme.accentYellowText, scheme.accentYellow),
             ]
             for (name, text, fill) in pairs {
-                let tint = Contrast.blend(fill, over: scheme.canvas, alpha: 0.15)
+                let tint = Contrast.blend(fill, over: scheme.surface, alpha: 0.15)
                 let ratio = Contrast.ratio(text, tint)
                 XCTAssertGreaterThanOrEqual(
                     ratio, minimumTextRatio,
-                    "\(scheme.name): \(name) on its 15% tint over canvas is \(String(format: "%.2f", ratio)):1")
+                    "\(scheme.name): \(name) on its 15% tint over the card ground is \(String(format: "%.2f", ratio)):1")
             }
         }
     }
