@@ -91,6 +91,11 @@ struct TerminalLogView: View {
         .background(
             RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
                 .fill(Theme.Colors.surfaceElevated))
+        // A hairline keeps the panel's edge legible in Light mode, where the
+        // elevated fill sits close to the sheet behind it.
+        .overlay(
+            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
         .onAppear { startRevealing() }
         .onChange(of: lines.count) { _ in startRevealing() }
         .onChange(of: isRunning) { _ in startRevealing() }
