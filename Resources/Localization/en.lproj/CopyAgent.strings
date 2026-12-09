@@ -406,6 +406,7 @@
 "settings.general.updates.check_now" = "Check for Updates…";
 "settings.general.updates.title" = "Updates from HQ";
 "settings.general.updates.version" = "Running version %@";
+"settings.general.updates.version_label" = "Version on duty";
 "settings.nav.back" = "Back";
 "settings.nav.forward" = "Forward";
 "settings.signing.adhoc" = "Ad-hoc — no team, just a signature";

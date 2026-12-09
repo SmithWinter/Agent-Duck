@@ -405,6 +405,7 @@ struct SettingsView: View {
                 }
                 .toggleStyle(GlassToggleStyle(showsLabel: false))
             }
+            SettingsDivider()
             let betaTitle = t("settings.general.updates.beta.title")
             SettingsRow(title: betaTitle,
                         caption: betaCaption,
@@ -415,13 +416,22 @@ struct SettingsView: View {
                 .toggleStyle(GlassToggleStyle(showsLabel: false))
                 .disabled(Updater.isDevBuild)
             }
-            SettingsRow(title: copy("settings.general.updates.version", mode: mode, args: [appVersion]),
-                        titleFont: Theme.Font.mono(),
-                        titleColor: Theme.Colors.body) {
-                Button(t("settings.general.updates.check_now")) { updater.checkForUpdates() }
-                    .buttonStyle(.raycastTertiary)
-                    .fixedSize()
-                    .disabled(!updater.canOfferUpdateCheck)
+            SettingsDivider()
+            // The version is its own row with a label: the label follows the
+            // card's type, and the number is set in mono at the trailing edge,
+            // so it reads as a value instead of as a headline.
+            SettingsRow(title: t("settings.general.updates.version_label")) {
+                HStack(spacing: Theme.Space.md) {
+                    Text(verbatim: appVersion)
+                        .font(Theme.Font.mono())
+                        .foregroundStyle(Theme.Colors.body)
+                        .accessibilityLabel(copy("settings.general.updates.version",
+                                                 mode: mode, args: [appVersion]))
+                    Button(t("settings.general.updates.check_now")) { updater.checkForUpdates() }
+                        .buttonStyle(.raycastTertiary)
+                        .fixedSize()
+                        .disabled(!updater.canOfferUpdateCheck)
+                }
             }
         }
     }

@@ -99,6 +99,16 @@
       "vi": "Đang chạy phiên bản %@"
     }
   },
+  "settings.general.updates.version_label": {
+    "standard": {
+      "en": "Version",
+      "vi": "Phiên bản"
+    },
+    "agent": {
+      "en": "Version on duty",
+      "vi": "Phiên bản đang trực"
+    }
+  },
   "settings.general.setup.subtitle": {
     "standard": {
       "en": "Xcode, Apple ID, Full Disk Access and the Safari extension",

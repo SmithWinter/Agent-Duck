@@ -406,6 +406,7 @@
 "settings.general.updates.check_now" = "Kiểm tra cập nhật…";
 "settings.general.updates.title" = "Cập nhật từ tổng hành dinh";
 "settings.general.updates.version" = "Đang chạy phiên bản %@";
+"settings.general.updates.version_label" = "Phiên bản đang trực";
 "settings.nav.back" = "Quay lại";
 "settings.nav.forward" = "Tiến tới";
 "settings.signing.adhoc" = "Ad-hoc — không cần team, chỉ cần chữ ký";

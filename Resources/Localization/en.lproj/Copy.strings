@@ -406,6 +406,7 @@
 "settings.general.updates.check_now" = "Check for Updates…";
 "settings.general.updates.title" = "App Updates";
 "settings.general.updates.version" = "Version %@";
+"settings.general.updates.version_label" = "Version";
 "settings.nav.back" = "Back";
 "settings.nav.forward" = "Forward";
 "settings.signing.adhoc" = "Ad-hoc (no team)";
