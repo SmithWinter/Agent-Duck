@@ -59,9 +59,12 @@ struct ExtensionDetailSheet: View {
                     // The health pills' red and yellow text miss AA on the bare
                     // sheet canvas (4.18:1 and 4.31:1), so the header sits on a
                     // card like the sections below it — the pills clear AA on a
-                    // card ground (4.53:1 and 4.64:1).
+                    // card ground (4.53:1 and 4.64:1). The card grounds nothing
+                    // itself, so the header carries the same inset the section
+                    // cards below it use.
                     SettingsCard {
                         header
+                            .padding(Theme.Space.lg)
                     }
 
                     SettingsCard {
