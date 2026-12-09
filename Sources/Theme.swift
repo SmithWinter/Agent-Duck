@@ -405,7 +405,6 @@ struct RaycastDestructiveButtonStyle: ButtonStyle {
             .foregroundStyle(Theme.Colors.onPrimary)
             .padding(.horizontal, Theme.Space.lg)
             .frame(height: 36)
-            .frame(maxWidth: .infinity)
             .background(RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
                 .fill(Theme.Colors.accentRedText))
             .contentShape(Rectangle())

@@ -46,8 +46,13 @@ struct UninstallConfirmSheet: View {
                     .buttonStyle(.raycastGhost)
                     .keyboardShortcut(.cancelAction)
                     .frame(maxWidth: .infinity)
-                Button(copy("uninstall.confirm.action.delete", mode: mode), role: .destructive, action: remove)
-                    .buttonStyle(.raycastDestructive)
+                // The fill comes from the style and wraps the label, so the label
+                // is what stretches to half the row.
+                Button(role: .destructive, action: remove) {
+                    Text(verbatim: copy("uninstall.confirm.action.delete", mode: mode))
+                        .frame(maxWidth: .infinity)
+                }
+                .buttonStyle(.raycastDestructive)
             }
         }
         .padding(Theme.Space.xl)
