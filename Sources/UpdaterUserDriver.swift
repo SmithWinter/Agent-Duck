@@ -13,9 +13,19 @@ import Sparkle
 /// feed choice happens in `Updater.feedURLString(for:)`, which returns the beta
 /// feed only while the beta toggle is on.
 final class UpdaterUserDriver: NSObject, SPUUserDriver {
-    /// The "checking…" alert while a user-initiated check runs, closed by the
-    /// terminal callback (found / not found / error) or `dismissUpdateInstallation`.
+    /// The "checking…" sheet while a user-initiated check runs on the key window,
+    /// closed by the terminal callback (found / not found / error) or
+    /// `dismissUpdateInstallation`.
     private var checkAlert: NSAlert?
+    /// The checking scene when there is no window to sheet onto. It floats and
+    /// takes no modal session: Sparkle starts the appcast fetch only after
+    /// `showUserInitiatedUpdateCheck` returns, so a presentation that waits for
+    /// the user holds the check behind its own UI.
+    private var checkPanel: CheckProgressPanel?
+    /// The check's own cancellation while the panel offers it. Whoever runs it
+    /// first empties it, so a click landing after the check ended cannot abort
+    /// a finished run.
+    private var checkCancellation: (() -> Void)?
     private var downloadTotal: UInt64 = 0
     private var downloadReceived: UInt64 = 0
     /// The terminal-style log panel shown while a download/install runs. Lines
@@ -72,20 +82,70 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
         dismissCheckAlert()
+        // A sheet needs a window to hang from. Without one the app is menu-bar
+        // only, and the checking state floats instead of running modally: the
+        // check Sparkle starts on the line after this returns is what takes it
+        // down, so nothing here may wait for the user.
+        guard let window = NSApp.keyWindow else {
+            presentCheckProgress(cancellation: cancellation)
+            return
+        }
         let alert = NSAlert()
         alert.messageText = T("updates.checking.title")
         alert.addButton(withTitle: T("updates.checking.cancel"))
-        // Claimed before presenting: the no-window path blocks inside runModal,
-        // so a reference taken afterwards would leave every terminal callback
-        // with nothing to dismiss and the alert on screen for the rest of the run.
+        // Claimed before presenting, on this path as on the panel's: a terminal
+        // callback that lands while the scene is coming up must find it to dismiss.
         checkAlert = alert
-        presentSheet(alert) { [weak self] response in
+        alert.beginSheetModal(for: window) { [weak self] response in
             // A terminal callback may already have retired this alert; a click on
             // it then must not cancel a check that has finished.
             guard let self, self.checkAlert === alert else { return }
             self.checkAlert = nil
             if response == .alertFirstButtonReturn { cancellation() }
         }
+    }
+
+    // MARK: Checking panel
+
+    /// The narrowest the checking panel may be drawn: below this the spinner,
+    /// the copy and Cancel stop reading as one strip.
+    static let minimumCheckProgressWidth: CGFloat = 280
+    /// The widest it may be drawn, so a wide copy still leaves the corner of the
+    /// desktop the user was working in.
+    static let maximumCheckProgressWidth: CGFloat = 360
+
+    /// Presents the checking state as a floating panel and returns at once: the
+    /// check Sparkle starts after this call is what dismisses it.
+    private func presentCheckProgress(cancellation: @escaping () -> Void) {
+        let onCancel: () -> Void = { [weak self] in self?.cancelCheckProgress() }
+        // Two passes: the copy's own width sets the panel's, then that width
+        // decides how tall the copy wraps.
+        let ideal = NSHostingView(rootView: CheckProgressContent(width: nil, onCancel: onCancel)).fittingSize
+        let width = min(max(ideal.width, Self.minimumCheckProgressWidth), Self.maximumCheckProgressWidth)
+        let hosting = NSHostingView(rootView: CheckProgressContent(width: width, onCancel: onCancel).withAppMode())
+        let panel = CheckProgressPanel(contentRect: NSRect(x: 0, y: 0,
+                                                           width: width,
+                                                           height: hosting.fittingSize.height))
+        panel.contentView = hosting
+        panel.setAccessibilityTitle(T("updates.checking.title"))
+        checkCancellation = cancellation
+        // Claimed before presenting: a terminal callback that lands while the
+        // panel is coming up must find it to take down.
+        checkPanel = panel
+        NSApp.activate(ignoringOtherApps: true)
+        panel.center()
+        panel.makeKeyAndOrderFront(nil)
+        Announcer.say(T("updates.checking.title"))
+    }
+
+    /// Runs the check's cancellation once, then takes the panel down. A click that
+    /// lands after a terminal callback retired the panel finds nothing to spend,
+    /// so a finished check is not cancelled.
+    private func cancelCheckProgress() {
+        guard let cancellation = checkCancellation else { return }
+        checkCancellation = nil
+        dismissCheckAlert()
+        cancellation()
     }
 
     // MARK: Update found
@@ -389,35 +449,22 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         logCancellation = nil
     }
 
-    /// Sheets need a window; without one (the app is menu-bar-only) the alert
-    /// runs modally instead, so it is still shown and its button still works.
-    private func presentSheet(_ alert: NSAlert,
-                              completion: ((NSApplication.ModalResponse) -> Void)? = nil) {
-        if let window = NSApp.keyWindow {
-            alert.beginSheetModal(for: window, completionHandler: completion)
-        } else {
-            // Only the response actually chosen is reported: synthesizing
-            // `.alertFirstButtonReturn` here fired the checking alert's cancel
-            // button and aborted the update check before it began.
-            NSApp.activate(ignoringOtherApps: true)
-            completion?(alert.runModal())
-        }
-    }
-
+    /// Takes down whichever checking scene is up: the floating panel, the sheet, or
+    /// both. Every terminal callback runs through here, so it drops the check's
+    /// cancellation without running it: the check reached its own end.
     private func dismissCheckAlert() {
+        checkCancellation = nil
+        if let panel = checkPanel {
+            // Cleared first, so nothing below can dismiss it a second time.
+            checkPanel = nil
+            panel.orderOut(nil)
+        }
         guard let alert = checkAlert else { return }
-        // Cleared first: ending the presentation re-enters the completion handler
-        // above, which must find nothing to speak for.
+        // Cleared first: ending the sheet re-enters the completion handler above,
+        // which must find nothing to speak for.
         checkAlert = nil
-        let window = alert.window
-        if let parent = window.sheetParent {
-            parent.endSheet(window)
-        } else if window.isVisible {
-            // Presented modally (there was no key window to sheet onto): stop the
-            // modal session it is holding open, then take the panel down. Without
-            // this the check's own alert outlives the check.
-            NSApp.stopModal(withCode: .abort)
-            window.orderOut(nil)
+        if let parent = alert.window.sheetParent {
+            parent.endSheet(alert.window)
         }
     }
 
@@ -507,6 +554,86 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
                                     // drawn one would repeat the title under a
                                     // second set of traffic-light dots.
                                     showsHeader: false)
+        }
+    }
+}
+
+/// The checking scene when the app has no window to sheet onto: a borderless panel
+/// that floats above the app. It can become key so its Cancel button answers Esc,
+/// and it deliberately takes no modal session — Sparkle starts the appcast fetch
+/// only after `showUserInitiatedUpdateCheck` returns, so a session here would hold
+/// the check behind its own UI. Borderless, so there is no titlebar copy to keep in
+/// step with the one inside, and no close button to compete with Cancel.
+private final class CheckProgressPanel: NSPanel {
+    init(contentRect: NSRect) {
+        super.init(contentRect: contentRect,
+                   styleMask: [.borderless],
+                   backing: .buffered,
+                   defer: false)
+        // Shown, hidden and shown again for the next check: AppKit must not release it.
+        isReleasedWhenClosed = false
+        isOpaque = false
+        backgroundColor = .clear
+        hasShadow = true
+        level = .floating
+        hidesOnDeactivate = false
+        isMovableByWindowBackground = true
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
+
+    override var canBecomeKey: Bool { true }
+}
+
+/// The checking panel's content: the spinner, the copy saying what runs, and the
+/// one way out. It fades in when it appears and leaves at once, because the check's
+/// own result is the next thing the user sees.
+private struct CheckProgressContent: View {
+    /// The width the copy wraps inside, or nil to measure it on one line.
+    let width: CGFloat?
+    let onCancel: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    var body: some View {
+        HStack(spacing: Theme.Space.md) {
+            HStack(spacing: Theme.Space.sm) {
+                ProgressView()
+                    .controlSize(.small)
+                    .fixedSize()
+                    // The copy beside it already says a check is running.
+                    .accessibilityHidden(true)
+                CopyText("updates.checking.title")
+                    .font(Theme.Font.bodyStrong())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: Theme.Space.sm)
+            Button(action: onCancel) {
+                CopyText("updates.checking.cancel")
+            }
+            .buttonStyle(.raycastTertiary)
+            .keyboardShortcut(.cancelAction)
+        }
+        .padding(Theme.Space.lg)
+        .frame(width: width)
+        // Solid, not glass: over an arbitrary desktop the copy's contrast is then
+        // the surface's to guarantee.
+        .background(
+            RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+                .fill(Theme.Colors.surface)
+                .overlay(
+                    RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+                        .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+        )
+        .opacity(appeared ? 1 : 0)
+        .onAppear {
+            withAnimation(Theme.Motion.pick(Theme.Motion.fade, reduceMotion: reduceMotion, reduced: nil)) {
+                appeared = true
+            }
         }
     }
 }
