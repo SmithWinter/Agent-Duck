@@ -337,29 +337,35 @@ struct RaycastCard<Content: View>: View {
 // MARK: - Button styles (all Liquid Glass)
 
 /// The universal primary action — a white-tinted interactive Liquid Glass pill.
+/// The disabled state is styled, not faded: whole-button opacity left the label
+/// near-black on darkened teal (~1.3:1), so the CTA read as a blank button. A
+/// disabled pill keeps its shape on a neutral surface and says so in ash.
 struct RaycastPrimaryButtonStyle: ButtonStyle {
     @Environment(\.isEnabled) private var isEnabled
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
         configuration.label
             .font(Theme.Font.button())
-            .foregroundStyle(Theme.Colors.onPrimary)
+            .foregroundStyle(isEnabled ? Theme.Colors.onPrimary : Theme.Colors.ashText)
             .padding(.horizontal, Theme.Space.lg)
             .frame(height: 36)
             .background {
-                let shape = RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
                 if #available(macOS 26.0, *) {
                     Color.clear.liquidGlass(radius: Theme.Radius.md,
-                                            tint: Theme.Colors.primary, interactive: true)
-                } else {
+                                            tint: isEnabled ? Theme.Colors.primary : nil,
+                                            interactive: isEnabled)
+                } else if isEnabled {
                     shape.fill(configuration.isPressed
                                ? Theme.Colors.primaryPressed : Theme.Colors.primary)
+                } else {
+                    shape.fill(Theme.Colors.surfaceElevated)
                 }
             }
+            .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: isEnabled ? 0 : 1))
             .contentShape(Rectangle())
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.97 : 1)
-            .opacity(isEnabled ? 1 : 0.4)
             .animation(Theme.Motion.pick(Theme.Motion.snappy, reduceMotion: reduceMotion, reduced: nil),
                        value: configuration.isPressed)
     }
