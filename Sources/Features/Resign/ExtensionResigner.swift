@@ -37,6 +37,7 @@ enum ExtensionResigner {
         case notConverted(String)
         case commandFailed(tool: String, detail: String)
         case missingSandbox(String)
+        case registrationUnconfirmed(String)
 
         var errorDescription: String? {
             switch self {
@@ -46,6 +47,8 @@ enum ExtensionResigner {
                 return String(localized: "\(tool) failed: \(detail)")
             case .missingSandbox(let name):
                 return String(localized: "\(name) is missing com.apple.security.app-sandbox after signing.")
+            case .registrationUnconfirmed(let name):
+                return String(localized: "Safari didn't confirm the registration of \(name). Try Fix again.")
             }
         }
     }
@@ -457,18 +460,50 @@ enum ExtensionResigner {
     /// extension that can't be identified or queried is reported as registered, so
     /// a tool failure never shows up as a problem.
     private static func isRegistered(_ appex: String) -> Bool {
-        guard let identifier = Bundle(path: appex)?.bundleIdentifier else { return true }
-        for attempt in 0..<2 {
-            guard let listing = try? run("/usr/bin/pluginkit", ["-mAvvv", "-i", identifier], timeout: registerTimeout) else { return true }
-            if isRegisteredCopy(appexPath: appex, status: listing.status, stdout: listing.stdout) { return true }
-            if attempt == 0 { Thread.sleep(forTimeInterval: registrationRetryDelay) }
+        confirmRegistration(appexPath: appex, attempts: 2, read: { listing(appex) })
+    }
+
+    /// One `pluginkit -mAvvv -i` answer for the appex. An appex with no readable
+    /// identifier, or a tool that cannot be asked, answers with a failure, which
+    /// every caller reads as "proves nothing".
+    private static func listing(_ appex: String) -> (status: Int32, stdout: Data) {
+        guard let identifier = Bundle(path: appex)?.bundleIdentifier,
+              let result = try? run("/usr/bin/pluginkit", ["-mAvvv", "-i", identifier],
+                                    timeout: registerTimeout)
+        else { return (status: -1, stdout: Data()) }
+        return (result.status, result.stdout)
+    }
+
+    /// How many read-backs a fix gives the plugin database before the extension
+    /// counts as unregistered.
+    private static let registrationConfirmAttempts = 3
+
+    /// Polls the listing until it proves the appex's own path is registered,
+    /// sleeping between attempts. A read that fails proves nothing and counts as
+    /// registered, so a tool failure never reads as "unregistered". The reads are
+    /// injected so a test can answer from a scripted list instead of spawning
+    /// pluginkit and waiting out the real delays.
+    static func confirmRegistration(
+        appexPath: String,
+        attempts: Int = registrationConfirmAttempts,
+        delay: TimeInterval = registrationRetryDelay,
+        sleep: (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) },
+        read: () -> (status: Int32, stdout: Data)
+    ) -> Bool {
+        let attempts = max(attempts, 1)
+        for attempt in 0..<attempts {
+            let listing = read()
+            if isRegisteredCopy(appexPath: appexPath, status: listing.status, stdout: listing.stdout) {
+                return true
+            }
+            if attempt + 1 < attempts { sleep(delay) }
         }
         return false
     }
 
-    /// Registers the app's extensions with PlugInKit and re-reads the app in Launch
-    /// Services, which is what "Fix" does for an extension Safari doesn't know about.
-    /// Runs off the main thread.
+    /// Refreshes the app in Launch Services, registers its extensions with
+    /// PlugInKit, and confirms every one of them, which is what "Fix" does for an
+    /// extension Safari doesn't know about. Runs off the main thread.
     static func register(appPath: String) async throws {
         try await ProcessSupervisor.offPool {
             try ExtensionResigner.registerBlocking(appPath: appPath)
@@ -476,11 +511,21 @@ enum ExtensionResigner {
     }
 
     private static func registerBlocking(appPath: String) throws {
-        for appex in appexPaths(in: appPath) {
+        // Launch Services first: the daemon resolves an appex through the app's
+        // own record, so an add announced before that record is refreshed sits in
+        // the queue unresolved while every tool exits 0. Best-effort, the same as
+        // after a re-sign — the appex adds below are what a Fix depends on.
+        _ = try? run(lsregister, ["-f", appPath], timeout: metadataTimeout)
+        let appexes = appexPaths(in: appPath)
+        for appex in appexes {
             try checked("/usr/bin/pluginkit", ["-a", appex], timeout: registerTimeout)
         }
-        // Launch Services is best-effort, the same as after a re-sign.
-        _ = try? run(lsregister, ["-f", appPath], timeout: metadataTimeout)
+        // Exit 0 only queues the add, so each appex is read back: a fix that
+        // cannot be confirmed is a failure the user has to see, not a success the
+        // row keeps claiming.
+        for appex in appexes where !confirmRegistration(appexPath: appex, read: { listing(appex) }) {
+            throw ResignError.registrationUnconfirmed(URL(fileURLWithPath: appex).lastPathComponent)
+        }
     }
 
     /// The signing dictionary for a bundle, or nil when it is unreadable or has no

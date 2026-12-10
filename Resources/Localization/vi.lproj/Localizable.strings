@@ -222,6 +222,7 @@
 "Run Setup Again" = "Chạy lại thiết lập";
 "Safari can't load it: signature lost its sandbox entitlement" = "Safari không tải được: chữ ký đã mất quyền sandbox";
 "Safari can't load it: the app isn't signed" = "Safari không tải được: ứng dụng chưa được ký";
+"Safari didn't confirm the registration of %@. Try Fix again." = "Safari chưa xác nhận đăng ký %@. Hãy thử Sửa lại lần nữa.";
 "Safari doesn't know about it — Fix to register it again" = "Safari không nhận ra extension này. Hãy Sửa để đăng ký lại";
 "Safari has no record of this extension, so it won't appear in Safari's Extensions settings. Fix registers it again." = "Safari không có bản ghi nào về extension này nên nó sẽ không hiện trong cài đặt Extensions của Safari. Sửa sẽ đăng ký lại.";
 "Safari only runs extensions Xcode has built and signed. It's free but huge, so carry on and come back to this later." = "Safari chỉ chạy extension do Xcode build và ký. Xcode miễn phí nhưng nặng, nên bạn cứ làm tiếp rồi quay lại sau.";

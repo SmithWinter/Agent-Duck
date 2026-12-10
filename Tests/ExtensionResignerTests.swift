@@ -287,6 +287,67 @@ final class ExtensionResignerTests: XCTestCase {
         XCTAssertNotEqual(ExtensionResigner.health(appPath: app.path), .native)
     }
 
+    // MARK: - Registration
+
+    /// A fix confirms each extension by reading the listing back, not by trusting
+    /// that `pluginkit -a` worked: exit 0 only queues the add, so an empty answer
+    /// is retried, a listing that names this copy ends the wait, and one that never
+    /// arrives leaves the fix unconfirmed. The reads are scripted, so this spawns
+    /// no pluginkit and waits out no real delay.
+    func testRegistrationIsConfirmedOnlyByAReadBackThatNamesTheCopy() {
+        let appex = "/Applications/Demo.app/Contents/PlugIns/ext.appex"
+        func registered(_ path: String) -> (status: Int32, stdout: Data) {
+            (0, Data("com.example.ext(1.0)\n  Path = \(path)\n  BundleID = com.example.ext\n".utf8))
+        }
+        let empty: (status: Int32, stdout: Data) = (0, Data())
+        let failed: (status: Int32, stdout: Data) = (1, Data())
+
+        func outcome(attempts: Int, _ answers: [(status: Int32, stdout: Data)])
+            -> (confirmed: Bool, reads: Int, sleeps: Int) {
+            var reads = 0
+            var sleeps = 0
+            let confirmed = ExtensionResigner.confirmRegistration(
+                appexPath: appex,
+                attempts: attempts,
+                delay: 0,
+                sleep: { _ in sleeps += 1 },
+                read: {
+                    let answer = answers[min(reads, answers.count - 1)]
+                    reads += 1
+                    return answer
+                }
+            )
+            return (confirmed, reads, sleeps)
+        }
+
+        // The daemon already knows this copy: one read, no waiting.
+        let first = outcome(attempts: 3, [registered(appex)])
+        XCTAssertTrue(first.confirmed)
+        XCTAssertEqual(first.reads, 1, "a listing that names the copy ends the wait")
+        XCTAssertEqual(first.sleeps, 0)
+
+        // The database was mid-rescan: an empty answer is retried, not failed.
+        let retried = outcome(attempts: 3, [empty, registered(appex)])
+        XCTAssertTrue(retried.confirmed)
+        XCTAssertEqual(retried.reads, 2)
+        XCTAssertEqual(retried.sleeps, 1)
+
+        // Never listed: the fix did not work, and it has to say so.
+        let never = outcome(attempts: 3, [empty])
+        XCTAssertFalse(never.confirmed)
+        XCTAssertEqual(never.reads, 3)
+        XCTAssertEqual(never.sleeps, 2, "the last read is not followed by a wait")
+
+        // A listing for a copy at another path proves nothing about this one.
+        XCTAssertFalse(
+            outcome(attempts: 2, [registered("/Applications/Old.app/Contents/PlugIns/ext.appex")]).confirmed
+        )
+
+        // A tool that cannot be asked proves nothing either: it must never read as
+        // "unregistered", or a failed tool would fail a working extension.
+        XCTAssertTrue(outcome(attempts: 3, [failed]).confirmed)
+    }
+
     // MARK: - Re-sign
 
     /// A failure halfway through used to leave the installed app with one
