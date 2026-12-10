@@ -1,7 +1,7 @@
 import Foundation
 
-/// Copies a finished app where the user's Safari can see it, then tells
-/// Launch Services about it.
+/// Copies a finished app where the user's Safari can see it, then registers it
+/// with Launch Services and PlugInKit and waits for the daemon to confirm.
 ///
 /// Spec: `docs/specs/engine-contract.md` §5 (`INSTALL_FAILED`) and §3.4 — the
 /// `app` artifact's path is what the app writes into history, so it has to be the
@@ -68,6 +68,25 @@ public enum Installer {
         environment: [String: String] = Subprocess.safeEnvironment(),
         fileManager: FileManager = .default
     ) throws -> Installed {
+        try install(
+            app: app,
+            into: destination,
+            launcher: launcher,
+            environment: environment,
+            fileManager: fileManager,
+            wait: .default
+        )
+    }
+
+    /// The copy, with the registration window injectable.
+    static func install(
+        app: URL,
+        into destination: Destination,
+        launcher: @escaping ToolLauncher = Subprocess.system,
+        environment: [String: String] = Subprocess.safeEnvironment(),
+        fileManager: FileManager = .default,
+        wait: RegistrationWait
+    ) throws -> Installed {
         do {
             try fileManager.createDirectory(
                 at: destination.directory,
@@ -130,20 +149,57 @@ public enum Installer {
             )
         }
 
-        try register(app: target, launcher: launcher, environment: environment)
+        try register(
+            app: target,
+            launcher: launcher,
+            environment: environment,
+            fileManager: fileManager,
+            wait: wait
+        )
 
         return Installed(app: target, registered: true)
     }
 
-    /// Tells PlugInKit and Launch Services about a bundle that is already in place.
+    /// How long PlugInKit gets to confirm an add, and how that wait is paced.
+    ///
+    /// `pluginkit -a` only queues an add: the daemon resolves the bundle later,
+    /// and it may be rebuilding its database at the time. The read-back
+    /// therefore polls, re-queues the add once halfway through, and gives up
+    /// after the window. Injectable so a test counts the read-backs instead of
+    /// spending the window on the wall clock.
+    struct RegistrationWait: Sendable {
+        /// Read-backs before the registration counts as unconfirmed.
+        var attempts: Int
+        /// Seconds between read-backs.
+        var interval: TimeInterval
+        /// The pause itself, so a caller can run the same sequence with no wait.
+        var sleep: @Sendable (TimeInterval) -> Void
+
+        /// Roughly 15s: long enough for a daemon that is mid-rescan, short
+        /// enough that a bundle it never picks up fails the run.
+        static let `default` = RegistrationWait(
+            attempts: 15,
+            interval: 1,
+            sleep: { Thread.sleep(forTimeInterval: $0) }
+        )
+
+        /// The whole window, for the message a failed confirmation reports.
+        var window: TimeInterval { Double(attempts) * interval }
+    }
+
+    /// Tells Launch Services about a bundle that is already in place, then tells
+    /// PlugInKit about each of its extensions, and only reports success once the
+    /// daemon lists the installed copy.
     ///
     /// Separate from `install` because packaging copies the bundle itself: the
     /// step that is easy to forget is the registration, not the copy, and a
     /// forgotten registration looks like a conversion that worked until the user
-    /// opens Safari and finds nothing. PlugInKit comes first and runs per appex:
-    /// Safari reads extensions from its database, and a `Path = …` entry for the
-    /// installed copy is what makes the extension visible — and what the app's
-    /// own health check later looks for.
+    /// opens Safari and finds nothing. Launch Services goes first because the
+    /// daemon resolves an appex through the app's own record: announcing the
+    /// appex before that record exists queues an add it cannot complete, and the
+    /// extension then sits unregistered while every tool exits 0. A `Path = …`
+    /// entry for the installed copy is what makes the extension visible — and
+    /// what the app's own health check later looks for.
     @discardableResult
     public static func register(
         app: URL,
@@ -151,22 +207,24 @@ public enum Installer {
         environment: [String: String] = Subprocess.safeEnvironment(),
         fileManager: FileManager = .default
     ) throws -> URL {
-        for appex in appexPaths(in: app, fileManager: fileManager) {
-            let added = try run(
-                pluginkit,
-                ["-a", appex.path],
-                launcher: launcher,
-                environment: environment
-            )
-            guard added.exitCode == 0 else {
-                throw EngineError(
-                    code: .installFailed,
-                    message: "the app was copied but not registered",
-                    detail: "pluginkit -a \(appex.lastPathComponent) exited \(added.exitCode): \(Verifier.tail(added))",
-                    phase: .installing
-                )
-            }
-        }
+        try register(
+            app: app,
+            launcher: launcher,
+            environment: environment,
+            fileManager: fileManager,
+            wait: .default
+        )
+    }
+
+    /// The registration body, with the confirmation window injectable.
+    @discardableResult
+    static func register(
+        app: URL,
+        launcher: @escaping ToolLauncher = Subprocess.system,
+        environment: [String: String] = Subprocess.safeEnvironment(),
+        fileManager: FileManager = .default,
+        wait: RegistrationWait
+    ) throws -> URL {
         let result = try run(
             lsregister,
             ["-f", app.path],
@@ -181,7 +239,112 @@ public enum Installer {
                 phase: .installing
             )
         }
+
+        let appexes = appexPaths(in: app, fileManager: fileManager)
+        for appex in appexes {
+            try add(appex, launcher: launcher, environment: environment)
+        }
+
+        // Every add is queued, not done: the daemon's answer is the only proof,
+        // so each appex is read back before the run reports success.
+        let verifier = Verifier(launcher: launcher, environment: environment)
+        for appex in appexes {
+            try confirm(
+                appex,
+                verifier: verifier,
+                launcher: launcher,
+                environment: environment,
+                wait: wait
+            )
+        }
         return app
+    }
+
+    /// Asks the daemon to add the appex. Exit 0 means queued, not registered.
+    private static func add(
+        _ appex: URL,
+        launcher: @escaping ToolLauncher,
+        environment: [String: String]
+    ) throws {
+        let added = try run(
+            pluginkit,
+            ["-a", appex.path],
+            launcher: launcher,
+            environment: environment
+        )
+        guard added.exitCode == 0 else {
+            throw EngineError(
+                code: .installFailed,
+                message: "the app was copied but not registered",
+                detail: "pluginkit -a \(appex.lastPathComponent) exited \(added.exitCode): \(Verifier.tail(added))",
+                phase: .installing
+            )
+        }
+    }
+
+    /// Waits for PlugInKit to list the installed appex, asking the daemon to add
+    /// it once more halfway through in case the first add was dropped while the
+    /// database was being rebuilt. A copy the daemon never picks up is an
+    /// extension Safari does not have, so it fails the run.
+    private static func confirm(
+        _ appex: URL,
+        verifier: Verifier,
+        launcher: @escaping ToolLauncher,
+        environment: [String: String],
+        wait: RegistrationWait
+    ) throws {
+        let identifier = try verifier.bundleID(of: appex, kind: "appex")
+        let wanted = normalizedPath(appex.path)
+        let attempts = max(wait.attempts, 1)
+        for attempt in 1...attempts {
+            let listing = try run(
+                pluginkit,
+                ["-mAvvv", "-i", identifier],
+                launcher: launcher,
+                environment: environment
+            )
+            guard listing.exitCode == 0 else {
+                throw EngineError(
+                    code: .installFailed,
+                    message: "the app was copied but not registered",
+                    detail: "pluginkit -mAvvv -i \(identifier) exited \(listing.exitCode): \(Verifier.tail(listing))",
+                    phase: .installing
+                )
+            }
+            if registeredPaths(in: listing.stdout).contains(where: { normalizedPath($0) == wanted }) {
+                return
+            }
+            guard attempt < attempts else { break }
+            if attempt == attempts / 2 {
+                try add(appex, launcher: launcher, environment: environment)
+            }
+            wait.sleep(wait.interval)
+        }
+        throw EngineError(
+            code: .installFailed,
+            message: "the app was copied but not registered",
+            detail: "PlugInKit did not confirm the registration of \(appex.lastPathComponent) within \(Int(wait.window)) seconds",
+            phase: .installing
+        )
+    }
+
+    /// The `Path = …` lines of a `pluginkit -mAvvv -i` listing: one per
+    /// registered copy, at the path that copy lives at.
+    static func registeredPaths(in listing: String) -> [String] {
+        let prefix = "Path = "
+        return listing.split(separator: "\n").compactMap { line in
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            guard trimmed.hasPrefix(prefix) else { return nil }
+            return String(trimmed.dropFirst(prefix.count))
+        }
+    }
+
+    /// Symlinks resolved, then decomposed, which is how the app compares the
+    /// same path: `/var` and `/private/var` are one folder, and a non-ASCII app
+    /// name can reach either side spelled NFC or NFD.
+    static func normalizedPath(_ path: String) -> String {
+        URL(fileURLWithPath: path).resolvingSymlinksInPath().path
+            .decomposedStringWithCanonicalMapping
     }
 
     private static func run(

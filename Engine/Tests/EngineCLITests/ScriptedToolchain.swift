@@ -141,9 +141,35 @@ final class ScriptedToolchain: @unchecked Sendable {
         case (Verifier.plutil, _):
             return plutil(arguments)
 
+        case (Installer.pluginkit, "-a"):
+            // Only a queued add, the way the real tool answers: the path is kept
+            // so the read-back below can list it once the daemon would have.
+            addAppex(arguments.last ?? "")
+            return ToolResult(exitCode: 0, stdout: "", stderr: "")
+
+        case (Installer.pluginkit, _):
+            return ToolResult(exitCode: 0, stdout: appexListing, stderr: "")
+
         default:
             return ToolResult(exitCode: 0, stdout: "", stderr: "")
         }
+    }
+
+    /// Appex paths `pluginkit -a` queued, so the read-back lists them.
+    private var queuedAppexes: [String] = []
+
+    private func addAppex(_ path: String) {
+        lock.lock()
+        queuedAppexes.append(path)
+        lock.unlock()
+    }
+
+    /// What `pluginkit -mAvvv -i` prints for a queued appex: one `Path = …` line
+    /// per registered copy, which is the proof the install waits for.
+    private var appexListing: String {
+        lock.lock()
+        defer { lock.unlock() }
+        return queuedAppexes.map { "  Path = \($0)\n" }.joined()
     }
 
     /// Answers `plutil -extract CFBundleIdentifier raw -o - <path>` from the
