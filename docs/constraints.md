@@ -262,6 +262,35 @@ Chi tiết đầy đủ: [specs/report-format.md](specs/report-format.md).
 
 ---
 
+## C11. Kiểm chứng bằng extension thật lấy ngẫu nhiên từ Chrome Web Store
+
+**Nội dung.** Mọi thay đổi đụng tới đầu ra convert — transform, packaging,
+ký, install, register — phải được kiểm chứng end-to-end bằng extension thật
+lấy **ngẫu nhiên** từ Chrome Web Store qua `scripts/batch-test.sh` trước khi
+coi như xong. Fixture tự chế chỉ đủ cho unit test; kết quả trên fixture không
+bao giờ là bằng chứng cho một thay đổi như vậy. Chọn đích hand-picked (`--ids`)
+chỉ hợp lệ để tái kiểm một regression đã biết, không phải để chứng minh một
+thay đổi mới.
+
+**Lý do.** Fixture do chính pipeline viết ra lặp lại đúng các giả định của
+pipeline: bug do giả định sai thì fixture không bao giờ bắt được. Hai lỗi thật
+tốn nhất gần đây — registration biến mất sau convert và LS garbage record từ
+build tree — đều chỉ tái hiện trên extension thật trên máy thật, và batch-test
+lấy mẫu store là instrument đã bắt được chúng.
+
+**Bằng chứng.** `scripts/batch-test.sh` mặc định `FROM_STORE=1`: quét các
+trang listing của Chrome Web Store, gom id thật, random đúng N với seed tái
+hiện được, tải từng `.crx` về rồi convert. `--local` chỉ là công tắc về hành vi
+cũ đọc profile Chrome. Quyết định của maintainer ngày 2026-12-11 khi duyệt
+phase 1 của [ADR-0007](adr/0007-template-packaging.md), ghi kèm yêu cầu
+"extension thật, không hàng tự chế".
+
+**Dấu hiệu vi phạm.** Một wave chấm xong cho thay đổi packaging/signing/
+registration mà report không có batch-test run mới lấy mẫu store; hoặc một
+test end-to-end tự chế archive thay vì qua store.
+
+---
+
 ## Cách kiểm chứng tài liệu này còn đúng
 
 Chạy từ gốc repo. Mỗi lệnh ứng với một ràng buộc; lệnh nào ra kết quả khác mô tả
@@ -310,6 +339,10 @@ grep -rn "ConverterViewModel" Sources/Core Sources/Conversion  # phải rỗng
 # C10 — report có mặt trong luồng chạy
 swift test --package-path Engine --filter VerifyReportTests
 grep -n "ReportStage" Engine/Sources/EngineCore/Pipeline.swift
+
+# C11 — instrument lấy mẫu store thật vẫn là mặc định của batch-test
+grep -n "FROM_STORE=1" scripts/batch-test.sh
+grep -n "chromewebstore.google.com" scripts/batch-test.sh
 ```
 
 **C3 không kiểm được bằng grep.** Lệnh ở trên chứng minh `Engine/` là source viết

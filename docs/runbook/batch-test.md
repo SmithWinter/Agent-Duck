@@ -1,10 +1,16 @@
 # Runbook — test đồng loạt (batch-test)
 
 Dùng khi cần trả lời câu hỏi "engine convert được bao nhiêu trong số extension
-thật đang cài trên Chrome của mình": `scripts/batch-test.sh` lấy ngẫu nhiên một
-số extension đã cài trong Chrome, convert từng cái sang Safari bằng
-`vibeduck-engine`, stream log JSONL ra terminal và ghi lại toàn bộ vào một thư
-mục run để đọc sau. Không nằm trong `scripts/test.sh` — chạy tay khi cần.
+thật của Chrome Web Store": `scripts/batch-test.sh` lấy ngẫu nhiên N extension
+thật từ store (quét trang listing/search, tải `.crx` về theo id), convert từng
+cái sang Safari bằng `vibeduck-engine`, stream log JSONL ra terminal và ghi lại
+toàn bộ vào một thư mục run để đọc sau. `--local` quay về hành vi cũ chọn từ
+extension đã cài trong profile Chrome. Không nằm trong `scripts/test.sh` — chạy
+tay khi cần.
+
+Theo ràng buộc C11 ([../constraints.md](../constraints.md)): mọi thay đổi đụng
+tới đầu ra convert phải có một batch-test run lấy mẫu ngẫu nhiên từ store trước
+khi coi như xong; fixture tự chế chỉ đủ cho unit test.
 
 ## Lệnh
 
@@ -27,18 +33,24 @@ Cờ và biến môi trường:
 | `-s SEED` | seed cho random pick, để tái hiện đúng bộ extension | ngẫu nhiên |
 | `--install` | truyền `--install` cho engine — cẩn thận, thật sự cài `.app` vào `/Applications` | tắt |
 | `--dry-run` | chỉ in danh sách được chọn, không build engine, không convert | tắt |
-| `--chrome-dir DIR` | đọc profile từ DIR thay vì `~/Library/Application Support/Google/Chrome` (hữu ích cho fixture) | profile Chrome thật |
+| `--local` | KHÔNG dùng store: chọn từ extension đã cài trong profile Chrome (hành vi cũ) | tắt — store là mặc định |
+| `--from-store` | no-op tường minh: store đã là nguồn mặc định | bật |
+| `--ids ID,ID,...` | convert đúng các store id cho trước thay vì random pick (tái kiểm một regression đã biết, không phải để chứng minh thay đổi mới) | random pick |
+| `--chrome-dir DIR` | đọc profile từ DIR thay vì `~/Library/Application Support/Google/Chrome` (chỉ có ý nghĩa với `--local`) | profile Chrome thật |
 | `BIN=...` | dùng engine binary chỉ định thay vì build `Engine/` | build debug của `Engine/` |
 
 ## Cách nó chọn và chạy
 
-1. Tìm mọi extension đã cài: `<profile>/Extensions/<id>/<version>/manifest.json`
+1. (mặc định, store) Quét các trang listing/search của Chrome Web Store để gom
+   mọi id thật; `--ids` dùng đúng danh sách cho trước; `--local` quay về hành vi
+   cũ — tìm mọi extension đã cài: `<profile>/Extensions/<id>/<version>/manifest.json`
    với mọi profile trong Chrome root.
 2. `random.sample` đúng COUNT (python3, để `-s` tái hiện được), in id + name +
-   version + path khi `--dry-run`.
-3. Mỗi extension được zip tạm (engine chỉ nhận archive: `.zip`/`.crx`, không
-   nhận thư mục — xem [engine.md](engine.md) §3) rồi chạy
-   `"$BIN" input.zip --contract-version 1`, log JSONL được `tee` ra cả terminal
+   nguồn khi `--dry-run`.
+3. Extension store được tải `.crx` về `<run>/store/<id>.crx`; extension local
+   được zip tạm (engine chỉ nhận archive: `.zip`/`.crx`, không nhận thư mục —
+   xem [engine.md](engine.md) §3) rồi chạy `"$BIN" --contract-version 1`, log
+   JSONL được `tee` ra cả terminal
    lẫn file `.build/batch-test/<timestamp>/<id>-<name>.jsonl`.
 4. Mỗi log kèm một file `.exit` (exit code của engine), một file `.meta` (id, tên,
    version, đường dẫn nguồn) và một dòng verdict (`PASS`/`FAIL`/`ERROR` +

@@ -1,6 +1,6 @@
 ---
 title: "Bỏ phụ thuộc Xcode khi convert — prebuilt host template (ADR-0007)"
-status: PROPOSED — chờ maintainer duyệt. Chưa chạy delegate nào.
+status: IN_PROGRESS — phase 1 được maintainer duyệt ngày 2026-12-11, kèm ràng buộc C11: kiểm chứng bằng extension thật lấy ngẫu nhiên từ Chrome Web Store, không fixture tự chế.
 created: 2026-12-11
 ---
 
@@ -27,7 +27,9 @@ từ build tree. Đường xcodebuild giữ nguyên sau cờ làm fallback.
 3. Appex assembled đăng ký được: health check `pluginkit -mAvvv -i <appex-id>`
    thấy record có UUID tươi sau convert, sống qua 24h không bị prune.
 4. `bash scripts/batch-test.sh --packaging template` (hoặc tương đương): 10/10
-   extension ok trên đường template.
+   extension **thật lấy ngẫu nhiên từ Chrome Web Store** (nguồn mặc định của
+   script, theo ràng buộc C11) ok trên đường template. Fixture tự chế không
+   tính là bằng chứng.
 5. Stub của hai lần convert khác nhau cùng Mach-O UUID với stub trong template —
    chứng minh là lắp, không phải build lại.
 6. `lsregister -dump` trước/sau một lần convert template: không thêm record nào

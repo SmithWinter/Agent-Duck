@@ -50,10 +50,16 @@ Bốn bước, dừng ở bước đỏ đầu tiên. `DD=/đường/dẫn` đ�
 Test bundle đặt ở cùng deployment target 15.0 với app nên chạy test cần macOS 15+.
 
 Test đồng loạt theo yêu cầu (không nằm trong gate): `bash scripts/batch-test.sh`
-lấy ngẫu nhiên 10 extension đã cài trong Chrome, zip từng cái và convert bằng
-engine, stream log JSONL và ghi report vào `.build/batch-test/<timestamp>/`.
-File thống kê duy nhất để theo dõi là `.build/batch-test/STATS.md` (tự viết lại
-sau mỗi lần chạy; làm mới tay bằng `--stats-only`). Xem `docs/runbook/batch-test.md`.
+lấy ngẫu nhiên 10 extension **thật** từ Chrome Web Store (quét trang listing, tải
+`.crx` theo id; `--local` mới đọc profile Chrome), convert bằng engine, stream log
+JSONL và ghi report vào `.build/batch-test/<timestamp>/`. File thống kê duy nhất
+để theo dõi là `.build/batch-test/STATS.md` (tự viết lại sau mỗi lần chạy; làm
+mới tay bằng `--stats-only`). Xem `docs/runbook/batch-test.md`.
+
+**Ràng buộc C11** (`docs/constraints.md`): mọi thay đổi đụng tới đầu ra convert
+— transform, packaging, ký, install, register — phải được kiểm chứng end-to-end
+bằng batch-test lấy mẫu ngẫu nhiên từ store trước khi coi như xong. Fixture tự
+chế chỉ đủ cho unit test, không bao giờ là bằng chứng cho một thay đổi như vậy.
 
 ## Commit
 
