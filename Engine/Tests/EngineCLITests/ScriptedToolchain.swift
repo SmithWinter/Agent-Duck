@@ -32,6 +32,8 @@ final class ScriptedToolchain: @unchecked Sendable {
         case build(String)
         /// `codesign` fails, with `output` on stderr.
         case codesign(String)
+        /// `sips` fails, with `output` on stderr.
+        case icon(String)
     }
 
     private let lock = NSLock()
@@ -130,6 +132,18 @@ final class ScriptedToolchain: @unchecked Sendable {
                 stderr: "Executable=\(directory?.path ?? "")\nSignature=adhoc\nTeamIdentifier=not set\n"
             )
 
+        case (SystemTool.sips, _):
+            if case .icon(let output) = currentFailure {
+                return ToolResult(exitCode: 1, stdout: "", stderr: output)
+            }
+            return resizedImage(arguments)
+
+        case (SystemTool.iconutil, _):
+            if case .icon(let output) = currentFailure {
+                return ToolResult(exitCode: 1, stdout: "", stderr: output)
+            }
+            return packIconset(arguments)
+
         case (SystemTool.codesign, _):
             if case .codesign(let output) = currentFailure {
                 return ToolResult(exitCode: 1, stdout: "", stderr: output)
@@ -185,6 +199,47 @@ final class ScriptedToolchain: @unchecked Sendable {
         return queuedAppexes
             .map { "  Path = \($0.path)\n  UUID = \($0.uuid)\n" }
             .joined()
+    }
+
+    /// `sips -z <px> <px> <source> --out <dest>`: writes the destination the way
+    /// the real tool does, so the assembly's "did the file appear" check is
+    /// exercised rather than assumed.
+    private func resizedImage(_ arguments: [String]) -> ToolResult {
+        guard let source = arguments.dropFirst(3).first,
+              let flag = arguments.firstIndex(of: "--out"),
+              flag + 1 < arguments.count
+        else {
+            return ToolResult(exitCode: 1, stdout: "", stderr: "missing arguments")
+        }
+        let destination = URL(fileURLWithPath: arguments[flag + 1])
+        do {
+            try FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try Data("sips".utf8).write(to: destination)
+        } catch {
+            return ToolResult(exitCode: 1, stdout: "", stderr: "\(error)")
+        }
+        return ToolResult(exitCode: 0, stdout: source, stderr: "")
+    }
+
+    /// `iconutil -c icns <iconset> -o <dest>`: writes the `.icns` file.
+    private func packIconset(_ arguments: [String]) -> ToolResult {
+        guard let flag = arguments.firstIndex(of: "-o"), flag + 1 < arguments.count else {
+            return ToolResult(exitCode: 1, stdout: "", stderr: "missing -o")
+        }
+        let destination = URL(fileURLWithPath: arguments[flag + 1])
+        do {
+            try FileManager.default.createDirectory(
+                at: destination.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try Data("icns".utf8).write(to: destination)
+        } catch {
+            return ToolResult(exitCode: 1, stdout: "", stderr: "\(error)")
+        }
+        return ToolResult(exitCode: 0, stdout: "", stderr: "")
     }
 
     /// Answers `plutil -extract CFBundleIdentifier raw -o - <path>` from the

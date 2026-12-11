@@ -76,4 +76,34 @@ final class InvocationTests: XCTestCase {
             XCTAssertEqual(error as? InvocationError, .tooManyInputs)
         }
     }
+
+    /// ADR-0007's flag. Left out, the engine keeps its own default — which is the
+    /// xcodebuild route — so "not given" has to stay distinguishable from
+    /// "given as xcode".
+    func testPackagingModeIsOptional() throws {
+        XCTAssertNil(try Invocation.parse(["a.zip"]).packaging)
+        XCTAssertEqual(try Invocation.parse(["a.zip", "--packaging", "template"]).packaging, .template)
+        XCTAssertEqual(try Invocation.parse(["a.zip", "--packaging", "xcode"]).packaging, .xcode)
+    }
+
+    /// A mode the engine does not implement is refused at argv time: silently
+    /// falling back would run a conversion the caller did not ask for.
+    func testUnknownPackagingModeIsAnError() {
+        XCTAssertThrowsError(try Invocation.parse(["--packaging", "rosetta"])) { error in
+            XCTAssertEqual(
+                error as? InvocationError,
+                .invalidValue(flag: "--packaging", value: "rosetta")
+            )
+        }
+    }
+
+    func testHostTemplateTakesAPath() throws {
+        XCTAssertEqual(
+            try Invocation.parse(["a.zip", "--host-template", "/tmp/host-template"]).hostTemplate,
+            "/tmp/host-template"
+        )
+        XCTAssertThrowsError(try Invocation.parse(["a.zip", "--host-template"])) { error in
+            XCTAssertEqual(error as? InvocationError, .missingValue("--host-template"))
+        }
+    }
 }
