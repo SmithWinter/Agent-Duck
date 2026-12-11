@@ -81,6 +81,21 @@ UI nên bỏ Designer).
 
 ### Phase 2 — Đảo default + viết lại C1 + docs (chỉ chạy khi phase 1 xanh)
 
+Được maintainer duyệt ngày 2026-12-11 22:55 ("cứ tiếp tục làm đi"), sau khi phase 1 xanh (Tester 8/8, QC SHIP).
+
+**Acceptance criteria phase 2:**
+
+1. Engine: không truyền `--packaging` → route template; `--packaging xcode` → route cũ chạy đúng, scripted test route xcode vẫn xanh (không phải code chết). Mapping mặc định hiện tại (`?? .xcode`) lật theo, test pin đi kèm.
+2. Template thiếu/corrupt trên route mặc định: engine fail sớm với thông điệp rõ — tên file thiếu, cách sửa (`--host-template <path>` hoặc `--packaging xcode`), không phải lỗi mơ hồ muộn.
+3. C1 viết lại đúng bảng trong ADR-0007: Nội dung/Lý do/Bằng chứng/Dấu hiệu vi phạm + lệnh trong mục "Cách kiểm chứng" đổi theo.
+4. Docs: mọi chỗ "cần Xcode đầy đủ" (docs/features/setup.md, README.md, batch-convert.md, main.md, health.md, runbook batch-test — dòng `-j` "mỗi phiên spawn một xcodebuild") đổi thành: convert không cần Xcode; Xcode chỉ cần một lần tạo chứng chỉ cho ký paid; fallback `--packaging xcode`. Rà bằng grep tới khi mọi hit còn lại đều đúng.
+5. MainCards: nhánh `needsXcode`/`xcodeHeadlineKey` đổi thông điệp đúng vai trò mới, theo token gốc của app; Designer audit diff UI này.
+6. Localization hai pipeline đồng bộ cho chuỗi đổi (`python3 -I scripts/gen-copy.py`, LocalizationParityTests xanh).
+7. C11: batch-test store random n=10 KHÔNG truyền `--packaging` (dùng default mới) 10/10 PASS.
+8. Full gate xanh; route template đã xanh của phase 1 không đổi hành vi; watch AC3-24h không bị ảnh hưởng.
+
+Kiểm tay (không chặn): keep-settings trong Safari UI sau update — ghi remaining risk cho maintainer.
+
 **Files:** `docs/constraints.md` (C1 theo bảng trong ADR-0007),
 `docs/features/setup.md`, user guide, `Sources/Features/Main/MainCards.swift`
 (thông điệp "Xcode chỉ cần cho chứng chỉ"), engine default flag,
