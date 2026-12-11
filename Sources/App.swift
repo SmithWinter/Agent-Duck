@@ -215,7 +215,7 @@ struct VibeduckApp: App {
         // Single window (not WindowGroup) — one app window, no Cmd+N duplicates.
         Window("Agent Duck", id: "main") {
             RootView(vm: vm)
-            // If the Xcode gate is up, a finished download / component install /
+            // If the Xcode card is up, a finished download / component install /
             // toolchain switch usually happens while the user is away in the App
             // Store or Xcode. Re-diagnose on focus so the card clears itself.
             .onReceive(NotificationCenter.default.publisher(
@@ -506,18 +506,27 @@ private struct SigningWarningAlert: ViewModifier {
             }
             Button(copy("signing.alert.open_xcode", mode: mode)) {
                 ConversionQueue.shared.discardParkedBatch()
-                // Whichever Xcode this Mac actually has — an Xcode beta on a
-                // macOS beta is often the only one installed.
-                Task {
+                Task { @MainActor in
+                    // Creating the certificate is the one thing Xcode is needed
+                    // for, and a Mac without a usable one has nothing to open:
+                    // the Xcode card names the fix instead. Converting itself
+                    // never waits on Xcode.
+                    let snapshot = await ToolchainProbe.shared.snapshot()
+                    guard snapshot.xcode == .ready else {
+                        vm.showXcodeForCertificate(snapshot.xcode)
+                        return
+                    }
+                    // Whichever Xcode this Mac actually has — an Xcode beta on a
+                    // macOS beta is often the only one installed.
                     if let app = await ToolchainProbe.shared.installedXcodeApp() {
                         NSWorkspace.shared.open(app)
                     }
+                    vm.needsAppleAccount = true
+                    vm.failureSummary = vm.adhocDespiteAccount
+                        ? copy("signing.instructions.cert", mode: mode)
+                        : copy("signing.instructions.account", mode: mode)
+                    vm.phase = .failed
                 }
-                vm.needsAppleAccount = true
-                vm.failureSummary = vm.adhocDespiteAccount
-                    ? copy("signing.instructions.cert", mode: mode)
-                    : copy("signing.instructions.account", mode: mode)
-                vm.phase = .failed
             }
             Button(copy("import.action.cancel", mode: mode), role: .cancel) {
                 ConversionQueue.shared.discardParkedBatch()

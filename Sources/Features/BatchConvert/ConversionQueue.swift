@@ -80,7 +80,6 @@ final class ConversionQueue: ObservableObject {
     static let shared = ConversionQueue()
 
     enum StopReason: Equatable {
-        case needsXcode
         case cancelled
     }
 
@@ -172,20 +171,18 @@ final class ConversionQueue: ObservableObject {
     /// says a batch is on screen at all; past that the panel gives way while the
     /// single-run card has something of its own to show — a picked input, a run, or a
     /// store download — so work started from the window is never hidden behind finished
-    /// batch rows. The exception is the Xcode gate a batch stopped at: its rows carry
-    /// Retry Failed, so the panel stays until it is closed.
+    /// batch rows.
     ///
     /// The `idle` phase is a contract with `finish()`: it resets the view model when the
     /// batch ends, and that reset is what leaves a finished batch's rows on screen. A
     /// leftover `.done` or `.failed` phase hides the panel behind a single-run card.
     nonisolated static func panelTakesColumn(isPanelVisible: Bool,
                                              isRunning: Bool,
-                                             needsXcode: Bool,
                                              phase: ConvertPhase,
                                              inputPicked: Bool,
                                              storeDownloading: Bool) -> Bool {
         guard isPanelVisible else { return false }
-        if isRunning || needsXcode { return true }
+        if isRunning { return true }
         return phase == .idle && !inputPicked && !storeDownloading
     }
 
@@ -208,7 +205,6 @@ final class ConversionQueue: ObservableObject {
     /// a clean finish.
     var closingTitle: String {
         switch stopReason {
-        case .needsXcode: return T("queue.finish.xcode")
         case .cancelled: return T("queue.finish.stopped")
         case nil:
             return failedCount > 0
@@ -447,11 +443,6 @@ final class ConversionQueue: ObservableObject {
             items[index].installedPath = vm.installedAppPath
         case .failed:
             markFailed(index, vm.failureSummary ?? T("queue.reason.failed"), log: vm.logLines)
-        case .needsXcode:
-            let reason = vm.failureSummary ?? T("queue.reason.xcode_required")
-            markFailed(index, reason, log: vm.logLines)
-            finish(reason: .needsXcode)
-            return
         case .cancelled:
             finish(reason: .cancelled)
             return
@@ -468,9 +459,8 @@ final class ConversionQueue: ObservableObject {
         stopReason = reason
         let leftover: String
         switch reason {
-        case .needsXcode: leftover = T("queue.reason.needs_xcode")
-        case .cancelled:  leftover = T("queue.reason.cancelled")
-        case nil:         leftover = ""
+        case .cancelled: leftover = T("queue.reason.cancelled")
+        case nil:        leftover = ""
         }
         for i in items.indices where !items[i].status.isFinished {
             items[i].status = .skipped(leftover)
@@ -488,12 +478,12 @@ final class ConversionQueue: ObservableObject {
             vm.userRunEnded = nil
             // A signing question left up by a single run can't outlive the batch.
             vm.showAdhocWarning = false
-            // The Xcode gate has to stay on screen; anything else goes back to
-            // the empty card so the last item doesn't look like a single run.
-            // This reset is also what keeps the finished batch's panel on screen:
-            // the view shows the panel only while phase is idle and no input is
-            // picked, so the rows stay readable until the panel is dismissed.
-            if reason != .needsXcode, !vm.isRunning { vm.resetUserFlow() }
+            // Everything goes back to the empty card so the last item doesn't look
+            // like a single run. This reset is also what keeps the finished batch's
+            // panel on screen: the view shows the panel only while phase is idle and
+            // no input is picked, so the rows stay readable until the panel is
+            // dismissed.
+            if !vm.isRunning { vm.resetUserFlow() }
         }
     }
 

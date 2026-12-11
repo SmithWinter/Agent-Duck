@@ -68,9 +68,10 @@ final class InputSelectionTests: XCTestCase {
 
         XCTAssertEqual(vm.options.appName, "Alpha App",
                        "the record's app name must survive the input being picked again")
-        let gated = await waitUntil { vm.phase == .failed }
-        XCTAssertTrue(gated, "the run never reached the Xcode gate")
-        XCTAssertTrue(vm.needsXcode)
+        let failed = await waitUntil { vm.phase == .failed }
+        XCTAssertTrue(failed, "the run reached the engine and failed there")
+        // Xcode no longer gates a conversion, so a Mac without it gets no card.
+        XCTAssertFalse(vm.needsXcode)
     }
 
     // MARK: - Inspection

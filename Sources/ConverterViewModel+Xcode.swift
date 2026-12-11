@@ -2,27 +2,28 @@ import AppKit
 import Foundation
 
 extension ConverterViewModel {
-    // MARK: - Xcode gate & diagnostic guidance
+    // MARK: - Xcode certificate card & diagnostic guidance
 
-    /// Honest, per-state guidance for the Xcode gate. Each case names exactly
-    /// what's wrong and what the button will do, so a user who already has Xcode
-    /// never hits the same dead-end "install Xcode" text again.
+    /// Honest, per-state guidance for the card that says why Xcode can't mint the
+    /// signing certificate. Each case names exactly what's wrong and what the
+    /// button will do, so a user who already has Xcode never hits the same
+    /// dead-end "install Xcode" text again.
     static func xcodeMessage(for status: CLIRunner.XcodeStatus) -> String {
         switch status {
         case .ready:
             return ""
         case .notInstalled:
-            return String(localized: "Building a Safari extension needs Apple's Xcode, so Agent Duck can't bundle it. It's free on the App Store.")
+            return String(localized: "Xcode is only needed to create your signing certificate; Agent Duck converts without it. It's free on the App Store.")
         case let .notSelected(dev):
             // Name the copy: with an Xcode beta beside a release, "point macOS at
             // Xcode" is otherwise a blind switch between two different Xcodes.
-            return String(localized: "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools. Agent Duck can point macOS at it for you; you'll be asked for your password.")
+            return String(localized: "\(Self.appName(developerDir: dev)) is installed, but macOS is still pointed at the Command Line Tools, so it can't create your signing certificate. Agent Duck can point macOS at it for you; you'll be asked for your password.")
         case .setupIncomplete:
-            return String(localized: "Xcode hasn't finished its first-launch setup, so nothing can build yet. Agent Duck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes.")
+            return String(localized: "Xcode hasn't finished its first-launch setup, so it can't create your signing certificate yet. Agent Duck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes.")
         case .installIncomplete:
-            return String(localized: "This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out.")
+            return String(localized: "This copy of Xcode is missing the pieces that create signing certificates, so the install is incomplete or damaged. Reinstalling Xcode should sort it out.")
         case let .tooOld(version, minimum):
-            return String(localized: "Xcode \(version) is too old; Agent Duck needs Xcode \(minimum) or newer.")
+            return String(localized: "Xcode \(version) is too old to create a signing certificate; Agent Duck needs Xcode \(minimum) or newer.")
         }
     }
 
@@ -54,8 +55,8 @@ extension ConverterViewModel {
     }
 
     /// One-click recovery for the "Xcode installed but not selected" trap: point
-    /// macOS at Xcode (admin prompt), then, if that clears the gate, resume the
-    /// conversion the user was trying to run.
+    /// macOS at Xcode (admin prompt). Nothing converts because of it — Xcode only
+    /// mints the signing certificate — so success just clears the card.
     func fixXcodeSelection() {
         guard case let .notSelected(dev) = xcodeStatus else { return }
         runXcodeFix { CLIRunner.selectXcode(developerDir: dev) }
@@ -88,7 +89,7 @@ extension ConverterViewModel {
         probe.invalidate()
         switch outcome {
         case .fixed:
-            clearXcodeGateAndRetry()
+            clearCertificateCard()
         case .cancelled:
             recheckXcode()
         case let .failed(detail):
@@ -125,7 +126,7 @@ extension ConverterViewModel {
 
     private func applyToolchainRecheck(_ snapshot: ToolchainProbe.Snapshot) {
         // Signing into Xcode and switching back should be enough. Resume the
-        // parked conversion the same way the Xcode gate's one-click fixes do.
+        // parked conversion the same way the card's one-click fixes do.
         if needsAppleAccount, !snapshot.teams.isEmpty {
             needsAppleAccount = false
             failureSummary = nil
@@ -145,13 +146,25 @@ extension ConverterViewModel {
         }
     }
 
-    /// Gate is clear after a one-click fix: resume the conversion in flight, or
-    /// just drop the card if there's nothing queued.
-    private func clearXcodeGateAndRetry() {
+    /// Xcode is needed for one thing now — minting the Apple Development
+    /// certificate — and even that is optional, since a conversion can sign
+    /// ad-hoc. So a Mac whose Xcode can't do it gets the card that names the fix,
+    /// instead of instructions to sign in to an app it does not have.
+    func showXcodeForCertificate(_ status: CLIRunner.XcodeStatus) {
+        guard status != .ready else { return }
+        xcodeStatus = status
+        needsXcode = true
+        needsAppleAccount = false
+        failureSummary = Self.xcodeMessage(for: status)
+        phase = .failed
+    }
+
+    /// Card is clear after a one-click fix. There is no conversion to resume: a
+    /// run never waits on Xcode, so the fix only reopens the certificate path.
+    private func clearCertificateCard() {
         needsXcode = false
         xcodeStatus = .ready
         failureSummary = nil
-        phase = .idle
-        if !options.inputPath.isEmpty { userConvert() }
+        if phase == .failed { phase = .idle }
     }
 }

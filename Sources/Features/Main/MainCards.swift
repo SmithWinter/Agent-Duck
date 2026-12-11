@@ -443,7 +443,9 @@ struct FailedCard: View {
         }
     }
 
-    /// The Xcode gate's headline, matched to the precise reason it is up.
+    /// The Xcode card's headline, matched to the precise reason Xcode can't mint
+    /// the signing certificate. Converting never waits on this: the card is the
+    /// optional certificate step, not a blocked conversion.
     private var xcodeHeadlineKey: String {
         switch vm.xcodeStatus {
         case .notSelected:       return "main.xcode.not_selected.title"

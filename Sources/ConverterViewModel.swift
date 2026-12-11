@@ -41,13 +41,16 @@ final class ConverterViewModel: ObservableObject {
     /// enabling it in Safari shows up the moment the user switches back.
     @Published var storeButtonEnabled: Bool?
 
-    /// Set when a conversion needs full Xcode but it isn't installed/selected.
-    /// Drives the honest "install Xcode" card instead of a silent build failure.
+    /// Set when the user needs Xcode for the one thing it is still needed for:
+    /// minting the signing certificate. Converting never waits on it — the host
+    /// template route needs no Xcode — so this drives the "Xcode only for the
+    /// certificate" card, not a conversion blocker.
     @Published var needsXcode = false
 
-    /// The precise reason the Xcode gate is up — drives which one-click fix the
-    /// card offers (install / re-select / finish setup) instead of one dead-end
-    /// "install Xcode" message that keeps re-failing for users who already did.
+    /// The precise reason Xcode can't mint a certificate — drives which one-click
+    /// fix the card offers (install / re-select / finish setup) instead of one
+    /// dead-end "install Xcode" message that keeps re-failing for users who
+    /// already did.
     @Published var xcodeStatus: CLIRunner.XcodeStatus = .ready
 
     /// True while a privileged Xcode fix is running. `-runFirstLaunch` installs
@@ -61,9 +64,9 @@ final class ConverterViewModel: ObservableObject {
     @Published var showAdhocWarning = false
 
     /// Set when a conversion was parked waiting on an Apple account in Xcode.
-    /// Unlike the Xcode gate this lands in a plain .failed state, so without its
-    /// own flag the focus-regain recheck skips it and the user has to relaunch
-    /// the app before it notices they signed in.
+    /// It lands in a plain .failed state rather than in `needsXcode`, so without
+    /// its own flag the focus-regain recheck skips it and the user has to
+    /// relaunch the app before it notices they signed in.
     @Published var needsAppleAccount = false
 
     /// True when Xcode knows about an Apple ID but still can't team-sign. The
@@ -125,8 +128,6 @@ final class ConverterViewModel: ObservableObject {
         case installed
         /// The attempt failed. `failureSummary` says why.
         case failed
-        /// The Xcode gate stopped it. A batch can't go on until Xcode is fixed.
-        case needsXcode
         /// `cancel()` stopped it.
         case cancelled
     }
@@ -370,8 +371,8 @@ final class ConverterViewModel: ObservableObject {
     }
 
     /// Starts one attempt. The attempt ends through `userRunEnded` on every path,
-    /// including the ones that stop before a run (missing input, the Xcode gate,
-    /// the signing question), so a batch never waits on an attempt that is gone.
+    /// including the ones that stop before a run (missing input, the signing
+    /// question), so a batch never waits on an attempt that is gone.
     func userConvert() {
         guard !hasActiveAttempt else { return }
         beginLogAttempt()
@@ -419,25 +420,17 @@ final class ConverterViewModel: ObservableObject {
         }) ?? nil
     }
 
-    /// The Xcode gate, the signing gate and the start of the run, once the toolchain
-    /// answer is in. `cancel()` abandons the check before this runs. `carried` is the
-    /// seeded copy for this run, and it is deleted again on every path that doesn't
-    /// start a run.
+    /// The signing gate and the start of the run, once the toolchain answer is in.
+    /// `cancel()` abandons the check before this runs. `carried` is the seeded copy
+    /// for this run, and it is deleted again on every path that doesn't start a run.
+    /// Xcode is recorded but never gated on: it is only what mints a certificate.
     private func beginConversion(with snapshot: ToolchainProbe.Snapshot,
                                  carried: SettingsCarryOver.Outcome?) {
-        // Full Xcode is required to package + sign the extension (Apple ships the
-        // Safari packager only with Xcode). Detect it up front and explain, rather
-        // than letting the run die deep inside xcodebuild with a cryptic log.
-        guard snapshot.xcode == .ready else {
-            carried?.staged?.finish()
-            xcodeStatus = snapshot.xcode
-            needsXcode = true
-            failureSummary = Self.xcodeMessage(for: snapshot.xcode)
-            phase = .failed
-            Feedback.failure()
-            userRunEnded?(.needsXcode)
-            return
-        }
+        // A conversion assembles the host template the app ships and signs it with
+        // `codesign`, so it needs no Xcode at all. Xcode's one remaining job is
+        // minting the Apple Development certificate, which is a setup step the
+        // user may skip — so its state is recorded here, and never stops a run.
+        xcodeStatus = snapshot.xcode
 
         // The teams come from the probe, which is refreshed whenever the app becomes
         // active. So the row that lets the user pick between two accounts is picking

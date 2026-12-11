@@ -108,7 +108,7 @@ struct UserModeView: View {
             // Read on every transition, so a cancel choice applies to the one failure it ends.
             let cancelledByUser = SigningAlertChoice.takeCancelled()
             // The error cue and the shake belong to a failure the user must act on.
-            // The Xcode gate is an expected setup step, and a Cancel the user picked
+            // The Xcode card is an expected setup step, and a Cancel the user picked
             // is their own choice, so neither gets them. The cue is played here, on
             // the transition, so re-creating the card never repeats it.
             if phase == .failed, !vm.needsXcode, !cancelledByUser {
@@ -251,7 +251,6 @@ struct UserModeView: View {
     private var showsQueuePanel: Bool {
         ConversionQueue.panelTakesColumn(isPanelVisible: queue.isPanelVisible,
                                          isRunning: queue.isRunning,
-                                         needsXcode: vm.needsXcode,
                                          phase: vm.phase,
                                          inputPicked: !vm.options.inputPath.isEmpty,
                                          storeDownloading: storeDownload.isDownloading)
@@ -502,8 +501,10 @@ struct UserModeView: View {
             }
 
         case .failed where vm.needsXcode:
-            // The honest Xcode gate — but the primary action now matches the
-            // actual problem, so "installed but still blocked" isn't a dead end.
+            // The certificate card: Xcode is optional for converting, so the
+            // primary action matches the actual problem rather than falling back
+            // to a bare Try Again, and "installed but still blocked" isn't a dead
+            // end either.
             xcodeGateActions
 
         case .failed:

@@ -1,11 +1,12 @@
 import XCTest
 @testable import Vibeduck
 
-/// The guidance under the Xcode gate. The copy is localized, so the tests check
-/// what each state must say structurally: which Xcode it names, and that every
-/// state gets its own text rather than a shared fallback.
+/// The guidance under the Xcode card that offers to create the signing
+/// certificate. The copy is localized, so the tests check what each state must
+/// say structurally: which Xcode it names, and that every state gets its own text
+/// rather than a shared fallback.
 @MainActor
-final class XcodeGateMessageTests: XCTestCase {
+final class XcodeCertificateMessageTests: XCTestCase {
     func testReadyStateHasNoGuidance() {
         XCTAssertEqual(ConverterViewModel.xcodeMessage(for: .ready), "")
     }

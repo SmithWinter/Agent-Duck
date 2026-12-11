@@ -54,23 +54,14 @@ final class ConversionQueuePanelTests: XCTestCase {
     /// A running batch keeps the column whatever the single-run card is doing: its
     /// surfaces are how the batch shows at all.
     func testColumnGoesToTheBatchWhileItRuns() {
-        XCTAssertTrue(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: true,
-                                                       needsXcode: false, phase: .checking,
+        XCTAssertTrue(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: true, phase: .checking,
                                                        inputPicked: true, storeDownloading: true))
-    }
-
-    /// The Xcode gate a batch stopped at stays: its rows carry Retry Failed.
-    func testColumnGoesToTheBatchAtTheXcodeGate() {
-        XCTAssertTrue(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false,
-                                                       needsXcode: true, phase: .failed,
-                                                       inputPicked: true, storeDownloading: false))
     }
 
     /// A finished batch keeps the column once the run is over and nothing else is on
     /// the card.
     func testColumnStaysWithAFinishedBatch() {
-        XCTAssertTrue(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false,
-                                                       needsXcode: false, phase: .idle,
+        XCTAssertTrue(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false, phase: .idle,
                                                        inputPicked: false, storeDownloading: false))
     }
 
@@ -83,8 +74,7 @@ final class ConversionQueuePanelTests: XCTestCase {
                                              (.done, false, false),
                                              (.failed, false, false),
                                              (.idle, false, true)] {
-            XCTAssertFalse(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false,
-                                                            needsXcode: false, phase: phase,
+            XCTAssertFalse(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false, phase: phase,
                                                             inputPicked: picked,
                                                             storeDownloading: downloading),
                            "phase \(phase), picked \(picked), downloading \(downloading) must not keep the column")
@@ -95,8 +85,7 @@ final class ConversionQueuePanelTests: XCTestCase {
     func testColumnIsNeverTakenWithoutABatch() {
         for running in [false, true] {
             for phase in ConvertPhase.allCases {
-                XCTAssertFalse(ConversionQueue.panelTakesColumn(isPanelVisible: false, isRunning: running,
-                                                                needsXcode: false, phase: phase,
+                XCTAssertFalse(ConversionQueue.panelTakesColumn(isPanelVisible: false, isRunning: running, phase: phase,
                                                                 inputPicked: false,
                                                                 storeDownloading: false))
             }

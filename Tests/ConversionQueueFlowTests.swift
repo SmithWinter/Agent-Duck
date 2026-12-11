@@ -47,7 +47,9 @@ final class ConversionQueueFlowTests: XCTestCase {
         XCTAssertEqual(harness.history.records.map(\.name), ["Gamma", "Beta", "Alpha"])
     }
 
-    func testItemThatStopsAtTheXcodeGateEndsTheBatchOnce() async throws {
+    /// A Mac without Xcode converts every item of a batch: the host template route
+    /// needs no Xcode, so Xcode is no longer a gate a batch can stop at.
+    func testBatchConvertsEveryItemOnAMacWithoutXcode() async throws {
         let harness = try makeHarness(engine: FakeEngine(), xcode: .notInstalled)
         let folders = try ["Alpha", "Beta", "Gamma"].map(makeExtension)
 
@@ -56,12 +58,9 @@ final class ConversionQueueFlowTests: XCTestCase {
         let finished = await waitUntil { harness.queue.isFinished }
 
         XCTAssertTrue(finished)
-        XCTAssertTrue(harness.engine.runs.isEmpty, "no item may run past the Xcode gate")
-        XCTAssertEqual(harness.queue.stopReason, .needsXcode)
-        XCTAssertTrue(harness.vm.needsXcode)
-        XCTAssertTrue(harness.queue.items[0].status.isFailed)
-        XCTAssertEqual(harness.queue.items[1].status, .skipped(T("queue.reason.needs_xcode")))
-        XCTAssertEqual(harness.queue.items[2].status, .skipped(T("queue.reason.needs_xcode")))
+        XCTAssertEqual(harness.engine.runs.count, 3)
+        XCTAssertEqual(harness.queue.items.map(\.status), [.done, .done, .done])
+        XCTAssertNil(harness.queue.stopReason)
     }
 
     func testItemWithMissingInputFailsAndTheBatchMovesOn() async throws {
@@ -604,7 +603,7 @@ final class ConversionQueueFlowTests: XCTestCase {
         // The same rule on the phase the run ended on drops the rows, which is the
         // regression this test exists for.
         XCTAssertFalse(ConversionQueue.panelTakesColumn(isPanelVisible: true, isRunning: false,
-                                                        needsXcode: false, phase: .done,
+                                                        phase: .done,
                                                         inputPicked: false, storeDownloading: false))
 
         harness.queue.dismiss()
@@ -763,7 +762,6 @@ final class ConversionQueueFlowTests: XCTestCase {
     private func columnTakesBatch(_ harness: Harness) -> Bool {
         ConversionQueue.panelTakesColumn(isPanelVisible: harness.queue.isPanelVisible,
                                          isRunning: harness.queue.isRunning,
-                                         needsXcode: harness.vm.needsXcode,
                                          phase: harness.vm.phase,
                                          inputPicked: !harness.vm.options.inputPath.isEmpty,
                                          storeDownloading: WebStoreDownloadState.shared.isDownloading)

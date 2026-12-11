@@ -100,7 +100,6 @@ struct ConversionQueueView: View {
         let failed = queue.failedCount
         var parts = [t("queue.summary.delivered", done)]
         if failed > 0 { parts.append(t("queue.summary.failed", failed)) }
-        if queue.stopReason == .needsXcode { parts.append(t("queue.summary.xcode")) }
         var text = parts.joined(separator: ", ") + "."
         if done > 0 { text += " " + t("queue.summary.turn_on") }
         return text
