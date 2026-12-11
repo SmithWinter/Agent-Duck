@@ -1,6 +1,17 @@
 import EngineManifest
 import Foundation
 
+/// How the `.app` is produced.
+///
+/// `xcode` is the path this stage has always had: the packager writes a project
+/// and `xcodebuild` builds it, which needs a full Xcode on the machine. `template`
+/// copies the wrapper app the app shipped prebuilt — ADR-0007 — and needs only
+/// `codesign`, `sips` and `iconutil`, all of which macOS has.
+public enum PackagingMode: String, Sendable, Equatable, CaseIterable {
+    case template
+    case xcode
+}
+
 /// What the app asked the emit stage to produce, parsed from argv by `Runner`.
 public struct PackagingOptions: Sendable, Equatable {
     public var appName: String?
@@ -13,19 +24,29 @@ public struct PackagingOptions: Sendable, Equatable {
     /// Where the built `.app` is copied when `install` is set. Injected so a
     /// test never touches the real Applications folder.
     public var installDirectory: URL
+    /// Which route produces the `.app`. `xcode` unless the caller asks
+    /// otherwise: the template route is proven but not yet the default.
+    public var packaging: PackagingMode
+    /// The template to assemble from. Nil means the one staged beside the engine,
+    /// which is where the app build puts it.
+    public var hostTemplate: URL?
 
     public init(
         appName: String? = nil,
         bundleID: String? = nil,
         team: String? = nil,
         install: Bool = false,
-        installDirectory: URL = URL(fileURLWithPath: "/Applications")
+        installDirectory: URL = URL(fileURLWithPath: "/Applications"),
+        packaging: PackagingMode = .xcode,
+        hostTemplate: URL? = nil
     ) {
         self.appName = appName
         self.bundleID = bundleID
         self.team = team
         self.install = install
         self.installDirectory = installDirectory
+        self.packaging = packaging
+        self.hostTemplate = hostTemplate
     }
 
     public static let `default` = PackagingOptions()
@@ -47,6 +68,17 @@ public struct SigningIdentity: Sendable, Equatable {
     public var hash: String
     public var name: String
     public var teamID: String
+}
+
+/// What the stage decided to sign with: an identity hash, or nil for ad-hoc —
+/// plus whether it is ad-hoc, which is what the report says the user has.
+public struct Signing: Sendable, Equatable {
+    public var hash: String?
+    public var team: String?
+    public var adhoc: Bool
+
+    /// The `codesign --sign` value. `-` is ad-hoc.
+    public var identity: String { hash ?? "-" }
 }
 
 // MARK: - Packaging stage
@@ -187,12 +219,7 @@ public struct PackagingStage {
     /// is granted that it never asked for.
     public static func appexEntitlements(packageDir: URL, workspace: URL) throws -> URL {
         let fm = FileManager.default
-        let safariMinimum: [String: Any] = [
-            "com.apple.security.app-sandbox": true,
-            "com.apple.security.files.user-selected.read-only": true,
-            "com.apple.security.network.client": true,
-        ]
-        var merged = safariMinimum
+        var merged = safariEntitlements()
         if let enumerator = fm.enumerator(at: packageDir, includingPropertiesForKeys: nil),
            let file = enumerator.allObjects.compactMap({ $0 as? URL })
                .filter({ $0.pathExtension == "entitlements" && $0.path.contains("Extension") })
@@ -208,6 +235,38 @@ public struct PackagingStage {
         try PropertyListSerialization
             .data(fromPropertyList: merged, format: .xml, options: 0)
             .write(to: out)
+        return out
+    }
+
+    /// The entitlements an appex with nothing to declare gets: the set Safari
+    /// needs to list a web extension at all. The template route has no packager
+    /// project to read an extension's own file from, so this is the whole answer
+    /// there — which is also what the xcodebuild route ends up using for every
+    /// extension that does not ship one.
+    public static func safariEntitlements() -> [String: Any] {
+        [
+            "com.apple.security.app-sandbox": true,
+            "com.apple.security.files.user-selected.read-only": true,
+            "com.apple.security.network.client": true,
+        ]
+    }
+
+    /// The Safari entitlement set written to the workspace for the template
+    /// route, where an appex's own entitlements file has nowhere to come from.
+    static func writeAppexEntitlements(in workspace: URL) throws -> URL {
+        let out = workspace.appendingPathComponent("appex.entitlements")
+        do {
+            try PropertyListSerialization
+                .data(fromPropertyList: safariEntitlements(), format: .xml, options: 0)
+                .write(to: out)
+        } catch {
+            throw EngineError(
+                code: .signingFailed,
+                message: "cannot write the appex entitlements",
+                detail: "\(out.path): \(error)",
+                phase: .building
+            )
+        }
         return out
     }
 
@@ -317,18 +376,60 @@ public struct PackagingStage {
         model: ExtensionModel,
         ledger: inout Ledger
     ) throws -> PackagedApp {
+        switch options.packaging {
+        case .xcode:
+            return try runXcode(root: root, workspace: workspace, model: model, ledger: &ledger)
+        case .template:
+            return try runTemplate(root: root, workspace: workspace, model: model, ledger: &ledger)
+        }
+    }
+
+    /// The names one conversion produces, resolved once for both routes so the
+    /// same extension is the same app whichever route built it — which is what
+    /// makes converting an installed app again an update rather than a second app.
+    struct Names: Sendable {
+        var app: String
+        var identifiers: XcodeProject.Identifiers
+        var version: XcodeProject.Version
+    }
+
+    func names(for model: ExtensionModel) -> Names {
+        let appName = PackagingStage.resolveAppName(options.appName, displayName: model.displayName)
+        let bundleID = PackagingStage.resolveBundleID(options.bundleID, appName: appName)
+        return Names(
+            app: appName,
+            // Safari requires the appex id to be prefixed by the app's bundle id.
+            identifiers: XcodeProject.Identifiers(
+                app: bundleID,
+                appex: bundleID + XcodeProject.extensionSuffix
+            ),
+            version: XcodeProject.Version(manifestVersion: model.manifest.versionString)
+        )
+    }
+
+    // MARK: - Route: xcodebuild
+
+    /// The path this stage has always had: the packager writes a project around
+    /// the staged tree, the project is patched to the names and version the app
+    /// asked for, and `xcodebuild` builds it.
+    ///
+    /// It needs a full Xcode — which is why ADR-0007 added the other route — and
+    /// it stays exactly as it is until the template route is proven, because it
+    /// is the fallback a user reaches by leaving the flag alone.
+    private func runXcode(
+        root: URL,
+        workspace: URL,
+        model: ExtensionModel,
+        ledger: inout Ledger
+    ) throws -> PackagedApp {
         let fileManager = FileManager.default
 
         emitter.emit(.phase(.packaging))
 
-        let appName = PackagingStage.resolveAppName(options.appName, displayName: model.displayName)
-        let bundleID = PackagingStage.resolveBundleID(options.bundleID, appName: appName)
-        // Safari requires the appex id to be prefixed by the app's bundle id.
-        let identifiers = XcodeProject.Identifiers(
-            app: bundleID,
-            appex: bundleID + XcodeProject.extensionSuffix
-        )
-        let version = XcodeProject.Version(manifestVersion: model.manifest.versionString)
+        let resolved = names(for: model)
+        let appName = resolved.app
+        let identifiers = resolved.identifiers
+        let version = resolved.version
 
         // 1. Preflight: Xcode must be installed, selected and past first launch.
         let versionCheck = try Subprocess.run(
@@ -343,28 +444,7 @@ public struct PackagingStage {
         }
 
         // 2. List the signing identities, then pick per the requested team.
-        let identities = try Subprocess.run(
-            SystemTool.security,
-            ["find-identity", "-v", "-p", "codesigning"],
-            timeout: 30,
-            launcher: launcher
-        )
-        let signing = PackagingStage.signingIdentity(
-            team: options.team,
-            identities: Self.parseIdentities(identities.stdout)
-        )
-        // A stale team id is worth a word, not a dead end: the account that
-        // remembers it can outlive the certificate it points at.
-        if let requested = signing.fellBackFrom {
-            let replacement = signing.adhoc ? "ad-hoc" : "team \(signing.team ?? "?")"
-            let issue = Issue(
-                severity: .warning,
-                category: "signing",
-                message: "no signing identity for team \(requested); signing \(replacement) instead"
-            )
-            emitter.emit(.issue(issue))
-            ledger.record(issue)
-        }
+        let signing = try resolveSigning(ledger: &ledger)
 
         // 3. Generate the Xcode project around the staged tree.
         let packageDir = workspace.appendingPathComponent("packaging", isDirectory: true)
@@ -375,7 +455,7 @@ public struct PackagingStage {
                 root: root,
                 projectLocation: packageDir,
                 appName: appName,
-                bundleID: bundleID
+                bundleID: identifiers.app
             ),
             in: packageDir,
             timeout: 300,
@@ -495,45 +575,109 @@ public struct PackagingStage {
         // appex without com.apple.security.app-sandbox is one Safari hides.
         let appexEntitlements = try PackagingStage.appexEntitlements(
             packageDir: packageDir, workspace: workspace)
-        let signIdentity = signing.hash ?? "-"
-        let signAppex = try Subprocess.run(
-            SystemTool.codesign,
-            ["--force", "--sign", signIdentity, "--entitlements", appexEntitlements.path, appex.path],
-            timeout: 300,
-            launcher: launcher
-        )
-        guard signAppex.exitCode == 0 else {
+        try sign(appex: appex, entitlements: appexEntitlements, signing: signing)
+        try sign(app: app, entitlements: nil, signing: signing)
+
+        return try finish(app: app, appex: appex, names: resolved, signing: signing)
+    }
+
+    // MARK: - Route: host template
+
+    /// ADR-0007's route: copy the wrapper app the app shipped prebuilt, fill it
+    /// in from the staged tree, build the icon, sign. No `xcodebuild`, no
+    /// packager, no build tree — which is both why it is seconds faster and why
+    /// it leaves no Launch Services record pointing at a directory that is gone
+    /// by the next launch.
+    private func runTemplate(
+        root: URL,
+        workspace: URL,
+        model: ExtensionModel,
+        ledger: inout Ledger
+    ) throws -> PackagedApp {
+        emitter.emit(.phase(.packaging))
+
+        let resolved = names(for: model)
+        // A path the caller named is honoured or refused by name; only when none
+        // was named is the staged template beside the engine used. A conversion
+        // that quietly assembled from some other template because the one it was
+        // pointed at was missing would be worse than one that stopped.
+        let template: URL
+        if let requested = options.hostTemplate {
+            guard let found = HostTemplate.app(in: requested) else {
+                throw EngineError(
+                    code: .engineMissing,
+                    message: "the host template is not there",
+                    detail: "\(requested.path) is neither a template bundle nor a folder holding one",
+                    phase: .packaging
+                )
+            }
+            template = found
+        } else if let found = HostTemplate.besideExecutable() {
+            template = found
+        } else {
             throw EngineError(
-                code: .signingFailed,
-                message: "codesign exited \(signAppex.exitCode)",
-                detail: PackagingStage.tail(signAppex),
-                phase: .building
-            )
-        }
-        let signApp = try Subprocess.run(
-            SystemTool.codesign,
-            ["--force", "--sign", signIdentity, app.path],
-            timeout: 600,
-            launcher: launcher
-        )
-        guard signApp.exitCode == 0 else {
-            throw EngineError(
-                code: .signingFailed,
-                message: "codesign exited \(signApp.exitCode)",
-                detail: PackagingStage.tail(signApp),
-                phase: .building
+                code: .engineMissing,
+                message: "the engine has no host template",
+                detail: "expected \(HostTemplate.directoryName)/\(HostTemplate.appFileName) beside "
+                    + "the engine, or --host-template <path>",
+                phase: .packaging
             )
         }
 
+        let signing = try resolveSigning(ledger: &ledger)
+        emitter.emit(.phase(.building))
+
+        let assembled = try HostTemplate.assemble(
+            HostTemplate.Assembly(
+                template: template,
+                root: root,
+                workspace: workspace,
+                appName: resolved.app,
+                identifiers: resolved.identifiers,
+                version: resolved.version,
+                icons: model.manifest.icons
+            ),
+            launcher: launcher
+        )
+
+        // The same inside-out signing the xcodebuild route does, and for the same
+        // reason: an appex without `com.apple.security.app-sandbox` is one Safari
+        // hides, and a signature over a bundle that is then modified is not a
+        // signature.
+        try sign(
+            appex: assembled.appex,
+            entitlements: try PackagingStage.writeAppexEntitlements(in: workspace),
+            signing: signing
+        )
+        try sign(app: assembled.app, entitlements: nil, signing: signing)
+
+        return try finish(
+            app: assembled.app,
+            appex: assembled.appex,
+            names: resolved,
+            signing: signing
+        )
+    }
+
+    // MARK: - Both routes
+
+    /// What happens to a finished, signed app whichever route built it: the appex
+    /// artifact, the optional install, the app artifact. Shared so the two routes
+    /// cannot report the result differently.
+    private func finish(
+        app: URL,
+        appex: URL,
+        names: Names,
+        signing: Signing
+    ) throws -> PackagedApp {
         emitter.emit(.artifact(Artifact(
             kind: .appex,
             path: appex.path,
-            bundleID: identifiers.appex,
+            bundleID: names.identifiers.appex,
             signed: true,
             adhoc: signing.adhoc
         )))
 
-        // 8. Optionally install into the install directory.
         var finalAppPath = app.path
         var installed = false
         if options.install {
@@ -541,7 +685,7 @@ public struct PackagingStage {
             finalAppPath = try Self.installSwap(
                 app: app,
                 installDirectory: options.installDirectory,
-                appName: appName,
+                appName: names.app,
                 fileOps: fileOps
             ).path
             installed = true
@@ -550,7 +694,7 @@ public struct PackagingStage {
         emitter.emit(.artifact(Artifact(
             kind: .app,
             path: finalAppPath,
-            bundleID: identifiers.app,
+            bundleID: names.identifiers.app,
             signed: true,
             adhoc: signing.adhoc
         )))
@@ -558,12 +702,77 @@ public struct PackagingStage {
         return PackagedApp(
             appPath: finalAppPath,
             appexPath: appex.path,
-            bundleID: identifiers.app,
-            appexBundleID: identifiers.appex,
+            bundleID: names.identifiers.app,
+            appexBundleID: names.identifiers.appex,
             signed: true,
             adhoc: signing.adhoc,
             installed: installed
         )
+    }
+
+    /// One `codesign --force --sign`, on the route's own bundle. `-` is ad-hoc; a
+    /// timeout so a codesign stuck on the keychain or the timestamp server fails
+    /// the run rather than hanging it.
+    private func sign(
+        app bundle: URL,
+        entitlements: URL?,
+        signing: Signing
+    ) throws {
+        var arguments = ["--force", "--sign", signing.identity]
+        if let entitlements {
+            arguments += ["--entitlements", entitlements.path]
+        }
+        arguments.append(bundle.path)
+
+        let signed = try Subprocess.run(
+            SystemTool.codesign,
+            arguments,
+            timeout: 600,
+            launcher: launcher
+        )
+        guard signed.exitCode == 0 else {
+            throw EngineError(
+                code: .signingFailed,
+                message: "codesign exited \(signed.exitCode)",
+                detail: PackagingStage.tail(signed),
+                phase: .building
+            )
+        }
+    }
+
+    private func sign(appex bundle: URL, entitlements: URL, signing: Signing) throws {
+        try sign(app: bundle, entitlements: entitlements, signing: signing)
+    }
+
+    /// The identity that signs this run, read from `security find-identity` and
+    /// picked per `--team`.
+    ///
+    /// A stale team id is worth a word, not a dead end: the account that remembers
+    /// it can outlive the certificate it points at, so the run falls back and says
+    /// what it fell back to. Recorded in `ledger` because the result event's
+    /// `counts` has to equal the events of the session.
+    private func resolveSigning(ledger: inout Ledger) throws -> Signing {
+        let identities = try Subprocess.run(
+            SystemTool.security,
+            ["find-identity", "-v", "-p", "codesigning"],
+            timeout: 30,
+            launcher: launcher
+        )
+        let picked = PackagingStage.signingIdentity(
+            team: options.team,
+            identities: Self.parseIdentities(identities.stdout)
+        )
+        if let requested = picked.fellBackFrom {
+            let replacement = picked.adhoc ? "ad-hoc" : "team \(picked.team ?? "?")"
+            let issue = Issue(
+                severity: .warning,
+                category: "signing",
+                message: "no signing identity for team \(requested); signing \(replacement) instead"
+            )
+            emitter.emit(.issue(issue))
+            ledger.record(issue)
+        }
+        return Signing(hash: picked.hash, team: picked.team, adhoc: picked.adhoc)
     }
 
     // MARK: - Helpers

@@ -1,3 +1,4 @@
+import EngineCore
 import Foundation
 
 /// What the app asked the engine to do, parsed from argv.
@@ -13,6 +14,13 @@ public struct Invocation: Sendable, Equatable {
     public var bundleID: String?
     /// The highest contract version the caller knows. `nil` means prose mode.
     public var contractVersion: Int?
+    /// How the `.app` is produced. Nil when the caller said nothing, which is
+    /// the engine's own default (`xcode`, for now — ADR-0007 keeps the proven
+    /// route as the default until the template route has lived on real machines).
+    public var packaging: PackagingMode?
+    /// The host template to assemble from, when the caller has one somewhere
+    /// other than beside the engine. Nil means the staged one beside the binary.
+    public var hostTemplate: String?
     public var probe: Bool
     public var help: Bool
 
@@ -23,6 +31,8 @@ public struct Invocation: Sendable, Equatable {
         appName: String? = nil,
         bundleID: String? = nil,
         contractVersion: Int? = nil,
+        packaging: PackagingMode? = nil,
+        hostTemplate: String? = nil,
         probe: Bool = false,
         help: Bool = false
     ) {
@@ -32,6 +42,8 @@ public struct Invocation: Sendable, Equatable {
         self.appName = appName
         self.bundleID = bundleID
         self.contractVersion = contractVersion
+        self.packaging = packaging
+        self.hostTemplate = hostTemplate
         self.probe = probe
         self.help = help
     }
@@ -91,6 +103,14 @@ extension Invocation {
                 invocation.appName = try value(for: argument)
             case "--bundle-id":
                 invocation.bundleID = try value(for: argument)
+            case "--packaging":
+                let raw = try value(for: argument)
+                guard let mode = PackagingMode(rawValue: raw.lowercased()) else {
+                    throw InvocationError.invalidValue(flag: argument, value: raw)
+                }
+                invocation.packaging = mode
+            case "--host-template":
+                invocation.hostTemplate = try value(for: argument)
             case "--contract-version":
                 let raw = try value(for: argument)
                 guard let version = Int(raw) else {

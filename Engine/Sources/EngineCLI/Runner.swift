@@ -124,7 +124,9 @@ public struct Runner {
                 bundleID: invocation.bundleID,
                 team: invocation.team,
                 install: invocation.install,
-                installDirectory: installDirectoryOverride ?? URL(fileURLWithPath: "/Applications")
+                installDirectory: installDirectoryOverride ?? URL(fileURLWithPath: "/Applications"),
+                packaging: invocation.packaging ?? .xcode,
+                hostTemplate: invocation.hostTemplate.map { URL(fileURLWithPath: $0) }
             )
             // The report outlives the run: it is the product, and the workspace
             // it was built in is deleted by the `defer` above. One directory per
@@ -185,6 +187,11 @@ public struct Runner {
           --team <id>             signing team id, "auto" to detect one, "adhoc" to sign ad-hoc
           --app-name <name>       name of the app to build
           --bundle-id <id>        bundle id of the app to build
+          --packaging <mode>      how the app is produced: "xcode" (default) builds it
+                                  with xcodebuild, "template" copies the prebuilt host
+                                  template and needs no Xcode
+          --host-template <path>  the host template to assemble from; default is the one
+                                  staged beside the engine in the app bundle
           --help, -h              this text
 
         Without --contract-version the engine prints prose for a human. With it,

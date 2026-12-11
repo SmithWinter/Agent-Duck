@@ -36,6 +36,11 @@ public enum SystemTool: Sendable {
     public static let xcodebuild = "/usr/bin/xcodebuild"
     public static let codesign = "/usr/bin/codesign"
     public static let security = "/usr/bin/security"
+    /// Image resizing for the assembled app's `.icns`, and the `.icns` writer
+    /// itself. Both ship with macOS, which is what lets the template path run on
+    /// a Mac with no Xcode.
+    public static let sips = "/usr/bin/sips"
+    public static let iconutil = "/usr/bin/iconutil"
 }
 
 /// Runs external tools through `Process` with a pinned PATH.
