@@ -317,7 +317,7 @@ thì tài liệu đã lỗi thời.
 # C1 — convert không cần Xcode: route mặc định là template dựng sẵn
 grep -n "packaging: invocation.packaging ??" Engine/Sources/EngineCLI/Runner.swift   # ?? .template
 grep -n "packaging: PackagingMode = .template" Engine/Sources/EngineCore/Packaging.swift
-grep -n "xcodebuild\|xcrun" Engine/Sources/EngineCore/HostTemplate.swift   # rỗng: nhánh lắp không build
+grep -n "xcodebuild\|xcrun" Engine/Sources/EngineCore/HostTemplate.swift | grep -v "//"   # rỗng: nhánh lắp không build (tên chỉ xuất hiện trong comment so sánh với route cũ)
 ls Resources/engine/host-template/HostTemplate.app/Contents/Info.plist      # template đã stage
 grep -n "guard snapshot.xcode == .ready" Sources/ConverterViewModel.swift   # rỗng: không chặn convert
 
