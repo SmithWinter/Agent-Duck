@@ -424,6 +424,15 @@ public enum HostTemplate {
                 phase: .building
             )
         }
+        // The welcome page shows `../Icon.png`, and on the xcodebuild path that
+        // file is the extension's own icon. The template's copy is the packager's
+        // placeholder, so it is replaced with the same image the `.icns` is built
+        // from — the app the user opens should wear the extension's face.
+        try? FileManager.default.removeItem(at: resources.appendingPathComponent("Icon.png"))
+        try? FileManager.default.copyItem(
+            at: source,
+            to: resources.appendingPathComponent("Icon.png")
+        )
         return "AppIcon"
     }
 
