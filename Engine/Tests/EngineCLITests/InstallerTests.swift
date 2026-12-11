@@ -62,7 +62,7 @@ final class InstallerTests: XCTestCase {
     private final class Recorder: @unchecked Sendable {
         /// What the daemon's listing answers.
         enum Listing {
-            /// The add is already resolved: the first read-back names the appex.
+            /// The add is already resolved: the first read-back after it names the appex.
             case confirmed
             /// The first `empties` read-backs are empty, then the appex appears.
             case confirmedAfter(empties: Int)
@@ -72,14 +72,32 @@ final class InstallerTests: XCTestCase {
 
         var calls: [(tool: String, arguments: [String])] = []
         var copyExit: Int32 = 0
+        /// The exit a `-a` reports.
         var pluginkitExit: Int32 = 0
+        /// The exit a `-mAvvv …` listing reports.
+        var listingExit: Int32 = 0
+        /// The exit a `-r` reports; the engine ignores it either way.
+        var removeExit: Int32 = 0
         var lsregisterExit: Int32 = 0
         var listing: Listing = .confirmed
-        /// Read-backs asked for so far, and the appex paths queued with `-a`, so
-        /// the listing can name the copy the engine asked about.
+        /// Records the daemon already holds when the run starts: the re-install
+        /// case, where the previous conversion's record sits at the same path
+        /// the new bundle lands on.
+        var staleRecords: [(path: String, uuid: String)] = []
+        /// True when the daemon has not processed a `-r` yet, so the stale
+        /// records keep answering the listing — the window the live run observed.
+        var removalDeferred = false
+        /// Read-backs asked for so far, the appex paths queued with `-a`, and
+        /// the paths handed to `-r`, so the listing and the order assertions
+        /// can name what the engine actually asked for.
         var readBacks = 0
         var added: [String] = []
+        var removed: [String] = []
     }
+
+    /// The UUID the scripted daemon assigns a fresh add, never one of the stale
+    /// UUIDs a test seeds — the distinction the confirmation waits for.
+    private static let freshUUID = "FRESH-ADD-UUID"
 
     /// No wall clock between read-backs: the retry path runs, the suite doesn't
     /// wait out the registration window.
@@ -119,8 +137,12 @@ final class InstallerTests: XCTestCase {
                 return ToolResult(exitCode: recorder.lsregisterExit, stdout: "", stderr: "lsregister: failed")
             }
             if tool == Installer.pluginkit {
-                if arguments.first == "-mAvvv" {
+                switch arguments.first {
+                case "-mAvvv":
                     recorder.readBacks += 1
+                    if recorder.listingExit != 0 {
+                        return ToolResult(exitCode: recorder.listingExit, stdout: "", stderr: "pluginkit: no listing")
+                    }
                     let path = recorder.added.first ?? ""
                     let answers: Bool
                     switch recorder.listing {
@@ -128,14 +150,31 @@ final class InstallerTests: XCTestCase {
                     case .confirmedAfter(let empties): answers = recorder.readBacks > empties
                     case .never: answers = false
                     }
-                    let listing = answers
-                        ? "com.example.demo.ext(1.0)\n  Path = \(path)\n  BundleID = com.example.demo.ext\n"
-                        : ""
+                    var listing = ""
+                    let stale = recorder.staleRecords.filter {
+                        recorder.removalDeferred || !recorder.removed.contains($0.path)
+                    }
+                    for record in stale {
+                        listing += "com.example.demo.ext(1.0)\n  Path = \(record.path)\n  UUID = \(record.uuid)\n"
+                    }
+                    if answers, !path.isEmpty {
+                        listing += "com.example.demo.ext(1.0)\n  Path = \(path)\n  UUID = \(Self.freshUUID)\n"
+                    }
                     return ToolResult(exitCode: 0, stdout: listing, stderr: "")
-                }
-                recorder.added.append(arguments.last ?? "")
-                if recorder.pluginkitExit != 0 {
-                    return ToolResult(exitCode: recorder.pluginkitExit, stdout: "", stderr: "pluginkit: failed")
+                case "-r":
+                    recorder.removed.append(arguments.last ?? "")
+                    if recorder.removeExit != 0 {
+                        return ToolResult(
+                            exitCode: recorder.removeExit, stdout: "", stderr: "pluginkit: nothing to remove"
+                        )
+                    }
+                    return ToolResult(exitCode: 0, stdout: "", stderr: "")
+                default:
+                    recorder.added.append(arguments.last ?? "")
+                    if recorder.pluginkitExit != 0 {
+                        return ToolResult(exitCode: recorder.pluginkitExit, stdout: "", stderr: "pluginkit: failed")
+                    }
+                    return ToolResult(exitCode: 0, stdout: "", stderr: "")
                 }
             }
             return ToolResult(exitCode: 0, stdout: "", stderr: "")
@@ -270,9 +309,10 @@ final class InstallerTests: XCTestCase {
     }
 
     /// Safari reads extensions from the PlugInKit database, so every appex of
-    /// the installed app is added to it — after Launch Services, whose record the
-    /// daemon resolves the app through — and each add is read back, because exit
-    /// 0 only means the add was queued.
+    /// the installed app is added to it — after Launch Services, whose record
+    /// the daemon resolves the app through. The records already at the path are
+    /// asked about and removed first, and each add is read back, because exit 0
+    /// only means the add was queued.
     func testEveryAppexIsQueuedAfterLaunchServicesIsTold() throws {
         let app = try makeApp()
         try makeAppex(in: app)
@@ -294,16 +334,22 @@ final class InstallerTests: XCTestCase {
         let registration = recorder.calls.filter { $0.tool != Verifier.plutil }
         XCTAssertEqual(
             registration.map(\.tool),
-            [Installer.ditto, Installer.lsregister, Installer.pluginkit, Installer.pluginkit],
-            "Launch Services first, then the appex: the daemon resolves an appex through the app's record"
+            [Installer.ditto, Installer.lsregister, Installer.pluginkit, Installer.pluginkit,
+             Installer.pluginkit, Installer.pluginkit],
+            "Launch Services first, then per appex: ask what is registered, remove it, add it — "
+                + "the daemon resolves an appex through the app's record"
         )
         XCTAssertEqual(registration[1].arguments, ["-f", expected.path])
-        XCTAssertEqual(registration[2].arguments, ["-a", appex.path])
-        XCTAssertEqual(registration[3].arguments, ["-mAvvv", "-i", "com.example.demo.ext"])
+        XCTAssertEqual(registration[2].arguments, ["-mAvvv", "-i", "com.example.demo.ext"])
+        XCTAssertEqual(registration[3].arguments, ["-r", appex.path])
+        XCTAssertEqual(registration[4].arguments, ["-a", appex.path])
+        XCTAssertEqual(registration[5].arguments, ["-mAvvv", "-i", "com.example.demo.ext"])
     }
 
     /// The read-back is the proof: a daemon that already knows the appex needs
-    /// one answer, and the run reports the install as done.
+    /// one answer after the add, and the run reports the install as done. The
+    /// query before the add — the one the removal is about — is not a
+    /// read-back of this registration, so the run asks twice in total.
     func testTheFirstReadBackCanConfirmTheRegistration() throws {
         let app = try makeApp()
         try makeAppex(in: app)
@@ -317,7 +363,7 @@ final class InstallerTests: XCTestCase {
         )
 
         XCTAssertTrue(installed.registered)
-        XCTAssertEqual(recorder.readBacks, 1)
+        XCTAssertEqual(recorder.readBacks, 2)
     }
 
     /// The daemon resolves an add in the background, so an empty listing is not a
@@ -327,7 +373,7 @@ final class InstallerTests: XCTestCase {
         let app = try makeApp()
         try makeAppex(in: app)
         let recorder = Recorder()
-        recorder.listing = .confirmedAfter(empties: 2)
+        recorder.listing = .confirmedAfter(empties: 3)
 
         let installed = try Installer.install(
             app: app,
@@ -337,7 +383,7 @@ final class InstallerTests: XCTestCase {
         )
 
         XCTAssertTrue(installed.registered)
-        XCTAssertEqual(recorder.readBacks, 3)
+        XCTAssertEqual(recorder.readBacks, 4)
         XCTAssertEqual(recorder.added.count, 2, "the add is queued once more while the listing is empty")
     }
 
@@ -361,7 +407,7 @@ final class InstallerTests: XCTestCase {
         XCTAssertEqual(failure?.code, .installFailed)
         XCTAssertEqual(failure?.message, "the app was copied but not registered")
         XCTAssertTrue(failure?.detail?.contains("Demo.appex") == true, failure?.detail ?? "")
-        XCTAssertEqual(recorder.readBacks, 4)
+        XCTAssertEqual(recorder.readBacks, 5)
     }
 
     /// A listing that names the same file spelled differently — symlinked
@@ -399,9 +445,145 @@ final class InstallerTests: XCTestCase {
         XCTAssertEqual(failure?.code, .installFailed)
         XCTAssertEqual(failure?.message, "the app was copied but not registered")
         XCTAssertTrue(failure?.detail?.contains("pluginkit") == true, failure?.detail ?? "")
-        XCTAssertEqual(recorder.calls.map(\.tool),
-                       [Installer.ditto, Installer.lsregister, Installer.pluginkit],
-                       "a failed add is not read back")
+        XCTAssertEqual(
+            recorder.calls.filter { $0.tool != Verifier.plutil }.map(\.tool),
+            [Installer.ditto, Installer.lsregister, Installer.pluginkit,
+             Installer.pluginkit, Installer.pluginkit],
+            "a failed add is not read back — the identifier read is not part of the order under test"
+        )
+        XCTAssertEqual(recorder.readBacks, 1, "only the pre-add query ran; the add never landed")
+    }
+
+    /// The live case this confirmation exists for: re-converting an extension
+    /// leaves the previous registration at the same path, and a path alone no
+    /// longer proves the daemon picked up the new bundle. While the daemon still
+    /// holds the stale record — its removal not processed yet — and never
+    /// registers the new copy, the run must fail rather than report success and
+    /// leave Safari without the extension.
+    func testAStaleRecordAtTheSamePathCannotConfirmTheRegistration() throws {
+        let app = try makeApp()
+        try makeAppex(in: app)
+        let appex = root.appendingPathComponent(
+            "Applications/Demo.app/Contents/PlugIns/Demo.appex", isDirectory: true
+        )
+        let recorder = Recorder()
+        recorder.staleRecords = [(path: appex.path, uuid: "STALE-RECORD-UUID")]
+        recorder.removalDeferred = true
+        recorder.listing = .never
+
+        let failure = error {
+            _ = try Installer.install(
+                app: app,
+                into: destination(),
+                launcher: launcher(recorder),
+                wait: noWait(attempts: 4)
+            )
+        }
+
+        XCTAssertEqual(failure?.code, .installFailed)
+        XCTAssertTrue(failure?.detail?.contains("Demo.appex") == true, failure?.detail ?? "")
+        XCTAssertEqual(recorder.removed, [appex.path], "the stale record is removed before the add")
+        XCTAssertEqual(
+            recorder.calls.first { $0.tool == Installer.pluginkit }?.arguments.first,
+            "-mAvvv",
+            "the stale UUIDs are read before anything is removed"
+        )
+    }
+
+    /// The re-install that works: the stale record is removed, the new copy is
+    /// added, and the read-back confirms the record whose UUID the run did not
+    /// see before it added — one query before the add, one after.
+    func testTheStaleRecordIsConfirmedOnlyWhenTheDaemonRegistersTheNewCopy() throws {
+        let app = try makeApp()
+        try makeAppex(in: app)
+        let appex = root.appendingPathComponent(
+            "Applications/Demo.app/Contents/PlugIns/Demo.appex", isDirectory: true
+        )
+        let recorder = Recorder()
+        recorder.staleRecords = [(path: appex.path, uuid: "STALE-RECORD-UUID")]
+        recorder.listing = .confirmedAfter(empties: 1)
+
+        let installed = try Installer.install(
+            app: app,
+            into: destination(),
+            launcher: launcher(recorder),
+            wait: noWait(attempts: 4)
+        )
+
+        XCTAssertTrue(installed.registered)
+        XCTAssertEqual(recorder.readBacks, 2)
+        XCTAssertEqual(recorder.added.count, 1, "the fresh record answers; no re-add is needed")
+        XCTAssertEqual(recorder.removed, [appex.path])
+    }
+
+    /// A fresh install has nothing to remove, and the refusal that answers a
+    /// removal of nothing is the normal state — it must not fail the run.
+    func testARemovalThatFindsNothingDoesNotFailTheInstall() throws {
+        let app = try makeApp()
+        try makeAppex(in: app)
+        let recorder = Recorder()
+        recorder.removeExit = 1
+
+        let installed = try Installer.install(
+            app: app,
+            into: destination(),
+            launcher: launcher(recorder),
+            wait: noWait()
+        )
+
+        XCTAssertTrue(installed.registered)
+        XCTAssertEqual(recorder.removed.count, 1)
+    }
+
+    /// A daemon that cannot be asked is a tool failure, reported as the tool's
+    /// own error — never as a missing registration, and never as a success.
+    func testAListingQueryFailureIsInstallFailed() throws {
+        let app = try makeApp()
+        try makeAppex(in: app)
+        let recorder = Recorder()
+        recorder.listingExit = 1
+
+        let failure = error {
+            _ = try Installer.install(
+                app: app,
+                into: destination(),
+                launcher: launcher(recorder),
+                wait: noWait()
+            )
+        }
+
+        XCTAssertEqual(failure?.code, .installFailed)
+        XCTAssertTrue(failure?.detail?.contains("-mAvvv") == true, failure?.detail ?? "")
+        XCTAssertTrue(recorder.added.isEmpty, "nothing is added after the listing refused")
+    }
+
+    /// The listing is read as blocks: each path with the UUID the daemon
+    /// assigned it, a record the listing gives no UUID kept uuid-less, so it
+    /// can never stand for a fresh registration.
+    func testRegisteredRecordsPairsEachPathWithItsUUID() {
+        let listing = """
+        com.example.demo.ext(1.0)
+                Path = /Applications/A.app/Contents/PlugIns/A.appex
+                UUID = UUID-A
+                Parent Bundle = /Applications/A.app
+        com.example.demo.ext(1.0)
+                Path = /Applications/B.app/Contents/PlugIns/B.appex
+                Parent Bundle = /Applications/B.app
+        """
+        XCTAssertEqual(
+            Installer.registeredRecords(in: listing),
+            [
+                Installer.RegisteredRecord(path: "/Applications/A.app/Contents/PlugIns/A.appex", uuid: "UUID-A"),
+                Installer.RegisteredRecord(path: "/Applications/B.app/Contents/PlugIns/B.appex", uuid: nil),
+            ]
+        )
+        XCTAssertEqual(
+            Installer.registeredPaths(in: listing),
+            [
+                "/Applications/A.app/Contents/PlugIns/A.appex",
+                "/Applications/B.app/Contents/PlugIns/B.appex",
+            ]
+        )
     }
 
     func testAppexPathsListsOnlyAppexBundlesInThePlugInsFolder() throws {

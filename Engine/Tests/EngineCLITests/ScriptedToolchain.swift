@@ -147,6 +147,10 @@ final class ScriptedToolchain: @unchecked Sendable {
             addAppex(arguments.last ?? "")
             return ToolResult(exitCode: 0, stdout: "", stderr: "")
 
+        case (Installer.pluginkit, "-r"):
+            removeAppex(arguments.last ?? "")
+            return ToolResult(exitCode: 0, stdout: "", stderr: "")
+
         case (Installer.pluginkit, _):
             return ToolResult(exitCode: 0, stdout: appexListing, stderr: "")
 
@@ -155,21 +159,32 @@ final class ScriptedToolchain: @unchecked Sendable {
         }
     }
 
-    /// Appex paths `pluginkit -a` queued, so the read-back lists them.
-    private var queuedAppexes: [String] = []
+    /// Appex paths `pluginkit -a` queued, each with the UUID the daemon would
+    /// assign it, so the read-back lists them the way the real one does.
+    private var queuedAppexes: [(path: String, uuid: String)] = []
 
     private func addAppex(_ path: String) {
         lock.lock()
-        queuedAppexes.append(path)
+        queuedAppexes.append((path, UUID().uuidString))
         lock.unlock()
     }
 
-    /// What `pluginkit -mAvvv -i` prints for a queued appex: one `Path = …` line
-    /// per registered copy, which is the proof the install waits for.
+    /// What `pluginkit -r` removed, so a copy the daemon dropped stops listing.
+    private func removeAppex(_ path: String) {
+        lock.lock()
+        queuedAppexes.removeAll { $0.path == path }
+        lock.unlock()
+    }
+
+    /// What `pluginkit -mAvvv -i` prints for a queued appex: one block per
+    /// registered copy, the path before the UUID — which is the proof the
+    /// install waits for, because a fresh add always gets a fresh UUID.
     private var appexListing: String {
         lock.lock()
         defer { lock.unlock() }
-        return queuedAppexes.map { "  Path = \($0)\n" }.joined()
+        return queuedAppexes
+            .map { "  Path = \($0.path)\n  UUID = \($0.uuid)\n" }
+            .joined()
     }
 
     /// Answers `plutil -extract CFBundleIdentifier raw -o - <path>` from the

@@ -189,7 +189,7 @@ public enum Installer {
 
     /// Tells Launch Services about a bundle that is already in place, then tells
     /// PlugInKit about each of its extensions, and only reports success once the
-    /// daemon lists the installed copy.
+    /// daemon lists this run's registration of it.
     ///
     /// Separate from `install` because packaging copies the bundle itself: the
     /// step that is easy to forget is the registration, not the copy, and a
@@ -197,9 +197,13 @@ public enum Installer {
     /// opens Safari and finds nothing. Launch Services goes first because the
     /// daemon resolves an appex through the app's own record: announcing the
     /// appex before that record exists queues an add it cannot complete, and the
-    /// extension then sits unregistered while every tool exits 0. A `Path = …`
-    /// entry for the installed copy is what makes the extension visible — and
-    /// what the app's own health check later looks for.
+    /// extension then sits unregistered while every tool exits 0. A record the
+    /// previous conversion left at the same path is removed before the add —
+    /// `pluginkit -a` is a no-op on a record that already exists — and the
+    /// read-back only counts a record whose UUID the run did not see before it
+    /// added, so a record the swap just invalidated cannot stand in for this
+    /// bundle's registration. An entry for the installed copy is what makes the
+    /// extension visible — and what the app's own health check later looks for.
     @discardableResult
     public static func register(
         app: URL,
@@ -241,16 +245,31 @@ public enum Installer {
         }
 
         let appexes = appexPaths(in: app, fileManager: fileManager)
+        let verifier = Verifier(launcher: launcher, environment: environment)
+        // Each appex is asked about before it is touched. The records the
+        // previous conversion left behind sit at the same path — the install
+        // swaps the bundle in place — and an add on an existing record is a
+        // no-op the daemon answers with exit 0, so they are removed and their
+        // UUIDs remembered: the read-back below must prove the daemon picked
+        // up this bundle, not that a record with this path exists.
+        var staleUUIDs: [URL: Set<String>] = [:]
         for appex in appexes {
+            staleUUIDs[appex] = try existingRecordUUIDs(
+                at: appex,
+                verifier: verifier,
+                launcher: launcher,
+                environment: environment
+            )
+            try remove(appex, launcher: launcher, environment: environment)
             try add(appex, launcher: launcher, environment: environment)
         }
 
         // Every add is queued, not done: the daemon's answer is the only proof,
         // so each appex is read back before the run reports success.
-        let verifier = Verifier(launcher: launcher, environment: environment)
         for appex in appexes {
             try confirm(
                 appex,
+                stale: staleUUIDs[appex] ?? [],
                 verifier: verifier,
                 launcher: launcher,
                 environment: environment,
@@ -282,12 +301,65 @@ public enum Installer {
         }
     }
 
-    /// Waits for PlugInKit to list the installed appex, asking the daemon to add
-    /// it once more halfway through in case the first add was dropped while the
-    /// database was being rebuilt. A copy the daemon never picks up is an
-    /// extension Safari does not have, so it fails the run.
+    /// Removes the records already at this appex's path. Best-effort: a fresh
+    /// install has nothing to remove, and the refusal that answers is the
+    /// normal state, not a problem — the add and the read-back below are what
+    /// decide the outcome.
+    private static func remove(
+        _ appex: URL,
+        launcher: @escaping ToolLauncher,
+        environment: [String: String]
+    ) throws {
+        _ = try run(
+            pluginkit,
+            ["-r", appex.path],
+            launcher: launcher,
+            environment: environment
+        )
+    }
+
+    /// The UUIDs of the records already registered at this appex's path, read
+    /// once before the run removes and re-adds them. A record at another path,
+    /// or one the listing gives no UUID, says nothing about this copy.
+    private static func existingRecordUUIDs(
+        at appex: URL,
+        verifier: Verifier,
+        launcher: @escaping ToolLauncher,
+        environment: [String: String]
+    ) throws -> Set<String> {
+        let identifier = try verifier.bundleID(of: appex, kind: "appex")
+        let listing = try run(
+            pluginkit,
+            ["-mAvvv", "-i", identifier],
+            launcher: launcher,
+            environment: environment
+        )
+        guard listing.exitCode == 0 else {
+            throw EngineError(
+                code: .installFailed,
+                message: "the app was copied but not registered",
+                detail: "pluginkit -mAvvv -i \(identifier) exited \(listing.exitCode): \(Verifier.tail(listing))",
+                phase: .installing
+            )
+        }
+        let wanted = normalizedPath(appex.path)
+        return Set(
+            registeredRecords(in: listing.stdout)
+                .filter { normalizedPath($0.path) == wanted }
+                .compactMap(\.uuid)
+        )
+    }
+
+    /// Waits for PlugInKit to list this run's registration of the appex: a
+    /// record at the installed path whose UUID the run did not see before it
+    /// added. The record the previous conversion left at the same path never
+    /// satisfies that, whichever side of the removal the daemon is on. Asks the
+    /// daemon to add it once more halfway through, in case the first add was
+    /// dropped while the database was being rebuilt. A copy the daemon never
+    /// picks up is an extension Safari does not have, so it fails the run.
     private static func confirm(
         _ appex: URL,
+        stale: Set<String>,
         verifier: Verifier,
         launcher: @escaping ToolLauncher,
         environment: [String: String],
@@ -311,7 +383,12 @@ public enum Installer {
                     phase: .installing
                 )
             }
-            if registeredPaths(in: listing.stdout).contains(where: { normalizedPath($0) == wanted }) {
+            let confirmed = registeredRecords(in: listing.stdout)
+                .contains { record in
+                    guard normalizedPath(record.path) == wanted, let uuid = record.uuid else { return false }
+                    return !stale.contains(uuid)
+                }
+            if confirmed {
                 return
             }
             guard attempt < attempts else { break }
@@ -328,15 +405,43 @@ public enum Installer {
         )
     }
 
+    /// One registered copy in a `pluginkit -mAvvv -i` listing: the path it
+    /// lives at, and the UUID the daemon assigned that registration. The UUID
+    /// is what tells this run's add from a record the previous conversion left
+    /// behind at the same path.
+    struct RegisteredRecord: Equatable, Sendable {
+        let path: String
+        var uuid: String?
+    }
+
+    /// The records a `pluginkit -mAvvv -i` listing names: one block per
+    /// registered copy, the path before the UUID the daemon assigned it. A
+    /// block the listing gives no UUID keeps `nil`, which a confirmation never
+    /// takes for this run's registration.
+    static func registeredRecords(in listing: String) -> [RegisteredRecord] {
+        var records: [RegisteredRecord] = []
+        for line in listing.split(separator: "\n") {
+            let trimmed = line.trimmingCharacters(in: .whitespaces)
+            if let path = lineValue(trimmed, prefix: "Path = ") {
+                records.append(RegisteredRecord(path: path, uuid: nil))
+            } else if let uuid = lineValue(trimmed, prefix: "UUID = "),
+                      let last = records.indices.last, records[last].uuid == nil {
+                records[last].uuid = uuid
+            }
+        }
+        return records
+    }
+
+    /// The text after `prefix` on a line that carries it, or nil on any other.
+    private static func lineValue(_ line: String, prefix: String) -> String? {
+        guard line.hasPrefix(prefix) else { return nil }
+        return String(line.dropFirst(prefix.count))
+    }
+
     /// The `Path = …` lines of a `pluginkit -mAvvv -i` listing: one per
     /// registered copy, at the path that copy lives at.
     static func registeredPaths(in listing: String) -> [String] {
-        let prefix = "Path = "
-        return listing.split(separator: "\n").compactMap { line in
-            let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard trimmed.hasPrefix(prefix) else { return nil }
-            return String(trimmed.dropFirst(prefix.count))
-        }
+        registeredRecords(in: listing).map(\.path)
     }
 
     /// Symlinks resolved, then decomposed, which is how the app compares the
