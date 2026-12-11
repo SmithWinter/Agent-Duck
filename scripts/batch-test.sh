@@ -12,6 +12,13 @@
 #   -s SEED         seed for the random pick, to reproduce a selection
 #   --install       pass --install to the engine (lands each .app in /Applications;
 #                   off by default so a test never touches the real install location)
+#   --packaging MODE  pass --packaging MODE to the engine: "xcode" (its default,
+#                   builds with xcodebuild) or "template" (assembles from the
+#                   prebuilt host template, no Xcode needed)
+#   --host-template DIR  pass --host-template DIR; only meaningful with
+#                   --packaging template, and defaults to the staged template in
+#                   Resources/engine/host-template when that exists (a `swift
+#                   build` binary has no template beside it)
 #   --dry-run       only list the picked extensions, convert nothing, build nothing
 #   --local         do NOT use the store: pick from the extensions installed in
 #                   the local Chrome profile instead (the old behaviour)
@@ -43,6 +50,8 @@ COUNT=10
 JOBS=1
 SEED=""
 INSTALL=0
+PACKAGING=""
+HOST_TEMPLATE=""
 DRY_RUN=0
 FROM_STORE=1
 IDS=""
@@ -56,6 +65,8 @@ while [ $# -gt 0 ]; do
     -j) JOBS="$2"; shift 2 ;;
     -s) SEED="$2"; shift 2 ;;
     --install) INSTALL=1; shift ;;
+    --packaging) PACKAGING="$2"; shift 2 ;;
+    --host-template) HOST_TEMPLATE="$2"; shift 2 ;;
     --dry-run) DRY_RUN=1; shift ;;
     --chrome-dir) CHROME_ROOT="$2"; shift 2 ;;
     --local) FROM_STORE=0; shift ;;
@@ -75,6 +86,10 @@ REPORTS_ONLY="${REPORTS_ONLY:-0}"
 REPORTS_DIR="${REPORTS_DIR:-}"
 [[ "$COUNT" =~ ^[1-9][0-9]*$ ]] || { echo "-n needs a positive integer" >&2; exit 2; }
 [[ "$JOBS" =~ ^[1-9][0-9]*$ ]] || { echo "-j needs a positive integer" >&2; exit 2; }
+case "$PACKAGING" in
+  ""|xcode|template) ;;
+  *) echo "--packaging takes xcode or template, not: $PACKAGING" >&2; exit 2 ;;
+esac
 # --ids was given but empty: do NOT silently fall back to a random store pick.
 if [ "$IDS_SET" = 1 ] && [ -z "$IDS" ]; then
   echo "--ids needs at least one store id" >&2; exit 2
@@ -694,7 +709,19 @@ RUN_DIR="$ROOT/.build/batch-test/$(date +%Y%m%d-%H%M%S)"
 mkdir -p "$RUN_DIR"
 EXTRA_ARGS=()
 [ "$INSTALL" = 1 ] && EXTRA_ARGS+=(--install)
-export EXTRA_ARGS
+if [ -n "$PACKAGING" ]; then
+  EXTRA_ARGS+=(--packaging "$PACKAGING")
+fi
+# The engine finds the template beside its own binary, which is where the app
+# build stages it. A binary from `swift build` has none beside it, so point at the
+# staged copy rather than making every template run spell out the same path.
+if [ "$PACKAGING" = "template" ] && [ -z "$HOST_TEMPLATE" ] \
+   && [ -d "$ROOT/Resources/engine/host-template" ]; then
+  HOST_TEMPLATE="$ROOT/Resources/engine/host-template"
+fi
+if [ -n "$HOST_TEMPLATE" ]; then
+  EXTRA_ARGS+=(--host-template "$HOST_TEMPLATE")
+fi
 
 # Reads one run's JSONL log and prints a one-line verdict; used live after each
 # run and again for the final summary.
@@ -733,8 +760,12 @@ else:
 PY
 }
 
-run_one() { # run_one <version-dir | store-id>
+run_one() { # run_one <version-dir | store-id> [engine flags...]
   local src="$1"
+  # The extra engine flags arrive as arguments, not through the environment: a
+  # bash array cannot be exported, so an exported EXTRA_ARGS reaches a child of
+  # xargs empty and `--install` (or `--packaging`) would be silently dropped.
+  shift
   local id name version archive log tmp code=0
   if [ "$FROM_STORE" = 1 ]; then
     # Store mode: download the real .crx once, keep it in the run dir so the
@@ -771,9 +802,9 @@ run_one() { # run_one <version-dir | store-id>
   fi
   if [ "$JOBS" = 1 ]; then
     # Stream the log so the run can be followed live, keeping the engine's exit code.
-    "$BIN" "$archive" --contract-version 1 "${EXTRA_ARGS[@]}" > >(tee "$log") 2>&1 || code=$?
+    "$BIN" "$archive" --contract-version 1 "$@" > >(tee "$log") 2>&1 || code=$?
   else
-    "$BIN" "$archive" --contract-version 1 "${EXTRA_ARGS[@]}" >"$log" 2>&1 || code=$?
+    "$BIN" "$archive" --contract-version 1 "$@" >"$log" 2>&1 || code=$?
   fi
   [ -n "${tmp:-}" ] && rm -rf "$tmp"
   printf '%s\n' "$code" >"$log.exit"
@@ -815,9 +846,20 @@ export BIN
 [ -x "$BIN" ] || { echo "engine binary not found or not executable: $BIN" >&2; exit 2; }
 
 echo "== batch test: ${#PICKED[@]} of ${#CANDIDATES[@]} extensions, jobs=$JOBS, engine=$BIN"
+if [ -n "$PACKAGING" ]; then
+  echo "== packaging: $PACKAGING${HOST_TEMPLATE:+, template $HOST_TEMPLATE}"
+fi
 echo "== logs: $RUN_DIR"
 [ "$FROM_STORE" = 1 ] && mkdir -p "$RUN_DIR/store"
-printf '%s\n' "${PICKED[@]}" | xargs -P "$JOBS" -I{} bash -c 'run_one "$1"' _ {}
+# The flags travel as arguments rather than as an exported array: bash cannot
+# export an array, and a dropped `--packaging` would quietly convert on the other
+# route and report it as the one that was asked for.
+if [ ${#EXTRA_ARGS[@]} -gt 0 ]; then
+  printf '%s\n' "${PICKED[@]}" \
+    | xargs -P "$JOBS" -I{} bash -c 'run_one "$@"' _ {} "${EXTRA_ARGS[@]}"
+else
+  printf '%s\n' "${PICKED[@]}" | xargs -P "$JOBS" -I{} bash -c 'run_one "$@"' _ {}
+fi
 
 # The two follow-along files, rewritten after every run (covering every run dir):
 # REPORTS.md is the detailed per-extension report, STATS.md the aggregate stats.
