@@ -38,7 +38,8 @@ phải build lại.
 stub packager sinh ra hôm nay (universal, hardened runtime, `VDTemplateVersion`);
 `project.yml` build nó một lần và stage vào `Resources/engine/host-template/` cạnh
 engine binary; `Engine/Sources/EngineCore/HostTemplate.swift` là toàn bộ phần lắp
-— không có `xcodebuild` hay `xcrun` trong file đó; route cũ vẫn còn sau cờ
+— file đó không gọi `xcodebuild` hay `xcrun` (tên chỉ xuất hiện trong comment so
+sánh với route xcode); route cũ vẫn còn sau cờ
 `--packaging xcode` (`Engine/Sources/EngineCore/Packaging.swift`, `runXcode`).
 Phía app: `Sources/ConverterViewModel.swift` (`beginConversion`) ghi lại trạng
 thái Xcode nhưng không chặn convert; `Sources/Features/Main/MainCards.swift`
