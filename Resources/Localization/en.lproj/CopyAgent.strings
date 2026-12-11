@@ -175,7 +175,7 @@
 "main.xcode.point.button" = "Point macOS at Xcode";
 "main.xcode.recheck.button" = "Check Again";
 "main.xcode.reinstall.button" = "Reinstall Xcode";
-"main.xcode.required.title" = "No Xcode, no official stamp";
+"main.xcode.required.title" = "Xcode's one job: the signing certificate";
 "main.xcode.setup_incomplete.title" = "Xcode setup isn't finished";
 "main.xcode.too_old.title" = "Xcode crate is too old";
 "main.xcode.update.button" = "Update the Xcode crate";
@@ -228,16 +228,13 @@
 "queue.finish.delivered" = "Every crate delivered";
 "queue.finish.partial" = "%d delivered, %d failed";
 "queue.finish.stopped" = "Stopped";
-"queue.finish.xcode" = "Xcode is needed";
 "queue.header.title" = "Moving Cargo Batch";
 "queue.position" = "Waiting slot: #%d";
 "queue.progress.count" = "(%1$d of %2$d)";
 "queue.reason.cancelled" = "Aborted";
 "queue.reason.failed" = "Conversion failed.";
-"queue.reason.needs_xcode" = "Needs Xcode";
 "queue.reason.not_started" = "The conversion didn't start.";
 "queue.reason.signing_question" = "Xcode has no Apple account to sign with. Sign in there, then send the failed ones again.";
-"queue.reason.xcode_required" = "Xcode is required for this run.";
 "queue.status.converting" = "In transit";
 "queue.status.done" = "Delivered";
 "queue.status.failed" = "Failed";
@@ -248,7 +245,6 @@
 "queue.summary.delivered" = "%d delivered";
 "queue.summary.failed" = "%d failed";
 "queue.summary.turn_on" = "Switch them on in Safari's Extensions settings.";
-"queue.summary.xcode" = "install Xcode, then send the rest again";
 "quit.running.confirm" = "Quit Anyway";
 "quit.running.informative" = "Quitting aborts the run in progress. Crates already delivered stay where they landed.";
 "quit.running.message" = "A conversion is running. Quit anyway?";
@@ -425,7 +421,7 @@
 "settings.uninstall.headline" = "Erase all traces of '%@'?";
 "settings.window.title" = "Settings";
 "setup.account.auto_hint" = "Papers are in; only the stamp is missing. The button mints it for you — no clicking around in Xcode.";
-"setup.account.blocked" = "Finish the Xcode step first, then come back here.";
+"setup.account.blocked" = "This stamp needs the Xcode crate first. Converting doesn't.";
 "setup.account.cert_label" = "2. Create a certificate";
 "setup.account.create_failed" = "The stamp wouldn't take. Build output below — opening Xcode and building any project once also stamps it.";
 "setup.account.later_note" = "Without an account, Safari switches each crate off every time it quits.";
@@ -447,7 +443,7 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Select your Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.cost" = "First step is a 4 GB drop: Xcode, 30–60 minutes. Start it, then knock out the steps below that don't need Xcode.";
+"setup.header.cost" = "Only the official stamp needs a 4 GB drop: Xcode, 30–60 minutes. Without it you can still convert, signed ad-hoc.";
 "setup.header.subtitle" = "Agent D brings Chrome extensions across to Safari, stamped with your own Apple ID.";
 "setup.header.title" = "Before we roll";
 "setup.row.optional" = "Optional";
@@ -458,7 +454,7 @@
 "setup.step.disk.title" = "Let me into Chromium City";
 "setup.step.store.desc" = "Puts a button on Chrome Web Store pages, so you can grab extensions straight from the store.";
 "setup.step.store.title" = "Plant the Add to Safari button";
-"setup.step.xcode.desc" = "Apple's Xcode tools — the only way to build and sign a Safari extension. Free, 4 GB, 30–60 minutes.";
+"setup.step.xcode.desc" = "Apple's Xcode tools — the one thing that stamps a certificate, once. Converting doesn't need it. Free, 4 GB, 30–60 minutes.";
 "setup.step.xcode.title" = "Xcode";
 "setup.welcome.action.import" = "Raid Chromium City";
 "setup.welcome.action.start" = "Let's Get to Work";

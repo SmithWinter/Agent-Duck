@@ -721,12 +721,12 @@
   },
   "setup.header.cost": {
     "standard": {
-      "en": "The first step downloads Xcode: about 4 GB, 30–60 minutes. Start it now, then do the steps below that don't need Xcode while it downloads.",
-      "vi": "Bước đầu tải Xcode: khoảng 4 GB, 30–60 phút. Cứ bắt đầu tải, rồi làm những bước bên dưới không cần Xcode trong lúc chờ."
+      "en": "Signing with your own Apple ID is the only step that downloads Xcode: about 4 GB, 30–60 minutes. You can convert without it and sign ad-hoc.",
+      "vi": "Ký bằng Apple ID của bạn là bước duy nhất phải tải Xcode: khoảng 4 GB, 30–60 phút. Không tải vẫn chuyển đổi được, chỉ là ký ad-hoc."
     },
     "agent": {
-      "en": "First step is a 4 GB drop: Xcode, 30–60 minutes. Start it, then knock out the steps below that don't need Xcode.",
-      "vi": "Chặng đầu là cú thả 4 GB: Xcode, 30–60 phút. Bắt đầu tải, rồi xử luôn mấy bước bên dưới không cần Xcode."
+      "en": "Only the official stamp needs a 4 GB drop: Xcode, 30–60 minutes. Without it you can still convert, signed ad-hoc.",
+      "vi": "Chỉ cái dấu chính thức mới cần cú thả 4 GB: Xcode, 30–60 phút. Không có vẫn chuyển đổi được, ký ad-hoc."
     }
   },
   "setup.step.xcode.title": {
@@ -741,12 +741,12 @@
   },
   "setup.step.xcode.desc": {
     "standard": {
-      "en": "Apple's Xcode tools, required to build and sign Safari extensions. Free, about 4 GB, 30–60 minutes to download.",
-      "vi": "Bộ công cụ Xcode của Apple, cần để build và ký extension Safari. Miễn phí, khoảng 4 GB, tải mất 30–60 phút."
+      "en": "Apple's Xcode tools, needed once to create your signing certificate. Converting works without it. Free, about 4 GB, 30–60 minutes to download.",
+      "vi": "Bộ công cụ Xcode của Apple, chỉ cần một lần để tạo chứng chỉ ký. Không có vẫn chuyển đổi được. Miễn phí, khoảng 4 GB, tải mất 30–60 phút."
     },
     "agent": {
-      "en": "Apple's Xcode tools — the only way to build and sign a Safari extension. Free, 4 GB, 30–60 minutes.",
-      "vi": "Bộ Xcode của Apple — đường duy nhất để build và ký extension Safari. Miễn phí, 4 GB, 30–60 phút."
+      "en": "Apple's Xcode tools — the one thing that stamps a certificate, once. Converting doesn't need it. Free, 4 GB, 30–60 minutes.",
+      "vi": "Bộ Xcode của Apple — chỉ một lần, để đóng dấu chứng chỉ. Chuyển đổi không cần nó. Miễn phí, 4 GB, 30–60 phút."
     }
   },
   "setup.step.account.title": {

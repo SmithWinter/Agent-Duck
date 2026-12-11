@@ -4,7 +4,7 @@
 "%@ failed: %@" = "%@ thất bại: %@";
 "%@ has an official Safari version" = "%@ có phiên bản Safari chính thức";
 "%@ is already made for Safari" = "%@ đã có bản dành cho Safari";
-"%@ is installed, but macOS is still pointed at the Command Line Tools. Agent Duck can point macOS at it for you; you'll be asked for your password." = "%@ đã được cài, nhưng macOS vẫn đang trỏ tới Command Line Tools. Agent Duck có thể chỉ macOS tới Xcode này giúp bạn; bạn sẽ được hỏi mật khẩu.";
+"%@ is installed, but macOS is still pointed at the Command Line Tools, so it can't create your signing certificate. Agent Duck can point macOS at it for you; you'll be asked for your password." = "%@ đã được cài, nhưng macOS vẫn đang trỏ tới Command Line Tools nên chưa tạo được chứng chỉ ký. Agent Duck có thể chỉ macOS tới Xcode này giúp bạn; bạn sẽ được hỏi mật khẩu.";
 "%@ is missing com.apple.security.app-sandbox after signing." = "%@ bị thiếu com.apple.security.app-sandbox sau khi ký.";
 "%@ is not a converted extension host app, so Agent Duck can't re-sign it." = "%@ không phải ứng dụng host extension do Agent Duck tạo, nên Agent Duck không ký lại được.";
 "%@ publishes its own Safari version" = "%@ có phiên bản Safari riêng";
@@ -34,7 +34,7 @@
 "Bringing %lld saved settings over from %@" = "Đang chuyển %lld cài đặt đã lưu từ %@";
 "Bringing 1 saved setting over from %@" = "Đang chuyển 1 cài đặt đã lưu từ %@";
 "Brings its own Node, so there's nothing for you to install. The engine keeps itself up to date." = "Mang sẵn Node theo người, bạn khỏi cài gì thêm. Engine tự cập nhật.";
-"Building a Safari extension needs Apple's Xcode, so Agent Duck can't bundle it. It's free on the App Store." = "Để build extension cho Safari cần Xcode của Apple, nên Agent Duck không thể tự đóng gói. Xcode miễn phí trên App Store.";
+"Xcode is only needed to create your signing certificate; Agent Duck converts without it. It's free on the App Store." = "Xcode chỉ cần để tạo chứng chỉ ký; Agent Duck vẫn chuyển đổi được khi không có. Miễn phí trên App Store.";
 "CLASSIFIED" = "TUYỆT MẬT";
 "Cancel" = "Hủy";
 "Cancelled" = "Đã hủy";
@@ -276,8 +276,8 @@
 "This build has no Apple signature, so Safari only loads it while Allow Unsigned Extensions is on in the Develop menu. Use Re-sign to sign it with your Apple Development certificate." = "Bản build này không có chữ ký Apple, nên Safari chỉ tải khi Cho phép tiện ích mở rộng chưa ký được bật trong menu Phát triển. Hãy dùng Ký lại để ký bằng chứng chỉ Apple Development của bạn.";
 "This build has no Apple signature. Safari only loads it while Allow Unsigned Extensions is on in the Develop menu, and forgets that setting every time it quits." = "Bản build này không có chữ ký Apple. Safari chỉ tải nó khi bật Cho phép tiện ích mở rộng chưa ký trong menu Phát triển, và quên thiết lập đó mỗi lần thoát.";
 "This copy is missing the parts I need to build Safari extensions." = "Bản Xcode này thiếu đồ nghề mình cần để build extension Safari.";
-"This copy of Xcode is missing the pieces that build Safari extensions, so the install is incomplete or damaged. Reinstalling Xcode should sort it out." = "Bản Xcode này thiếu các thành phần cần để build extension cho Safari, nên việc cài đặt chưa đầy đủ hoặc bị hỏng. Cài lại Xcode thường sẽ khắc phục được.";
-"Xcode %@ is too old; Agent Duck needs Xcode %@ or newer." = "Xcode %@ quá cũ; Agent Duck cần Xcode %@ trở lên.";
+"This copy of Xcode is missing the pieces that create signing certificates, so the install is incomplete or damaged. Reinstalling Xcode should sort it out." = "Bản Xcode này thiếu các thành phần để tạo chứng chỉ ký, nên việc cài đặt chưa đầy đủ hoặc bị hỏng. Cài lại Xcode thường sẽ khắc phục được.";
+"Xcode %@ is too old to create a signing certificate; Agent Duck needs Xcode %@ or newer." = "Xcode %@ quá cũ để tạo chứng chỉ ký; Agent Duck cần Xcode %@ trở lên.";
 "This export uses format %lld, which this version of Agent Duck can't read. Update Agent Duck to import it." = "Bản xuất này dùng định dạng %lld mà phiên bản Agent Duck này không đọc được. Hãy cập nhật Agent Duck để nhập nó.";
 "This extension has no background script, so there's nothing to load its Chrome settings into." = "Extension này không có tập lệnh nền, nên không có nơi nào để nạp cài đặt Chrome của nó.";
 "This extension won't work in Safari" = "Extension này sẽ không hoạt động trong Safari";
@@ -300,7 +300,7 @@
 "What the side panel gets as its query when Safari shows it as a popover. Leave it empty and it opens bare." = "Query mà side panel nhận được khi Safari mở nó dạng popover. Để trống thì nó mở trơn, không kèm gì.";
 "What's New" = "Có gì mới";
 "When you open the app, and every 6 hours after, I check on everything I've delivered and tell you if Safari stops loading something." = "Mỗi lần bạn mở app và cứ 6 tiếng một lần, mình đi một vòng kiểm tra hàng đã giao. Safari không tải được món nào là mình báo ngay.";
-"Xcode hasn't finished its first-launch setup, so nothing can build yet. Agent Duck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes." = "Xcode chưa hoàn tất lần chạy đầu tiên nên chưa thể build gì. Agent Duck có thể chấp nhận giấy phép và cài các thành phần còn thiếu. Bạn sẽ được hỏi mật khẩu, và việc này mất vài phút.";
+"Xcode hasn't finished its first-launch setup, so it can't create your signing certificate yet. Agent Duck can accept the license and install the missing components. You'll be asked for your password, and it takes a few minutes." = "Xcode chưa hoàn tất lần chạy đầu tiên nên chưa tạo được chứng chỉ ký. Agent Duck có thể chấp nhận giấy phép và cài các thành phần còn thiếu. Bạn sẽ được hỏi mật khẩu, và việc này mất vài phút.";
 "Xcode hasn't issued a signing certificate" = "Xcode chưa cấp chứng chỉ ký";
 "Xcode is here, but macOS is still using the Command Line Tools. Give me your password and I'll switch it over." = "Xcode có rồi, nhưng macOS vẫn đang dùng Command Line Tools. Cho mình mật khẩu là mình chuyển qua ngay.";
 "Xcode is needed" = "Cần có Xcode";

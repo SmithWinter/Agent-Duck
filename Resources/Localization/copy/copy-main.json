@@ -101,12 +101,12 @@
   },
   "main.xcode.required.title": {
     "standard": {
-      "en": "Xcode is required to sign extensions",
-      "vi": "Cần Xcode để ký extension"
+      "en": "Xcode is only needed for your signing certificate",
+      "vi": "Xcode chỉ cần cho chứng chỉ ký"
     },
     "agent": {
-      "en": "No Xcode, no official stamp",
-      "vi": "Không có Xcode thì không đóng dấu được"
+      "en": "Xcode's one job: the signing certificate",
+      "vi": "Xcode chỉ còn một việc: đóng dấu ký"
     }
   },
   "main.xcode.point.button": {

@@ -341,12 +341,12 @@
   },
   "setup.account.blocked": {
     "standard": {
-      "en": "Finish the Xcode step first. This step needs it.",
-      "vi": "Hoàn tất bước Xcode trước. Bước này cần Xcode."
+      "en": "Creating the certificate needs the Xcode step done first. Converting doesn't.",
+      "vi": "Tạo chứng chỉ cần xong bước Xcode trước. Chuyển đổi thì không."
     },
     "agent": {
-      "en": "Finish the Xcode step first, then come back here.",
-      "vi": "Hoàn tất bước Xcode trước, rồi quay lại đây."
+      "en": "This stamp needs the Xcode crate first. Converting doesn't.",
+      "vi": "Đóng dấu này cần thùng Xcode trước. Chuyển đổi thì không."
     }
   },
   "setup.account.later_note": {

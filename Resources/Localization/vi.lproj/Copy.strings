@@ -175,7 +175,7 @@
 "main.xcode.point.button" = "Trỏ macOS tới Xcode";
 "main.xcode.recheck.button" = "Kiểm tra lại";
 "main.xcode.reinstall.button" = "Cài lại Xcode";
-"main.xcode.required.title" = "Cần Xcode để ký extension";
+"main.xcode.required.title" = "Xcode chỉ cần cho chứng chỉ ký";
 "main.xcode.setup_incomplete.title" = "Thiết lập Xcode chưa hoàn tất";
 "main.xcode.too_old.title" = "Xcode quá cũ";
 "main.xcode.update.button" = "Cập nhật Xcode";
@@ -228,16 +228,13 @@
 "queue.finish.delivered" = "Đã chuyển đổi xong tất cả extension";
 "queue.finish.partial" = "%d đã chuyển đổi, %d lỗi";
 "queue.finish.stopped" = "Đã dừng";
-"queue.finish.xcode" = "Cần có Xcode";
 "queue.header.title" = "Đang chuyển đổi theo lô";
 "queue.position" = "Vị trí trong hàng đợi: #%d";
 "queue.progress.count" = "(%1$d/%2$d)";
 "queue.reason.cancelled" = "Đã hủy";
 "queue.reason.failed" = "Chuyển đổi thất bại.";
-"queue.reason.needs_xcode" = "Cần Xcode";
 "queue.reason.not_started" = "Không thể bắt đầu chuyển đổi.";
 "queue.reason.signing_question" = "Xcode chưa có tài khoản Apple để ký. Hãy đăng nhập Xcode rồi bấm Thử lại mục lỗi.";
-"queue.reason.xcode_required" = "Cần có Xcode.";
 "queue.status.converting" = "Đang chuyển";
 "queue.status.done" = "Đã xong";
 "queue.status.failed" = "Thất bại";
@@ -248,7 +245,6 @@
 "queue.summary.delivered" = "%d đã chuyển đổi";
 "queue.summary.failed" = "%d lỗi";
 "queue.summary.turn_on" = "Bật chúng trong mục Phần mở rộng của Cài đặt Safari.";
-"queue.summary.xcode" = "cài Xcode rồi chạy lại phần còn lại";
 "quit.running.confirm" = "Vẫn thoát";
 "quit.running.informative" = "Thoát sẽ hủy lần chuyển đổi đang chạy. Các extension đã chuyển đổi xong vẫn được giữ lại.";
 "quit.running.message" = "Đang có một lần chuyển đổi. Vẫn thoát?";
@@ -425,7 +421,7 @@
 "settings.uninstall.headline" = "Gỡ bỏ '%@'?";
 "settings.window.title" = "Cài đặt";
 "setup.account.auto_hint" = "Đã đăng nhập Xcode rồi, chỉ thiếu chứng chỉ ký. Nút bên dưới tự tạo giúp bạn — không cần click trong Xcode.";
-"setup.account.blocked" = "Hoàn tất bước Xcode trước. Bước này cần Xcode.";
+"setup.account.blocked" = "Tạo chứng chỉ cần xong bước Xcode trước. Chuyển đổi thì không.";
 "setup.account.cert_label" = "2. Tạo chứng chỉ";
 "setup.account.create_failed" = "Xcode không tự tạo được chứng chỉ. Output của build ở bên dưới — mở Xcode và build thử một project bất kỳ cũng sẽ tạo được.";
 "setup.account.later_note" = "Không có tài khoản, Safari sẽ tắt mỗi extension đã chuyển đổi khi thoát.";
@@ -447,7 +443,7 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Chọn Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.cost" = "Bước đầu tải Xcode: khoảng 4 GB, 30–60 phút. Cứ bắt đầu tải, rồi làm những bước bên dưới không cần Xcode trong lúc chờ.";
+"setup.header.cost" = "Ký bằng Apple ID của bạn là bước duy nhất phải tải Xcode: khoảng 4 GB, 30–60 phút. Không tải vẫn chuyển đổi được, chỉ là ký ad-hoc.";
 "setup.header.subtitle" = "Agent Duck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn.";
 "setup.header.title" = "Chào mừng đến với Agent Duck";
 "setup.row.optional" = "Tùy chọn";
@@ -458,7 +454,7 @@
 "setup.step.disk.title" = "Quyền truy cập toàn bộ ổ đĩa";
 "setup.step.store.desc" = "Bật nút 'Add to Safari' trực tiếp trên các trang Chrome Web Store.";
 "setup.step.store.title" = "Extension cho Safari";
-"setup.step.xcode.desc" = "Bộ công cụ Xcode của Apple, cần để build và ký extension Safari. Miễn phí, khoảng 4 GB, tải mất 30–60 phút.";
+"setup.step.xcode.desc" = "Bộ công cụ Xcode của Apple, chỉ cần một lần để tạo chứng chỉ ký. Không có vẫn chuyển đổi được. Miễn phí, khoảng 4 GB, tải mất 30–60 phút.";
 "setup.step.xcode.title" = "Công cụ lập trình Xcode";
 "setup.welcome.action.import" = "Nhập từ trình duyệt";
 "setup.welcome.action.start" = "Bắt đầu";

@@ -349,16 +349,6 @@
       "vi": "Đã dừng"
     }
   },
-  "queue.finish.xcode": {
-    "standard": {
-      "en": "Xcode is needed",
-      "vi": "Cần có Xcode"
-    },
-    "agent": {
-      "en": "Xcode is needed",
-      "vi": "Cần Xcode"
-    }
-  },
   "queue.position": {
     "standard": {
       "en": "Queue position: #%d",
@@ -399,16 +389,6 @@
       "vi": "Chuyển đổi thất bại."
     }
   },
-  "queue.reason.needs_xcode": {
-    "standard": {
-      "en": "Needs Xcode",
-      "vi": "Cần Xcode"
-    },
-    "agent": {
-      "en": "Needs Xcode",
-      "vi": "Cần Xcode"
-    }
-  },
   "queue.reason.not_started": {
     "standard": {
       "en": "The conversion didn't start.",
@@ -417,16 +397,6 @@
     "agent": {
       "en": "The conversion didn't start.",
       "vi": "Chuyển đổi chưa bắt đầu."
-    }
-  },
-  "queue.reason.xcode_required": {
-    "standard": {
-      "en": "Xcode is required.",
-      "vi": "Cần có Xcode."
-    },
-    "agent": {
-      "en": "Xcode is required for this run.",
-      "vi": "Nhiệm vụ này cần Xcode."
     }
   },
   "queue.status.converting": {
@@ -517,16 +487,6 @@
     "agent": {
       "en": "Switch them on in Safari's Extensions settings.",
       "vi": "Bật chúng trong mục Phần mở rộng của Cài đặt Safari."
-    }
-  },
-  "queue.summary.xcode": {
-    "standard": {
-      "en": "install Xcode, then run the rest again",
-      "vi": "cài Xcode rồi chạy lại phần còn lại"
-    },
-    "agent": {
-      "en": "install Xcode, then send the rest again",
-      "vi": "cài Xcode rồi gửi lại phần còn lại"
     }
   },
   "quit.running.confirm": {

@@ -175,7 +175,7 @@
 "main.xcode.point.button" = "Point macOS at Xcode";
 "main.xcode.recheck.button" = "Check Again";
 "main.xcode.reinstall.button" = "Reinstall Xcode";
-"main.xcode.required.title" = "Xcode is required to sign extensions";
+"main.xcode.required.title" = "Xcode is only needed for your signing certificate";
 "main.xcode.setup_incomplete.title" = "Xcode setup isn't finished";
 "main.xcode.too_old.title" = "Xcode is too old";
 "main.xcode.update.button" = "Update Xcode";
@@ -228,16 +228,13 @@
 "queue.finish.delivered" = "All extensions converted";
 "queue.finish.partial" = "%d converted, %d failed";
 "queue.finish.stopped" = "Stopped";
-"queue.finish.xcode" = "Xcode is needed";
 "queue.header.title" = "Converting Batch";
 "queue.position" = "Queue position: #%d";
 "queue.progress.count" = "(%1$d of %2$d)";
 "queue.reason.cancelled" = "Cancelled";
 "queue.reason.failed" = "Conversion failed.";
-"queue.reason.needs_xcode" = "Needs Xcode";
 "queue.reason.not_started" = "The conversion didn't start.";
 "queue.reason.signing_question" = "Xcode has no Apple account to sign with. Sign in to Xcode, then Retry Failed.";
-"queue.reason.xcode_required" = "Xcode is required.";
 "queue.status.converting" = "Converting";
 "queue.status.done" = "Done";
 "queue.status.failed" = "Failed";
@@ -248,7 +245,6 @@
 "queue.summary.delivered" = "%d converted";
 "queue.summary.failed" = "%d failed";
 "queue.summary.turn_on" = "Turn them on in Safari's Extensions settings.";
-"queue.summary.xcode" = "install Xcode, then run the rest again";
 "quit.running.confirm" = "Quit Anyway";
 "quit.running.informative" = "Quitting cancels the conversion in progress. Extensions already delivered stay installed.";
 "quit.running.message" = "A conversion is running. Quit anyway?";
@@ -425,7 +421,7 @@
 "settings.uninstall.headline" = "Remove '%@'?";
 "settings.window.title" = "Settings";
 "setup.account.auto_hint" = "You're signed in to Xcode; only the signing certificate is missing. The button creates it for you — no clicking around in Xcode needed.";
-"setup.account.blocked" = "Finish the Xcode step first. This step needs it.";
+"setup.account.blocked" = "Creating the certificate needs the Xcode step done first. Converting doesn't.";
 "setup.account.cert_label" = "2. Create a certificate";
 "setup.account.create_failed" = "Xcode couldn't create the certificate automatically. Build output below — opening Xcode and building any project once also creates it.";
 "setup.account.later_note" = "Without an account, Safari turns each converted extension off when it quits.";
@@ -447,7 +443,7 @@
 "setup.badge.agent" = "AGENT";
 "setup.code.account" = "Xcode → Settings → Accounts";
 "setup.code.certificate" = "Select your Apple ID → Manage Certificates → + → Apple Development";
-"setup.header.cost" = "The first step downloads Xcode: about 4 GB, 30–60 minutes. Start it now, then do the steps below that don't need Xcode while it downloads.";
+"setup.header.cost" = "Signing with your own Apple ID is the only step that downloads Xcode: about 4 GB, 30–60 minutes. You can convert without it and sign ad-hoc.";
 "setup.header.subtitle" = "Agent Duck turns Chrome extensions into Safari ones, signed with your own Apple ID.";
 "setup.header.title" = "Welcome to Agent Duck";
 "setup.row.optional" = "Optional";
@@ -458,7 +454,7 @@
 "setup.step.disk.title" = "Full Disk Access";
 "setup.step.store.desc" = "Enables the 'Add to Safari' button on Chrome Web Store pages.";
 "setup.step.store.title" = "Safari Extension";
-"setup.step.xcode.desc" = "Apple's Xcode tools, required to build and sign Safari extensions. Free, about 4 GB, 30–60 minutes to download.";
+"setup.step.xcode.desc" = "Apple's Xcode tools, needed once to create your signing certificate. Converting works without it. Free, about 4 GB, 30–60 minutes to download.";
 "setup.step.xcode.title" = "Xcode Developer Tools";
 "setup.welcome.action.import" = "Import from Browsers";
 "setup.welcome.action.start" = "Get Started";
