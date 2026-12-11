@@ -3,10 +3,11 @@ import Foundation
 
 /// How the `.app` is produced.
 ///
-/// `xcode` is the path this stage has always had: the packager writes a project
-/// and `xcodebuild` builds it, which needs a full Xcode on the machine. `template`
-/// copies the wrapper app the app shipped prebuilt — ADR-0007 — and needs only
-/// `codesign`, `sips` and `iconutil`, all of which macOS has.
+/// `template` is the default: it copies the wrapper app the app shipped prebuilt
+/// — ADR-0007 — and needs only `codesign`, `sips` and `iconutil`, all of which
+/// macOS has. `xcode` is the path this stage had before that: the packager writes
+/// a project and `xcodebuild` builds it, which needs a full Xcode on the machine.
+/// It stays as the fallback, and as the way to compare the two routes.
 public enum PackagingMode: String, Sendable, Equatable, CaseIterable {
     case template
     case xcode
@@ -24,8 +25,10 @@ public struct PackagingOptions: Sendable, Equatable {
     /// Where the built `.app` is copied when `install` is set. Injected so a
     /// test never touches the real Applications folder.
     public var installDirectory: URL
-    /// Which route produces the `.app`. `xcode` unless the caller asks
-    /// otherwise: the template route is proven but not yet the default.
+    /// Which route produces the `.app`. `template` unless the caller asks
+    /// otherwise: the prebuilt host template is what the app ships, and it needs
+    /// nothing from Xcode. `xcode` stays as the fallback a caller reaches by
+    /// asking for it.
     public var packaging: PackagingMode
     /// The template to assemble from. Nil means the one staged beside the engine,
     /// which is where the app build puts it.
@@ -37,7 +40,7 @@ public struct PackagingOptions: Sendable, Equatable {
         team: String? = nil,
         install: Bool = false,
         installDirectory: URL = URL(fileURLWithPath: "/Applications"),
-        packaging: PackagingMode = .xcode,
+        packaging: PackagingMode = .template,
         hostTemplate: URL? = nil
     ) {
         self.appName = appName
@@ -607,7 +610,9 @@ public struct PackagingStage {
                 throw EngineError(
                     code: .engineMissing,
                     message: "the host template is not there",
-                    detail: "\(requested.path) is neither a template bundle nor a folder holding one",
+                    detail: "\(requested.path) is neither a template bundle nor a folder holding "
+                        + "\(HostTemplate.appFileName); pass --host-template <path>, or "
+                        + "--packaging xcode to build with Xcode instead",
                     phase: .packaging
                 )
             }
@@ -615,11 +620,17 @@ public struct PackagingStage {
         } else if let found = HostTemplate.besideExecutable() {
             template = found
         } else {
+            // The default route, so this is what a user with a broken app hits:
+            // say which file is missing and the two ways out, rather than fail
+            // deep in assembly with a file error that names neither.
+            let expected = HostTemplate.stagedDirectory?
+                .appendingPathComponent(HostTemplate.appFileName, isDirectory: true).path
+                ?? "\(HostTemplate.directoryName)/\(HostTemplate.appFileName)"
             throw EngineError(
                 code: .engineMissing,
                 message: "the engine has no host template",
-                detail: "expected \(HostTemplate.directoryName)/\(HostTemplate.appFileName) beside "
-                    + "the engine, or --host-template <path>",
+                detail: "no \(expected) beside the engine; pass --host-template <path>, "
+                    + "or --packaging xcode to build with Xcode instead",
                 phase: .packaging
             )
         }

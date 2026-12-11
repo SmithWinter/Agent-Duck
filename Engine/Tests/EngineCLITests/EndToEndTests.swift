@@ -20,12 +20,18 @@ final class EndToEndTests: XCTestCase {
         }
     }
 
+    /// These sessions are about the contract, not about which route produces the
+    /// `.app`, so they drive the xcodebuild route by name — the template route
+    /// needs a staged template this suite does not build, and route selection is
+    /// pinned in `HostTemplateTests`.
     private func run(
         _ arguments: [String],
         toolchain: ScriptedToolchain = ScriptedToolchain(),
         reportDirectory: URL? = nil,
         installDirectory: URL? = nil
     ) -> Output {
+        var arguments = arguments
+        if !arguments.contains("--packaging") { arguments += ["--packaging", "xcode"] }
         var stdout: [String] = []
         var stderr: [String] = []
         let reports = reportDirectory

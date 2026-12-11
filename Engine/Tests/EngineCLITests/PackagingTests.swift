@@ -44,7 +44,9 @@ final class PackagingTests: XCTestCase {
         ExtensionModel(root: extensionRoot, manifest: try Manifest.load(from: extensionRoot))
     }
 
-    private func stage(_ options: PackagingOptions = PackagingOptions()) -> PackagingStage {
+    /// These tests are about the packager and `xcodebuild`, so the stage they ask
+    /// for is the xcodebuild route by name rather than the engine's default.
+    private func stage(_ options: PackagingOptions = PackagingOptions(packaging: .xcode)) -> PackagingStage {
         PackagingStage(options: options, emitter: emitter(), launcher: toolchain.launcher)
     }
 
@@ -183,7 +185,11 @@ final class PackagingTests: XCTestCase {
     }
 
     func testRequestedNamesBecomeTheBundleIDs() throws {
-        let options = PackagingOptions(appName: "My Demo: Two", bundleID: "com.example.mine")
+        let options = PackagingOptions(
+            appName: "My Demo: Two",
+            bundleID: "com.example.mine",
+            packaging: .xcode
+        )
         var ledger = Ledger()
         let product = try stage(options).run(
             root: extensionRoot,
@@ -207,7 +213,7 @@ final class PackagingTests: XCTestCase {
     func testAdhocSignatureWhenNoIdentityIsAvailable() throws {
         toolchain.identities = []
         var ledger = Ledger()
-        _ = try stage(PackagingOptions(team: "auto")).run(
+        _ = try stage(PackagingOptions(team: "auto", packaging: .xcode)).run(
             root: extensionRoot,
             workspace: workspace,
             model: try model(),
@@ -321,7 +327,7 @@ final class PackagingTests: XCTestCase {
 
     func testNamedTeamIsTheIdentityThatSigns() throws {
         var ledger = Ledger()
-        _ = try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(
+        _ = try stage(PackagingOptions(team: "CS3U3MX3Z4", packaging: .xcode)).run(
             root: extensionRoot,
             workspace: workspace,
             model: try model(),
@@ -346,7 +352,7 @@ final class PackagingTests: XCTestCase {
     /// and says so out loud.
     func testUnknownTeamFallsBackToTheAvailableIdentity() throws {
         var ledger = Ledger()
-        let product = try stage(PackagingOptions(team: "ZZZZZZZZZZ")).run(
+        let product = try stage(PackagingOptions(team: "ZZZZZZZZZZ", packaging: .xcode)).run(
             root: extensionRoot,
             workspace: workspace,
             model: try model(),
@@ -389,7 +395,7 @@ final class PackagingTests: XCTestCase {
         toolchain.identities = []
 
         var ledger = Ledger()
-        let product = try stage(PackagingOptions(team: "ZZZZZZZZZZ")).run(
+        let product = try stage(PackagingOptions(team: "ZZZZZZZZZZ", packaging: .xcode)).run(
             root: extensionRoot,
             workspace: workspace,
             model: try model(),
@@ -534,7 +540,7 @@ final class PackagingTests: XCTestCase {
 
         var ledger = Ledger()
         XCTAssertThrowsError(
-            try stage(PackagingOptions(team: "CS3U3MX3Z4")).run(
+            try stage(PackagingOptions(team: "CS3U3MX3Z4", packaging: .xcode)).run(
                 root: extensionRoot,
                 workspace: workspace,
                 model: try model(),
@@ -591,7 +597,11 @@ final class PackagingTests: XCTestCase {
     func testInstallCopiesTheAppAndClaimsTheInstallingPhase() throws {
         let destination = workspace.appendingPathComponent("Applications", isDirectory: true)
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-        let options = PackagingOptions(install: true, installDirectory: destination)
+        let options = PackagingOptions(
+            install: true,
+            installDirectory: destination,
+            packaging: .xcode
+        )
 
         var ledger = Ledger()
         let product = try stage(options).run(
@@ -640,7 +650,11 @@ final class PackagingTests: XCTestCase {
     ) throws {
         let destination = workspace.appendingPathComponent("Applications", isDirectory: true)
         try FileManager.default.createDirectory(at: destination, withIntermediateDirectories: true)
-        let options = PackagingOptions(install: true, installDirectory: destination)
+        let options = PackagingOptions(
+            install: true,
+            installDirectory: destination,
+            packaging: .xcode
+        )
 
         // A previous, working install.
         let stale = destination.appendingPathComponent("Demo.app", isDirectory: true)
@@ -765,7 +779,8 @@ final class PackagingTests: XCTestCase {
         toolchain.packagerWritesSchemeInNFD = true
         let options = PackagingOptions(
             appName: Self.nfcName,
-            bundleID: "com.vibeduck.mua-thong-minh"
+            bundleID: "com.vibeduck.mua-thong-minh",
+            packaging: .xcode
         )
 
         var ledger = Ledger()
@@ -793,7 +808,8 @@ final class PackagingTests: XCTestCase {
         toolchain.fail(.list("boom"))
         let options = PackagingOptions(
             appName: Self.nfcName,
-            bundleID: "com.vibeduck.mua-thong-minh"
+            bundleID: "com.vibeduck.mua-thong-minh",
+            packaging: .xcode
         )
 
         var ledger = Ledger()

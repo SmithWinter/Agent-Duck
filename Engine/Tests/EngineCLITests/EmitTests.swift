@@ -12,10 +12,14 @@ import XCTest
 /// of the `artifact` and `result` events the stage will one day emit are already
 /// fixed by `docs/specs/engine-contract.md` §3.4 and §3.5.
 final class EmitTests: XCTestCase {
+    /// The packaging route is asked for by name here: these tests are about what
+    /// emit produces, and `HostTemplateTests` owns which route a run takes.
     private func run(
         _ arguments: [String],
         launcher: @escaping ToolLauncher = ScriptedToolchain().launcher
     ) -> (code: ExitCode, stdout: [String], stderr: [String]) {
+        var arguments = arguments
+        if !arguments.contains("--packaging") { arguments += ["--packaging", "xcode"] }
         var stdout: [String] = []
         var stderr: [String] = []
         let runner = Runner(

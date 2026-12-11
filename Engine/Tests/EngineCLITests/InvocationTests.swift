@@ -77,9 +77,9 @@ final class InvocationTests: XCTestCase {
         }
     }
 
-    /// ADR-0007's flag. Left out, the engine keeps its own default — which is the
-    /// xcodebuild route — so "not given" has to stay distinguishable from
-    /// "given as xcode".
+    /// ADR-0007's flag. Left out, the engine keeps its own default — the template
+    /// route — so "not given" has to stay distinguishable from "given as xcode",
+    /// which still asks for the xcodebuild route by name.
     func testPackagingModeIsOptional() throws {
         XCTAssertNil(try Invocation.parse(["a.zip"]).packaging)
         XCTAssertEqual(try Invocation.parse(["a.zip", "--packaging", "template"]).packaging, .template)

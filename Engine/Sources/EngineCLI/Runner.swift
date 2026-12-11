@@ -125,7 +125,7 @@ public struct Runner {
                 team: invocation.team,
                 install: invocation.install,
                 installDirectory: installDirectoryOverride ?? URL(fileURLWithPath: "/Applications"),
-                packaging: invocation.packaging ?? .xcode,
+                packaging: invocation.packaging ?? .template,
                 hostTemplate: invocation.hostTemplate.map { URL(fileURLWithPath: $0) }
             )
             // The report outlives the run: it is the product, and the workspace
@@ -187,9 +187,9 @@ public struct Runner {
           --team <id>             signing team id, "auto" to detect one, "adhoc" to sign ad-hoc
           --app-name <name>       name of the app to build
           --bundle-id <id>        bundle id of the app to build
-          --packaging <mode>      how the app is produced: "xcode" (default) builds it
-                                  with xcodebuild, "template" copies the prebuilt host
-                                  template and needs no Xcode
+          --packaging <mode>      how the app is produced: "template" (default) fills in
+                                  the prebuilt host template and needs no Xcode; "xcode"
+                                  builds it with xcodebuild instead
           --host-template <path>  the host template to assemble from; default is the one
                                   staged beside the engine in the app bundle
           --help, -h              this text

@@ -107,6 +107,15 @@ public enum HostTemplate {
         )
     }
 
+    /// The folder the app build stages the template into, whether or not it is
+    /// there: an error that says the template is missing has to name a path the
+    /// user can go and look at.
+    public static var stagedDirectory: URL? {
+        runningExecutable?
+            .deletingLastPathComponent()
+            .appendingPathComponent(directoryName, isDirectory: true)
+    }
+
     /// The template inside `directory`, which may be the staging folder or the
     /// `.app` itself — `--host-template` takes either, because a person pointing
     /// at a build product should not have to know which.
@@ -152,9 +161,10 @@ public enum HostTemplate {
     }
 
     /// Checks the template is one this assembly can fill, and returns the appex
-    /// inside it. Both refusals name the template path and what to do about it:
-    /// the template ships with the app, so "rebuild the app" is the fix, and a
-    /// conversion that dies without saying that is a support ticket.
+    /// inside it. Every refusal names the file that is wrong and the two ways out:
+    /// the template ships with the app, so "reinstall or rebuild it" is one, and
+    /// `--packaging xcode` — the route that needs no template — is the other. A
+    /// conversion that dies without saying either is a support ticket.
     static func open(_ template: URL) throws -> (app: URL, appex: URL) {
         let fileManager = FileManager.default
         let plist = template.appendingPathComponent("Contents/Info.plist")
@@ -162,7 +172,8 @@ public enum HostTemplate {
             throw EngineError(
                 code: .packagerNoOutput,
                 message: "the host template is not an app",
-                detail: "no Contents/Info.plist in \(template.path); the template ships with the app, so reinstall or rebuild it",
+                detail: "no \(plist.path); the template ships with the app, so reinstall or "
+                    + "rebuild it, or pass --packaging xcode to build with Xcode instead",
                 phase: .packaging
             )
         }
@@ -170,7 +181,8 @@ public enum HostTemplate {
             throw EngineError(
                 code: .engineMissing,
                 message: "the host template carries no version stamp",
-                detail: "\(plist.path) has no \(versionKey); this template predates the assembly that would fill it",
+                detail: "\(plist.path) has no \(versionKey); this template predates the assembly "
+                    + "that would fill it — reinstall the app, or pass --packaging xcode",
                 phase: .packaging
             )
         }
@@ -178,7 +190,8 @@ public enum HostTemplate {
             throw EngineError(
                 code: .engineMissing,
                 message: "the host template is version \(stamped), the engine needs \(version)",
-                detail: "\(template.path); the two ship together, so reinstall the app",
+                detail: "\(template.path); the two ship together, so reinstall the app, "
+                    + "or pass --packaging xcode to build with Xcode instead",
                 phase: .packaging
             )
         }
@@ -192,7 +205,8 @@ public enum HostTemplate {
             throw EngineError(
                 code: .packagerNoOutput,
                 message: "the host template has no appex to fill",
-                detail: "\(plugins.path) holds \(appexes.count) appex bundles; the template should hold exactly one",
+                detail: "\(plugins.path) holds \(appexes.count) appex bundles; the template should "
+                    + "hold exactly one — reinstall the app, or pass --packaging xcode",
                 phase: .packaging
             )
         }

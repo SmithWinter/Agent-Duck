@@ -431,13 +431,30 @@ final class HostTemplateTests: XCTestCase {
         XCTAssertTrue(error.detail.contains("nowhere"))
     }
 
-    // MARK: - The other route
+    // MARK: - Which route a run takes
 
-    /// AC7: leaving the flag alone is the xcodebuild route, unchanged — it still
-    /// asks the packager for a project and still builds it.
-    func testXcodeStageStillBuildsWhenPackagingIsNotAsked() throws {
+    /// Leaving `--packaging` out is the template route: the app never passes the
+    /// flag, so this is what every conversion runs — assemble, no build.
+    func testTemplateStageIsTheDefaultRoute() throws {
         var ledger = Ledger()
-        _ = try stage(PackagingOptions()).run(
+        _ = try stage(PackagingOptions(hostTemplate: templateDirectory)).run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
+
+        XCTAssertNotNil(toolchain.invocation(of: SystemTool.sips))
+        XCTAssertNotNil(toolchain.invocation(of: SystemTool.iconutil))
+        XCTAssertNil(toolchain.invocation(of: SystemTool.xcodebuild))
+        XCTAssertNil(toolchain.invocation(of: SystemTool.xcrun))
+    }
+
+    /// The other route stays a real route: asked for `xcode` by name, the stage
+    /// asks the packager for a project and builds it, exactly as before.
+    func testXcodeStageStillBuildsWhenAskedFor() throws {
+        var ledger = Ledger()
+        _ = try stage(PackagingOptions(packaging: .xcode)).run(
             root: extensionRoot,
             workspace: workspace,
             model: try model(),
@@ -447,6 +464,29 @@ final class HostTemplateTests: XCTestCase {
         XCTAssertNotNil(toolchain.invocation(of: SystemTool.xcrun))
         XCTAssertNotNil(toolchain.invocation(of: SystemTool.xcodebuild, containing: "build"))
         XCTAssertNil(toolchain.invocation(of: SystemTool.sips))
+    }
+
+    /// The default route with nothing to assemble from: refused before any tool
+    /// runs, naming the file that is missing and both ways to get past it. A
+    /// silent fall back to xcodebuild from here would convert on a machine that
+    /// has no Xcode with an error about Xcode.
+    func testDefaultRouteWithoutATemplateRefusesWithBothFixes() throws {
+        var ledger = Ledger()
+        let error = try assertThrows(
+            try stage(PackagingOptions()).run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model(),
+                ledger: &ledger
+            )
+        )
+
+        XCTAssertEqual(error.code, .engineMissing)
+        XCTAssertTrue(error.detail.contains(HostTemplate.appFileName), error.detail)
+        XCTAssertTrue(error.detail.contains("--host-template"), error.detail)
+        XCTAssertTrue(error.detail.contains("--packaging xcode"), error.detail)
+        // Refused early: no template build, no packager, no signing.
+        XCTAssertTrue(toolchain.invocations.isEmpty)
     }
 
     // MARK: - Through the CLI

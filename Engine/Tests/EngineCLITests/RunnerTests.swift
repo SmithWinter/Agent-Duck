@@ -26,6 +26,11 @@ final class RunnerTests: XCTestCase {
     /// `xcodebuild` takes tens of seconds and needs a signed-in Xcode, so tests
     /// that reach the packaging stage inject `ScriptedToolchain` instead.
     private func run(_ arguments: [String], launcher: ToolLauncher?) -> Output {
+        // A session that reaches emit is driven down the xcodebuild route by
+        // name: the template route needs a staged template, and it is pinned in
+        // `HostTemplateTests` instead.
+        var arguments = arguments
+        if !arguments.contains("--packaging") { arguments += ["--packaging", "xcode"] }
         var stdout: [String] = []
         var stderr: [String] = []
         let reports = URL(fileURLWithPath: NSTemporaryDirectory())

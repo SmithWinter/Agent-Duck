@@ -65,7 +65,10 @@ final class PipelineTransformTests: XCTestCase {
         try Pipeline(
             emitter: emitter,
             workspace: workspace,
-            launcher: toolchain.launcher
+            launcher: toolchain.launcher,
+            // These tests read the transformed tree; the route that produces the
+            // `.app` from it is pinned in `HostTemplateTests`.
+            packaging: PackagingOptions(packaging: .xcode)
         ).run(input: archive)
 
         let root = workspace.appendingPathComponent("extension")
@@ -147,7 +150,8 @@ final class PipelineTransformTests: XCTestCase {
         try Pipeline(
             emitter: emitter,
             workspace: workspace,
-            launcher: ScriptedToolchain().launcher
+            launcher: ScriptedToolchain().launcher,
+            packaging: PackagingOptions(packaging: .xcode)
         ).run(input: archive)
 
         let rewritten = try String(

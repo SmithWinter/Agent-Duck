@@ -25,11 +25,15 @@ final class VerifyReportTests: XCTestCase {
         }
     }
 
+    /// The report is what these tests read, so the route is named rather than
+    /// defaulted: `HostTemplateTests` pins which route a bare run takes.
     private func run(
         _ arguments: [String],
         toolchain: ScriptedToolchain = ScriptedToolchain(),
         reportDirectory: URL? = nil
     ) -> Output {
+        var arguments = arguments
+        if !arguments.contains("--packaging") { arguments += ["--packaging", "xcode"] }
         var stdout: [String] = []
         var stderr: [String] = []
         let reports = reportDirectory

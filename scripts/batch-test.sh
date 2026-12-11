@@ -7,14 +7,15 @@
 # Usage: scripts/batch-test.sh [-n COUNT] [-j JOBS] [-s SEED] [--install] [--dry-run] [--local] [--chrome-dir DIR]
 #                            [--stats-only] [--stats-dir DIR]
 #   -n COUNT        how many random extensions to pick (default 10)
-#   -j JOBS         conversions in parallel (default 1; each run spawns xcodebuild,
-#                   and with JOBS>1 the logs are not streamed, only saved)
+#   -j JOBS         conversions in parallel (default 1; only the xcode packaging
+#                   route spawns xcodebuild, and with JOBS>1 the logs are not
+#                   streamed, only saved)
 #   -s SEED         seed for the random pick, to reproduce a selection
 #   --install       pass --install to the engine (lands each .app in /Applications;
 #                   off by default so a test never touches the real install location)
-#   --packaging MODE  pass --packaging MODE to the engine: "xcode" (its default,
-#                   builds with xcodebuild) or "template" (assembles from the
-#                   prebuilt host template, no Xcode needed)
+#   --packaging MODE  pass --packaging MODE to the engine: "template" (its
+#                   default, assembles from the prebuilt host template, no Xcode
+#                   needed) or "xcode" (builds with xcodebuild)
 #   --host-template DIR  pass --host-template DIR; only meaningful with
 #                   --packaging template, and defaults to the staged template in
 #                   Resources/engine/host-template when that exists (a `swift
@@ -714,8 +715,9 @@ if [ -n "$PACKAGING" ]; then
 fi
 # The engine finds the template beside its own binary, which is where the app
 # build stages it. A binary from `swift build` has none beside it, so point at the
-# staged copy rather than making every template run spell out the same path.
-if [ "$PACKAGING" = "template" ] && [ -z "$HOST_TEMPLATE" ] \
+# staged copy rather than making every template run spell out the same path. No
+# flag means the template route, which is the default packaging.
+if [ "$PACKAGING" != "xcode" ] && [ -z "$HOST_TEMPLATE" ] \
    && [ -d "$ROOT/Resources/engine/host-template" ]; then
   HOST_TEMPLATE="$ROOT/Resources/engine/host-template"
 fi

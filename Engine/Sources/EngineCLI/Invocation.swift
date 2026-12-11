@@ -15,8 +15,8 @@ public struct Invocation: Sendable, Equatable {
     /// The highest contract version the caller knows. `nil` means prose mode.
     public var contractVersion: Int?
     /// How the `.app` is produced. Nil when the caller said nothing, which is
-    /// the engine's own default (`xcode`, for now — ADR-0007 keeps the proven
-    /// route as the default until the template route has lived on real machines).
+    /// the engine's own default: `template`, the prebuilt host template ADR-0007
+    /// added. `xcode` is still there for a caller that asks for it.
     public var packaging: PackagingMode?
     /// The host template to assemble from, when the caller has one somewhere
     /// other than beside the engine. Nil means the staged one beside the binary.
