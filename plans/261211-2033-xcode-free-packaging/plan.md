@@ -1,6 +1,6 @@
 ---
 title: "Bỏ phụ thuộc Xcode khi convert — prebuilt host template (ADR-0007)"
-status: PHASE 1 DONE (2026-12-11) — Developer 7 commit DONE_WITH_CONCERNS, Tester 8/8 AC PASS, QC SHIP; full gate xanh do Tester chạy trên đúng cây cuối. AC3 còn phần check 24h lúc ~22:45 ngày 2026-12-12 (app test "VDTest Alpha" giữ ở /Applications, cron đã đặt). Phase 2 (đảo default + viết lại C1 + docs + kiểm tay keep-settings trong Safari UI) chờ maintainer duyệt.
+status: PHASE 2 PAUSED (2026-12-11 23:36, theo yêu cầu maintainer "tạm dừng, lưu tiến độ"). Developer phase 2 ĐÃ XONG (7 commit 3bde390…b5a0b3b: default template, fail sớm khi thiếu template, C1 viết lại, docs/copy recast; engine 358/0, full gate 1040 xanh, batch store n=3 3/3 PASS). Designer audit ĐÃ XONG: 2 SHOULD-FIX (F1 card chứng chỉ tuỳ chọn vẫn mặc skin FailedCard đỏ; F2 VoiceOver đọc "Conversion Failed" thay headline Xcode) + 2 NICE-TO-HAVE (F3 nhãn nút "I Installed It, Try Again" không còn đúng hành vi clear-card, .lineLimit(4) sát ngưỡng; F4 subtitle "checking" vẫn nhắc Xcode build). CÒN LẠI KHI RESUME: PM tự fix F1-F3 (đã chẩn đoán xong, hướng sửa trong scratchpad `vibeduck-template-phase1-wave.md`), Tester verify P1-P8 + batch store n=10 default mới, QC ruling, PM close (full gate + đảo ADR "đã chốt" đã do Developer cập nhật). AC3 watch 24h tự chạy 22:45 ngày 2026-12-12 (cron, app "VDTest Alpha" đang giữ ở /Applications). KHÔNG push, KHÔNG bump version.
 created: 2026-12-11
 ---
 
