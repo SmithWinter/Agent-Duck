@@ -1,6 +1,6 @@
 ---
 title: "Bỏ phụ thuộc Xcode khi convert — prebuilt host template (ADR-0007)"
-status: IN_PROGRESS — phase 1 được maintainer duyệt ngày 2026-12-11, kèm ràng buộc C11: kiểm chứng bằng extension thật lấy ngẫu nhiên từ Chrome Web Store, không fixture tự chế.
+status: PHASE 1 DONE (2026-12-11) — Developer 7 commit DONE_WITH_CONCERNS, Tester 8/8 AC PASS, QC SHIP; full gate xanh do Tester chạy trên đúng cây cuối. AC3 còn phần check 24h lúc ~22:45 ngày 2026-12-12 (app test "VDTest Alpha" giữ ở /Applications, cron đã đặt). Phase 2 (đảo default + viết lại C1 + docs + kiểm tay keep-settings trong Safari UI) chờ maintainer duyệt.
 created: 2026-12-11
 ---
 
