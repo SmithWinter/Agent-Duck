@@ -58,10 +58,12 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
    xác thực, bật extension trong Cài đặt Safari (`adhoc.guide.step1..3`,
    `Sources/Features/Main/AdHocGuideSheet.swift:12`).
 7. **Lỗi.** `FailedCard` (`MainCards.swift:210`): "Chuyển đổi thất bại"
-   (`main.failed.title`), headline theo đúng lý do cổng Xcode (`main.xcode.not_selected.title`,
-   `main.xcode.setup_incomplete.title`, `main.xcode.install_incomplete.title`,
-   `main.xcode.required.title`) hoặc title của verdict compatibility, cùng tóm tắt và phần
-   chi tiết log (`LogExcerpt`).
+   (`main.failed.title`), headline theo lý do thất bại — thẻ chứng chỉ ký
+   (`main.xcode.not_selected.title`, `main.xcode.setup_incomplete.title`,
+   `main.xcode.install_incomplete.title`, `main.xcode.required.title`) hoặc title
+   của verdict compatibility, cùng tóm tắt và phần
+   chi tiết log (`LogExcerpt`). Nhánh `main.xcode.*` không phải điều kiện convert:
+   nó chỉ hiện khi người dùng đi tạo chứng chỉ ký mà Xcode chưa dùng được.
 8. **Dán link (⌘V).** `WebStorePasteCatcher` (`Sources/Features/Main/WebStoreLinkPaste.swift:10`)
    bắt ⌘V trong cửa sổ chính khi không có ô nhập nào focus. `WebStorePaste.decide`
    (`:83`): link store hợp lệ → cài ngay; một bare id → sheet xác nhận "Cài đặt extension

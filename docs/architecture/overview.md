@@ -150,7 +150,7 @@ khoảng 25 MB vẫn là ngân sách chưa đo lại — điều kiện đo nằ
 | Kiểm tra archive trước khi mở (số entry, kích thước, path) | ✓ `SafeUnzip` | |
 | Hỏi Xcode đã sẵn sàng chưa, máy có team nào | ✓ `ToolchainProbe` | |
 | Giữ engine slot, chặn hai instance chạy song song | ✓ `CLILease` | |
-| Quyết định chạy hay không (Xcode gate, signing gate) | ✓ | |
+| Quyết định chạy hay không (signing gate; Xcode không còn chặn convert) | ✓ | |
 | Hiển thị tiến trình, log, lỗi | ✓ | |
 | Mở app vừa cài, ghi history | ✓ | |
 | Đọc archive, kiểm path lần hai | | ✓ |

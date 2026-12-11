@@ -262,9 +262,10 @@ packager. Hai nguyên nhân khác nhau, hai chỗ sửa khác nhau.
 Người dùng bấm Convert
         │
         ▼
-ConverterViewModel.userConvert()       Sources/ConverterViewModel.swift:328
-        │  Xcode gate + signing gate (ToolchainProbe, SigningService)
-        │  → fail thì dừng ở đây, engine chưa từng chạy
+ConverterViewModel.userConvert()       Sources/ConverterViewModel.swift:376
+        │  signing gate (SigningService); ToolchainProbe chỉ đọc trạng thái Xcode
+        │  cho thẻ tạo chứng chỉ — Xcode không chặn convert
+        │  → gate fail thì dừng ở đây, engine chưa từng chạy
         ▼
 ConversionRequest.arguments()          Sources/Core/ConversionRequest.swift:73
         │  [inputPath, "--install", "--team", …, "--contract-version", "1"]
@@ -296,17 +297,17 @@ ConversionPipeline.receive(line:)      ConversionPipeline.swift:145
         │  decode JSON → .phase / .installed / .line / .error
         │  (thay cho việc parse text ở dòng 143 và 162-171)
         ▼
-ConverterViewModel.handle(event:)      ConverterViewModel.swift:732
+ConverterViewModel.handle(event:)      ConverterViewModel.swift:833
         │  phase → PhaseStepper, log → LogRingBuffer
         ▼
 ConversionPipeline.finish(code:)       ConversionPipeline.swift:161
         │  trả engine slot TRƯỚC, rồi mới báo exit
         ▼
-ConverterViewModel.finishRun(exit:)    ConverterViewModel.swift:759
+ConverterViewModel.finishRun(exit:)    ConverterViewModel.swift:860
         │  exit 0 → .finishing → .done
         │  exit ≠ 0 → failure card, đọc .error đã nhận
         ▼
-completeFinishing() → openConvertedApp()   ConverterViewModel.swift:836
+completeFinishing() → openConvertedApp()   ConverterViewModel.swift:947
         │  NSWorkspace mở .app để Safari hiện sheet bật extension
         ▼
 Người dùng bật extension trong Safari → xong

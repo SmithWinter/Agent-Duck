@@ -301,7 +301,7 @@ của `error.blocking`.
 | `COMPAT_BLOCKING` | analyzer tìm thấy lỗi blocking | `the extension has blocking errors` | `NONE` | có |
 | `SIGNING_NO_IDENTITY` | `xcodebuild` hỏng vì lý do ký (log có "signing certificate" hoặc "signing identity") | `no signing identity for team <id>` | `OPEN_XCODE_SETTINGS` | có |
 | `SIGNING_FAILED` | `codesign` khác 0 | `codesign exited <code>` | `OPEN_XCODE_SETTINGS` | có |
-| `XCODE_NOT_READY` | Xcode thiếu, chưa chọn, chưa first-launch | `Xcode is not ready` | `OPEN_XCODE_SETTINGS` | có |
+| `XCODE_NOT_READY` | Xcode thiếu, chưa chọn, chưa first-launch — chỉ route `--packaging xcode`, route template mặc định không cần Xcode nên không bao giờ phát mã này | `Xcode is not ready` | `OPEN_XCODE_SETTINGS` | có |
 | `INSTALL_FAILED` | copy vào `/Applications` thất bại, hoặc PlugInKit không xác nhận đăng ký appex trong ~15 giây | `could not install to <dir>` hoặc `the app was copied but not registered` | `RETRY_OR_REPORT` | có |
 | `REPORT_WRITE_FAILED` | không ghi được report | `could not write the report` | `NONE` | có |
 | `PARSE_CHECK_FAILED` | kết quả transform không còn parse được | `transform broke <file>` | `RETRY_OR_REPORT` | có |

@@ -1,7 +1,8 @@
 # Cài đặt và lần chạy đầu
 
 Chương này hướng dẫn tải, cài và mở app Agent Duck lần đầu tiên: xử lý cảnh báo
-Gatekeeper của macOS, chuẩn bị Xcode, và nâng cấp từ một bản cũ đã cài.
+Gatekeeper của macOS, chuẩn bị chứng chỉ ký (Xcode chỉ cần cho bước này), và nâng
+cấp từ một bản cũ đã cài.
 
 ## 1. Tải và cài đặt
 
@@ -27,21 +28,24 @@ Vì app chưa qua notarize, Gatekeeper chặn lần mở đầu tiên sau khi t�
   **Open Anyway** và xác nhận bằng mật khẩu hoặc Touch ID. Nút này chỉ hiện sau
   khi bạn đã thử mở app một lần và bị chặn.
 
-## 3. Chuẩn bị Xcode và Apple ID (bắt buộc để convert)
+## 3. Chuẩn bị Apple ID và Xcode (tuỳ chọn — chỉ để ký paid)
 
-Để build và ký một Safari Web Extension, app cần **Xcode đầy đủ** của Apple —
-Apple chỉ phát hành công cụ đóng gói (`safari-web-extension-packager`) và
-`xcodebuild` kèm theo Xcode. Không cần Command Line Tools riêng.
+Convert **không cần Xcode**: app đóng gói sẵn một host template đã build, rồi ký
+bằng `codesign` có sẵn trong macOS. Xcode chỉ cần một lần, cho bước tạo chứng chỉ
+**Apple Development**: có chứng chỉ thì extension được ký bằng team của bạn, không
+có thì app ký ad-hoc và Safari chỉ tải extension khi bạn bật **Cho phép phần mở
+rộng chưa xác thực**. Máy chưa có Xcode vẫn chuyển đổi được ngay, bỏ qua mục này.
 
 Lần đầu mở app (khi chưa có lịch sử chuyển đổi nào), app tự hiện màn hình thiết
 lập **"Chào mừng đến với Agent Duck"** với bốn bước
 (`Sources/Features/Setup/SetupFlow.swift:12-16`):
 
-1. **Công cụ lập trình Xcode** — nếu máy chưa có Xcode, bấm **"Tải Xcode"** (mở
-   trang App Store) hoặc **"Cài Xcode khác"** (tải từ trang developer của Apple).
-   Nếu Xcode đã có nhưng macOS đang trỏ vào Command Line Tools, bấm
-   **"Trỏ macOS tới Xcode"** (hỏi mật khẩu quản trị). Nếu Xcode chưa chạy lần
-   đầu, bấm **"Hoàn tất thiết lập Xcode"**.
+1. **Công cụ lập trình Xcode** — chỉ cần khi bạn muốn tạo chứng chỉ ký. Nếu máy
+   chưa có Xcode, bấm **"Tải Xcode"** (mở trang App Store) hoặc **"Cài Xcode
+   khác"** (tải từ trang developer của Apple). Nếu Xcode đã có nhưng macOS đang
+   trỏ vào Command Line Tools, bấm **"Trỏ macOS tới Xcode"** (hỏi mật khẩu quản
+   trị). Nếu Xcode chưa chạy lần đầu, bấm **"Hoàn tất thiết lập Xcode"**. Không
+   làm bước này cũng chuyển đổi được, chỉ là ký ad-hoc.
 2. **Tài khoản Apple (miễn phí)** — đăng nhập trong **Xcode → Settings →
    Accounts** bằng bất kỳ Apple ID miễn phí nào. Đây không phải đăng nhập
    System Settings. Xcode chỉ cấp chứng chỉ ký **Apple Development** khi bạn tự

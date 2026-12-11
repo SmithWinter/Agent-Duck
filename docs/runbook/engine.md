@@ -193,7 +193,7 @@ viết thì code của nó chưa gặp được; đừng đọc bảng này như
 | `PARSE_CHECK_FAILED` | kết quả transform không còn parse được | transform | regression của tokenizer; lấy `before`/`after` trong dòng `transform` |
 | `IDEMPOTENCY_FAILED` | chạy transform lần hai vẫn đổi file | transform | transform đó không idempotent; là bug của engine |
 | `TRANSFORM_BUDGET_EXCEEDED` | `diffBytes > budgetBytes` | transform | budget trong registry quá chặt, hoặc transform sửa quá nhiều |
-| `XCODE_NOT_READY` | Xcode thiếu, chưa chọn, chưa first-launch | emit | app đã preflight việc này; gặp ở đây nghĩa là chạy tay |
+| `XCODE_NOT_READY` | Xcode thiếu, chưa chọn, chưa first-launch | emit | chỉ route `--packaging xcode`; route template mặc định (và app, vốn không truyền cờ này) không bao giờ cần Xcode |
 | `BUILD_FAILED` | `xcodebuild` trả khác 0 | emit | đọc `detail`: thường là signing hoặc DerivedData |
 | `PACKAGER_NO_OUTPUT` | packager chạy xong mà không có `.appex` | emit | xem log `xcodebuild` cùng phiên |
 | `BUNDLE_ID_MISMATCH` | bundle id của `.appex` khác id app yêu cầu | emit | sai `--bundle-id` khi chạy tay |
@@ -238,14 +238,16 @@ Một lần chạy tay **không** lấy `engine.lock` (`Sources/Core/CLILease.sw
 
 - Chạy tay song song với app là an toàn cho các stage đọc (`ingest`, `parse`,
   `model`, `plan`, `transform`) vì mỗi lần chạy có workspace riêng dưới `TMPDIR`.
-- Nó **không** an toàn khi engine bắt đầu gọi `xcodebuild` và ký: hai `xcodebuild`
-  trên cùng máy giành DerivedData và cùng ký một `.appex`. Từ Giai đoạn D trở đi,
-  dừng app trước khi chạy tay một phiên đầy đủ.
+- Route `--packaging xcode` **không** an toàn để chạy song song: hai `xcodebuild`
+  trên cùng máy giành DerivedData và cùng ký một `.appex`. Route template mặc định
+  chỉ copy host template rồi `codesign`, nên hai phiên song song vẫn dùng workspace
+  riêng dưới `TMPDIR`. Muốn chắc chắn, dừng app trước khi chạy tay một phiên đầy đủ.
 
-Chạy tay cũng **không** đi qua preflight của app (Xcode gate, signing gate), nên
-một phiên tay có thể đi xa hơn phiên app rồi hỏng ở chỗ app đã chặn từ đầu. Đó là
-hành vi đúng: gating là việc của app (`Sources/Core/ToolchainProbe.swift`,
-`Sources/Conversion/SigningService.swift`).
+Chạy tay cũng **không** đi qua preflight của app (signing gate), nên một phiên tay
+có thể đi xa hơn phiên app rồi hỏng ở chỗ app đã chặn từ đầu. Đó là hành vi đúng:
+gating là việc của app (`Sources/Conversion/SigningService.swift`). Xcode không phải
+preflight của convert nữa; trạng thái Xcode chỉ còn dùng cho thẻ tạo chứng chỉ ký
+(`Sources/Core/ToolchainProbe.swift`).
 
 ## 10. Test
 

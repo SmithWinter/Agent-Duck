@@ -2,8 +2,10 @@
 
 `SetupFlow` (`Sources/Features/Setup/SetupFlow.swift`) là checklist ở lần chạy đầu
 của một bản cài mới: đưa máy từ "chưa có gì" tới chỗ một lần convert có thể
-thành công — Xcode, tài khoản Apple ID trong Xcode, quyền đọc trình duyệt, và
-extension Safari cho nút "Add to Safari" — rồi kết thúc bằng màn hình chào mừng.
+thành công — quyền đọc trình duyệt, extension Safari cho nút "Add to Safari", và
+phần tuỳ chọn để có chứng chỉ ký (Xcode + tài khoản Apple ID trong Xcode) — rồi
+kết thúc bằng màn hình chào mừng. Thiếu Xcode không chặn convert: app đóng gói sẵn
+host template và ký ad-hoc được (C1 trong [../constraints.md](../constraints.md)).
 Giao diện là `SetupView` (`Sources/Features/Setup/SetupView.swift`).
 
 ## Người dùng thấy gì
@@ -14,14 +16,14 @@ Giao diện là `SetupView` (`Sources/Features/Setup/SetupView.swift`).
    lịch sử thì bị đánh dấu xong ngay, không bao giờ bị lôi vào setup
    (`SetupFlow.swift:55-58`). Khi setup active, cửa sổ chính hiện `SetupView` thay
    cho màn hình chính (`Sources/App.swift622-624`).
-2. Màn hình có tiêu đề "Chào mừng đến với Agent Duck", mô tả và dòng về chi phí
-   tải Xcode ("khoảng 4 GB, 30–60 phút") (`copy.json:692` và các key
-   `setup.header.subtitle`, `setup.header.cost` lân cận; vẽ ở `SetupView.swift:85-108`).
+2. Màn hình có tiêu đề "Chào mừng đến với Agent Duck", mô tả và một dòng nói rõ
+   Xcode chỉ dùng cho chứng chỉ ký, kèm chi phí tải nếu chọn làm ("khoảng 4 GB,
+   30–60 phút") (`copy.json` key `setup.header.cost`; vẽ ở `SetupView.swift:85-108`).
 3. Checklist bốn bước, mỗi bước có tiêu đề, mô tả, pill "Sẵn sàng" khi xong và
    nút hành động (`SetupView.swift:110-130`, `:365-379`, `:293-303`):
-   - "Công cụ lập trình Xcode" (`setup.step.xcode.title`, `copy.json` lân cận
-     `:692` zone) — nút "Tải Xcode" / "Trỏ macOS tới Xcode" / "Hoàn tất thiết lập
-     Xcode" / "Cài lại Xcode" tuỳ trạng thái `CLIRunner.XcodeStatus`;
+   - "Công cụ lập trình Xcode" (`setup.step.xcode.title`) — bước tuỳ chọn, chỉ để
+     tạo chứng chỉ ký; nút "Tải Xcode" / "Trỏ macOS tới Xcode" / "Hoàn tất thiết
+     lập Xcode" / "Cài lại Xcode" tuỳ trạng thái `CLIRunner.XcodeStatus`;
    - "Tài khoản Apple (miễn phí)" — nút "Đăng nhập Xcode" mở Xcode; có ghi chú
      "Không có tài khoản, Safari sẽ tắt mỗi extension đã chuyển đổi khi thoát"
      (`setup.account.later_note`) và sheet hướng dẫn ad-hoc khi bấm "Để sau"
@@ -54,7 +56,7 @@ Giao diện là `SetupView` (`Sources/Features/Setup/SetupView.swift`).
 | `Sources/Features/Setup/SetupView.swift:8` | View: `body` ở `:17` (checklist ↔ màn chào mừng, refresh khi app active ở `:57-59`); `header` ở `:85`; `card`/`row` ở `:110`, `:125`; `perform(_:)` ở `:315` (hành động của từng bước: mở App Store/Xcode, Cài đặt hệ thống, Cài đặt Safari); `titleKey`/`descriptionKey` ở `:365-379`; `SetupWelcome` ở `:453` |
 
 Phụ thuộc chính: `ToolchainProbe` (`Sources/Core/ToolchainProbe.swift`) cho
-trạng thái Xcode/team; `CLIRunner.XcodeStatus` (`Sources/CLIRunner.swift:151`);
+trạng thái Xcode/team; `CLIRunner.XcodeStatus` (`Sources/CLIRunner.swift:195`);
 `ChromeImport.hasBrowsers` (`Sources/Features/ChromeImport/ChromeImportView.swift15`)
 để quyết định có hiện bước disk access; `BrowserProfiles.privacySettingsURL`
 (`Sources/Features/Shared/ChromiumBrowsers.swift:103`); `AdHocGuideSheet`

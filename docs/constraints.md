@@ -13,29 +13,46 @@ dạng report mà ràng buộc C10 nói tới nằm ở
 
 ---
 
-## C1. macOS-only, và cần Xcode đầy đủ
+## C1. macOS-only; convert không cần Xcode
 
-**Nội dung.** App chỉ chạy trên macOS. Một lần convert chỉ thành công khi máy có
-Xcode đầy đủ (không phải Command Line Tools), vì bước build và ký `.appex` gọi
-`xcodebuild` và `xcrun`.
+**Nội dung.** App chỉ chạy trên macOS. Convert không cần Xcode — `codesign` có
+sẵn trong macOS. Xcode chỉ cần một lần ở setup để tạo chứng chỉ Apple Development
+cho người dùng ký paid; người dùng ad-hoc không cần Xcode.
 
-**Lý do.** Sản phẩm đầu ra là một Safari Web Extension đã ký, nằm trong một `.app`
-mà Safari đăng ký được. Việc đó chỉ làm được bằng toolchain của Apple.
+**Lý do.** Wrapper app/appex mà `xcodebuild` từng build mỗi lần convert là một
+stub **bất biến**: hai lần convert cách nhau một tháng cho ra cùng một Mach-O
+UUID, còn mọi thứ phụ thuộc extension (bundle id, tên, icon, resources) đều là dữ
+liệu trong `Info.plist` và file. Build lại nó mỗi lần vừa tốn 11–22 giây, vừa là
+nguồn rỉ Launch Services record trỏ vào build tree đã chết — cơ chế bị nghi gây
+bug `notRegistered`. Vì vậy app ship một **template dựng sẵn** và một lần convert
+chỉ còn: lắp template, ghi hai `Info.plist`, dựng `.icns`, `codesign`, install,
+register. Quyết định đầy đủ ở [adr/0007-template-packaging.md](adr/0007-template-packaging.md).
+Bằng chứng sống của phase 1: cùng một `.crx` thật, route template **1,25 s** so
+với route xcodebuild **21,6 s**; batch 10 extension **thật lấy ngẫu nhiên từ
+Chrome Web Store** 10/10 PASS (run `.build/batch-test/20261211-223526/`,
+`summary.tsv`); stub trong app lắp ra có Mach-O UUID trùng template
+(`FF7BFF83…`/`F57A45F3…` app, `328BD840…`/`C7B99C76…` appex) — tức là copy, không
+phải build lại.
 
-**Bằng chứng.** Cho vế macOS-only: `project.yml` (`options.deploymentTarget`) đặt
-deployment target macOS 15.0 — quyết định sản phẩm ngày 2026-12-04, nâng từ 14.5
-(nâng từ 13.5 ngày 2026-11-30 để khớp sàn Xcode 16 của R-05; từ 15.0 mọi máy chạy
-được app đều cài được Xcode 16, và Mac Intel vẫn chạy native ở 15–26). Comment
-ngay trên `deploymentTarget` ghi lý do này
-([architecture/migration.md](architecture/migration.md) §13). Cho vế Xcode:
-`Sources/Core/ToolchainProbe.swift` tồn tại để phát hiện toolchain thiếu, và
-`Sources/Features/Main/MainCards.swift:210` (`FailedCard`) có nhánh `vm.needsXcode`
-với `xcodeHeadlineKey` phân biệt ba trạng thái (`notSelected`, `setupIncomplete`,
-`installIncomplete`) — tức app đã coi Xcode là điều kiện tiên quyết, không phải
-tính năng phụ.
+**Bằng chứng.** Trong repo: `HostTemplate/` là project XcodeGen đóng băng đúng
+stub packager sinh ra hôm nay (universal, hardened runtime, `VDTemplateVersion`);
+`project.yml` build nó một lần và stage vào `Resources/engine/host-template/` cạnh
+engine binary; `Engine/Sources/EngineCore/HostTemplate.swift` là toàn bộ phần lắp
+— không có `xcodebuild` hay `xcrun` trong file đó; route cũ vẫn còn sau cờ
+`--packaging xcode` (`Engine/Sources/EngineCore/Packaging.swift`, `runXcode`).
+Phía app: `Sources/ConverterViewModel.swift` (`beginConversion`) ghi lại trạng
+thái Xcode nhưng không chặn convert; `Sources/Features/Main/MainCards.swift`
+(`xcodeHeadlineKey`) là thẻ nói Xcode chỉ cần cho chứng chỉ. Cho vế macOS-only:
+`project.yml` (`options.deploymentTarget`) đặt macOS 15.0 — quyết định sản phẩm
+ngày 2026-12-04, nâng từ 14.5 (nâng từ 13.5 ngày 2026-11-30 để khớp sàn Xcode 16
+của R-05; Mac Intel vẫn chạy native ở 15–26), comment ngay trên
+`deploymentTarget` ghi lý do này
+([architecture/migration.md](architecture/migration.md) §13).
 
-**Dấu hiệu vi phạm.** Có đề xuất "chạy được trên Linux/CI không cần Xcode", hoặc
-một test giả lập bước build thay vì gọi toolchain thật.
+**Dấu hiệu vi phạm.** Một đề xuất đòi cài Xcode (hay Command Line Tools) để
+convert; route template quay lại gọi `xcodebuild`/`xcrun`/packager; hoặc một
+thay đổi packaging/registration được coi là xong mà không có batch-test store
+(C11).
 
 ---
 
@@ -297,8 +314,12 @@ Chạy từ gốc repo. Mỗi lệnh ứng với một ràng buộc; lệnh nào
 thì tài liệu đã lỗi thời.
 
 ```bash
-# C1 — Xcode là điều kiện tiên quyết, không phải tuỳ chọn
-grep -n "needsXcode\|xcodeHeadlineKey" Sources/Features/Main/MainCards.swift
+# C1 — convert không cần Xcode: route mặc định là template dựng sẵn
+grep -n "packaging: invocation.packaging ??" Engine/Sources/EngineCLI/Runner.swift   # ?? .template
+grep -n "packaging: PackagingMode = .template" Engine/Sources/EngineCore/Packaging.swift
+grep -n "xcodebuild\|xcrun" Engine/Sources/EngineCore/HostTemplate.swift   # rỗng: nhánh lắp không build
+ls Resources/engine/host-template/HostTemplate.app/Contents/Info.plist      # template đã stage
+grep -n "guard snapshot.xcode == .ready" Sources/ConverterViewModel.swift   # rỗng: không chặn convert
 
 # C2 — không còn runtime ngoài trong bundle
 ls Resources/bin             # "No such file or directory"

@@ -14,7 +14,7 @@ không cần cài thêm Node.js hay gì khác, và chạy được cả khi khô
 
 | Bạn muốn | Đọc chương |
 |---|---|
-| Cài app lần đầu, xử lý cảnh báo của macOS, cần Xcode | [Cài đặt và lần chạy đầu](cai-dat-va-lan-chay-dau.md) |
+| Cài app lần đầu, xử lý cảnh báo của macOS, chuẩn bị chứng chỉ ký (Xcode tuỳ chọn) | [Cài đặt và lần chạy đầu](cai-dat-va-lan-chay-dau.md) |
 | Chuyển một extension (kéo thả, link Web Store, nhập từ trình duyệt) | [Chuyển extension sang Safari](convert-extension.md) |
 | Extension bị Safari "quên", chữ ký hỏng, cần ký lại hoặc gỡ bỏ | [Sức khoẻ, ký lại và gỡ cài](suc-khoe-ky-lai-go-cai.md) |
 | Tất cả các mục trong Cài đặt, ngôn ngữ, chế độ Đặc vụ, phím tắt | [Cài đặt và chế độ](cai-dat-va-che-do.md) |

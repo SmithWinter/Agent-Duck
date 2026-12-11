@@ -130,8 +130,8 @@ hay đã xong:
   cắt chữ.
 - **Đã xong — panel kết quả.** Khi lô dừng, cột trở lại panel một hàng cho mỗi mục,
   báo một trong: **"Đã chuyển đổi xong tất cả extension"**, **"%d đã chuyển đổi,
-  %d lỗi"**, **"Đã dừng"** (bạn bấm hủy), hoặc **"Cần có Xcode"** (hàng đợi tạm dừng
-  vì thiếu Xcode — xem [hoi-dap-su-co.md](hoi-dap-su-co.md)). Mục lỗi ở lại đó kèm
+  %d lỗi"**, hoặc **"Đã dừng"** (bạn bấm hủy). Hàng đợi không dừng vì Xcode nữa —
+  convert không cần Xcode (xem [hoi-dap-su-co.md](hoi-dap-su-co.md) mục 1). Mục lỗi ở lại đó kèm
   nút xem nhật ký và nút thử lại cả nhóm mục lỗi; **"Đóng"** dọn panel.
 
 Trong một lượt chuyển đổi đơn lẻ, nút duy nhất là **"Hủy chuyển đổi"**; hủy sẽ
@@ -185,8 +185,8 @@ grep -n "enum WebStorePaste" Sources/Features/Main/WebStoreLinkPaste.swift
 sed -n '5,8p' Sources/Features/Shared/ChromiumBrowsers.swift   # case chrome, chromeBeta, chromeCanary, chromium, brave, edge, arc, vivaldi, opera
 
 # 3. Hàng đợi chạy tuần tự và có đúng các dòng kết thúc đã trích dẫn.
-grep -n "func start(_ newItems" Sources/Features/BatchConvert/ConversionQueue.swift   # 210
-grep -rho '"queue.finish.delivered"\|"queue.finish.partial"\|"queue.finish.stopped"\|"queue.finish.xcode"' Resources/Localization/copy/ | sort -u | wc -l   # kỳ vọng: 4
+grep -n "func start(_ newItems" Sources/Features/BatchConvert/ConversionQueue.swift   # 250
+grep -rho '"queue.finish.delivered"\|"queue.finish.partial"\|"queue.finish.stopped"' Resources/Localization/copy/ | sort -u | wc -l   # kỳ vọng: 3 (không còn nhánh Xcode)
 
 # 4. Giới hạn mang settings và đường dẫn report.
 grep -n "maxSnapshotBytes = " Sources/Features/KeepSettings/SettingsCarryOver.swift   # 5 * 1024 * 1024

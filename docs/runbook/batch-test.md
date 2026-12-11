@@ -29,7 +29,7 @@ Cờ và biến môi trường:
 | Cờ / biến | Ý nghĩa | Mặc định |
 |---|---|---|
 | `-n COUNT` | số extension lấy ngẫu nhiên | 10 |
-| `-j JOBS` | số conversion chạy song song (mỗi phiên spawn một `xcodebuild`; ở `-j 1` log được stream live, ở `-j > 1` chỉ ghi file) | 1 |
+| `-j JOBS` | số conversion chạy song song (mặc định route template, mỗi phiên không spawn `xcodebuild`; chỉ route `--packaging xcode` mới spawn một `xcodebuild` mỗi phiên. Ở `-j 1` log được stream live, ở `-j > 1` chỉ ghi file) | 1 |
 | `-s SEED` | seed cho random pick, để tái hiện đúng bộ extension | ngẫu nhiên |
 | `--install` | truyền `--install` cho engine — cẩn thận, thật sự cài `.app` vào `/Applications` | tắt |
 | `--dry-run` | chỉ in danh sách được chọn, không build engine, không convert | tắt |

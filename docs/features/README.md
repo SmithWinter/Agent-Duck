@@ -25,7 +25,7 @@ shortcuts và các thành phần dùng chung), **vỏ app** (giao diện chung, 
 
 | Feature (tài liệu) | Mô tả | Thư mục nguồn |
 |---|---|---|
-| [Setup](setup.md) | Luồng thiết lập lần đầu: Xcode, tài khoản Apple, quyền đọc trình duyệt | `Sources/Features/Setup/` |
+| [Setup](setup.md) | Luồng thiết lập lần đầu: quyền đọc trình duyệt, chứng chỉ ký (Xcode chỉ cần cho bước tạo chứng chỉ, không cần để convert) | `Sources/Features/Setup/` |
 | [Intro](intro.md) | Quyết định Welcome hay What's New ở lần chạy đầu của bản build | `Sources/Features/Intro/` |
 | [Migration](migration.md) | Di chuyển một lần từ bản cũ 1.4.0 sang bản mới: mang settings và lịch sử convert | `Sources/Features/Migration/` |
 | [KeepSettings](keep-settings.md) | Mang dữ liệu cài đặt đã lưu của extension từ trình duyệt sang bản Safari | `Sources/Features/KeepSettings/` |

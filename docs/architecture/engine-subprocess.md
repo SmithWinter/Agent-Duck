@@ -10,7 +10,7 @@ Hai mức, đừng gộp:
 
 | Mức | Trạng thái | Ở đâu |
 |---|---|---|
-| Đường chạy thật của người dùng | `vibeduck-engine`, JSONL contract v1 | `Sources/Conversion/NativeEngine.swift`, mặc định ở `Sources/ConverterViewModel.swift:213` và `Sources/ExtensionUpdater.swift:80` |
+| Đường chạy thật của người dùng | `vibeduck-engine`, JSONL contract v1 | `Sources/Conversion/NativeEngine.swift`, mặc định ở `Sources/ConverterViewModel.swift:238` và `Sources/ExtensionUpdater.swift:80` |
 | Phần còn lại của engine cũ | `CLIRunner` **không còn conform `ConversionEngine`**; nó giữ resolver node (trả `nil` trong bundle đã build), `RunError.cliNotFound` cho fixture prose, và nửa Xcode vẫn đang sống | `Sources/CLIRunner.swift:4-40`, `Sources/Core/ConversionRequest.swift:84-127` |
 
 Mục 8 là các lệnh đọc lại đúng hai mức đó. Chỗ nào dưới đây nói về phần chưa có
@@ -162,7 +162,7 @@ hardened thật, không được suy ra từ việc đọc API. Mục 8 đặt p
 Chỗ code: `NativeEngine.bundledBinary` (`Sources/Conversion/NativeEngine.swift:22-28`),
 cộng bản dùng cho test `binary(inBundle:)` (`:31-38`). Đây **là** engine mặc định:
 `ConverterViewModel` và `ExtensionUpdater` khởi tạo với `NativeEngine()`
-(`Sources/ConverterViewModel.swift:213`, `Sources/ExtensionUpdater.swift:80`).
+(`Sources/ConverterViewModel.swift:238`, `Sources/ExtensionUpdater.swift:80`).
 
 Đường resolve có hai bước bắt buộc, không bước nào tra PATH:
 
@@ -315,8 +315,8 @@ chữ ký giả trên một app người dùng sẽ mở.
 Người dùng bấm Convert
         │
         ▼
-① ConverterViewModel.userConvert()            Sources/ConverterViewModel.swift:328
-        │  Xcode gate + signing gate (ToolchainProbe, SigningService)
+① ConverterViewModel.userConvert()            Sources/ConverterViewModel.swift:376
+        │  signing gate (SigningService); Xcode không chặn convert (ADR-0007)
         │  fail → dừng, engine chưa từng chạy
         ▼
 ② ConversionRequest.nativeArguments()         Sources/Core/ConversionRequest.swift:73
@@ -348,18 +348,18 @@ Người dùng bấm Convert
         │  guard generation == self.generation
         │  guard next.rawValue > currentPhase().rawValue
         ▼
-⑦ ConverterViewModel.handle(_:)               ConverterViewModel.swift:732
+⑦ ConverterViewModel.handle(_:)               ConverterViewModel.swift:833
         │  phase → PhaseStepper (ring, fraction)
         │  issue/transform/result → report của phiên
         ▼
 ⑧ ConversionPipeline.finish(_:args:token:generation:)   ConversionPipeline.swift:249
         │  release engine slot TRƯỚC, rồi mới phát .exited
         ▼
-⑨ ConverterViewModel.finishRun(exit:)         ConverterViewModel.swift:759
+⑨ ConverterViewModel.finishRun(exit:)         ConverterViewModel.swift:860
         │  exit 0 + `result` → .finishing
         │  exit ≠ 0 → failure card từ `error.code` + `error.fix`
         ▼
-⑩ completeFinishing() → openConvertedApp()     ConverterViewModel.swift:836, :847
+⑩ completeFinishing() → openConvertedApp()     ConverterViewModel.swift:947, :958
         │  NSWorkspace mở .app; Safari hiện sheet bật extension
         ▼
 ⑪ Đã cài: history ghi path từ `artifact` kind app + reportPath từ `result`
@@ -371,7 +371,7 @@ không được sửa — nằm ở [pipeline.md](pipeline.md) §5.
 
 Một chỗ trong sơ đồ còn lệch với engine native, và nó không nằm ở đường ống:
 ⑨ có một nhánh tự chạy lại khi extension bị từ chối chỉ vì là content blocker
-(`Sources/ConverterViewModel.swift:765-772`). Nhánh đó nối `--force` vào argv của
+(`Sources/ConverterViewModel.swift:868-872`). Nhánh đó nối `--force` vào argv của
 lần chạy trước, mà `--force` chưa có trong `Invocation.parse` — engine trả exit 2
 (usage). Trên engine native, một lần tự chạy lại như vậy không cứu được gì. Đó là
 việc của Giai đoạn F, ghi ở [migration.md](migration.md) §8.

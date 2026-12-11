@@ -1,6 +1,7 @@
 # ADR 0007 — Bỏ phụ thuộc Xcode khi convert bằng host template dựng sẵn
 
-- Trạng thái: **đề xuất** — chưa chốt, chờ maintainer duyệt. C1 chưa đổi.
+- Trạng thái: **đã chốt** — maintainer duyệt 2026-12-11. Phase 1 xanh (Tester
+  8/8, QC SHIP), phase 2 đảo default và viết lại C1.
 - Ngày: 2026-12-11
 - Liên quan: [0001](0001-native-engine.md), [0005](0005-license-path.md),
   [../constraints.md](../constraints.md) (C1, C2, C3),
@@ -53,8 +54,9 @@ nhắc hướng template: đây là đề xuất mới, không đảo một quy�
   entitlements đúng hiện trạng, ký ad-hoc lúc build, staged vào Resources cạnh
   engine binary. C2 cho phép binary đã compile đóng trong bundle — engine
   binary đã đi đường này.
-- **Convert mới.** Stage packaging rẽ theo cờ `--packaging template|xcode`
-  (mặc định giữ `xcodebuild` tới khi chứng minh xong). Nhánh template: copy
+- **Convert mới.** Stage packaging rẽ theo cờ `--packaging template|xcode`;
+  mặc định là `template` từ phase 2 (phase 1 giữ `xcodebuild` cho tới khi có bằng
+  chứng sống). Nhánh template: copy
   template → ghi hai Info.plist với đúng các giá trị `XcodeProject.patch` tính
   hôm nay → copy extension đã transform vào `Resources` của appex → tạo
   `AppIcon.icns` bằng `sips`/`iconutil` → `codesign` inside-out bằng identity
@@ -63,8 +65,8 @@ nhắc hướng template: đây là đề xuất mới, không đảo một quy�
 - **Công cụ còn cần khi convert:** `codesign`, `sips`, `iconutil`, `security`,
   `pluginkit` — đều ship với macOS. Không cần Command Line Tools, không cần
   Xcode.
-- **Fallback.** Đường xcodebuild giữ nguyên sau cờ; đảo default chỉ xảy ra ở
-  phase 2 sau khi các bằng chứng sống xanh.
+- **Fallback.** Đường xcodebuild giữ nguyên sau cờ `--packaging xcode`; default
+  đảo ở phase 2, sau khi các bằng chứng sống xanh.
 
 ## C1
 
@@ -73,10 +75,11 @@ nhắc hướng template: đây là đề xuất mới, không đảo một quy�
 | Hiện tại | "Một lần convert chỉ thành công khi máy có Xcode đầy đủ (không phải Command Line Tools), vì bước build và ký `.appex` gọi `xcodebuild` và `xcrun`." |
 | Đề xuất | "App chỉ chạy trên macOS. Convert không cần Xcode — `codesign` có sẵn trong macOS. Xcode chỉ cần một lần ở setup để tạo chứng chỉ Apple Development cho người dùng ký paid; người dùng ad-hoc không cần Xcode." |
 
-C1 **chỉ** được viết lại ở phase 2, sau khi bằng chứng sống xanh, và là quyết
-định của maintainer — đổi ràng buộc không thuộc về ADR này tự động. Câu kiểm
-chứng tương ứng (`needsXcode`/`xcodeHeadlineKey` trong `MainCards.swift`) đổi
-thông điệp thành "Xcode chỉ cần cho chứng chỉ (tuỳ chọn)".
+C1 **đã** được viết lại ở phase 2 (2026-12-11), sau khi bằng chứng sống xanh, và
+là quyết định của maintainer. Câu kiểm chứng tương ứng (`needsXcode` và
+`xcodeHeadlineKey` trong `MainCards.swift`) đổi thông điệp thành "Xcode chỉ cần
+cho chứng chỉ (tuỳ chọn)"; card đó giờ chỉ hiện khi người dùng đi tạo chứng chỉ
+mà Xcode không dùng được, không còn chặn một lần convert.
 
 ## Hệ quả
 
@@ -105,7 +108,13 @@ thông điệp thành "Xcode chỉ cần cho chứng chỉ (tuỳ chọn)".
 
 ## Trạng thái triển khai
 
-Chưa có — ADR đang chờ duyệt. Nếu maintainer duyệt, thực hiện theo
-[plans/261211-2033-xcode-free-packaging/plan.md](../../plans/261211-2033-xcode-free-packaging/plan.md):
-phase 1 (template + assembly sau cờ + bằng chứng sống), phase 2 (đảo default +
-viết lại C1 + docs) chỉ chạy khi phase 1 xanh.
+- Phase 1 (2026-12-11): `HostTemplate/`, `HostTemplate.swift`, cờ
+  `--packaging`/`--host-template`, stage template trong `project.yml`, tests và
+  batch-test. Xanh — Tester 8/8 AC, QC SHIP; bằng chứng sống ở
+  [../constraints.md](../constraints.md) C1 và
+  [báo cáo tester](../../plans/reports/tester-261211-2228-template-phase1-verify.md).
+- Phase 2 (2026-12-11): default đảo sang `template`, C1 viết lại, docs và thông
+  điệp UI theo vai trò mới (Xcode chỉ còn để tạo chứng chỉ). Route
+  `--packaging xcode` vẫn là fallback hợp lệ.
+
+Kế hoạch và phân công: [plans/261211-2033-xcode-free-packaging/plan.md](../../plans/261211-2033-xcode-free-packaging/plan.md).

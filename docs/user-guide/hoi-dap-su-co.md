@@ -5,22 +5,25 @@ xem chi tiết trong app khi có sự cố.
 
 ## 1. Máy thiếu hoặc chưa cấu hình xong Xcode
 
-Convert cần Xcode đầy đủ của Apple. Khi bấm chuyển đổi mà Xcode chưa sẵn sàng,
-app hiện thẻ lỗi tương ứng thay vì để build lỗi giữa chừng
-(`beginConversion`, `Sources/ConverterViewModel.swift:381-396`), với các nút đúng
-với từng trường hợp (`main.xcode.*`):
+Convert **không cần Xcode** — app đóng gói sẵn host template và ký bằng `codesign`
+có sẵn trong macOS. Xcode chỉ còn một việc: tạo chứng chỉ **Apple Development**.
+Vì vậy thẻ Xcode không chặn chuyển đổi; nó chỉ hiện khi bạn đi tạo chứng chỉ (bấm
+**"Open Xcode"** ở cảnh báo ký ad-hoc) mà Xcode chưa dùng được
+(`showXcodeForCertificate`, `Sources/ConverterViewModel+Xcode.swift:153`; thông điệp
+từng trạng thái ở `xcodeMessage` cùng file), với các nút đúng với từng trường hợp
+(`main.xcode.*`):
 
 | Trạng thái Xcode | Thẻ lỗi | Nút chính |
 |---|---|---|
-| Chưa cài (`notInstalled`) | **"Cần Xcode để ký extension"** | **"Cài Xcode (miễn phí)"** (mở App Store) + **"Cài Xcode khác"** (tải từ Apple) |
+| Chưa cài (`notInstalled`) | **"Xcode chỉ cần cho chứng chỉ ký"** | **"Cài Xcode (miễn phí)"** (mở App Store) + **"Cài Xcode khác"** (tải từ Apple) |
 | Đã cài nhưng macOS đang trỏ Command Line Tools (`notSelected`) | **"macOS chưa được trỏ tới Xcode"** | **"Trỏ macOS tới Xcode"** (hỏi mật khẩu quản trị) |
 | Chưa chạy lần đầu / chưa chấp nhận license (`setupIncomplete`) | **"Thiết lập Xcode chưa hoàn tất"** | **"Hoàn tất thiết lập Xcode"** + **"Mở Xcode"** |
 | Thiếu thành phần (`installIncomplete`) | **"Bản cài Xcode này chưa đầy đủ"** | **"Cài lại Xcode"** + **"Kiểm tra lại"** |
 
 Các trạng thái đọc từ `CLIRunner.XcodeStatus`
-(`Sources/CLIRunner.swift:151-157`). App tự kiểm tra lại mỗi khi bạn chuyển lại
+(`Sources/CLIRunner.swift:195-202`). App tự kiểm tra lại mỗi khi bạn chuyển lại
 vào app (`recheckXcode`), nên sau khi cài/sửa Xcode chỉ cần bấm lại hoặc focus
-vào app. Nếu máy hoàn toàn chưa có Xcode, app dẫn bạn qua màn hình **Thiết
+vào app. Muốn tạo chứng chỉ mà máy chưa có Xcode, app dẫn bạn qua màn hình **Thiết
 lập** bốn bước (xem [cai-dat-va-lan-chay-dau.md](cai-dat-va-lan-chay-dau.md) mục 3);
 bạn cũng có thể mở lại màn hình đó bằng **Settings → Chung → "Chạy lại thiết
 lập…"**.
@@ -175,7 +178,7 @@ grep -n 'appendingPathComponent("reports"' Engine/Sources/EngineCLI/Runner.swift
 sed -n '37,40p' Sources/Core/AppPaths.swift    # supportRoot: ~/Library/Application Support/<folder>
 grep -n 'appendingPathComponent("sources"' Sources/ExtensionUpdater.swift   # 115
 
-# 5. Các nút/ô của mục Xcode gate và menu Help đúng như đã trích dẫn.
+# 5. Các nút/ô của thẻ chứng chỉ Xcode và menu Help đúng như đã trích dẫn.
 for k in main.xcode.required.title main.xcode.install.button main.xcode.point.button \
          main.xcode.finish.button main.xcode.reinstall.button main.xcode.recheck.button \
          signing.alert.account.title signing.alert.cert.title signing.alert.convert_anyway \
@@ -184,7 +187,7 @@ for k in main.xcode.required.title main.xcode.install.button main.xcode.point.bu
          updates.dev_off.title; do
   grep -rq "\"$k\"" Resources/Localization/copy/ || echo "THIẾU: $k"
 done; echo "đã kiểm các key"
-grep -n "enum XcodeStatus" Sources/CLIRunner.swift   # 151
+grep -n "enum XcodeStatus" Sources/CLIRunner.swift   # 195
 python3 -I scripts/gen-copy.py --check   # exit 0
 
 # 6. Localizable.strings có bản dịch các câu trích dẫn từ String(localized:).

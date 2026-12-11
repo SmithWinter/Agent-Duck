@@ -37,22 +37,24 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
    hoặc lý do lỗi. Thẻ lỗi giữ nhật ký cho panel sau khi lô xong.
 4. **Khi lô xong: panel kết quả.** `ConversionQueueView`
    (`Sources/Features/BatchConvert/ConversionQueueView.swift:8`) lấy lại cột với một hàng cho mỗi
-   mục và footer tổng kết "%d đã chuyển đổi", "%d lỗi", "cài Xcode rồi chạy lại phần còn
-   lại", "Bật chúng trong mục Phần mở rộng của Cài đặt Safari." (các key `queue.summary.*`),
+   mục và footer tổng kết "%d đã chuyển đổi", "%d lỗi", "Bật chúng trong mục Phần mở rộng
+   của Cài đặt Safari." (các key `queue.summary.delivered`, `queue.summary.failed`,
+   `queue.summary.turn_on`),
    cùng các nút "Đóng" (`queue.action.close`), "Thử lại mục lỗi"
    (`queue.action.retry_failed`) khi có hàng lỗi, và "Mở Cài đặt Safari"
    (`store.prompt.action.open_safari`) khi có hàng thành công. Hàng lỗi có nút "Xem nhật ký"
    (`queue.action.show_log`) mở popover và "Sao chép nhật ký" (`main.failed.copy_log`).
-   Dừng giữa chừng vì thiếu Xcode hoặc do hủy sẽ ghi `StopReason.needsXcode` ("Cần Xcode")
-   hoặc `.cancelled` ("Đã hủy") — `Sources/Features/BatchConvert/ConversionQueue.swift:82`, key
-   `queue.reason.*`.
+   Hủy giữa chừng thì phần còn lại của lô ghi `StopReason.cancelled` ("Đã hủy") —
+   `Sources/Features/BatchConvert/ConversionQueue.swift:82`, key `queue.reason.cancelled`.
+   Thiếu Xcode không dừng lô: convert không cần Xcode (xem
+   [constraints C1](../constraints.md)).
 
 ## File chính
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
 | `Sources/Features/BatchConvert/BatchConvert.swift` | Đổi nhiều URL thành `QueueItem` và vào queue; `accept` nhận lô cho đường thả (reset flow chỉ khi queue nhận) | `start` `:7`, `accept` `:26`, `loadURLs` `:40`, `queue.start` `:34` |
-| `Sources/Features/BatchConvert/ConversionQueue.swift` | Hàng đợi: chạy từng mục một, park chờ trả lời signing, retry, hủy, và ba luật hiển thị | `QueueItem` `:6`, `QueueItem.file` `:67`, `ConversionQueue` `:79`, `StopReason` `:82`, `isPanelVisible` `:128`, `panelVisible` `:131`, `showsWorkspaceGrid` `:139`, `workspaceGridVisible` `:144`, `panelTakesColumn` `:158`, `runningTitle` `:170`, `runningSubtitle` `:176`, `start` `:231`, `asksSigningQuestion` `:269`, `confirmParkedBatch` `:275`, `discardParkedBatch` `:282`, `retryFailed` `:291`, `cancel` `:307`, `dismiss` `:317`, `runNext` `:346`, `convert` `:374`, `markFailed` `:404`, `runEnded` `:412`, `openSafariExtensionSettings` `:475` |
+| `Sources/Features/BatchConvert/ConversionQueue.swift` | Hàng đợi: chạy từng mục một, park chờ trả lời signing, retry, hủy, và ba luật hiển thị | `QueueItem` `:6`, `QueueItem.file` `:67`, `ConversionQueue` `:79`, `StopReason` `:82`, `isPanelVisible` `:130`, `panelVisible` `:133`, `showsWorkspaceGrid` `:161`, `workspaceGridVisible` `:166`, `panelTakesColumn` `:179`, `runningTitle` `:190`, `runningSubtitle` `:196`, `start` `:250`, `asksSigningQuestion` `:288`, `confirmParkedBatch` `:294`, `discardParkedBatch` `:301`, `retryFailed` `:310`, `cancel` `:326`, `dismiss` `:336`, `runNext` `:367`, `convert` `:398`, `markFailed` `:428`, `runEnded` `:436`, `openSafariExtensionSettings` `:499` |
 | `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ trong lúc lô chạy | `WorkspaceGrid` `:11`, `minCardWidth` `:21`, `cards` `:78`, `QueueCard` `:108`, pill `:161`, thân thẻ `:194` |
 | `Sources/Features/BatchConvert/ConversionQueueView.swift` | Panel kết quả sau khi lô xong (và panel tiến độ của chính nó) | struct `:8`, tiêu đề `:50`, dòng phụ `:55`, well các hàng `:72`, một hàng `:87` |
 | `Sources/Features/Main/DropRejection.swift` | Hàng lỗi cho vật bị từ chối khi thả nhiều | `queueItems` `:42`, `DroppedItemError` `:56` |
@@ -63,8 +65,7 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
 
 - **Xong.** Hàng đợi chạy thật: mỗi mục đi qua một phiên `ConverterViewModel.userConvert`
   với engine native JSONL v1, kết thúc được báo về queue qua `runEnded`
-  (`ConversionQueue.swift:412`, các case `.installed` / `.failed` / `.needsXcode` /
-  `.cancelled`).
+  (`ConversionQueue.swift:436`, các case `.installed` / `.failed` / `.cancelled`).
 - **Xong.** Batch có thể park chờ người dùng trả lời câu hỏi signing trước khi bắt đầu
   (`asksSigningQuestion` `:269`, `confirmParkedBatch` `:275`, `discardParkedBatch` `:282`).
   Câu hỏi hỏi **một lần cho cả lô** (`signingWarningAnsweredForBatch`) và câu trả lời đi
@@ -96,14 +97,14 @@ grep -n "static func accept\|queue.start(items" Sources/Features/BatchConvert/Ba
 
 # 2. Các điểm vào trong ConversionQueue đúng chỗ đã trích dẫn.
 grep -n "static func file\|enum StopReason\|func start(\|func retryFailed\|private func runNext\|private func convert(\|private func markFailed" Sources/Features/BatchConvert/ConversionQueue.swift
-# phải ra lần lượt: :67, :82, :231, :291, :346, :374, :404
+# phải ra lần lượt: :67, :82, :250, :310, :367, :398, :428
 
 # 3. Ba luật hiển thị là hàm thuần và đúng như mô tả.
-grep -n "var isPanelVisible\|static func panelVisible\|var showsWorkspaceGrid\|static func workspaceGridVisible\|static func panelTakesColumn" Sources/Features/BatchConvert/ConversionQueue.swift   # :128, :131, :139, :144, :158
+grep -n "var isPanelVisible\|static func panelVisible\|var showsWorkspaceGrid\|static func workspaceGridVisible\|static func panelTakesColumn" Sources/Features/BatchConvert/ConversionQueue.swift   # :130, :133, :161, :166, :179
 
-# 4. StopReason đúng hai giá trị và key copy tồn tại đúng một lần.
-grep -n "case needsXcode\|case cancelled" Sources/Features/BatchConvert/ConversionQueue.swift   # :83 và :84
-for k in queue.header.title queue.progress.count queue.subtitle.converting queue.summary.delivered queue.summary.failed queue.action.retry_failed queue.action.cancel queue.action.close queue.reason.needs_xcode queue.reason.cancelled queue.status.queued queue.status.converting queue.status.failed queue.position queue.action.show_log; do
+# 4. StopReason chỉ còn một giá trị (thiếu Xcode không dừng lô) và key copy tồn tại đúng một lần.
+grep -n "case cancelled" Sources/Features/BatchConvert/ConversionQueue.swift   # :83; grep "case needsXcode" phải không ra gì
+for k in queue.header.title queue.progress.count queue.subtitle.converting queue.summary.delivered queue.summary.failed queue.action.retry_failed queue.action.cancel queue.action.close queue.reason.cancelled queue.status.queued queue.status.converting queue.status.failed queue.position queue.action.show_log; do
   echo -n "$k: "; grep -h "\"$k\"" Resources/Localization/copy/*.json | wc -l
 done                                            # mỗi dòng phải là 1
 

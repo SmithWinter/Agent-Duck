@@ -57,7 +57,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 2. Mở DMG, kéo **Vibeduck** vào **Applications**.
 3. Mở Vibeduck và thả extension đầu tiên vào.
 
-Để convert, máy cần **Xcode đầy đủ**: Apple chỉ phát hành `safari-web-extension-packager` và `xcodebuild` kèm theo Xcode. Vibeduck sẽ dẫn bạn qua phần thiết lập Xcode nếu còn thiếu. Nên đăng nhập Apple ID trong **Xcode → Settings → Accounts**, để extension được ký đàng hoàng thay vì ad-hoc.
+Convert **không cần Xcode**: app đóng gói sẵn một host template đã build, rồi ký bằng `codesign` có sẵn trong macOS. Xcode chỉ cần một lần ở bước thiết lập, để tạo chứng chỉ Apple Development nếu bạn muốn ký paid — đăng nhập Apple ID trong **Xcode → Settings → Accounts**. Không cài Xcode thì vẫn convert được, chỉ là extension được ký ad-hoc và Safari cần bật "Cho phép phần mở rộng chưa xác thực".
 
 Đang dùng Vibeduck 1.5 trở lên? **Check for Updates** là xong, bản cập nhật chính là file DMG ở trên. Còn đang dùng Viaduct OpenGUI 1.4.0 thì Sparkle sẽ báo có bản mới kèm link tải DMG: cài tay một lần, Vibeduck tự mang settings và lịch sử convert sang, rồi bật extension Vibeduck trong **Safari → Settings → Extensions**.
 
