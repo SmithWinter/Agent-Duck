@@ -1,0 +1,119 @@
+name: HostTemplate
+# The prebuilt wrapper app the engine assembles a converted extension into
+# (docs/adr/0007-template-packaging.md). One build of this project produces the
+# app/appex pair that every `--packaging template` conversion copies; the frozen
+# sources are the wrapper `xcrun safari-web-extension-packager` wrote, so the
+# template is the same stub the xcodebuild path builds, built once instead of
+# once per conversion.
+#
+# Its own project rather than targets inside the app's: the app builds it from a
+# script phase, and an xcodebuild that re-entered the project it is already
+# building would deadlock on the build database.
+#
+# Regenerate after editing this file:
+#   cd HostTemplate && xcodegen generate
+# The generated HostTemplate.xcodeproj is committed (C8).
+options:
+  bundleIdPrefix: com.vibeduck
+  # The app the template is copied into runs on macOS 15 and up, so the stub
+  # binary has to be loadable there: an LC_BUILD_VERSION of 27.x would make dyld
+  # refuse it on an older Mac.
+  deploymentTarget:
+    macOS: "15.0"
+  createIntermediateGroups: true
+  developmentLanguage: en
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    # Intel Macs are a supported target and a template built for one arch would
+    # die on the other, so both are spelled out rather than left to a default
+    # that has already changed once.
+    ARCHS: arm64 x86_64
+    # Never signed by the build: the app's script phase signs the template
+    # ad-hoc after copying it, with the entitlement file this project generates.
+    # Automatic signing would additionally need a development team.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+targets:
+  HostTemplate:
+    type: application
+    platform: macOS
+    sources:
+      - path: HostTemplate
+    info:
+      path: HostTemplate/Info.plist
+      properties:
+        CFBundleName: HostTemplate
+        CFBundleDisplayName: HostTemplate
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundlePackageType: APPL
+        CFBundleExecutable: "$(EXECUTABLE_NAME)"
+        # What the packager writes into the app it generates, kept so the
+        # assembled app is shaped like the one the xcodebuild path produces.
+        NSMainStoryboardFile: Main
+        NSPrincipalClass: NSApplication
+        NSViewGestureRecognizerIsExclusive: false
+        SFSafariWebExtensionConverterVersion: "27.2"
+        LSMinimumSystemVersion: "15.0"
+        # Read by the engine before it assembles anything: a template whose
+        # layout no longer matches what the assembly writes is refused early and
+        # by name, instead of producing an app Safari will not load.
+        VDTemplateVersion: "1"
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vibeduck.hosttemplate
+        PRODUCT_NAME: HostTemplate
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        COMBINE_HIDPI_IMAGES: YES
+        LD_RUNPATH_SEARCH_PATHS: ["$(inherited)", "@executable_path/../Frameworks"]
+        OTHER_LDFLAGS: ["-framework", "SafariServices", "-framework", "WebKit"]
+    dependencies:
+      - target: HostTemplateExtension
+        embed: true
+
+  HostTemplateExtension:
+    type: app-extension
+    platform: macOS
+    sources:
+      - path: HostTemplate Extension
+    info:
+      path: HostTemplate Extension/Info.plist
+      properties:
+        CFBundleName: HostTemplate Extension
+        CFBundleDisplayName: "$(APP_DISPLAY_NAME)"
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
+        CFBundlePackageType: "XPC!"
+        CFBundleExecutable: "$(EXECUTABLE_NAME)"
+        LSMinimumSystemVersion: "15.0"
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.Safari.web-extension
+          # The class lives in the template's own module, and the assembly never
+          # renames the executable, so the module name stays right.
+          NSExtensionPrincipalClass: "$(PRODUCT_MODULE_NAME).SafariWebExtensionHandler"
+    entitlements:
+      path: HostTemplateExtension.entitlements
+      properties:
+        # The template is signed with this at build time; the assembly re-signs
+        # the appex with the Safari entitlement set the xcodebuild path uses
+        # (`PackagingStage.appexEntitlements`), which is a superset of this.
+        com.apple.security.app-sandbox: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.vibeduck.hosttemplate.appex
+        PRODUCT_NAME: HostTemplate Extension
+        APP_DISPLAY_NAME: HostTemplate Extension
+        MARKETING_VERSION: "1.0"
+        CURRENT_PROJECT_VERSION: "1"
+        ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
+        LD_RUNPATH_SEARCH_PATHS:
+          - "$(inherited)"
+          - "@executable_path/../Frameworks"
+          - "@executable_path/../../../../Frameworks"
+        OTHER_LDFLAGS: ["-framework", "SafariServices"]

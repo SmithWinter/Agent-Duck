@@ -1,0 +1,517 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		0109A9941ECDD3D30D52425C /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F55B03446CADB3315375525 /* AppDelegate.swift */; };
+		0820827EA4FC934236287286 /* SafariWebExtensionHandler.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0B475B4A20332648675D0E9E /* SafariWebExtensionHandler.swift */; };
+		1B51BF7AF6D8C1D32C8266D3 /* Icon.png in Resources */ = {isa = PBXBuildFile; fileRef = 686B76EB7D2574D3BE033387 /* Icon.png */; };
+		73FD6842D3EDC24F905249DE /* HostTemplateExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = D105EA0B79963341564B974C /* HostTemplateExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		77426A04D39FF0A5074417A4 /* Script.js in Resources */ = {isa = PBXBuildFile; fileRef = 1CA3ED464A4F90BAC8CA359E /* Script.js */; };
+		7D46882A4A11929797B9D606 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = C6C22592FEB3CAA4816F84EA /* Assets.xcassets */; };
+		81602E9D0369E4E5EB4999FB /* ViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6268AA65107597306B5E207B /* ViewController.swift */; };
+		8ADF7BD2125E374609981A18 /* Main.html in Resources */ = {isa = PBXBuildFile; fileRef = A7EC73D32D06B6FBEEA4EE69 /* Main.html */; };
+		AAA93C23EAA42080BB9C26B7 /* Main.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 5D1EA0F2F7384DF9DC637897 /* Main.storyboard */; };
+		FF89030B481ACC466498B87C /* Style.css in Resources */ = {isa = PBXBuildFile; fileRef = A5992EE06F770F6DFD45527E /* Style.css */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		7B3A7A997602579FAED5D45A /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 783A19A55E65703F19885D6F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 0EB3D7440B3B318F7AE104ED;
+			remoteInfo = HostTemplateExtension;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		C8DFE99A35B86A3E2D8338AC /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				73FD6842D3EDC24F905249DE /* HostTemplateExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		00120EF68B572D9DD3DC3826 /* Base */ = {isa = PBXFileReference; lastKnownFileType = text.html; name = Base; path = Base.lproj/Main.html; sourceTree = "<group>"; };
+		0B475B4A20332648675D0E9E /* SafariWebExtensionHandler.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariWebExtensionHandler.swift; sourceTree = "<group>"; };
+		1CA3ED464A4F90BAC8CA359E /* Script.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = Script.js; sourceTree = "<group>"; };
+		5F55B03446CADB3315375525 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
+		6268AA65107597306B5E207B /* ViewController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewController.swift; sourceTree = "<group>"; };
+		686B76EB7D2574D3BE033387 /* Icon.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = Icon.png; sourceTree = "<group>"; };
+		823648AEE7D45459CD9A4D6F /* HostTemplate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = HostTemplate.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		8EE72A53A514C41E6CB1E115 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A5992EE06F770F6DFD45527E /* Style.css */ = {isa = PBXFileReference; lastKnownFileType = text.css; path = Style.css; sourceTree = "<group>"; };
+		C066F3E28947BE9511EBA373 /* Base */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; name = Base; path = Base.lproj/Main.storyboard; sourceTree = "<group>"; };
+		C6C22592FEB3CAA4816F84EA /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		D105EA0B79963341564B974C /* HostTemplateExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = HostTemplateExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F314C3D07ECAC687EB662AAD /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		15E763A4A83062F0CEE6738B /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				686B76EB7D2574D3BE033387 /* Icon.png */,
+				1CA3ED464A4F90BAC8CA359E /* Script.js */,
+				A5992EE06F770F6DFD45527E /* Style.css */,
+				A7EC73D32D06B6FBEEA4EE69 /* Main.html */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		76E5F893F6F75B176F14E1A2 /* HostTemplate */ = {
+			isa = PBXGroup;
+			children = (
+				5F55B03446CADB3315375525 /* AppDelegate.swift */,
+				C6C22592FEB3CAA4816F84EA /* Assets.xcassets */,
+				F314C3D07ECAC687EB662AAD /* Info.plist */,
+				6268AA65107597306B5E207B /* ViewController.swift */,
+				5D1EA0F2F7384DF9DC637897 /* Main.storyboard */,
+				15E763A4A83062F0CEE6738B /* Resources */,
+			);
+			path = HostTemplate;
+			sourceTree = "<group>";
+		};
+		876E269C8B78FA21E45E511A = {
+			isa = PBXGroup;
+			children = (
+				76E5F893F6F75B176F14E1A2 /* HostTemplate */,
+				CAD8C9613B4BA65DA64102D0 /* HostTemplate Extension */,
+				AB7909861575391C37442BAB /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AB7909861575391C37442BAB /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				823648AEE7D45459CD9A4D6F /* HostTemplate.app */,
+				D105EA0B79963341564B974C /* HostTemplateExtension.appex */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		CAD8C9613B4BA65DA64102D0 /* HostTemplate Extension */ = {
+			isa = PBXGroup;
+			children = (
+				8EE72A53A514C41E6CB1E115 /* Info.plist */,
+				0B475B4A20332648675D0E9E /* SafariWebExtensionHandler.swift */,
+			);
+			path = "HostTemplate Extension";
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		0EB3D7440B3B318F7AE104ED /* HostTemplateExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = F1238E1590B6186E754E25CF /* Build configuration list for PBXNativeTarget "HostTemplateExtension" */;
+			buildPhases = (
+				F88ECAAB65EB55050A23D90F /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = HostTemplateExtension;
+			packageProductDependencies = (
+			);
+			productName = HostTemplateExtension;
+			productReference = D105EA0B79963341564B974C /* HostTemplateExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		8106AC943EFC1FF8DE9BF353 /* HostTemplate */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AE2529767371D6456415B039 /* Build configuration list for PBXNativeTarget "HostTemplate" */;
+			buildPhases = (
+				31C37696EFCBCB1837FEF229 /* Sources */,
+				F6422A637A231626ABBD54B5 /* Resources */,
+				C8DFE99A35B86A3E2D8338AC /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				71FDEF97CE377BA185F26A35 /* PBXTargetDependency */,
+			);
+			name = HostTemplate;
+			packageProductDependencies = (
+			);
+			productName = HostTemplate;
+			productReference = 823648AEE7D45459CD9A4D6F /* HostTemplate.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		783A19A55E65703F19885D6F /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+					0EB3D7440B3B318F7AE104ED = {
+						ProvisioningStyle = Manual;
+					};
+					8106AC943EFC1FF8DE9BF353 = {
+						ProvisioningStyle = Manual;
+					};
+				};
+			};
+			buildConfigurationList = 15ACAB13132D3789A0DD7760 /* Build configuration list for PBXProject "HostTemplate" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 876E269C8B78FA21E45E511A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = AB7909861575391C37442BAB /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				8106AC943EFC1FF8DE9BF353 /* HostTemplate */,
+				0EB3D7440B3B318F7AE104ED /* HostTemplateExtension */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		F6422A637A231626ABBD54B5 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				7D46882A4A11929797B9D606 /* Assets.xcassets in Resources */,
+				1B51BF7AF6D8C1D32C8266D3 /* Icon.png in Resources */,
+				8ADF7BD2125E374609981A18 /* Main.html in Resources */,
+				AAA93C23EAA42080BB9C26B7 /* Main.storyboard in Resources */,
+				77426A04D39FF0A5074417A4 /* Script.js in Resources */,
+				FF89030B481ACC466498B87C /* Style.css in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		31C37696EFCBCB1837FEF229 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0109A9941ECDD3D30D52425C /* AppDelegate.swift in Sources */,
+				81602E9D0369E4E5EB4999FB /* ViewController.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		F88ECAAB65EB55050A23D90F /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				0820827EA4FC934236287286 /* SafariWebExtensionHandler.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		71FDEF97CE377BA185F26A35 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 0EB3D7440B3B318F7AE104ED /* HostTemplateExtension */;
+			targetProxy = 7B3A7A997602579FAED5D45A /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin PBXVariantGroup section */
+		5D1EA0F2F7384DF9DC637897 /* Main.storyboard */ = {
+			isa = PBXVariantGroup;
+			children = (
+				C066F3E28947BE9511EBA373 /* Base */,
+			);
+			name = Main.storyboard;
+			sourceTree = "<group>";
+		};
+		A7EC73D32D06B6FBEEA4EE69 /* Main.html */ = {
+			isa = PBXVariantGroup;
+			children = (
+				00120EF68B572D9DD3DC3826 /* Base */,
+			);
+			name = Main.html;
+			sourceTree = "<group>";
+		};
+/* End PBXVariantGroup section */
+
+/* Begin XCBuildConfiguration section */
+		125A983FC2C396681F056758 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APP_DISPLAY_NAME = "HostTemplate Extension";
+				CODE_SIGN_ENTITLEMENTS = HostTemplateExtension.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "HostTemplate Extension/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.hosttemplate.appex;
+				PRODUCT_NAME = "HostTemplate Extension";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Release;
+		};
+		35B8FA67961AE3CE67CAB26B /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = HostTemplate/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+					"-framework",
+					WebKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.hosttemplate;
+				PRODUCT_NAME = HostTemplate;
+				SDKROOT = macosx;
+			};
+			name = Release;
+		};
+		4F9113D1EBF73F0FC55D06FF /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "arm64 x86_64";
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Release;
+		};
+		B52ECFCC5A3B8B23F18F6FA2 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = HostTemplate/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+					"-framework",
+					WebKit,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.hosttemplate;
+				PRODUCT_NAME = HostTemplate;
+				SDKROOT = macosx;
+			};
+			name = Debug;
+		};
+		C8F5FBD0D831A0F32BF49249 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				ARCHS = "arm64 x86_64";
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				CODE_SIGN_IDENTITY = "-";
+				CODE_SIGN_STYLE = Manual;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MACOSX_DEPLOYMENT_TARGET = 15.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = macosx;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+			};
+			name = Debug;
+		};
+		CB6394EB421C51E01F9ED9FC /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APP_DISPLAY_NAME = "HostTemplate Extension";
+				CODE_SIGN_ENTITLEMENTS = HostTemplateExtension.entitlements;
+				COMBINE_HIDPI_IMAGES = YES;
+				CURRENT_PROJECT_VERSION = 1;
+				ENABLE_HARDENED_RUNTIME = YES;
+				INFOPLIST_FILE = "HostTemplate Extension/Info.plist";
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/../Frameworks",
+					"@executable_path/../../../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				OTHER_LDFLAGS = (
+					"-framework",
+					SafariServices,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.hosttemplate.appex;
+				PRODUCT_NAME = "HostTemplate Extension";
+				SDKROOT = macosx;
+				SKIP_INSTALL = YES;
+			};
+			name = Debug;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		15ACAB13132D3789A0DD7760 /* Build configuration list for PBXProject "HostTemplate" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				C8F5FBD0D831A0F32BF49249 /* Debug */,
+				4F9113D1EBF73F0FC55D06FF /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AE2529767371D6456415B039 /* Build configuration list for PBXNativeTarget "HostTemplate" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B52ECFCC5A3B8B23F18F6FA2 /* Debug */,
+				35B8FA67961AE3CE67CAB26B /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F1238E1590B6186E754E25CF /* Build configuration list for PBXNativeTarget "HostTemplateExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				CB6394EB421C51E01F9ED9FC /* Debug */,
+				125A983FC2C396681F056758 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 783A19A55E65703F19885D6F /* Project object */;
+}
