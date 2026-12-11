@@ -184,6 +184,41 @@ targets:
           /usr/bin/install -m 755 "$bin/vibeduck-engine" "$dest/vibeduck-engine"
           /usr/bin/codesign --force --sign - --options runtime "$dest/vibeduck-engine"
         basedOnDependencyAnalysis: false
+      - name: Build Host Template
+        # The wrapper app the engine copies instead of running `xcodebuild` per
+        # conversion (ADR-0007). Built here, once, into the same folder reference
+        # as the engine, so `Contents/Resources/engine/host-template` ships beside
+        # the binary and the engine finds it without being told where it is.
+        # Universal because Intel Macs are supported; signed ad-hoc and with the
+        # runtime because Apple Silicon refuses to load an unsigned bundle. Its
+        # own project: re-entering the project a build is already running would
+        # deadlock on the build database.
+        script: |
+          set -eu
+          src="$SRCROOT/HostTemplate"
+          dest="$SRCROOT/Resources/engine/host-template"
+          dd="$SRCROOT/.build/host-template"
+          /bin/rm -rf "$dest"
+          /bin/mkdir -p "$dest"
+          # Scrubbed environment for the same reason the engine build scrubs it:
+          # script phases inherit the outer build's settings as env vars, and an
+          # inner xcodebuild picks them up and dies on duplicate output files.
+          # ARCHS is passed explicitly: a `-destination` build otherwise resolves
+          # to the host's architecture alone and the artifact ships single-arch.
+          env -i HOME="${HOME:?}" PATH=/usr/bin:/bin:/usr/sbin:/sbin \
+            /usr/bin/xcodebuild -project "$src/HostTemplate.xcodeproj" \
+              -scheme HostTemplate -configuration Release \
+              -destination platform=macOS -derivedDataPath "$dd" \
+              ARCHS="arm64 x86_64" ONLY_ACTIVE_ARCH=NO \
+              CODE_SIGNING_ALLOWED=NO build 1>&2
+          /usr/bin/ditto "$dd/Build/Products/Release/HostTemplate.app" \
+            "$dest/HostTemplate.app"
+          /usr/bin/codesign --force --sign - --options runtime \
+            --entitlements "$src/HostTemplateExtension.entitlements" \
+            "$dest/HostTemplate.app/Contents/PlugIns/HostTemplate Extension.appex"
+          /usr/bin/codesign --force --sign - --options runtime \
+            "$dest/HostTemplate.app"
+        basedOnDependencyAnalysis: false
     postBuildScripts:
       # Menu-bar template PNGs (1x and @2x) go in as plain files. Listed as
       # resources, Xcode's TiffUtil merges the pair into one menubar-icon.tiff.

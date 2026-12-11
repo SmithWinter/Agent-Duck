@@ -1255,6 +1255,7 @@
 			buildConfigurationList = 80F26662571F66BCDE4672F1 /* Build configuration list for PBXNativeTarget "Vibeduck" */;
 			buildPhases = (
 				D777A99217C347A639F44438 /* Build Engine */,
+				A5AB85CF4AE26A9510D196DB /* Build Host Template */,
 				C55C8D58AE04CFA58ACC755D /* Sources */,
 				DDF868104870B07FC8627516 /* Resources */,
 				77862A6D5417A733D9908373 /* Frameworks */,
@@ -1448,6 +1449,25 @@
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
 			shellScript = "bg=\"$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/background.js\"\n/usr/bin/sed -i '' \"s/com\\.smithwinter\\.vibeduck\\.Extension/$PRODUCT_BUNDLE_IDENTIFIER/g\" \"$bg\"\ngrep -q \"'$PRODUCT_BUNDLE_IDENTIFIER'\" \"$bg\" \\\n  || { echo \"error: native host id not stamped in $bg\"; exit 1; }\n";
+		};
+		A5AB85CF4AE26A9510D196DB /* Build Host Template */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Host Template";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nsrc=\"$SRCROOT/HostTemplate\"\ndest=\"$SRCROOT/Resources/engine/host-template\"\ndd=\"$SRCROOT/.build/host-template\"\n/bin/rm -rf \"$dest\"\n/bin/mkdir -p \"$dest\"\n# Scrubbed environment for the same reason the engine build scrubs it:\n# script phases inherit the outer build's settings as env vars, and an\n# inner xcodebuild picks them up and dies on duplicate output files.\n# ARCHS is passed explicitly: a `-destination` build otherwise resolves\n# to the host's architecture alone and the artifact ships single-arch.\nenv -i HOME=\"${HOME:?}\" PATH=/usr/bin:/bin:/usr/sbin:/sbin \\\n  /usr/bin/xcodebuild -project \"$src/HostTemplate.xcodeproj\" \\\n    -scheme HostTemplate -configuration Release \\\n    -destination platform=macOS -derivedDataPath \"$dd\" \\\n    ARCHS=\"arm64 x86_64\" ONLY_ACTIVE_ARCH=NO \\\n    CODE_SIGNING_ALLOWED=NO build 1>&2\n/usr/bin/ditto \"$dd/Build/Products/Release/HostTemplate.app\" \\\n  \"$dest/HostTemplate.app\"\n/usr/bin/codesign --force --sign - --options runtime \\\n  --entitlements \"$src/HostTemplateExtension.entitlements\" \\\n  \"$dest/HostTemplate.app/Contents/PlugIns/HostTemplate Extension.appex\"\n/usr/bin/codesign --force --sign - --options runtime \\\n  \"$dest/HostTemplate.app\"\n";
 		};
 		B7635B54441065C27F7AEFC3 /* Copy menu-bar icons */ = {
 			isa = PBXShellScriptBuildPhase;
