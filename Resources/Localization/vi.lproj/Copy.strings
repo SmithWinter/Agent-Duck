@@ -204,10 +204,10 @@
 "official.version.description" = "Extension chính thức sẽ được Apple tự động cập nhật và không cần chứng chỉ tự ký.";
 "official.version.headline" = "Đã có bản phát hành chính thức trên Mac App Store";
 "official.version.headline_web" = "Hãng tự phát hành bản Safari riêng";
-"progress.phase.building.subtitle" = "Đây là bước chậm nhất. Mất một hai phút là bình thường.";
-"progress.phase.building.title" = "Đang build và ký";
+"progress.phase.building.subtitle" = "Hoàn thiện app Safari — thường chỉ mất vài giây.";
+"progress.phase.building.title" = "Đang lắp ráp và ký";
 "progress.phase.checking.subtitle" = "Đảm bảo máy sẵn sàng để convert";
-"progress.phase.checking.title" = "Đang kiểm tra Xcode…";
+"progress.phase.checking.title" = "Đang kiểm tra máy…";
 "progress.phase.extracting.subtitle" = "Đang đọc tệp lưu trữ";
 "progress.phase.extracting.title" = "Đang giải nén extension";
 "progress.phase.finishing.subtitle" = "Sắp xong rồi";
@@ -215,8 +215,8 @@
 "progress.phase.idle.title" = "Sẵn sàng";
 "progress.phase.installing.subtitle" = "Đang đăng ký với Safari";
 "progress.phase.installing.title" = "Đang cài vào Safari";
-"progress.phase.packaging.subtitle" = "Đang tạo dự án Xcode";
-"progress.phase.packaging.title" = "Đang tạo dự án Safari";
+"progress.phase.packaging.subtitle" = "Đang thiết lập mẫu app và chữ ký";
+"progress.phase.packaging.title" = "Đang chuẩn bị app Safari";
 "progress.phase.reading.subtitle" = "Đang kiểm tra các API mà Safari hỗ trợ";
 "progress.phase.reading.title" = "Đang đọc manifest";
 "progress.phase.staging.subtitle" = "Đang thay các API Chromium bằng API của Safari";

@@ -204,10 +204,10 @@
 "official.version.description" = "Using the official store version gives automatic updates without certificate renewal headaches.";
 "official.version.headline" = "The maker already has a legal pass into Safari";
 "official.version.headline_web" = "The maker already runs a Safari build";
-"progress.phase.building.subtitle" = "The slow part. Give the papers a minute or two.";
-"progress.phase.building.title" = "Building and stamping the papers";
+"progress.phase.building.subtitle" = "Sealing the crate — usually just a few seconds.";
+"progress.phase.building.title" = "Assembling and stamping the crate";
 "progress.phase.checking.subtitle" = "Making sure the workshop can pack the crate";
-"progress.phase.checking.title" = "Checking the workshop's Xcode…";
+"progress.phase.checking.title" = "Checking the workshop…";
 "progress.phase.extracting.subtitle" = "Cracking open the crate";
 "progress.phase.extracting.title" = "Unpacking the goods";
 "progress.phase.finishing.subtitle" = "Almost across the border";
@@ -215,7 +215,7 @@
 "progress.phase.idle.title" = "Ready to roll";
 "progress.phase.installing.subtitle" = "Checking in with Safari";
 "progress.phase.installing.title" = "Crossing into Safari";
-"progress.phase.packaging.subtitle" = "Building the Xcode project";
+"progress.phase.packaging.subtitle" = "Grabbing the crate template and stamp";
 "progress.phase.packaging.title" = "Preparing Safari papers";
 "progress.phase.reading.subtitle" = "Checking what Safari customs let through";
 "progress.phase.reading.title" = "Reading the shipping manifest";

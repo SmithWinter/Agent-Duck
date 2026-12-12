@@ -204,10 +204,10 @@
 "official.version.description" = "Official extensions receive automatic updates directly from Apple and don't require self-signing certificates.";
 "official.version.headline" = "An official version exists on the Mac App Store";
 "official.version.headline_web" = "The maker publishes its own Safari version";
-"progress.phase.building.subtitle" = "This is the slow part. A minute or two is normal.";
-"progress.phase.building.title" = "Building and signing";
+"progress.phase.building.subtitle" = "Putting the app together — usually just a few seconds.";
+"progress.phase.building.title" = "Assembling and signing";
 "progress.phase.checking.subtitle" = "Making sure your Mac is ready to convert";
-"progress.phase.checking.title" = "Checking Xcode…";
+"progress.phase.checking.title" = "Checking your Mac…";
 "progress.phase.extracting.subtitle" = "Reading the archive";
 "progress.phase.extracting.title" = "Extracting the extension";
 "progress.phase.finishing.subtitle" = "Almost done";
@@ -215,8 +215,8 @@
 "progress.phase.idle.title" = "Ready";
 "progress.phase.installing.subtitle" = "Registering with Safari";
 "progress.phase.installing.title" = "Installing into Safari";
-"progress.phase.packaging.subtitle" = "Building the Xcode project";
-"progress.phase.packaging.title" = "Creating the Safari project";
+"progress.phase.packaging.subtitle" = "Setting up the app template and signing";
+"progress.phase.packaging.title" = "Preparing the Safari app";
 "progress.phase.reading.subtitle" = "Checking which APIs Safari supports";
 "progress.phase.reading.title" = "Reading the manifest";
 "progress.phase.staging.subtitle" = "Swapping Chromium APIs for Safari ones";

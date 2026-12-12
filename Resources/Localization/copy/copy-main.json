@@ -331,12 +331,12 @@
   },
   "progress.phase.checking.title": {
     "standard": {
-      "en": "Checking Xcode…",
-      "vi": "Đang kiểm tra Xcode…"
+      "en": "Checking your Mac…",
+      "vi": "Đang kiểm tra máy…"
     },
     "agent": {
-      "en": "Checking the workshop's Xcode…",
-      "vi": "Đang kiểm tra xưởng Xcode…"
+      "en": "Checking the workshop…",
+      "vi": "Đang kiểm tra xưởng…"
     }
   },
   "progress.phase.checking.subtitle": {
@@ -411,8 +411,8 @@
   },
   "progress.phase.packaging.title": {
     "standard": {
-      "en": "Creating the Safari project",
-      "vi": "Đang tạo dự án Safari"
+      "en": "Preparing the Safari app",
+      "vi": "Đang chuẩn bị app Safari"
     },
     "agent": {
       "en": "Preparing Safari papers",
@@ -421,32 +421,32 @@
   },
   "progress.phase.packaging.subtitle": {
     "standard": {
-      "en": "Building the Xcode project",
-      "vi": "Đang tạo dự án Xcode"
+      "en": "Setting up the app template and signing",
+      "vi": "Đang thiết lập mẫu app và chữ ký"
     },
     "agent": {
-      "en": "Building the Xcode project",
-      "vi": "Đang build project Xcode"
+      "en": "Grabbing the crate template and stamp",
+      "vi": "Đang lấy mẫu thùng và con dấu"
     }
   },
   "progress.phase.building.title": {
     "standard": {
-      "en": "Building and signing",
-      "vi": "Đang build và ký"
+      "en": "Assembling and signing",
+      "vi": "Đang lắp ráp và ký"
     },
     "agent": {
-      "en": "Building and stamping the papers",
-      "vi": "Đang làm và đóng dấu giấy tờ"
+      "en": "Assembling and stamping the crate",
+      "vi": "Đang lắp thùng và đóng dấu"
     }
   },
   "progress.phase.building.subtitle": {
     "standard": {
-      "en": "This is the slow part. A minute or two is normal.",
-      "vi": "Đây là bước chậm nhất. Mất một hai phút là bình thường."
+      "en": "Putting the app together — usually just a few seconds.",
+      "vi": "Hoàn thiện app Safari — thường chỉ mất vài giây."
     },
     "agent": {
-      "en": "The slow part. Give the papers a minute or two.",
-      "vi": "Đoạn chậm nhất. Đợi giấy tờ thêm một hai phút nhé."
+      "en": "Sealing the crate — usually just a few seconds.",
+      "vi": "Niêm phong thùng hàng — thường chỉ mất vài giây thôi."
     }
   },
   "progress.phase.installing.title": {

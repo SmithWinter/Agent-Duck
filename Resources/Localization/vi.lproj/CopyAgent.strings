@@ -204,10 +204,10 @@
 "official.version.description" = "Dùng bản xịn của hãng sẽ tự động cập nhật và không lo hết hạn chứng chỉ.";
 "official.version.headline" = "Hãng đã có sẵn bản chính chủ trên Mac App Store";
 "official.version.headline_web" = "Hãng đã có sẵn bản Safari chính chủ";
-"progress.phase.building.subtitle" = "Đoạn chậm nhất. Đợi giấy tờ thêm một hai phút nhé.";
-"progress.phase.building.title" = "Đang làm và đóng dấu giấy tờ";
+"progress.phase.building.subtitle" = "Niêm phong thùng hàng — thường chỉ mất vài giây thôi.";
+"progress.phase.building.title" = "Đang lắp thùng và đóng dấu";
 "progress.phase.checking.subtitle" = "Đảm bảo xưởng có thể đóng thùng hàng";
-"progress.phase.checking.title" = "Đang kiểm tra xưởng Xcode…";
+"progress.phase.checking.title" = "Đang kiểm tra xưởng…";
 "progress.phase.extracting.subtitle" = "Đang cạy thùng hàng";
 "progress.phase.extracting.title" = "Đang mở kiện hàng";
 "progress.phase.finishing.subtitle" = "Sắp qua biên giới rồi";
@@ -215,7 +215,7 @@
 "progress.phase.idle.title" = "Sẵn sàng lên đường";
 "progress.phase.installing.subtitle" = "Đang trình diện Safari";
 "progress.phase.installing.title" = "Đang vượt biên vào Safari";
-"progress.phase.packaging.subtitle" = "Đang build project Xcode";
+"progress.phase.packaging.subtitle" = "Đang lấy mẫu thùng và con dấu";
 "progress.phase.packaging.title" = "Đang chuẩn bị giấy tờ Safari";
 "progress.phase.reading.subtitle" = "Đang xem hải quan Safari cho qua những gì";
 "progress.phase.reading.title" = "Đang đọc bảng kê hàng";
