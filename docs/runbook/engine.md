@@ -9,12 +9,14 @@ engine vào bundle và cách app gọi nó ở
 [../architecture/engine-subprocess.md](../architecture/engine-subprocess.md).
 Giai đoạn nào đang làm ở [../architecture/migration.md](../architecture/migration.md).
 
-Trạng thái ghi ngày 2026-11-24 (HEAD `e963f11` cộng phần docs chưa commit). Engine
-đi hết pipeline: `extracting → reading → staging → packaging → building`, gọi
-`xcodebuild`, ký ad-hoc, ghi report, rồi kết thúc bằng `result` với exit 0. Đường
-chạy thật của app là engine này (`NativeEngine`), không còn là engine node. Một
-phiên chạy tay mất khoảng 30 giây vì nó build một `.appex` thật, và nó ghi report
-vào `~/Library/Application Support/Vibeduck/reports/<yyyyMMdd-HHmmss>-<id>/`.
+Trạng thái ghi ngày 2026-12-12 (HEAD `a5fad70`). Engine đi hết pipeline:
+`extracting → reading → staging → packaging → building`, lắp app từ host
+template có sẵn trong bundle rồi ký (ad-hoc hoặc identity đã chọn), ghi report,
+rồi kết thúc bằng `result` với exit 0 — `xcodebuild` chỉ chạy khi gọi với
+`--packaging xcode`. Đường chạy thật của app là engine này (`NativeEngine`),
+không còn là engine node. Một phiên chạy tay mất vài giây (binary release
+đo được ~1–2 giây), và nó ghi report vào
+`~/Library/Application Support/Vibeduck/reports/<yyyyMMdd-HHmmss>-<id>/`.
 
 ## 1. Build binary
 
