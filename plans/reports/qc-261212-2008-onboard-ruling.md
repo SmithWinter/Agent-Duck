@@ -2,23 +2,23 @@
 type: qc-ruling
 date: 2026-12-12 20:08
 plan: ../261212-1905-onboard-rework/plan.md
-scope: git diff 9fef78b~1..256cabb (ranh giới code: 9fef78b, 2bbd337, 845dd42, 256cabb; docs: b5ec5b0, 2f155b2/ed2bb42/d8c1e6e)
+scope: git diff ab6afb1~1..24e9b98 (ranh giới code: ab6afb1, 0e446d2, 69e3790, 24e9b98; docs: 3de31cc, 18bb0fd/0d3dfe8/ef3aef7)
 role: QC read-only — không sửa file, không chạy test/build, chỉ đọc và grep
 ---
 
 # QC Ruling — wave onboarding rework (Setup/ConvertReadiness)
 
-Evidence đã đọc: plan, developer phase1/phase23, designer brief + audit, tester verify, plus code trực tiếp và log `.build/full-gate-final.log` (mtime 20:10 — chạy sau 256cabb, `all green`, 0 failure, GATE_EXIT_CODE=0), `.build/narrow-fix-f1f3.log` (37 test, 0 failure), `.build/tester-verify-narrow.log` (41/41 xanh trên 256cabb).
+Evidence đã đọc: plan, developer phase1/phase23, designer brief + audit, tester verify, plus code trực tiếp và log `.build/full-gate-final.log` (mtime 20:10 — chạy sau 24e9b98, `all green`, 0 failure, GATE_EXIT_CODE=0), `.build/narrow-fix-f1f3.log` (37 test, 0 failure), `.build/tester-verify-narrow.log` (41/41 xanh trên 24e9b98).
 
 ## 1. Chấm từng fix/change
 
 | Commit | Nội dung | Đánh giá | Điểm |
 |---|---|---|---|
-| `9fef78b` feat(convert) ConvertReadiness + tests | `Sources/Conversion/ConvertReadiness.swift` mới, `Tests/ConvertReadinessTests.swift` 11 test | Đúng tầng (Conversion vì tham chiếu `NativeEngine`, chiều Conversion→Core hợp lệ). Singleton có `init(check:)` injectable đúng luật. `isReady` computed — không thể lệch field. Stamp chỉ kiểm tồn tại, không nhân đôi hằng version của engine. Đo một lần off-main, cache có lock, race an toàn vì bundle bất biến. Chẩn đoán đủ mịn (missing vs broken noApp/noInfoPlist/noStamp/noAppex). Test pin đủ nhánh + 1 test đọc thật bundle test host. Không regression: file mới, không đụng hành vi cũ. | 9/10 |
-| `2bbd337` feat(setup) checklist mới | `SetupFlow.swift` + `SetupView.swift` + copy + `SetupFlowTests` 12 test | `Step` mới đúng AC1 (engine đầu, signing cuối, diskAccess có điều kiện). 8 dependency injectable với default live — test chạy được mà không đụng hệ thật. `refresh()`/`refreshNow()` chia đôi đúng để test await. Hành vi cũ giữ nguyên (fresh-only, finish+Intro 0.6s, TCC, heartbeat, welcome). Dòng engine 3 trạng thái đúng brief; signing progressive disclosure 4 chặng; ScrollView lưới an toàn. Copy: 14 key mới, 10 key chết xoá sạch, gen-copy 562 key xanh. Nhận xét nhỏ: `SetupView.swift` nay 841 dòng — hợp lý, chỗ tách tự nhiên đã được Developer ghi nhận nhưng ngoài scope. | 9/10 |
-| `845dd42` fix(setup) — PM fix F1 | `engineHeader` mới, label chỉ thêm diagnosis khi `open && failed` | Fix đúng đúng finding F1: label trên Button ghi đè toàn bộ con bên trong, nên diagnosis (nằm trong button khi mở) bị VoiceOver nuốt. Fix nối `diagnosticKey + reassurance` vào label khi mở và lỗi — khớp đúng đề xuất của Designer. Không regression: khi xanh hoặc đang check, label giữ nguyên như cũ; khi thu gọn lỗi, value `"Cần cài lại"` vẫn đọc được và `announce()` đã nói diagnosis một lần khi kết quả về. | 10/10 |
-| `256cabb` fix(setup) — PM fix F3 | Bọc ScrollView bằng GeometryReader, nội dung `.frame(minHeight: geo.size.height)` | Fix đúng nguyên nhân F3: ScrollView neo content ở đỉnh, làm welcome/màn ngắn treo mép trên. `frame` default alignment `.center` nên content ngắn vẫn được căn giữa dọc trong đủ chiều cao cửa sổ, và khi nội dung vượt thì minHeight không cản, cuộn vẫn hoạt động. Không đổi `minHeight: 600` của cửa sổ (đúng — không đụng footprint như PM lập luận ở F2). Không regression phát hiện được bằng đọc code. | 9/10 |
-| `b5ec5b0`, `ed2bb42`, `d8c1e6e`, `2f155b2` docs | setup.md viết lại + 3 report | Docs khớp số liệu thật (Tester đã chạy lại từng lệnh trong checklist, AC8 PASS). Report trung thực về những gì không chạy được ở phase đầu. | 10/10 |
+| `ab6afb1` feat(convert) ConvertReadiness + tests | `Sources/Conversion/ConvertReadiness.swift` mới, `Tests/ConvertReadinessTests.swift` 11 test | Đúng tầng (Conversion vì tham chiếu `NativeEngine`, chiều Conversion→Core hợp lệ). Singleton có `init(check:)` injectable đúng luật. `isReady` computed — không thể lệch field. Stamp chỉ kiểm tồn tại, không nhân đôi hằng version của engine. Đo một lần off-main, cache có lock, race an toàn vì bundle bất biến. Chẩn đoán đủ mịn (missing vs broken noApp/noInfoPlist/noStamp/noAppex). Test pin đủ nhánh + 1 test đọc thật bundle test host. Không regression: file mới, không đụng hành vi cũ. | 9/10 |
+| `0e446d2` feat(setup) checklist mới | `SetupFlow.swift` + `SetupView.swift` + copy + `SetupFlowTests` 12 test | `Step` mới đúng AC1 (engine đầu, signing cuối, diskAccess có điều kiện). 8 dependency injectable với default live — test chạy được mà không đụng hệ thật. `refresh()`/`refreshNow()` chia đôi đúng để test await. Hành vi cũ giữ nguyên (fresh-only, finish+Intro 0.6s, TCC, heartbeat, welcome). Dòng engine 3 trạng thái đúng brief; signing progressive disclosure 4 chặng; ScrollView lưới an toàn. Copy: 14 key mới, 10 key chết xoá sạch, gen-copy 562 key xanh. Nhận xét nhỏ: `SetupView.swift` nay 841 dòng — hợp lý, chỗ tách tự nhiên đã được Developer ghi nhận nhưng ngoài scope. | 9/10 |
+| `69e3790` fix(setup) — PM fix F1 | `engineHeader` mới, label chỉ thêm diagnosis khi `open && failed` | Fix đúng đúng finding F1: label trên Button ghi đè toàn bộ con bên trong, nên diagnosis (nằm trong button khi mở) bị VoiceOver nuốt. Fix nối `diagnosticKey + reassurance` vào label khi mở và lỗi — khớp đúng đề xuất của Designer. Không regression: khi xanh hoặc đang check, label giữ nguyên như cũ; khi thu gọn lỗi, value `"Cần cài lại"` vẫn đọc được và `announce()` đã nói diagnosis một lần khi kết quả về. | 10/10 |
+| `24e9b98` fix(setup) — PM fix F3 | Bọc ScrollView bằng GeometryReader, nội dung `.frame(minHeight: geo.size.height)` | Fix đúng nguyên nhân F3: ScrollView neo content ở đỉnh, làm welcome/màn ngắn treo mép trên. `frame` default alignment `.center` nên content ngắn vẫn được căn giữa dọc trong đủ chiều cao cửa sổ, và khi nội dung vượt thì minHeight không cản, cuộn vẫn hoạt động. Không đổi `minHeight: 600` của cửa sổ (đúng — không đụng footprint như PM lập luận ở F2). Không regression phát hiện được bằng đọc code. | 9/10 |
+| `3de31cc`, `0d3dfe8`, `ef3aef7`, `18bb0fd` docs | setup.md viết lại + 3 report | Docs khớp số liệu thật (Tester đã chạy lại từng lệnh trong checklist, AC8 PASS). Report trung thực về những gì không chạy được ở phase đầu. | 10/10 |
 
 Không tìm thấy regression tiềm ẩn trong 4 commit code. Điểm trừ nhỏ duy nhất: F1 fix chỉ đọc diagnosis khi dòng **mở** — khi thu gọn, VoiceOver chỉ nghe "Cần cài lại" (đủ vì `announce()` đã thông báo lúc kết quả về, và mở dòng ra sẽ đọc đủ).
 
@@ -41,7 +41,7 @@ Không tìm thấy regression tiềm ẩn trong 4 commit code. Điểm trừ nh�
 | Không sửa tay `Vibeduck.xcodeproj`/`Info.plist` ngoài xcodegen | ĐẠT | diff pbxproj đúng 12 dòng = 3 file mới vào group + Sources phase, đúng output `xcodegen generate` (full gate chạy xcodegen step đầu và không báo staleness) |
 | Không commit secret | ĐẠT | diff không đụng file credential nào |
 
-Ghi chú ngoài ranh giới diff: working tree có `docs/adr/0005-license-path.md` bị sửa chưa commit (amendment clean-room của maintainer) và một số report so sánh đối thủ trong `plans/reports/` — không nằm trong `9fef78b~1..256cabb` nên không phải của wave này, nhưng nhắc lại ở mục 4 vì liên quan gate public.
+Ghi chú ngoài ranh giới diff: working tree có `docs/adr/0005-license-path.md` bị sửa chưa commit (amendment clean-room của maintainer) và một số report so sánh đối thủ trong `plans/reports/` — không nằm trong `ab6afb1~1..24e9b98` nên không phải của wave này, nhưng nhắc lại ở mục 4 vì liên quan gate public.
 
 ## 4. Rủi ro còn lại
 
@@ -52,10 +52,10 @@ Ghi chú ngoài ranh giới diff: working tree có `docs/adr/0005-license-path.m
 
 ## 5. Verdict
 
-**SHIP — đóng wave onboarding rework.** Toàn bộ AC 1–9 có bằng chứng PASS (Tester 9/9), 2 fix của PM (F1, F3) đúng và không regression, full gate xanh trên cây cuối 256cabb (0 failure, GATE_EXIT_CODE=0), quy ước AGENTS.md đạt cả 8 mục rà. Wave này không đụng đầu ra convert nên C11 không yêu cầu batch 10; smoke n=1 đã PASS.
+**SHIP — đóng wave onboarding rework.** Toàn bộ AC 1–9 có bằng chứng PASS (Tester 9/9), 2 fix của PM (F1, F3) đúng và không regression, full gate xanh trên cây cuối 24e9b98 (0 failure, GATE_EXIT_CODE=0), quy ước AGENTS.md đạt cả 8 mục rà. Wave này không đụng đầu ra convert nên C11 không yêu cầu batch 10; smoke n=1 đã PASS.
 
 Remaining risks chuyển tiếp: (1) và (2) ở mục 4 thuộc gate pre-publish của maintainer — một lần chạy app trên máy sạch/cài mới để nhìn UI và chạy một convert qua app; (3) note cho CI; (4) rà plans/reports trước khi public. Không có nợ test nào của wave còn mở (nợ 1–4 trong plan đã trả: 23 test hẹp thật, full gate, smoke thật; nợ 5 thoả vì cây đã có Xcode và pipeline reviewer đã chạy đủ Designer/Tester/QC).
 
 Status: DONE_WITH_CONCERNS
-Summary: SHIP đóng wave — 4 commit code chấm 9–10/10, 2 fix của PM giải đúng F1/F3 không regression, 8/8 quy ước AGENTS.md đạt, full gate xanh trên 256cabb; Tester fallback AC9 đủ ở mức code+test+smoke engine.
+Summary: SHIP đóng wave — 4 commit code chấm 9–10/10, 2 fix của PM giải đúng F1/F3 không regression, 8/8 quy ước AGENTS.md đạt, full gate xanh trên 24e9b98; Tester fallback AC9 đủ ở mức code+test+smoke engine.
 Concerns/Blockers: UI setup mới chưa được nhìn bằng mắt lần nào và chưa có convert qua app sau setup thật — giao lại gate pre-publish (máy sạch) để khép kín; batch-test exit 1 do lịch sử aggregate là pre-existing; rà plans/reports/ trước khi repo public.

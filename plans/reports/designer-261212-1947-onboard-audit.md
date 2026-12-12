@@ -2,7 +2,7 @@
 
 **Ngày:** 2026-12-12  
 **Vai trò:** Designer (read-only audit)  
-**Đối tượng kiểm:** Commits `9fef78b`, `2bbd337`, `b5ec5b0`  
+**Đối tượng kiểm:** Commits `ab6afb1`, `0e446d2`, `3de31cc`  
 **Brief đối chiếu:** [designer-261212-1910-onboard-brief.md](/Users/merlindumbledore/Projects/Vibeduck/plans/reports/designer-261212-1910-onboard-brief.md)  
 **Kế hoạch:** [plan.md](/Users/merlindumbledore/Projects/Vibeduck/plans/261212-1905-onboard-rework/plan.md)  
 **Report Developer:** [developer-261212-1910-onboard-phase23.md](/Users/merlindumbledore/Projects/Vibeduck/plans/reports/developer-261212-1910-onboard-phase23.md)
@@ -60,7 +60,7 @@ Code implement rất sát brief ở cấu trúc 4 bước, 3 trạng thái dòng
 
 ### F3 — Low (Layout Regression nhỏ): `ScrollView` căn nội dung lên sát mép trên (top-aligned) thay vì căn giữa dọc ở `SetupWelcome` và màn ngắn
 
-- **Bằng chứng:** [SetupView.swift:63-77](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Setup/SetupView.swift#L63-L77) so với commit trước `2bbd337` (vốn đặt `Group` trực tiếp trong `ZStack`).
+- **Bằng chứng:** [SetupView.swift:63-77](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Setup/SetupView.swift#L63-L77) so với commit trước `0e446d2` (vốn đặt `Group` trực tiếp trong `ZStack`).
 - **Giải thích:** Trong `ZStack` trước đây, `SetupWelcome` (~260–460 pt tuỳ số `ways`) hoặc checklist máy không có Chromium (~450 pt) được căn giữa dọc trong cửa sổ `600+ pt`. Khi chuyển vào `ScrollView(.vertical)` mà chỉ có `.frame(maxWidth: .infinity)`, `ScrollView` neo nội dung ở `y = 0` (đỉnh cửa sổ), để khoảng trống lớn bên dưới khi cửa sổ cao hơn nội dung.
 - **Cách sửa đề xuất:** Bọc `ScrollView` bằng `GeometryReader` và gắn `.frame(minHeight: geo.size.height)` cho nội dung bên trong `ScrollView` để vừa giữ căn giữa dọc khi `contentHeight < windowHeight`, vừa cuộn mượt khi vượt.
 
@@ -144,5 +144,5 @@ Code implement rất sát brief ở cấu trúc 4 bước, 3 trạng thái dòng
 ---
 
 Status: DONE
-Summary: Hoàn thành audit UI onboarding rework (commits 9fef78b, 2bbd337, b5ec5b0) theo brief và đo kích thước thật trên macOS; verdict FIX_SMALL do 1 lỗi VoiceOver (F1: accessibilityLabel đè mất khối chẩn đoán khi mở dòng engine lỗi) kèm số đo cụ thể cho ngân sách chiều cao minHeight 600 (F2, F3) và chính tả dấu thanh (F4).
+Summary: Hoàn thành audit UI onboarding rework (commits ab6afb1, 0e446d2, 3de31cc) theo brief và đo kích thước thật trên macOS; verdict FIX_SMALL do 1 lỗi VoiceOver (F1: accessibilityLabel đè mất khối chẩn đoán khi mở dòng engine lỗi) kèm số đo cụ thể cho ngân sách chiều cao minHeight 600 (F2, F3) và chính tả dấu thanh (F4).
 Concerns/Blockers: F1 cần PM sửa nhỏ (1–3 dòng) ở SetupView.swift trước khi ship; các trường hợp vượt 600 pt ở F2 (Engine Đỏ vượt 6–31 pt, Agent Signing B vượt 3 pt) đã có ScrollView bảo vệ không cắt nút.

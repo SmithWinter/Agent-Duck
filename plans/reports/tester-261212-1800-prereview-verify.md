@@ -1,23 +1,23 @@
 # Tester — pre-publish verify (phiên tổng hợp hai lượt)
 
-- Ngày: 2026-12-12, 18:00 ICT · Cây: `8665dc5` (main) · Tester: sub-agent zai-glm-5-3-flash
-- Bối cảnh: phiên Tester trước bị hủy giữa chừng theo lệnh pause — đã xác nhận gần hết checklist trên cây `a5fad70` (HEAD lúc đó), chỉ thiếu C11 batch n=10 trên cây cuối. Phiên này chạy đúng phần còn thiếu, kiểm một fix docs nhỏ, và viết report tổng hợp cho cả hai phiên. KHÔNG sửa code — chỉ chạy lệnh verify và đọc.
+- Ngày: 2026-12-12, 18:00 ICT · Cây: `42584cd` (main) · Tester: sub-agent zai-glm-5-3-flash
+- Bối cảnh: phiên Tester trước bị hủy giữa chừng theo lệnh pause — đã xác nhận gần hết checklist trên cây `a179fb7` (HEAD lúc đó), chỉ thiếu C11 batch n=10 trên cây cuối. Phiên này chạy đúng phần còn thiếu, kiểm một fix docs nhỏ, và viết report tổng hợp cho cả hai phiên. KHÔNG sửa code — chỉ chạy lệnh verify và đọc.
 
 ## Kết quả checklist pre-publish
 
 | # | Hạng mục | Kết quả | Bằng chứng | Nguồn |
 |---|---|---|---|---|
-| 1 | 5 fix deep-review (icon hỏng, report dir batch `-j>1`, app Fix record cũ, `MANIFEST_INVALID`, template thiếu appex → `ENGINE_MISSING`) tái hiện độc lập hết lỗi; test pin xanh | PASS | Phiên verify trước, bị hủy giữa chừng (đúng cây `a5fad70`) | phiên verify trước |
+| 1 | 5 fix deep-review (icon hỏng, report dir batch `-j>1`, app Fix record cũ, `MANIFEST_INVALID`, template thiếu appex → `ENGINE_MISSING`) tái hiện độc lập hết lỗi; test pin xanh | PASS | Phiên verify trước, bị hủy giữa chừng (đúng cây `a179fb7`) | phiên verify trước |
 | 2 | Fix quirk parse-check (`import.meta` false positive): `--ids pjpcgahadclnombmadpnhpkhlabccdno` PASS; event `applied`; `TransformTests` xanh | PASS | Phiên verify trước, bị hủy giữa chừng | phiên verify trước |
 | 3 | `setup.md` checklist chạy đúng; report folder `<id>`: docs khớp output thật | PASS | Đối chiếu nhanh (spot-check) khi thấy nghi ngờ | phiên verify trước |
 | 4 | Full gate ĐỘC LẬP: all green, 1042 test, 0 fail (~13:05 ngày 12-12) | PASS | Phiên verify trước, bị hủy giữa chừng | phiên verify trước |
-| 5 | Engine suite trên cây cuối `8665dc5` | PASS — **368 tests, 0 fail** (3 skip: `CorpusTests` tự skip khi thiếu corpus, đã ghi trong runbook §10) | `swift test --package-path Engine`, 18:03:15 ICT | verify hôm nay |
+| 5 | Engine suite trên cây cuối `42584cd` | PASS — **368 tests, 0 fail** (3 skip: `CorpusTests` tự skip khi thiếu corpus, đã ghi trong runbook §10) | `swift test --package-path Engine`, 18:03:15 ICT | verify hôm nay |
 | 6 | C11 batch n=10 store random, DEFAULT route, bằng chính binary release | PASS — **10/10 PASS** | Build: `swift build --package-path Engine -c release --arch arm64 --arch x86_64` (21,39s, universal `x86_64 arm64`); binary: `Engine/.build/out/Products/Release/vibeduck-engine` | verify hôm nay |
-| 7 | `docs/runbook/engine.md` đoạn "Trạng thái" (commit `8665dc5`) — mô tả đúng thật: default template, `xcodebuild` chỉ qua `--packaging xcode`, một phiên chạy tay mất vài giây (binary release đo được ~1–2 giây) | PASS | Đọc nguyên văn commit `git show 8665dc5`; diff `−8/+6` dòng, chỉ sửa đúng đoạn này | verify hôm nay |
+| 7 | `docs/runbook/engine.md` đoạn "Trạng thái" (commit `42584cd`) — mô tả đúng thật: default template, `xcodebuild` chỉ qua `--packaging xcode`, một phiên chạy tay mất vài giây (binary release đo được ~1–2 giây) | PASS | Đọc nguyên văn commit `git show 42584cd`; diff `−8/+6` dòng, chỉ sửa đúng đoạn này | verify hôm nay |
 
 ## Chi tiết C11 batch (verify hôm nay)
 
-Hai run trên cây cuối `8665dc5`, cùng binary release universal:
+Hai run trên cây cuối `42584cd`, cùng binary release universal:
 
 | run | thư mục log | kết quả | ghi chú |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Thời gian TB run 2: 1.055 ms/extension; tổng thời gian verify hôm nay ~6 
 ## Những việc đã đối chiếu với phiên trước (chỉ đọc, không chạy lại)
 
 - Kết luận của phiên trước về 5 fix deep-review và fix quirk parse-check được ghi nhận nguyên trạng từ "phiên verify trước, bị hủy giữa chừng"; hai điểm dễ nghi ngờ nhất đã được spot-check độc lập (hạng mục 3 và 7 bảng trên) và khớp.
-- Con số full gate (1042 test, 0 fail, ~13:05 ngày 12-12) là của phiên trước; engine suite hôm nay (368/0) chạy trên cùng cây `8665dc5` và nhất quán về tỉ lệ — không có mâu thuẫn.
+- Con số full gate (1042 test, 0 fail, ~13:05 ngày 12-12) là của phiên trước; engine suite hôm nay (368/0) chạy trên cùng cây `42584cd` và nhất quán về tỉ lệ — không có mâu thuẫn.
 
 ## Bất thường ghi nhận
 
@@ -39,7 +39,7 @@ Thời gian TB run 2: 1.055 ms/extension; tổng thời gian verify hôm nay ~6 
 
 ## Kết luận
 
-Toàn bộ checklist pre-publish đã PASS: 5 fix deep-review tái hiện hết lỗi (phiên trước), C11 batch n=10 đạt chuẩn 10/10 bằng binary release trên cây cuối `8665dc5`, engine suite 368/0, runbook khớp thực tế. Không còn khối nào chặn publish từ góc độ verify của Tester.
+Toàn bộ checklist pre-publish đã PASS: 5 fix deep-review tái hiện hết lỗi (phiên trước), C11 batch n=10 đạt chuẩn 10/10 bằng binary release trên cây cuối `42584cd`, engine suite 368/0, runbook khớp thực tế. Không còn khối nào chặn publish từ góc độ verify của Tester.
 
 Status: DONE
 

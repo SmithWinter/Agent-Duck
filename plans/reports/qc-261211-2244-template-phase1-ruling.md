@@ -1,6 +1,6 @@
 # QC ruling — Phase 1 prebuilt host template (ADR-0007)
 
-Ngày 2026-12-11, 22:45 +07:00. Audit read-only toàn bộ diff `c8d203f..HEAD` (7 commit)
+Ngày 2026-12-11, 22:45 +07:00. Audit read-only toàn bộ diff `c1857f7..HEAD` (7 commit)
 trên branch `main`, checkout `/Users/merlindumbledore/Projects/Vibeduck`. Đọc:
 [plan](../../plans/261211-2033-xcode-free-packaging/plan.md),
 [ADR-0007](../../docs/adr/0007-template-packaging.md),
@@ -14,20 +14,20 @@ báo cáo [Developer](./developer-261211-2036-template-phase1.md) và
 
 | Commit | Nội dung | Đúng scope | Bug chưa test đếm | Contract | Chấm |
 |---|---|---|---|---|---|
-| `ae1fbde` | `HostTemplate/` — project XcodeGen riêng đóng băng stub packager, deployment 15.0, universal, hardened, `VDTemplateVersion: 1` | Có | Không | Không đụng contract | PASS |
-| `2b6a8f2` | `HostTemplate.swift` + rẽ nhánh `Packaging.swift` + cờ CLI `--packaging`/`--host-template` | Có | Không — grep xác nhận toàn bộ lời gọi `xcodebuild`/`xcrun` trong engine chỉ nằm ở nhánh `runXcode` (Packaging.swift:322,436,453,503); `runTemplate` và `HostTemplate.swift` không có | Additive: `PackagingOptions` thêm field có default, `Invocation` thêm 2 flag optional, default `.xcode` ở Runner.swift:128; error code (`engineMissing`, `packagerNoOutput`) đều là code có sẵn trong Contract.swift, exit code không đổi; cả hai route chung `finish()` nên artifact event/report y hệt nhau | PASS |
-| `f14c082` | pre-build phase trong `project.yml` build + stage template vào `Resources/engine/host-template`, ký ad-hoc với runtime | Có | Không — `env -i` scrub đúng lý do, `ARCHS` đúng để universal | C8 giữ: chỉ `project.yml` bị sửa tay, diff `Vibeduck.xcodeproj` chỉ là phase mới do xcodegen sinh | PASS |
-| `bc4d90b` | 13 test `HostTemplateTests` + 3 test `InvocationTests` + `ScriptedToolchain` | Có | Không — hai pin quan trọng (`testTemplateStageNeverBuildsOrPackages`, `testTemplateSessionRunsWithoutXcodebuild`) và pin ngược (`testXcodeStageStillBuildsWhenPackagingIsNotAsked`) đều đọc được và hợp lý | Không | PASS |
-| `51ab850` | `batch-test.sh` nhận `--packaging`/`--host-template`, fix bug `export EXTRA_ARGS` | Có (fix bug thật: bash không export được array nên `--install`/`--packaging` từng bị rơi im lặng qua `xargs`) | Không — `EXTRA_ARGS` sau fix chỉ còn dùng để dựng mảng rồi truyền qua argv của `xargs` (dòng 857-859), không đổi hành vi khác của script | Mặc định không đổi: không truyền cờ thì engine tự quyết; `FROM_STORE=1` vẫn là mặc định (C11) | PASS |
-| `71d17b4` | copy icon lớn nhất của manifest đè `Icon.png` của trang welcome | Có, nhỏ | Không — khớp hành vi đường xcodebuild; dùng `try?` nên thiếu icon không làm hỏng assembly | Không | PASS |
-| `39eccbe` | thêm report Developer vào `plans/reports/` | Có | Không | Không | PASS |
+| `74f3d87` | `HostTemplate/` — project XcodeGen riêng đóng băng stub packager, deployment 15.0, universal, hardened, `VDTemplateVersion: 1` | Có | Không | Không đụng contract | PASS |
+| `e46ec93` | `HostTemplate.swift` + rẽ nhánh `Packaging.swift` + cờ CLI `--packaging`/`--host-template` | Có | Không — grep xác nhận toàn bộ lời gọi `xcodebuild`/`xcrun` trong engine chỉ nằm ở nhánh `runXcode` (Packaging.swift:322,436,453,503); `runTemplate` và `HostTemplate.swift` không có | Additive: `PackagingOptions` thêm field có default, `Invocation` thêm 2 flag optional, default `.xcode` ở Runner.swift:128; error code (`engineMissing`, `packagerNoOutput`) đều là code có sẵn trong Contract.swift, exit code không đổi; cả hai route chung `finish()` nên artifact event/report y hệt nhau | PASS |
+| `62c7e5b` | pre-build phase trong `project.yml` build + stage template vào `Resources/engine/host-template`, ký ad-hoc với runtime | Có | Không — `env -i` scrub đúng lý do, `ARCHS` đúng để universal | C8 giữ: chỉ `project.yml` bị sửa tay, diff `Vibeduck.xcodeproj` chỉ là phase mới do xcodegen sinh | PASS |
+| `61bf714` | 13 test `HostTemplateTests` + 3 test `InvocationTests` + `ScriptedToolchain` | Có | Không — hai pin quan trọng (`testTemplateStageNeverBuildsOrPackages`, `testTemplateSessionRunsWithoutXcodebuild`) và pin ngược (`testXcodeStageStillBuildsWhenPackagingIsNotAsked`) đều đọc được và hợp lý | Không | PASS |
+| `4630cb6` | `batch-test.sh` nhận `--packaging`/`--host-template`, fix bug `export EXTRA_ARGS` | Có (fix bug thật: bash không export được array nên `--install`/`--packaging` từng bị rơi im lặng qua `xargs`) | Không — `EXTRA_ARGS` sau fix chỉ còn dùng để dựng mảng rồi truyền qua argv của `xargs` (dòng 857-859), không đổi hành vi khác của script | Mặc định không đổi: không truyền cờ thì engine tự quyết; `FROM_STORE=1` vẫn là mặc định (C11) | PASS |
+| `b6cd942` | copy icon lớn nhất của manifest đè `Icon.png` của trang welcome | Có, nhỏ | Không — khớp hành vi đường xcodebuild; dùng `try?` nên thiếu icon không làm hỏng assembly | Không | PASS |
+| `f296b3b` | thêm report Developer vào `plans/reports/` | Có | Không | Không | PASS |
 
 ## 2. Ràng buộc
 
 - **C2**: template là stub Swift đã compile, không phải runtime thông dịch — đúng tinh thần C2 và có tiền lệ engine binary trong bundle (ADR-0007 đã nêu). PASS.
 - **C3**: grep `viaduct` trên toàn bộ file mới (`HostTemplate/`, `HostTemplate.swift`, `batch-test.sh`, `project.yml`) trả rỗng. Template là stub của chính packager Apple sinh ra, không phải code đối thủ. PASS.
 - **C8**: chỉ `project.yml` (cả app lẫn `HostTemplate/project.yml`) bị sửa tay; cả hai project sinh ra đều được commit cùng — đúng pattern hiện có. PASS.
-- **C9**: không file nào trong `Sources/` bị đụng (`git diff --stat c8d203f..HEAD -- Sources/` rỗng); engine là package riêng. PASS.
+- **C9**: không file nào trong `Sources/` bị đụng (`git diff --stat c1857f7..HEAD -- Sources/` rỗng); engine là package riêng. PASS.
 - **C11**: Tester chạy `batch-test.sh -n 10 --packaging template` với nguồn mặc định store — run dir `.build/batch-test/20261211-223526/` còn trên đĩa, `summary.tsv` 10/10 PASS, meta ghi `via store`, tên extension là extension thật (Dualless, LeechBlock NG, BlockSite, Toby, Todoist, …), `durationMs` 269–7241 khớp báo cáo. PASS.
 
 ## 3. Ruling ba điểm Developer/Tester nêu
@@ -44,7 +44,7 @@ Không có mâu thuẫn thật. Cảnh báo của Developer về `STATS.md` gộ
 
 - (a) Không nối app code (`Sources/`) với cờ mới ở phase 1: chấp nhận. AC 1–8 không cần, default chưa đổi; phase 2 đổi một dòng ở `nativeArguments()`. Đúng scope tối thiểu.
 - (b) Stub tính appex id từ bundle id: cần thiết, nhỏ, đúng.
-- (c) Ký plain (không `--options runtime`) ở nhánh template: xác nhận có parity — đường xcode cũ cũng ký plain (`git show c8d203f:…Packaging.swift` dòng 501/515); hardened runtime nằm trên artifact template từ lúc build (`ENABLE_HARDENED_RUNTIME: YES` trong `HostTemplate/project.yml`). PASS.
+- (c) Ký plain (không `--options runtime`) ở nhánh template: xác nhận có parity — đường xcode cũ cũng ký plain (`git show c1857f7:…Packaging.swift` dòng 501/515); hardened runtime nằm trên artifact template từ lúc build (`ENABLE_HARDENED_RUNTIME: YES` trong `HostTemplate/project.yml`). PASS.
 - (e) `CFBundleExecutable` giữ tên stub `HostTemplate`: hệ quả của AC5 (copy byte-for-byte); Safari đọc plist. Chấp nhận, ghi chú cosmetic cho phase 2.
 - (f) Rẽ nhánh ở `Packaging.swift` thay vì `Pipeline.swift` như plan ghi: plan nhầm file, `Pipeline` chỉ gọi stage; sửa đúng chỗ. Chấp nhận.
 

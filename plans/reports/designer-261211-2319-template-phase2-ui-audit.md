@@ -1,11 +1,11 @@
-# Designer UI Audit — Phase 2 Template Packaging (`36ff0a9`, `a469368`, `9785bfd`)
+# Designer UI Audit — Phase 2 Template Packaging (`e3741e9`, `79cc147`, `b3c19cb`)
 
 **Vai trò:** Designer (Read-only UI/UX audit, không sửa code, không commit)  
 **Ngày:** 2026-12-11 23:25 (Asia/Saigon) · macOS · Branch `main`  
 **Phạm vi kiểm tra:**
-- Commit [36ff0a9](file:///Users/merlindumbledore/Projects/Vibeduck) (`refactor(app): Xcode no longer gates a conversion`)
-- Commit [a469368](file:///Users/merlindumbledore/Projects/Vibeduck) (`feat(copy): say Xcode is only for the signing certificate`)
-- Commit [9785bfd](file:///Users/merlindumbledore/Projects/Vibeduck) (`chore(project): regenerate for the renamed certificate message test` — chỉ cập nhật `Vibeduck.xcodeproj/project.pbxproj`, không đụng UI)
+- Commit [e3741e9](file:///Users/merlindumbledore/Projects/Vibeduck) (`refactor(app): Xcode no longer gates a conversion`)
+- Commit [79cc147](file:///Users/merlindumbledore/Projects/Vibeduck) (`feat(copy): say Xcode is only for the signing certificate`)
+- Commit [b3c19cb](file:///Users/merlindumbledore/Projects/Vibeduck) (`chore(project): regenerate for the renamed certificate message test` — chỉ cập nhật `Vibeduck.xcodeproj/project.pbxproj`, không đụng UI)
 - Tài liệu/code đối chiếu: [Sources/Features/Main/MainCards.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Main/MainCards.swift), [Sources/UserModeView.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/UserModeView.swift), [Sources/App.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/App.swift), [Sources/ConverterViewModel+Xcode.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/ConverterViewModel+Xcode.swift), [Sources/Features/Setup/SetupView.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Setup/SetupView.swift), [Sources/Features/Main/MainDashboard.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Main/MainDashboard.swift), [Sources/Theme.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Theme.swift), [Sources/Design/Tokens.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Design/Tokens.swift), [Sources/Design/Components.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Design/Components.swift), [Sources/Design/Copy.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Design/Copy.swift), [Sources/Features/Main/MainMotion.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Main/MainMotion.swift), [Sources/Features/Animation/Motion.swift](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Animation/Motion.swift), và [Resources/Localization/](file:///Users/merlindumbledore/Projects/Vibeduck/Resources/Localization).
 
 **Kiểm tra tự động đã chạy (read-only):**
@@ -17,7 +17,7 @@
 ## 1. Kết quả theo từng mục Checklist
 
 ### 1. Token gốc (màu, corner, spacing, typography) — **PASS về kỷ luật token** (có vấn đề ngữ nghĩa màu ở mục 3)
-- Không có màu, bán kính bo góc, khoảng cách, hay font literal mới nào được thêm vào trong `36ff0a9` hoặc `a469368`.
+- Không có màu, bán kính bo góc, khoảng cách, hay font literal mới nào được thêm vào trong `e3741e9` hoặc `79cc147`.
 - Card Xcode vẫn dùng cấu trúc `FailedCard` ([MainCards.swift:378-458](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Main/MainCards.swift#L378-L458)) đặt trong `dropCard` ([UserModeView.swift:329-379](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/UserModeView.swift#L329-L379)) và `xcodeGateActions` ([UserModeView.swift:650-749](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/UserModeView.swift#L650-L749)):
   - Corner: `Theme.Radius.xl` (`16pt`) cho card, `Theme.Radius.md` (`8pt`) qua `.buttonStyle(.primary)` / `.buttonStyle(.secondary)`.
   - Spacing: `Theme.Space.sm` (`8pt`), `Theme.Space.md` (`12pt`), `Theme.Space.xl` (`24pt`).
@@ -55,7 +55,7 @@ So sánh độ dài ký tự trước → sau ở tất cả chuỗi thay đổi
 - Ngoài ra, `cardPicks` ([UserModeView.swift:389-391](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/UserModeView.swift#L389-L391)) vẫn bọc nút ẩn chọn file trên toàn bộ card ở `.failed`, khiến click nhầm vào vùng card khi đang xem hướng dẫn chứng chỉ sẽ xoá card và mở hộp thoại chọn file (xem **F4**).
 
 ### 4. Motion — **PASS**
-- Không có animation/transition tùy tiện nào được thêm trong `36ff0a9` hay `a469368`.
+- Không có animation/transition tùy tiện nào được thêm trong `e3741e9` hay `79cc147`.
 - Mọi transition vẫn đi qua `Theme.Motion.pick(..., reduceMotion: reduceMotion)` (`bouncy` cho `vm.phase`, `durationStandard` cho `vm.phase == .failed`, `durationStamp.delay(0.15)` cho `stamped`, và `.pulseSymbol` có guard `reduceMotion` trong `MainMotion.swift`).
 - `UserModeView.swift:114` tiếp tục loại trừ `vm.needsXcode` khỏi `failShake` và `SoundPlayer.play(.error)`. (Lưu ý: con dấu `xmark.seal.fill` vẫn chạy hiệu ứng đóng dấu ở `MainCards.swift:417` chừng nào thẻ Xcode còn nằm chung trong `FailedCard` — xử lý cùng **F1**).
 
@@ -80,7 +80,7 @@ So sánh độ dài ký tự trước → sau ở tất cả chuỗi thay đổi
 
 ### F2 (`SHOULD-FIX`) — VoiceOver đọc `"Conversion Failed"` khi mở thẻ chứng chỉ Xcode
 - **Vị trí:** [UserModeView.swift:788-791](file:///Users/merlindumbledore/Projects/Vibeduck/Sources/UserModeView.swift#L788-L791).
-- **Hiện tượng:** `announce(.failed)` luôn phát `copy("main.failed.title", mode: mode)` (`"Conversion Failed"` / `"Chuyển đổi thất bại"`) ghép với `vm.failureSummary`, bất kể `vm.needsXcode` có đang bật hay không. Sau `36ff0a9`, không có lượt convert nào bị chặn hay thất bại khi mở thẻ này; VoiceOver phát thông báo sai lệch với cả nội dung trên card lẫn hành vi app. (Tương tự, `clearCertificateCard()` đưa `phase` về `.idle` cũng chưa phát thông báo VoiceOver nào).
+- **Hiện tượng:** `announce(.failed)` luôn phát `copy("main.failed.title", mode: mode)` (`"Conversion Failed"` / `"Chuyển đổi thất bại"`) ghép với `vm.failureSummary`, bất kể `vm.needsXcode` có đang bật hay không. Sau `e3741e9`, không có lượt convert nào bị chặn hay thất bại khi mở thẻ này; VoiceOver phát thông báo sai lệch với cả nội dung trên card lẫn hành vi app. (Tương tự, `clearCertificateCard()` đưa `phase` về `.idle` cũng chưa phát thông báo VoiceOver nào).
 - **Cách sửa đề xuất:** Trong `announce(.failed)`, rẽ nhánh khi `vm.needsXcode == true` để đọc headline của thẻ Xcode (dùng chung mapping với `MainCards.xcodeHeadlineKey` thay cho `"main.failed.title"`), và cân nhắc gọi `Announcer.say` ngắn gọn khi `clearCertificateCard()` chuyển trạng thái sang sẵn sàng (hoặc dựa vào copy mới ở **F3**).
 
 ### F3 (`NICE-TO-HAVE`) — Rủi ro cắt chữ `.lineLimit(4)` ở `xcodeMessage` và nhãn cũ `"Try Again"` trên nút cài xong
@@ -117,5 +117,5 @@ So sánh độ dài ký tự trước → sau ở tất cả chuỗi thay đổi
 - **Cần xử lý trước khi ship bản mới:** **F1** (tách giao diện đỏ + dấu `xmark.seal.fill` khỏi thẻ thiết lập chứng chỉ Xcode) và **F2** (sửa VoiceOver `announce(.failed)` không đọc `"Conversion Failed"` khi `vm.needsXcode == true`). **F3** và **F4** là cải tiến UX/copy nhẹ nhưng rất nên gộp cùng lượt chỉnh F1/F2.
 
 Status: DONE_WITH_CONCERNS
-Summary: UI audit xong cho 3 commit phase 2 (`36ff0a9`, `a469368`, `9785bfd`): token gốc, motion và giọng văn hai bảng copy đạt chuẩn (558 keys khớp, clean-room sạch), nhưng có 2 finding mức SHOULD-FIX (card chứng chỉ tùy chọn vẫn mặc nền/icon/dấu đóng `xmark.seal.fill` đỏ của `FailedCard`, và VoiceOver `Announcer.say` vẫn đọc `"Conversion Failed"`) cùng 2 finding NICE-TO-HAVE về độ dài/wording (`lineLimit(4)`, nút `"I Installed It, Try Again"`, và `cardPicks`).
+Summary: UI audit xong cho 3 commit phase 2 (`e3741e9`, `79cc147`, `b3c19cb`): token gốc, motion và giọng văn hai bảng copy đạt chuẩn (558 keys khớp, clean-room sạch), nhưng có 2 finding mức SHOULD-FIX (card chứng chỉ tùy chọn vẫn mặc nền/icon/dấu đóng `xmark.seal.fill` đỏ của `FailedCard`, và VoiceOver `Announcer.say` vẫn đọc `"Conversion Failed"`) cùng 2 finding NICE-TO-HAVE về độ dài/wording (`lineLimit(4)`, nút `"I Installed It, Try Again"`, và `cardPicks`).
 Concerns/Blockers: Không có blocker; cần xử lý F1 và F2 (và cân nhắc F3/F4) trước khi ship để giao diện và VoiceOver không mâu thuẫn với thông điệp "Xcode chỉ cần cho chứng chỉ ký".

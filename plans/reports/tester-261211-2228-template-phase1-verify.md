@@ -2,7 +2,7 @@
 
 Ngày 2026-12-11, 22:28–22:38 +0700. Verify độc lập từng AC của
 [plan.md](../261211-2033-xcode-free-packaging/plan.md) trên 7 commit local kể từ
-`c8d203f` (chưa push, `git status` sạch). Không sửa code. Môi trường: macOS
+`c1857f7` (chưa push, `git status` sạch). Không sửa code. Môi trường: macOS
 27.3 arm64, Xcode đầy đủ, Agent Duck.app đã cài ở /Applications.
 
 Kết quả: **8/8 PASS**, kèm các ghi chú ở phần Bất thường.

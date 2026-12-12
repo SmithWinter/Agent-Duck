@@ -1,4 +1,4 @@
-# QC ruling — registration confirmation wave (65e1844, 0c0547a, 9dfd2af, a24d2b1)
+# QC ruling — registration confirmation wave (65e1844, 0c0547a, 9cb6631, a24d2b1)
 
 Auditor: QC role (mistral-large-4-0), read-only. Base: `3ccb479`. Evidence read:
 the full diff of all four commits, [Install.swift](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Install.swift) end to end,
@@ -52,7 +52,7 @@ purposes (fresh install vs. recovery action) and the rule is documented and pinn
 Localization: one vi entry added, no `copy()` table touched, so `gen-copy.py` was correctly not
 run.
 
-### 9dfd2af — fix(engine): register over a stale record instead of trusting its path — PASS
+### 9cb6631 — fix(engine): register over a stale record instead of trusting its path — PASS
 
 Mechanism, verified in code: before touching each appex, `existingRecordUUIDs` queries the listing
 and captures the UUIDs of records whose normalized path equals the appex's; `pluginkit -r`
@@ -86,7 +86,7 @@ live-verified by the PM; a future reorder would fail closed, not open).
 
 **Closed.** The Tester's live run proved the 65e1844 read-back could be satisfied by the
 previous registration at the same path after the in-place swap, with the daemon then dropping
-that record. 9dfd2af removes precisely that satisfaction path: the pre-existing record's UUID is
+that record. 9cb6631 removes precisely that satisfaction path: the pre-existing record's UUID is
 captured before removal and excluded from confirmation, so the only record that can confirm is
 one this run's add created. The capture → remove → add → fresh-UUID-confirm sequence matches the
 daemon behaviors the Tester observed (async processing, no-op add on existing record, record
@@ -122,11 +122,11 @@ worst remaining outcome is a loud INSTALL_FAILED.
 
 **SHIP.** All three fixes do what they claim, are minimal, keep public contracts stable, pin the
 behavior (including fail-open/fail-loud rules) with tests I re-confirmed green, and the Tester's
-re-install objection is closed by 9dfd2af both in code and in the PM's live re-verification.
+re-install objection is closed by 9cb6631 both in code and in the PM's live re-verification.
 Conditions for the release (belong to the PM, not blockers): run the full app gate
 (`bash scripts/test.sh`) before publish, and list the layer-3 prune / LS garbage as a known
 issue with the `lsregister -u` follow-up.
 
 Status: DONE_WITH_CONCERNS
-Summary: All three commits pass — engine and Fix path now register Launch Services first, confirm via PlugInKit read-back, and 9dfd2af's stale-UUID check closes the re-install hole the Tester reproduced live; engine InstallerTests re-run green (18/0). Ship, with the layer-3 daemon prune and LS garbage records documented as known issues for the follow-up.
+Summary: All three commits pass — engine and Fix path now register Launch Services first, confirm via PlugInKit read-back, and 9cb6631's stale-UUID check closes the re-install hole the Tester reproduced live; engine InstallerTests re-run green (18/0). Ship, with the layer-3 daemon prune and LS garbage records documented as known issues for the follow-up.
 Concerns/Blockers: The layer-3 overnight prune and the per-build LS garbage records are real but unproven as a cause and correctly deferred; the resignBlocking tail and SafariExtensionReinstaller still use the old order (surfaced and recoverable via the fixed Fix path).

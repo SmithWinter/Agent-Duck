@@ -9,7 +9,7 @@ engine vào bundle và cách app gọi nó ở
 [../architecture/engine-subprocess.md](../architecture/engine-subprocess.md).
 Giai đoạn nào đang làm ở [../architecture/migration.md](../architecture/migration.md).
 
-Trạng thái ghi ngày 2026-12-12 (HEAD `a5fad70`). Engine đi hết pipeline:
+Trạng thái ghi ngày 2026-12-12 (HEAD `a179fb7`). Engine đi hết pipeline:
 `extracting → reading → staging → packaging → building`, lắp app từ host
 template có sẵn trong bundle rồi ký (ad-hoc hoặc identity đã chọn), ghi report,
 rồi kết thúc bằng `result` với exit 0 — `xcodebuild` chỉ chạy khi gọi với

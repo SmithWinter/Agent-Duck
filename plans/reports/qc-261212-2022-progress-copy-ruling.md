@@ -2,19 +2,19 @@
 
 - **Ngày:** 2026-12-12, 20:22 ICT
 - **Vai trò:** QC — read-only tuyệt đối (không sửa file, không chạy test của project, không push)
-- **Đối tượng audit:** commit `ee3cafd` (copy-main.json + 4 bảng .strings gen) và commit `a0c82ef` (1 dòng comment ở `Sources/ConverterViewModel.swift:391-392`)
+- **Đối tượng audit:** commit `2f79589` (copy-main.json + 4 bảng .strings gen) và commit `bf3b8af` (1 dòng comment ở `Sources/ConverterViewModel.swift:391-392`)
 - **Chuẩn đối chiếu:** [designer-261212-2013-progress-copy-brief.md](/Users/merlindumbledore/Projects/Vibeduck/plans/reports/designer-261212-2013-progress-copy-brief.md) (bảng giá trị là gốc), [developer-261212-2016-progress-copy.md](/Users/merlindumbledore/Projects/Vibeduck/plans/reports/developer-261212-2016-progress-copy.md), [tester-261212-2019-progress-copy-verify.md](/Users/merlindumbledore/Projects/Vibeduck/plans/reports/tester-261212-2019-progress-copy-verify.md), ADR-0007 ([docs/adr/0007-template-packaging.md](/Users/merlindumbledore/Projects/Vibeduck/docs/adr/0007-template-packaging.md))
 
 ## 1. Chấm diff theo từng commit
 
-### `ee3cafd` — `fix(copy): tell the truth about the template route phases`
+### `2f79589` — `fix(copy): tell the truth about the template route phases`
 
 - **Scope:** đúng 5 file (copy-main.json + Copy/CopyAgent × en/vi), 36 dòng đổi, 0 key thêm/xoá — khớp khai báo của Developer và Tester. Không file nào ngoài phạm vi.
 - **Khớp brief:** tôi đối chiếu trực tiếp diff với bảng giá trị của Designer: **20/20 ô giá trị khớp chính xác** (5 key × 4 biến thể). Riêng `progress.phase.packaging.title` nhánh `agent` không đổi vì vốn đã đúng (`Đang chuẩn bị giấy tờ Safari` / `Preparing Safari papers`) — giải thích này đúng, nên diff là 36 dòng chứ không 40.
 - **Commit message trung thực:** đúng — message và body mô tả chính xác những gì diff làm (bỏ Xcode/dự án/"một hai phút", thay bằng kiểm tra máy / chuẩn bị mẫu app + chữ ký / lắp ráp và ký trong vài giây). Không thổi phồng, không thiếu sót.
 - **Đúng thực tế kỹ thuật:** ADR-0007 xác nhận route mặc định là host template: lắp bundle từ template → ghi Info.plist → codesign, phần native chỉ ~1–3 giây. Copy mới ("thường chỉ mất vài giây", có hedging "thường/usually" để bao cả fallback `--packaging xcode`) nói đúng sự thật. `checking` đo toolchain + chứng chỉ ký nên "kiểm tra máy/your Mac" là đúng.
 
-### `a0c82ef` — `docs(copy): stop quoting a phase title that no longer exists`
+### `bf3b8af` — `docs(copy): stop quoting a phase title that no longer exists`
 
 - Sửa đúng 1 dòng comment tại [Sources/ConverterViewModel.swift:391-392](/Users/merlindumbledore/Projects/Vibeduck/Sources/ConverterViewModel.swift): từ `card shows "Checking Xcode…"` thành `card shows the checking phase's title` — giải quyết đúng và đủ concern mà Developer nêu trong OBJECTIONS (comment trích chuỗi copy cũ đã lệch). Không đụng runtime, không plan ID trong comment. Message trung thực.
 - Về scope: wave khai báo "thuần copy", nhưng đây là 1 dòng docs nội bộ gắn trực tiếp với key vừa đổi — gộp vào là hợp lý, không phải scope creep.
@@ -46,8 +46,8 @@
 **Remaining risks:**
 1. Trailer AI-reference trên commit do harness chèn, xung đột quy ước "không AI reference" của repo — maintainer quyết định khi push.
 2. Chuỗi nhắc tên đối thủ pre-existing trong một số file ngoài wave (mục 3) — rủi ro clean-room tồn đọng, nên được xử lý bằng wave riêng.
-3. Full gate (toàn bộ suite ~1065 test) chưa chạy trên hai commit này — PM cho biết sẽ chạy sau ruling; wave trước đã xanh trên `256cabb`, và wave này chỉ đổi copy + 1 comment nên rủi ro regression rất thấp.
+3. Full gate (toàn bộ suite ~1065 test) chưa chạy trên hai commit này — PM cho biết sẽ chạy sau ruling; wave trước đã xanh trên `24e9b98`, và wave này chỉ đổi copy + 1 comment nên rủi ro regression rất thấp.
 
 Status: DONE
-Summary: Audit hai commit copy (ee3cafd, a0c82ef) cho thấy diff khớp brief Designer 20/20 giá trị, đúng 5 key, .strings đồng bộ JSON (tự kiểm 20/20), giọng agent/standard nhất quán, không còn chuỗi sai thực tế template route, comment fix giải quyết đúng objection của Developer; C11 không kích hoạt là đúng. Verdict SHIP cho đóng wave.
+Summary: Audit hai commit copy (2f79589, bf3b8af) cho thấy diff khớp brief Designer 20/20 giá trị, đúng 5 key, .strings đồng bộ JSON (tự kiểm 20/20), giọng agent/standard nhất quán, không còn chuỗi sai thực tế template route, comment fix giải quyết đúng objection của Developer; C11 không kích hoạt là đúng. Verdict SHIP cho đóng wave.
 Concerns/Blockers: Không có blocker. Hai remaining risks: trailer AI-reference do harness chèn trên commit, và chuỗi nhắc tên đối thủ pre-existing ở một số file ngoài wave (clean-room tồn đọng).

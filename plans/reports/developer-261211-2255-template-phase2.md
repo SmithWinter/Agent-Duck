@@ -1,8 +1,8 @@
 # Developer report — Phase 2 "prebuilt host template" (đảo default + C1 + docs + UI)
 
 Ngày 2026-12-11 22:55 → 23:2x, repo `/Users/merlindumbledore/Projects/Vibeduck`, branch `main`,
-checkout chung. Không push, không bump version. Commits local: `3bde390`, `36ff0a9`, `a469368`,
-`f425d61`, `9785bfd`, `0fd6d5f` + commit report này.
+checkout chung. Không push, không bump version. Commits local: `5a2788b`, `e3741e9`, `79cc147`,
+`aea73fa`, `b3c19cb`, `9bec6e8` + commit report này.
 
 ## FINDINGS
 

@@ -3,13 +3,13 @@ type: developer-report
 date: 2026-12-12 19:39 (cập nhật 19:52)
 plan: ../261212-1905-onboard-rework/plan.md
 phase: 2 + 3 (SetupFlow/SetupView + copy + tests + docs)
-commits: 2bbd337 (phase 2), b5ec5b0 (phase 3)
+commits: 0e446d2 (phase 2), 3de31cc (phase 3)
 gate: PASSED — typecheck toàn app 0 error, ConvertReadinessTests + SetupFlowTests xanh bằng xcodebuild thật
 ---
 
 # Báo cáo Developer — phase 2 + 3
 
-Phase 2 và 3 xong, commit local `2bbd337` (code + copy + test) và `b5ec5b0`
+Phase 2 và 3 xong, commit local `0e446d2` (code + copy + test) và `3de31cc`
 (docs), không push, không bump version. Gate của wave đã chạy hết bằng Xcode thật:
 typecheck toàn app 0 error, `ConvertReadinessTests` (11 test) và `SetupFlowTests`
 (12 test) cùng xanh. Hai khoản nợ test 1 và 2 trong plan đã được trả trong turn
@@ -270,5 +270,5 @@ Status (lần 1): BLOCKED — PM sau đó chọn nới gate, rồi Xcode đượ
 chạy này đã trả nợ 1–2.
 
 Status: DONE
-Summary: Phase 2 + 3 xong trong commit `2bbd337` và `b5ec5b0`: checklist thành engine → diskAccess → storeButton → signing theo brief, check ConvertReadiness thật ở bước đầu, copy hai pipeline khớp 562 key, docs viết lại; typecheck 147 file 0 error và hai suite hẹp chạy thật xanh 23/23.
+Summary: Phase 2 + 3 xong trong commit `0e446d2` và `3de31cc`: checklist thành engine → diskAccess → storeButton → signing theo brief, check ConvertReadiness thật ở bước đầu, copy hai pipeline khớp 562 key, docs viết lại; typecheck 147 file 0 error và hai suite hẹp chạy thật xanh 23/23.
 Concerns/Blockers: Nợ 3–5 (full gate, smoke convert thật, reviewer pipeline) vẫn mở; UI mới chưa được xem bằng mắt nên chiều cao ở minHeight 600 là rủi ro chưa kiểm.

@@ -1,6 +1,6 @@
 ---
 title: "Bỏ phụ thuộc Xcode khi convert — prebuilt host template (ADR-0007)"
-status: PHASE 2 DONE (2026-12-12 09:42) — Developer 7 commit (3bde390…b5a0b3b) + PM fix findings b81e53e, 5685919; Designer audit F1-F3 sửa, F4 cardPicks ruling GIỮ NGUYÊN (QC); Tester P1-P7 PASS + P8 PASS sau fix token contrast (ContrastTests 14/0), batch store n=10 default mới 10/10 (run 20261212-093248); full gate all green EXIT=0 trên cây 5685919; QC SHIP không blocker. Còn hẹn: watch AC3-24h (cron 22:45 ngày 12-12 tự xử, app "VDTest Alpha" giữ ở /Applications tới lúc đó); keep-settings trong Safari UI cần kiểm tay một lần khi dùng thật. Push / version bump chờ maintainer duyệt riêng.
+status: PHASE 2 DONE (2026-12-12 09:42) — Developer 7 commit (5a2788b…b2acf2f) + PM fix findings 3edf02a, 3a03539; Designer audit F1-F3 sửa, F4 cardPicks ruling GIỮ NGUYÊN (QC); Tester P1-P7 PASS + P8 PASS sau fix token contrast (ContrastTests 14/0), batch store n=10 default mới 10/10 (run 20261212-093248); full gate all green EXIT=0 trên cây 3a03539; QC SHIP không blocker. Còn hẹn: watch AC3-24h (cron 22:45 ngày 12-12 tự xử, app "VDTest Alpha" giữ ở /Applications tới lúc đó); keep-settings trong Safari UI cần kiểm tay một lần khi dùng thật. Push / version bump chờ maintainer duyệt riêng.
 created: 2026-12-11
 ---
 
@@ -115,7 +115,7 @@ audit phần setup UI (đây là chỗ Phase 2 đụng giao diện).
 
 ## Dependencies
 
-- Sau wave registration (đã xong, commit `9dfd2af`): nhánh template tái dùng
+- Sau wave registration (đã xong, commit `9cb6631`): nhánh template tái dùng
   registration confirmation + stale-UUID logic — không được lặp lại bug đó.
 - Không phụ thuộc tiến trình nào khác đang chạy.
 

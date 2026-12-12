@@ -1,12 +1,12 @@
 ---
 title: "Làm lại onboarding lần cài mới theo ADR-0007 — check component + quyền"
 status: XONG (2026-12-12 20:11) — QC verdict SHIP cho đóng wave. Developer 3
-phase (9fef78b, 2bbd337, b5ec5b0, 2f155b2) + PM fix 2 finding Designer
-(845dd42 VoiceOver, 256cabb centre); Designer audit FIX_SMALL (F2 chấp nhận —
+phase (ab6afb1, 0e446d2, 3de31cc, 18bb0fd) + PM fix 2 finding Designer
+(69e3790 VoiceOver, 24e9b98 centre); Designer audit FIX_SMALL (F2 chấp nhận —
 lưới cuộn an toàn, F4 hoãn sang pass chuẩn hoá copy); Tester 9/9 AC PASS bằng
 thực thi (41/41 test hẹp, docs checklist khớp, smoke convert thật template
-PACK 3043ms 0 blocking); full gate 1065 test 0 failure chạy HAI LẦN (2f155b2
-và 256cabb, .build/full-gate-onboard.log + full-gate-final.log). Toàn bộ nợ
+PACK 3043ms 0 blocking); full gate 1065 test 0 failure chạy HAI LẦN (18bb0fd
+và 24e9b98, .build/full-gate-onboard.log + full-gate-final.log). Toàn bộ nợ
 test đã trả trong wave. Remaining risks chuyển gate pre-publish (xem cuối
 file). KHÔNG push — push/publish là quyết định maintainer.
 
@@ -26,8 +26,8 @@ danh sách dưới đây xanh trên máy này sau khi Xcode được cài lại:
 **TRẠNG THÁI TRẢ NỢ (20:11) — trả hết, trong wave:**
 1-2 trả ở turn Developer cuối (23/23 test hẹp xanh qua xcodebuild thật, report
 developer-261212-1910-onboard-phase23.md); 3 trả bằng hai lần full gate 1065
-test 0 failure (.build/full-gate-onboard.log trên 2f155b2,
-.build/full-gate-final.log trên 256cabb); 4 trả bằng Tester smoke (report
+test 0 failure (.build/full-gate-onboard.log trên 18bb0fd,
+.build/full-gate-final.log trên 24e9b98); 4 trả bằng Tester smoke (report
 tester-261212-1953-onboard-verify.md — bản thân lượt walkthrough GUI không
 mở được vì history copy sang domain .dev, QC ruling chấp nhận fallback
 test + code làm evidence, xem remaining risks); 5 trả: Designer audit
@@ -137,7 +137,7 @@ tại onboarding thay vì chết ở lần convert đầu.
    reduce-motion vẫn là fade 150ms, VoiceOver cho dòng mới, pattern checklist
    giữ nguyên.
 8. **Docs**: `docs/features/setup.md` viết lại theo flow mới, checklist kiểm
-   chứng cuối file chạy đúng từng lệnh (chuẩn của commit `e13892d`).
+   chứng cuối file chạy đúng từng lệnh (chuẩn của commit `ffe7bc5`).
 9. **Smoke thật của Tester**: setup mới chạy xong trên máy không mở Xcode lần
    nào, rồi một lần convert thật qua app thành công (C11 không bắt buộc batch 10
    vì không đụng transform/packaging/ký/install/register, nhưng một convert
