@@ -95,9 +95,10 @@ log trong app; app không tự parse prose của engine nữa mà đọc event J
 
 ## 6. Log, report và dữ liệu của app nằm ở đâu
 
-- **Report của mỗi lượt chuyển đổi**: `~/Library/Application Support/Vibeduck/reports/<yyyyMMdd-HHmmss>/`
+- **Report của mỗi lượt chuyển đổi**: `~/Library/Application Support/Vibeduck/reports/<yyyyMMdd-HHmmss>-<id>/`
   (file `CONVERSION_REPORT.json`, đường dẫn do engine tính —
-  `Engine/Sources/EngineCLI/Runner.swift:171-189`).
+  `Engine/Sources/EngineCLI/Runner.swift`). `<id>` là sáu ký tự riêng của lượt chạy:
+  convert nhiều extension cùng lúc thì mỗi lượt vẫn có thư mục riêng, không đè lên nhau.
 - **Lịch sử chuyển đổi và bản lưu trữ nguồn**: `~/Library/Application
   Support/Vibeduck/` (thư mục con `sources/` lưu source archive của từng
   extension — `Sources/ExtensionUpdater.swift:115`), icon và dữ liệu khác cùng

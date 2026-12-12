@@ -276,6 +276,26 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(sequences, Array(1...sequences.count))
     }
 
+    /// A batch converts several extensions at once, so several runs start inside
+    /// the same second. One folder per timestamp let the last writer of that second
+    /// overwrite the evidence of the others: every row reported the same report
+    /// path, and only one file was there. The folder now identifies the run.
+    func testEachRunGetsItsOwnReportFolderInTheSameSecond() throws {
+        let now = Date(timeIntervalSince1970: 1_797_000_000)
+        let first = Runner.reportDirectory(date: now, runID: "aaaaaa")
+        let second = Runner.reportDirectory(date: now, runID: "bbbbbb")
+        XCTAssertNotEqual(first, second)
+
+        // Still sortable by the second the run started, which is what the folder
+        // name is for.
+        let stamp = first.lastPathComponent
+        XCTAssertTrue(stamp.hasPrefix("20261211-144000-"), stamp)
+        XCTAssertEqual(second.lastPathComponent, stamp.replacingOccurrences(of: "aaaaaa", with: "bbbbbb"))
+
+        // And the default is unique without being told to be.
+        XCTAssertNotEqual(Runner.reportDirectory(date: now), Runner.reportDirectory(date: now))
+    }
+
     private func writeTemporary(_ bytes: [UInt8], as name: String) throws -> String {
         let directory = URL(fileURLWithPath: NSTemporaryDirectory())
             .appendingPathComponent("vibeduck-runner-\(UUID().uuidString)")

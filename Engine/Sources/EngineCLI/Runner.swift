@@ -204,9 +204,12 @@ public struct Runner {
     /// (`Sources/Features/Health/ReportStore.swift`), so a user filing a bug finds
     /// the conversion report and the app report side by side. One directory per
     /// run: two conversions of the same extension must not overwrite each other's
-    /// evidence.
+    /// evidence. The timestamp alone does not identify a run — a batch converts
+    /// several extensions at once and they all start inside the same second — so
+    /// each folder carries a short id of its own.
     static func reportDirectory(
         date: Date = Date(),
+        runID: String = UUID().uuidString.prefix(6).lowercased(),
         fileManager: FileManager = .default
     ) -> URL {
         let formatter = DateFormatter()
@@ -223,7 +226,7 @@ public struct Runner {
         return base
             .appendingPathComponent("Vibeduck", isDirectory: true)
             .appendingPathComponent("reports", isDirectory: true)
-            .appendingPathComponent(formatter.string(from: date), isDirectory: true)
+            .appendingPathComponent("\(formatter.string(from: date))-\(runID)", isDirectory: true)
     }
 
     public static func writeToStandardOutput(_ line: String) {

@@ -157,9 +157,9 @@ kích hoạt extension này."** kèm nút **"Mở Cài đặt Safari"**
   một lần ở cuối).
 - **Report** của lượt chuyển đổi — thứ engine đã sửa, cảnh báo, và đường dẫn
   app đã cài — được ghi vào
-  `~/Library/Application Support/Vibeduck/reports/<yyyyMMdd-HHmmss>/`
+  `~/Library/Application Support/Vibeduck/reports/<yyyyMMdd-HHmmss>-<id>/`
   (file `CONVERSION_REPORT.json`, đường dẫn do engine tự tính,
-  `Engine/Sources/EngineCLI/Runner.swift:171-189`).
+  `Engine/Sources/EngineCLI/Runner.swift`).
 - Extension vào **lịch sử**: xem ở **Settings → Extensions** (danh sách
   **"Extension đã chuyển đổi (%d)"**) và trong menu **"Extension đã chuyển đổi"**
   ở thanh menu (tối đa 8 mục mới nhất). Lịch sử và bản lưu trữ nguồn (source

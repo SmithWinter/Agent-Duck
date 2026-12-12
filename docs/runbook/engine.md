@@ -14,7 +14,7 @@ Trạng thái ghi ngày 2026-11-24 (HEAD `e963f11` cộng phần docs chưa comm
 `xcodebuild`, ký ad-hoc, ghi report, rồi kết thúc bằng `result` với exit 0. Đường
 chạy thật của app là engine này (`NativeEngine`), không còn là engine node. Một
 phiên chạy tay mất khoảng 30 giây vì nó build một `.appex` thật, và nó ghi report
-vào `~/Library/Application Support/Vibeduck/reports/`.
+vào `~/Library/Application Support/Vibeduck/reports/<yyyyMMdd-HHmmss>-<id>/`.
 
 ## 1. Build binary
 
@@ -90,8 +90,8 @@ trong đường dẫn tạm được rút gọn thành `…`):
 {"v":1,"seq":8,"type":"phase","phase":"building"}
 {"v":1,"seq":9,"type":"artifact","phase":"building","kind":"appex","path":"…/T/vibeduck-engine-…/build/Build/Products/Release/Demo.app/Contents/PlugIns/Demo Extension.appex","bundleID":"com.vibeduck.demo.appex","signed":true,"adhoc":true}
 {"v":1,"seq":10,"type":"artifact","phase":"building","kind":"app","path":"…/T/vibeduck-engine-…/build/Build/Products/Release/Demo.app","bundleID":"com.vibeduck.demo","signed":true,"adhoc":true}
-{"v":1,"seq":11,"type":"artifact","phase":"building","kind":"report","path":"/Users/…/Library/Application Support/Vibeduck/reports/20261124-154001/CONVERSION_REPORT.json"}
-{"v":1,"seq":12,"type":"result","phase":"building","ok":true,"appPath":"…/T/vibeduck-engine-…/build/Build/Products/Release/Demo.app","bundleID":"com.vibeduck.demo","durationMs":30824,"counts":{"transforms":2,"degraded":0,"issues":1,"blockingIssues":0},"reportPath":"/Users/…/Library/Application Support/Vibeduck/reports/20261124-154001/CONVERSION_REPORT.json"}
+{"v":1,"seq":11,"type":"artifact","phase":"building","kind":"report","path":"/Users/…/Library/Application Support/Vibeduck/reports/20261124-154001-3f9a2c/CONVERSION_REPORT.json"}
+{"v":1,"seq":12,"type":"result","phase":"building","ok":true,"appPath":"…/T/vibeduck-engine-…/build/Build/Products/Release/Demo.app","bundleID":"com.vibeduck.demo","durationMs":30824,"counts":{"transforms":2,"degraded":0,"issues":1,"blockingIssues":0},"reportPath":"/Users/…/Library/Application Support/Vibeduck/reports/20261124-154001-3f9a2c/CONVERSION_REPORT.json"}
 ```
 
 exit 0.
