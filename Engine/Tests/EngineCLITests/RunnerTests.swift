@@ -238,6 +238,27 @@ final class RunnerTests: XCTestCase {
         XCTAssertEqual(lines.last?["fix"] as? String, "RETRY_OR_REPORT")
     }
 
+    /// A manifest that parses but lacks `version` is a real answer, not a JSON
+    /// syntax error: the file parses, and telling its owner otherwise sends them
+    /// looking for a comma out of place. The case name stays in `detail`, where
+    /// a log reader can still see exactly which field was missing.
+    func testAManifestThatParsesButLacksAFieldNamesTheField() throws {
+        var builder = ZipBuilder()
+        builder.add("manifest.json", #"{"manifest_version":3,"name":"NoVer"}"#)
+        let path = try writeTemporary(builder.build(), as: "nover.zip")
+
+        let output = run([path, "--contract-version", "1"])
+        XCTAssertEqual(output.code, .engineError)
+
+        let lines = try output.jsonLines()
+        XCTAssertEqual(lines.last?["code"] as? String, "MANIFEST_INVALID")
+        let message = try XCTUnwrap(lines.last?["message"] as? String)
+        XCTAssertTrue(message.contains("version"), message)
+        XCTAssertFalse(message.contains("not valid JSON"), message)
+        let detail = try XCTUnwrap(lines.last?["detail"] as? String)
+        XCTAssertTrue(detail.contains("missingField"), detail)
+    }
+
     /// A manifest that parses but declares MV1 is not something this engine can
     /// convert, and saying so is better than failing later inside the packager.
     func testManifestVersionOneIsInputUnsupported() throws {

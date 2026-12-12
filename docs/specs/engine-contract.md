@@ -297,7 +297,7 @@ của `error.blocking`.
 | `CONVERSION_INCOMPLETE` | engine thoát mà chưa tới `installing` | `conversion did not complete` | `RETRY_OR_REPORT` | có |
 | `INPUT_UNREADABLE` | input không đọc được: zip/crx hỏng, không giải nén được; hoặc thư mục unpacked quá giới hạn (số entry / tổng dung lượng) hoặc chứa symlink | `cannot read the archive` | `CHOOSE_INPUT` | có |
 | `INPUT_UNSUPPORTED` | không có `manifest.json` ở gốc | `not a browser extension` | `CHOOSE_INPUT` | có |
-| `MANIFEST_INVALID` | `manifest.json` không parse được | `manifest.json is not valid JSON` | `RETRY_OR_REPORT` | có |
+| `MANIFEST_INVALID` | `manifest.json` không dùng được: hoặc không parse được, hoặc parse được nhưng thiếu field bắt buộc / sai kiểu (ví dụ không có `version`) | nêu đúng lỗi: `manifest.json has no <field>`, `manifest.json's <field> is not <expected>`, `manifest.json is not a JSON object` | `RETRY_OR_REPORT` | có |
 | `COMPAT_BLOCKING` | analyzer tìm thấy lỗi blocking | `the extension has blocking errors` | `NONE` | có |
 | `SIGNING_NO_IDENTITY` | `xcodebuild` hỏng vì lý do ký (log có "signing certificate" hoặc "signing identity") | `no signing identity for team <id>` | `OPEN_XCODE_SETTINGS` | có |
 | `SIGNING_FAILED` | `codesign` khác 0 | `codesign exited <code>` | `OPEN_XCODE_SETTINGS` | có |

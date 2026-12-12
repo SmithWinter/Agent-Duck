@@ -135,7 +135,7 @@ public enum ErrorCode: String, Sendable, CaseIterable {
         case .conversionIncomplete: return "conversion did not complete"
         case .inputUnreadable: return "cannot read the archive"
         case .inputUnsupported: return "not a browser extension"
-        case .manifestInvalid: return "manifest.json is not valid JSON"
+        case .manifestInvalid: return "manifest.json is not a usable extension manifest"
         case .compatBlocking: return "the extension has blocking errors"
         case .signingNoIdentity: return "no signing identity for team <id>"
         case .signingFailed: return "codesign exited <code>"

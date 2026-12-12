@@ -447,10 +447,31 @@ public struct Pipeline {
         case .invalid(let reason):
             return EngineError(
                 code: .manifestInvalid,
-                message: "manifest.json is not valid JSON",
+                message: Self.sentence(for: reason),
                 detail: "\(input): \(reason)",
                 phase: .reading
             )
+        }
+    }
+
+    /// What is wrong with a manifest that parsed but is not usable.
+    ///
+    /// Every one of these used to answer "manifest.json is not valid JSON",
+    /// which is false the moment the file parses: an extension whose manifest
+    /// carries no `version` sent its user hunting for a syntax error that is
+    /// not there. The detail keeps the case name, as `ArchiveError` does, so a
+    /// log still names the exact rejection.
+    static func sentence(for reason: ManifestError) -> String {
+        switch reason {
+        case .notAnObject:
+            return "manifest.json is not a JSON object"
+        case .unsupportedVersion(let version):
+            return "manifest_version is \(version.map(String.init) ?? "missing"), "
+                + "only 2 and 3 are supported"
+        case .missingField(let field):
+            return "manifest.json has no \(field)"
+        case .wrongType(let field, let expected):
+            return "manifest.json's \(field) is not \(expected)"
         }
     }
 }
