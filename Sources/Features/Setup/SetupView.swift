@@ -189,8 +189,7 @@ struct SetupView: View {
         // The readiness row carries a status the words don't say, so it names that
         // status as its value; the other rows read from their label alone.
         if step == .engine {
-            headerButton(step, number: number, open: open, done: done)
-                .accessibilityLabel(engineLabel)
+            engineHeader(number: number, open: open, done: done)
                 .accessibilityValue(engineValue)
         } else {
             headerButton(step, number: number, open: open, done: done)
@@ -575,6 +574,27 @@ struct SetupView: View {
     private var engineLabel: String {
         "\(copy("setup.step.engine.title", mode: mode)). "
             + copy("setup.step.engine.desc", mode: mode)
+    }
+
+    /// The engine row's button, carrying its own VoiceOver label: a label on a
+    /// button replaces the words of everything inside it, and the open failed
+    /// row's diagnosis lives inside that button — so the label carries it, or
+    /// the row is read without ever naming what is wrong.
+    private func engineHeader(number: Int, open: Bool, done: Bool) -> some View {
+        var label = engineLabel
+        if open, let diagnosis = failedDiagnosis {
+            label += ". \(diagnosis)"
+        }
+        return headerButton(.engine, number: number, open: open, done: done)
+            .accessibilityLabel(label)
+    }
+
+    /// The failed row's diagnosis and its reassurance, as one sentence for
+    /// VoiceOver. Nil while the install is healthy or still measuring.
+    private var failedDiagnosis: String? {
+        guard let readiness = flow.readiness, !readiness.isReady else { return nil }
+        return "\(copy(Self.diagnosticKey(readiness), mode: mode)). "
+            + copy("setup.engine.diag.reassurance", mode: mode)
     }
 
     /// What the readiness row found, for VoiceOver: the pill's colour is the only
