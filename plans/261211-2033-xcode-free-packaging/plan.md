@@ -25,7 +25,13 @@ từ build tree. Đường xcodebuild giữ nguyên sau cờ làm fallback.
 2. `stats.json` ghi `seconds` ≤ 5 cho lần convert template đầu tiên (đường
    native ~1–3s + install/register; hệ số an toàn cho máy chậm).
 3. Appex assembled đăng ký được: health check `pluginkit -mAvvv -i <appex-id>`
-   thấy record có UUID tươi sau convert, sống qua 24h không bị prune.
+   thấy record có UUID tươi sau convert, sống qua 24h không bị prune. GHI NHẬN
+   2026-12-12: record tươi ECB22706… xác nhận lúc 22:33 ngày 11-12; app test
+   "VDTest Alpha" bị xoá khỏi /Applications ngoài phiên làm việc lúc ~18:40 ngày
+   12-12 (khoảng 20h sau khi cài, record pluginkit cũng không còn) — mốc 24h
+   không đánh giá được nữa, cron theo dõi đã huỷ. Bằng chứng sống còn lại: ba
+   lần xác nhận live qua pluginkit ở phase 1 + phase 2 (AC8) và batch store
+   10/10; nếu cần mốc 24h đúng chuẩn, cài lại app test và theo dõi lại.
 4. `bash scripts/batch-test.sh --packaging template` (hoặc tương đương): 10/10
    extension **thật lấy ngẫu nhiên từ Chrome Web Store** (nguồn mặc định của
    script, theo ràng buộc C11) ok trên đường template. Fixture tự chế không
