@@ -2,8 +2,8 @@
 type: tester-report
 date: 2026-12-12 20:10
 plan: ../261212-1905-onboard-rework/plan.md
-scope: verify độc lập từng AC sau phase 2/3 + 2 commit fix PM (6676050, b5bed72)
-tree: HEAD `b5bed72` tại lúc chạy
+scope: verify độc lập từng AC sau phase 2/3 + 2 commit fix PM (845dd42, 256cabb)
+tree: HEAD `256cabb` tại lúc chạy
 ---
 
 # Báo cáo Tester — verify onboarding rework

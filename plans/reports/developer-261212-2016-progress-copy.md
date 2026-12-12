@@ -4,7 +4,7 @@
 - **Vai trò:** Developer (team dev 5 vai)
 - **Wave:** thuần copy — không đụng Swift, không đụng layout, không đổi key name
 - **Nguồn giá trị:** `plans/reports/designer-261212-2013-progress-copy-brief.md` (bảng giá trị là gốc, không sáng tạo thêm)
-- **Commit:** `8a87897` — `fix(copy): tell the truth about the template route phases` (local, **chưa push**)
+- **Commit:** `ee3cafd` — `fix(copy): tell the truth about the template route phases` (local, **chưa push**)
 
 ## FINDINGS
 
@@ -102,7 +102,7 @@ $ git add Resources/Localization/copy/copy-main.json \
     Resources/Localization/en.lproj/Copy.strings Resources/Localization/vi.lproj/Copy.strings \
     Resources/Localization/en.lproj/CopyAgent.strings Resources/Localization/vi.lproj/CopyAgent.strings
 $ git commit -F -   # subject: fix(copy): tell the truth about the template route phases
-[main 8a87897] fix(copy): tell the truth about the template route phases
+[main ee3cafd] fix(copy): tell the truth about the template route phases
  5 files changed, 36 insertions(+), 36 deletions(-)
 
 $ git rev-list --left-right --count origin/main...HEAD
@@ -117,5 +117,5 @@ Commit chỉ chứa 5 file trong phạm vi; branch `main` đang ahead 52 commit 
 2. **Ngoài phạm vi nhưng đáng biết:** `docs/adr/0005-license-path.md` đang được sửa bởi session song song và nằm trong `git status` — tôi đã không stage và không commit nó.
 
 Status: DONE_WITH_CONCERNS
-Summary: Đã thay đủ 20 giá trị của 5 key progress track theo brief Designer, regenerate 4 bảng copy, `gen-copy.py --check` xanh ở 562 key, `LocalizationParityTests` pass 4/4, và commit local một commit `8a87897` (chưa push) chỉ gồm 5 file trong phạm vi.
+Summary: Đã thay đủ 20 giá trị của 5 key progress track theo brief Designer, regenerate 4 bảng copy, `gen-copy.py --check` xanh ở 562 key, `LocalizationParityTests` pass 4/4, và commit local một commit `ee3cafd` (chưa push) chỉ gồm 5 file trong phạm vi.
 Concerns/Blockers: Một comment trong `Sources/ConverterViewModel.swift:392` còn trích chuỗi copy cũ ("Checking Xcode…") và giờ đã lệch — không sửa vì wave cấm đụng Swift; cần PM quyết định.

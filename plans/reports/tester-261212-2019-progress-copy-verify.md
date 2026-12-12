@@ -2,17 +2,17 @@
 
 - **Ngày:** 2026-12-12 (20:19–20:26 ICT)
 - **Vai trò:** Tester (verify độc lập, không sửa code, không push)
-- **Đối tượng verify:** commit `8a87897` (`fix(copy): tell the truth about the template route phases`) + commit `6274419` (`docs(copy): stop quoting a phase title that no longer exists`)
+- **Đối tượng verify:** commit `ee3cafd` (`fix(copy): tell the truth about the template route phases`) + commit `a0c82ef` (`docs(copy): stop quoting a phase title that no longer exists`)
 - **Chuẩn đối chiếu:** `plans/reports/designer-261212-2013-progress-copy-brief.md` (bảng giá trị là gốc)
 - **Kết luận chung:** **PASS cả 5 mục.** Đủ bằng chứng: diff khớp brief 20/20 giá trị, `gen-copy.py --check` xanh ở 562 key, `LocalizationParityTests` 4/4 pass trên môi trường chạy thật, 4 bảng `.strings` khớp JSON từng cặp, không còn "Xcode" trong 5 key, không còn chuỗi cũ trong `Sources/`.
 
 ---
 
-## Mục 1 — Đối chiếu diff `8a87897` với brief — **PASS**
+## Mục 1 — Đối chiếu diff `ee3cafd` với brief — **PASS**
 
 ### 1a. File scope
 
-`git show 8a87897 --stat`:
+`git show ee3cafd --stat`:
 
 ```
  Resources/Localization/copy/copy-main.json        | 36 +++++++++++------------
@@ -27,7 +27,7 @@ Chỉ đúng `copy-main.json` + 4 bảng `.strings` (`Copy`/`CopyAgent` × en/vi
 
 ### 1b. 20 giá trị khớp bảng brief
 
-Script so JSON tại commit `8a87897` với bảng brief, cả 4 biến thể (`standard.vi/en`, `agent.vi/en`) cho 5 key:
+Script so JSON tại commit `ee3cafd` với bảng brief, cả 4 biến thể (`standard.vi/en`, `agent.vi/en`) cho 5 key:
 
 ```
 brief cells checked: 20, mismatches: 0
@@ -35,7 +35,7 @@ brief cells checked: 20, mismatches: 0
 
 ### 1c. Không key nào khác bị đổi
 
-So toàn bộ JSON `8a87897~1` vs `8a87897`:
+So toàn bộ JSON `ee3cafd~1` vs `ee3cafd`:
 
 ```
 added keys  : []
@@ -50,7 +50,7 @@ changed keys: ['progress.phase.building.subtitle', 'progress.phase.building.titl
 
 ### 1d. `checking.subtitle` giữ nguyên
 
-So `git show 8a87897~1:...copy-main.json` vs `git show 8a87897:...`:
+So `git show ee3cafd~1:...copy-main.json` vs `git show ee3cafd:...`:
 
 ```
 checking.subtitle identical: True
@@ -112,7 +112,7 @@ $ grep -rn 'Checking Xcode' Sources/
 → không dòng nào (exit 1)
 ```
 
-Comment PM (commit `6274419`, 1 file +1/-1) xác nhận tại `Sources/ConverterViewModel.swift:391-392`:
+Comment PM (commit `a0c82ef`, 1 file +1/-1) xác nhận tại `Sources/ConverterViewModel.swift:391-392`:
 
 ```swift
 // The Xcode and signing answers are measured off the main actor, so the
@@ -125,8 +125,8 @@ Không còn trích chuỗi copy cũ. (Chữ "Xcode" còn trong dòng đầu là 
 
 `docs/constraints.md` (C11) yêu cầu batch-test end-to-end cho "mọi thay đổi đụng tới đầu ra convert — transform, packaging, ký, install, register". Wave này:
 
-- `8a87897` chỉ đổi bảng localization hiển thị (`copy-main.json` + 4 `.strings` sinh); engine không đổi file nào (diff stat chứng minh).
-- `6274419` chỉ đổi 1 dòng comment Swift — không ảnh hưởng runtime, không ảnh hưởng đầu ra convert.
+- `ee3cafd` chỉ đổi bảng localization hiển thị (`copy-main.json` + 4 `.strings` sinh); engine không đổi file nào (diff stat chứng minh).
+- `a0c82ef` chỉ đổi 1 dòng comment Swift — không ảnh hưởng runtime, không ảnh hưởng đầu ra convert.
 
 Do đó KHÔNG có thay đổi đụng đầu ra convert → C11 không kích hoạt, batch-test không bắt buộc. Fixture/unit + parity tests là bằng chứng đủ cho thay đổi thuần copy.
 
@@ -138,7 +138,7 @@ Do đó KHÔNG có thay đổi đụng đầu ra convert → C11 không kích ho
 
 | # | Mục | Kết quả | Bằng chứng chính |
 |---|---|---|---|
-| 1 | Diff 8a87897 khớp brief, đúng scope, checking.subtitle nguyên | **PASS** | 20/20 cells, 0 mismatch; changed keys = đúng 5; subtitle identical |
+| 1 | Diff ee3cafd khớp brief, đúng scope, checking.subtitle nguyên | **PASS** | 20/20 cells, 0 mismatch; changed keys = đúng 5; subtitle identical |
 | 2 | `--check` 562 key + LocalizationParityTests | **PASS** | exit 0; 4/4 tests passed, TEST SUCCEEDED |
 | 3 | `.strings` khớp JSON, hết "Xcode" trong 5 key | **PASS** | 20 pairs, 0 failures; grep exit 1 |
 | 4 | Sources/ hết "Checking Xcode", comment PM đã sửa | **PASS** | grep exit 1; sed 391-392 xác nhận |
@@ -151,5 +151,5 @@ Do đó KHÔNG có thay đổi đụng đầu ra convert → C11 không kích ho
 - Kết luận "commit chưa push" của developer không verify lại bằng mạng — chỉ ghi nhận từ report (không cần thiết cho gate này).
 
 **Status:** DONE
-**Summary:** Verify độc lập PASS 5/5: diff `8a87897` khớp đúng bảng brief Designer (20/20 giá trị, đúng 5 key, `checking.subtitle` nguyên vẹn), `gen-copy.py --check` xanh 562 key, `LocalizationParityTests` 4/4 pass chạy thật, 4 bảng `.strings` khớp JSON và sạch chữ "Xcode" trong 5 key, `Sources/` hết chuỗi copy cũ; C11 không kích hoạt vì wave chỉ đổi copy hiển thị, không đụng đầu ra convert.
+**Summary:** Verify độc lập PASS 5/5: diff `ee3cafd` khớp đúng bảng brief Designer (20/20 giá trị, đúng 5 key, `checking.subtitle` nguyên vẹn), `gen-copy.py --check` xanh 562 key, `LocalizationParityTests` 4/4 pass chạy thật, 4 bảng `.strings` khớp JSON và sạch chữ "Xcode" trong 5 key, `Sources/` hết chuỗi copy cũ; C11 không kích hoạt vì wave chỉ đổi copy hiển thị, không đụng đầu ra convert.
 **Concerns/Blockers:** Không có. (Bằng chứng sống batch-test `-n 1` bị bỏ qua vì không bắt buộc — hướng chạy nếu PM muốn ở Mục 5.)
