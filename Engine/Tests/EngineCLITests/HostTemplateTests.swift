@@ -95,6 +95,18 @@ final class HostTemplateTests: XCTestCase {
         try "<p>HostTemplate’s extension is off.</p>"
             .write(to: app.appendingPathComponent("Contents/Resources/Base.lproj/Main.html"),
                    atomically: true, encoding: .utf8)
+        // The welcome page's copy is in two files, as it is in the template the
+        // app ships: the page, and the script that rewrites every line of it once
+        // Safari's state is known (the shape the packager writes).
+        try #"""
+        function show(enabled, useSettingsInsteadOfPreferences) {
+            if (useSettingsInsteadOfPreferences) {
+                document.getElementsByClassName('state-on')[0].innerText = "HostTemplate’s extension is currently on.";
+            }
+        }
+        """#
+            .write(to: app.appendingPathComponent("Contents/Resources/Script.js"),
+                   atomically: true, encoding: .utf8)
 
         try writePlist(
             [
@@ -379,6 +391,56 @@ final class HostTemplateTests: XCTestCase {
         )
         XCTAssertTrue(page.contains("Demo’s extension is off."))
         XCTAssertFalse(page.contains("HostTemplate"))
+    }
+
+    /// The page is not what the user ends up reading: on macOS 13+ the welcome
+    /// window asks the extension for its state and hands the answer to `show()`,
+    /// which rewrites every line of copy from its own literals. A name left in that
+    /// script is the name on screen.
+    func testAssemblyNamesTheAppInTheScriptThatRewritesTheWelcomePage() throws {
+        var ledger = Ledger()
+        let product = try templateStage().run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
+
+        let script = try String(
+            contentsOf: URL(fileURLWithPath: product.appPath)
+                .appendingPathComponent("Contents/Resources/Script.js"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(script.contains("\"Demo’s extension is currently on.\""), script)
+        XCTAssertFalse(script.contains("HostTemplate"), script)
+    }
+
+    /// A name that can end a JavaScript literal, or an HTML attribute, is written
+    /// as a literal and as text — not as one escape for both: HTML entities inside a
+    /// string literal would put `&quot;` on screen, and a bare quote would end the
+    /// literal and take the page's script with it.
+    func testANameWithAQuoteIsWrittenAsTextInThePageAndAsALiteralInTheScript() throws {
+        var ledger = Ledger()
+        let product = try stage(PackagingOptions(
+            appName: "Say \"Hi\"",
+            installDirectory: workspace.appendingPathComponent("Applications", isDirectory: true),
+            packaging: .template,
+            hostTemplate: templateDirectory
+        )).run(root: extensionRoot, workspace: workspace, model: try model(), ledger: &ledger)
+
+        let resources = URL(fileURLWithPath: product.appPath)
+            .appendingPathComponent("Contents/Resources", isDirectory: true)
+        let page = try String(
+            contentsOf: resources.appendingPathComponent("Base.lproj/Main.html"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(page.contains("Say &quot;Hi&quot;’s extension is off."), page)
+
+        let script = try String(
+            contentsOf: resources.appendingPathComponent("Script.js"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(script.contains(#""Say \"Hi\"’s extension is currently on."#), script)
     }
 
     // MARK: - Signing

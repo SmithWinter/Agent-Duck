@@ -327,26 +327,52 @@ public enum HostTemplate {
     /// substituted: the page says which extension is enabled, and naming the
     /// wrong one while the user is looking at Safari's settings is worse than
     /// saying nothing.
+    ///
+    /// Two files carry the copy, and both are the user's: the page, and the script
+    /// that rewrites every line of it once Safari's state is known — on macOS 13+
+    /// the script is what the window ends up showing, so a name left in it is the
+    /// name on screen however right the page is.
     static func renameExtensionPage(_ assembly: Assembly, in app: URL) throws {
         let fileManager = FileManager.default
         let pages = app.appendingPathComponent("Contents/Resources", isDirectory: true)
         let candidates = (fileManager.enumerator(at: pages, includingPropertiesForKeys: nil)?
             .allObjects.compactMap { $0 as? URL } ?? [])
-            .filter { $0.pathExtension == "html" }
+            .filter { $0.pathExtension == "html" || $0.pathExtension == "js" }
         guard !candidates.isEmpty else { return }
 
-        let escaped = assembly.appName
-            .replacingOccurrences(of: "&", with: "&amp;")
-            .replacingOccurrences(of: "<", with: "&lt;")
-            .replacingOccurrences(of: ">", with: "&gt;")
-            .replacingOccurrences(of: "\"", with: "&quot;")
         let placeholder = URL(fileURLWithPath: appFileName).deletingPathExtension().lastPathComponent
+        let asMarkup = markupName(assembly.appName)
+        let asScriptLiteral = scriptLiteral(assembly.appName)
 
         for page in candidates {
             guard let text = try? String(contentsOf: page, encoding: .utf8),
                   text.contains(placeholder) else { continue }
-            try Data(text.replacingOccurrences(of: placeholder, with: escaped).utf8).write(to: page)
+            let name = page.pathExtension == "js" ? asScriptLiteral : asMarkup
+            try Data(text.replacingOccurrences(of: placeholder, with: name).utf8).write(to: page)
         }
+    }
+
+    /// The app name as the page's text and attributes: the characters that end
+    /// markup become entities.
+    static func markupName(_ name: String) -> String {
+        name
+            .replacingOccurrences(of: "&", with: "&amp;")
+            .replacingOccurrences(of: "<", with: "&lt;")
+            .replacingOccurrences(of: ">", with: "&gt;")
+            .replacingOccurrences(of: "\"", with: "&quot;")
+    }
+
+    /// The app name as a JavaScript string literal, which is what the welcome
+    /// script's copy sits in: a bare quote would end the literal and take the
+    /// page's script — the settings button included — with it. Entities are wrong
+    /// here: `innerText` would show `&quot;` on screen.
+    static func scriptLiteral(_ name: String) -> String {
+        name
+            .replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "\"", with: "\\\"")
+            .replacingOccurrences(of: "'", with: "\\'")
+            .replacingOccurrences(of: "\n", with: "\\n")
+            .replacingOccurrences(of: "\r", with: "\\r")
     }
 
     /// Writes one key of a `Info.plist` inside the copied bundle, keeping every
