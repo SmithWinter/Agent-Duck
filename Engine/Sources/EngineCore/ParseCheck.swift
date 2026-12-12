@@ -99,8 +99,8 @@ public enum ParseCheck {
     }
 
     /// The module's bytes with every top-level `import`/`export` declaration
-    /// replaced by spaces, or `nil` when a declaration cannot be delimited
-    /// safely.
+    /// replaced by spaces — and every `import.meta` expression by a stand-in of
+    /// the same length — or `nil` when a declaration cannot be delimited safely.
     ///
     /// `nil` is the safe answer: it becomes `unavailable`, which is honest,
     /// whereas a wrong delimiter would blank real code and report a false
@@ -110,6 +110,19 @@ public enum ParseCheck {
         var blanked = bytes
         var depth = 0
         var index = 0
+
+        // `import.meta` is module-only *expression* syntax, not a declaration, so
+        // blanking declarations leaves it behind and the script parse then
+        // rejects the whole file — a false failure on a module whose rewrite is
+        // fine. It can sit at any depth, so it is swapped for a script-legal
+        // stand-in of the same length before anything else reads the bytes.
+        for token in 0..<stream.count where isImportMeta(stream, at: token) {
+            guard let start = stream.range(at: token)?.lowerBound,
+                  let end = stream.range(at: token + 2)?.upperBound,
+                  end - start == Self.importMetaStandIn.count
+            else { return nil }
+            blanked.replaceSubrange(start..<end, with: Self.importMetaStandIn)
+        }
 
         while index < stream.count {
             if stream.isPunctuator(index, "{") { depth += 1; index += 1; continue }
@@ -122,8 +135,13 @@ public enum ParseCheck {
 
             switch stream.text(at: index) {
             case "import":
-                // `import("x")` is dynamic import and legal in a script.
-                if stream.isPunctuator(index + 1, "(") { index += 1; continue }
+                // `import("x")` is dynamic import and legal in a script, and
+                // `import.meta` is an expression that was swapped above; neither
+                // is a declaration to blank.
+                if stream.isPunctuator(index + 1, "(") || stream.isPunctuator(index + 1, ".") {
+                    index += 1
+                    continue
+                }
                 guard let end = statementEnd(stream, from: index) else { return nil }
                 blank(&blanked, keywordRange.lowerBound..<end.byte)
                 index = end.token
@@ -160,6 +178,27 @@ public enum ParseCheck {
 
         return String(decoding: blanked, as: UTF8.self)
     }
+
+    /// `import.meta`, the one piece of module syntax a module body can carry
+    /// that is not a declaration and that a script parse refuses.
+    ///
+    /// The three tokens are contiguous in the language: `import . meta` with
+    /// whitespace between them is not `import.meta`.
+    private static func isImportMeta(_ stream: TokenStream, at index: Int) -> Bool {
+        guard stream.kind(at: index) == .keyword,
+              stream.text(at: index) == "import",
+              !(index > 0 && stream.isPunctuator(index - 1, ".")),
+              stream.isPunctuator(index + 1, "."),
+              stream.text(at: index + 2) == "meta"
+        else { return false }
+        return true
+    }
+
+    /// The stand-in for `import.meta`, and exactly as long as it: a member
+    /// access still parses after it (`globalThis .resolve`), so the bytes around
+    /// the swap are checked normally and every offset still points at the same
+    /// byte.
+    private static let importMetaStandIn = Array("globalThis ".utf8)
 
     /// `export default function () {}` and `export default class {}` are legal
     /// only as declarations, so blanking `export default` would leave a

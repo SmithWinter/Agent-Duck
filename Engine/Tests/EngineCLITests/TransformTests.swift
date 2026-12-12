@@ -800,6 +800,92 @@ final class TransformTests: XCTestCase {
         }
     }
 
+    // MARK: - Modules that use `import.meta`
+
+    /// `import.meta` is legal in a module and nowhere else. Leaving it in the
+    /// neutralised text made the script parse reject the whole file, so every
+    /// rewrite on such a module came back as `PARSE_CHECK_FAILED` — a
+    /// degradation that should have been a pass, reported as a wrong answer.
+    func testAModuleUsingImportMetaIsChecked() {
+        let source = "const u = import.meta.url;\nexport const v = u;\n"
+        XCTAssertEqual(ParseCheck.check(Array(source.utf8), language: .module), .ok)
+    }
+
+    /// The stand-in is the length of `import.meta`, so the swap cannot move a
+    /// byte and a reported offset still points at the right place.
+    func testImportMetaNeutralisationPreservesEveryByteOffset() throws {
+        let source = "const r = import.meta.resolve ? 1 : 2;\nexport { r };\n"
+        let neutralised = try XCTUnwrap(ParseCheck.neutraliseModuleSyntax(Array(source.utf8)))
+        XCTAssertEqual(neutralised.utf8.count, source.utf8.count)
+        XCTAssertFalse(neutralised.contains("import.meta"))
+    }
+
+    /// Accepting `import.meta` must not turn the check into a rubber stamp: a
+    /// syntax error beside it is still caught.
+    func testABrokenExpressionNextToImportMetaIsStillRejected() {
+        let source = "const u = import.meta.url;\nexport const v = ;\n"
+        guard case .failed = ParseCheck.check(Array(source.utf8), language: .module) else {
+            return XCTFail("a broken expression next to import.meta must still fail")
+        }
+    }
+
+    /// `obj.import` is a property, not the module keyword: only a bare
+    /// `import.meta` is swapped.
+    func testAPropertyNamedImportIsNotImportMeta() throws {
+        let source = "const u = obj.import.meta;\n"
+        let neutralised = try XCTUnwrap(ParseCheck.neutraliseModuleSyntax(Array(source.utf8)))
+        XCTAssertTrue(neutralised.contains("obj.import.meta"), neutralised)
+    }
+
+    /// The pin, on the chunk that failed: SFDC Police 1.1.20's
+    /// `assets/salesforce-urls.*.js` is a module whose body uses
+    /// `import.meta.resolve` and whose `location.protocol` check compares
+    /// against `` `chrome-extension:` ``. The rewrite is legitimate, so it has
+    /// to land with no rejection and no degradation.
+    func testChromeSchemeLiteralIsRewrittenInAModuleUsingImportMeta() throws {
+        let source = try String(
+            contentsOf: fixture("modules/sfdc-police-salesforce-urls.js"),
+            encoding: .utf8
+        )
+        let bytes = Array(source.utf8)
+        XCTAssertEqual(ScriptLanguage.detect(path: "assets/salesforce-urls.js", bytes: bytes), .module)
+
+        let output = try runner.run(
+            ChromeSchemeLiteralTransform(),
+            on: TransformInput(
+                path: "assets/salesforce-urls.js",
+                bytes: bytes,
+                language: .module,
+                facts: ManifestFacts()
+            )
+        )
+
+        let rewritten = String(decoding: output.bytes, as: UTF8.self)
+        XCTAssertTrue(
+            rewritten.contains("location.protocol===`safari-web-extension:`"),
+            "the scheme comparison was not rewritten: \(rewritten)"
+        )
+        XCTAssertFalse(
+            rewritten.contains("chrome-extension:"),
+            "an old scheme survived the rewrite: \(rewritten)"
+        )
+        XCTAssertTrue(output.degradations.isEmpty, "\(output.degradations)")
+        XCTAssertEqual(
+            output.bytes.count,
+            bytes.count + 4,
+            "`safari-web-extension:` is four bytes longer than `chrome-extension:`, and the "
+                + "fixture carries exactly one occurrence in code"
+        )
+    }
+
+    private func fixture(_ path: String) -> URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent() // EngineCLITests
+            .deletingLastPathComponent() // Tests
+            .appendingPathComponent("Fixtures")
+            .appendingPathComponent(path)
+    }
+
     // MARK: - CSS structure
 
     func testBalancedCSSIsAccepted() {

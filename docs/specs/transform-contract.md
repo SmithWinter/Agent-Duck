@@ -203,11 +203,23 @@ có thể làm hỏng.
 Thay bằng dấu cách cùng độ dài, không phải xoá: mọi byte offset trong kết quả vẫn
 là offset trong bản gốc, nên một lỗi được báo vẫn trỏ đúng byte.
 
+`import.meta` là cú pháp **biểu thức** chỉ hợp lệ trong module, không phải khai
+báo, nên nó sống sót qua phép thay khai báo và script parse từ chối cả file — cùng
+một thất bại giả, lần này trên một file hoàn toàn đúng (SFDC Police 1.1.20,
+`assets/salesforce-urls.*.js`: `function f(e){return import.meta.resolve?…}`). Nó
+được thay trước, ở mọi độ sâu, bằng `globalThis ` — đúng 11 byte như `import.meta`,
+nên offset không đổi, và một member access phía sau (`globalThis .resolve`) vẫn
+parse được.
+
 Dạng duy nhất không xử lý được là `export default function () {}` và
 `export default class {}` ẩn danh — payload của chúng chỉ hợp lệ như một khai báo.
 Những file đó ghi `PARSE_CHECK_UNAVAILABLE` như một degradation, không được báo
 pass và cũng không được báo fail (§6, và C10 ở
 [../constraints.md](../constraints.md)).
+
+Giới hạn còn lại: `await` ở top level cũng chỉ hợp lệ trong module, nên một bundle
+dùng nó sẽ bị báo sai theo đúng cách này. Chưa gặp file thật nào như vậy; khi gặp,
+cách xử lý phải giữ được offset chứ không được bỏ qua parse check.
 
 Nhận diện module phải theo **nội dung**, không theo đuôi file: một `.js` có
 `import`/`export` ở top level là module, và nếu đọc nó như script cổ điển thì
