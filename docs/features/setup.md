@@ -76,17 +76,20 @@ kia:
   engine" chỉ nằm một chỗ;
 - **host template** — `Contents/Resources/engine/host-template/HostTemplate.app`
   (`templateAppName` ở `ConvertReadiness.swift:69`) phải có `Contents/Info.plist`,
-  có key `VDTemplateVersion` (`:73`), và có ít nhất một `.appex` trong
-  `Contents/PlugIns`. Tên thư mục, tên app và tên key là bản sao có chủ ý của
+  có key `VDTemplateVersion` (`:73`), và có **đúng một** `.appex` trong
+  `Contents/PlugIns` — engine chỉ điền một appex và từ chối template có hai, nên
+  template hai appex là bản cài hỏng chứ không phải bản sẵn sàng. Tên thư mục, tên
+  app và tên key là bản sao có chủ ý của
   `Engine/Sources/EngineCore/HostTemplate.swift` — engine là binary riêng, app
   không link vào nó. App **chỉ kiểm stamp tồn tại**, không so giá trị: engine so
   version lúc convert, nên không có constant version thứ hai để lệch;
 - **codesign** — `/usr/bin/codesign` (`:76`) phải executable.
 
 `templateState` phân biệt `.ok`, `.missing` (không có thư mục template) và
-`.broken` (có thư mục nhưng thiếu app / thiếu `Info.plist` / thiếu stamp / thiếu
-appex), để dòng đỏ nói đúng chỗ hỏng thay vì chỉ nói "hỏng". Đo off-main-actor một
-lần rồi cache; không có invalidate vì bundle không đổi trong một phiên.
+`.broken` (có thư mục nhưng thiếu app / thiếu `Info.plist` / thiếu stamp / không có
+đúng một appex), để dòng đỏ nói đúng chỗ hỏng thay vì chỉ nói "hỏng". Đo
+off-main-actor một lần rồi cache; không có invalidate vì bundle không đổi trong một
+phiên.
 
 ## File chính
 

@@ -48,8 +48,8 @@ final class ConvertReadiness: @unchecked Sendable {
             /// engine's to compare at convert time, so the version constant lives
             /// in one place and this app cannot disagree with it.
             case noStamp
-            /// `Contents/PlugIns` holds no `.appex` for the extension to be
-            /// staged into.
+            /// `Contents/PlugIns` does not hold the one `.appex` the extension is
+            /// staged into — none, or several.
             case noAppex
         }
     }
@@ -113,7 +113,10 @@ final class ConvertReadiness: @unchecked Sendable {
             at: plugins,
             includingPropertiesForKeys: [.isDirectoryKey]
         )) ?? []).filter { $0.pathExtension == "appex" }
-        guard !appexes.isEmpty else { return .broken(.noAppex) }
+        // Exactly one, which is what the engine fills: it refuses a template with
+        // none or with several, so a second appex here is a broken install and not
+        // a ready one.
+        guard appexes.count == 1 else { return .broken(.noAppex) }
         return .ok
     }
 

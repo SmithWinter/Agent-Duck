@@ -183,6 +183,25 @@ final class ConvertReadinessTests: XCTestCase {
                        .broken(.noAppex))
     }
 
+    /// The engine fills exactly one appex and refuses a template that holds two:
+    /// reporting such a template ready would promise a conversion that stops with
+    /// `ENGINE_MISSING` on the first extension dropped in.
+    func testAnAppWithTwoAppexesIsBroken() throws {
+        try makeTemplate()
+        let contents = root
+            .appendingPathComponent(ConvertReadiness.templateDirectory, isDirectory: true)
+            .appendingPathComponent(ConvertReadiness.templateAppName, isDirectory: true)
+            .appendingPathComponent("Contents", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: contents.appendingPathComponent("PlugIns", isDirectory: true)
+                .appendingPathComponent("Second Extension.appex", isDirectory: true),
+            withIntermediateDirectories: true
+        )
+
+        XCTAssertEqual(check(engine: try makeEngine(), codesign: try makeCodesign()).templateState,
+                       .broken(.noAppex))
+    }
+
     // MARK: - codesign
 
     func testACodesignThatCannotRunIsNotReady() throws {
