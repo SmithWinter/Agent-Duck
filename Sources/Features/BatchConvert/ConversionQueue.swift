@@ -432,7 +432,7 @@ final class ConversionQueue: ObservableObject {
     }
 
     /// The one place an item's attempt ends. The item is marked, and the batch moves
-    /// on, except for an Xcode stop, which ends the batch.
+    /// on — or stops here, when the user cancelled it.
     private func runEnded(_ end: ConverterViewModel.RunEnd) {
         guard expectingEnd, let index = currentIndex, let vm else { return }
         expectingEnd = false
