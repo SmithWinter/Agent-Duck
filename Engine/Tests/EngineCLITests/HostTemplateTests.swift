@@ -307,6 +307,59 @@ final class HostTemplateTests: XCTestCase {
         XCTAssertNil(app["CFBundleIconFile"])
     }
 
+    /// An icon the tools cannot read is a warning, not a failed conversion. The
+    /// xcodebuild route builds the same extension into a working app with a
+    /// generic icon, so the default route must not be the one that gives up: the
+    /// extension is what the user asked for, the picture inside it is decoration.
+    func testAnUnreadableIconWarnsInsteadOfFailingTheConversion() throws {
+        // The shape the real tool answers with: the two paths first, then what
+        // went wrong.
+        toolchain.fail(.icon(
+            "/tmp/staged/128.png\n  /tmp/AppIcon.iconset/icon_16x16.png\n"
+                + "Error: Cannot extract image from file.\nError 13: unknown error"
+        ))
+
+        var ledger = Ledger()
+        let product = try templateStage().run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
+
+        let app = try plist(at: URL(fileURLWithPath: product.appPath)
+            .appendingPathComponent("Contents/Info.plist"))
+        XCTAssertNil(app["CFBundleIconFile"])
+        XCTAssertFalse(
+            FileManager.default.fileExists(
+                atPath: URL(fileURLWithPath: product.appPath)
+                    .appendingPathComponent("Contents/Resources/AppIcon.icns").path
+            )
+        )
+
+        let issues = try events().filter { $0["type"] as? String == "issue" }
+        XCTAssertEqual(issues.count, 1)
+        XCTAssertEqual(issues[0]["severity"] as? String, "warning")
+        XCTAssertEqual(issues[0]["category"] as? String, "icon")
+        XCTAssertEqual(issues[0]["blocking"] as? Bool, false)
+        XCTAssertEqual(issues[0]["file"] as? String, "128.png")
+        // The one line of the tool's output, not the whole dump.
+        XCTAssertTrue((issues[0]["message"] as? String)?.contains("Cannot extract image") == true)
+
+        // Emitted and counted: the result event's counts come from this ledger.
+        XCTAssertEqual(ledger.counts.issues, 1)
+        XCTAssertEqual(ledger.counts.blockingIssues, 0)
+
+        // A standard-shaped app, signed and delivered.
+        XCTAssertTrue(product.signed)
+        XCTAssertEqual(
+            toolchain.invocations.filter {
+                $0.tool == SystemTool.codesign && $0.arguments.contains("--force")
+            }.count,
+            2
+        )
+    }
+
     /// The template's welcome page names the template; a converted app that says
     /// "HostTemplate's extension is off" while the user looks at Safari's settings
     /// is worse than one that says nothing.

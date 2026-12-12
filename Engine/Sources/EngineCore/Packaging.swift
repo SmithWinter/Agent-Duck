@@ -648,7 +648,13 @@ public struct PackagingStage {
                 version: resolved.version,
                 icons: model.manifest.icons
             ),
-            launcher: launcher
+            launcher: launcher,
+            // Recorded as well as emitted: the result event's `counts` has to equal
+            // the events of the session.
+            report: { issue in
+                emitter.emit(.issue(issue))
+                ledger.record(issue)
+            }
         )
 
         // The same inside-out signing the xcodebuild route does, and for the same

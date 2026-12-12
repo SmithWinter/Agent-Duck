@@ -222,9 +222,14 @@ public enum HostTemplate {
     /// The order inside is load-bearing: the icon lands before the app's
     /// `Info.plist` names it, and the extension's files replace the appex's
     /// `Resources` before anything is written over them.
+    ///
+    /// `report` carries what the assembly could not do but the conversion can live
+    /// without — an unreadable icon, today — to the caller's ledger, which is where
+    /// the events a run emits are counted.
     static func assemble(
         _ assembly: Assembly,
-        launcher: ToolLauncher
+        launcher: ToolLauncher,
+        report: (Issue) -> Void = { _ in }
     ) throws -> (app: URL, appex: URL) {
         let fileManager = FileManager.default
         let opened = try open(assembly.template)
@@ -252,10 +257,11 @@ public enum HostTemplate {
             .appendingPathComponent(opened.appex.lastPathComponent, isDirectory: true)
         let appexResources = appex.appendingPathComponent("Contents/Resources", isDirectory: true)
 
-        let icon = try buildIcon(
+        let icon = buildIcon(
             assembly: assembly,
             resources: app.appendingPathComponent("Contents/Resources", isDirectory: true),
-            launcher: launcher
+            launcher: launcher,
+            report: report
         )
 
         try replaceExtensionResources(assembly, of: appexResources)
@@ -381,73 +387,87 @@ public enum HostTemplate {
     // MARK: - Icon
 
     /// The `.icns` the assembled app wears, built from the largest icon
-    /// `manifest.json` declares. Returns the `CFBundleIconFile` value, or nil
-    /// when the extension has no icon — the same generic app icon the xcodebuild
-    /// path ends up with when the packager warns "manifest.json is missing icons".
+    /// `manifest.json` declares. Returns the `CFBundleIconFile` value, or nil when
+    /// the extension has no icon — the same generic app icon the xcodebuild path
+    /// ends up with when the packager warns "manifest.json is missing icons".
+    ///
+    /// An icon that cannot be read is nil too, and reported rather than thrown: the
+    /// xcodebuild route builds an extension with a corrupt icon into a working app,
+    /// so failing the conversation over the picture inside it would make the
+    /// fallback route the more capable of the two. The extension is what the user
+    /// asked for; the icon is decoration.
     static func buildIcon(
         assembly: Assembly,
         resources: URL,
-        launcher: ToolLauncher
-    ) throws -> String? {
+        launcher: ToolLauncher,
+        report: (Issue) -> Void = { _ in }
+    ) -> String? {
         guard let source = largestIcon(assembly) else { return nil }
 
-        let iconset = assembly.workspace.appendingPathComponent("AppIcon.iconset", isDirectory: true)
-        try? FileManager.default.removeItem(at: iconset)
+        func skip(_ reason: String) -> String? {
+            // One line, not the tool's whole output: this rides in the app's log as
+            // a warning. `sips` prints the two file paths before it says what went
+            // wrong, so the line that carries an error is the one worth quoting; the
+            // full text stays available in the stage's error paths.
+            let lines = reason
+                .split(separator: "\n")
+                .map { $0.trimmingCharacters(in: .whitespaces) }
+                .filter { !$0.isEmpty }
+            let quoted = lines.first { $0.lowercased().contains("error") } ?? lines.first ?? ""
+            report(Issue(
+                severity: .warning,
+                category: "icon",
+                message: "the extension's icon could not be used, so the app wears the "
+                    + "system's generic one"
+                    + (quoted.isEmpty ? "" : ": \(String(quoted.prefix(200)))"),
+                file: source.lastPathComponent,
+                autoFixed: true
+            ))
+            return nil
+        }
+
         do {
+            let iconset = assembly.workspace.appendingPathComponent("AppIcon.iconset", isDirectory: true)
+            try? FileManager.default.removeItem(at: iconset)
             try FileManager.default.createDirectory(at: iconset, withIntermediateDirectories: true)
             try FileManager.default.createDirectory(at: resources, withIntermediateDirectories: true)
-        } catch {
-            throw EngineError(
-                code: .buildFailed,
-                message: "cannot prepare the app icon",
-                detail: "\(iconset.path): \(error)",
-                phase: .building
-            )
-        }
 
-        for size in iconSizes {
-            let out = iconset.appendingPathComponent(size.name)
-            let resized = try Subprocess.run(
-                SystemTool.sips,
-                ["-z", String(size.pixels), String(size.pixels), source.path, "--out", out.path],
-                timeout: 60,
+            for size in iconSizes {
+                let out = iconset.appendingPathComponent(size.name)
+                let resized = try Subprocess.run(
+                    SystemTool.sips,
+                    ["-z", String(size.pixels), String(size.pixels), source.path, "--out", out.path],
+                    timeout: 60,
+                    launcher: launcher
+                )
+                guard resized.exitCode == 0, FileManager.default.fileExists(atPath: out.path) else {
+                    return skip(PackagingStage.tail(resized))
+                }
+            }
+
+            let icns = resources.appendingPathComponent("AppIcon.icns")
+            let built = try Subprocess.run(
+                SystemTool.iconutil,
+                ["-c", "icns", iconset.path, "-o", icns.path],
+                timeout: 120,
                 launcher: launcher
             )
-            guard resized.exitCode == 0, FileManager.default.fileExists(atPath: out.path) else {
-                throw EngineError(
-                    code: .buildFailed,
-                    message: "sips could not resize the app icon",
-                    detail: "\(size.pixels)px from \(source.path): \(PackagingStage.tail(resized))",
-                    phase: .building
-                )
+            guard built.exitCode == 0, FileManager.default.fileExists(atPath: icns.path) else {
+                return skip(PackagingStage.tail(built))
             }
-        }
-
-        let icns = resources.appendingPathComponent("AppIcon.icns")
-        let built = try Subprocess.run(
-            SystemTool.iconutil,
-            ["-c", "icns", iconset.path, "-o", icns.path],
-            timeout: 120,
-            launcher: launcher
-        )
-        guard built.exitCode == 0, FileManager.default.fileExists(atPath: icns.path) else {
-            throw EngineError(
-                code: .buildFailed,
-                message: "iconutil could not write AppIcon.icns",
-                detail: "\(iconset.path): \(PackagingStage.tail(built))",
-                phase: .building
+            // The welcome page shows `../Icon.png`, and on the xcodebuild path that
+            // file is the extension's own icon. The template's copy is the packager's
+            // placeholder, so it is replaced with the same image the `.icns` is built
+            // from — the app the user opens should wear the extension's face.
+            try? FileManager.default.removeItem(at: resources.appendingPathComponent("Icon.png"))
+            try? FileManager.default.copyItem(
+                at: source,
+                to: resources.appendingPathComponent("Icon.png")
             )
+            return "AppIcon"
+        } catch {
+            return skip("\(error)")
         }
-        // The welcome page shows `../Icon.png`, and on the xcodebuild path that
-        // file is the extension's own icon. The template's copy is the packager's
-        // placeholder, so it is replaced with the same image the `.icns` is built
-        // from — the app the user opens should wear the extension's face.
-        try? FileManager.default.removeItem(at: resources.appendingPathComponent("Icon.png"))
-        try? FileManager.default.copyItem(
-            at: source,
-            to: resources.appendingPathComponent("Icon.png")
-        )
-        return "AppIcon"
     }
 
     /// The biggest icon the manifest declares that is actually in the tree.
