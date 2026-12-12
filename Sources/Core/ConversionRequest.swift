@@ -26,10 +26,10 @@ struct ConversionRequest: Equatable {
         return teamID
     }
 
-    /// The reverse-DNS prefix every converted app gets. The engine's own default
-    /// is `com.viaduct.<app>` — the engine's name, not this app's — and a native
-    /// extension built with Apple's converter can carry a `com.viaduct.` id too,
-    /// so the prefix is also what tells a converted app apart on disk.
+    /// The reverse-DNS prefix this app gives a converted app. The engine defaults
+    /// to `com.vibeduck.<slug>` itself, so the prefix is mostly how a converted
+    /// app is recognised on disk — except that apps converted before the rename
+    /// carry an older prefix, which `ExtensionRecovery` accepts as converted too.
     static let bundleIDPrefix = "com.vibeduck."
 
     /// A stable id for `appName`: the same name always gets the same id, so
