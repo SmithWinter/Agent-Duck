@@ -389,7 +389,7 @@ final class ConverterViewModel: ObservableObject {
         }
 
         // The Xcode and signing answers are measured off the main actor, so the
-        // card shows "Checking Xcode…" while they are read.
+        // card shows the checking phase's title while they are read.
         phase = .checking
         convertCheck = Task { @MainActor [weak self] in
             guard let self else { return }
