@@ -59,22 +59,27 @@ struct SetupView: View {
             // A safety net, not a scroll view by design: at the minimum window
             // every state fits and the bar stays hidden, and only a long failed
             // build's output or a much larger system font makes it scroll instead
-            // of cutting the primary button off.
-            ScrollView(.vertical) {
-                Group {
-                    if flow.showingWelcome {
-                        SetupWelcome(flow: flow, storeButtonOn: storeButtonOn)
-                            .transition(.opacity)
-                    } else {
-                        checklist
-                            .transition(.opacity)
+            // of cutting the primary button off. The content is held to the
+            // window's height, so a short screen keeps the vertical centring it
+            // had before the net instead of hanging off the top edge.
+            GeometryReader { geo in
+                ScrollView(.vertical) {
+                    Group {
+                        if flow.showingWelcome {
+                            SetupWelcome(flow: flow, storeButtonOn: storeButtonOn)
+                                .transition(.opacity)
+                        } else {
+                            checklist
+                                .transition(.opacity)
+                        }
                     }
+                    .frame(maxWidth: 480)
+                    .padding(Theme.Space.xl)
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: geo.size.height)
                 }
-                .frame(maxWidth: 480)
-                .padding(Theme.Space.xl)
-                .frame(maxWidth: .infinity)
+                .scrollBounceBehavior(.basedOnSize)
             }
-            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(minWidth: 540, minHeight: 600)
         .animation(setupAnimation, value: flow.step)
