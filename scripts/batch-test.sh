@@ -98,7 +98,7 @@ fi
 
 # write_stats <out.md> <run|all|single> <run_dir> <bt_root> — writes the one stats
 # file (markdown) over the given run dirs. mode "run" also rewrites the fresh
-# run's summary.tsv and exits 1 when anything did not pass.
+# run's summary.tsv and exits 1 when anything in that run did not pass.
 write_stats() {
   python3 -I - "$@" <<'PY'
 import json, os, sys, datetime
@@ -247,6 +247,12 @@ n = len(rows)
 p = sum(1 for r in rows if r["verdict"] == "PASS")
 f = sum(1 for r in rows if r["verdict"] == "FAIL")
 e = sum(1 for r in rows if r["verdict"] == "ERROR")
+# The exit code answers for the run that just finished, not for the history
+# behind it: an ERROR from an older run in the same root must not fail a run
+# that passed. STATS.md keeps covering every run.
+cur = ([r for r in rows if r["run"] == os.path.basename(run_dir.rstrip("/"))]
+       if mode == "run" and run_dir else [])
+cur_passed = sum(1 for r in cur if r["verdict"] == "PASS")
 ms_all = [r["ms"] for r in rows if r["ms"] is not None]
 avg_ms = round(sum(ms_all) / len(ms_all)) if ms_all else 0
 max_ms = max(ms_all) if ms_all else 0
@@ -334,7 +340,9 @@ if mode == "run" and run_dir:
 
 print("== stats: %s" % out_path)
 print("   %d/%d passed, TB %d ms, errors: %s" % (p, n, avg_ms, ", ".join(errs) or "-"))
-sys.exit(1 if mode == "run" and (f or e) else 0)
+if mode == "run" and run_dir:
+    print("   run hiện tại: %d/%d passed" % (cur_passed, len(cur)))
+sys.exit(1 if mode == "run" and cur_passed != len(cur) else 0)
 PY
 }
 
