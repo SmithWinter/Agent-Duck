@@ -170,7 +170,7 @@ public enum HostTemplate {
         let plist = template.appendingPathComponent("Contents/Info.plist")
         guard fileManager.fileExists(atPath: plist.path) else {
             throw EngineError(
-                code: .packagerNoOutput,
+                code: .engineMissing,
                 message: "the host template is not an app",
                 detail: "no \(plist.path); the template ships with the app, so reinstall or "
                     + "rebuild it, or pass --packaging xcode to build with Xcode instead",
@@ -203,7 +203,7 @@ public enum HostTemplate {
         )) ?? []).filter { $0.pathExtension == "appex" }
         guard appexes.count == 1, let appex = appexes.first else {
             throw EngineError(
-                code: .packagerNoOutput,
+                code: .engineMissing,
                 message: "the host template has no appex to fill",
                 detail: "\(plugins.path) holds \(appexes.count) appex bundles; the template should "
                     + "hold exactly one — reinstall the app, or pass --packaging xcode",

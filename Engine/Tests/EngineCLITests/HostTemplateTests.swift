@@ -466,6 +466,55 @@ final class HostTemplateTests: XCTestCase {
         )
     }
 
+    /// A template whose appex went missing is a damaged install, not a packager
+    /// that came back empty: `PACKAGER_NO_OUTPUT` told the reader to read an
+    /// `xcodebuild` log this route never writes, and its fix was "retry".
+    func testTemplateStageRefusesATemplateWithoutItsAppex() throws {
+        try FileManager.default.removeItem(
+            at: templateDirectory
+                .appendingPathComponent(HostTemplate.appFileName, isDirectory: true)
+                .appendingPathComponent("Contents/PlugIns", isDirectory: true)
+                .appendingPathComponent("HostTemplate Extension.appex", isDirectory: true)
+        )
+
+        var ledger = Ledger()
+        let error = try assertThrows(
+            try templateStage().run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model(),
+                ledger: &ledger
+            )
+        )
+        XCTAssertEqual(error.code, .engineMissing)
+        XCTAssertEqual(error.code.defaultFix, .reinstallApp)
+        XCTAssertTrue(error.message.contains("appex"), error.message)
+        XCTAssertNil(toolchain.invocation(of: SystemTool.xcodebuild))
+    }
+
+    /// Same for an `.app` that lost its `Info.plist`: the file that is wrong is
+    /// in the app the user installed, so the fix is the same one.
+    func testTemplateStageRefusesATemplateWithoutItsInfoPlist() throws {
+        try FileManager.default.removeItem(
+            at: templateDirectory
+                .appendingPathComponent(HostTemplate.appFileName, isDirectory: true)
+                .appendingPathComponent("Contents/Info.plist")
+        )
+
+        var ledger = Ledger()
+        let error = try assertThrows(
+            try templateStage().run(
+                root: extensionRoot,
+                workspace: workspace,
+                model: try model(),
+                ledger: &ledger
+            )
+        )
+        XCTAssertEqual(error.code, .engineMissing)
+        XCTAssertEqual(error.code.defaultFix, .reinstallApp)
+        XCTAssertTrue(error.detail.contains("Info.plist"), error.detail)
+    }
+
     func testTemplateStageRefusesAPathThatIsNotATemplate() throws {
         let stage = stage(PackagingOptions(
             packaging: .template,
