@@ -390,7 +390,7 @@ struct FailedCard: View {
             // the warning accents instead of the failure red.
             Image(systemName: vm.needsXcode ? "wrench.and.screwdriver" : "exclamationmark.triangle.fill")
                 .font(.system(size: 28))
-                .foregroundStyle(vm.needsXcode ? Theme.Colors.accentYellow : Theme.Colors.accentRed)
+                .foregroundStyle(vm.needsXcode ? Theme.Colors.accentYellowText : Theme.Colors.accentRed)
                 .pulseSymbol(pulsed)
             headline
                 .font(Theme.Font.headingSM())
