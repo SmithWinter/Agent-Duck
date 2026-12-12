@@ -115,6 +115,15 @@ một `.app` trong thư mục tạm. Thêm `--install` là nó cài vào `/Appli
 phát thêm `artifact` `kind: "app"` trỏ tới đó — đừng thêm cờ đó khi chỉ đang đọc
 JSONL.
 
+Mở `.app` đó ra thì tên trên menu bar và tiêu đề cửa sổ là tên của lần convert,
+không phải `HostTemplate`: engine ghi `CFBundleDisplayName` và `CFBundleName` vào
+`Info.plist` của `.app` (appex nhận cùng tên kèm hậu tố `Extension`), và template
+đọc đúng key đó lúc launch. Hai
+chuỗi tên nằm trong nib đã biên dịch (keyed archive, không thay được như trang
+chào), nên template tự thay title của item menu và title cửa sổ — chỉ title, không
+đụng cấu trúc menu hay key equivalent. Template chạy từ thư mục build của chính nó
+thì vẫn mang tên cũ, vì bundle của nó là `HostTemplate`.
+
 Cùng fixture, ba kiểu hỏng hay gặp:
 
 ```bash
