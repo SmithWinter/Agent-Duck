@@ -29,3 +29,7 @@ plans/261106-2105-v170-ui-ux-redesign/design/review.png
 
 # Agent worktrees
 .claude/worktrees/
+
+# Generated diagrams (archify) and LLVM coverage profiles
+.archify/
+*.profraw
