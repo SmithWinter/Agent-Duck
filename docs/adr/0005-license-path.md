@@ -197,3 +197,28 @@ grep -rn "PolyForm\|license" CHANGELOG.md README.md
 Nếu chưa có gì trong CHANGELOG hay README về việc này, người dùng vẫn đang tải
 các bản có Viaduct mà không biết, và quyết định này chưa được thi hành ở phần
 khó nhất của nó.
+
+## Amendment 2026-12-12 — đối chiếu năng lực với tài liệu công khai của đối thủ
+
+Maintainer quyết định trong phiên làm việc 2026-12-12, sau ba report so sánh
+(`plans/reports/comparison-261212-1952`, `-1954`, `swot-261212-1959`):
+
+1. **Được phép đọc** release notes và README công khai của Viaduct-CLI như đầu
+   vào đối chiếu năng lực sản phẩm. "Học thế mạnh" hiểu là học **năng lực**,
+   rồi tự thiết kế: mọi bản ghi mới trong
+   `docs/specs/compatibility-model.md` và `EngineQuirks/Registry.swift` vẫn
+   phải có evidence độc lập (developer.apple.com, bugs.webkit.org, hoặc thí
+   nghiệm trên extension thật tái lập được). "Bên kia làm thế" không phải
+   evidence.
+2. **Vẫn cấm, không đổi**: đọc source code của repo đó; copy code, comment,
+   tên hàm, cấu trúc file; chạy nó như hộp đen để suy ra hành vi engine.
+3. **Delegater trong các wave engine** không được mở repo đó — điều này ghi
+   vào brief của từng wave (plan `plans/261212-2000-engine-gap-closure`).
+4. Việc đọc README hành vi đã xảy ra ngày 2026-12-12 (report 261212-1954),
+   **sau khi** 7 bản ghi quirk hiện có đã được viết với evidence riêng. Phần
+   clean-room đã ship không bị ảnh hưởng; mọi tính năng mới đi vào engine từ
+   danh sách đối chiếu phải qua review chéo như quy trình ở trên đã định.
+5. iOS (năng lực mới của Viaduct 3.0.0): **defer** — không vào scope; mở lại
+   khi có bằng chứng nhu cầu người dùng thật.
+
+Các câu hỏi cho luật sư ở mục "Cần luật sư xác nhận" vẫn nguyên trạng.
