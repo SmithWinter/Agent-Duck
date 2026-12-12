@@ -211,12 +211,12 @@
   },
   "main.xcode.installed.button": {
     "standard": {
-      "en": "I Installed It, Try Again",
-      "vi": "Tôi đã cài rồi, thử lại"
+      "en": "I Installed It, Check Again",
+      "vi": "Tôi đã cài rồi, kiểm tra lại"
     },
     "agent": {
-      "en": "I Installed It, Try Again",
-      "vi": "Tôi đã cài rồi, thử lại"
+      "en": "I Installed It, Check Again",
+      "vi": "Tôi đã cài rồi, kiểm tra lại"
     }
   },
   "main.import.button": {
@@ -341,8 +341,8 @@
   },
   "progress.phase.checking.subtitle": {
     "standard": {
-      "en": "Making sure Xcode can build Safari extensions",
-      "vi": "Đảm bảo Xcode có thể build extension Safari"
+      "en": "Making sure your Mac is ready to convert",
+      "vi": "Đảm bảo máy sẵn sàng để convert"
     },
     "agent": {
       "en": "Making sure the workshop can pack the crate",

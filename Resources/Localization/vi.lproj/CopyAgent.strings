@@ -168,7 +168,7 @@
 "main.xcode.install.button" = "Cài Xcode (miễn phí)";
 "main.xcode.install_incomplete.title" = "Thùng Xcode này thiếu linh kiện";
 "main.xcode.install_other.button" = "Cài một bản Xcode khác";
-"main.xcode.installed.button" = "Tôi đã cài rồi, thử lại";
+"main.xcode.installed.button" = "Tôi đã cài rồi, kiểm tra lại";
 "main.xcode.not_selected.title" = "macOS chưa trỏ tới Xcode";
 "main.xcode.open.button" = "Mở Xcode";
 "main.xcode.point.busy" = "Đang trỏ macOS tới Xcode";

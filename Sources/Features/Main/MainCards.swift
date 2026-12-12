@@ -386,9 +386,11 @@ struct FailedCard: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.sm) {
-            Image(systemName: "exclamationmark.triangle.fill")
+            // The optional certificate card is guidance, not a failure: it wears
+            // the warning accents instead of the failure red.
+            Image(systemName: vm.needsXcode ? "wrench.and.screwdriver" : "exclamationmark.triangle.fill")
                 .font(.system(size: 28))
-                .foregroundStyle(Theme.Colors.accentRed)
+                .foregroundStyle(vm.needsXcode ? Theme.Colors.accentYellow : Theme.Colors.accentRed)
                 .pulseSymbol(pulsed)
             headline
                 .font(Theme.Font.headingSM())
@@ -400,22 +402,27 @@ struct FailedCard: View {
                 .multilineTextAlignment(.center)
                 // The plain cause and the next step. The CLI's own line and the full
                 // output are one toggle away, and stay in the log behind "Copy Log".
-                .lineLimit(4)
+                // The Xcode guidance is the whole fix, so it is never cut short.
+                .lineLimit(vm.needsXcode ? nil : 4)
             if showingDetails {
                 LogExcerpt(lines: LogExcerpt.tail(of: vm.logLines))
                     .frame(maxWidth: .infinity)
             }
         }
+        // The seal is the failure verdict. The certificate card is a guide,
+        // not a verdict, so it never gets stamped.
         .overlay(alignment: .topTrailing) {
-            Image(systemName: "xmark.seal.fill")
-                .font(.system(size: 44))
-                .foregroundStyle(Theme.Colors.accentRed)
-                .rotationEffect(.degrees(Theme.Motion.stampTilt(stamped: stamped, reduceMotion: reduceMotion)))
-                .scaleEffect(stamped || reduceMotion ? 1 : 2.4)
-                .opacity(stamped ? 0.9 : 0)
-                .offset(x: -Theme.Space.md, y: Theme.Space.md)
-                .animation(Theme.Motion.pick(Theme.Motion.durationStamp.delay(0.15), reduceMotion: reduceMotion),
-                           value: stamped)
+            if !vm.needsXcode {
+                Image(systemName: "xmark.seal.fill")
+                    .font(.system(size: 44))
+                    .foregroundStyle(Theme.Colors.accentRed)
+                    .rotationEffect(.degrees(Theme.Motion.stampTilt(stamped: stamped, reduceMotion: reduceMotion)))
+                    .scaleEffect(stamped || reduceMotion ? 1 : 2.4)
+                    .opacity(stamped ? 0.9 : 0)
+                    .offset(x: -Theme.Space.md, y: Theme.Space.md)
+                    .animation(Theme.Motion.pick(Theme.Motion.durationStamp.delay(0.15), reduceMotion: reduceMotion),
+                               value: stamped)
+            }
         }
         .onAppear {
             pulsed = true
@@ -428,7 +435,7 @@ struct FailedCard: View {
         if let verdict = vm.compatibility {
             Text(verbatim: verdict.title)
         } else if vm.needsXcode {
-            CopyText(xcodeHeadlineKey)
+            CopyText(vm.xcodeHeadlineKey)
         } else {
             CopyText("main.failed.title")
         }
@@ -440,19 +447,6 @@ struct FailedCard: View {
             Text(verbatim: text)
         } else {
             CopyText("main.failed.subtitle")
-        }
-    }
-
-    /// The Xcode card's headline, matched to the precise reason Xcode can't mint
-    /// the signing certificate. Converting never waits on this: the card is the
-    /// optional certificate step, not a blocked conversion.
-    private var xcodeHeadlineKey: String {
-        switch vm.xcodeStatus {
-        case .notSelected:       return "main.xcode.not_selected.title"
-        case .setupIncomplete:   return "main.xcode.setup_incomplete.title"
-        case .installIncomplete: return "main.xcode.install_incomplete.title"
-        case .tooOld:            return "main.xcode.too_old.title"
-        default:                 return "main.xcode.required.title"
         }
     }
 }

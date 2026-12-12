@@ -168,7 +168,7 @@
 "main.xcode.install.button" = "Install Xcode (Free)";
 "main.xcode.install_incomplete.title" = "This Xcode install is incomplete";
 "main.xcode.install_other.button" = "Install a Different Xcode";
-"main.xcode.installed.button" = "I Installed It, Try Again";
+"main.xcode.installed.button" = "I Installed It, Check Again";
 "main.xcode.not_selected.title" = "macOS isn't pointed at Xcode yet";
 "main.xcode.open.button" = "Open Xcode";
 "main.xcode.point.busy" = "Pointing macOS at Xcode";
@@ -206,7 +206,7 @@
 "official.version.headline_web" = "The maker publishes its own Safari version";
 "progress.phase.building.subtitle" = "This is the slow part. A minute or two is normal.";
 "progress.phase.building.title" = "Building and signing";
-"progress.phase.checking.subtitle" = "Making sure Xcode can build Safari extensions";
+"progress.phase.checking.subtitle" = "Making sure your Mac is ready to convert";
 "progress.phase.checking.title" = "Checking Xcode…";
 "progress.phase.extracting.subtitle" = "Reading the archive";
 "progress.phase.extracting.title" = "Extracting the extension";

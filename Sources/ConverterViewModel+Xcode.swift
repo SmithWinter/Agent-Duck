@@ -146,6 +146,20 @@ extension ConverterViewModel {
         }
     }
 
+    /// The Xcode card's headline key, matched to the precise reason Xcode can't
+    /// mint the signing certificate. Converting never waits on this: the card is
+    /// the optional certificate step, not a blocked conversion. VoiceOver
+    /// announces the same key, so the card and what it reads always agree.
+    var xcodeHeadlineKey: String {
+        switch xcodeStatus {
+        case .notSelected:       return "main.xcode.not_selected.title"
+        case .setupIncomplete:   return "main.xcode.setup_incomplete.title"
+        case .installIncomplete: return "main.xcode.install_incomplete.title"
+        case .tooOld:            return "main.xcode.too_old.title"
+        default:                 return "main.xcode.required.title"
+        }
+    }
+
     /// Xcode is needed for one thing now — minting the Apple Development
     /// certificate — and even that is optional, since a conversion can sign
     /// ad-hoc. So a Mac whose Xcode can't do it gets the card that names the fix,

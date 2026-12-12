@@ -168,7 +168,7 @@
 "main.xcode.install.button" = "Cài Xcode (miễn phí)";
 "main.xcode.install_incomplete.title" = "Bản cài Xcode này chưa đầy đủ";
 "main.xcode.install_other.button" = "Cài Xcode khác";
-"main.xcode.installed.button" = "Tôi đã cài rồi, thử lại";
+"main.xcode.installed.button" = "Tôi đã cài rồi, kiểm tra lại";
 "main.xcode.not_selected.title" = "macOS chưa được trỏ tới Xcode";
 "main.xcode.open.button" = "Mở Xcode";
 "main.xcode.point.busy" = "Đang trỏ macOS tới Xcode";
@@ -206,7 +206,7 @@
 "official.version.headline_web" = "Hãng tự phát hành bản Safari riêng";
 "progress.phase.building.subtitle" = "Đây là bước chậm nhất. Mất một hai phút là bình thường.";
 "progress.phase.building.title" = "Đang build và ký";
-"progress.phase.checking.subtitle" = "Đảm bảo Xcode có thể build extension Safari";
+"progress.phase.checking.subtitle" = "Đảm bảo máy sẵn sàng để convert";
 "progress.phase.checking.title" = "Đang kiểm tra Xcode…";
 "progress.phase.extracting.subtitle" = "Đang đọc tệp lưu trữ";
 "progress.phase.extracting.title" = "Đang giải nén extension";

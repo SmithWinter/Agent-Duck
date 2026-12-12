@@ -352,7 +352,9 @@ struct UserModeView: View {
         .liquidGlass(radius: Theme.Radius.xl)
         // The tint and border only paint: they must never take a click meant for the card.
         .background(shape.fill(Theme.Colors.primary.opacity(dropHover ? 0.08 : 0)).allowsHitTesting(false))
-        .overlay(shape.fill(Theme.Colors.accentRed.opacity(vm.phase == .failed || dropRejection != nil ? 0.08 : 0))
+        // The failure red is the run's verdict; the optional certificate card
+        // is guidance and stays out of it. A refused drop still gets the tint.
+        .overlay(shape.fill(Theme.Colors.accentRed.opacity((vm.phase == .failed && !vm.needsXcode) || dropRejection != nil ? 0.08 : 0))
             .allowsHitTesting(false))
         .overlay(
             shape.strokeBorder(
@@ -786,7 +788,10 @@ struct UserModeView: View {
         case .done:
             Announcer.say(copy("main.delivered.title", mode: mode))
         case .failed:
-            Announcer.say([copy("main.failed.title", mode: mode), vm.failureSummary]
+            // The certificate card is guidance, not a verdict: VoiceOver reads
+            // the card's own headline instead of announcing a failed conversion.
+            let titleKey = vm.needsXcode ? vm.xcodeHeadlineKey : "main.failed.title"
+            Announcer.say([copy(titleKey, mode: mode), vm.failureSummary]
                 .compactMap { $0 }
                 .joined(separator: ". "))
         default:
