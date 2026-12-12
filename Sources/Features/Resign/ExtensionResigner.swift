@@ -384,12 +384,25 @@ enum ExtensionResigner {
     /// The `Path = …` lines of a `pluginkit -mAvvv -i` listing, one per registered
     /// copy. Pure, so tests pin the parsing without spawning pluginkit.
     static func registeredPaths(in output: String) -> [String] {
-        let prefix = "Path = "
-        return output.split(separator: "\n").compactMap { line in
+        registeredRecords(in: output).map(\.path)
+    }
+
+    /// One registered copy in a `pluginkit -mAvvv -i` listing: the path it lives at,
+    /// and the UUID the daemon assigned that registration. The UUID is what tells
+    /// this run's add from a record a previous conversion or re-sign left behind at
+    /// the same path. Pure.
+    static func registeredRecords(in output: String) -> [(path: String, uuid: String?)] {
+        var records: [(path: String, uuid: String?)] = []
+        for line in output.split(separator: "\n") {
             let trimmed = line.trimmingCharacters(in: .whitespaces)
-            guard trimmed.hasPrefix(prefix) else { return nil }
-            return String(trimmed.dropFirst(prefix.count))
+            if trimmed.hasPrefix("Path = ") {
+                records.append((path: String(trimmed.dropFirst("Path = ".count)), uuid: nil))
+            } else if trimmed.hasPrefix("UUID = "),
+                      let last = records.indices.last, records[last].uuid == nil {
+                records[last].uuid = String(trimmed.dropFirst("UUID = ".count))
+            }
         }
+        return records
     }
 
     /// True when the listing proves THIS copy is registered: the appex's own path
@@ -399,10 +412,46 @@ enum ExtensionResigner {
     /// `/private/var` are the same folder). A non-zero tool exit proves nothing and
     /// counts as registered, so a tool failure never shows up as a problem.
     static func isRegisteredCopy(appexPath: String, status: Int32, stdout: Data) -> Bool {
+        provesRegistration(appexPath: appexPath, status: status, stdout: stdout)
+    }
+
+    /// True when the listing proves the registration **this run** made, rather than
+    /// one that was already at the path: a record at the appex's own path whose
+    /// UUID is not in `stale` — the records that were there before the run removed
+    /// and re-added the appex. `pluginkit -a` answers exit 0 when the record already
+    /// exists, without touching it, so a path alone proves nothing after an in-place
+    /// swap: the daemon can hand back the record the old signature left behind,
+    /// then drop it, and the extension Safari lost stays lost while Fix says it
+    /// worked.
+    ///
+    /// A record the listing gives no UUID for only proves it when `stale` is empty:
+    /// with nothing at the path to invalidate, that record is this run's. As
+    /// everywhere in this file, a tool that cannot be asked proves nothing and
+    /// counts as registered.
+    static func provesRegistration(appexPath: String,
+                                   status: Int32,
+                                   stdout: Data,
+                                   stale: Set<String> = []) -> Bool {
         guard status == 0 else { return true }
         let wanted = normalizedPath(appexPath)
-        return registeredPaths(in: String(decoding: stdout, as: UTF8.self))
-            .contains { normalizedPath($0) == wanted }
+        return registeredRecords(in: String(decoding: stdout, as: UTF8.self)).contains { record in
+            guard normalizedPath(record.path) == wanted else { return false }
+            guard let uuid = record.uuid else { return stale.isEmpty }
+            return !stale.contains(uuid)
+        }
+    }
+
+    /// The UUIDs of the records already registered at this appex's path, read once
+    /// before the run re-adds it. A record at another path, or a listing that cannot
+    /// be read, says nothing about this copy. Pure.
+    static func staleUUIDs(listing: (status: Int32, stdout: Data), appexPath: String) -> Set<String> {
+        guard listing.status == 0 else { return [] }
+        let wanted = normalizedPath(appexPath)
+        return Set(
+            registeredRecords(in: String(decoding: listing.stdout, as: UTF8.self))
+                .filter { normalizedPath($0.path) == wanted }
+                .compactMap(\.uuid)
+        )
     }
 
     private static func normalizedPath(_ path: String) -> String {
@@ -483,17 +532,26 @@ enum ExtensionResigner {
     /// registered, so a tool failure never reads as "unregistered". The reads are
     /// injected so a test can answer from a scripted list instead of spawning
     /// pluginkit and waiting out the real delays.
+    ///
+    /// `stale` is what the listing named at the path before this run re-added the
+    /// appex, and it is what separates a registration from the record a swap left
+    /// behind: see `provesRegistration`. The health check passes nothing, because it
+    /// is asking whether the copy is known at all, not who registered it.
     static func confirmRegistration(
         appexPath: String,
         attempts: Int = registrationConfirmAttempts,
         delay: TimeInterval = registrationRetryDelay,
         sleep: (TimeInterval) -> Void = { Thread.sleep(forTimeInterval: $0) },
+        stale: Set<String> = [],
         read: () -> (status: Int32, stdout: Data)
     ) -> Bool {
         let attempts = max(attempts, 1)
         for attempt in 0..<attempts {
             let listing = read()
-            if isRegisteredCopy(appexPath: appexPath, status: listing.status, stdout: listing.stdout) {
+            if provesRegistration(appexPath: appexPath,
+                                  status: listing.status,
+                                  stdout: listing.stdout,
+                                  stale: stale) {
                 return true
             }
             if attempt + 1 < attempts { sleep(delay) }
@@ -517,13 +575,23 @@ enum ExtensionResigner {
         // after a re-sign — the appex adds below are what a Fix depends on.
         _ = try? run(lsregister, ["-f", appPath], timeout: metadataTimeout)
         let appexes = appexPaths(in: appPath)
+        // A re-sign swaps the bundle in place, so the records the daemon holds for
+        // these paths are the ones that signature invalidated — and `pluginkit -a`
+        // is a no-op on a record that already exists. Each record is therefore read,
+        // removed and remembered before the add, so the read-back below can only be
+        // satisfied by a record this run created.
+        var stale: [String: Set<String>] = [:]
         for appex in appexes {
+            stale[appex] = staleUUIDs(listing: listing(appex), appexPath: appex)
+            _ = try? run("/usr/bin/pluginkit", ["-r", appex], timeout: registerTimeout)
             try checked("/usr/bin/pluginkit", ["-a", appex], timeout: registerTimeout)
         }
         // Exit 0 only queues the add, so each appex is read back: a fix that
         // cannot be confirmed is a failure the user has to see, not a success the
         // row keeps claiming.
-        for appex in appexes where !confirmRegistration(appexPath: appex, read: { listing(appex) }) {
+        for appex in appexes where !confirmRegistration(appexPath: appex,
+                                                       stale: stale[appex] ?? [],
+                                                       read: { listing(appex) }) {
             throw ResignError.registrationUnconfirmed(URL(fileURLWithPath: appex).lastPathComponent)
         }
     }

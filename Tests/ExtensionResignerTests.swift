@@ -348,6 +348,114 @@ final class ExtensionResignerTests: XCTestCase {
         XCTAssertTrue(outcome(attempts: 3, [failed]).confirmed)
     }
 
+    /// The read-back that matters after an in-place swap: `pluginkit -a` is a no-op
+    /// on a record that already exists, so the record the re-sign invalidated sits
+    /// at the same path and answers the read-back without the daemon ever having
+    /// picked up the new bundle. The fix has to tell that record from its own.
+    func testAFixDoesNotAcceptTheRecordTheLastSignLeftBehind() {
+        let appex = "/Applications/Demo.app/Contents/PlugIns/ext.appex"
+        let other = "/Applications/Old.app/Contents/PlugIns/ext.appex"
+        func record(_ path: String, uuid: String?) -> (status: Int32, stdout: Data) {
+            let body = "com.example.ext(1.0)\n  Path = \(path)\n"
+                + (uuid.map { "  UUID = \($0)\n" } ?? "")
+                + "  BundleID = com.example.ext\n"
+            return (0, Data(body.utf8))
+        }
+
+        // The record that was there before the add never stands in for it.
+        XCTAssertFalse(ExtensionResigner.provesRegistration(
+            appexPath: appex, status: record(appex, uuid: "OLD-RECORD").status,
+            stdout: record(appex, uuid: "OLD-RECORD").stdout, stale: ["OLD-RECORD"]))
+        // Which is the whole point: the path-only rule the fix used to answer with
+        // says yes to that very listing.
+        XCTAssertTrue(ExtensionResigner.isRegisteredCopy(
+            appexPath: appex, status: 0, stdout: record(appex, uuid: "OLD-RECORD").stdout))
+        // The record the run's own add created does.
+        XCTAssertTrue(ExtensionResigner.provesRegistration(
+            appexPath: appex, status: record(appex, uuid: "NEW-RECORD").status,
+            stdout: record(appex, uuid: "NEW-RECORD").stdout, stale: ["OLD-RECORD"]))
+        // A listing with no UUID at all proves nothing once there was a record to
+        // invalidate — that is exactly the shape a same-path record takes.
+        XCTAssertFalse(ExtensionResigner.provesRegistration(
+            appexPath: appex, status: record(appex, uuid: nil).status,
+            stdout: record(appex, uuid: nil).stdout, stale: ["OLD-RECORD"]))
+        // With nothing at the path to invalidate, a record naming this copy is this
+        // run's, which keeps the first-ever fix working.
+        XCTAssertTrue(ExtensionResigner.provesRegistration(
+            appexPath: appex, status: record(appex, uuid: nil).status,
+            stdout: record(appex, uuid: nil).stdout))
+        // The freshness rule does not cross paths: a fresh record for another copy
+        // says nothing about this one.
+        XCTAssertFalse(ExtensionResigner.provesRegistration(
+            appexPath: appex, status: record(other, uuid: "NEW-RECORD").status,
+            stdout: record(other, uuid: "NEW-RECORD").stdout, stale: ["OLD-RECORD"]))
+        // A failed tool still fails open.
+        XCTAssertTrue(ExtensionResigner.provesRegistration(
+            appexPath: appex, status: 1, stdout: Data(), stale: ["OLD-RECORD"]))
+
+        // And the polling loop carries the same rule, so an unchanged listing is
+        // retried to the end instead of confirming on the first read.
+        var reads = 0
+        let confirmed = ExtensionResigner.confirmRegistration(
+            appexPath: appex,
+            attempts: 2,
+            delay: 0,
+            sleep: { _ in },
+            stale: ["OLD-RECORD"],
+            read: {
+                reads += 1
+                return record(appex, uuid: "OLD-RECORD")
+            }
+        )
+        XCTAssertFalse(confirmed)
+        XCTAssertEqual(reads, 2)
+    }
+
+    /// What the fix has to know before it touches the record: the UUIDs at this
+    /// appex's path, and nothing else.
+    func testStaleUUIDsAreTheRecordsAtThisPath() {
+        let appex = "/Applications/Demo.app/Contents/PlugIns/ext.appex"
+        let listing = Data("""
+        com.example.ext(1.0)
+          Path = \(appex)
+          UUID = FIRST-RECORD
+          BundleID = com.example.ext
+
+        com.example.ext(1.0)
+          Path = \(appex)
+          UUID = SECOND-RECORD
+
+        com.example.ext(1.0)
+          Path = /Applications/Old Copy.app/Contents/PlugIns/ext.appex
+          UUID = ANOTHER-COPY
+
+        com.example.ext(1.0)
+          Path = \(appex)
+          BundleID = com.example.ext
+
+        """.utf8)
+
+        XCTAssertEqual(
+            ExtensionResigner.staleUUIDs(listing: (0, listing), appexPath: appex),
+            ["FIRST-RECORD", "SECOND-RECORD"],
+            "the other copy's UUID and the record with no UUID are not this run's problem"
+        )
+        // A listing that cannot be read leaves nothing to exclude, which is the
+        // fail-open the rest of this file uses.
+        XCTAssertEqual(
+            ExtensionResigner.staleUUIDs(listing: (1, Data()), appexPath: appex),
+            []
+        )
+        // A record at another path carries nothing for this one.
+        XCTAssertEqual(
+            ExtensionResigner.staleUUIDs(
+                listing: (0, Data("  Path = /elsewhere/ext.appex\n  UUID = X\n".utf8)),
+                appexPath: appex
+            ),
+            []
+        )
+    }
+
     // MARK: - Re-sign
 
     /// A failure halfway through used to leave the installed app with one
