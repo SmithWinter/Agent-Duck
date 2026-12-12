@@ -57,7 +57,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
    `AdHocGuideSheet` ba bước: bật tính năng nhà phát triển, bật cho phép extension chưa
    xác thực, bật extension trong Cài đặt Safari (`adhoc.guide.step1..3`,
    `Sources/Features/Main/AdHocGuideSheet.swift:12`).
-7. **Lỗi.** `FailedCard` (`MainCards.swift:210`): "Chuyển đổi thất bại"
+7. **Lỗi.** `FailedCard` (`MainCards.swift:378`): "Chuyển đổi thất bại"
    (`main.failed.title`), headline theo lý do thất bại — thẻ chứng chỉ ký
    (`main.xcode.not_selected.title`, `main.xcode.setup_incomplete.title`,
    `main.xcode.install_incomplete.title`, `main.xcode.required.title`) hoặc title

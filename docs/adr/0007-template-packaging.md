@@ -29,7 +29,7 @@ transform, emit) chỉ ~1–3 giây.
 
 Hai bằng chứng mới từ wave registration 2026-12-10/11 thay đổi tính toán so với
 lần cân nhắc 2026-12-10 ([options
-report](../reports/options-261210-1731-xcode-speed-dependence.md)):
+report](../../plans/reports/options-261210-1731-xcode-speed-dependence.md)):
 
 1. **Stub bất biến.** Hai lần convert khác nhau cho ra cùng một Mach-O UUID
    (`2CE8C7A8`) cho binary wrapper. Mọi thứ phụ thuộc extension — bundle id,
@@ -77,7 +77,7 @@ nhắc hướng template: đây là đề xuất mới, không đảo một quy�
 
 C1 **đã** được viết lại ở phase 2 (2026-12-11), sau khi bằng chứng sống xanh, và
 là quyết định của maintainer. Câu kiểm chứng tương ứng (`needsXcode` và
-`xcodeHeadlineKey` trong `MainCards.swift`) đổi thông điệp thành "Xcode chỉ cần
+`xcodeHeadlineKey`, nay ở `Sources/ConverterViewModel+Xcode.swift`) đổi thông điệp thành "Xcode chỉ cần
 cho chứng chỉ (tuỳ chọn)"; card đó giờ chỉ hiện khi người dùng đi tạo chứng chỉ
 mà Xcode không dùng được, không còn chặn một lần convert.
 

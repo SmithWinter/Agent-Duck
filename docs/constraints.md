@@ -42,8 +42,9 @@ engine binary; `Engine/Sources/EngineCore/HostTemplate.swift` là toàn bộ ph�
 sánh với route xcode); route cũ vẫn còn sau cờ
 `--packaging xcode` (`Engine/Sources/EngineCore/Packaging.swift`, `runXcode`).
 Phía app: `Sources/ConverterViewModel.swift` (`beginConversion`) ghi lại trạng
-thái Xcode nhưng không chặn convert; `Sources/Features/Main/MainCards.swift`
-(`xcodeHeadlineKey`) là thẻ nói Xcode chỉ cần cho chứng chỉ. Cho vế macOS-only:
+thái Xcode nhưng không chặn convert; `Sources/ConverterViewModel+Xcode.swift`
+(`xcodeHeadlineKey`, đọc bởi `Sources/Features/Main/MainCards.swift`) là thẻ nói
+Xcode chỉ cần cho chứng chỉ. Cho vế macOS-only:
 `project.yml` (`options.deploymentTarget`) đặt macOS 15.0 — quyết định sản phẩm
 ngày 2026-12-04, nâng từ 14.5 (nâng từ 13.5 ngày 2026-11-30 để khớp sàn Xcode 16
 của R-05; Mac Intel vẫn chạy native ở 15–26), comment ngay trên

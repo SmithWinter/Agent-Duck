@@ -12,10 +12,10 @@ Giao diện là `SetupView` (`Sources/Features/Setup/SetupView.swift`).
 
 1. App phát hiện là cài mới (chưa có `setupDone` trong UserDefaults và lịch sử
    convert rỗng) thì `startIfFreshInstall` mở setup
-   (`SetupFlow.swift:51-60`, được gọi ở `Sources/App.swift633`). Bản cài đã có
+   (`SetupFlow.swift:55-66`, được gọi ở `Sources/App.swift:696`). Bản cài đã có
    lịch sử thì bị đánh dấu xong ngay, không bao giờ bị lôi vào setup
-   (`SetupFlow.swift:55-58`). Khi setup active, cửa sổ chính hiện `SetupView` thay
-   cho màn hình chính (`Sources/App.swift622-624`).
+   (`SetupFlow.swift:57-62`). Khi setup active, cửa sổ chính hiện `SetupView` thay
+   cho màn hình chính (`Sources/App.swift:684-686`).
 2. Màn hình có tiêu đề "Chào mừng đến với Agent Duck", mô tả và một dòng nói rõ
    Xcode chỉ dùng cho chứng chỉ ký, kèm chi phí tải nếu chọn làm ("khoảng 4 GB,
    30–60 phút") (`copy.json` key `setup.header.cost`; vẽ ở `SetupView.swift:85-108`).
