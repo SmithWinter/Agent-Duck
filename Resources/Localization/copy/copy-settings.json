@@ -111,12 +111,12 @@
   },
   "settings.general.setup.subtitle": {
     "standard": {
-      "en": "Xcode, Apple ID, Full Disk Access and the Safari extension",
-      "vi": "Xcode, Apple ID, Quyền truy cập toàn bộ ổ đĩa và extension Safari"
+      "en": "The conversion engine, Full Disk Access and the Safari extension — paid signing is optional",
+      "vi": "Engine chuyển đổi, Quyền truy cập toàn bộ ổ đĩa và extension Safari — ký paid là tuỳ chọn"
     },
     "agent": {
-      "en": "Xcode, Apple ID, Full Disk Access and the Safari extension",
-      "vi": "Xcode, Apple ID, Quyền truy cập toàn bộ ổ đĩa và extension Safari"
+      "en": "The conversion engine, Full Disk Access and the Safari extension — paid signing is optional",
+      "vi": "Engine chuyển đổi, Quyền truy cập toàn bộ ổ đĩa và extension Safari — ký paid là tuỳ chọn"
     }
   },
   "settings.extensions.health.banner.count": {

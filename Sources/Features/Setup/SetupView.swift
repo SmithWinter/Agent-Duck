@@ -1,10 +1,11 @@
 import SwiftUI
 import AppKit
 
-/// The first-launch checklist, drawn from plans/261106-2105-v170-ui-ux-redesign/design/mockups/setup-*: one card of
-/// steps, the open step's explanation and fix, and the one primary below it.
-/// Past the last step it becomes the welcome screen. The checks, their order and
-/// "Later" on every step are the same as before; only the look and copy changed.
+/// The first-launch checklist: one card of steps, the open step's explanation and
+/// fix, and the one primary below it. The steps are whether this copy can convert
+/// at all, disk access when a Chromium browser is installed, the store button, and
+/// paid signing — the one optional extras step, last. Past the last step it becomes
+/// the welcome screen.
 struct SetupView: View {
     @ObservedObject var vm: ConverterViewModel
     @ObservedObject var flow: SetupFlow
@@ -13,8 +14,8 @@ struct SetupView: View {
 
     /// The step on screen and whether it's done, as last seen. A step that turns
     /// done while it's open moves setup on; picking a row that's already done doesn't.
-    @State private var seen = Seen(step: .xcode, done: false)
-    /// The ad-hoc guide, opened from "Later" on the Apple account step.
+    @State private var seen = Seen(step: .engine, done: false)
+    /// The ad-hoc guide, opened from "Later" on the signing step.
     @State private var showingAdHocGuide = false
     /// True while the installed Xcode is being looked up for "Open Xcode".
     @State private var openingXcode = false
@@ -29,27 +30,62 @@ struct SetupView: View {
     /// The narrowest a step's text may get before its pill wraps under it.
     private static let rowTextMinWidth: CGFloat = 280
 
+    /// The readiness row's three states: still measuring, whole, or a broken install.
+    private enum ReadinessRow { case checking, ready, failed }
+
+    private var readinessRow: ReadinessRow {
+        guard let readiness = flow.readiness else { return .checking }
+        return readiness.isReady ? .ready : .failed
+    }
+
+    /// Which part of the signing row to show: the Xcode leg, the Apple ID leg, the
+    /// certificate leg, or done. Each leg shows its own guidance and nothing of the
+    /// legs already behind it, which is what keeps the row inside the window.
+    private enum SigningStage { case xcode, signIn, certificate, signedIn, checking }
+
+    private var signingStage: SigningStage {
+        guard flow.xcode == .ready else { return .xcode }
+        switch flow.account {
+        case .signedIn?:         return .signedIn
+        case .needsCertificate?: return .certificate
+        case .signedOut?:        return .signIn
+        case nil:                return .checking
+        }
+    }
+
     var body: some View {
         ZStack {
             AmbientBackground()
-            Group {
-                if flow.showingWelcome {
-                    SetupWelcome(flow: flow, storeButtonOn: storeButtonOn)
-                        .transition(.opacity)
-                } else {
-                    checklist
-                        .transition(.opacity)
+            // A safety net, not a scroll view by design: at the minimum window
+            // every state fits and the bar stays hidden, and only a long failed
+            // build's output or a much larger system font makes it scroll instead
+            // of cutting the primary button off.
+            ScrollView(.vertical) {
+                Group {
+                    if flow.showingWelcome {
+                        SetupWelcome(flow: flow, storeButtonOn: storeButtonOn)
+                            .transition(.opacity)
+                    } else {
+                        checklist
+                            .transition(.opacity)
+                    }
                 }
+                .frame(maxWidth: 480)
+                .padding(Theme.Space.xl)
+                .frame(maxWidth: .infinity)
             }
-            .frame(maxWidth: 480)
-            .padding(Theme.Space.xl)
+            .scrollBounceBehavior(.basedOnSize)
         }
         .frame(minWidth: 540, minHeight: 600)
         .animation(setupAnimation, value: flow.step)
         .animation(setupAnimation, value: current.done)
         .animation(setupAnimation, value: flow.showingWelcome)
         .animation(setupAnimation, value: flow.preparing)
-        // Every fix happens in another app (App Store, Xcode, System Settings,
+        .animation(setupAnimation, value: flow.readiness)
+        .animation(setupAnimation, value: flow.xcode)
+        .animation(setupAnimation, value: flow.account)
+        .animation(setupAnimation, value: flow.certificateError != nil)
+        // Every fix happens in another app (the browser, Xcode, System Settings,
         // Safari), so coming back is when to look again.
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             flow.refresh()
@@ -63,6 +99,9 @@ struct SetupView: View {
                 flow.stepCompleted()
             }
             seen = current
+        }
+        .onChange(of: flow.readiness) { _, readiness in
+            announce(readiness)
         }
         .sheet(isPresented: $showingAdHocGuide) {
             AdHocGuideSheet(dismissKey: "setup.action.skip") {
@@ -98,10 +137,6 @@ struct SetupView: View {
             }
             CopyText("setup.header.subtitle")
                 .font(Theme.Font.body())
-                .foregroundStyle(Theme.Colors.mute)
-                .multilineTextAlignment(.center)
-            CopyText("setup.header.cost")
-                .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
                 .multilineTextAlignment(.center)
         }
@@ -149,10 +184,23 @@ struct SetupView: View {
     /// The step's number, title and explanation. The header is a real button, so
     /// rows are reachable by keyboard and VoiceOver. The fix sits beside it, not
     /// inside, so the two never nest.
+    @ViewBuilder
     private func stepHeader(_ step: SetupFlow.Step, number: Int, open: Bool, done: Bool) -> some View {
+        // The readiness row carries a status the words don't say, so it names that
+        // status as its value; the other rows read from their label alone.
+        if step == .engine {
+            headerButton(step, number: number, open: open, done: done)
+                .accessibilityLabel(engineLabel)
+                .accessibilityValue(engineValue)
+        } else {
+            headerButton(step, number: number, open: open, done: done)
+        }
+    }
+
+    private func headerButton(_ step: SetupFlow.Step, number: Int, open: Bool, done: Bool) -> some View {
         Button { flow.select(step) } label: {
             HStack(alignment: .top, spacing: Theme.Space.md) {
-                StepBadge(number: number, done: done, open: open)
+                StepBadge(number: number, done: done, open: open, failed: failed(step))
                 VStack(alignment: .leading, spacing: Theme.Space.xs) {
                     CopyText(Self.titleKey(step))
                         .font(open ? Theme.Font.bodyStrong() : Theme.Font.body())
@@ -163,9 +211,7 @@ struct SetupView: View {
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
                         .fixedSize(horizontal: false, vertical: true)
-                    if open, step == .appleAccount {
-                        accountInstructions
-                    }
+                    extra(step, open: open, done: done)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -175,23 +221,145 @@ struct SetupView: View {
         .accessibilityAddTraits(open ? .isSelected : [])
     }
 
-    /// Done steps show a status, the open step its fix, a pending store button an
-    /// "Optional" tag, and any other pending step its fix as an outline pill.
+    /// What the open row adds below its description: the readiness diagnosis when
+    /// the install is broken, the current signing leg's guidance.
+    @ViewBuilder
+    private func extra(_ step: SetupFlow.Step, open: Bool, done: Bool) -> some View {
+        switch step {
+        case .engine:
+            if open, let readiness = flow.readiness, !readiness.isReady {
+                diagnostic(readiness)
+                    .transition(.opacity)
+            }
+        case .signing:
+            if open, !done {
+                signingInstructions
+                    .transition(.opacity)
+            }
+        case .diskAccess, .storeButton:
+            EmptyView()
+        }
+    }
+
+    /// A broken install says which part is wrong and that the fault is the
+    /// installer's, on a calm surface rather than a red slab: the warning text
+    /// tokens hold their contrast on `surfaceElevated`.
+    private func diagnostic(_ readiness: ConvertReadiness.Snapshot) -> some View {
+        HStack(alignment: .top, spacing: Theme.Space.sm) {
+            Image(systemName: "exclamationmark.triangle.fill")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.accentRed)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                CopyText(Self.diagnosticKey(readiness))
+                    .font(Theme.Font.captionStrong())
+                    .foregroundStyle(Theme.Colors.accentRedText)
+                    .fixedSize(horizontal: false, vertical: true)
+                CopyText("setup.engine.diag.reassurance")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(Theme.Space.sm)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+            .fill(Theme.Colors.surfaceElevated))
+        .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+            .strokeBorder(Theme.Colors.accentRed.opacity(0.35), lineWidth: 1))
+        .accessibilityElement(children: .combine)
+    }
+
+    /// The signing row's guidance, one leg at a time: the download cost while
+    /// Xcode is missing, how to sign in once it's there, how to create the
+    /// certificate once the account exists — and nothing once it's done.
+    @ViewBuilder
+    private var signingInstructions: some View {
+        switch signingStage {
+        case .xcode:
+            CopyText("setup.step.signing.cost")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .fixedSize(horizontal: false, vertical: true)
+        case .signIn:
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                CopyText("setup.signing.signin_hint")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+                codeBlock(copy("setup.code.account", mode: mode))
+            }
+        case .certificate:
+            CopyText("setup.account.auto_hint")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.mute)
+                .fixedSize(horizontal: false, vertical: true)
+        case .signedIn, .checking:
+            EmptyView()
+        }
+    }
+
+    /// Done steps show a status; the open step offers its fix; a pending optional
+    /// step wears its tag; any other pending step shows its fix as an outline pill.
     @ViewBuilder
     private func trailing(_ step: SetupFlow.Step, open: Bool, done: Bool) -> some View {
-        if done {
-            StatusPill(text: copy("setup.row.ready", mode: mode), kind: .healthy)
-                .fixedSize()
-        } else if open {
-            Button { perform(step) } label: { Text(verbatim: actionTitle(step)) }
-                .buttonStyle(PillButtonStyle(filled: true))
-                .disabled(actionDisabled(step))
-        } else if step == .storeButton {
-            TagPill(text: copy("setup.row.optional", mode: mode))
-        } else {
-            Button { flow.select(step) } label: { Text(verbatim: actionTitle(step)) }
-                .buttonStyle(PillButtonStyle(filled: false))
+        switch step {
+        case .engine:
+            switch readinessRow {
+            case .checking:
+                // Same height as the pills, so the row doesn't jump when the
+                // answer lands.
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(height: 26)
+                    .accessibilityHidden(true)
+            case .ready:
+                readyPill
+            case .failed:
+                // Open, the fix starts the reinstall; closed, the pill reopens the
+                // row that explains it.
+                Button { open ? reinstall() : flow.select(.engine) } label: {
+                    CopyText("setup.action.engine.reinstall")
+                }
+                .buttonStyle(PillButtonStyle(filled: open))
+            }
+        case .signing:
+            if done {
+                readyPill
+            } else if open {
+                switch signingStage {
+                case .checking:
+                    ProgressView()
+                        .controlSize(.small)
+                        .frame(height: 26)
+                        .accessibilityHidden(true)
+                default:
+                    Button { perform(.signing) } label: { Text(verbatim: actionTitle(.signing)) }
+                        .buttonStyle(PillButtonStyle(filled: true))
+                        .disabled(actionDisabled(.signing))
+                }
+            } else {
+                TagPill(text: copy("setup.row.optional", mode: mode))
+            }
+        case .diskAccess, .storeButton:
+            if done {
+                readyPill
+            } else if open {
+                Button { perform(step) } label: { Text(verbatim: actionTitle(step)) }
+                    .buttonStyle(PillButtonStyle(filled: true))
+                    .disabled(actionDisabled(step))
+            } else if step == .storeButton {
+                TagPill(text: copy("setup.row.optional", mode: mode))
+            } else {
+                Button { flow.select(step) } label: { Text(verbatim: actionTitle(step)) }
+                    .buttonStyle(PillButtonStyle(filled: false))
+            }
         }
+    }
+
+    private var readyPill: some View {
+        StatusPill(text: copy("setup.row.ready", mode: mode), kind: .healthy)
+            .fixedSize()
     }
 
     // MARK: - Primary
@@ -205,43 +373,20 @@ struct SetupView: View {
                         .buttonStyle(.raycastGhost)
                 }
             }
-            // While the account step is open, say why its button may be off, and what
-            // "Later" costs, before the user chooses either. The reason is about Xcode
-            // only, so it stays off while Xcode is ready and only the button is busy.
-            if flow.step == .appleAccount, !flow.preparing, !flow.isDone(flow.step) {
+            // A failed certificate is the one thing worth reporting here: the row
+            // above already says what skipping signing costs.
+            if flow.step == .signing, !flow.preparing, let tail = flow.certificateError {
                 VStack(spacing: Theme.Space.xxs) {
-                    if flow.xcode != .ready {
-                        CopyText("setup.account.blocked")
-                    } else if flow.account == .needsCertificate {
-                        CopyText("setup.account.auto_hint")
-                    }
-                    CopyText("setup.account.later_note")
-                    if let tail = flow.certificateError {
-                        CopyText("setup.account.create_failed")
-                            .foregroundStyle(Theme.Colors.accentRedText)
-                        codeBlock(tail)
-                            .lineLimit(4)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                    }
+                    CopyText("setup.account.create_failed")
+                        .foregroundStyle(Theme.Colors.accentRedText)
+                    codeBlock(tail)
+                        .lineLimit(4)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
                 .multilineTextAlignment(.center)
+                .transition(.opacity)
             }
-        }
-    }
-
-    /// The Apple account step's two halves: sign in to Xcode, then create the certificate.
-    private var accountInstructions: some View {
-        VStack(alignment: .leading, spacing: Theme.Space.xs) {
-            CopyText("setup.account.signin_label")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-            codeBlock(copy("setup.code.account", mode: mode))
-            CopyText("setup.account.cert_label")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-            codeBlock(copy("setup.code.certificate", mode: mode))
         }
     }
 
@@ -255,11 +400,11 @@ struct SetupView: View {
                 .fill(Theme.Colors.surfaceElevated))
     }
 
-    /// Skipping the Apple account step leaves extensions ad-hoc signed, and Safari
-    /// then turns them off on every quit. That step's "Later" opens the guide first,
+    /// Skipping paid signing leaves extensions ad-hoc signed, and Safari then
+    /// turns them off on every quit. That step's "Later" opens the guide first,
     /// which says so and shows how to turn them on; its button carries on with setup.
     private func later() {
-        if flow.step == .appleAccount {
+        if flow.step == .signing {
             showingAdHocGuide = true
         } else {
             flow.next()
@@ -309,17 +454,12 @@ struct SetupView: View {
 
     private func actionTitle(_ step: SetupFlow.Step) -> String {
         switch step {
-        case .xcode:
-            switch flow.xcode {
-            case .notSelected?:       return copy("setup.action.xcode.point", mode: mode)
-            case .setupIncomplete?:   return copy("setup.action.xcode.finish", mode: mode)
-            case .installIncomplete?: return copy("setup.action.xcode.reinstall", mode: mode)
-            case .tooOld?:            return copy("setup.action.xcode.update", mode: mode)
-            default:                  return copy("setup.action.xcode.get", mode: mode)
-            }
-        case .appleAccount:
-            // Signed in but no certificate yet: the button creates it instead
-            // of sending the user into Xcode to click through it.
+        case .engine:
+            return copy("setup.action.engine.reinstall", mode: mode)
+        case .signing:
+            // The row carries the whole signing errand, so its button is the Xcode
+            // fix until Xcode is there, and the signing step after that.
+            guard flow.xcode == .ready else { return xcodeActionTitle }
             return flow.account == .needsCertificate
                 ? copy("setup.action.account.create_cert", mode: mode)
                 : copy("setup.action.account.open", mode: mode)
@@ -330,35 +470,39 @@ struct SetupView: View {
         }
     }
 
+    private var xcodeActionTitle: String {
+        switch flow.xcode {
+        case .notSelected?:       return copy("setup.action.xcode.point", mode: mode)
+        case .setupIncomplete?:   return copy("setup.action.xcode.finish", mode: mode)
+        case .installIncomplete?: return copy("setup.action.xcode.reinstall", mode: mode)
+        case .tooOld?:            return copy("setup.action.xcode.update", mode: mode)
+        default:                  return copy("setup.action.xcode.get", mode: mode)
+        }
+    }
+
     private func actionDisabled(_ step: SetupFlow.Step) -> Bool {
         switch step {
-        case .xcode:        return vm.xcodeFixing
-        case .appleAccount: return flow.xcode != .ready || openingXcode || flow.creatingCertificate
-        case .diskAccess, .storeButton: return false
+        case .engine:
+            return false
+        case .signing:
+            guard flow.xcode == .ready else { return vm.xcodeFixing }
+            return openingXcode || flow.creatingCertificate || flow.account == nil
+        case .diskAccess, .storeButton:
+            return false
         }
     }
 
     private func perform(_ step: SetupFlow.Step) {
         switch step {
-        case .xcode:
-            guard let status = flow.xcode else {
-                vm.openXcodeInstall()
+        case .engine:
+            reinstall()
+        case .signing:
+            guard flow.xcode == .ready else {
+                fixXcode()
                 return
             }
-            switch status {
-            case .notSelected:
-                vm.xcodeStatus = status
-                vm.fixXcodeSelection()
-            case .setupIncomplete:
-                vm.xcodeStatus = status
-                vm.finishXcodeSetup()
-            case .installIncomplete, .tooOld:
-                vm.xcodeStatus = status
-                vm.openXcodeInstall()
-            default:
-                vm.openXcodeInstall()
-            }
-        case .appleAccount:
+            // Signed in but no certificate yet: the button creates it instead
+            // of sending the user into Xcode to click through it.
             if flow.account == .needsCertificate {
                 flow.createCertificate()
             } else {
@@ -375,13 +519,40 @@ struct SetupView: View {
         }
     }
 
+    /// The Xcode leg of the signing row: one action per state Xcode can be in.
+    private func fixXcode() {
+        guard let status = flow.xcode else {
+            vm.openXcodeInstall()
+            return
+        }
+        switch status {
+        case .notSelected:
+            vm.xcodeStatus = status
+            vm.fixXcodeSelection()
+        case .setupIncomplete:
+            vm.xcodeStatus = status
+            vm.finishXcodeSetup()
+        case .installIncomplete, .tooOld:
+            vm.xcodeStatus = status
+            vm.openXcodeInstall()
+        default:
+            vm.openXcodeInstall()
+        }
+    }
+
+    /// A broken install is fixed by installing the app again, so the fix is the
+    /// releases page rather than anything this build can do in place.
+    private func reinstall() {
+        NSWorkspace.shared.open(VibeduckLinks.troubleshooting)
+    }
+
     /// Only the open step shows a spinner, and only before its first answer.
     private var checking: Bool {
         switch flow.step {
-        case .xcode:        return flow.xcode == nil
-        case .appleAccount: return flow.account == nil
-        case .diskAccess:   return flow.checkingDiskAccess
-        case .storeButton:  return false
+        case .engine:      return flow.readiness == nil
+        case .diskAccess:  return flow.checkingDiskAccess
+        case .storeButton: return false
+        case .signing:     return flow.account == nil
         }
     }
 
@@ -395,21 +566,64 @@ struct SetupView: View {
         }
     }
 
+    // MARK: - VoiceOver
+
+    private func failed(_ step: SetupFlow.Step) -> Bool {
+        step == .engine && readinessRow == .failed
+    }
+
+    private var engineLabel: String {
+        "\(copy("setup.step.engine.title", mode: mode)). "
+            + copy("setup.step.engine.desc", mode: mode)
+    }
+
+    /// What the readiness row found, for VoiceOver: the pill's colour is the only
+    /// visual cue, and a spinner alone says nothing.
+    private var engineValue: String {
+        switch readinessRow {
+        case .checking: return copy("setup.row.checking", mode: mode)
+        case .failed:   return copy("setup.row.failed", mode: mode)
+        case .ready:    return copy("setup.row.ready", mode: mode)
+        }
+    }
+
+    /// The auto-check runs on its own, so a broken install is announced instead of
+    /// waiting to be found by moving through the card.
+    private func announce(_ readiness: ConvertReadiness.Snapshot?) {
+        guard let readiness, !readiness.isReady else { return }
+        Announcer.say("\(copy(Self.diagnosticKey(readiness), mode: mode)) "
+            + copy("setup.engine.diag.reassurance", mode: mode))
+    }
+
+    // MARK: - Copy keys
+
+    /// Which component the readiness check found wrong. Named in the order a
+    /// conversion would need them.
+    static func diagnosticKey(_ readiness: ConvertReadiness.Snapshot) -> String {
+        guard readiness.engineReady else { return "setup.engine.diag.engine_missing" }
+        switch readiness.templateState {
+        case .missing: return "setup.engine.diag.template_missing"
+        case .broken:  return "setup.engine.diag.template_broken"
+        case .ok:      break
+        }
+        return "setup.engine.diag.codesign_missing"
+    }
+
     static func titleKey(_ step: SetupFlow.Step) -> String {
         switch step {
-        case .xcode:        return "setup.step.xcode.title"
-        case .appleAccount: return "setup.step.account.title"
+        case .engine:       return "setup.step.engine.title"
         case .diskAccess:   return "setup.step.disk.title"
         case .storeButton:  return "setup.step.store.title"
+        case .signing:      return "setup.step.signing.title"
         }
     }
 
     static func descriptionKey(_ step: SetupFlow.Step) -> String {
         switch step {
-        case .xcode:        return "setup.step.xcode.desc"
-        case .appleAccount: return "setup.step.account.desc"
+        case .engine:       return "setup.step.engine.desc"
         case .diskAccess:   return "setup.step.disk.desc"
         case .storeButton:  return "setup.step.store.desc"
+        case .signing:      return "setup.step.signing.desc"
         }
     }
 
@@ -419,11 +633,14 @@ struct SetupView: View {
     }
 }
 
-/// A row's number: a ring that turns into a check once the step is done.
+/// A row's number: a ring that turns into a check once the step is done, or into
+/// a cross when the check it stands for failed. VoiceOver reads each row's own
+/// status, so the badge itself is decoration.
 private struct StepBadge: View {
     let number: Int
     let done: Bool
     let open: Bool
+    var failed: Bool = false
 
     var body: some View {
         ZStack {
@@ -433,6 +650,12 @@ private struct StepBadge: View {
                 Image(systemName: "checkmark")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(Theme.Colors.accentGreen)
+            } else if failed {
+                Circle()
+                    .strokeBorder(Theme.Colors.accentRed, lineWidth: 1.5)
+                Image(systemName: "xmark")
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(Theme.Colors.accentRedText)
             } else {
                 Circle()
                     .strokeBorder(open ? Theme.Colors.primary : Theme.Colors.hairlineStrong, lineWidth: 1.5)
@@ -442,7 +665,12 @@ private struct StepBadge: View {
             }
         }
         .frame(width: 28, height: 28)
-        .background(Circle().fill(open ? Theme.Colors.primary.opacity(0.12) : Color.clear))
+        .background(Circle().fill(open ? fill : Color.clear))
+        .accessibilityHidden(true)
+    }
+
+    private var fill: Color {
+        failed ? Theme.Colors.accentRed.opacity(0.10) : Theme.Colors.primary.opacity(0.12)
     }
 }
 
@@ -536,7 +764,7 @@ private struct SetupWelcome: View {
                 .opacity(settled ? 1 : 0)
                 .padding(.bottom, Theme.Space.xs)
             VStack(spacing: Theme.Space.sm) {
-                CopyText("setup.welcome.title")
+                CopyText(Self.titleKey)
                     .font(Theme.Font.displayLG())
                     .foregroundStyle(Theme.Colors.ink)
                     .multilineTextAlignment(.center)
@@ -567,6 +795,8 @@ private struct SetupWelcome: View {
             }
         }
     }
+
+    private static let titleKey = "setup.welcome.title"
 
     private var waysCard: some View {
         VStack(spacing: 0) {

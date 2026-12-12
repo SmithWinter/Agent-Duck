@@ -711,62 +711,12 @@
   },
   "setup.header.subtitle": {
     "standard": {
-      "en": "Agent Duck turns Chrome extensions into Safari ones, signed with your own Apple ID.",
-      "vi": "Agent Duck chuyển extension Chrome thành bản Safari, ký bằng Apple ID của bạn."
+      "en": "Agent Duck turns Chrome extensions into Safari ones.",
+      "vi": "Agent Duck chuyển extension Chrome thành bản Safari."
     },
     "agent": {
-      "en": "Agent D brings Chrome extensions across to Safari, stamped with your own Apple ID.",
-      "vi": "Đặc vụ D đưa extension Chrome về Safari, đóng dấu bằng Apple ID của bạn."
-    }
-  },
-  "setup.header.cost": {
-    "standard": {
-      "en": "Signing with your own Apple ID is the only step that downloads Xcode: about 4 GB, 30–60 minutes. You can convert without it and sign ad-hoc.",
-      "vi": "Ký bằng Apple ID của bạn là bước duy nhất phải tải Xcode: khoảng 4 GB, 30–60 phút. Không tải vẫn chuyển đổi được, chỉ là ký ad-hoc."
-    },
-    "agent": {
-      "en": "Only the official stamp needs a 4 GB drop: Xcode, 30–60 minutes. Without it you can still convert, signed ad-hoc.",
-      "vi": "Chỉ cái dấu chính thức mới cần cú thả 4 GB: Xcode, 30–60 phút. Không có vẫn chuyển đổi được, ký ad-hoc."
-    }
-  },
-  "setup.step.xcode.title": {
-    "standard": {
-      "en": "Xcode Developer Tools",
-      "vi": "Công cụ lập trình Xcode"
-    },
-    "agent": {
-      "en": "Xcode",
-      "vi": "Đồ nghề Xcode"
-    }
-  },
-  "setup.step.xcode.desc": {
-    "standard": {
-      "en": "Apple's Xcode tools, needed once to create your signing certificate. Converting works without it. Free, about 4 GB, 30–60 minutes to download.",
-      "vi": "Bộ công cụ Xcode của Apple, chỉ cần một lần để tạo chứng chỉ ký. Không có vẫn chuyển đổi được. Miễn phí, khoảng 4 GB, tải mất 30–60 phút."
-    },
-    "agent": {
-      "en": "Apple's Xcode tools — the one thing that stamps a certificate, once. Converting doesn't need it. Free, 4 GB, 30–60 minutes.",
-      "vi": "Bộ Xcode của Apple — chỉ một lần, để đóng dấu chứng chỉ. Chuyển đổi không cần nó. Miễn phí, 4 GB, 30–60 phút."
-    }
-  },
-  "setup.step.account.title": {
-    "standard": {
-      "en": "Apple Account (free)",
-      "vi": "Tài khoản Apple (miễn phí)"
-    },
-    "agent": {
-      "en": "Make your papers",
-      "vi": "Làm giấy tờ cho bạn"
-    }
-  },
-  "setup.step.account.desc": {
-    "standard": {
-      "en": "Sign in to Xcode with any free Apple ID. This is not the same as signing in to System Settings.",
-      "vi": "Đăng nhập Xcode bằng Apple ID miễn phí bất kỳ. Đây không phải đăng nhập trong System Settings."
-    },
-    "agent": {
-      "en": "Sign in to Xcode with any free Apple ID. Signing in under System Settings won't do it.",
-      "vi": "Đăng nhập Xcode bằng Apple ID miễn phí bất kỳ. Đăng nhập trong System Settings thì không đủ."
+      "en": "Agent D brings Chrome extensions across to Safari.",
+      "vi": "Đặc vụ D đưa extension Chrome về Safari."
     }
   },
   "setup.step.disk.title": {

@@ -309,56 +309,6 @@
       "vi": "Bắt tay vào việc"
     }
   },
-  "setup.account.signin_label": {
-    "standard": {
-      "en": "1. Sign in",
-      "vi": "1. Đăng nhập"
-    },
-    "agent": {
-      "en": "1. Sign in",
-      "vi": "1. Đăng nhập"
-    }
-  },
-  "setup.account.cert_label": {
-    "standard": {
-      "en": "2. Create a certificate",
-      "vi": "2. Tạo chứng chỉ"
-    },
-    "agent": {
-      "en": "2. Create a certificate",
-      "vi": "2. Tạo chứng chỉ"
-    }
-  },
-  "setup.code.certificate": {
-    "standard": {
-      "en": "Select your Apple ID → Manage Certificates → + → Apple Development",
-      "vi": "Chọn Apple ID → Manage Certificates → + → Apple Development"
-    },
-    "agent": {
-      "en": "Select your Apple ID → Manage Certificates → + → Apple Development",
-      "vi": "Chọn Apple ID → Manage Certificates → + → Apple Development"
-    }
-  },
-  "setup.account.blocked": {
-    "standard": {
-      "en": "Creating the certificate needs the Xcode step done first. Converting doesn't.",
-      "vi": "Tạo chứng chỉ cần xong bước Xcode trước. Chuyển đổi thì không."
-    },
-    "agent": {
-      "en": "This stamp needs the Xcode crate first. Converting doesn't.",
-      "vi": "Đóng dấu này cần thùng Xcode trước. Chuyển đổi thì không."
-    }
-  },
-  "setup.account.later_note": {
-    "standard": {
-      "en": "Without an account, Safari turns each converted extension off when it quits.",
-      "vi": "Không có tài khoản, Safari sẽ tắt mỗi extension đã chuyển đổi khi thoát."
-    },
-    "agent": {
-      "en": "Without an account, Safari switches each crate off every time it quits.",
-      "vi": "Không có tài khoản, Safari sẽ tắt từng thùng hàng mỗi khi thoát."
-    }
-  },
   "setup.action.account.create_cert": {
     "standard": {
       "en": "Create Certificate",
@@ -397,6 +347,146 @@
     "agent": {
       "en": "The stamp wouldn't take. Build output below — opening Xcode and building any project once also stamps it.",
       "vi": "Đóng dấu không ăn. Output của build ở bên dưới — mở Xcode và build thử một project bất kỳ cũng đóng được dấu."
+    }
+  },
+  "setup.step.engine.title": {
+    "standard": {
+      "en": "Ready to Convert",
+      "vi": "Sẵn sàng convert"
+    },
+    "agent": {
+      "en": "Ready to Convert",
+      "vi": "Sẵn sàng convert"
+    }
+  },
+  "setup.step.engine.desc": {
+    "standard": {
+      "en": "Checks the built-in conversion engine, Safari host template, and signing tool.",
+      "vi": "Kiểm tra engine chuyển đổi, host template Safari và công cụ ký đi kèm app."
+    },
+    "agent": {
+      "en": "Checks the built-in conversion engine, Safari host template, and signing tool.",
+      "vi": "Kiểm tra engine chuyển đổi, host template Safari và công cụ ký đi kèm app."
+    }
+  },
+  "setup.row.checking": {
+    "standard": {
+      "en": "Checking",
+      "vi": "Đang kiểm tra"
+    },
+    "agent": {
+      "en": "Checking",
+      "vi": "Đang kiểm tra"
+    }
+  },
+  "setup.row.failed": {
+    "standard": {
+      "en": "Needs Reinstall",
+      "vi": "Cần cài lại"
+    },
+    "agent": {
+      "en": "Needs Reinstall",
+      "vi": "Cần cài lại"
+    }
+  },
+  "setup.engine.diag.engine_missing": {
+    "standard": {
+      "en": "Conversion engine is missing from this copy of Agent Duck.",
+      "vi": "Thiếu engine chuyển đổi trong bản cài Agent Duck này."
+    },
+    "agent": {
+      "en": "Conversion engine is missing from this copy of Agent Duck.",
+      "vi": "Thiếu engine chuyển đổi trong bản cài Agent Duck này."
+    }
+  },
+  "setup.engine.diag.template_missing": {
+    "standard": {
+      "en": "Safari host template is missing from this copy of Agent Duck.",
+      "vi": "Thiếu host template Safari trong bản cài Agent Duck này."
+    },
+    "agent": {
+      "en": "Safari host template is missing from this copy of Agent Duck.",
+      "vi": "Thiếu host template Safari trong bản cài Agent Duck này."
+    }
+  },
+  "setup.engine.diag.template_broken": {
+    "standard": {
+      "en": "Safari host template is incomplete or damaged in this copy of Agent Duck.",
+      "vi": "Host template Safari trong bản cài Agent Duck này bị hỏng hoặc thiếu thành phần."
+    },
+    "agent": {
+      "en": "Safari host template is incomplete or damaged in this copy of Agent Duck.",
+      "vi": "Host template Safari trong bản cài Agent Duck này bị hỏng hoặc thiếu thành phần."
+    }
+  },
+  "setup.engine.diag.codesign_missing": {
+    "standard": {
+      "en": "macOS code-signing tool (/usr/bin/codesign) is unavailable.",
+      "vi": "Không tìm thấy công cụ ký macOS (/usr/bin/codesign)."
+    },
+    "agent": {
+      "en": "macOS code-signing tool (/usr/bin/codesign) is unavailable.",
+      "vi": "Không tìm thấy công cụ ký macOS (/usr/bin/codesign)."
+    }
+  },
+  "setup.engine.diag.reassurance": {
+    "standard": {
+      "en": "This is an issue with the app install, not your fault. Reinstalling Agent Duck should fix it.",
+      "vi": "Đây là lỗi của bản cài đặt, không phải của bạn. Cài lại Agent Duck để khắc phục."
+    },
+    "agent": {
+      "en": "This is an issue with the app install, not your fault. Reinstalling Agent Duck should fix it.",
+      "vi": "Đây là lỗi của bản cài đặt, không phải của bạn. Cài lại Agent Duck để khắc phục."
+    }
+  },
+  "setup.action.engine.reinstall": {
+    "standard": {
+      "en": "Reinstall Agent Duck",
+      "vi": "Cài lại Agent Duck"
+    },
+    "agent": {
+      "en": "Reinstall Agent Duck",
+      "vi": "Cài lại Agent Duck"
+    }
+  },
+  "setup.step.signing.title": {
+    "standard": {
+      "en": "Paid Signing",
+      "vi": "Ký paid"
+    },
+    "agent": {
+      "en": "Paid Signing",
+      "vi": "Ký paid"
+    }
+  },
+  "setup.step.signing.desc": {
+    "standard": {
+      "en": "Optional — ad-hoc extensions are turned off by Safari when it quits. Paid signing keeps them enabled using Xcode, an Apple ID, and a certificate (set up once).",
+      "vi": "Tùy chọn — extension ký ad-hoc bị Safari tắt khi thoát. Ký paid giúp giữ extension luôn bật bằng Xcode, Apple ID và chứng chỉ (làm đúng một lần)."
+    },
+    "agent": {
+      "en": "Optional — ad-hoc extensions are turned off by Safari when it quits. Paid signing keeps them enabled using Xcode, an Apple ID, and a certificate (set up once).",
+      "vi": "Tùy chọn — extension ký ad-hoc bị Safari tắt khi thoát. Ký paid giúp giữ extension luôn bật bằng Xcode, Apple ID và chứng chỉ (làm đúng một lần)."
+    }
+  },
+  "setup.step.signing.cost": {
+    "standard": {
+      "en": "Downloading Xcode takes ~4 GB and 30–60 minutes if not installed yet.",
+      "vi": "Tải Xcode mất khoảng 4 GB, 30–60 phút (nếu máy chưa có)."
+    },
+    "agent": {
+      "en": "Downloading Xcode takes ~4 GB and 30–60 minutes if not installed yet.",
+      "vi": "Tải Xcode mất khoảng 4 GB, 30–60 phút (nếu máy chưa có)."
+    }
+  },
+  "setup.signing.signin_hint": {
+    "standard": {
+      "en": "Open Xcode and sign in with a free Apple ID:",
+      "vi": "Mở Xcode và đăng nhập bằng Apple ID miễn phí:"
+    },
+    "agent": {
+      "en": "Open Xcode and sign in with a free Apple ID:",
+      "vi": "Mở Xcode và đăng nhập bằng Apple ID miễn phí:"
     }
   }
 }
