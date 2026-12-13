@@ -13,6 +13,10 @@ struct ExtensionDetailSheet: View {
     /// reads as a stuck run, which is the thing the loader exists to disprove.
     let resignProgress: Double?
     let resign: () -> Void
+    /// Drops the record from history, through the caller's removal lane so the
+    /// confirmation sheet and its undo window still run. The sheet closes itself
+    /// first; the caller opens the confirmation on the next run-loop pass.
+    let remove: () -> Void
     let close: () -> Void
 
     @ObservedObject private var certificate = CertificateExpiryMonitor.shared
@@ -44,7 +48,8 @@ struct ExtensionDetailSheet: View {
     /// installed (`installedPath == nil`) is not this case, and gets neither the
     /// pill nor the note.
     private var isRemovedExternally: Bool {
-        record.installedPath != nil && installedPath == nil
+        RemovedExtensionActions.isRemoved(installedPath: record.installedPath,
+                                          appExists: installedPath != nil)
     }
 
     var body: some View {
@@ -152,39 +157,90 @@ struct ExtensionDetailSheet: View {
         reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -4))
     }
 
-    /// The three actions in one row when they fit; otherwise stacked, each full width.
+    /// The actions in one row when they fit; otherwise stacked, each full width.
+    /// A record whose app was deleted outside this app offers the pair its note
+    /// promises — convert the extension again, or drop the entry — instead of the
+    /// two buttons that need an app on disk and would both sit dead.
     private var actionButtons: some View {
-        let revealTitle = copy("settings.extensions.row.reveal", mode: mode)
-        let resignTitle = copy("extension.detail.action.resign", mode: mode)
-        let doneTitle = copy("extension.detail.action.done", mode: mode)
-        return ViewThatFits(in: .horizontal) {
+        ViewThatFits(in: .horizontal) {
             HStack(spacing: Theme.Space.sm) {
                 Spacer(minLength: 0)
-                Button(action: reveal) { Text(verbatim: revealTitle) }
-                    .buttonStyle(.raycastTertiary)
-                    .fixedSize()
-                    .disabled(installedPath == nil)
-                Button(action: resign) { Text(verbatim: resignTitle) }
-                    .buttonStyle(.raycastPrimary)
-                    .fixedSize()
-                    .disabled(isBusy || installedPath == nil || isForeign)
-                Button(action: close) { Text(verbatim: doneTitle) }
-                    .buttonStyle(.raycastTertiary)
-                    .fixedSize()
-                    .keyboardShortcut(.cancelAction)
+                actionSet(fullWidth: false)
             }
             VStack(spacing: Theme.Space.sm) {
-                Button(action: reveal) { Text(verbatim: revealTitle).frame(maxWidth: .infinity) }
-                    .buttonStyle(.raycastTertiary)
-                    .disabled(installedPath == nil)
-                Button(action: resign) { Text(verbatim: resignTitle).frame(maxWidth: .infinity) }
-                    .buttonStyle(.raycastPrimary)
-                    .disabled(isBusy || installedPath == nil || isForeign)
-                Button(action: close) { Text(verbatim: doneTitle).frame(maxWidth: .infinity) }
-                    .buttonStyle(.raycastTertiary)
-                    .keyboardShortcut(.cancelAction)
+                actionSet(fullWidth: true)
             }
         }
+    }
+
+    @ViewBuilder
+    private func actionSet(fullWidth: Bool) -> some View {
+        let revealTitle = copy("settings.extensions.row.reveal", mode: mode)
+        let resignTitle = copy("extension.detail.action.resign", mode: mode)
+        let reconvertTitle = copy("extension.detail.action.reconvert", mode: mode)
+        let removeTitle = copy("extension.detail.action.remove", mode: mode)
+        let doneTitle = copy("extension.detail.action.done", mode: mode)
+        if isRemovedExternally {
+            // Destructive by role so VoiceOver says what the button does; the text
+            // variant keeps the words at AA on the sheet's card ground.
+            Button(role: .destructive, action: removeEntry) {
+                Text(verbatim: removeTitle)
+                    .foregroundStyle(Theme.Colors.accentRedText)
+                    .frame(maxWidth: fullWidth ? .infinity : nil)
+            }
+            .buttonStyle(.raycastTertiary)
+            .fixedSize(horizontal: !fullWidth, vertical: false)
+            .disabled(isBusy)
+            Button(action: convertAgain) {
+                Text(verbatim: reconvertTitle)
+                    .frame(maxWidth: fullWidth ? .infinity : nil)
+            }
+            .buttonStyle(.raycastPrimary)
+            .fixedSize(horizontal: !fullWidth, vertical: false)
+            .disabled(!RemovedExtensionActions.canReconvert(
+                sourceExists: FileManager.default.fileExists(atPath: record.sourcePath),
+                isBusy: isBusy))
+        } else {
+            Button(action: reveal) {
+                Text(verbatim: revealTitle)
+                    .frame(maxWidth: fullWidth ? .infinity : nil)
+            }
+            .buttonStyle(.raycastTertiary)
+            .fixedSize(horizontal: !fullWidth, vertical: false)
+            .disabled(installedPath == nil)
+            Button(action: resign) {
+                Text(verbatim: resignTitle)
+                    .frame(maxWidth: fullWidth ? .infinity : nil)
+            }
+            .buttonStyle(.raycastPrimary)
+            .fixedSize(horizontal: !fullWidth, vertical: false)
+            .disabled(isBusy || installedPath == nil || isForeign)
+        }
+        Button(action: close) {
+            Text(verbatim: doneTitle)
+                .frame(maxWidth: fullWidth ? .infinity : nil)
+        }
+        .buttonStyle(.raycastTertiary)
+        .fixedSize(horizontal: !fullWidth, vertical: false)
+        .keyboardShortcut(.cancelAction)
+    }
+
+    /// Closes the sheet, then drops the entry through the caller's removal lane on
+    /// the next run-loop pass: two sheets may not dismiss and present in the same
+    /// update, and the confirmation carries history's undo window.
+    private func removeEntry() {
+        close()
+        DispatchQueue.main.async { remove() }
+    }
+
+    /// Closes the sheet and rebuilds from the source under the same app name. The
+    /// main window comes up first so the run reports into it, and the rebuild runs
+    /// after the menu's own run-loop pass, the way the menu bar's Convert Again
+    /// does it.
+    private func convertAgain() {
+        close()
+        MainWindow.show()
+        DispatchQueue.main.async { ConverterViewModel.shared.reconvert(record) }
     }
 
     private var header: some View {
@@ -222,6 +278,10 @@ struct ExtensionDetailSheet: View {
         }
         .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
                    value: inspection != nil)
+        // The removed pill and the swap to the convert-again pair land together
+        // while the sheet stays open: a scan can find the app gone under it.
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                   value: isRemovedExternally)
     }
 
     /// The extension ID, then the version, in one mono line.

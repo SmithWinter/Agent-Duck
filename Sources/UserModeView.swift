@@ -1055,10 +1055,11 @@ struct RecentConversions: View {
         .onAppear { adoptDetailRequest() }
         .onChange(of: detailRequest.recordID) { _ in adoptDetailRequest() }
         .sheet(item: $selected) { rec in
-            ExtensionDetailSheet(record: rec, isBusy: bulk.resignBusy,
+            ExtensionDetailSheet(record: rec, isBusy: !bulk.canResignOne,
                                  resignProgress: bulk.resigningGenerations[rec.id] != nil
                                      ? bulk.resignProgress : nil,
                                  resign: { bulk.resignOne(rec) },
+                                 remove: { pendingRemoval = rec },
                                  close: { selected = nil })
         }
         .background(Color.clear.sheet(item: $pendingRemoval) { rec in

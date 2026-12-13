@@ -74,6 +74,24 @@ final class InputSelectionTests: XCTestCase {
         XCTAssertFalse(vm.needsXcode)
     }
 
+    /// A reconvert carries the store and Chrome identities onto the new run, so the
+    /// rebuilt record still answers to the store page and to Import from Chrome.
+    func testReconvertCarriesTheRecordsIdentities() throws {
+        let vm = try makeViewModel(xcode: .notInstalled)
+        let folder = try makeExtension("Alpha")
+        let record = ConversionRecord(id: UUID(), name: "Alpha", sourcePath: folder.path,
+                                      appName: "Alpha App", installedPath: nil, date: Date(),
+                                      adHoc: nil, iconData: nil, storeId: "abc123",
+                                      chromeId: "def456", version: "1.0")
+
+        vm.reconvert(record)
+
+        XCTAssertEqual(vm.pendingStoreId, "abc123",
+                       "auto-update re-downloads the store listing by its id")
+        XCTAssertEqual(vm.pendingChromeId, "def456",
+                       "Import from Chrome tells an already-converted extension by its id")
+    }
+
     // MARK: - Inspection
 
     /// Two inspections can finish in either order. The one for an input that has

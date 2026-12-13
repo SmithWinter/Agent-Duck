@@ -48,6 +48,8 @@
 "drop.rejected.unreadable" = "Agent Duck không đọc được mục này. Hãy thử kéo thả lại.";
 "drop.rejected.web_url" = "Chỉ có thể chuyển đổi liên kết Chrome Web Store (chromewebstore.google.com/detail/…).";
 "extension.detail.action.done" = "Xong";
+"extension.detail.action.reconvert" = "Chuyển đổi lại";
+"extension.detail.action.remove" = "Gỡ khỏi lịch sử";
 "extension.detail.action.resign" = "Ký lại extension";
 "extension.detail.label.app_path" = "Đường dẫn gói ứng dụng:";
 "extension.detail.label.expiry" = "Thời hạn chứng chỉ:";
@@ -378,6 +380,7 @@
 "settings.extensions.row.details" = "Chi tiết…";
 "settings.extensions.row.missing_app" = "Không còn ứng dụng trong ~/Applications";
 "settings.extensions.row.more" = "Thêm thao tác";
+"settings.extensions.row.reconvert" = "Chuyển đổi lại";
 "settings.extensions.row.remove" = "Gỡ bỏ";
 "settings.extensions.row.removed" = "Không còn trên máy";
 "settings.extensions.row.resign" = "Ký lại";

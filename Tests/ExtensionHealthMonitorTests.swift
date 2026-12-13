@@ -348,6 +348,36 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         XCTAssertEqual(posted.value, 0)
     }
 
+    /// Convert Again clears the removal as soon as the rebuild lands, before the
+    /// delayed scan runs: the row must stop saying the app is gone the moment the
+    /// install it just finished puts it back. The next scan then drops the
+    /// announced pair, so a later deletion is news again.
+    func testClearRemovedDropsTheRecordAndItsPendingConfirmationAtOnce() throws {
+        let (history, rec) = try makeHistoryWithOneApp()
+        let posted = Box(0)
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in [:] },
+            post: { _, _, _ in posted.value += 1 })
+        let pair = "\(rec.id.uuidString):removed"
+
+        monitor.apply([:], removed: [], heldBackRemoved: [rec.id])
+        XCTAssertEqual(monitor.pendingRemovedConfirmation, [rec.id])
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(monitor.removed, [rec.id])
+        XCTAssertTrue(announcedPairs().contains(pair))
+
+        monitor.clearRemoved(rec.id)
+        XCTAssertTrue(monitor.removed.isEmpty, "a rebuild clears the removed state at once")
+        XCTAssertTrue(monitor.pendingRemovedConfirmation.isEmpty)
+
+        // The post-conversion scan finds the app back and drops the pair.
+        monitor.apply([:], removed: [])
+        XCTAssertFalse(announcedPairs().contains(pair), "the pair leaves with the removal")
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(posted.value, 2, "a second deletion is news again")
+    }
+
     /// The watcher is the near-instant path: a change in a watched folder — a
     /// deletion is a rename inside it — reaches the monitor's callback.
     func testTheWatcherReportsAChangeInAWatchedFolder() async throws {

@@ -48,6 +48,8 @@
 "drop.rejected.unreadable" = "Agent Duck couldn't read that item. Try dropping it again.";
 "drop.rejected.web_url" = "I only convert Chrome Web Store links (chromewebstore.google.com/detail/…).";
 "extension.detail.action.done" = "Close Dossier";
+"extension.detail.action.reconvert" = "Smuggle Again";
+"extension.detail.action.remove" = "Scrub from Log";
 "extension.detail.action.resign" = "Re-sign This Crate";
 "extension.detail.label.app_path" = "Crate Location:";
 "extension.detail.label.expiry" = "Certificate Expiration:";
@@ -378,6 +380,7 @@
 "settings.extensions.row.details" = "Details…";
 "settings.extensions.row.missing_app" = "The crate is gone from ~/Applications";
 "settings.extensions.row.more" = "More actions";
+"settings.extensions.row.reconvert" = "Smuggle It Again";
 "settings.extensions.row.remove" = "Remove";
 "settings.extensions.row.removed" = "No longer at the drop point";
 "settings.extensions.row.resign" = "Re-sign";

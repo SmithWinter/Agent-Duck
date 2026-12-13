@@ -152,6 +152,7 @@ struct SettingsView: View {
                 ExtensionDetailSheet(record: rec, isBusy: !bulk.canResignOne,
                                      resignProgress: bulk.resigningGenerations[rec.id] != nil ? bulk.resignProgress : nil,
                                      resign: { bulk.resignOne(rec) },
+                                     remove: { pendingRemovalID = rec.id },
                                      close: { detailID = nil })
             }
         }
@@ -1058,6 +1059,13 @@ struct SettingsView: View {
                         .disabled(true)
                 }
                 Button(t("settings.extensions.row.reveal")) { reveal(rec) }
+            } else if rec.installedPath != nil {
+                // The app was deleted outside this app, so a re-sign has nothing to
+                // sign and Reveal has nothing to show. The source is still archived,
+                // so the row offers the rebuild instead.
+                Button(t("settings.extensions.row.reconvert")) { reconvert(rec) }
+                    .disabled(!bulk.canResignOne || checkingStoreID != nil
+                              || !FileManager.default.fileExists(atPath: rec.sourcePath))
             }
             if rec.debug == true, DebugLog.isAvailable {
                 Button(t("settings.extensions.row.debug_log")) {
@@ -1086,6 +1094,14 @@ struct SettingsView: View {
     private func reveal(_ rec: ConversionRecord) {
         guard let path = rec.installedPath else { return }
         NSWorkspace.shared.activateFileViewerSelecting([URL(fileURLWithPath: path)])
+    }
+
+    /// Rebuilds a removed record from its archived source. The main window comes up
+    /// so the run reports into it, and the rebuild lands off the menu's own run-loop
+    /// pass, the way the menu bar's Convert Again does it.
+    private func reconvert(_ rec: ConversionRecord) {
+        MainWindow.show()
+        DispatchQueue.main.async { ConverterViewModel.shared.reconvert(rec) }
     }
 
     /// Checks the store for one install now and leaves the result under the header.

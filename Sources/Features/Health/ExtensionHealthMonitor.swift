@@ -202,6 +202,16 @@ final class ExtensionHealthMonitor: ObservableObject {
         scanSoon(after: Self.watcherDelay)
     }
 
+    /// Drops a record from the removed set at once, before the post-conversion
+    /// scan confirms it. A successful rebuild writes the app back where it was, and
+    /// the row must stop saying the app is gone the moment the run lands — waiting
+    /// for the delayed scan left it reading as removed for ten seconds after the
+    /// install it just finished.
+    func clearRemoved(_ id: ConversionRecord.ID) {
+        removed.remove(id)
+        pendingRemovedConfirmation.remove(id)
+    }
+
     /// A scan once things have settled. Repeated calls share one pending scan.
     func scanSoon(after delay: UInt64? = nil) {
         let wait = delay ?? Self.conversionDelay

@@ -709,6 +709,36 @@
       "vi": "Đóng hồ sơ"
     }
   },
+  "extension.detail.action.reconvert": {
+    "standard": {
+      "en": "Convert Again",
+      "vi": "Chuyển đổi lại"
+    },
+    "agent": {
+      "en": "Smuggle Again",
+      "vi": "Tuồn lại chuyến hàng"
+    }
+  },
+  "extension.detail.action.remove": {
+    "standard": {
+      "en": "Remove from History",
+      "vi": "Gỡ khỏi lịch sử"
+    },
+    "agent": {
+      "en": "Scrub from Log",
+      "vi": "Xoá khỏi danh sách"
+    }
+  },
+  "settings.extensions.row.reconvert": {
+    "standard": {
+      "en": "Convert Again",
+      "vi": "Chuyển đổi lại"
+    },
+    "agent": {
+      "en": "Smuggle It Again",
+      "vi": "Tuồn lại chuyến này"
+    }
+  },
   "settings.nav.back": {
     "standard": {
       "en": "Back",

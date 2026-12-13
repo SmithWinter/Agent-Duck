@@ -572,6 +572,12 @@ final class ConverterViewModel: ObservableObject {
             // A conversion can install over a path whose origin was cached
             // (e.g. a native app of the same name); drop stale entries.
             ConversionRecord.clearOriginCache()
+            // A rebuild of a removed record puts the app back, so its row must stop
+            // reading as gone now rather than after the delayed scan. The scan below
+            // still runs: it re-reads PlugInKit and drops the announced pair.
+            if let id = self.history.records.first?.id {
+                ExtensionHealthMonitor.shared.clearRemoved(id)
+            }
             self.recordStat(outcome: .ok,
                             chromeId: run.chromeId ?? facts.chromeId,
                             extensionVersion: run.version,

@@ -48,6 +48,8 @@
 "drop.rejected.unreadable" = "Agent Duck couldn't read that item. Try dropping it again.";
 "drop.rejected.web_url" = "Only Chrome Web Store links can be converted (chromewebstore.google.com/detail/…).";
 "extension.detail.action.done" = "Done";
+"extension.detail.action.reconvert" = "Convert Again";
+"extension.detail.action.remove" = "Remove from History";
 "extension.detail.action.resign" = "Re-sign Extension";
 "extension.detail.label.app_path" = "App Bundle Path:";
 "extension.detail.label.expiry" = "Certificate Expiration:";
@@ -378,6 +380,7 @@
 "settings.extensions.row.details" = "Details…";
 "settings.extensions.row.missing_app" = "The app is no longer in ~/Applications";
 "settings.extensions.row.more" = "More actions";
+"settings.extensions.row.reconvert" = "Convert Again";
 "settings.extensions.row.remove" = "Remove";
 "settings.extensions.row.removed" = "No longer on this Mac";
 "settings.extensions.row.resign" = "Re-sign";
