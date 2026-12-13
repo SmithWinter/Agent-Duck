@@ -8,8 +8,8 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 ## Người dùng thấy gì
 
 1. **Mở sheet chi tiết.** Nhấn một hàng extension ở Settings → Extensions
-   (`Sources/SettingsView.swift:151`) hoặc ở `RecentConversions` trong cửa sổ chính
-   (`Sources/UserModeView.swift:863`). Sheet `ExtensionDetailSheet`
+   (`Sources/SettingsView.swift:965`) hoặc ở `RecentConversions` trong cửa sổ chính
+   (`Sources/UserModeView.swift:969`). Sheet `ExtensionDetailSheet`
    (`Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift:7`) hiện tiêu đề "Chi tiết
    extension" (`extension.detail.window_title`), header với icon, tên và dòng phụ
    "<id> • v<version>", pill trạng thái sức khoẻ nếu app còn trên đĩa (hoặc pill "Đã gỡ
@@ -30,26 +30,38 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
    `extension.detail.removed_note` nói rằng app không còn trên ổ đĩa và người dùng
    có thể chuyển đổi lại hoặc gỡ mục khỏi lịch sử. Record chưa từng cài
    (`installedPath == nil`) không có pill và không có ghi chú này.
-2. **Ba nút hành động** (`actionButtons`, `ExtensionDetailSheet.swift:156`): "Hiện trong
-   Finder" (`settings.extensions.row.reveal`, mở bằng `NSWorkspace` ở `:295`), "Ký lại
+2. **Ba nút hành động** (`actionButtons`, `ExtensionDetailSheet.swift:164`, dựng qua
+   `actionSet(fullWidth:)` ở `:177`): "Hiện trong
+   Finder" (`settings.extensions.row.reveal`, mở bằng `NSWorkspace` ở `:355`), "Ký lại
    extension" (`extension.detail.action.resign`, chạy luồng Resign — xem
    [resign.md](resign.md)), "Xong" (`extension.detail.action.done`, phím Esc). Nút "Ký lại extension" bị
-   khoá khi app gốc không phải do app này ký (`isForeign` ở `:38`, disabled ở `:170`) và
+   khoá khi app gốc không phải do app này ký (`isForeign` ở `:42`) và
    lý do hiện ngay cạnh nút (`ExtensionOrigin.resignRefusalKey`, biến thể
-   `settings.extensions.row.resign_native`, ở `:123-125`). Khi đang ký
-   lại, sheet hiện thanh phần trăm của lần ký riêng mục này. Dữ liệu kỹ thuật được đọc từ
+   `settings.extensions.row.resign_native`). Khi đang ký
+   lại, sheet hiện thanh phần trăm của lần ký riêng mục này.
+   Khi app đã bị gỡ ngoài app (`isRemovedExternally` ở `:50`), cặp nút đó đổi thành
+   "Chuyển đổi lại" (`extension.detail.action.reconvert`, kiểu `.raycastPrimary`,
+   `convertAgain()` ở `:240`: đóng sheet, mở cửa sổ chính rồi
+   `ConverterViewModel.shared.reconvert(rec)`) và "Gỡ khỏi lịch sử"
+   (`extension.detail.action.remove`, `Button(role: .destructive)` kiểu `.raycastTertiary`
+   với chữ `accentRedText`, `removeEntry()` ở `:231`: đóng sheet rồi mở
+   `UninstallConfirmSheet` ở lượt run-loop sau, nên bước xác nhận và 15 giây hoàn tác vẫn
+   giữ nguyên). Nút chuyển đổi lại bị khoá khi bận hoặc bản lưu nguồn không còn
+   (`RemovedExtensionActions.canReconvert`,
+   `Sources/Features/ExtensionDetail/RemovedExtensionActions.swift:19`); nút gỡ bị khoá
+   khi bận. Dữ liệu kỹ thuật được đọc từ
    bundle thật bằng `ExtensionResigner.health(appPath:)` và
-   `SigningAccount.installedSignature(appPath:)` trong `inspect()` (`:300`, gọi ở `:306`), chạy off main
+   `SigningAccount.installedSignature(appPath:)` trong `inspect()` (`:360`), chạy off main
    thread qua `ProcessSupervisor.offPool`.
 3. **Xác nhận gỡ.** Nhấn gỡ ở hàng extension mở `UninstallConfirmSheet`
    (`Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift:6`; mở từ
-   `SettingsView.swift:161` và `UserModeView.swift:1065`) với headline "Gỡ bỏ '%@'?"
+   `SettingsView.swift:162` và `UserModeView.swift:1066`) với headline "Gỡ bỏ '%@'?"
    (`settings.uninstall.headline`), mô tả "Thao tác này xoá app, đăng ký Safari và bản lưu
    nguồn. Bạn có 15 giây để hoàn tác." (`uninstall.confirm.description_undoable"), nút
    "Hủy" (`uninstall.confirm.action.cancel`) và nút đỏ "Gỡ bỏ extension"
    (`uninstall.confirm.action.delete`).
 4. **Hoàn tác trong 15 giây.** Xác nhận gỡ gọi `history.remove(rec)`
-   (`SettingsView.swift:1133`, `UserModeView.swift:1069` → `Sources/ConversionHistory.swift:406`):
+   (`SettingsView.swift:1153`, `UserModeView.swift:1070` → `Sources/ConversionHistory.swift:406`):
    record biến mất khỏi danh sách ngay, rồi `UndoRemovalWindow.show`
    (`Sources/Features/ExtensionDetail/UndoRemovalWindow.swift:25`) hiện một panel nổi giữa
    màn hình với "Đã gỡ %@" (`undo.removal.title`), "App và đăng ký Safari sẽ bị xoá sau 15
@@ -67,11 +79,12 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
-| `Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift` | Sheet chi tiết một extension đã convert | struct `:7`, `isRemovedExternally` `:46`, `actionButtons` `:156`, `header` `:190`, `signingText` `:234`, `expiryText` `:242`, `sandboxText` `:254`, `pluginKitText` `:265`, `reveal` `:293`, `inspect` `:300` |
+| `Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift` | Sheet chi tiết một extension đã convert | struct `:7`, `isRemovedExternally` `:50`, `actionButtons` `:164`, `actionSet` `:177`, `removeEntry` `:231`, `convertAgain` `:240`, `header` `:246`, `signingText` `:294`, `expiryText` `:302`, `sandboxText` `:314`, `pluginKitText` `:325`, `reveal` `:353`, `inspect` `:360` |
+| `Sources/Features/ExtensionDetail/RemovedExtensionActions.swift` | Luật Convert Again / gỡ cho record đã bị gỡ ngoài app, pure để test không cần render sheet | enum `:7`, `isRemoved` `:11`, `canReconvert` `:19` |
 | `Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift` | Sheet xác nhận gỡ (IA 7.5) | struct `:6` |
 | `Sources/Features/ExtensionDetail/UndoRemovalWindow.swift` | Panel nổi hoàn tác gỡ, tự đóng và commit khi đóng | class `:9`, `show` `:25`, `present` `:55`, `undo` `:82`, `close` `:87` |
 | `Sources/ConversionHistory.swift` | Sở hữu record, cửa sổ hoàn tác 15s, đưa app vào Thùng rác | `undoWindow` `:87`, `remove` `:406`, `undoRemoval` `:425`, `commitPendingRemoval` `:440`, `scheduleCommit` `:451`, `removeImmediately` `:488` |
-| `Sources/SettingsView.swift`, `Sources/UserModeView.swift` | Hai chỗ mở sheet chi tiết và sheet gỡ | SettingsView `:152`, `:161`, `:1133`; UserModeView `:1058`, `:1065`, `:1069` |
+| `Sources/SettingsView.swift`, `Sources/UserModeView.swift` | Hai chỗ mở sheet chi tiết và sheet gỡ | SettingsView `:152`, `:162`, `:1102`, `:1153`; UserModeView `:1058`, `:1066`, `:1070` |
 
 ## Trạng thái hiện tại
 
@@ -95,8 +108,11 @@ Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 ```bash
 # 1. Các điểm vào trong ExtensionDetail đúng chỗ đã trích dẫn.
 grep -n "struct ExtensionDetailSheet\|private var actionButtons\|private func reveal\|private func inspect" Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift
-# phải ra lần lượt: :7, :156, :293, :300
-grep -n "private var isRemovedExternally" Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift   # :46
+# phải ra lần lượt: :7, :164, :353, :360
+grep -n "private var isRemovedExternally\|private func removeEntry\|private func convertAgain" Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift
+# phải ra lần lượt: :50, :231, :240
+grep -n "enum RemovedExtensionActions\|static func isRemoved\|static func canReconvert" Sources/Features/ExtensionDetail/RemovedExtensionActions.swift
+# phải ra lần lượt: :7, :11, :19
 grep -n "struct UninstallConfirmSheet" Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift   # :6
 grep -n "final class UndoRemovalWindow\|static func show\|private func undo\|override func close" Sources/Features/ExtensionDetail/UndoRemovalWindow.swift
 # phải ra lần lượt: :9, :25, :82, :87
@@ -108,14 +124,15 @@ grep -n "func remove(_ record\|func undoRemoval\|func commitPendingRemoval\|priv
 
 # 3. Hai chỗ mở sheet ở Settings và cửa sổ chính.
 grep -n "ExtensionDetailSheet(record\|UninstallConfirmSheet(name\|history.remove(rec)" Sources/SettingsView.swift Sources/UserModeView.swift
-# SettingsView: :152, :161, :1133; UserModeView: :1058, :1065, :1069
+# SettingsView: :152, :162, :1153; UserModeView: :1058, :1066, :1070
 
 # 4. removeImmediately đưa .app vào Thùng rác, không gọi engine (đã chốt).
 sed -n '479,504p' Sources/ConversionHistory.swift   # comment + do/catch gọi ExtensionUpdater.trash
 
 # 5. Các chuỗi giao diện trích dẫn tồn tại đúng một lần trong bảng copy.
 for k in extension.detail.window_title extension.detail.section.tech extension.detail.label.app_path \
-         extension.detail.action.resign extension.detail.action.done settings.extensions.row.reveal \
+         extension.detail.action.resign extension.detail.action.reconvert extension.detail.action.remove \
+         extension.detail.action.done settings.extensions.row.reveal settings.extensions.row.reconvert \
          settings.uninstall.headline uninstall.confirm.description_undoable \
          uninstall.confirm.action.cancel uninstall.confirm.action.delete \
          undo.removal.title undo.removal.hint undo.removal.superseded undo.removal.action \

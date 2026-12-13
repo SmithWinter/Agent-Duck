@@ -60,9 +60,15 @@ cũng hiện ở đầu trang này — xem
   trạng thái sức khoẻ, và menu ba chấm với: **"Chi tiết…"**, **"Kiểm tra cập nhật từ
   Chrome Web Store"** (chỉ khi extension từ store), **"Ký lại"**, **"Hiện trong Finder"**,
   **"Gỡ bỏ"** (`extensionsCard`, `Sources/SettingsView.swift:558-...`, menu ở
-  `extensionMenu`). Bấm vào tên một dòng mở sheet **"Chi tiết extension"** với
-  đường dẫn app, danh tính ký, ngày hết hạn, sandbox, PlugInKit và nút **"Ký
-  lại extension"** (`Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift:33`).
+  `extensionMenu`). Dòng của app đã bị **gỡ ngoài app** đổi **"Ký lại"** / **"Hiện
+  trong Finder"** thành **"Chuyển đổi lại"** (`settings.extensions.row.reconvert`, chỉ
+  bật khi bản lưu nguồn còn và không có lần ký/chuyển nào đang chạy). Bấm vào tên một
+  dòng mở sheet **"Chi tiết extension"** với đường dẫn app, danh tính ký, ngày hết
+  hạn, sandbox, PlugInKit và nút **"Ký lại extension"**
+  (`Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift:15`). Sheet của một
+  app đã bị gỡ ngoài app thay cặp nút đó bằng **"Chuyển đổi lại"**
+  (`extension.detail.action.reconvert`) và **"Gỡ khỏi lịch sử"**
+  (`extension.detail.action.remove`, vẫn qua bước xác nhận và 15 giây hoàn tác).
   Dưới danh sách là nhóm **"Extension gốc của Safari (%d)"**: các extension native
   tìm thấy trên máy, chỉ hiển thị với nhãn "Bản gốc" — app không quản lý, không ký
   lại các extension này.

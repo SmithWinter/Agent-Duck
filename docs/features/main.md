@@ -93,7 +93,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
     vùng trống. Dưới card là link "Mở hướng dẫn sử dụng…" (`main.onboard.tour_link`) mở
     `IntroWindow.show()`. Trạng thái từng bước đọc được bằng VoiceOver bằng
     `main.onboard.status.done` / `main.onboard.status.todo`, không chỉ dựa vào màu badge
-    (`StepBadge` ở `Sources/Design/Components.swift:324`). Có record hoặc extension nhân
+    (`StepBadge` ở `Sources/Design/Components.swift:343`). Có record hoặc extension nhân
     là panel trở lại danh sách như cũ — điều kiện nhánh không đổi.
 12. **Hai chip đếm của danh sách gần đây.** `summaryChips` (`Sources/UserModeView.swift:1312`)
     đếm trên các record **còn app trên đĩa**: chip xanh "%@ ổn định" chỉ đếm record có
@@ -173,7 +173,7 @@ grep -c "^    case " Sources/Conversion/EngineEvent.swift   # phải là 6 case 
 # 6. Checklist lần đầu dùng trong panel phải: đủ 12 key, mỗi key một dòng.
 grep -c '"main\.onboard\.' Resources/Localization/copy/copy-main.json   # phải là 12
 grep -n "private var firstRunChecklist" Sources/UserModeView.swift         # :1349
-grep -n "struct StepBadge" Sources/Design/Components.swift                # :324
+grep -n "struct StepBadge" Sources/Design/Components.swift                # :343
 ```
 
 Nếu một số dòng hoặc một chuỗi key đổi, tài liệu này đã lệch — sửa trước khi dùng làm căn cứ.
