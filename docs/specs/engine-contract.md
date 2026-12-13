@@ -285,8 +285,9 @@ Thay hoàn toàn bảng `knownFailures` prefix-match
 sang năm code đầu tiên dưới đây; phần còn lại là những gì engine native cần mà
 prose cũ không phân biệt được.
 
-Cột "fix" là id mà app ánh xạ sang copy key. Cột "blocking" là giá trị mặc định
-của `error.blocking`.
+Cột "fix" là giá trị `error.fix` (engine phát, mặc định suy từ code như
+`Contract.swift`). App **không** dùng nó để chọn câu copy — nó chọn theo `code`
+(mục 10, điểm 5). Cột "blocking" là giá trị mặc định của `error.blocking`.
 
 | Code | Bắn khi | Message mặc định | Fix | Blocking |
 |---|---|---|---|---|
@@ -327,7 +328,7 @@ một đường xử lý lỗi.
 | 0 | thành công | đọc `result`, ghi history |
 | 1 | lỗi engine | đọc `error` cuối cùng, hiện failure card |
 | 2 | lỗi tham số | nếu có `error` với `CONTRACT_VERSION_UNSUPPORTED` thì hiện "cài lại app"; không thì coi là bug của app và hiện `ENGINE_PROTOCOL_VIOLATION` |
-| 130 | bị cancel | không hiện lỗi, không ghi stats |
+| 128 + signal | bị dừng bởi signal (130 cho `SIGINT`, 143 cho `SIGTERM` — cách app dừng một run) | không hiện lỗi, không ghi stats; app tự đánh dấu lần chạy là cancel, không đọc con số này |
 
 Exit 2 có hai nguyên nhân và app phân biệt bằng event, không bằng exit code: một
 engine quá cũ không đọc được argv của app cũng thoát 2 mà không phát gì. Trường
@@ -342,20 +343,32 @@ thắng.
 ### Cancel semantics
 
 1. App gửi `SIGTERM` tới **process group** của engine, không chỉ process
-   (`Sources/Core/ProcessSupervisor.swift409-417`). Group là bắt buộc vì engine
+   (`Sources/Core/ProcessSupervisor.swift:475`). Group là bắt buộc vì engine
    spawn `xcodebuild` và `codesign`; giết mỗi engine sẽ bỏ lại con mồ côi.
-2. Engine bắt `SIGTERM`, dừng công việc đang chạy, dọn thư mục tạm, đóng file
-   đang ghi dở, rồi `exit(130)`.
+2. Engine bắt `SIGTERM`/`SIGINT`
+   (`Engine/Sources/EngineCore/Subprocess.swift:296`, cài một lần ở
+   `EngineMain/main.swift`), signal tiếp vào group của từng tool đang chạy, chờ 2
+   giây rồi `exit(128 + signal)` — 143 cho `SIGTERM`. Nó **không** dọn thư mục tạm
+   trên đường này: một process chết vì signal không chạy `defer`, nên lần chạy sau
+   mới quét thư mục cũ (`Runner.removeStaleWorkspaces`, chỉ xoá thư mục quá một
+   ngày để không giết một engine khác đang chạy).
 3. App chờ tối đa `ProcessSupervisor.killGrace` = 5 giây
-   (`Sources/Core/ProcessSupervisor.swift65`), sau đó `SIGKILL` cả group.
+   (`Sources/Core/ProcessSupervisor.swift:71`), sau đó `SIGKILL` cả group.
 4. App không hiện lỗi và không ghi `ConversionStat` cho lần bị cancel
    (`Sources/Core/ConversionStats.swift:13-22` — `Outcome` không có case cancel).
 
-Engine **không được** phát `error` khi bị cancel. Nó chỉ thoát 130. Lý do: cancel
-là hành động của user, không phải sự cố; một event `error` sẽ khiến app phải phân
-biệt "lỗi thật" với "lỗi do mình vừa giết", và đó là chỗ bug nằm.
+Engine **không được** phát `error` khi bị cancel. Nó chỉ thoát bằng `128 + signal`.
+Lý do: cancel là hành động của user, không phải sự cố; một event `error` sẽ khiến
+app phải phân biệt "lỗi thật" với "lỗi do mình vừa giết", và đó là chỗ bug nằm.
 
-Nếu engine đã phát `result` rồi mới nhận `SIGTERM`, nó vẫn thoát 130 nhưng app đã
+Con số đó là tín hiệu thô cho người chạy engine bằng tay, không phải thứ app đọc:
+app biết mình vừa dừng group nên tự đánh dấu lần chạy là cancel, và
+`Tests/ExtensionUpdaterCancelTests.swift` pin đúng 143 trên đường đó. `ExitCode`
+(`Engine/Sources/EngineCLI/Runner.swift:5-10`) vẫn khai `cancelled = 130`, giá trị
+của `SIGINT` — nó là tên gọi, không phải con số duy nhất engine có thể thoát khi bị
+dừng.
+
+Nếu engine đã phát `result` rồi mới nhận `SIGTERM`, nó vẫn thoát 143 nhưng app đã
 có `result` và coi phiên là xong. Thứ tự này do app xử lý: `result` thắng.
 
 ## 7. Version negotiation
@@ -539,8 +552,9 @@ exit 1. App: `phase = .failed`, failure card đọc `code` → copy
 {"v":1,"seq":2,"type":"phase","phase":"reading"}
 ```
 
-`SIGTERM` → engine dọn dẹp → exit 130. Không có `error`, không có `result`. App
-không hiện lỗi, không ghi stats, đưa `phase` về `.idle`.
+`SIGTERM` → engine signal tiếp vào các tool đang chạy rồi `exit(143)`. Không có
+`error`, không có `result`. App không hiện lỗi, không ghi stats, đưa `phase` về
+`.idle`.
 
 ## 10. Cách kiểm chứng tài liệu này còn đúng
 
@@ -576,9 +590,9 @@ chỉ khẳng định năm phase `[.reading, .staging, .packaging, .building, .i
 (`Tests/ConversionPipelineTests.swift:17-26`), vì harness đặt `screenPhase = .extracting`
 từ đầu nên `.extracting` không được phát lại.
 
-**4. Cancel cho ra 130.** Fixture `Tests/Fixtures/fake-cli/trap-term-sleep.sh` đã
-tồn tại và trap `SIGTERM`. Đổi nó sang in JSONL rồi khẳng định exit code là 130 và
-không có event `error`:
+**4. Cancel cho ra 128 + signal.** Fixture `Tests/Fixtures/fake-cli/trap-term-sleep.sh`
+trap `SIGTERM` bằng `exit 143`, đúng con số engine tự thoát khi bị dừng. Test khẳng
+định exit code 143 trên đường cancel và không có event `error`.
 
 ```bash
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
@@ -586,35 +600,31 @@ xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
   -only-testing:VibeduckTests/ConversionPipelineTests
 ```
 
-**5. Bảng error code không lệch copy table.** Mỗi `fix` id trong bảng mục 5 ánh xạ
-sang copy key `failure.fix.<id viết thường>`. Năm id được dùng — `OPEN_XCODE_SETTINGS`,
-`RETRY_OR_REPORT`, `CHOOSE_INPUT`, `NONE`, `REINSTALL_APP` — nên cần năm key. Hôm
-nay bảng có bốn key, và chỉ một trong số đó nằm trong danh sách cần:
+**5. Bảng error code không lệch copy table.** App dựng câu copy cho một failure từ
+`code`, không từ `fix`: `ConversionPipeline.knownCodes`
+(`Sources/Conversion/ConversionPipeline.swift:340-347`) ánh xạ sáu code sang một cặp
+`(failure.cause.*, failure.fix.*)`, và một code không có trong bảng thì card hiện
+câu của engine kèm `detail`. `error.fix` được decode vào `Failure.fix`
+(`EngineEvent.swift:165`) nhưng hôm nay không nơi nào đọc — nó là dữ liệu cho client
+khác, không phải khoá copy.
 
-| Key đang có | Nguồn | Sau Giai đoạn F |
-|---|---|---|
-| `failure.fix.retry_or_report` | `knownFailures` (`ConversionPipeline.swift:197,188`) | giữ — trùng id `RETRY_OR_REPORT` |
-| `failure.fix.build_failed` | `knownFailures` (`ConversionPipeline.swift:195`) | xoá cùng `knownFailures` |
-| `failure.fix.packager` | `knownFailures` (`ConversionPipeline.swift:196`) | xoá cùng `knownFailures` |
-| `failure.fix.input_missing` | `knownFailures` (`ConversionPipeline.swift:198`) | xoá cùng `knownFailures` |
-
-Ba key bị xoá không phải việc dọn dẹp tuỳ chọn: chúng chỉ được tham chiếu từ
-`knownFailures`, nên để lại là ba key chết trong bảng copy, và
-`LocalizationParityTests` không bắt được vì key vẫn tồn tại ở cả hai ngôn ngữ.
-Bốn key còn thiếu Giai đoạn F phải thêm. Kiểm:
+Nên kiểm là **cặp key có tồn tại**: `copy` trả lại chính key khi bảng không định
+nghĩa nó, tức là card hiện một chuỗi có dấu chấm. Hai lệnh:
 
 ```bash
 python3 -I scripts/gen-copy.py --check
-grep -o '"failure\.fix\.[a-z_]*"' Resources/Localization/copy/copy-main.json | sort -u
+bash scripts/test-localization-literals.sh
 ```
 
-Lệnh thứ hai hôm nay in ra bốn key ở bảng trên. Sau Giai đoạn F nó phải in ra đúng
-năm key của bảng id, không thừa không thiếu — tức là năm key đó, và không còn
-`build_failed`, `packager`, `input_missing`.
+Lệnh thứ hai quét mọi literal `copy("…")`/`T("…")`/`CopyText("…")` trong `Sources/`
+và đỏ khi một key không có trong `Resources/Localization/copy/*.json`. Tên key đi
+theo *lỗi* (`build_failed`, `packager`, `input_missing`, `input_unreadable`,
+`retry_or_report`), không theo *fix id*: cột Fix ở mục 5 là thứ engine phát trên
+dây, không phải tên khoá copy.
 
-**6. Exit code 2 và 130 không bị nuốt.** `ProcessSupervisor` trả `exitCode` thô;
-test `ProcessSupervisorTests` đã phủ việc dừng group. Nếu ai thêm một lớp map exit
-code ở giữa, mục 6 sai và test đó là chỗ phát hiện.
+**6. Exit code 2 và 128 + signal không bị nuốt.** `ProcessSupervisor` trả `exitCode`
+thô; test `ProcessSupervisorTests` đã phủ việc dừng group. Nếu ai thêm một lớp map
+exit code ở giữa, mục 6 sai và test đó là chỗ phát hiện.
 
 **7. Version negotiation.** Test một engine giả trả `v: 2` khi app xin `1`: app phải
 phát `ENGINE_PROTOCOL_VIOLATION` và giết process. Test ngược lại, engine trả `v: 0`:
@@ -650,7 +660,7 @@ nhanh hơn tài liệu.
 | §4 enum phase khớp `ConvertPhase` | có, có test khẳng định thứ tự và `rawValue` | `Contract.swift`, `Stage.swift` | `--filter ContractTests` |
 | §5 bảng error code + `fix` + `blocking` | đủ 21 code dạng enum kèm default; code nào gặp được thì đọc theo **stage** ở runbook §7 | `Contract.swift` | `--filter ContractTests` |
 | §6 exit 0/1/2 | có | `Engine/Sources/EngineCLI/Runner.swift` | runbook §5 |
-| §6 exit 130 và dọn workspace | phụ thuộc signal handler; chưa có handler thì `SIGTERM` giết engine ngay và workspace ở lại | `Runner.swift` (`case cancelled = 130`) | `grep -rn "SIGTERM\|DispatchSourceSignal" Engine/Sources/` |
+| §6 exit 128+signal và workspace của run bị giết | có handler: signal tiếp vào group của tool, chờ 2 giây, `exit(128 + signal)`; workspace không bị xoá trên đường này, lần chạy sau quét thư mục cũ hơn một ngày | `Subprocess.swift:296` (`installStopForwarding`), `EngineMain/main.swift`, `Runner.swift` (`removeStaleWorkspaces`) | `grep -rn "SIGTERM\|DispatchSourceSignal" Engine/Sources/`, `grep -n removeStaleWorkspaces Engine/Sources/EngineCLI/Runner.swift` |
 | §7 version negotiation | có | `Runner.swift` | `--filter RunnerTests` |
 | §9 fixture phiên đầy đủ | có, và có test decode nó | `Engine/Tests/Fixtures/contract/session-ok.jsonl` | `--filter FixtureTests` |
 
