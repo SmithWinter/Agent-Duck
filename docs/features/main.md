@@ -95,6 +95,14 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
     `main.onboard.status.done` / `main.onboard.status.todo`, không chỉ dựa vào màu badge
     (`StepBadge` ở `Sources/Design/Components.swift:324`). Có record hoặc extension nhân
     là panel trở lại danh sách như cũ — điều kiện nhánh không đổi.
+12. **Hai chip đếm của danh sách gần đây.** `summaryChips` (`Sources/UserModeView.swift:1312`)
+    đếm trên các record **còn app trên đĩa**: chip xanh "%@ ổn định" chỉ đếm record có
+    `health == .ok`, chip vàng "Cần chú ý" chỉ đếm record lỗi. Extension đã bị gỡ ngoài
+    app (`ExtensionHealthMonitor.removed`, xem [health.md](health.md)) không vào chip nào —
+    nếu không, nó sẽ bị cộng nhầm vào chip xanh dù chẳng còn gì trên máy. Row của nó
+    hiện dấu trung tính `minus.circle` và dòng phụ "Đã gỡ ngoài app · <thời gian>"
+    (`main.recent.removed_short`), pill tương ứng ở Settings là
+    `settings.extensions.status.removed`; bấm vào vẫn mở dossier với đường dẫn cũ.
 
 ## File chính
 
@@ -140,6 +148,7 @@ grep -n "static func check" Sources/Features/Main/DropRejection.swift        # :
 grep -n "static func parse" Sources/Features/Main/WebStoreLink.swift          # :33
 grep -n "case \"chromewebstore.google.com\"" Sources/Features/Main/WebStoreLink.swift  # :52
 grep -n "private func handleDrop\|private func handleDroppedWebURL\|private func refuseDrop" Sources/UserModeView.swift  # :827, :893 và :950
+grep -n "private func isRemoved\|private var summaryChips" Sources/UserModeView.swift  # :1577 và :1312
 grep -n "static func signingStepKey" Sources/Features/Main/PhaseStepper.swift # :32
 grep -n "func downloadAndConvert" Sources/App.swift                           # :398
 
@@ -148,7 +157,8 @@ for k in main.drop.idle.title main.drop.idle.subtitle main.drop.hover.title \
          drop.rejected.title drop.rejected.not_extension drop.rejected.web_url \
          webstore.error.invalid main.delivered.title main.delivered.guide \
          main.converting.title main.failed.title webstore.sheet.title \
-         webstore.confirm.title main.status.engine adhoc.guide.step1 official.banner.title; do
+         webstore.confirm.title main.status.engine adhoc.guide.step1 official.banner.title \
+         main.recent.removed_short settings.extensions.status.removed; do
   echo -n "$k: "; grep -h "\"$k\"" Resources/Localization/copy/*.json | wc -l
 done                                            # mỗi dòng phải là 1
 

@@ -8,7 +8,7 @@ lại (re-sign) bằng chứng chỉ Apple, và cách gỡ sạch một extensio
 
 App quét lại mọi extension đã cài vào lúc mở app (trễ 20 giây cho cửa sổ kịp
 lên) và **mỗi 6 giờ** một lần (`ExtensionHealthMonitor`,
-`Sources/Features/Health/ExtensionHealthMonitor.swift:32-34,54-60`). Mỗi app `.app`
+`Sources/Features/Health/ExtensionHealthMonitor.swift:61-63,136-160`). Mỗi app `.app`
 đã chuyển đổi được kiểm theo các trạng thái sau:
 
 | Trạng thái | Ý nghĩa | Pill trong Settings |
@@ -23,6 +23,23 @@ lên) và **mỗi 6 giờ** một lần (`ExtensionHealthMonitor`,
 Bảng trên khớp với enum `ExtensionResigner.Health`
 (`Sources/Features/Resign/ExtensionResigner.swift:11-30`) và các pill
 `settings.extensions.status.*`.
+
+App cũng tự nhận ra khi bạn xoá một `.app` đã chuyển đổi **bằng tay ngoài app**
+(ví dụ kéo vào Thùng rác trong Finder). Đây không phải lỗi nên không nằm trong
+bảng trên: record **ở lại** lịch sử với pill trung tính **"Đã gỡ ngoài app"**
+(`settings.extensions.status.removed`), dòng phụ **"Không còn trên máy"** ở
+Settings và **"Đã gỡ ngoài app · <thời gian>"** ở danh sách gần đây; mở
+**Chi tiết…** vẫn thấy đường dẫn cũ của app. App đăng một thông báo riêng
+("1 extension đã bị gỡ" / "%d extension đã bị gỡ"), bấm vào mở Settings →
+Extensions. Không có chấm đỏ trên thanh menu, không có banner "Có extension cần
+chú ý", và extension đó không vào "Sửa tất cả": không còn gì trên đĩa để sửa.
+Ba mốc phát hiện là watcher thư mục cài (khoảng 1–2 giây), quét khi app được
+kích hoạt lại (tối đa 10 giây một lần) và chu kỳ 6 giờ; lần quét đầu chỉ giữ lại
+chờ xác nhận, nên app vừa được kéo từ `~/Applications` sang `/Applications`
+không bị báo nhầm là đã xoá. Record **không** tự biến mất: bạn chọn **Chuyển
+đổi lại** (nếu bản nguồn còn) hoặc **Gỡ bỏ** để dọn khỏi lịch sử. Tự cập nhật
+Chrome Web Store cũng bỏ qua record đã mất app, nên app đã xoá không bị build
+lại sau lưng bạn (`ExtensionUpdater.dueForUpdateCheck`).
 
 Khi phát hiện vấn đề **mới**, app báo ba cách cùng lúc: một **thông báo** của
 hệ thống ("1 extension cần chú ý" / "%d extension cần chú ý"), một **chấm đỏ**
@@ -95,7 +112,7 @@ nhận ở sheet **"Gỡ bỏ '%@'?"**. Sau một cửa sổ có thể **Hoàn t
   không build lại app đã gỡ,
 - xóa bản ghi khỏi lịch sử và icon của nó
   (`ConversionHistory.remove` / `removeImmediately`,
-  `Sources/ConversionHistory.swift:386,466-481`).
+  `Sources/ConversionHistory.swift:406,486-495`).
 
 Mục đăng nhập (login item) của app tự được thêm hoặc gỡ theo trạng thái bật
 tắt **"Hàng tuần kiểm tra Chrome Web Store xem có bản mới không"**
@@ -111,8 +128,10 @@ cd /Users/merlindumbledore/Projects/Vibeduck
 # 1. Năm trạng thái sức khoẻ đúng enum trong code.
 sed -n '11,18p' Sources/Features/Resign/ExtensionResigner.swift
 
-# 2. Chu kỳ quét: lúc launch trễ 20s, lặp mỗi 6h.
-sed -n '32,34p' Sources/Features/Health/ExtensionHealthMonitor.swift   # interval = 6*3600, launchDelay = 20s
+# 2. Chu kỳ quét: lúc launch trễ 20s, lặp mỗi 6h; watcher 1,5s; kích hoạt tối đa 10s/lần.
+sed -n '61,78p' Sources/Features/Health/ExtensionHealthMonitor.swift
+# interval = 6*3600, launchDelay = 20s, watcherDelay = 1.5s, activationThrottle = 10
+grep -n "func scanOnActivation\|final class InstallFolderWatcher" Sources/Features/Health/ExtensionHealthMonitor.swift Sources/Features/Health/InstallFolderWatcher.swift
 
 # 3. Cửa sổ cảnh báo chứng chỉ là 30 ngày.
 grep -n "warningWindow" Sources/Features/Health/CertificateExpiryMonitor.swift   # 30 * 86_400
@@ -120,8 +139,11 @@ grep -n "warningWindow" Sources/Features/Health/CertificateExpiryMonitor.swift  
 # 4. Các nút đã trích dẫn có trong code Settings.
 grep -n "private func fixAll\|private func resignAll\|private func resignOne\|private func reinstallSafariExtension" Sources/SettingsView.swift
 
-# 5. Gỡ cài xóa app + bản lưu trữ + bản ghi lịch sử.
-sed -n '466,481p' Sources/ConversionHistory.swift
+# 5. Gỡ cài trong app xoá app + bản lưu trữ + bản ghi lịch sử; app bị xoá ngoài app
+#    thì record ở lại (recoverMoved chỉ trỏ lại đường dẫn khi app được di chuyển).
+sed -n '486,500p' Sources/ConversionHistory.swift
+grep -n "func recoverMoved" Sources/ConversionHistory.swift   # :332
+grep -n "@Published private(set) var removed" Sources/Features/Health/ExtensionHealthMonitor.swift   # :51
 
 # 6. Chuỗi giao diện đã trích dẫn có trong bảng copy tiếng Việt.
 for k in settings.extensions.health.fix_all settings.extensions.health.banner.count \
@@ -129,7 +151,11 @@ for k in settings.extensions.health.fix_all settings.extensions.health.banner.co
          settings.extensions.status.unregistered settings.extensions.status.adhoc \
          settings.extensions.list.resign_all health.notify.headline_many \
          cert.expiry.headline_days cert.renewed.headline menubar.status.needs_attention \
-         settings.uninstall.headline adhoc.guide.step2; do
+         settings.uninstall.headline adhoc.guide.step2 \
+         settings.extensions.status.removed settings.extensions.row.removed \
+         extension.detail.removed_note main.recent.removed_short \
+         health.notify.removed.headline_one health.notify.removed.headline_many \
+         health.notify.removed.body_one; do
   grep -rq "\"$k\"" Resources/Localization/copy/ || echo "THIẾU: $k"
 done; echo "đã kiểm các key"
 python3 -I scripts/gen-copy.py --check   # exit 0
