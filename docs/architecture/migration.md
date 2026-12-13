@@ -395,7 +395,7 @@ field theo contract §3), `receiveContractLine` trong `ConversionPipeline`
 | Thay `CompatibilityCheck.run` bằng một analyzer của engine native | hôm nay nó trả `nil` **có chủ ý** và tự ghi lý do (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:44-55`): engine cũ không còn trong bundle, engine native chưa có analyzer. Từ chối vẫn tới được người dùng qua log/report của phiên |
 | Đổi hoặc xoá khoá `CLIRunner.Feature` / `cliAtLeast` | còn (`Sources/Core/ConversionRequest.swift:91-127`); `arguments(cliVersion:)` tự ghi "no live run reaches this" |
 | `--logs` | đã tắt bằng hằng số, không bằng đường chết: `DebugLog.isAvailable = false` (`Sources/Features/Advanced/AdvancedConversionSettings.swift`), hai menu hỏi cờ đó trước khi mời |
-| uninstall | đã bỏ đường engine: `ConversionHistory.removeImmediately` xoá `.app` trực tiếp, vì engine native không nhận `--uninstall` |
+| uninstall | đã bỏ đường engine: `ConversionHistory.removeImmediately` đưa `.app` vào Thùng rác, vì engine native không nhận `--uninstall` |
 | Gửi `--force`, `--background-launch`, `--debug`, `--panel-query`, `--page-script` | engine chưa nhận năm flag này, `nativeArguments()` không gửi. Hệ quả: tuỳ chọn nâng cao bị bỏ qua, và nhánh tự chạy lại với `--force` (`Sources/ConverterViewModel.swift:765-772`) nhận exit 2 |
 | Fixture của `ConversionPipelineTests` in JSONL | chưa: chúng vẫn in prose, nên bốn test ranh giới đang kiểm nhánh prose |
 | Xoá `scripts/pin-engine.sh` | còn, và nó sẽ dựng lại `Sources/Core/EnginePin.swift` — file đã bị xoá ở G. Đây là di tích, không phải tính năng |

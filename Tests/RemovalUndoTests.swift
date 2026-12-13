@@ -3,7 +3,8 @@ import XCTest
 
 /// Covers the undo window on removal: the record leaves the list at once, comes
 /// back in place when undone, and stays gone when the window closes. A second
-/// removal inside the window finishes the first one, and the panel says so.
+/// removal inside the window finishes the first one, and the panel says so. A
+/// committed removal also moves the installed .app to the Trash.
 /// The tests call `undoRemoval()` / `commitPendingRemoval()` directly, so none of
 /// them waits out the real window. Every test works in its own temporary
 /// folder and its own UserDefaults suite, so the user's data is never touched.
@@ -12,6 +13,7 @@ final class RemovalUndoTests: XCTestCase {
     private var base: URL!
     private var root: URL!
     private var sources: URL!
+    private var trash: URL!
     private var suiteName: String!
     private var defaults: UserDefaults!
     private var history: ConversionHistory!
@@ -23,10 +25,11 @@ final class RemovalUndoTests: XCTestCase {
         root = base.appendingPathComponent("Vibeduck", isDirectory: true)
         sources = root.appendingPathComponent("sources", isDirectory: true)
         try FileManager.default.createDirectory(at: sources, withIntermediateDirectories: true)
+        trash = base.appendingPathComponent("trash", isDirectory: true)
         suiteName = "vibeduck-undo-tests-\(UUID().uuidString)"
         defaults = try XCTUnwrap(UserDefaults(suiteName: suiteName))
         ExtensionUpdater.root = sources
-        try FakeTrash.install(in: base.appendingPathComponent("trash", isDirectory: true))
+        try FakeTrash.install(in: trash)
         history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
     }
 
@@ -206,16 +209,87 @@ final class RemovalUndoTests: XCTestCase {
         XCTAssertFalse(history.records.contains { $0.id == record.id })
     }
 
+    // MARK: - The installed app leaves its folder
+
+    func testCommitMovesTheInstalledAppToTheTrash() throws {
+        let record = try add("Dark Reader")
+        let app = try XCTUnwrap(record.installedPath)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app))
+
+        history.remove(record)
+        // The undo window is still open, so the app is still where it was.
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app))
+
+        history.commitPendingRemoval()
+
+        XCTAssertFalse(FileManager.default.fileExists(atPath: app),
+                       "the app is still in its install folder after the removal was committed")
+        XCTAssertTrue(try isInTrash("Dark Reader.app"))
+    }
+
+    func testStoreRemovalMovesTheInstalledAppToTheTrash() throws {
+        let storeId = "eifflpmocdbdmepbjaopkkhbfmdgijcc"
+        let record = try add("Dark Reader", storeId: storeId)
+        let app = try XCTUnwrap(record.installedPath)
+        let id = try XCTUnwrap(ChromeExtensionID(storeId))
+
+        history.removeByStoreId(id)
+
+        // The store page has no undo window, so the app is gone right away.
+        XCTAssertFalse(FileManager.default.fileExists(atPath: app))
+        XCTAssertTrue(try isInTrash("Dark Reader.app"))
+    }
+
+    func testAnAppAlreadyDeletedByHandLeavesTheRecordRemoved() throws {
+        let record = try add("Dark Reader")
+        let app = try XCTUnwrap(record.installedPath)
+        // The user dragged the app to the Trash in Finder first, so the move fails.
+        try FileManager.default.removeItem(atPath: app)
+
+        history.remove(record)
+
+        XCTAssertTrue(history.commitPendingRemoval())
+        XCTAssertNil(history.pendingRemoval)
+        XCTAssertFalse(history.records.contains { $0.id == record.id })
+        XCTAssertFalse(try isInTrash("Dark Reader.app"))
+    }
+
+    func testRecordWithoutAnInstalledAppStillLeavesTheList() throws {
+        let record = try add("Dark Reader", withApp: false)
+
+        history.remove(record)
+        XCTAssertTrue(history.commitPendingRemoval())
+
+        XCTAssertFalse(history.records.contains { $0.id == record.id })
+        // Only the archived source went to the Trash; there was never an app.
+        XCTAssertFalse(try trashContents().contains { $0.hasSuffix(".app") })
+    }
+
     // MARK: - Helpers
 
     /// Adds a record through the public path, so its source is archived the way a
-    /// real conversion leaves it. Returns the record as the history now holds it.
+    /// real conversion leaves it, and — unless `withApp` is false — a stand-in
+    /// .app sits on disk for the removal to move to the Trash. Returns the record
+    /// as the history now holds it.
     @discardableResult
-    private func add(_ name: String, storeId: String? = nil) throws -> ConversionRecord {
+    private func add(_ name: String, storeId: String? = nil,
+                     withApp: Bool = true) throws -> ConversionRecord {
         let source = try writeSource("\(name).crx")
-        history.add(name: name, sourcePath: source, appName: name, installedPath: nil,
+        let app = withApp ? try writeApp(name) : nil
+        history.add(name: name, sourcePath: source, appName: name, installedPath: app,
                     build: SigningAccount.Build(adHoc: false), iconData: nil, storeId: storeId)
         return try XCTUnwrap(history.records.first)
+    }
+
+    /// A folder standing in for the converted .app, in its own install folder so
+    /// nothing is ever written to /Applications.
+    private func writeApp(_ name: String) throws -> String {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let app = folder.appendingPathComponent("\(name).app", isDirectory: true)
+        try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
+        try Data("app".utf8).write(to: app.appendingPathComponent("Info.plist"))
+        return app.path
     }
 
     private func writeSource(_ name: String) throws -> String {
@@ -224,6 +298,16 @@ final class RemovalUndoTests: XCTestCase {
         let url = folder.appendingPathComponent(name)
         try Data("body".utf8).write(to: url)
         return url.path
+    }
+
+    /// What the fake Trash holds. It prefixes each entry with a UUID, so an item
+    /// is named by its suffix.
+    private func trashContents() throws -> [String] {
+        try FileManager.default.contentsOfDirectory(atPath: trash.path)
+    }
+
+    private func isInTrash(_ name: String) throws -> Bool {
+        try trashContents().contains { $0.hasSuffix(name) }
     }
 
     /// How many archived sources the history is holding. A committed removal

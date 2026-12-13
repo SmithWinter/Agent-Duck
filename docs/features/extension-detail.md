@@ -60,8 +60,8 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 5. **Hết 15 giây thì xoá thật.** Panel tự đóng theo đồng hồ
    `ConversionHistory.undoWindow = 15` (`ConversionHistory.swift:87`), và khi panel đóng
    (dù do hết giờ hay người dùng đóng) `commitPendingRemoval()` (`:440`) chạy
-   `removeImmediately` (`:486`) xoá `.app` đã cài, bản lưu nguồn và icon — **xoá trực
-   tiếp bằng FileManager, không gọi engine** (xem Trạng thái hiện tại).
+   `removeImmediately` (`:488`) đưa `.app` đã cài vào Thùng rác qua `ExtensionUpdater.trash`,
+   đồng thời bỏ bản lưu nguồn và icon — **không gọi engine** (xem Trạng thái hiện tại).
 
 ## File chính
 
@@ -70,7 +70,7 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 | `Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift` | Sheet chi tiết một extension đã convert | struct `:7`, `isRemovedExternally` `:46`, `actionButtons` `:156`, `header` `:190`, `signingText` `:234`, `expiryText` `:242`, `sandboxText` `:254`, `pluginKitText` `:265`, `reveal` `:293`, `inspect` `:300` |
 | `Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift` | Sheet xác nhận gỡ (IA 7.5) | struct `:6` |
 | `Sources/Features/ExtensionDetail/UndoRemovalWindow.swift` | Panel nổi hoàn tác gỡ, tự đóng và commit khi đóng | class `:9`, `show` `:25`, `present` `:55`, `undo` `:82`, `close` `:87` |
-| `Sources/ConversionHistory.swift` | Sở hữu record, cửa sổ hoàn tác 15s, xoá file thật | `undoWindow` `:87`, `remove` `:406`, `undoRemoval` `:425`, `commitPendingRemoval` `:440`, `scheduleCommit` `:451`, `removeImmediately` `:486` |
+| `Sources/ConversionHistory.swift` | Sở hữu record, cửa sổ hoàn tác 15s, đưa app vào Thùng rác | `undoWindow` `:87`, `remove` `:406`, `undoRemoval` `:425`, `commitPendingRemoval` `:440`, `scheduleCommit` `:451`, `removeImmediately` `:488` |
 | `Sources/SettingsView.swift`, `Sources/UserModeView.swift` | Hai chỗ mở sheet chi tiết và sheet gỡ | SettingsView `:152`, `:161`, `:1133`; UserModeView `:1058`, `:1065`, `:1069` |
 
 ## Trạng thái hiện tại
@@ -78,10 +78,13 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 - **Xong.** Sheet chi tiết, xác nhận gỡ và hoàn tác 15 giây đều chạy thật trong bundle đã
   build; `UndoRemovalWindow` là `NSPanel` nổi không chiếm key window, và bỏ qua khi chạy
   test (`TestHost.isRunning`, `:28`).
-- **Đường gỡ không còn đi qua engine:** `removeImmediately` xoá `.app` trực tiếp vì engine
-  native không nhận cờ `--uninstall` (ghi chú trong comment tại `ConversionHistory.swift:463-466`;
-  xem thêm `docs/architecture/migration.md` §8 mục uninstall). Đây là trạng thái đã chốt,
-  không phải thiếu sót.
+- **Đường gỡ không còn đi qua engine:** `removeImmediately` đưa `.app` vào Thùng rác như
+  bản lưu nguồn (`ExtensionUpdater.trash`, `Sources/ExtensionUpdater.swift:212`) vì engine
+  native không nhận cờ `--uninstall` (ghi chú trong comment tại
+  `ConversionHistory.swift:479-487`; xem thêm `docs/architecture/migration.md` §8 mục
+  uninstall). Đây là trạng thái đã chốt, không phải thiếu sót. App rời thư mục cài ngay,
+  người dùng vẫn lấy lại được từ Thùng rác, và một lần chuyển thất bại được ghi log thay
+  vì bỏ qua.
 - Removal đang chờ được lưu xuống disk (`persistPendingRemoval`), nên tắt app giữa 15
   giây vẫn hoàn tất gỡ ở lần mở sau.
 
@@ -101,14 +104,14 @@ grep -n "final class UndoRemovalWindow\|static func show\|private func undo\|ove
 # 2. Cửa sổ hoàn tác đúng 15 giây, và các hàm history đúng chỗ.
 grep -n "static let undoWindow" Sources/ConversionHistory.swift        # :87, giá trị 15
 grep -n "func remove(_ record\|func undoRemoval\|func commitPendingRemoval\|private func removeImmediately" Sources/ConversionHistory.swift
-# phải ra lần lượt: :406, :425, :440, :486
+# phải ra lần lượt: :406, :425, :440, :488
 
 # 3. Hai chỗ mở sheet ở Settings và cửa sổ chính.
 grep -n "ExtensionDetailSheet(record\|UninstallConfirmSheet(name\|history.remove(rec)" Sources/SettingsView.swift Sources/UserModeView.swift
 # SettingsView: :152, :161, :1133; UserModeView: :1058, :1065, :1069
 
-# 4. removeImmediately xoá .app trực tiếp, không gọi engine (đã chốt).
-sed -n '480,486p' Sources/ConversionHistory.swift   # comment giải thích xoá .app trực tiếp
+# 4. removeImmediately đưa .app vào Thùng rác, không gọi engine (đã chốt).
+sed -n '479,504p' Sources/ConversionHistory.swift   # comment + do/catch gọi ExtensionUpdater.trash
 
 # 5. Các chuỗi giao diện trích dẫn tồn tại đúng một lần trong bảng copy.
 for k in extension.detail.window_title extension.detail.section.tech extension.detail.label.app_path \

@@ -476,13 +476,15 @@ final class ConversionHistory: ObservableObject {
         return try? JSONDecoder().decode(PendingRemoval.self, from: data)
     }
 
-    /// Drop a record AND delete its archived source + installed .app, so
-    /// auto-update can never rebuild it. Best-effort
-    /// on the file deletes — a stale .app left on disk is harmless.
-    /// The record and source go at once so the list updates immediately, and the
-    /// .app is deleted straight away: the node engine's `--uninstall`, which also
-    /// removed the login item older engines registered for native-messaging hosts,
-    /// went with the engine, and the native engine takes no `--uninstall`.
+    /// Drop a record AND take its archived source and installed .app off disk, so
+    /// auto-update can never rebuild it. The record and source go at once so the
+    /// list updates immediately, and the .app follows straight away: the node
+    /// engine's `--uninstall`, which also removed the login item older engines
+    /// registered for native-messaging hosts, went with the engine, and the native
+    /// engine takes no `--uninstall`.
+    /// The .app goes to the Trash like an archived source does: it leaves the
+    /// install folder at once, the user keeps the system-level undo, and a move
+    /// that fails is logged instead of swallowed.
     private func removeImmediately(_ record: ConversionRecord) {
         ExtensionUpdater.discardArchivedSource(record.sourcePath)
         store.removeIcon(id: record.id)
@@ -490,8 +492,15 @@ final class ConversionHistory: ObservableObject {
         persist()
         ExtensionHealthMonitor.shared.scan()
 
-        guard let appPath = record.installedPath else { return }
-        try? FileManager.default.removeItem(atPath: appPath)
+        guard let appPath = record.installedPath else {
+            logStorageError("no installed app path for \(record.name), nothing to move to the Trash")
+            return
+        }
+        do {
+            try ExtensionUpdater.trash(URL(fileURLWithPath: appPath))
+        } catch {
+            logStorageError("couldn't move the app for \(record.name) to the Trash: \(error.localizedDescription)")
+        }
     }
 
     /// True if a store extension (by CWS id) is installed — a record exists and

@@ -106,13 +106,14 @@ rộng** để bạn bật lại (`SafariExtensionReinstaller.reinstall`,
 Trong **Settings → Extensions**, menu ba chấm của một dòng → **"Gỡ bỏ"**, xác
 nhận ở sheet **"Gỡ bỏ '%@'?"**. Sau một cửa sổ có thể **Hoàn tác** (undo), app sẽ:
 
-- xóa file `.app` đã cài của extension,
+- chuyển file `.app` đã cài của extension vào **Thùng rác** (app biến mất khỏi thư mục
+  cài ngay, vẫn lấy lại được từ Thùng rác),
 - xóa **bản lưu trữ nguồn** (source archive) trong
   `~/Library/Application Support/Vibeduck/sources`, để tính năng tự cập nhật
   không build lại app đã gỡ,
 - xóa bản ghi khỏi lịch sử và icon của nó
   (`ConversionHistory.remove` / `removeImmediately`,
-  `Sources/ConversionHistory.swift:406,486-495`).
+  `Sources/ConversionHistory.swift:406,488-504`).
 
 Mục đăng nhập (login item) của app tự được thêm hoặc gỡ theo trạng thái bật
 tắt **"Hàng tuần kiểm tra Chrome Web Store xem có bản mới không"**
@@ -140,9 +141,9 @@ grep -n "warningWindow" Sources/Features/Health/CertificateExpiryMonitor.swift  
 grep -n "func fixAll\|func resignAll\|func resignOne\|func reinstallSafariExtension" Sources/Features/Health/BulkActions.swift
 # phải ra lần lượt theo thứ tự trong file: :305 (resignOne), :345 (resignAll), :390 (fixAll), :508 (reinstallSafariExtension)
 
-# 5. Gỡ cài trong app xoá app + bản lưu trữ + bản ghi lịch sử; app bị xoá ngoài app
-#    thì record ở lại (recoverMoved chỉ trỏ lại đường dẫn khi app được di chuyển).
-sed -n '486,500p' Sources/ConversionHistory.swift
+# 5. Gỡ cài trong app đưa app vào Thùng rác, bỏ bản lưu trữ và bản ghi lịch sử; app bị
+#    xoá ngoài app thì record ở lại (recoverMoved chỉ trỏ lại đường dẫn khi app được di chuyển).
+sed -n '488,504p' Sources/ConversionHistory.swift
 grep -n "func recoverMoved" Sources/ConversionHistory.swift   # :332
 grep -n "@Published private(set) var removed" Sources/Features/Health/ExtensionHealthMonitor.swift   # :51
 
