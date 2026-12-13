@@ -54,6 +54,7 @@
 "extension.detail.label.pluginkit" = "Giấy phép Safari (PlugInKit):";
 "extension.detail.label.sandbox" = "Giấy phép sandbox (entitlement):";
 "extension.detail.label.signing" = "Con dấu hải quan:";
+"extension.detail.removed_note" = "Thùng hàng này không còn trên ổ đĩa. Nếu bạn đã xoá ngoài Agent Duck, bạn có thể chuyển đổi lại hoặc xoá mục này khỏi danh sách.";
 "extension.detail.section.tech" = "Giấy tờ xác minh";
 "extension.detail.value.adhoc" = "Ký ad-hoc, không có giấy tờ";
 "extension.detail.value.missing" = "Thiếu";
@@ -84,6 +85,9 @@
 "feedback.sheet.title_placeholder" = "Tiêu đề";
 "health.notify.headline_many" = "%d extension cần chú ý";
 "health.notify.headline_one" = "1 extension cần chú ý";
+"health.notify.removed.body_one" = "%@ đã biến mất khỏi điểm tập kết. Mở Cài đặt để kiểm tra hồ sơ.";
+"health.notify.removed.headline_many" = "%d thùng hàng đã biến mất khỏi căn cứ";
+"health.notify.removed.headline_one" = "1 thùng hàng đã biến mất khỏi căn cứ";
 "help.menu.export_diagnostics" = "Xuất biên bản…";
 "help.menu.export_stats" = "Xuất sổ ghi…";
 "help.menu.report_problem" = "Nộp báo cáo…";
@@ -164,6 +168,7 @@
 "main.recent.chip.healthy" = "%d giấy tờ đủ";
 "main.recent.empty" = "Chưa giao chuyến hàng nào";
 "main.recent.reconvert" = "Tuồn lại chuyến này";
+"main.recent.removed_short" = "Mất dấu";
 "main.recent.title" = "Chuyến hàng gần đây";
 "main.route.from" = "Thành phố Chromium";
 "main.route.to" = "Căn cứ Tác chiến Safari";
@@ -374,6 +379,7 @@
 "settings.extensions.row.missing_app" = "Thùng hàng không còn trong ~/Applications";
 "settings.extensions.row.more" = "Thêm thao tác";
 "settings.extensions.row.remove" = "Gỡ bỏ";
+"settings.extensions.row.removed" = "Không còn ở điểm giao";
 "settings.extensions.row.resign" = "Ký lại";
 "settings.extensions.row.resign_foreign" = "Không phải của mình để ký — nhà phát triển tự ký";
 "settings.extensions.row.resign_native" = "Extension gốc của Safari — không phải của mình để ký";
@@ -390,6 +396,7 @@
 "settings.extensions.status.healthy" = "Giấy tờ đầy đủ";
 "settings.extensions.status.native" = "Bản gốc";
 "settings.extensions.status.needs_resign" = "Cần ký lại";
+"settings.extensions.status.removed" = "Mất dấu khỏi căn cứ";
 "settings.extensions.status.unregistered" = "Chưa đăng ký trong Safari";
 "settings.extensions.store_button.open_store" = "Ghé Chrome Web Store";
 "settings.extensions.store_button.reinstall" = "Cài lại extension Safari của mình";

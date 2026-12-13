@@ -924,6 +924,14 @@ struct SettingsView: View {
         return bulk.health[rec.id] ?? .ok
     }
 
+    /// True when the monitor reports the app as gone and it is still gone now. Kept
+    /// out of `rowState`: a deletion is not a health problem, so it earns a neutral
+    /// pill rather than a red one and never reaches Fix All.
+    private func isRemoved(_ rec: ConversionRecord) -> Bool {
+        guard healthMonitor.removed.contains(rec.id), let path = rec.installedPath else { return false }
+        return !FileManager.default.fileExists(atPath: path)
+    }
+
     private func extensionRow(_ rec: ConversionRecord) -> some View {
         let state = rowState(rec)
         let installed = rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } ?? false
@@ -989,12 +997,18 @@ struct SettingsView: View {
                 ProgressView()
                     .controlSize(.small)
             } else {
-                // A foreign app (App Store, another developer's) that is healthy shows
-                // no pill: the check would read as "this app converted it", and a
-                // MAS-receipt `.native` reads as "Bản gốc" even though an App Store
-                // row is not one. Its origin pill already says what it is; real
-                // problems still get a pill.
-                if installed, ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
+                if isRemoved(rec) {
+                    // The app is gone, not faulted: a neutral pill, and no Fix All
+                    // entry, because there is nothing on disk to repair.
+                    StatusPill(text: copy("settings.extensions.status.removed", mode: mode), kind: .removed)
+                        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                                   value: isRemoved(rec))
+                } else if installed, ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
+                    // A foreign app (App Store, another developer's) that is healthy shows
+                    // no pill: the check would read as "this app converted it", and a
+                    // MAS-receipt `.native` reads as "Bản gốc" even though an App Store
+                    // row is not one. Its origin pill already says what it is; real
+                    // problems still get a pill.
                     ExtensionHealthPill(health: state)
                         .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
                                    value: state)
@@ -1005,13 +1019,12 @@ struct SettingsView: View {
     }
 
     /// The subtitle: the version, then the signature in words when it is team-signed
-    /// by this app. A missing app says so here, since its row has no state pill to
-    /// show it. Foreign apps are signed by their own developer, so they get the
-    /// version only.
+    /// by this app. A missing app says so here, in neutral words that match the
+    /// neutral pill: the path it used to live at is in the dossier.
     private func rowSubtitle(_ rec: ConversionRecord, state: ExtensionResigner.Health, installed: Bool) -> String {
         let version = rec.version.map { "v\($0)" } ?? t("settings.extensions.row.version_unknown")
         if !installed {
-            return "\(version) • \(t("settings.extensions.row.missing_app"))"
+            return "\(version) • \(t("settings.extensions.row.removed"))"
         }
         guard state == .ok, ExtensionOrigin.signedByThisApp(origin: rec.installedOrigin) else { return version }
         return "\(version) • \(t("settings.extensions.row.signed_via"))"
@@ -1020,7 +1033,10 @@ struct SettingsView: View {
     private func extensionMenu(_ rec: ConversionRecord, installed: Bool) -> some View {
         Menu {
             Button(t("settings.extensions.row.details")) { detailID = rec.id }
-            if rec.storeId != nil {
+            // A rebuild installs the app, so it is only offered while there is one:
+            // checking the store for a deleted app would put it back behind the
+            // user's back. Convert again is the action the removed row offers.
+            if rec.storeId != nil, installed {
                 Button(t("settings.extensions.row.check_store")) { checkStore(rec) }
                     .disabled(resignBusy || checkingStoreID != nil)
             }

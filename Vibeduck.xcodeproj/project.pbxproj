@@ -224,6 +224,7 @@
 		C108D97AA64A9FC37C3D02EA /* ArchiveSlotMigrationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE21A6383F16BB079696F885 /* ArchiveSlotMigrationTests.swift */; };
 		C15E7CA353F82F121361027B /* StagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0C71D4CCFB8AA9C7BC7C094A /* StagerTests.swift */; };
 		C16A5602FF1411F625861EC5 /* ProcessSupervisor.swift in Sources */ = {isa = PBXBuildFile; fileRef = A334BA51EA0C4D4E7B0560A8 /* ProcessSupervisor.swift */; };
+		C322FB5917D20AF61A31CE89 /* InstallFolderWatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07370228BF1F363F62D29A04 /* InstallFolderWatcher.swift */; };
 		C3A79A27928E24EDF3C65B7E /* trap-term-sleep.sh in Resources */ = {isa = PBXBuildFile; fileRef = CABD0960AEC716CD0A567213 /* trap-term-sleep.sh */; };
 		C3BB13A7457394F3E93E40A5 /* ConversionQueuePanelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0FD1BB4656C31630716FBA5F /* ConversionQueuePanelTests.swift */; };
 		C478E5EF93F9D595E78C853C /* WebStorePasteDecisionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08C00695EE264DB217D0A5C5 /* WebStorePasteDecisionTests.swift */; };
@@ -340,6 +341,7 @@
 		00A66264AB3B77DB0B64DEE8 /* IntroTourPages.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntroTourPages.swift; sourceTree = "<group>"; };
 		048765CEA19975651F03918A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		05F1CB4269A832CAE3DD60A6 /* CHANGELOG.agent.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = CHANGELOG.agent.md; sourceTree = "<group>"; };
+		07370228BF1F363F62D29A04 /* InstallFolderWatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallFolderWatcher.swift; sourceTree = "<group>"; };
 		08B8CD6C5D1D3ABCEC256BF2 /* ChangelogBundleTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChangelogBundleTests.swift; sourceTree = "<group>"; };
 		08C00695EE264DB217D0A5C5 /* WebStorePasteDecisionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebStorePasteDecisionTests.swift; sourceTree = "<group>"; };
 		096770F9D549EB783A45A554 /* VibeduckExtension.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VibeduckExtension.entitlements; sourceTree = "<group>"; };
@@ -728,6 +730,7 @@
 				F61EF5D835050D1897B0E780 /* ExtensionHealthMonitor.swift */,
 				C7FCC01F1543893A9165E19F /* FeedbackSheet.swift */,
 				DA0176C03C7610A6F6F10AEE /* HealthBanner.swift */,
+				07370228BF1F363F62D29A04 /* InstallFolderWatcher.swift */,
 				679B9208E074900B442DB05A /* LogRedactor.swift */,
 				A326C69204798E22BA7A0438 /* ReportEndpoint.swift */,
 				6CC4B052C27015BD18C6682B /* ReportExcerpt.swift */,
@@ -1721,6 +1724,7 @@
 				752CF6DF770A156940908E29 /* HealthBanner.swift in Sources */,
 				BB6954156395ECA48477772A /* HistoryStore.swift in Sources */,
 				3A99BB7CE42C25FE0DD63AE2 /* InputValidation.swift in Sources */,
+				C322FB5917D20AF61A31CE89 /* InstallFolderWatcher.swift in Sources */,
 				0093294F99207E5D858E1D9D /* InstallProgressBridge.swift in Sources */,
 				8F15FBDAAF1C5142F2ECEF12 /* IntroDecision.swift in Sources */,
 				088FBEDEB6757309C00D36DB /* IntroRecords.swift in Sources */,

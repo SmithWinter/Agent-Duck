@@ -269,6 +269,36 @@
       "vi": "Thùng hàng không còn trong ~/Applications"
     }
   },
+  "settings.extensions.row.removed": {
+    "standard": {
+      "en": "No longer on this Mac",
+      "vi": "Không còn trên máy"
+    },
+    "agent": {
+      "en": "No longer at the drop point",
+      "vi": "Không còn ở điểm giao"
+    }
+  },
+  "settings.extensions.status.removed": {
+    "standard": {
+      "en": "Removed outside app",
+      "vi": "Đã gỡ ngoài app"
+    },
+    "agent": {
+      "en": "Vanished from base",
+      "vi": "Mất dấu khỏi căn cứ"
+    }
+  },
+  "extension.detail.removed_note": {
+    "standard": {
+      "en": "This app is no longer on disk. If you removed it outside Agent Duck, you can convert the extension again or remove this entry from history.",
+      "vi": "Ứng dụng này không còn trên ổ đĩa. Nếu bạn đã xoá ngoài Agent Duck, bạn có thể chuyển đổi lại hoặc gỡ mục này khỏi lịch sử."
+    },
+    "agent": {
+      "en": "This crate is gone from disk. If it was cleared outside Agent Duck, smuggle it again or scrub the entry from the log.",
+      "vi": "Thùng hàng này không còn trên ổ đĩa. Nếu bạn đã xoá ngoài Agent Duck, bạn có thể chuyển đổi lại hoặc xoá mục này khỏi danh sách."
+    }
+  },
   "settings.uninstall.headline": {
     "standard": {
       "en": "Remove '%@'?",

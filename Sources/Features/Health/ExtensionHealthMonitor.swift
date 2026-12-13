@@ -1,3 +1,5 @@
+import AppKit
+import Combine
 import Foundation
 @preconcurrency import UserNotifications
 
@@ -41,20 +43,43 @@ final class ExtensionHealthMonitor: ObservableObject {
     /// through the signature fallback while the monitor deliberately hides it.
     @Published private(set) var pendingConfirmation: Set<ConversionRecord.ID> = []
 
-    /// The "record:problem" pairs already announced, so a problem that stays
-    /// put is not announced again, on this launch or the next.
-    private static let announcedKey = "extensionHealth.announced"
+    /// Records whose converted app is no longer on disk. Kept apart from `issues`:
+    /// deleting the app is the user's decision, not a fault Safari or the signature
+    /// produced, so it earns no menu-bar badge, no banner and no Fix All entry.
+    /// The record stays in history with its installed path, so the row can say
+    /// where the app used to be and offer to convert the extension again.
+    @Published private(set) var removed: Set<ConversionRecord.ID> = []
+    /// Records whose removal is held back pending the confirming scan, so an app
+    /// moved to another install folder does not flash as removed before
+    /// `ConversionHistory.recoverMoved` re-points it.
+    private(set) var pendingRemovedConfirmation: Set<ConversionRecord.ID> = []
+
+    /// The "record:problem" and "record:removed" pairs already announced, so a
+    /// finding that stays put is not announced again, on this launch or the next.
+    static let announcedKey = "extensionHealth.announced"
+    private static let removedPairSuffix = "removed"
     private static let interval: TimeInterval = 6 * 3600
     /// Launch scans wait so they don't compete with the window coming up.
     private static let launchDelay: UInt64 = 20_000_000_000
     /// After a conversion the CLI may still be registering the extension with
     /// Safari, and checking earlier would report it as unregistered.
     private static let conversionDelay: UInt64 = 10_000_000_000
-    /// A `notRegistered` finding from a first pass is confirmed by a second scan
-    /// this long after it: PlugInKit's database can be mid-rescan and list nothing
-    /// for a registered extension, and one empty listing would otherwise stick as
-    /// a false pill until the next six-hour scan.
+    /// A `notRegistered` finding or a missing app from a first pass is confirmed by
+    /// a second scan this long after it: PlugInKit's database can be mid-rescan,
+    /// and an app moving between install folders is briefly missing everywhere.
     private static let defaultConfirmDelay: UInt64 = 5_000_000_000
+    /// A folder event is one of a burst (Finder moves to the Trash, an engine
+    /// writes its staging folder), so the scan waits for the burst to settle.
+    private static let watcherDelay: UInt64 = 1_500_000_000
+    /// Coming back to the app is the cheapest moment to look again, but two
+    /// activations a second apart (a sheet closing, a window raised) must not run
+    /// two scans.
+    private static let activationDelay: UInt64 = 500_000_000
+    private static let activationThrottle: TimeInterval = 10
+    /// A history with a hundred apps in a hundred folders would open a descriptor
+    /// per folder; the folders are normally one or two, and the rest are covered by
+    /// the activation and periodic scans.
+    private static let maxWatchedFolders = 16
 
     private var history: ConversionHistory?
     private var timer: Timer?
@@ -63,6 +88,10 @@ final class ExtensionHealthMonitor: ObservableObject {
     private var rescanConfirming = false
     private var delayedScan: Task<Void, Never>?
     private var confirmScan: Task<Void, Never>?
+    private var watcher: InstallFolderWatcher?
+    private var recordsWatch: AnyCancellable?
+    private var activationObserver: NSObjectProtocol?
+    private var lastActivationScan: Date?
     private let defaults: UserDefaults
 
     /// The health sweep over the installed apps. A test replaces it, so the
@@ -102,14 +131,75 @@ final class ExtensionHealthMonitor: ObservableObject {
         self.postNotification = post
     }
 
-    /// Starts the launch scan and the six-hour timer. Idempotent.
+    /// Starts the launch scan, the six-hour timer, the install-folder watcher and
+    /// the activation scan. Idempotent.
     func start(history: ConversionHistory) {
         guard self.history == nil else { return }
         self.history = history
         timer = Timer.scheduledTimer(withTimeInterval: Self.interval, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.scan() }
         }
+        // The app is menu-bar resident, so a window being raised is not the only
+        // way back: every activation is a cheap chance to notice a deletion.
+        activationObserver = NotificationCenter.default.addObserver(
+            forName: NSApplication.didBecomeActiveNotification, object: nil, queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in self?.scanOnActivation() }
+        }
+        let watcher = InstallFolderWatcher()
+        self.watcher = watcher
+        watchFolders(of: history.records)
+        recordsWatch = history.$records
+            .dropFirst()
+            .sink { [weak self] records in
+                Task { @MainActor in self?.watchFolders(of: records) }
+            }
         scanSoon(after: Self.launchDelay)
+    }
+
+    /// A scan after the app comes back to the front, at most one every ten
+    /// seconds. It catches the volume that just mounted and the folder that was
+    /// created after a conversion, neither of which a watched descriptor covers.
+    func scanOnActivation() {
+        let now = Date()
+        if let last = lastActivationScan, now.timeIntervalSince(last) < Self.activationThrottle {
+            return
+        }
+        lastActivationScan = now
+        scanSoon(after: Self.activationDelay)
+    }
+
+    /// Points the watcher at the folders the installed apps live in.
+    private func watchFolders(of records: [ConversionRecord]) {
+        watcher?.update(folders: Self.watchedFolders(for: records)) { [weak self] in
+            self?.folderChanged()
+        }
+    }
+
+    /// The distinct parent folders of the installed apps that exist and can be
+    /// read, so one folder with no permission cannot open a descriptor that never
+    /// fires.
+    static func watchedFolders(for records: [ConversionRecord]) -> Set<String> {
+        let fm = FileManager.default
+        let folders = records.compactMap { rec -> String? in
+            guard let path = rec.installedPath, !path.isEmpty else { return nil }
+            let folder = URL(fileURLWithPath: path).deletingLastPathComponent()
+                .resolvingSymlinksInPath().standardizedFileURL.path
+            var isDirectory: ObjCBool = false
+            guard fm.fileExists(atPath: folder, isDirectory: &isDirectory), isDirectory.boolValue else {
+                return nil
+            }
+            return folder
+        }
+        return Set(folders.sorted().prefix(Self.maxWatchedFolders))
+    }
+
+    /// A watched folder changed. A re-sign or a conversion writes the same folders
+    /// and runs its own scan afterwards; scanning under them could read a bundle
+    /// mid-swap, so their events are skipped.
+    private func folderChanged() {
+        guard !BulkActions.shared.resignBusy, !ConverterViewModel.shared.isRunning else { return }
+        scanSoon(after: Self.watcherDelay)
     }
 
     /// A scan once things have settled. Repeated calls share one pending scan.
@@ -125,9 +215,11 @@ final class ExtensionHealthMonitor: ObservableObject {
 
     /// Checks every installed extension. The checks run off the main thread. A
     /// request that arrives mid-scan runs once more afterwards, so scans never overlap.
-    /// A `notRegistered` finding from a first pass is held back and confirmed by a
-    /// second scan before it is applied, so a PlugInKit rescan window cannot raise
-    /// a false "not registered" pill that sticks for hours.
+    /// A `notRegistered` finding — and a missing app, the first pass of a removal —
+    /// is held back and confirmed by a second scan before it is applied, so a
+    /// PlugInKit rescan window cannot raise a false pill, and an app on its way to
+    /// another install folder is not called deleted before `recoverMoved` re-points
+    /// it.
     func scan(confirming: Bool = false) {
         guard let history else { return }
         guard scanTask == nil else {
@@ -138,9 +230,19 @@ final class ExtensionHealthMonitor: ObservableObject {
             if confirming { rescanConfirming = true }
             return
         }
-        let targets = history.records.compactMap { rec -> (id: ConversionRecord.ID, path: String)? in
-            guard let path = rec.installedPath, FileManager.default.fileExists(atPath: path) else { return nil }
-            return (rec.id, path)
+        let records = history.records
+        let fm = FileManager.default
+        var targets: [(id: ConversionRecord.ID, path: String)] = []
+        var missing: Set<ConversionRecord.ID> = []
+        for rec in records {
+            guard let path = rec.installedPath, !path.isEmpty else { continue }
+            if fm.fileExists(atPath: path) {
+                targets.append((rec.id, path))
+            } else if Self.reportsAsRemoved(path) {
+                // A nil path means the app was never installed, so it can never be
+                // removed; only a path that was installed and is now gone counts.
+                missing.insert(rec.id)
+            }
         }
         scanTask = Task {
             // Each health check spawns `pluginkit` and blocks the thread it waits
@@ -159,9 +261,12 @@ final class ExtensionHealthMonitor: ObservableObject {
             let split = Self.splitForConfirmation(found, confirming: confirming,
                                                   pendingConfirmation: pendingConfirmation,
                                                   visible: issues)
+            let removal = Self.splitRemovedForConfirmation(missing, confirming: confirming,
+                                                           pending: pendingRemovedConfirmation,
+                                                           visible: removed)
             let toApply = split.toApply
             let heldBack = split.heldBack
-            if !heldBack.isEmpty {
+            if !heldBack.isEmpty || !removal.heldBack.isEmpty {
                 confirmScan?.cancel()
                 confirmScan = Task { @MainActor in
                     try? await Task.sleep(nanoseconds: self.confirmDelay)
@@ -169,9 +274,24 @@ final class ExtensionHealthMonitor: ObservableObject {
                     self.scan(confirming: true)
                 }
             }
-            apply(toApply, heldBack: heldBack)
+            apply(toApply, heldBack: heldBack,
+                  removed: removal.toApply, heldBackRemoved: removal.heldBack)
             drainQueuedScan()
         }
+    }
+
+    /// True when a missing app is really gone rather than somewhere this process
+    /// cannot see it: an external volume that is not mounted, or a folder it has no
+    /// permission to read. Both say nothing about the app, so neither is reported
+    /// as a removal.
+    static func reportsAsRemoved(_ path: String) -> Bool {
+        let prefix = "/Volumes/"
+        if path.hasPrefix(prefix) {
+            let name = path.dropFirst(prefix.count).split(separator: "/").first.map(String.init) ?? ""
+            let volume = prefix + name
+            if !name.isEmpty, !FileManager.default.fileExists(atPath: volume) { return false }
+        }
+        return !ConversionHistory.folderIsUnreadable(path)
     }
 
     /// Runs the scan that was requested while another one was in flight, with the
@@ -210,11 +330,31 @@ final class ExtensionHealthMonitor: ObservableObject {
         return (found.filter { !heldBack.keys.contains($0.key) }, heldBack)
     }
 
+    /// The same hold-back for a missing app: a first pass never applies a removal,
+    /// because an app the user just dragged to another install folder is briefly
+    /// missing everywhere. On the confirming pass, a removal already pending or
+    /// already on screen is what that pass exists to confirm, so it applies; a
+    /// brand-new one waits for a confirmation of its own. Pure, so tests pin the
+    /// contract without timers.
+    static func splitRemovedForConfirmation(
+        _ found: Set<ConversionRecord.ID>,
+        confirming: Bool,
+        pending: Set<ConversionRecord.ID>,
+        visible: Set<ConversionRecord.ID>
+    ) -> (toApply: Set<ConversionRecord.ID>, heldBack: Set<ConversionRecord.ID>) {
+        let heldBack = found.filter { !confirming || (!pending.contains($0) && !visible.contains($0)) }
+        return (found.subtracting(heldBack), heldBack)
+    }
+
     /// Applies one scan's findings. `heldBack` are the `notRegistered` findings this
-    /// pass is holding back for the confirming scan. Internal so a test can drive
-    /// the confirm contract directly.
+    /// pass is holding back for the confirming scan; `removed`/`heldBackRemoved`
+    /// are the same split for missing apps, and `removed` nil keeps the current
+    /// removal set (a caller that only has health findings). Internal so a test can
+    /// drive the confirm contract directly.
     func apply(_ found: [ConversionRecord.ID: ExtensionResigner.Health],
-               heldBack: [ConversionRecord.ID: ExtensionResigner.Health] = [:]) {
+               heldBack: [ConversionRecord.ID: ExtensionResigner.Health] = [:],
+               removed foundRemoved: Set<ConversionRecord.ID>? = nil,
+               heldBackRemoved: Set<ConversionRecord.ID> = []) {
         guard let history else { return }
         // A record removed while the scan ran must not keep its badge.
         let live = Set(history.records.map(\.id))
@@ -232,38 +372,86 @@ final class ExtensionHealthMonitor: ObservableObject {
                 current[id] = nil
             }
         }
+        // The same rule for a held-back removal, which keeps its state when the user
+        // was already told, so the row does not flicker back to healthy mid-window.
+        var keptRemoved: Set<ConversionRecord.ID>
+        if let foundRemoved {
+            keptRemoved = foundRemoved.filter { live.contains($0) }
+        } else {
+            keptRemoved = removed.filter { live.contains($0) }
+        }
+        let heldRemoved = heldBackRemoved.filter { live.contains($0) }
+        for id in heldRemoved {
+            if removed.contains(id) || announced.contains(Self.removedPair(id)) {
+                keptRemoved.insert(id)
+            } else {
+                keptRemoved.remove(id)
+            }
+        }
         issues = current
         pendingConfirmation = Set(held.filter { current[$0.key] == nil }.map(\.key))
-        announce(current, heldBack: held, records: history.records)
+        pendingRemovedConfirmation = Set(heldRemoved.filter { !keptRemoved.contains($0) })
+        removed = keptRemoved
+        announce(current, heldBack: held, removed: keptRemoved, records: history.records)
     }
 
     private static func pair(_ id: ConversionRecord.ID, _ health: ExtensionResigner.Health) -> String {
         "\(id.uuidString):\(health.rawValue)"
     }
 
-    /// Notifies only when a problem is new since the last announcement. Problems
-    /// that have cleared are dropped from the stored set, so one that comes back
-    /// is announced again. A held-back pair the user was already told about stays
-    /// in the stored set, so the confirming scan does not read it as new and post
-    /// the notification a second time.
+    private static func removedPair(_ id: ConversionRecord.ID) -> String {
+        "\(id.uuidString):\(removedPairSuffix)"
+    }
+
+    /// Notifies only when a problem or a removal is new since the last
+    /// announcement. Findings that have cleared are dropped from the stored set, so
+    /// one that comes back is announced again — including a removal: reinstalling
+    /// the app publishes a scan without its pair, so a later deletion is news
+    /// again. A held-back pair the user was already told about stays in the stored
+    /// set, so the confirming scan does not read it as new and post twice.
+    ///
+    /// Both kinds of pair are written in one call: the health pairs alone would
+    /// drop every removal pair on the next scan and re-announce a removal that has
+    /// not changed.
     private func announce(_ current: [ConversionRecord.ID: ExtensionResigner.Health],
                           heldBack: [ConversionRecord.ID: ExtensionResigner.Health],
+                          removed: Set<ConversionRecord.ID>,
                           records: [ConversionRecord]) {
         let pairs = Set(current.map { Self.pair($0.key, $0.value) })
         let announced = Set(defaults.stringArray(forKey: Self.announcedKey) ?? [])
         let heldPairs = Set(heldBack.map { Self.pair($0.key, $0.value) })
-        defaults.set(pairs.union(announced.intersection(heldPairs)).sorted(), forKey: Self.announcedKey)
-        guard !current.isEmpty, !pairs.subtracting(announced).isEmpty else { return }
+        let removedPairs = Set(removed.map(Self.removedPair))
+        defaults.set(pairs.union(announced.intersection(heldPairs)).union(removedPairs).sorted(),
+                     forKey: Self.announcedKey)
 
-        let lines = records.compactMap { rec -> String? in
-            guard let problem = current[rec.id] else { return nil }
-            return "\(rec.name): \(problem.problem)"
+        if !current.isEmpty, !pairs.subtracting(announced).isEmpty {
+            let lines = records.compactMap { rec -> String? in
+                guard let problem = current[rec.id] else { return nil }
+                return "\(rec.name): \(problem.problem)"
+            }
+            var body = lines.prefix(3).joined(separator: "\n")
+            if lines.count > 3 { body += "\n" + T("menubar.deliveries.more", lines.count - 3) }
+            postNotification(HealthNotifications.extensionsID,
+                             Self.headline(count: current.count),
+                             body)
         }
-        var body = lines.prefix(3).joined(separator: "\n")
-        if lines.count > 3 { body += "\n" + T("menubar.deliveries.more", lines.count - 3) }
-        postNotification(HealthNotifications.extensionsID,
-                         Self.headline(count: current.count),
-                         body)
+
+        let newRemovals = removedPairs.subtracting(announced)
+        let newlyRemoved = removed.filter { newRemovals.contains(Self.removedPair($0)) }
+        guard !newlyRemoved.isEmpty else { return }
+        let affected = records.filter { newlyRemoved.contains($0.id) }
+        let body: String
+        if affected.count == 1 {
+            body = T("health.notify.removed.body_one", NSString(string: affected[0].name))
+        } else {
+            var lines = affected.prefix(3).map(\.name).joined(separator: "\n")
+            if affected.count > 3 { lines += "\n" + T("menubar.deliveries.more", affected.count - 3) }
+            body = lines
+        }
+        let headline = affected.count == 1
+            ? T("health.notify.removed.headline_one")
+            : T("health.notify.removed.headline_many", affected.count)
+        postNotification(HealthNotifications.extensionsRemovedID, headline, body)
     }
 
     /// "1 extension needs attention" or "N extensions need attention", in the active mode's voice.
@@ -281,6 +469,9 @@ final class ExtensionHealthMonitor: ObservableObject {
 @MainActor
 enum HealthNotifications {
     static let extensionsID = "extension-health"
+    /// Deleted from Finder rather than faulty: its own identifier, so its banner
+    /// never replaces a problem notification that is still up.
+    static let extensionsRemovedID = "extension-removed"
     static let certificateExpiryID = "certificate-expiry"
     static let certificateRenewedID = "certificate-renewed"
 
@@ -309,7 +500,7 @@ enum HealthNotifications {
     /// The Settings page a notification's click should open, or nil for the main window.
     static func page(for identifier: String) -> SettingsTab? {
         switch identifier {
-        case extensionsID: return .extensions
+        case extensionsID, extensionsRemovedID: return .extensions
         case certificateExpiryID, certificateRenewedID: return .general
         default: return nil
         }

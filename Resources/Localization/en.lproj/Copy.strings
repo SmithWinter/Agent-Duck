@@ -54,6 +54,7 @@
 "extension.detail.label.pluginkit" = "Safari registration (PlugInKit):";
 "extension.detail.label.sandbox" = "Sandbox permission (entitlement):";
 "extension.detail.label.signing" = "Signing Identity:";
+"extension.detail.removed_note" = "This app is no longer on disk. If you removed it outside Agent Duck, you can convert the extension again or remove this entry from history.";
 "extension.detail.section.tech" = "Technical Verification";
 "extension.detail.value.adhoc" = "Ad-hoc (no Apple signature)";
 "extension.detail.value.missing" = "Missing";
@@ -84,6 +85,9 @@
 "feedback.sheet.title_placeholder" = "Title";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
+"health.notify.removed.body_one" = "%@ is no longer on your Mac. Open Settings to check or remove it from history.";
+"health.notify.removed.headline_many" = "%d extensions were removed";
+"health.notify.removed.headline_one" = "1 extension was removed";
 "help.menu.export_diagnostics" = "Export Diagnostics…";
 "help.menu.export_stats" = "Export Conversion Stats…";
 "help.menu.report_problem" = "Report a Problem…";
@@ -164,6 +168,7 @@
 "main.recent.chip.healthy" = "%d healthy";
 "main.recent.empty" = "No converted extensions yet";
 "main.recent.reconvert" = "Convert Again";
+"main.recent.removed_short" = "Removed outside app";
 "main.recent.title" = "Recent Extensions";
 "main.route.from" = "Chromium City";
 "main.route.to" = "Safari Operation Base";
@@ -374,6 +379,7 @@
 "settings.extensions.row.missing_app" = "The app is no longer in ~/Applications";
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.remove" = "Remove";
+"settings.extensions.row.removed" = "No longer on this Mac";
 "settings.extensions.row.resign" = "Re-sign";
 "settings.extensions.row.resign_foreign" = "Signed by its own developer — Agent Duck can't re-sign it";
 "settings.extensions.row.resign_native" = "Safari's own extension — Agent Duck can't re-sign it";
@@ -390,6 +396,7 @@
 "settings.extensions.status.healthy" = "Healthy";
 "settings.extensions.status.native" = "Native";
 "settings.extensions.status.needs_resign" = "Needs Re-sign";
+"settings.extensions.status.removed" = "Removed outside app";
 "settings.extensions.status.unregistered" = "Not registered in Safari";
 "settings.extensions.store_button.open_store" = "Open Chrome Web Store";
 "settings.extensions.store_button.reinstall" = "Reinstall Safari Extension";

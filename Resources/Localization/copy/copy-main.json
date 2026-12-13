@@ -489,6 +489,16 @@
       "vi": "Sắp qua biên giới rồi"
     }
   },
+  "main.recent.removed_short": {
+    "standard": {
+      "en": "Removed outside app",
+      "vi": "Đã gỡ ngoài app"
+    },
+    "agent": {
+      "en": "Vanished",
+      "vi": "Mất dấu"
+    }
+  },
   "main.recent.reconvert": {
     "standard": {
       "en": "Convert Again",

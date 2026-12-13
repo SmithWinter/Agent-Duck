@@ -7,13 +7,14 @@ extension ConverterViewModel {
     /// Launch hook: start store auto-update and the other background work. The
     /// engine is bundled with the app, so there is nothing to install here. Idempotent.
     func onLaunch() {
-        // Forget extensions the user deleted from Finder, then the other
-        // direction: an app deleted and reinstalled may have lost its history,
-        // while the converted extensions stayed in ~/Applications. Both disk
-        // scans run off the main thread, and the prune lands before the recovery
-        // so the two never disagree.
+        // Re-point records whose app moved to another install folder, then the
+        // other direction: an app deleted and reinstalled may have lost its
+        // history, while the converted extensions stayed in ~/Applications. Both
+        // disk scans run off the main thread, and the re-point lands before the
+        // recovery so the two never disagree. A record whose app is gone stays in
+        // history; the health monitor reports it as removed.
         Task { @MainActor in
-            await history.pruneDeletedAsync()
+            await history.recoverMovedAsync()
             await ExtensionRecovery.run(history: history)
             await refreshNativeExtensions()
         }
@@ -37,18 +38,20 @@ extension ConverterViewModel {
     }
 
     /// Re-scans the extension list from disk; the extension list's refresh button
-    /// calls this. Drops records whose app is gone, adopts converted apps the
+    /// calls this. Re-points records whose app moved, adopts converted apps the
     /// history doesn't know, re-classifies the native hosts and re-runs the health
-    /// scan. A press while a refresh is running is a no-op.
+    /// scan. A record whose app is gone stays, so the refresh cannot make the
+    /// "removed" row vanish under the user. A press while a refresh is running is
+    /// a no-op.
     func refreshExtensions() {
         guard !refreshingExtensions else { return }
         refreshingExtensions = true
-        // Everything disk-heavy (prune scan, recovery scan, native scan) runs off
-        // the main actor; only the record updates and the published-list swap land
-        // on it.
+        // Everything disk-heavy (re-point scan, recovery scan, native scan) runs
+        // off the main actor; only the record updates and the published-list swap
+        // land on it.
         Task { @MainActor in
             defer { refreshingExtensions = false }
-            await history.pruneDeletedAsync()
+            await history.recoverMovedAsync()
             await ExtensionRecovery.run(history: history)
             await refreshNativeExtensions()
             ExtensionHealthMonitor.shared.scan()

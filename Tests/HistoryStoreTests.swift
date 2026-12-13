@@ -251,13 +251,13 @@ final class HistoryStoreTests: XCTestCase {
         XCTAssertTrue(try store.read()?.isEmpty ?? false, "the cleared list is saved")
     }
 
-    // MARK: - Pruning records whose app is missing
+    // MARK: - Re-pointing records whose app moved
 
     /// A user who drags a converted app from ~/Applications to /Applications has not
     /// deleted it. The record follows the app, so it keeps its store id, its Chrome
     /// id and its archived source instead of being dropped and adopted again without
     /// any of them.
-    func testPruneFollowsAnAppMovedToAnotherInstallFolder() throws {
+    func testRecoverMovedFollowsAnAppMovedToAnotherInstallFolder() throws {
         let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
         history.add(name: "OneTab", sourcePath: try writeSource("OneTab.crx", in: base),
                     appName: "OneTab",
@@ -268,7 +268,7 @@ final class HistoryStoreTests: XCTestCase {
         let elsewhere = base.appendingPathComponent("Elsewhere", isDirectory: true)
         let moved = try makeApp(named: "OneTab", in: elsewhere)
 
-        history.pruneDeleted(folders: [elsewhere])
+        history.recoverMoved(folders: [elsewhere])
 
         let after = try XCTUnwrap(history.records.first)
         XCTAssertEqual(history.records.count, 1, "a moved app must not cost its record")
@@ -283,7 +283,7 @@ final class HistoryStoreTests: XCTestCase {
     /// A folder that can't be read — an unmounted volume, a home folder on a network
     /// share that is not ready at login — says nothing about the app inside it, so the
     /// record and its archived source are left exactly as they are.
-    func testPruneLeavesARecordAloneWhenItsFolderCannotBeRead() throws {
+    func testRecoverMovedLeavesARecordAloneWhenItsFolderCannotBeRead() throws {
         try XCTSkipIf(getuid() == 0, "A folder with no permissions is still readable for root")
         let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
         history.add(name: "OneTab", sourcePath: try writeSource("OneTab.crx", in: base),
@@ -297,16 +297,18 @@ final class HistoryStoreTests: XCTestCase {
         try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: locked.path)
         defer { try? FileManager.default.setAttributes([.posixPermissions: 0o755], ofItemAtPath: locked.path) }
 
-        history.pruneDeleted(folders: [base.appendingPathComponent("Nowhere", isDirectory: true)])
+        history.recoverMoved(folders: [base.appendingPathComponent("Nowhere", isDirectory: true)])
 
         XCTAssertEqual(history.records.count, 1, "an unreadable folder must not cost the record")
         XCTAssertEqual(history.records.first?.installedPath, before.installedPath)
         XCTAssertTrue(FileManager.default.fileExists(atPath: before.sourcePath))
     }
 
-    /// An app the user really deleted is still pruned, with its archived source, so
-    /// auto-update does not rebuild an app they removed.
-    func testPruneDropsARecordWhoseAppIsGoneFromEveryInstallFolder() throws {
+    /// An app the user deleted from Finder leaves its record in history, with the
+    /// path it was installed at, its archived source and its icon. The user deleted
+    /// the app, not the record: the health monitor reports it as removed, and the
+    /// user decides whether to convert again or remove the entry.
+    func testRecoverMovedKeepsARecordWhoseAppIsGone() throws {
         let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
         history.add(name: "OneTab", sourcePath: try writeSource("OneTab.crx", in: base),
                     appName: "OneTab",
@@ -317,32 +319,41 @@ final class HistoryStoreTests: XCTestCase {
         let empty = base.appendingPathComponent("Empty", isDirectory: true)
         try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
 
-        history.pruneDeleted(folders: [empty])
+        history.recoverMoved(folders: [empty])
 
-        XCTAssertTrue(history.records.isEmpty)
-        XCTAssertFalse(FileManager.default.fileExists(atPath: before.sourcePath),
-                       "the archived source goes with the record")
-        XCTAssertFalse(FileManager.default.fileExists(
-            atPath: root.appendingPathComponent("icons/\(before.id.uuidString).png").path))
-        XCTAssertTrue(try HistoryStore(root: root).read()?.isEmpty ?? false, "the pruned list is saved")
+        XCTAssertEqual(history.records.count, 1, "a deleted app must not cost its record")
+        let after = try XCTUnwrap(history.records.first)
+        XCTAssertEqual(after.id, before.id)
+        XCTAssertEqual(after.installedPath, before.installedPath,
+                       "the path is provenance: it says where the app used to be")
+        XCTAssertEqual(after.storeId, before.storeId)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: before.sourcePath),
+                      "the archived source stays with the record")
+        XCTAssertTrue(FileManager.default.fileExists(
+            atPath: root.appendingPathComponent("icons/\(before.id.uuidString).png").path),
+                      "the icon stays with the record")
+        XCTAssertEqual(try HistoryStore(root: root).read()?.count, 1, "the kept list is saved")
     }
 
     /// The async form a UI refresh calls must behave exactly like the sync one —
-    /// same drop, same saved list — while the folder scan runs off the main actor.
-    func testPruneAsyncDropsTheGoneRecordLikeTheSyncForm() async throws {
+    /// same kept record, same saved list — while the folder scan runs off the main
+    /// actor.
+    func testRecoverMovedAsyncKeepsTheGoneRecordLikeTheSyncForm() async throws {
         let history = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
         history.add(name: "OneTab", sourcePath: try writeSource("OneTab.crx", in: base),
                     appName: "OneTab",
                     installedPath: base.appendingPathComponent("Applications/OneTab.app").path,
                     build: SigningAccount.Build(adHoc: false), iconData: nil,
                     storeId: "abcdefghijklmnopabcdefghijklmnop")
+        let before = try XCTUnwrap(history.records.first)
         let empty = base.appendingPathComponent("EmptyAsync", isDirectory: true)
         try FileManager.default.createDirectory(at: empty, withIntermediateDirectories: true)
 
-        await history.pruneDeletedAsync(folders: [empty])
+        await history.recoverMovedAsync(folders: [empty])
 
-        XCTAssertTrue(history.records.isEmpty)
-        XCTAssertTrue(try HistoryStore(root: root).read()?.isEmpty ?? false, "the pruned list is saved")
+        XCTAssertEqual(history.records.count, 1, "a refresh must not drop a deleted app's record")
+        XCTAssertEqual(history.records.first?.installedPath, before.installedPath)
+        XCTAssertEqual(try HistoryStore(root: root).read()?.count, 1, "the kept list is saved")
     }
 
     // MARK: - Files that can't be read or written

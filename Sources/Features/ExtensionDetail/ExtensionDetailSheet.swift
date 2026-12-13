@@ -39,6 +39,14 @@ struct ExtensionDetailSheet: View {
         !ExtensionOrigin.signedByThisApp(origin: record.installedOrigin)
     }
 
+    /// True when the record knows where its app was installed and the app is no
+    /// longer there: the user deleted it outside this app. A record that never
+    /// installed (`installedPath == nil`) is not this case, and gets neither the
+    /// pill nor the note.
+    private var isRemovedExternally: Bool {
+        record.installedPath != nil && installedPath == nil
+    }
+
     var body: some View {
         sheetContent
             // The sheet lands once from a slight overscale instead of popping in.
@@ -73,8 +81,12 @@ struct ExtensionDetailSheet: View {
                                 .font(Theme.Font.caption())
                                 .foregroundStyle(Theme.Colors.primary)
                                 .padding(.bottom, Theme.Space.xxs)
+                            // The path the app used to live at: provenance the user
+                            // needs to recognise the entry, shown muted because
+                            // nothing is there now.
                             propertyRow(copy("extension.detail.label.app_path", mode: mode),
-                                        value: installedPath ?? "—", mono: true)
+                                        value: record.installedPath ?? "—", mono: true,
+                                        muted: isRemovedExternally)
                             propertyRow(copy("extension.detail.label.signing", mode: mode), value: signingText)
                             propertyRow(copy("extension.detail.label.expiry", mode: mode), value: expiryText)
                             propertyRow(copy("extension.detail.label.sandbox", mode: mode), value: sandboxText)
@@ -82,6 +94,18 @@ struct ExtensionDetailSheet: View {
                         }
                         .padding(Theme.Space.lg)
                         .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
+                    // The app is gone, so the technical rows below the path are empty.
+                    // Say why, and what the user can still do about it, where the
+                    // buttons are rather than only in a tooltip.
+                    if isRemovedExternally {
+                        Text(verbatim: copy("extension.detail.removed_note", mode: mode))
+                            .font(Theme.Font.caption())
+                            .foregroundStyle(Theme.Colors.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .transition(swapTransition)
                     }
 
                     // While this extension re-signs, the percent loader shows where it is —
@@ -118,6 +142,7 @@ struct ExtensionDetailSheet: View {
         // changes; a cross-fade carries them, so the sheet never jumps open.
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: isBusy)
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: isForeign)
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: isRemovedExternally)
         .task(id: isBusy) { await inspect() }
     }
 
@@ -179,6 +204,11 @@ struct ExtensionDetailSheet: View {
             }
             Spacer(minLength: Theme.Space.sm)
             OriginLabel(origin: record.installedOrigin)
+            // Neutral, not a fault: the app was deleted outside this app.
+            if isRemovedExternally {
+                StatusPill(text: copy("settings.extensions.status.removed", mode: mode), kind: .removed)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92)))
+            }
             if installedPath != nil, let inspection,
                // Same rule as the list rows: a foreign app (App Store, another
                // developer's) gets no health pill unless it has a real problem —
@@ -243,7 +273,8 @@ struct ExtensionDetailSheet: View {
         }
     }
 
-    private func propertyRow(_ label: String, value: String, mono: Bool = false) -> some View {
+    private func propertyRow(_ label: String, value: String, mono: Bool = false,
+                             muted: Bool = false) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: Theme.Space.md) {
             Text(verbatim: label)
                 .font(Theme.Font.caption())
@@ -251,7 +282,7 @@ struct ExtensionDetailSheet: View {
             Spacer(minLength: Theme.Space.sm)
             Text(verbatim: value)
                 .font(mono ? Theme.Font.mono() : Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.ink)
+                .foregroundStyle(muted ? Theme.Colors.mute : Theme.Colors.ink)
                 .lineLimit(1)
                 .truncationMode(.middle)
                 .textSelection(.enabled)

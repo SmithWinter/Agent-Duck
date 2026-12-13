@@ -54,6 +54,7 @@
 "extension.detail.label.pluginkit" = "Safari clearance (PlugInKit):";
 "extension.detail.label.sandbox" = "Sandbox clearance (entitlement):";
 "extension.detail.label.signing" = "Customs Seal:";
+"extension.detail.removed_note" = "This crate is gone from disk. If it was cleared outside Agent Duck, smuggle it again or scrub the entry from the log.";
 "extension.detail.section.tech" = "Field Verification";
 "extension.detail.value.adhoc" = "Signed ad-hoc, no papers";
 "extension.detail.value.missing" = "Missing";
@@ -84,6 +85,9 @@
 "feedback.sheet.title_placeholder" = "Title";
 "health.notify.headline_many" = "%d extensions need attention";
 "health.notify.headline_one" = "1 extension needs attention";
+"health.notify.removed.body_one" = "%@ vanished from the drop point. Open Settings to inspect the dossier.";
+"health.notify.removed.headline_many" = "%d crates vanished from base";
+"health.notify.removed.headline_one" = "1 crate vanished from base";
 "help.menu.export_diagnostics" = "Export the Report…";
 "help.menu.export_stats" = "Export the Ledger…";
 "help.menu.report_problem" = "File a Report…";
@@ -164,6 +168,7 @@
 "main.recent.chip.healthy" = "%d in order";
 "main.recent.empty" = "No deliveries yet";
 "main.recent.reconvert" = "Smuggle It Again";
+"main.recent.removed_short" = "Vanished";
 "main.recent.title" = "Recent Deliveries";
 "main.route.from" = "Chromium City";
 "main.route.to" = "Safari Operation Base";
@@ -374,6 +379,7 @@
 "settings.extensions.row.missing_app" = "The crate is gone from ~/Applications";
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.remove" = "Remove";
+"settings.extensions.row.removed" = "No longer at the drop point";
 "settings.extensions.row.resign" = "Re-sign";
 "settings.extensions.row.resign_foreign" = "Not mine to sign — the developer signed it themselves";
 "settings.extensions.row.resign_native" = "Safari's own extension — not mine to sign";
@@ -390,6 +396,7 @@
 "settings.extensions.status.healthy" = "Papers in order";
 "settings.extensions.status.native" = "Native";
 "settings.extensions.status.needs_resign" = "Needs Re-sign";
+"settings.extensions.status.removed" = "Vanished from base";
 "settings.extensions.status.unregistered" = "Not registered in Safari";
 "settings.extensions.store_button.open_store" = "Head to the Chrome Web Store";
 "settings.extensions.store_button.reinstall" = "Reinstall My Safari Extension";

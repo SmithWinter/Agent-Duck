@@ -311,21 +311,25 @@ final class ConversionHistory: ObservableObject {
         }
     }
 
-    /// Drop records whose installed .app the user deleted from Finder, and clean
-    /// their archived source — so auto-update won't rebuild an app they removed.
+    /// Point a record at the install folder its app moved to, so the history keeps
+    /// its store id, its Chrome id, its archived source and its icon.
     ///
     /// A missing app is not proof of a deletion. The folder holding it can be
     /// unreadable (a volume that is not mounted, a home folder on a network share
     /// that is not ready at login), and the user can move the app to another
-    /// install folder. So a record is dropped only when its app is gone from every
-    /// install folder: a record whose folder can't be read is left exactly as it
+    /// install folder. So a record whose folder can't be read is left exactly as it
     /// is, and one whose app now lives in another install folder is re-pointed at
-    /// it, keeping its store id, its Chrome id and its archived source.
+    /// it.
+    ///
+    /// A record whose app is gone from every install folder keeps its place in
+    /// history, with its archived source and its icon: the user deleted the app,
+    /// not the record. `ExtensionHealthMonitor` reports that record as removed, and
+    /// the user decides whether to convert again or remove the entry.
     /// `found` is a pre-scanned list of converted apps in `folders`; when nil the
     /// scan runs here on the calling thread. UI-triggered refreshes pass the scan
-    /// from `pruneDeletedAsync` so the folder scan — reading every `.app` in the
+    /// from `recoverMovedAsync` so the folder scan — reading every `.app` in the
     /// install folders — never runs on the main actor.
-    func pruneDeleted(folders: [URL] = ExtensionRecovery.installFolders,
+    func recoverMoved(folders: [URL] = ExtensionRecovery.installFolders,
                       found: [ExtensionRecovery.Found]? = nil) {
         let fm = FileManager.default
         let missing = records.filter { rec in
@@ -347,44 +351,36 @@ final class ConversionHistory: ObservableObject {
         let owned = Set(records.compactMap(\.installedPath).map(Self.standardizedPath))
         var found = (found ?? ExtensionRecovery.scan(folders: folders))
             .filter { !owned.contains(Self.standardizedPath($0.installedPath)) }
-        var moved: [ConversionRecord.ID: String] = [:]
+        var changed = false
         for rec in judgeable {
             let ids = ExtensionRecovery.bundleIDs(forAppName: rec.resolvedAppName)
             guard let i = found.firstIndex(where: { ids.contains($0.bundleID) }) else { continue }
-            moved[rec.id] = found.remove(at: i).installedPath
-        }
-        var changed = false
-        for (id, path) in moved {
-            guard let i = records.firstIndex(where: { $0.id == id }) else { continue }
-            records[i].installedPath = path
+            let path = found.remove(at: i).installedPath
+            guard let index = records.firstIndex(where: { $0.id == rec.id }) else { continue }
+            records[index].installedPath = path
             changed = true
         }
-        let gone = judgeable.filter { moved[$0.id] == nil }
-        for rec in gone {
-            ExtensionUpdater.discardArchivedSource(rec.sourcePath)
-            store.removeIcon(id: rec.id)
-        }
-        let goneIDs = Set(gone.map(\.id))
-        records.removeAll { goneIDs.contains($0.id) }
-        if changed || !gone.isEmpty { persist() }
+        if changed { persist() }
     }
 
-    /// The refresh-button form of `pruneDeleted`: the folder scan — the only
+    /// The refresh-button form of `recoverMoved`: the folder scan — the only
     /// expensive disk part, reading every `.app` in the install folders — runs off
     /// the main actor; only the record updates and the persist run on it. The sync
     /// form stays for launch-time and updater callers that are already off the UI
     /// path or run once.
-    func pruneDeletedAsync(folders: [URL] = ExtensionRecovery.installFolders) async {
+    func recoverMovedAsync(folders: [URL] = ExtensionRecovery.installFolders) async {
         let found = await Task.detached(priority: .utility) {
             ExtensionRecovery.scan(folders: folders)
         }.value
-        pruneDeleted(folders: folders, found: found)
+        recoverMoved(folders: folders, found: found)
     }
 
     /// True when the folder holding `path` is there but can't be read, which is
     /// what an unmounted volume or a home folder on a network share looks like. A
     /// folder that is gone takes the app with it, so it is not this case.
-    private static func folderIsUnreadable(_ path: String) -> Bool {
+    /// `ExtensionHealthMonitor` asks the same question before it reports a missing
+    /// app as removed, so both agree on what "the app is really gone" means.
+    static func folderIsUnreadable(_ path: String) -> Bool {
         let fm = FileManager.default
         let folder = URL(fileURLWithPath: path).deletingLastPathComponent().path
         var isDirectory: ObjCBool = false

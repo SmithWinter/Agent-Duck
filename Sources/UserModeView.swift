@@ -1488,7 +1488,9 @@ struct RecentConversions: View {
     private func row(_ rec: ConversionRecord) -> some View {
         let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
         let state = health(of: rec)
-        let status = copy(ExtensionHealthCopy.pillKey(state), mode: mode)
+        let isRemoved = isRemoved(rec)
+        let status = copy(isRemoved ? "settings.extensions.status.removed"
+                                    : ExtensionHealthCopy.pillKey(state), mode: mode)
         let mark = statusMark(state)
         return Button { selected = rec } label: {
             // Fill the row's width so the Spacer really pushes the origin pill and
@@ -1505,10 +1507,11 @@ struct RecentConversions: View {
                         .foregroundStyle(Theme.Colors.ink)
                         .lineLimit(1)
                         .truncationMode(.middle)
-                    Text(verbatim: rec.date.formatted(
-                            Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale)))
+                    Text(verbatim: subtitle(rec))
                         .font(Theme.Font.caption())
                         .foregroundStyle(Theme.Colors.mute)
+                        .lineLimit(1)
+                        .truncationMode(.tail)
                 }
                 Spacer(minLength: Theme.Space.sm)
                 OriginLabel(origin: rec.installedOrigin)
@@ -1516,8 +1519,12 @@ struct RecentConversions: View {
                 // full status text is the tooltip and the accessibility label. A
                 // foreign app (App Store, another developer's) gets no mark at all:
                 // a filled slot next to its origin pill reads as "this app manages
-                // it", which is false — only a real problem earns a mark there.
-                if ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
+                // it", which is false — only a real problem earns a mark there. An
+                // app deleted outside this app says so regardless: the record is
+                // still here, and the row should not read as healthy.
+                if isRemoved {
+                    StatusMarkView(symbol: "minus.circle", tint: Theme.Colors.mute, label: status)
+                } else if ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
                     StatusMarkView(symbol: mark.symbol, tint: mark.tint, label: status)
                 } else {
                     // Hidden mark keeps its slot and its spoken status, so VoiceOver
@@ -1564,6 +1571,23 @@ struct RecentConversions: View {
         healthMonitor.issues[rec.id] ?? (rec.adHoc == true ? .adHoc : .ok)
     }
 
+    /// True when the monitor reports the app as gone and it is still gone now. The
+    /// second read keeps an app that was just reinstalled from reading as removed
+    /// until the next scan catches up.
+    private func isRemoved(_ rec: ConversionRecord) -> Bool {
+        guard healthMonitor.removed.contains(rec.id), let path = rec.installedPath else { return false }
+        return !FileManager.default.fileExists(atPath: path)
+    }
+
+    /// The row's second line: the relative date, led by the removed state when the
+    /// app is gone, so the narrow column cuts the date rather than the state.
+    private func subtitle(_ rec: ConversionRecord) -> String {
+        let when = rec.date.formatted(
+            Date.RelativeFormatStyle(presentation: .named).locale(AppLanguage.locale))
+        guard isRemoved(rec) else { return when }
+        return "\(copy("main.recent.removed_short", mode: mode)) · \(when)"
+    }
+
     /// The row's glyph: a check when healthy, a warning for ad-hoc signing, a
     /// cross for a problem that needs a fix, and a neutral dashed ring for a
     /// native extension this app didn't build — deliberately not Safari's
@@ -1608,12 +1632,16 @@ struct RecentConversions: View {
         }
     }
 
+    /// Extensions that need attention. A removed extension is not one: the user
+    /// deleted the app, so there is nothing for Safari or a re-sign to fix.
     private var attentionCount: Int {
-        history.records.filter { health(of: $0) != .ok }.count
+        history.records.filter { !isRemoved($0) && health(of: $0) != .ok }.count
     }
 
+    /// Everything in the history that is present and healthy, so the green chip
+    /// counts neither a deleted app nor one with a problem.
     private var healthyCount: Int {
-        history.records.count - attentionCount
+        history.records.filter { !isRemoved($0) && health(of: $0) == .ok }.count
     }
 }
 

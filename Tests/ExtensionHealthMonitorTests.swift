@@ -85,6 +85,21 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         return (history, try XCTUnwrap(history.records.first))
     }
 
+    /// A history holding one record, installed or never installed.
+    private func makeHistory(installedPath: String?) throws -> (ConversionHistory, ConversionRecord) {
+        let rec = ConversionRecord(name: "Demo", sourcePath: "/archive/Demo.crx", appName: "Demo",
+                                   installedPath: installedPath, date: Date())
+        let historyRoot = base.appendingPathComponent("history-\(UUID().uuidString)", isDirectory: true)
+        try HistoryStore(root: historyRoot).write([rec])
+        let history = ConversionHistory(store: HistoryStore(root: historyRoot), defaults: defaults)
+        return (history, try XCTUnwrap(history.records.first))
+    }
+
+    /// The removal pairs the monitor has stored as already announced.
+    private func announcedPairs() -> Set<String> {
+        Set(defaults.stringArray(forKey: ExtensionHealthMonitor.announcedKey) ?? [])
+    }
+
     private func waitUntil(timeout: TimeInterval = 5, _ condition: @MainActor () -> Bool) async -> Bool {
         let deadline = Date().addingTimeInterval(timeout)
         while !condition() {
@@ -203,6 +218,151 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         try await Task.sleep(nanoseconds: 300_000_000) // let the whole cycle run
         XCTAssertEqual(monitor.issues[rec.id], .notRegistered, "the pill must not flap")
         XCTAssertEqual(posted.value, 1, "a persistent finding must not re-notify every scan")
+    }
+
+    /// An app deleted from Finder is reported once, as a removal and never as a
+    /// health issue: no red pill, no banner, no Fix All entry. The scan confirms it
+    /// with a second pass first, so an app moving between install folders is not
+    /// called deleted on one sighting.
+    func testARemovedAppIsReportedOnceAndNotAsAnIssue() async throws {
+        let (history, rec) = try makeHistoryWithOneApp()
+        let posted = Box([String]())
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in [:] },
+            post: { id, _, _ in posted.value.append(id) })
+        monitor.confirmDelay = 20_000_000
+        try FileManager.default.removeItem(atPath: try XCTUnwrap(rec.installedPath))
+
+        monitor.scan()
+        let confirmed = await waitUntil { monitor.removed.contains(rec.id) }
+        XCTAssertTrue(confirmed, "the confirming scan applies the removal")
+        XCTAssertEqual(posted.value, [HealthNotifications.extensionsRemovedID])
+        XCTAssertTrue(monitor.issues.isEmpty, "a deletion is not a health issue")
+        XCTAssertTrue(monitor.pendingConfirmation.isEmpty)
+        XCTAssertEqual(HealthNotifications.page(for: HealthNotifications.extensionsRemovedID), .extensions,
+                       "a click on the notification opens Settings → Extensions")
+    }
+
+    /// The hold-back itself, driven through `apply` so it is deterministic: a first
+    /// pass never reports a removal, and the confirming pass does.
+    func testARemovalIsHeldBackUntilTheConfirmingScan() throws {
+        let (history, rec) = try makeHistoryWithOneApp()
+        let posted = Box(0)
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in [:] },
+            post: { _, _, _ in posted.value += 1 })
+
+        monitor.apply([:], removed: [], heldBackRemoved: [rec.id])
+        XCTAssertTrue(monitor.removed.isEmpty, "an unconfirmed removal must not show")
+        XCTAssertEqual(monitor.pendingRemovedConfirmation, [rec.id])
+        XCTAssertEqual(posted.value, 0)
+
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(monitor.removed, [rec.id])
+        XCTAssertTrue(monitor.pendingRemovedConfirmation.isEmpty)
+        XCTAssertEqual(posted.value, 1)
+    }
+
+    /// A removal that stays put is announced once, across scans.
+    func testARemovalThatStaysGoneIsAnnouncedOnce() throws {
+        let (history, rec) = try makeHistoryWithOneApp()
+        let posted = Box(0)
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in [:] },
+            post: { _, _, _ in posted.value += 1 })
+
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(posted.value, 1)
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(posted.value, 1, "a removal that is still there is not announced again")
+    }
+
+    /// Reinstalling the app clears the removal and drops its pair, so a later
+    /// deletion is news again.
+    func testAReinstallClearsTheRemovalAndALaterDeletionIsAnnouncedAgain() throws {
+        let (history, rec) = try makeHistoryWithOneApp()
+        let posted = Box(0)
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in [:] },
+            post: { _, _, _ in posted.value += 1 })
+        let pair = "\(rec.id.uuidString):removed"
+
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(posted.value, 1)
+        XCTAssertTrue(announcedPairs().contains(pair))
+
+        monitor.apply([:], removed: [])
+        XCTAssertTrue(monitor.removed.isEmpty, "the app is back")
+        XCTAssertFalse(announcedPairs().contains(pair), "the pair leaves with the removal")
+
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(posted.value, 2, "a second deletion is news again")
+    }
+
+    /// A health scan writes the announced set too. It must not drop a removal pair
+    /// that is still true, or the next scan would read the removal as new and
+    /// notify again.
+    func testAHealthScanKeepsTheRemovalPair() throws {
+        let (history, rec) = try makeHistoryWithOneApp()
+        let posted = Box(0)
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in [:] },
+            post: { _, _, _ in posted.value += 1 })
+        let pair = "\(rec.id.uuidString):removed"
+
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(posted.value, 1)
+
+        // A health finding arrives on a later scan: no removal set is passed, so the
+        // removal state and its pair must survive.
+        monitor.apply([rec.id: .notRegistered])
+        XCTAssertEqual(monitor.removed, [rec.id])
+        XCTAssertTrue(announcedPairs().contains(pair))
+        XCTAssertEqual(posted.value, 2, "the health finding is its own notification")
+
+        monitor.apply([rec.id: .notRegistered], removed: [rec.id])
+        XCTAssertEqual(posted.value, 2, "neither announcement repeats")
+        XCTAssertTrue(announcedPairs().contains(pair))
+    }
+
+    /// A record that never installed has no app to delete, so it can never be
+    /// reported as removed — and Safari's own hosts never enter the history at all.
+    func testARecordThatNeverInstalledIsNeverRemoved() async throws {
+        let (history, rec) = try makeHistory(installedPath: nil)
+        let posted = Box(0)
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in [:] },
+            post: { _, _, _ in posted.value += 1 })
+
+        monitor.scan()
+        try await Task.sleep(nanoseconds: 200_000_000)
+
+        XCTAssertTrue(monitor.removed.isEmpty)
+        XCTAssertFalse(monitor.removed.contains(rec.id))
+        XCTAssertEqual(posted.value, 0)
+    }
+
+    /// The watcher is the near-instant path: a change in a watched folder — a
+    /// deletion is a rename inside it — reaches the monitor's callback.
+    func testTheWatcherReportsAChangeInAWatchedFolder() async throws {
+        let folder = base.appendingPathComponent("Watched", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let fired = Box(0)
+        let watcher = InstallFolderWatcher()
+        defer { watcher.stop() }
+        watcher.update(folders: [folder.path]) { fired.value += 1 }
+
+        try FileManager.default.createDirectory(
+            at: folder.appendingPathComponent("Gone.app"), withIntermediateDirectories: true)
+
+        let seen = await waitUntil(timeout: 5) { fired.value > 0 }
+        XCTAssertTrue(seen, "a change in a watched folder must reach the monitor")
     }
 
     /// A request that arrives while a scan is running runs once more afterwards. A

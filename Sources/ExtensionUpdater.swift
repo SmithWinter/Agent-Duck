@@ -309,6 +309,11 @@ final class ExtensionUpdater: ObservableObject {
         let now = Date()
         return history.records.filter { rec in
             rec.storeId != nil
+            // An app the user deleted from Finder stays in history as a removed
+            // entry, and the history keeps its archived source. Rebuilding it here
+            // would put the app back behind the user's back, so only an installed
+            // app is checked.
+            && rec.installedPath.map { FileManager.default.fileExists(atPath: $0) } == true
             && UpdatePolicy.dueForUpdateCheck(lastCheck: rec.lastUpdateCheck, now: now)
         }
     }
@@ -333,7 +338,7 @@ final class ExtensionUpdater: ObservableObject {
 
     func updateIfNeeded() {
         guard !isRunning, NativeEngine.bundledBinary != nil else { return }
-        history.pruneDeleted()
+        history.recoverMoved()
         let due = dueForUpdateCheck()
         guard !due.isEmpty else { return }
         guard beginFlow() else { return }

@@ -10,6 +10,10 @@ import AppKit
 struct StatusPill: View {
     enum Kind {
         case healthy, needsResign, expired, adHoc
+        /// The app is not on disk any more. Neutral on purpose: the user deleted it,
+        /// so nothing here is broken. Drawn with `mute` so it never joins the red and
+        /// yellow pills that ask for a fix.
+        case removed
 
         var symbol: String {
             switch self {
@@ -17,6 +21,7 @@ struct StatusPill: View {
             case .needsResign: return "wrench.and.screwdriver.fill"
             case .expired:     return "clock.badge.exclamationmark"
             case .adHoc:       return "shield.lefthalf.filled"
+            case .removed:     return "minus.circle"
             }
         }
 
@@ -27,6 +32,7 @@ struct StatusPill: View {
             case .needsResign: return Theme.Colors.accentYellowText
             case .expired:     return Theme.Colors.accentRed
             case .adHoc:       return Theme.Colors.mute
+            case .removed:     return Theme.Colors.mute
             }
         }
 
@@ -37,6 +43,7 @@ struct StatusPill: View {
             case .needsResign: return Theme.Colors.accentYellowText
             case .expired:     return Theme.Colors.accentRedText
             case .adHoc:       return Theme.Colors.body
+            case .removed:     return Theme.Colors.body
             }
         }
     }
@@ -57,6 +64,9 @@ struct StatusPill: View {
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 20)
         .background(Capsule().fill(kind.tint.opacity(0.15)))
+        // A pill states one status; shrinking it to fit would wrap the words and
+        // read as a broken layout next to the rows that fit.
+        .fixedSize()
     }
 }
 
