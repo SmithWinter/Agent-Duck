@@ -147,6 +147,8 @@ final class ConversionHistory: ObservableObject {
         let key = ConversionRecord.identityKey(storeId: storeId, chromeId: chrome, appName: appName)
         let appKey = SafeName.fileName(appName)
         let newPath = installedPath.map(Self.standardizedPath)
+        // A fresh install at a path an earlier removal left behind owns it again.
+        if let newPath { forgetUntrashedApp(newPath) }
         let replaced = records.firstIndex { rec in
             rec.identityKey == key
                 && (SafeName.fileName(rec.resolvedAppName) == appKey
@@ -187,6 +189,18 @@ final class ConversionHistory: ObservableObject {
         }
     }
 
+    /// The installed paths the history is deliberately holding: every record's app,
+    /// plus the app of a removal that is still waiting out its undo window. The
+    /// recovery scan reads this, so neither an app a record already points at nor
+    /// one a removal still owns is taken for an extension the history lost.
+    var reservedAppPaths: Set<String> {
+        var paths = Set(records.compactMap(\.installedPath).map(Self.standardizedPath))
+        if let pending = pendingRemoval?.record.installedPath {
+            paths.insert(Self.standardizedPath(pending))
+        }
+        return paths
+    }
+
     /// Adds a record for every installed extension the history doesn't know,
     /// rebuilding the list after the app was deleted and reinstalled. Returns how
     /// many were added.
@@ -194,17 +208,40 @@ final class ConversionHistory: ObservableObject {
     /// A recovered record points at a source path that never exists, so every
     /// reader that acts on a source skips it: the app on disk is the only copy,
     /// and it is the one Safari is running.
+    ///
+    /// An app the history already represents is never adopted twice: the record
+    /// that owns it (by identity, by path, or by the bundle id it builds) keeps its
+    /// id, its store id and its archived source. Only a record that never recorded
+    /// where its app went is pointed at the copy on disk, because that is the same
+    /// app and a second record for it would show one extension twice.
     @discardableResult
     func adopt(_ found: [ExtensionRecovery.Found]) -> Int {
         guard !found.isEmpty else { return 0 }
         var added: [ConversionRecord] = []
+        var rePointed = false
+        // The removal in flight owns its app, and it can start or end while an adopt
+        // is landing, so the set is taken here, not by the caller's scan.
+        var reserved = reservedAppPaths
         for item in found {
+            let path = Self.standardizedPath(item.installedPath)
+            // The app inside an undo window is the removal's, not a lost extension:
+            // adopting it would put the row back and then leave it pointing at an
+            // app the commit moves to the Trash. An app a removal left behind when
+            // its move to the Trash failed is one the user already let go of.
+            guard !reserved.contains(path), !isUntrashedApp(path) else { continue }
             let key = ConversionRecord.identityKey(storeId: nil, chromeId: nil, appName: item.appName)
-            let known = records.contains {
-                $0.identityKey == key
-                    || Self.standardizedPath($0.installedPath ?? "") == Self.standardizedPath(item.installedPath)
+            let known = records.firstIndex { record in
+                record.identityKey == key
+                    || record.installedPath.map(Self.standardizedPath) == path
+                    || ExtensionRecovery.bundleIDs(forAppName: record.resolvedAppName).contains(item.bundleID)
             }
-            guard !known else { continue }
+            if let known {
+                if records[known].installedPath?.isEmpty ?? true {
+                    records[known].installedPath = item.installedPath
+                    rePointed = true
+                }
+                continue
+            }
             let id = UUID()
             var record = ConversionRecord(
                 id: id,
@@ -227,10 +264,13 @@ final class ConversionHistory: ObservableObject {
                 }
             }
             added.append(record)
+            reserved.insert(path)
         }
-        guard !added.isEmpty else { return 0 }
-        // Newest first, which is the order the list shows.
-        records = Array((records + added).sorted { $0.date > $1.date }.prefix(Self.capacity))
+        guard !added.isEmpty || rePointed else { return 0 }
+        if !added.isEmpty {
+            // Newest first, which is the order the list shows.
+            records = Array((records + added).sorted { $0.date > $1.date }.prefix(Self.capacity))
+        }
         persist()
         return added.count
     }
@@ -346,9 +386,10 @@ final class ConversionHistory: ObservableObject {
         guard !judgeable.isEmpty else { return }
         // The apps still installed somewhere, each claimed by one record: the list
         // is newest first, so the newest record keeps the app it finds. An app
-        // another record already points at belongs to that record, so it is not up
-        // for adoption.
-        let owned = Set(records.compactMap(\.installedPath).map(Self.standardizedPath))
+        // another record already points at belongs to that record, and so does the
+        // app of a removal waiting out its undo window, so neither is up for
+        // adoption.
+        let owned = reservedAppPaths
         var found = (found ?? ExtensionRecovery.scan(folders: folders))
             .filter { !owned.contains(Self.standardizedPath($0.installedPath)) }
         var changed = false
@@ -476,6 +517,42 @@ final class ConversionHistory: ObservableObject {
         return try? JSONDecoder().decode(PendingRemoval.self, from: data)
     }
 
+    private static let untrashedAppPathsKey = "history.untrashedApps"
+
+    /// Remembers an app whose removal could not move it to the Trash. The record is
+    /// gone but the app is still in its install folder, so without this the next
+    /// scan would read it as an extension the history lost and adopt it back as a
+    /// new record — undoing a removal the user asked for.
+    private func rememberUntrashedApp(_ path: String) {
+        var paths = untrashedAppPaths
+        guard paths.insert(Self.standardizedPath(path)).inserted else { return }
+        defaults.set(paths.sorted(), forKey: Self.untrashedAppPathsKey)
+    }
+
+    /// A genuine install at that path owns it again, so the marker goes.
+    private func forgetUntrashedApp(_ path: String) {
+        var paths = untrashedAppPaths
+        guard paths.remove(Self.standardizedPath(path)) != nil else { return }
+        defaults.set(paths.sorted(), forKey: Self.untrashedAppPathsKey)
+    }
+
+    /// True for an app a removal left behind. Entries whose app has since left the
+    /// disk — the user emptied the Trash, or dragged it elsewhere — are dropped as
+    /// they are read, so a later install at that path is adopted normally.
+    private func isUntrashedApp(_ path: String) -> Bool {
+        untrashedAppPaths.contains(Self.standardizedPath(path))
+    }
+
+    /// The apps a removal left on disk, pruned of the ones that are gone now.
+    private var untrashedAppPaths: Set<String> {
+        let saved = Set(defaults.stringArray(forKey: Self.untrashedAppPathsKey) ?? [])
+        let stillThere = saved.filter { FileManager.default.fileExists(atPath: $0) }
+        if stillThere.count != saved.count {
+            defaults.set(stillThere.sorted(), forKey: Self.untrashedAppPathsKey)
+        }
+        return Set(stillThere)
+    }
+
     /// Drop a record AND take its archived source and installed .app off disk, so
     /// auto-update can never rebuild it. The record and source go at once so the
     /// list updates immediately, and the .app follows straight away: the node
@@ -484,7 +561,8 @@ final class ConversionHistory: ObservableObject {
     /// engine takes no `--uninstall`.
     /// The .app goes to the Trash like an archived source does: it leaves the
     /// install folder at once, the user keeps the system-level undo, and a move
-    /// that fails is logged instead of swallowed.
+    /// that fails is logged instead of swallowed. An app the move leaves behind is
+    /// remembered, so the recovery scan does not adopt it back.
     private func removeImmediately(_ record: ConversionRecord) {
         ExtensionUpdater.discardArchivedSource(record.sourcePath)
         store.removeIcon(id: record.id)
@@ -500,6 +578,7 @@ final class ConversionHistory: ObservableObject {
             try ExtensionUpdater.trash(URL(fileURLWithPath: appPath))
         } catch {
             logStorageError("couldn't move the app for \(record.name) to the Trash: \(error.localizedDescription)")
+            rememberUntrashedApp(appPath)
         }
     }
 

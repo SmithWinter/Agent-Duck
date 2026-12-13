@@ -6,9 +6,13 @@ import Foundation
 /// `restore` in tearDown.
 @MainActor
 enum FakeTrash {
+    /// Set to make every move fail, which is what a volume without a Trash does.
+    static var failure: Error?
+
     static func install(in folder: URL) throws {
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         ExtensionUpdater.trash = { url in
+            if let failure { throw failure }
             let destination = folder.appendingPathComponent("\(UUID().uuidString)-\(url.lastPathComponent)")
             try FileManager.default.moveItem(at: url, to: destination)
             return destination
@@ -16,6 +20,7 @@ enum FakeTrash {
     }
 
     static func restore() {
+        failure = nil
         ExtensionUpdater.trash = ExtensionUpdater.moveToTrash
     }
 }

@@ -191,10 +191,14 @@ enum ExtensionRecovery {
 
     /// Scans, then adds a record for every extension the history doesn't know.
     /// Returns how many were added. The disk work runs off the main actor.
+    ///
+    /// The skip list is the history's reserved paths — every record's app plus the
+    /// app a removal is still holding through its undo window — so a scan cannot
+    /// pick up an app the list already represents.
     @MainActor
     @discardableResult
     static func run(history: ConversionHistory, folders: [URL] = installFolders) async -> Int {
-        let known = Set(history.records.compactMap(\.installedPath).map(standardized))
+        let known = history.reservedAppPaths
         let found = await Task.detached(priority: .utility) {
             scan(folders: folders, skipping: known)
         }.value

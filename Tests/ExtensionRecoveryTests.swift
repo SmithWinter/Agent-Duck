@@ -419,6 +419,50 @@ final class ExtensionRecoveryTests: XCTestCase {
         XCTAssertTrue(history.records.isEmpty)
     }
 
+    /// One extension on disk twice is still one record: the scan leaves the copy a
+    /// record already builds alone instead of adopting it as a second record with
+    /// its own id and no source.
+    func testAdoptLeavesASecondCopyOfAKnownAppAlone() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        let elsewhere = base.appendingPathComponent("Elsewhere", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        try FileManager.default.createDirectory(at: elsewhere, withIntermediateDirectories: true)
+        let installed = try makeApp(named: "OneTab", version: "2.24", in: folder)
+        _ = try makeApp(named: "OneTab", version: "2.24", in: elsewhere)
+        history.add(name: "OneTab", sourcePath: "/tmp/OneTab.crx", appName: "OneTab",
+                    installedPath: installed.path, build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, storeId: "abc", version: "2.24")
+
+        let added = history.adopt(ExtensionRecovery.scan(folders: [elsewhere]))
+
+        XCTAssertEqual(added, 0)
+        XCTAssertEqual(history.records.count, 1)
+        XCTAssertEqual(history.records.first?.storeId, "abc")
+        XCTAssertEqual(history.records.first?.installedPath, installed.path)
+    }
+
+    /// A record that never recorded where its app went is pointed at the copy on
+    /// disk — the same app, so it keeps its id, its store id and its source — rather
+    /// than being shadowed by a recovered record for it.
+    func testAdoptPointsARecordWithoutAnInstalledPathAtTheAppOnDisk() throws {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let app = try makeApp(named: "OneTab", version: "2.24", in: folder)
+        history.add(name: "OneTab", sourcePath: "/tmp/OneTab.crx", appName: "OneTab",
+                    installedPath: nil, build: SigningAccount.Build(adHoc: false),
+                    iconData: nil, storeId: "abc", version: "2.24")
+        let id = try XCTUnwrap(history.records.first?.id)
+
+        let added = history.adopt(ExtensionRecovery.scan(folders: [folder]))
+
+        XCTAssertEqual(added, 0)
+        XCTAssertEqual(history.records.count, 1)
+        XCTAssertEqual(history.records.first?.id, id)
+        XCTAssertEqual(history.records.first?.installedPath, app.path)
+        XCTAssertEqual(history.records.first?.storeId, "abc")
+        XCTAssertNil(history.records.first?.recovered)
+    }
+
     // MARK: - Building a fake bundle
 
     /// A minimal converted extension: a host app carrying one of our bundle ids,

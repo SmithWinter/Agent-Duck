@@ -280,6 +280,71 @@ final class RemovalUndoTests: XCTestCase {
         XCTAssertFalse(try trashContents().contains { $0.hasSuffix(".app") })
     }
 
+    // MARK: - Recovery leaves a removed app alone
+
+    /// The app a removal is holding stays on disk for the whole undo window, so a
+    /// refresh inside it must not read the app as an extension the history lost: the
+    /// row would come back, and the commit would then leave it pointing at an app it
+    /// had just moved to the Trash.
+    func testRecoveryDoesNotAdoptTheAppInsideTheUndoWindow() async throws {
+        let record = try addConverted("Dark Reader")
+        let app = try XCTUnwrap(record.installedPath)
+        let folder = URL(fileURLWithPath: app).deletingLastPathComponent()
+
+        history.remove(record)
+        let added = await ExtensionRecovery.run(history: history, folders: [folder])
+
+        XCTAssertEqual(added, 0, "the app inside the window is the removal's, not a lost extension")
+        XCTAssertTrue(history.records.isEmpty)
+        XCTAssertEqual(history.pendingRemoval?.record.id, record.id)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app))
+    }
+
+    /// The same rule for the re-point scan: another record whose app is missing is
+    /// not pointed at the app a removal is still holding.
+    func testRePointingDoesNotClaimTheAppInsideTheUndoWindow() throws {
+        let app = try writeConvertedApp("Dark Reader")
+        let gonePath = base.appendingPathComponent("Gone/Dark Reader.app").path
+        let held = ConversionRecord(name: "Dark Reader", sourcePath: "/archive/held.crx",
+                                    appName: "Dark Reader", installedPath: app, date: Date())
+        let missing = ConversionRecord(name: "Dark Reader", sourcePath: "/archive/missing.crx",
+                                       appName: "Dark Reader", installedPath: gonePath,
+                                       date: Date().addingTimeInterval(-60))
+        try HistoryStore(root: root).write([held, missing])
+        let other = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+        let heldRecord = try XCTUnwrap(other.records.first { $0.id == held.id })
+        let folder = URL(fileURLWithPath: app).deletingLastPathComponent()
+
+        other.remove(heldRecord)
+        other.recoverMoved(folders: [folder])
+
+        XCTAssertEqual(other.records.first { $0.id == missing.id }?.installedPath, gonePath,
+                       "the app inside the undo window belongs to that removal")
+        // Ends the window this test opened, so no task wakes up after the folder is gone.
+        XCTAssertTrue(other.commitPendingRemoval())
+    }
+
+    /// A removal whose move to the Trash fails leaves the app in its install folder
+    /// with no record. The next recovery scan must not adopt it back: that would put
+    /// back an extension the user removed.
+    func testAnAppLeftBehindByAFailedTrashIsNotAdoptedBack() async throws {
+        let record = try addConverted("Dark Reader")
+        let app = try XCTUnwrap(record.installedPath)
+        let folder = URL(fileURLWithPath: app).deletingLastPathComponent()
+        // A volume with no Trash: the app cannot leave the install folder.
+        FakeTrash.failure = CocoaError(.fileWriteNoPermission)
+
+        history.remove(record)
+        XCTAssertTrue(history.commitPendingRemoval())
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app),
+                      "the app stays put when the Trash move fails")
+        XCTAssertTrue(history.records.isEmpty)
+        let added = await ExtensionRecovery.run(history: history, folders: [folder])
+        XCTAssertEqual(added, 0, "an app a failed removal left behind is not a lost extension")
+        XCTAssertTrue(history.records.isEmpty)
+    }
+
     // MARK: - Helpers
 
     /// Adds a record through the public path, so its source is archived the way a
@@ -296,6 +361,17 @@ final class RemovalUndoTests: XCTestCase {
         return try XCTUnwrap(history.records.first)
     }
 
+    /// Adds a record whose .app is a bundle the recovery scan can read, so the
+    /// adoption tests can run against the same app a conversion would leave.
+    @discardableResult
+    private func addConverted(_ name: String) throws -> ConversionRecord {
+        let source = try writeSource("\(name).crx")
+        let app = try writeConvertedApp(name)
+        history.add(name: name, sourcePath: source, appName: name, installedPath: app,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil)
+        return try XCTUnwrap(history.records.first)
+    }
+
     /// A folder standing in for the converted .app, in its own install folder so
     /// nothing is ever written to /Applications.
     private func writeApp(_ name: String) throws -> String {
@@ -304,6 +380,31 @@ final class RemovalUndoTests: XCTestCase {
         let app = folder.appendingPathComponent("\(name).app", isDirectory: true)
         try FileManager.default.createDirectory(at: app, withIntermediateDirectories: true)
         try Data("app".utf8).write(to: app.appendingPathComponent("Info.plist"))
+        return app.path
+    }
+
+    /// A real bundle under this app's own id, with the Safari web-extension appex
+    /// the recovery scan looks for, so `ExtensionRecovery` reads it the way it reads
+    /// a converted app.
+    private func writeConvertedApp(_ name: String) throws -> String {
+        let folder = base.appendingPathComponent("Applications", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let app = folder.appendingPathComponent("\(name).app", isDirectory: true)
+        let contents = app.appendingPathComponent("Contents", isDirectory: true)
+        try FileManager.default.createDirectory(at: contents, withIntermediateDirectories: true)
+        let bundleID = ConversionRequest.bundleID(for: name)
+        let info: [String: Any] = ["CFBundleIdentifier": bundleID, "CFBundleDisplayName": name]
+        try PropertyListSerialization.data(fromPropertyList: info, format: .xml, options: 0)
+            .write(to: contents.appendingPathComponent("Info.plist"))
+        let appex = contents.appendingPathComponent("PlugIns/\(name) Extension.appex/Contents",
+                                                    isDirectory: true)
+        try FileManager.default.createDirectory(at: appex, withIntermediateDirectories: true)
+        let appexInfo: [String: Any] = [
+            "CFBundleIdentifier": "\(bundleID).Extension",
+            "NSExtension": ["NSExtensionPointIdentifier": "com.apple.Safari.web-extension"],
+        ]
+        try PropertyListSerialization.data(fromPropertyList: appexInfo, format: .xml, options: 0)
+            .write(to: appex.appendingPathComponent("Info.plist"))
         return app.path
     }
 
