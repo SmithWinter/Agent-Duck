@@ -117,8 +117,8 @@ bước disk access, `BrowserProfiles.blocked()`/`privacySettingsURL`
   (`ConvertReadiness`), chạy off-main-actor một lần mỗi phiên.
 - Test: `Tests/SetupFlowTests.swift` (12 test: thứ tự bước có/không có Chromium,
   `isDone` từng bước, `preparing` mở bước đầu chưa xong, hết bước thì sang màn chào
-  mừng) và `Tests/ConvertReadinessTests.swift` (11 test: từng nhánh hỏng của
-  engine/template/codesign cộng nhánh khoẻ).
+  mừng) và `Tests/ConvertReadinessTests.swift` (12 test: từng nhánh hỏng của
+  engine/template/codesign, template chứa hai appex, cộng nhánh khỏe).
 - Chưa kiểm bằng mắt trên app chạy thật sau thay đổi này: bố cục các trạng thái
   mới do Designer brief quy định, cần một lần chạy tay để xác nhận chiều cao ở
   `minHeight: 600`.
@@ -162,14 +162,14 @@ grep -n "appFileName\|versionKey" Engine/Sources/EngineCore/HostTemplate.swift
 
 # 8. Hai bộ test của màn hình này tồn tại và đủ số case.
 grep -c "func test" Tests/SetupFlowTests.swift        # 12
-grep -c "func test" Tests/ConvertReadinessTests.swift # 11
+grep -c "func test" Tests/ConvertReadinessTests.swift # 12
 
 # 9. Chạy đúng hai bộ test đó (cần Xcode; app đang cài thì phải truyền bundle id testhost).
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck -destination 'platform=macOS' \
   -derivedDataPath .build/test-dd \
   -only-testing:VibeduckTests/ConvertReadinessTests -only-testing:VibeduckTests/SetupFlowTests \
   PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost
-# kỳ vọng: "Executed 23 tests, with 0 failures" và "** TEST SUCCEEDED **"
+# kỳ vọng: "Executed 24 tests, with 0 failures" và "** TEST SUCCEEDED **"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–9 cho kết quả khác mô tả, tài liệu này đã lệch và phải
