@@ -65,7 +65,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
    `/Applications`, `ExtensionRecovery` quét các folder đó, nhận ra app chuyển
    đổi qua tiền tố bundle id của app và của engine cũ cộng với việc có một
    `.appex` kiểu `com.apple.Safari.web-extension`, rồi khôi phục bản ghi vào
-   history (`ExtensionRecovery.swift:174`, `:196-247`; chạy ở
+   history (`ExtensionRecovery.swift:174`, `:200-251`; chạy ở
    `Sources/ConverterViewModel+Lifecycle.swift:18`). App Store extension có bundle
    id của nhà phát triển khác nên không bị nhận nhầm.
 9. **Phân loại extension gốc với extension đã chuyển.** `ExtensionOrigin`
@@ -107,7 +107,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 | `Sources/Features/Shared/ChromiumBrowsers.swift` | 9 trình duyệt nhân Chromium + profile + phát hiện bị chặn quyền đọc | `ChromiumBrowser` `:5`, `BrowserProfiles.all()` `:74`, `blocked()` `:88`, `privacySettingsURL` `:103` |
 | `Sources/Features/Shared/ExtensionIdentity.swift` | Suy Chrome extension id từ path hoặc manifest key | `chromeId(forSource:)` `:11`, `chromeId(fromKey:)` `:21` |
 | `Sources/Features/Shared/ExtensionListFilter.swift` | Lọc danh sách extension theo tên / chỉ-lỗi | `apply` `:43` |
-| `Sources/Features/Shared/ExtensionRecovery.swift` | Quét đĩa khôi phục history các extension đã cài | `ExtensionOrigin` `:15`, `convertedBundleIDPrefixes` `:174`, `run` `:196`, `scan` `:207`, `read(appAt:)` `:247` |
+| `Sources/Features/Shared/ExtensionRecovery.swift` | Quét đĩa khôi phục history các extension đã cài | `ExtensionOrigin` `:15`, `convertedBundleIDPrefixes` `:174`, `run` `:200`, `scan` `:211`, `read(appAt:)` `:251` |
 | `Sources/Features/Shared/ExternalRequestDialog.swift` | Hỏi xác nhận trước `vibeduck://` từ trang web | `confirmInstall` `:8`, `confirmRemove` `:15` |
 | `Sources/Features/Shared/StagedFolder.swift` | Bỏ read-only cho bản staged | `makeOwnerWritable` `:7` |
 | `Sources/Features/Shared/ModeCopy.swift` | Đọc copy theo mode trong view | struct `:10`, `callAsFunction` `:13` |

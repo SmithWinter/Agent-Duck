@@ -113,7 +113,7 @@ nhận ở sheet **"Gỡ bỏ '%@'?"**. Sau một cửa sổ có thể **Hoàn t
   không build lại app đã gỡ,
 - xóa bản ghi khỏi lịch sử và icon của nó
   (`ConversionHistory.remove` / `removeImmediately`,
-  `Sources/ConversionHistory.swift:406,488-504`).
+  `Sources/ConversionHistory.swift:447,566-583`).
 
 Mục đăng nhập (login item) của app tự được thêm hoặc gỡ theo trạng thái bật
 tắt **"Hàng tuần kiểm tra Chrome Web Store xem có bản mới không"**
@@ -143,8 +143,8 @@ grep -n "func fixAll\|func resignAll\|func resignOne\|func reinstallSafariExtens
 
 # 5. Gỡ cài trong app đưa app vào Thùng rác, bỏ bản lưu trữ và bản ghi lịch sử; app bị
 #    xoá ngoài app thì record ở lại (recoverMoved chỉ trỏ lại đường dẫn khi app được di chuyển).
-sed -n '488,504p' Sources/ConversionHistory.swift
-grep -n "func recoverMoved" Sources/ConversionHistory.swift   # :332
+sed -n '566,583p' Sources/ConversionHistory.swift
+grep -n "func recoverMoved" Sources/ConversionHistory.swift   # :372
 grep -n "@Published private(set) var removed" Sources/Features/Health/ExtensionHealthMonitor.swift   # :51
 
 # 6. Chuỗi giao diện đã trích dẫn có trong bảng copy tiếng Việt.

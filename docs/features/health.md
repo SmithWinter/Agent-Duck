@@ -14,7 +14,7 @@ thẳng vào export (`Sources/App.swift593-603`).
    đọc chữ ký bằng Security API trong process và hỏi `pluginkit` xem còn đăng ký
    không (`ExtensionResigner.health`, xem thêm [resign.md](resign.md)). Một kết
    quả `notRegistered` từ lần quét đầu chỉ được áp dụng sau một lần quét xác nhận
-   thứ hai cách 5 giây (`scan(confirming:)`, `ExtensionHealthMonitor.swift:223`) —
+   thứ hai cách 5 giây (`scan(confirming:)`, `ExtensionHealthMonitor.swift:233`) —
    DB của plugind có thể đang rescan nên một listing rỗng thoáng qua không được
    dán pill sai cho tới lần quét 6 giờ tiếp theo. Kết quả
    là một trong các trạng thái: `ok`, `adHoc`, `missingSandbox`,
@@ -56,10 +56,10 @@ thẳng vào export (`Sources/App.swift593-603`).
    `1 extension cần chú ý` / `%d extension cần chú ý` (key `health.notify.headline_one` /
    `health.notify.headline_many`), thân là tối đa 3 dòng `Tên: lý do` rồi
    `…và %d nữa` (key `menubar.deliveries.more`). Bấm vào thông báo mở Cài đặt
-   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:511`).
+   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:526`).
    App bị gỡ ngoài app có thông báo riêng, không thay banner lỗi đang hiện:
    identifier `HealthNotifications.extensionsRemovedID = "extension-removed"`
-   (`ExtensionHealthMonitor.swift:484`), tiêu đề `1 extension đã bị gỡ` /
+   (`ExtensionHealthMonitor.swift:499`), tiêu đề `1 extension đã bị gỡ` /
    `%d extension đã bị gỡ` (`health.notify.removed.headline_one` / `_many`), thân
    nêu tên extension rồi gợi ý mở Cài đặt (`health.notify.removed.body_one`, nhiều
    hơn 3 tên thì nối `menubar.deliveries.more` như thông báo lỗi). Cặp
@@ -122,7 +122,7 @@ thẳng vào export (`Sources/App.swift593-603`).
 
 | File | Vai trò | Neo đã kiểm tra |
 |---|---|---|
-| `Sources/Features/Health/ExtensionHealthMonitor.swift` | Monitor quét sức khoẻ các extension đã cài, giữ `issues` và `removed`, watcher thư mục + quét khi kích hoạt, đăng thông báo, định tuyến click notification | class ở `:34`, `start` ở `:136`, `scanOnActivation` ở `:163`, `clearRemoved` ở `:210`, `scan` ở `:233`, `reportsAsRemoved` ở `:297`, `apply` ở `:364`, `announce` ở `:426`, `headline` ở `:469`, `HealthNotifications` ở `:480` |
+| `Sources/Features/Health/ExtensionHealthMonitor.swift` | Monitor quét sức khoẻ các extension đã cài, giữ `issues` và `removed`, watcher thư mục + quét khi kích hoạt, đăng thông báo, định tuyến click notification | class ở `:34`, `start` ở `:136`, `scanOnActivation` ở `:163`, `clearRemoved` ở `:210`, `scan` ở `:233`, `reportsAsRemoved` ở `:312`, `apply` ở `:379`, `announce` ở `:441`, `headline` ở `:484`, `HealthNotifications` ở `:495` |
 | `Sources/Features/Health/InstallFolderWatcher.swift` | `DispatchSource` trên thư mục cha của các `installedPath`, gọi lại khi thư mục đổi (xoá trong Finder là một lần rename) | class `:12`, `update` `:19`, `stop` `:34` |
 | `Sources/Features/Health/HealthBanner.swift` | `NoticeBanner` khung chung, `ExtensionHealthCopy` (pill key/symbol/tint), `ExtensionHealthPill`, `HealthBanner` (banner + nút Sửa tất cả), `CertificateBanner` | `NoticeBanner` `:5`, `ExtensionHealthCopy` `:74`, `HealthBanner` `:172`, `CertificateBanner` `:245` |
 | `Sources/Features/Health/CertificateExpiryMonitor.swift` | Theo dõi chứng chỉ Apple Development, trạng thái `ok`/`expiringSoon`/`expired`, cờ cert mới | class `:8`, `warningWindow` 30 ngày `:25`, `status(expires:now:)` `:83`, `renewalResigned` `:93`, `notifyExpiryIfDue` `:137` |
@@ -139,7 +139,7 @@ thẳng vào export (`Sources/App.swift593-603`).
 
 Các thành phần sanitaires liên quan: `ExtensionResigner.Health` và câu mô tả lỗi
 được định nghĩa trong [resign.md](resign.md) (`ExtensionResigner.swift:11-30` và
-phần mở rộng `problem`/`isIssue` ở đầu `ExtensionHealthMonitor.swift:6-30`).
+phần mở rộng `problem`/`isIssue` ở đầu `ExtensionHealthMonitor.swift:6-28`).
 
 ## Trạng thái hiện tại
 
@@ -163,7 +163,7 @@ phần mở rộng `problem`/`isIssue` ở đầu `ExtensionHealthMonitor.swift:
   xoá trạng thái gỡ ngay khi một lần chuyển đổi lại xong (không chờ lần quét
   trễ 10 giây), và watcher nhận thay đổi trong thư mục được theo dõi.
 - **Đã có bản Việt cho mọi trạng thái.** Các câu mô tả trong
-  `ExtensionHealthMonitor.swift:6-30` đều là `String(localized:)` và đều có key
+  `ExtensionHealthMonitor.swift:6-28` đều là `String(localized:)` và đều có key
   trong `Resources/Localization/vi.lproj/Localizable.strings`, kể cả
   `invalidSignature` (`:350`), nên app chạy tiếng Việt không còn hiện chuỗi Anh
   (kiểm bằng lệnh ở mục kiểm chứng).
@@ -185,7 +185,7 @@ ls Sources/Features/Health
 
 # 2. Các neo dòng chốt still đúng.
 grep -n "final class ExtensionHealthMonitor\|func start(history\|func scan(confirming\|func apply(\|private func announce" Sources/Features/Health/ExtensionHealthMonitor.swift
-# 34, 136, 233, 364, 426
+# 34, 136, 233, 379, 441
 grep -n "final class InstallFolderWatcher" Sources/Features/Health/InstallFolderWatcher.swift   # 12
 grep -n "static let warningWindow" Sources/Features/Health/CertificateExpiryMonitor.swift           # 25: 30 * 86_400
 grep -n "static let keptReports" Sources/Features/Health/ReportStore.swift                         # 41: 5

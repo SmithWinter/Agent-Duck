@@ -94,7 +94,7 @@ app native ra khỏi danh sách ký lại (`BulkActions.resignTargets`,
 | `scripts/re-sign.sh` | Bản shell cùng quy trình, chạy tay: `scripts/re-sign.sh <App.app>…` hoặc không tham số thì quét `~/Applications/*.app` có `Contents/PlugIns` | `SIGN_ID` từ `security find-identity` `:14`, fallback ad-hoc `"-"` `:21`, `sign_bundle` giữ entitlements `:59-71`, `resign_app` `:73-113` (`xattr` → appex → app → `codesign --verify --deep` `:97` → kiểm tra sandbox → `lsregister` `:110`) |
 
 Cách app gọi resign: `ConversionHistory.resign(_:progress:)`
-(`Sources/ConversionHistory.swift:281`) gọi `ExtensionResigner.resign` rồi cập
+(`Sources/ConversionHistory.swift:321`) gọi `ExtensionResigner.resign` rồi cập
 nhật cờ `adHoc` của bản ghi và lưu lại history.
 
 ## Trạng thái hiện tại
@@ -145,7 +145,7 @@ grep -n "static func availableTeams\|static func developmentCertificateExpiry\|s
 # kỳ vọng: 40, 283, 417
 
 # 6. App gọi resign qua history.
-grep -n "func resign(" Sources/ConversionHistory.swift   # 281
+grep -n "func resign(" Sources/ConversionHistory.swift   # 321
 
 # 7. Số test.
 grep -c "func test" Tests/ExtensionResignerTests.swift Tests/SigningAccountTests.swift
