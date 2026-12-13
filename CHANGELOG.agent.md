@@ -5,7 +5,23 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 ## 3.0.14-beta — 2026-12-09
 
 ### Fixed
+- **Converted cargo wears its own name on every badge** (`1b3613c`, `d882675`): the welcome page's every line — including the ones the page's own script rewrites once Safari answers — and the menu bar and window title all carry the extension's name; the template's codename stays in the drawer.
+- **A template packing two appexes gets flagged at the door** (`0c9117d`): setup demands exactly one, same as the engine's own guard, instead of waving the job through and watching it fall on the first run.
+- **The welcome page wears the extension's own portrait** (`b6cd942`): Icon.png is filled with the extension's icon the way the old route always did — the packager's placeholder no longer answers the door.
+- **A portrait that won't build no longer sinks the job** (`c5922ab`): the app assembles wearing the system's generic portrait and the run carries a warning naming the file and the tool's own error line — instead of BUILD_FAILED and advice about Xcode settings that has nothing to do with it.
+- **An install waits for PlugInKit to file the entry before it radios success** (`65e1844`): `pluginkit -a` only hands over the paperwork — exit 0 proved nothing, and cargo could be marked delivered while Safari held no record. The install now reads the appex back from the daemon's ledger until the installed copy is listed, rehanding the paperwork once mid-window, and reports the miss by name if the window closes without proof.
+- **The Fix button checks for a fresh entry before signing off** (`0c0547a`, `54a316f`): a fix refreshes Launch Services first, files every appex, then counts only a record whose UUID it hadn't seen before the add — a re-sign swaps the bundle in place, so the stale entry answering the read-back no longer vouches for the new signature. A miss is reported by name.
+- **Parallel jobs keep their own evidence** (`ac87e64`): jobs leaving the station in the same second used to overwrite each other's reports — the file a row pointed at could describe someone else's cargo. Each job's dossier folder now carries a short id beside the timestamp.
+- **A manifest that parses says what's actually off** (`99d0638`): "manifest.json has no version" — not "not valid JSON" for a file that reads fine but is missing a field.
+- **A damaged template is called what it is: a damaged install** (`508d7ca`): a template missing its Info.plist or its appex reports the reinstall fix, not the old route's "try again".
+- **A module carrying `import.meta` is off the suspect list** (`7bf1a78`): the parse check used to reject the whole file; SFDC Police's salesforce-urls module stops blocking jobs.
+- **The progress wire names the phases the job really runs** (`2f79589`): no quoting a phase title that no longer exists.
+- **One Vietnamese hint stopped naming the other outfit** (`8056451`): dropped from the localization tables.
 - **The menu-bar stakeout can finally radio in** (`2c61e35`): with every window closed, the checking scene floats as a small panel that takes no prisoner — the check starts the instant the scene is up. Before, the scene stood at attention holding the check behind its own alert, and the only way out was calling off a job that had never begun. Cancel (click or Esc) still calls it off once; the check's own report — new cargo, all clear, or a dead radio — takes the panel down itself.
+
+### Changed
+- **A job no longer waits on the old tooling** (`5a2788b`, `e3741e9`): the default assembly reads the prebuilt host template straight off the shelf — no xcodebuild, no waiting on the old tooling; with no signing stamp in the keychain the cargo still ships ad-hoc. `--packaging xcode` keeps the old route in the back pocket, and the Xcode card keeps its one remaining job: minting an Apple Development stamp, reached from the signing alert's "Open Xcode" button.
+- **Setup inspects the gear a job actually needs** (`0e446d2`, `ab6afb1`): the checklist walks convert readiness first — the engine binary, the host template's layout and stamp, a valid codesign — then disk access, the store button, and paid signing as the one optional leg last. A broken install points at the part that's wrong, with a reinstall link and "Later" always open, instead of ambushing the first job.
 
 ## 3.0.13-beta — 2026-12-09
 

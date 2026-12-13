@@ -5,7 +5,23 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 ## 3.0.14-beta — 2026-12-09
 
 ### Sửa
+- **Hàng sau chuyển đổi đeo đúng tên mình trên mọi hiệu** (`1b3613c`, `d882675`): mọi dòng của trang chào — kể cả các dòng script của trang tự ghi đè khi Safari trả lời — cùng menu bar và tiêu đề cửa sổ đều mang tên extension; mật danh của template nằm lại trong ngăn kéo.
+- **Template nhét hai appex bị chặn ngay ở cửa** (`0c9117d`): setup đòi đúng một, như chính lính gác của engine, thay vì cho phi vụ đi rồi xem nó gục ngay lần chạy đầu.
+- **Trang chào đeo đúng chân dung của extension** (`b6cd942`): Icon.png được điền icon của extension như route cũ vẫn làm — placeholder của packager không còn ra mở cửa.
+- **Chân dung đúc không nổi không còn làm chìm phi vụ** (`c5922ab`): app vẫn được lắp với chân dung chung của hệ thống, và run kèm cảnh báo nêu tên file cùng dòng lỗi của chính công cụ — thay vì BUILD_FAILED kèm chỉ dẫn về Xcode chẳng dính dáng gì.
+- **Ca cài chờ PlugInKit ghi sổ xong mới gọi về** (`65e1844`): `pluginkit -a` chỉ đưa hồ sơ — exit 0 chẳng chứng minh gì, và hàng có thể bị đóng dấu "đã giao" trong khi Safari không có bản ghi. Ca cài giờ đọc lại appex từ sổ của daemon cho tới khi bản đã cài được liệt kê, đưa lại hồ sơ một lần giữa cửa sổ, và báo trượt kèm tên nếu cửa sổ đóng mà chưa có bằng chứng.
+- **Nút Sửa kiểm tra bản ghi mới rồi mới ký kết** (`0c0547a`, `54a316f`): một lần Sửa làm mới Launch Services trước, nộp mọi appex, rồi chỉ công nhận bản ghi có UUID nó chưa thấy trước khi nộp — ký lại thay bundle tại chỗ, nên bản ghi cũ trả lời read-back không còn bảo chứng cho chữ ký mới. Trượt thì nêu tên extension.
+- **Các phi vụ song song giữ hồ sơ riêng** (`ac87e64`): các job rời trạm trong cùng một giây từng ghi đè report của nhau — file mà một hàng trỏ vào có thể mô tả hàng của người khác. Thư mục hồ sơ của mỗi phi vụ giờ mang thêm một id ngắn cạnh timestamp.
+- **Manifest đọc được thì nói đúng chỗ trục trặc** (`99d0638`): "manifest.json has no version" — hết "not valid JSON" cho một file đọc tốt nhưng thiếu một trường.
+- **Template hỏng được gọi đúng bản chất: bản cài hỏng** (`508d7ca`): template mất Info.plist hoặc appex báo cách cài lại app, không phải "thử lại" của route cũ.
+- **Module mang `import.meta` hết nằm trong danh sách nghi phạm** (`7bf1a78`): parse check trước đây loại cả file; module salesforce-urls của SFDC Police thôi chặn phi vụ.
+- **Đường tiến trình báo đúng các pha mà phi vụ thật sự chạy** (`2f79589`): hết trích một tiêu đề pha không còn tồn tại.
+- **Một đoạn nhắn tiếng Việt thôi nêu tên tổ chức khác** (`8056451`): đã xoá khỏi bảng localization.
 - **Trinh sát trên menu-bar cuối cùng cũng gọi về được** (`2c61e35`): khi mọi cửa sổ đã đóng, cảnh "Đang kiểm tra…" nổi lên thành một panel nhỏ không giữ ai làm tù binh — lần check bắt đầu ngay khi cảnh lên hình. Trước đây cảnh đứng gác và giữ lần check sau lưng chính nó, lối ra duy nhất là gọi hủy một ca chưa từng bắt đầu. Hủy (bấm hoặc Esc) vẫn gọi hủy đúng một lần; báo cáo của chính ca check — có hàng mới, sạch, hay mất tín hiệu — tự hạ panel xuống.
+
+### Thay đổi
+- **Phi vụ không còn chờ xưởng dụng cụ cũ** (`5a2788b`, `e3741e9`): bản lắp mặc định đọc thẳng host template dựng sẵn từ kệ — không xcodebuild, không chờ toolchain cũ; keychain không có dấu ký thì hàng vẫn xuất ad-hoc. `--packaging xcode` giữ route cũ trong túi sau, và thẻ Xcode giữ đúng việc cuối cùng của nó: đúc dấu Apple Development, mở từ nút "Open Xcode" của alert ký.
+- **Setup soi đúng đồ nghề mà phi vụ cần** (`0e446d2`, `ab6afb1`): checklist đi readiness của convert trước — binary engine, bố cục và stamp của host template, codesign hợp lệ — rồi truy cập đĩa, nút store, và ký trả phí là chặng tuỳ chọn duy nhất cuối. Bản cài hỏng chỉ rõ bộ phận nào trục trặc, kèm link cài lại và "Để sau" luôn mở, thay vì mai phục phi vụ đầu tiên.
 
 ## 3.0.13-beta — 2026-12-09
 

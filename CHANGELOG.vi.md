@@ -5,7 +5,23 @@ Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở
 ## 3.0.14-beta — 2026-12-09
 
 ### Sửa
+- **App sau chuyển đổi mang đúng tên của nó ở mọi chỗ** (`1b3613c`, `d882675`): trang chào giờ nói đúng tên extension ở mọi dòng — kể cả các dòng mà script của trang tự ghi đè khi Safari trả lời — và menu bar lẫn tiêu đề cửa sổ cũng theo, nên app vừa convert không còn tự giới thiệu là "HostTemplate".
+- **Setup báo template hai appex là hỏng ngay từ đầu** (`0c9117d`): readiness giờ đòi đúng một appex — cùng guard với engine — thay vì báo sẵn sàng rồi để lần chạy đầu chết với ENGINE_MISSING.
+- **Trang chào đeo đúng icon của extension** (`b6cd942`): trang hiển thị Icon.png, và route template giờ điền icon của extension vào đó như route xcodebuild vẫn làm — app đóng gói không còn mặc placeholder của packager.
+- **Icon hỏng không còn làm chết ca chuyển đổi** (`c5922ab`): khi icon không build được, app vẫn được lắp với icon hệ thống mặc định và run kèm warning nêu tên file cùng dòng lỗi của chính công cụ — thay vì fail BUILD_FAILED kèm lời khuyên về cài đặt Xcode, thứ chẳng liên quan gì đến icon.
+- **Ca cài chứng minh được đăng ký rồi mới báo thành công** (`65e1844`): `pluginkit -a` chỉ đưa vào hàng đợi, nên exit 0 chẳng chứng minh gì — một ca convert có thể báo thành công trong khi Safari chưa có bản ghi của appex. Ca cài giờ đọc lại appex từ daemon cho tới khi bản đã cài được liệt kê, đưa lại lệnh add một lần giữa cửa sổ, và fail INSTALL_FAILED nêu tên appex nếu hết cửa sổ mà không có bằng chứng.
+- **Nút Sửa chứng minh bản ghi mới rồi mới báo thành công** (`0c0547a`, `54a316f`): một lần Sửa làm mới Launch Services trước, add mọi appex, rồi chỉ công nhận bản ghi có UUID mà nó chưa thấy trước khi add — ký lại thay bundle tại chỗ, nên bản ghi cũ vẫn trả lời read-back không còn đủ bảo chứng cho chữ ký mới; fail thì nêu tên extension.
+- **Các run song song giữ bằng chứng riêng** (`ac87e64`): một lô chạy nhiều job cùng một giây từng ghi đè CONVERSION_REPORT.json của nhau — file mà một hàng trỏ vào có thể mô tả extension khác. Thư mục report của mỗi run giờ mang thêm một id ngắn cạnh timestamp.
+- **Manifest đọc được thì nói đúng chỗ sai** (`99d0638`): "manifest.json has no version" thay vì "manifest.json is not valid JSON" cho file đọc tốt nhưng thiếu hoặc gõ sai một trường.
+- **Template hỏng được gọi đúng bản chất: bản cài hỏng** (`508d7ca`): template mất Info.plist hoặc appex giờ báo cách khắc phục là cài lại app, không phải "thử lại" của route xcodebuild — detail của nó vốn đã nói "cài lại app", giờ code cũng đồng ý.
+- **Module dùng `import.meta` không còn bị gọi là hỏng** (`7bf1a78`): parse check trước đây loại cả file; module salesforce-urls của SFDC Police 1.1.20 là ca từng chặn convert.
+- **Copy tiến trình nói đúng các pha mà route template thật sự chạy** (`2f79589`): hết trích một tiêu đề pha không còn tồn tại.
+- **Một chuỗi tiếng Việt không còn nêu tên converter khác** (`8056451`): đã xoá khỏi bảng localization.
 - **"Kiểm tra cập nhật" trên menu-bar khi mọi cửa sổ đã đóng giờ chạy trọn vẹn** (`2c61e35`): cảnh "Đang kiểm tra…" nổi lên như một panel nhỏ thay vì chạy modal, nên lần check bắt đầu ngay khi cảnh xuất hiện — trước đây nó phải chờ bạn trả lời cảnh trước, mà trả lời tức là hủy một check chưa từng bắt đầu, để con spinner quay mà sau lưng không có gì. Hủy (bấm hoặc Esc) vẫn dừng được check, đúng một lần, và kết quả của chính check — có bản mới, đã cập nhật, hay lỗi — tự hạ panel xuống.
+
+### Thay đổi
+- **Ca chuyển đổi không còn chờ Xcode** (`5a2788b`, `e3741e9`): đóng gói mặc định là host template dựng sẵn — một run lắp app không cần xcodebuild, ký ad-hoc khi máy không có certificate, và `--packaging xcode` giữ route cũ làm fallback. Thẻ Xcode giữ đúng việc còn lại của nó: đúc certificate Apple Development, mở từ nút "Open Xcode" của alert ký; đúc xong thẻ tự gỡ, thay vì "tiếp tục" một ca convert vốn không hề chờ nó.
+- **Setup kiểm tra đúng những thứ mà ca chuyển đổi cần** (`0e446d2`, `ab6afb1`): checklist là readiness của convert đứng trước — binary engine, bố cục và stamp version của host template, codesign hợp lệ — rồi mới tới truy cập đĩa khi có trình duyệt Chromium, nút store, và ký trả phí là bước tuỳ chọn duy nhất nằm cuối. Bản cài hỏng chỉ rõ thành phần nào sai, kèm link cài lại và "Để sau" luôn sẵn sàng, thay vì chỉ lộ mặt ở lần convert đầu tiên.
 
 ## 3.0.13-beta — 2026-12-09
 
