@@ -271,7 +271,13 @@ final class ExtensionHealthMonitor: ObservableObject {
             let split = Self.splitForConfirmation(found, confirming: confirming,
                                                   pendingConfirmation: pendingConfirmation,
                                                   visible: issues)
-            let removal = Self.splitRemovedForConfirmation(missing, confirming: confirming,
+            // A sweep takes a while, and a conversion that finishes inside it writes
+            // its app back. The removal candidates are read against the disk again
+            // here: a scan that started before that install would otherwise report
+            // the extension as removed and keep it there until the next scan, even
+            // though `clearRemoved` had already dropped it.
+            let stillMissing = missing.filter { Self.stillMissing($0, in: records) }
+            let removal = Self.splitRemovedForConfirmation(stillMissing, confirming: confirming,
                                                            pending: pendingRemovedConfirmation,
                                                            visible: removed)
             let toApply = split.toApply
@@ -288,6 +294,15 @@ final class ExtensionHealthMonitor: ObservableObject {
                   removed: removal.toApply, heldBackRemoved: removal.heldBack)
             drainQueuedScan()
         }
+    }
+
+    /// True when a record's app is off disk right now, asked again after a sweep so
+    /// an app a conversion wrote back inside that sweep is not read as a removal. A
+    /// record with no path was never installed, so it can never be removed either.
+    private static func stillMissing(_ id: ConversionRecord.ID, in records: [ConversionRecord]) -> Bool {
+        guard let rec = records.first(where: { $0.id == id }),
+              let path = rec.installedPath, !path.isEmpty else { return false }
+        return !FileManager.default.fileExists(atPath: path)
     }
 
     /// True when a missing app is really gone rather than somewhere this process

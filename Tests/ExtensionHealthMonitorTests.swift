@@ -330,6 +330,40 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         XCTAssertTrue(announcedPairs().contains(pair))
     }
 
+    /// A sweep takes a while, and a conversion that finishes inside it writes the app
+    /// back. The removal the scan captured before that install is stale: the record's
+    /// app is on disk, so the row must not read as removed — even though the removal
+    /// had been announced, which is what used to put it back until the next scan.
+    func testAScanThatStartedBeforeTheInstallDoesNotLeaveTheRecordRemoved() async throws {
+        let (history, rec) = try makeHistoryWithOneApp()
+        let app = try XCTUnwrap(rec.installedPath)
+        let posted = Box(0)
+        let monitor = ExtensionHealthMonitor(
+            history: history, defaults: defaults,
+            sweep: { _ in [:] },
+            post: { _, _, _ in posted.value += 1 })
+        // The app is deleted first, so the scan that follows has a removal to report.
+        try FileManager.default.removeItem(atPath: app)
+        monitor.apply([:], removed: [rec.id])
+        XCTAssertEqual(monitor.removed, [rec.id])
+        XCTAssertEqual(posted.value, 1)
+
+        // The rebuild lands inside the sweep: it writes the app back and clears the
+        // removal before the sweep returns.
+        monitor.sweep = { _ in
+            try? FileManager.default.createDirectory(atPath: app, withIntermediateDirectories: true)
+            await MainActor.run { monitor.clearRemoved(rec.id) }
+            return [:]
+        }
+        monitor.scan()
+
+        let finished = await waitUntil { monitor.scanTask == nil }
+        XCTAssertTrue(finished, "the sweep never came back")
+        XCTAssertTrue(monitor.removed.isEmpty,
+                      "the app is back on disk, so the record is not removed")
+        XCTAssertEqual(posted.value, 1, "only the first deletion was news")
+    }
+
     /// A record that never installed has no app to delete, so it can never be
     /// reported as removed — and Safari's own hosts never enter the history at all.
     func testARecordThatNeverInstalledIsNeverRemoved() async throws {
