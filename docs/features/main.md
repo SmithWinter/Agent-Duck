@@ -132,7 +132,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
 Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 
 ```bash
-# 1. Đủ 14 file của feature Main.
+# 1. Đủ 15 file của feature Main.
 ls Sources/Features/Main | wc -l                  # phải là 15
 
 # 2. Các điểm vào đã trích dẫn đúng chỗ.
