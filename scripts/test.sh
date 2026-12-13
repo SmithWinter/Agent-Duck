@@ -71,8 +71,9 @@ step "copy tables"
 python3 -I scripts/gen-copy.py --check
 
 step "localization literals"
-# Every String(localized:) literal in Sources/ must have a vi entry — the copy
-# tables only cover the copy() pipeline, not raw literals.
+# Every literal key in Sources/ must resolve: String(localized:) against the vi
+# table, copy()/T()/CopyText() against the copy JSON. The copy tables only cover
+# the second pipeline; neither is visible to gen-copy.py --check.
 bash scripts/test-localization-literals.sh
 
 step "batch test picker"
