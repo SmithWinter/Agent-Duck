@@ -108,7 +108,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
-| `Sources/UserModeView.swift` | Khung cửa sổ chính: thả (`onDrop` `:87`), thẻ theo trạng thái (`:423-435`), các sheet (`:137-158`) | `handleDrop` `:827`, `acceptSingleDrop` `:846`, `startBatch` `:881`, `handleDroppedWebURL` `:893`, `handlePaste` `:907`, `refuseDrop` `:950`; panel phải `RecentConversions` `:969` với checklist lần đầu `firstRunChecklist` `:1349` |
+| `Sources/UserModeView.swift` | Khung cửa sổ chính: thả (`onDrop` `:87`), thẻ theo trạng thái (`:423-435`), các sheet (`:137-158`) | `handleDrop` `:827`, `acceptSingleDrop` `:846`, `startBatch` `:881`, `handleDroppedWebURL` `:893`, `handlePaste` `:907`, `refuseDrop` `:950`; panel phải `RecentConversions` `:969` với checklist lần đầu `firstRunChecklist` `:1350` |
 | `Sources/Features/Main/MainCards.swift` | Nội dung thẻ của mọi trạng thái: `EmptyDropCard` `:17`, `ReadyCard` `:61`, `ConvertingCard` (ở PhaseStepper), `DeliveredCard` `:110`, `RejectedDropCard` `:348`, `FailedCard` `:378` | `extensionDisplayName` `:8` |
 | `Sources/Features/Main/DropGlyph.swift` | Glyph của thẻ rỗng, đổi symbol theo mode | `symbolName(for:)` `:22` |
 | `Sources/Features/Main/DropRejection.swift` | Phán quyết từ chối một lần thả + hàng queue cho thả nhiều | enum `:5`, `check` `:28`, `queueItems` `:42` |
@@ -119,7 +119,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
 | `Sources/Features/Main/WebStoreLinkSheet.swift` | Sheet nhập link + sheet xác nhận bare id + state chia sẻ | `WebStoreLinkSheetState` `:12`, `WebStoreLinkSheet` `:39`, `WebStoreInstallConfirmSheet` `:134` |
 | `Sources/Features/Main/WebStoreLinkInstall.swift` | Điều kiện bắt đầu cài từ store và thẻ đang tải | `canStart` `:61`, `start` `:72`, `WebStoreDownloadCard` `:89`; tải thật: `VibeduckApp.downloadAndConvert` (`Sources/App.swift:398`) |
 | `Sources/Features/Main/AdHocGuideSheet.swift` | Sheet ba bước để Safari nhận bản ad-hoc | struct `:6`, `steps` `:12` |
-| `Sources/Features/Main/AgentChrome.swift` | Trang trí agent mode: lưới, route | `AgentGridTexture` `:8`, `RouteRow` `:33`; tem CLASSIFIED `AgentStamp` ở `Sources/Design/Components.swift:150` |
+| `Sources/Features/Main/AgentChrome.swift` | Trang trí agent mode: lưới, route | `AgentGridTexture` `:8`, `RouteRow` `:33`; tem CLASSIFIED `AgentStamp` ở `Sources/Design/Components.swift:169` |
 | `Sources/Features/Main/BrandMark.swift` | Logo vịt ở header | struct `:5` |
 | `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ của một batch đang chạy: mỗi extension một thẻ, bỏ cột thay vì đọc xấu ở chiều rộng tối thiểu | `WorkspaceGrid` `:10` |
 | `Sources/Features/Main/MainMotion.swift`, `SheetEscape.swift` | Hiệu ứng symbol một lần; phím Esc đóng sheet | `closesOnEscape` (`SheetEscape.swift:6`) |
@@ -148,7 +148,7 @@ grep -n "static func check" Sources/Features/Main/DropRejection.swift        # :
 grep -n "static func parse" Sources/Features/Main/WebStoreLink.swift          # :33
 grep -n "case \"chromewebstore.google.com\"" Sources/Features/Main/WebStoreLink.swift  # :52
 grep -n "private func handleDrop\|private func handleDroppedWebURL\|private func refuseDrop" Sources/UserModeView.swift  # :827, :893 và :950
-grep -n "private func isRemoved\|private var summaryChips" Sources/UserModeView.swift  # :1577 và :1312
+grep -n "private func isRemoved\|private var summaryChips" Sources/UserModeView.swift  # :1578 và :1313
 grep -n "static func signingStepKey" Sources/Features/Main/PhaseStepper.swift # :32
 grep -n "func downloadAndConvert" Sources/App.swift                           # :398
 
@@ -172,7 +172,7 @@ grep -c "^    case " Sources/Conversion/EngineEvent.swift   # phải là 6 case 
 
 # 6. Checklist lần đầu dùng trong panel phải: đủ 12 key, mỗi key một dòng.
 grep -c '"main\.onboard\.' Resources/Localization/copy/copy-main.json   # phải là 12
-grep -n "private var firstRunChecklist" Sources/UserModeView.swift         # :1349
+grep -n "private var firstRunChecklist" Sources/UserModeView.swift         # :1350
 grep -n "struct StepBadge" Sources/Design/Components.swift                # :343
 ```
 

@@ -185,7 +185,7 @@ ls Sources/Features/Health
 
 # 2. Các neo dòng chốt still đúng.
 grep -n "final class ExtensionHealthMonitor\|func start(history\|func scan(confirming\|func apply(\|private func announce" Sources/Features/Health/ExtensionHealthMonitor.swift
-# 34, 136, 223, 354, 416
+# 34, 136, 233, 364, 426
 grep -n "final class InstallFolderWatcher" Sources/Features/Health/InstallFolderWatcher.swift   # 12
 grep -n "static let warningWindow" Sources/Features/Health/CertificateExpiryMonitor.swift           # 25: 30 * 86_400
 grep -n "static let keptReports" Sources/Features/Health/ReportStore.swift                         # 41: 5
