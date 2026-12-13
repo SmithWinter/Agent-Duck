@@ -63,7 +63,16 @@ struct StatusPill: View {
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 20)
-        .background(Capsule().fill(kind.tint.opacity(0.15)))
+        // An opaque ground under the tint, so the pill reads the same on every
+        // surface it lands on: over the queue's glass, the lift from a hover and
+        // the plain canvas, a 15% tint of the accent was thin enough to sink the
+        // words below AA. On `surface`, where a list row already paints it, the
+        // look does not change.
+        .background {
+            Capsule()
+                .fill(Theme.Colors.surface)
+                .overlay(Capsule().fill(kind.tint.opacity(0.15)))
+        }
         // A pill states one status; shrinking it to fit would wrap the words and
         // read as a broken layout next to the rows that fit.
         .fixedSize()
@@ -356,7 +365,10 @@ struct StepBadge: View {
                     .strokeBorder(open ? Theme.Colors.primary : Theme.Colors.hairlineStrong, lineWidth: 1.5)
                 Text(verbatim: "\(number)")
                     .font(Theme.Font.caption())
-                    .foregroundStyle(open ? Theme.Colors.primary : Theme.Colors.mute)
+                    // The number sits on a 12% teal tint of the row it opens, where
+                    // `primary` itself drops under 4:1. `primaryText` is the token
+                    // for words on a `primary` tint; the ring still carries `primary`.
+                    .foregroundStyle(open ? Theme.Colors.primaryText : Theme.Colors.mute)
             }
         }
         .frame(width: 28, height: 28)

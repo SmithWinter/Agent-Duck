@@ -34,7 +34,10 @@ struct TransformationOverlay: View {
     var body: some View {
         GeometryReader { proxy in
             ZStack {
-                Color.black.opacity(0.42)
+                // Deep enough for the white words to clear AA on the light canvas
+                // and over the glow at the centre: at 0.42 the second line sat at
+                // 2.8:1, and a scrim nobody can read through is not a scrim.
+                Color.black.opacity(0.70)
                 RadialGradient(colors: [Theme.Colors.tealBright.opacity(0.18), .clear],
                                center: .center, startRadius: 0, endRadius: 260)
                 VStack(spacing: Theme.Space.lg) {

@@ -690,7 +690,15 @@ private struct TagPill: View {
             .foregroundStyle(Theme.Colors.accentYellowText)
             .padding(.horizontal, Theme.Space.sm)
             .frame(height: 20)
-            .background(Capsule().fill(Theme.Colors.accentYellow.opacity(0.12)))
+            // The tag sits on the setup card's glass, where a 12% warning tint let
+            // the yellow words fall under AA. An opaque `surface` under the tint
+            // gives the words the same ground they get inside a list row, so the
+            // pair clears AA whatever it is drawn on.
+            .background {
+                Capsule()
+                    .fill(Theme.Colors.surface)
+                    .overlay(Capsule().fill(Theme.Colors.accentYellow.opacity(0.12)))
+            }
             .fixedSize()
     }
 }

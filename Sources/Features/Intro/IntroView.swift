@@ -192,7 +192,13 @@ struct IntroView: View {
             ForEach(0..<Self.pageCount, id: \.self) { index in
                 Button { goTo(index) } label: {
                     Capsule()
-                        .fill(index == currentPage ? Theme.Colors.primary : Theme.Colors.ash.opacity(0.55))
+                        // A dot is a button and a page indicator, so it is a UI
+                        // component: 3:1 against the canvas, which `ash` at any
+                        // opacity never reached. `mute` at 80% clears it in both
+                        // schemes while staying quieter than the filled current dot.
+                        .fill(index == currentPage
+                              ? Theme.Colors.primary
+                              : Theme.Colors.mute.opacity(0.80))
                         .frame(width: index == currentPage ? 22 : 8, height: 8)
                         .scaleEffect(index == currentPage && !reduceMotion ? 1.08 : 1)
                         .frame(minWidth: 20, minHeight: 24)

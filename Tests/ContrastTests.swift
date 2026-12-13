@@ -241,6 +241,153 @@ final class ContrastTests: XCTestCase {
         }
     }
 
+    // MARK: - Components and overlays
+
+    /// Every `StatusPill` kind on the opaque `surface` the pill now paints under
+    /// its tint. With that ground the pill reads the same on a list row, on the
+    /// queue card's glass and on the lift a hover adds, instead of borrowing
+    /// whatever is behind it.
+    func testStatusPillsMeetAAOnTheOpaqueGroundTheyPaint() {
+        for scheme in schemes {
+            let pairs: [(String, UInt, UInt)] = [
+                ("healthy", scheme.accentGreenText, scheme.accentGreen),
+                ("needsResign", scheme.accentYellowText, scheme.accentYellowText),
+                ("expired", scheme.accentRedText, scheme.accentRed),
+                ("adHoc", scheme.body, scheme.mute),
+                ("removed", scheme.body, scheme.mute),
+            ]
+            for (name, text, fill) in pairs {
+                let tint = Contrast.blend(fill, over: scheme.surface, alpha: 0.15)
+                let ratio = Contrast.ratio(text, tint)
+                XCTAssertGreaterThanOrEqual(
+                    ratio, minimumTextRatio,
+                    "\(scheme.name): \(name) pill on its opaque ground is \(String(format: "%.2f", ratio)):1")
+            }
+        }
+    }
+
+    /// The setup row's optional tag: warning words on a 12% warning tint over the
+    /// opaque ground the tag now paints. The tint alone, on the setup card's glass,
+    /// left the light scheme under AA.
+    func testTagPillMeetsAAOnItsOpaqueGround() {
+        for scheme in schemes {
+            let tint = Contrast.blend(scheme.accentYellow, over: scheme.surface, alpha: 0.12)
+            let ratio = Contrast.ratio(scheme.accentYellowText, tint)
+            XCTAssertGreaterThanOrEqual(
+                ratio, minimumTextRatio,
+                "\(scheme.name): tag pill on its opaque ground is \(String(format: "%.2f", ratio)):1")
+        }
+    }
+
+    /// The open step's number. It sits on a 12% teal tint inside a card, and on a
+    /// 6% tinted row the badge's own tint stacks on top, which is the heavier
+    /// ground of the two.
+    func testOpenStepBadgeMeetsAAOnItsCardAndOnItsOpenRow() {
+        for scheme in schemes {
+            let cardTint = Contrast.blend(scheme.primary, over: scheme.surfaceCard, alpha: 0.12)
+            let cardRatio = Contrast.ratio(scheme.primaryText, cardTint)
+            XCTAssertGreaterThanOrEqual(
+                cardRatio, minimumTextRatio,
+                "\(scheme.name): open step number on its card tint is \(String(format: "%.2f", cardRatio)):1")
+
+            let openRow = Contrast.blend(scheme.primary, over: scheme.surfaceCard, alpha: 0.06)
+            let rowTint = Contrast.blend(scheme.primary, over: openRow, alpha: 0.12)
+            let rowRatio = Contrast.ratio(scheme.primaryText, rowTint)
+            XCTAssertGreaterThanOrEqual(
+                rowRatio, minimumTextRatio,
+                "\(scheme.name): open step number on its open row is \(String(format: "%.2f", rowRatio)):1")
+        }
+    }
+
+    /// A page dot is a button and the indicator of the current page, so the bar is
+    /// the 3:1 component threshold (WCAG 1.4.11). The unselected dot used to be
+    /// `ash`, which misses that bar at any opacity.
+    func testUnselectedPageDotMeetsTheComponentThreshold() {
+        for scheme in schemes {
+            let dot = Contrast.blend(scheme.mute, over: scheme.canvas, alpha: 0.80)
+            let ratio = Contrast.ratio(dot, scheme.canvas)
+            XCTAssertGreaterThanOrEqual(
+                ratio, minimumIconRatio,
+                "\(scheme.name): unselected page dot is \(String(format: "%.2f", ratio)):1")
+        }
+    }
+
+    /// The transformation overlay's words: white at full and at 85% strength, on
+    /// the scrim and at the centre of its glow, over both grounds the overlay can
+    /// cover. The scrim is deliberately deep enough that the glow cannot lift the
+    /// ground back under AA.
+    func testOverlayCopyMeetsAAOnTheScrimAndItsGlow() {
+        for scheme in schemes {
+            for (groundName, ground) in [("canvas", scheme.canvas), ("surface", scheme.surface)] {
+                let scrim = Contrast.blend(0x000000, over: ground, alpha: 0.70)
+                let glow = Contrast.blend(0x2CD5C4, over: scrim, alpha: 0.18)
+                let pairs: [(String, Double)] = [
+                    ("white", Contrast.ratio(0xFFFFFF, scrim)),
+                    ("white at 85%", Contrast.ratio(Contrast.blend(0xFFFFFF, over: scrim, alpha: 0.85), scrim)),
+                    ("white on the glow", Contrast.ratio(0xFFFFFF, glow)),
+                    ("white at 85% on the glow",
+                     Contrast.ratio(Contrast.blend(0xFFFFFF, over: glow, alpha: 0.85), glow)),
+                ]
+                for (name, ratio) in pairs {
+                    XCTAssertGreaterThanOrEqual(
+                        ratio, minimumTextRatio,
+                        "\(scheme.name): \(name) over \(groundName) is \(String(format: "%.2f", ratio)):1")
+                }
+            }
+        }
+    }
+
+    /// A palette test cannot see what a component paints behind its own words, so
+    /// this reads the two pills: each must lay the opaque `surface` down before the
+    /// accent tint, or the words blend straight onto glass again.
+    func testPillsPaintAnOpaqueGroundUnderTheirTint() throws {
+        let componentsText = try sourceText("Sources/Design/Components.swift")
+        let setupText = try sourceText("Sources/Features/Setup/SetupView.swift")
+
+        let statusStart = try XCTUnwrap(componentsText.range(of: "struct StatusPill"))
+        let statusEnd = try XCTUnwrap(componentsText.range(of: "// MARK: - Buttons",
+                                                           range: statusStart.upperBound..<componentsText.endIndex))
+        let statusPill = componentsText[statusStart.lowerBound..<statusEnd.lowerBound]
+        let statusGround = try XCTUnwrap(statusPill.range(of: ".fill(Theme.Colors.surface)"),
+                                         "StatusPill must paint Theme.Colors.surface under its tint")
+        let statusTint = try XCTUnwrap(statusPill.range(of: "kind.tint.opacity("),
+                                       "StatusPill must paint its accent tint")
+        XCTAssertLessThan(statusGround.lowerBound, statusTint.lowerBound,
+                          "StatusPill paints its tint before its opaque ground")
+
+        let tagStart = try XCTUnwrap(setupText.range(of: "private struct TagPill"))
+        let tagEnd = try XCTUnwrap(setupText.range(of: "/// The screen that ends setup",
+                                                   range: tagStart.upperBound..<setupText.endIndex))
+        let tagPill = setupText[tagStart.lowerBound..<tagEnd.lowerBound]
+        let tagGround = try XCTUnwrap(tagPill.range(of: ".fill(Theme.Colors.surface)"),
+                                      "TagPill must paint Theme.Colors.surface under its tint")
+        let tagTint = try XCTUnwrap(tagPill.range(of: "Theme.Colors.accentYellow.opacity("),
+                                    "TagPill must paint its warning tint")
+        XCTAssertLessThan(tagGround.lowerBound, tagTint.lowerBound,
+                          "TagPill paints its tint before its opaque ground")
+    }
+
+    /// The open step's number is words on a teal tint, which `primary` itself does
+    /// not carry. It has to be the text token; the badge's ring keeps `primary`.
+    func testOpenStepBadgeUsesTheTextTokenForItsNumber() throws {
+        let componentsText = try sourceText("Sources/Design/Components.swift")
+        let start = try XCTUnwrap(componentsText.range(of: "struct StepBadge"))
+        let badge = componentsText[start.lowerBound...]
+        XCTAssertTrue(badge.contains(".foregroundStyle(open ? Theme.Colors.primaryText : Theme.Colors.mute)"),
+                      "the open step's number must use primaryText")
+        XCTAssertFalse(badge.contains(".foregroundStyle(open ? Theme.Colors.primary : Theme.Colors.mute)"),
+                       "primary drops under AA on its own 12% tint")
+    }
+
+    /// Reads a source file from the repository root, for the source-guard tests.
+    private func sourceText(_ relativePath: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent(relativePath)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
     // MARK: - Usage
 
     /// A palette test cannot see how a token is used, so this reads the sources.
