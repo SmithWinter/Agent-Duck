@@ -220,7 +220,7 @@ done
 grep -c "func test" Tests/ExtensionHealthMonitorTests.swift Tests/ExtensionResignerTests.swift \
   Tests/CertificateExpiryStatusTests.swift Tests/LogRedactorTests.swift \
   Tests/ReportUploaderTests.swift Tests/ReportExcerptTests.swift Tests/DiagnosticsExportTests.swift
-# kỳ vọng: 16, 13, 7, 30, 9, 10, 11
+# kỳ vọng: 16, 22, 7, 30, 9, 10, 11
 
 # 6. Câu .invalidSignature chưa có bản Việt (trạng thái "chưa" ở trên còn đúng).
 grep -c "no longer matches the app" Resources/Localization/vi.lproj/Localizable.strings   # kỳ vọng: 0

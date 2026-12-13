@@ -30,15 +30,16 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
    `extension.detail.removed_note` nói rằng app không còn trên ổ đĩa và người dùng
    có thể chuyển đổi lại hoặc gỡ mục khỏi lịch sử. Record chưa từng cài
    (`installedPath == nil`) không có pill và không có ghi chú này.
-2. **Ba nút hành động** (`actionButtons`, `ExtensionDetailSheet.swift:91`): "Hiện trong
-   Finder" (`settings.extensions.row.reveal`, mở bằng `NSWorkspace` ở `:211`), "Ký lại
+2. **Ba nút hành động** (`actionButtons`, `ExtensionDetailSheet.swift:156`): "Hiện trong
+   Finder" (`settings.extensions.row.reveal`, mở bằng `NSWorkspace` ở `:295`), "Ký lại
    extension" (`extension.detail.action.resign`, chạy luồng Resign — xem
    [resign.md](resign.md)), "Xong" (`extension.detail.action.done`, phím Esc). Nút "Ký lại extension" bị
-   khoá với app native và lý do hiện ngay trên nút
-   (`settings.extensions.row.resign_native`, `isNative` ở `:35`). Khi đang ký
+   khoá khi app gốc không phải do app này ký (`isForeign` ở `:38`, disabled ở `:170`) và
+   lý do hiện ngay cạnh nút (`ExtensionOrigin.resignRefusalKey`, biến thể
+   `settings.extensions.row.resign_native`, ở `:123-125`). Khi đang ký
    lại, sheet hiện thanh phần trăm của lần ký riêng mục này. Dữ liệu kỹ thuật được đọc từ
    bundle thật bằng `ExtensionResigner.health(appPath:)` và
-   `SigningAccount.installedSignature(appPath:)` trong `inspect()` (`:218`), chạy off main
+   `SigningAccount.installedSignature(appPath:)` trong `inspect()` (`:300`, gọi ở `:306`), chạy off main
    thread qua `ProcessSupervisor.offPool`.
 3. **Xác nhận gỡ.** Nhấn gỡ ở hàng extension mở `UninstallConfirmSheet`
    (`Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift:6`; mở từ
@@ -100,14 +101,14 @@ grep -n "final class UndoRemovalWindow\|static func show\|private func undo\|ove
 # 2. Cửa sổ hoàn tác đúng 15 giây, và các hàm history đúng chỗ.
 grep -n "static let undoWindow" Sources/ConversionHistory.swift        # :87, giá trị 15
 grep -n "func remove(_ record\|func undoRemoval\|func commitPendingRemoval\|private func removeImmediately" Sources/ConversionHistory.swift
-# phải ra lần lượt: :386, :405, :420, :466
+# phải ra lần lượt: :406, :425, :440, :486
 
 # 3. Hai chỗ mở sheet ở Settings và cửa sổ chính.
 grep -n "ExtensionDetailSheet(record\|UninstallConfirmSheet(name\|history.remove(rec)" Sources/SettingsView.swift Sources/UserModeView.swift
 # SettingsView: :152, :161, :1133; UserModeView: :1058, :1065, :1069
 
 # 4. removeImmediately xoá .app trực tiếp, không gọi engine (đã chốt).
-sed -n '460,470p' Sources/ConversionHistory.swift   # comment giải thích xoá .app trực tiếp
+sed -n '480,486p' Sources/ConversionHistory.swift   # comment giải thích xoá .app trực tiếp
 
 # 5. Các chuỗi giao diện trích dẫn tồn tại đúng một lần trong bảng copy.
 for k in extension.detail.window_title extension.detail.section.tech extension.detail.label.app_path \

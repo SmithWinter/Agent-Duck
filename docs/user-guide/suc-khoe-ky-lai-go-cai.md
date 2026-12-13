@@ -99,7 +99,7 @@ app** (nút "Add to Safari" trên Chrome Web Store) có cách cài lại riêng:
 đi kèm app bằng PlugInKit, dọn đăng ký cũ, rồi mở **Cài đặt Safari → Phần mở
 rộng** để bạn bật lại (`SafariExtensionReinstaller.reinstall`,
 `Sources/Features/StoreButton/SafariExtensionReinstaller.swift:18-21`, và nút ở
-`Sources/SettingsView.swift:1033`).
+`Sources/SettingsView.swift:561`, gọi `bulk.reinstallSafariExtension()`).
 
 ## 5. Gỡ sạch một extension
 
@@ -116,7 +116,7 @@ nhận ở sheet **"Gỡ bỏ '%@'?"**. Sau một cửa sổ có thể **Hoàn t
 
 Mục đăng nhập (login item) của app tự được thêm hoặc gỡ theo trạng thái bật
 tắt **"Hàng tuần kiểm tra Chrome Web Store xem có bản mới không"**
-(`syncLoginItem`, `Sources/ConverterViewModel+Lifecycle.swift:56-67`).
+(`syncLoginItem`, `Sources/ConverterViewModel+Lifecycle.swift:99-112`).
 
 ## Cách kiểm chứng tài liệu này còn đúng
 
@@ -136,8 +136,9 @@ grep -n "func scanOnActivation\|final class InstallFolderWatcher" Sources/Featur
 # 3. Cửa sổ cảnh báo chứng chỉ là 30 ngày.
 grep -n "warningWindow" Sources/Features/Health/CertificateExpiryMonitor.swift   # 30 * 86_400
 
-# 4. Các nút đã trích dẫn có trong code Settings.
-grep -n "private func fixAll\|private func resignAll\|private func resignOne\|private func reinstallSafariExtension" Sources/SettingsView.swift
+# 4. Các hàm hành động loạt đã trích dẫn có trong BulkActions.
+grep -n "func fixAll\|func resignAll\|func resignOne\|func reinstallSafariExtension" Sources/Features/Health/BulkActions.swift
+# phải ra lần lượt theo thứ tự trong file: :305 (resignOne), :345 (resignAll), :390 (fixAll), :508 (reinstallSafariExtension)
 
 # 5. Gỡ cài trong app xoá app + bản lưu trữ + bản ghi lịch sử; app bị xoá ngoài app
 #    thì record ở lại (recoverMoved chỉ trỏ lại đường dẫn khi app được di chuyển).
