@@ -130,7 +130,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
   convert qua engine native JSONL v1 → thẻ kết quả. `WebStoreLinkInstall.start` (`WebStoreLinkInstall.swift:72`)
   chặn khi đang bận (`canStart` `:61`: phase phải idle/done/failed, không có batch, không
   có download, không có câu hỏi official version đang chờ).
-- **Code chết còn sót:** `ConvertPhase.detect(from:)` (`Sources/ConvertPhase.swift:65-75`)
+- **Code chết còn sót:** `ConvertPhase.detect(from:)` (`Sources/ConvertPhase.swift:65-73`)
   vẫn parse chuỗi tiếng Anh của engine cũ nhưng không còn engine nào phát các chuỗi đó;
   là việc còn lại của Giai đoạn F theo `docs/architecture/migration.md` §8. Không ảnh hưởng
   luồng chính — xem [compatibility-check.md](compatibility-check.md).

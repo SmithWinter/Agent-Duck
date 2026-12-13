@@ -7,11 +7,11 @@ trọng cài đặt hệ thống "Play user interface sound effects".
 
 | Cue | File | Phát khi nào |
 |---|---|---|
-| `reveal` | `reveal.caf` | Bật agent mode — tiếng "whoosh" + hai nốt nhạc + tiếng thunk rơi đúng lúc mũ chạm đầu (`AgentModeCoordinator.swift:101`) |
-| `stamp` | `stamp.caf` | Tem "TUYỆT MẬT / CLASSIFIED" đóng xuống lúc suit-up (`:106`), và khi tem của thẻ delivered xuất hiện ở agent mode (`Sources/Features/Main/AgentChrome.swift:97-98`) |
+| `reveal` | `reveal.caf` | Bật agent mode — tiếng "whoosh" + hai nốt nhạc + tiếng thunk rơi đúng lúc mũ chạm đầu (`AgentModeCoordinator.swift:101`); và một cue reveal mềm khi thả file được nhận (`Sources/UserModeView.swift:873`) |
+| `stamp` | `stamp.caf` | Tem "TUYỆT MẬT / CLASSIFIED" đóng xuống lúc suit-up (`:106`; ở Reduce Motion phát ở `:129`), và khi tem của thẻ delivered xuất hiện ở agent mode (`Sources/Features/Main/MainCards.swift:188`) |
 | `suitDown` | `suit-down.caf` | Tắt agent mode, phát khi mũ bay lên (`:111`; ở Reduce Motion phát ở `:132`) |
-| `chime` | `chime.caf` | Conversion giao thành công ở **standard mode** (`Sources/Features/Main/MainCards.swift:169-171`: `if mode == .standard`) |
-| `error` | `error.caf` | Thả file bị từ chối hoặc chạy thất bại (`Sources/UserModeView.swift:94`, `:813`) |
+| `chime` | `chime.caf` | Conversion giao thành công ở **standard mode** (`Sources/Features/Main/MainCards.swift:185-186`: `if mode == .standard`) |
+| `error` | `error.caf` | Thả file bị từ chối hoặc chạy thất bại (`Sources/UserModeView.swift:954`, `:115`) |
 
 Nếu người dùng đã tắt "Play user interface sound effects" trong System Settings,
 toàn bộ cue bị bỏ qua (`isUIAudioEnabled`, `SoundCue.swift:49-54`, đọc key
@@ -54,8 +54,8 @@ grep -n -A 3 'path: Resources/Sounds' project.yml
 
 # 3. Các vị trí phát cue đúng như bảng trên.
 grep -rn 'SoundPlayer.play' Sources -r
-# kỳ vọng: reveal/stamp/suitDown ở AgentModeCoordinator, chime ở MainCards,
-#           stamp ở AgentChrome, error ở UserModeView (2 chỗ)
+# kỳ vọng: reveal/stamp/suitDown ở AgentModeCoordinator, chime + stamp ở MainCards,
+#           reveal (1 chỗ) + error (2 chỗ) ở UserModeView
 
 # 4. Cài đặt hệ thống được đọc đúng domain/key.
 grep -n 'com.apple.systemsound\|com.apple.sound.uiaudio.enabled' Sources/Features/Sound/SoundCue.swift

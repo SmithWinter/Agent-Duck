@@ -269,8 +269,8 @@ mọi event của phiên đi vào report ở `Engine/Sources/EngineCore/ReportSt
 `VerifyReportTests.testResultCountsMatchTheEventsOnTheWire` khoá điều kiện "hai
 nguồn đếm phải khớp"; `ReportTests.testEveryDegradationStatesWhatTheUserWillSee`
 khoá điều kiện "degradation nào cũng nói người dùng mất gì". Phần parse text tiếng
-Anh vẫn còn (`Sources/ConvertPhase.swift:65-75`,
-`Sources/Conversion/ConversionPipeline.swift:165-185`) nhưng chỉ trên nhánh prose
+Anh vẫn còn (`Sources/ConvertPhase.swift:65-73`,
+`Sources/Conversion/ConversionPipeline.swift:191-199`) nhưng chỉ trên nhánh prose
 của `CLIRunner`, thứ engine native không đi qua — nó là code chết phải xoá, không
 phải cơ chế báo cáo.
 

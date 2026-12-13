@@ -3,23 +3,23 @@
 Feature này quyết định cửa sổ nào hiện ở lần chạy đầu của một bản build:
 cài mới (`fresh`) thấy màn **Welcome**, bản nâng cấp từ bản cũ (`upgraded`) thấy
 **What's New**. Cả hai đều mở lại được từ menu: "Hướng dẫn sử dụng…" ở menu của
-app (`menubar.menu.briefing`, `copy.json:892`, handler ở `Sources/App.swift588`)
+app (`menubar.menu.briefing`, `copy.json:892`, handler ở `Sources/App.swift:588`)
 và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
-`copy-whatsnew.json`, handler ở `Sources/App.swift589`). Code ở
+`copy-whatsnew.json`, handler ở `Sources/App.swift:589`). Code ở
 `Sources/Features/Intro/`.
 
 ## Người dùng thấy gì
 
 1. Ở lần chạy đầu của một bản build, trước cả setup, app ghi "lineage" (fresh
    hay upgraded) một lần duy nhất vào UserDefaults key `intro.lineage`
-   (`IntroWindow.recordLaunchLineage`, `IntroView.swift453-456`, được gọi ở
-   `Sources/App.swift695`; logic ở `IntroRecords.recordLineage`,
+   (`IntroWindow.recordLaunchLineage`, `IntroView.swift:459-463`, được gọi ở
+   `Sources/App.swift:695`; logic ở `IntroRecords.recordLineage`,
    `IntroRecords.swift:8-15` — đã có giá trị rồi thì không ghi đè). Cài mới
    nếu chưa có setup done, chưa có lịch sử, và chưa từng xem Welcome
    (`IntroDecision.lineage`, `IntroDecision.swift:46-48`).
 2. Sau khi setup xong (hoặc ngay ở lần chạy đầu với bản nâng cấp, vì đã được
-   đánh dấu done), `IntroWindow.showIfDue()` (`IntroView.swift467-480`, gọi ở
-   `Sources/App.swift699`) hỏi `IntroRecords.claimDuePresentation`
+   đánh dấu done), `IntroWindow.showIfDue()` (`IntroView.swift:467-480`, gọi ở
+   `Sources/App.swift:699`) hỏi `IntroRecords.claimDuePresentation`
    (`IntroRecords.swift:20-45`) và mở đúng một cửa sổ, ghi lại ngay để mỗi cửa
    sổ chỉ hiện một lần:
    - **Welcome**: một tour bốn trang. Trang 1 là lý do (WHY): tiêu đề "Chào mừng
@@ -48,7 +48,7 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
      Copy ở `copy.json:1012` cùng các key `briefing.itemN.*`, `briefing.action.cta`
      (`:1092`) và bốn key điều hướng `briefing.page.next/back/step/dot`
      (`:1102-1142`). Cửa sổ tiêu đề "Chào mừng đến với Agent Duck"
-     (`briefing.window.title`), kích thước 560×620 (`IntroView.swift449`), và được
+     (`briefing.window.title`), kích thước 560×620 (`IntroView.swift:449`), và được
      clamp vào `visibleFrame` của màn hình qua `IntroWindowChrome.host`
      (`:424-431`) + `clampedSize` (`:437-441`) nên nút không bao giờ bị đẩy ra
      khỏi vùng nhìn thấy. Cài mới thấy Welcome khi version đã lưu
@@ -59,16 +59,16 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
      nút "Xem mọi thay đổi" (mở trang changelog trong Cài đặt,
      hoặc trang releases nếu bản build không kèm changelog) và nút "Đã hiểu"
      (`copy-whatsnew.json:12` và các key `whatsnew.*`; vẽ ở
-     `WhatsNewView.swift:6-47`). Cửa sổ 560×680 (`WhatsNewView.swift56`).
+     `WhatsNewView.swift:6-47`). Cửa sổ 560×680 (`WhatsNewView.swift:56`).
      What's New hiện một lần mỗi major version:
      bản từ 2.0 trở đi, key `whatsnew.seenMajor` lưu major đã xem
      (`IntroDecision.whatsNewIsDue`, `IntroDecision.swift:70-76`, hằng
      `whatsNewFirstMajor = 2` ở `:36`); cài mới vừa xem Welcome thì được đánh
      dấu đã xem major hiện tại luôn nên không bị cả hai cửa sổ
      (`IntroRecords.swift:35-38`).
-3. Cả hai cửa sổ chia sẻ khung (`IntroWindowChrome`, `IntroView.swift411-442`;
+3. Cả hai cửa sổ chia sẻ khung (`IntroWindowChrome`, `IntroView.swift:411-442`;
    `host` ở `:424` gắn nội dung và clamp kích thước qua `clampedSize` ở `:437-441`)
-   và hiệu ứng hiện dần từng khối (`Staggered`, `IntroView.swift390-405`, tôn
+   và hiệu ứng hiện dần từng khối (`Staggered`, `IntroView.swift:390-405`, tôn
    trọng Reduce Motion). Welcome dùng thêm `Pulse`/`Drift` cho DuckMark và
    `StampIn` cho con dấu agent mode, cả hai đều tự tắt phần chuyển động khi
    Reduce Motion bật.
@@ -89,7 +89,7 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
   (`Tests/IntroDecisionTests.swift` 22 test, `Tests/IntroRecordsTests.swift` 11
   test).
 - `IntroWindow.showIfDue()` đợi setup xong và không còn trên màn hình nên không
-  bao giờ đè lên setup (`IntroView.swift464-467`).
+  bao giờ đè lên setup (`IntroView.swift:464-467`).
 
 ## Cách kiểm chứng tài liệu này còn đúng
 

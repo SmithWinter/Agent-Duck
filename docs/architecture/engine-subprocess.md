@@ -204,7 +204,7 @@ và app đọc JSONL sẽ thấy zero event — đúng loại im lặng mà ràn
 
 Engine **từ chối flag lạ** thay vì bỏ qua (`Engine/Sources/EngineCLI/Invocation.swift:61-64`),
 và điều đó quyết định argv hôm nay: `ConversionRequest.nativeArguments()`
-(`Sources/Core/ConversionRequest.swift:73-80`) chỉ gửi bốn flag engine nhận —
+(`Sources/Core/ConversionRequest.swift:74-81`) chỉ gửi bốn flag engine nhận —
 `--install`, `--team`, `--app-name`, `--bundle-id`. Bốn tuỳ chọn chưa có flag
 tương ứng nên chưa được gửi: `--force`, `--background-launch`, `--debug`,
 `--panel-query`, `--page-script`. Đây là phần việc còn lại, không phải một lựa
@@ -260,7 +260,7 @@ Ba nhánh, và nhánh thứ ba là nhánh dễ quên:
 
 Phía app, vi phạm được phát hiện chứ không bị bỏ qua: `v` đổi giữa phiên, `v` cao
 hơn `NativeEngine.contractVersion`, hay `seq` nhảy, đều thành
-`ENGINE_PROTOCOL_VIOLATION` (`Sources/Conversion/ConversionPipeline.swift:189-214`).
+`ENGINE_PROTOCOL_VIOLATION` (`Sources/Conversion/ConversionPipeline.swift:208-231`).
 Chi tiết đầy đủ ở [../specs/engine-contract.md](../specs/engine-contract.md) §7.
 
 ### 5.5 Hai kênh, hai số phận

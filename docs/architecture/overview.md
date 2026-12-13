@@ -63,18 +63,18 @@ và engine native chưa có analyzer (`Sources/Features/CompatibilityCheck/Compa
 
 Đường chạy thật không còn đọc text. App **decode JSONL**: mỗi dòng stdout là một
 event, envelope `v`/`seq` kiểm ở `ConversionPipeline.receiveContractLine`
-(`Sources/Conversion/ConversionPipeline.swift:189-214`), rồi `EngineEvent.decode`
+(`Sources/Conversion/ConversionPipeline.swift:208-231`), rồi `EngineEvent.decode`
 (`Sources/Conversion/EngineEvent.swift`) biến dòng đó thành một trong sáu case.
 Sáu phép parse text cũ vẫn nằm trong code, nhưng chỉ trên nhánh prose của
 `CLIRunner` mà `NativeEngine` không đi qua:
 
 | App suy ra gì | Từ đâu | Ở đâu |
 |---|---|---|
-| Phase đang chạy | chuỗi tiếng Anh `"Extracting "`, `"Staging clean"`, `"Building ("` | `Sources/ConvertPhase.swift:65-75` |
-| Phase chỉ tiến, không lùi | so `rawValue` | `Sources/Conversion/ConversionPipeline.swift:228` |
-| Lý do thất bại | dòng bắt đầu bằng `✗` | `Sources/Conversion/ConversionPipeline.swift:172-176` |
-| Cause/fix của lỗi | bảng tiền tố tiếng Anh | `Sources/Conversion/ConversionPipeline.swift:284-290` |
-| Đường dẫn app đã cài | `"Installed → "` / `"Installed: "` | `Sources/Core/ConversionRequest.swift:153-160` |
+| Phase đang chạy | chuỗi tiếng Anh `"Extracting "`, `"Staging clean"`, `"Building ("` | `Sources/ConvertPhase.swift:65-73` |
+| Phase chỉ tiến, không lùi | so `rawValue` | `Sources/Conversion/ConversionPipeline.swift:197` |
+| Lý do thất bại | dòng bắt đầu bằng `✗` | `Sources/Conversion/ConversionPipeline.swift:298-307` |
+| Cause/fix của lỗi | bảng tiền tố tiếng Anh | `Sources/Conversion/ConversionPipeline.swift:327-333` |
+| Đường dẫn app đã cài | `"Installed → "` / `"Installed: "` | `Sources/Core/ConversionRequest.swift:159-167` |
 | Extension có bị từ chối vì compatibility | dòng `"blocking error(s)"` trong log | `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:87-91` |
 
 Sáu phép parse này là nợ kỹ thuật còn lại, không phải nợ mới. Trên đường native
@@ -130,11 +130,11 @@ Ba thứ đã biến mất khỏi repo, không chỉ khỏi bundle:
   version app: binary được build từ chính repo này.
 
 Cái còn lại là `Semver` và `CLIRunner.Feature` — gate flag theo semver của engine
-cũ (`Sources/Core/ConversionRequest.swift:91-127`). Đường native không dùng tới
+cũ (`Sources/Core/ConversionRequest.swift:92-129`). Đường native không dùng tới
 chúng: `ConversionRequest.nativeArguments()`
-(`Sources/Core/ConversionRequest.swift:73-80`) chỉ gửi những flag engine native
-thật sự nhận. `arguments(cliVersion:)` tự ghi trong comment của nó là "no live run
-reaches this" (`:84-91`), và nó sống tiếp chỉ vì nhánh prose của
+(`Sources/Core/ConversionRequest.swift:74-81`) chỉ gửi những flag engine native
+thật sự nhận. `arguments(cliVersion:)` tự ghi trong comment của nó là "No live run
+reaches this" (`:85-91`), và nó sống tiếp chỉ vì nhánh prose của
 `ConversionPipeline` còn được test qua nó.
 
 Kích thước: engine release universal là **1 591 200 byte** (`lipo` ra
