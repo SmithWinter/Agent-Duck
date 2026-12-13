@@ -308,18 +308,27 @@ không thành khẩu hiệu rỗng.
 
 ### Phần model (test phải tồn tại)
 
-| Điều tài liệu khẳng định | Test chứng minh |
+| Điều tài liệu khẳng định | Chứng minh hôm nay |
 |---|---|
-| Mọi record đủ 11 field, `confidence` chỉ hai giá trị, `testFixture` tồn tại trên đĩa | `QuirkRegistryTests` |
-| Kết quả ma trận không phụ thuộc thứ tự record (mục 3) | `CapabilityMatrixTests` — shuffle registry, chạy lại, so kết quả |
-| Report liệt kê đủ mọi degradation và đánh dấu mọi `inferred` (mục 5) | `ReportCompletenessTests` — fixture có N degradation thì report có đúng N mục |
+| Mọi record có `testFixture` tồn tại trên đĩa, fixture chạy xanh, record ↔ transform một-một, `id` không trùng | `QuirkFixtureTests` (`Engine/Tests/EngineCLITests/QuirkFixtureTests.swift`) — ba test, chạy mọi record trong `Quirks.all`, không có danh sách case viết tay |
+| `confidence` chỉ có hai giá trị | Kiểu dữ liệu, không phải test: `Confidence` là enum hai case (`Engine/Sources/EngineQuirks/Registry.swift`), nên giá trị thứ ba không biên dịch được |
+| Kết quả ma trận không phụ thuộc thứ tự record (mục 3) | **Chưa có** — chưa có ma trận capability trong code. Mục 3 là thiết kế của giai đoạn E, cùng với các field `capability`/`effect`/`stateAfter` mà mục 4 nói là chưa có chỗ đọc |
+| Report liệt kê đủ mọi degradation và đánh dấu mọi `inferred` (mục 5) | **Chưa có** — report chưa tồn tại, nên chưa có gì để đối chiếu |
+
+Hai dòng "chưa có" không phải nợ kỹ thuật bị bỏ quên: mục 4 đã ghi rõ bản ghi trong
+code hôm nay là một tập con của bảng field, và phần còn lại vào cùng giai đoạn E.
+Ghi ở đây để người đọc không đi tìm một test không tồn tại.
 
 ### Phần "hiện tại" (chạy để xác nhận mục 1 chưa lỗi thời)
 
+Mục 1 mô tả trạng thái **trước** khi engine native lên: `Sources/Core/EnginePin.swift`
+đã bị xoá cùng engine cũ, nên mục 1 là lịch sử của lần migrate chứ không phải trạng
+thái hôm nay. Bốn đường parse prose thì vẫn còn, và đó là thứ bốn lệnh dưới đây canh:
+
 ```bash
 grep -n "static func detect" Sources/ConvertPhase.swift                    # phải còn ở 65
-grep -n 'hasPrefix("✗")' Sources/Conversion/ConversionPipeline.swift       # phải còn ở 164
-grep -n "knownFailures" Sources/Conversion/ConversionPipeline.swift        # phải còn ở 167 và 183
+grep -n 'hasPrefix("✗")' Sources/Conversion/ConversionPipeline.swift       # phải còn ở 300
+grep -n "knownFailures" Sources/Conversion/ConversionPipeline.swift        # phải còn ở 303 và 327
 grep -n "isContentBlocker" Sources/Features/CompatibilityCheck/CompatibilityCheck.swift  # phải còn ở 12
 ```
 
@@ -345,8 +354,10 @@ chưa được nối vào, hoặc có thứ khác phình.
 bash scripts/test.sh
 ```
 
-Hai test đang pin hành vi parse text cũ là `Tests/ConvertPhaseDetectTests.swift:6-20`
-và `Tests/CompatibilityRefusalTests.swift:6-30`. Khi engine native lên, chúng **phải
-đổi** — phase và refusal đến từ JSONL, không từ chuỗi tiếng Anh. Nếu cả hai vẫn xanh
-nguyên trạng mà engine đã native, nghĩa là app vẫn đang parse text và model này chưa
-được dùng.
+Hai test pin đường đọc **prose** là `Tests/ConvertPhaseDetectTests.swift` và
+`Tests/CompatibilityRefusalTests.swift`. Chúng vẫn xanh trên cây hôm nay, và điều đó
+không còn nói gì về việc model đã được nối hay chưa: engine native là đường chạy
+mặc định, còn hai hàm prose (`ConvertPhase.detect(from:)`,
+`ConversionPipeline.knownFailures`) chỉ chạy trên nhánh prose của fixture. Trạng thái
+thật của việc nối vào app đọc ở mục 11 của [engine-contract.md](./engine-contract.md),
+nơi có lệnh đọc lại từng dòng; khi nhánh prose bị xoá thì hai test này đi theo.
