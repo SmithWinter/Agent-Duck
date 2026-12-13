@@ -443,6 +443,41 @@ final class HostTemplateTests: XCTestCase {
         XCTAssertTrue(script.contains(#""Say \"Hi\"’s extension is currently on."#), script)
     }
 
+    /// Markup in a name is the other half of the same guard: `resolveAppName` only
+    /// removes path characters, so `<`, `>` and `&` arrive here intact and the page
+    /// must show them as text rather than let them open a tag inside its own copy.
+    /// A `/` never reaches this point, so the fixture carries no closing tag.
+    func testANameWithMarkupCannotOpenATagOnTheWelcomePage() throws {
+        var ledger = Ledger()
+        let product = try stage(PackagingOptions(
+            appName: "Demo <b>bold & co",
+            installDirectory: workspace.appendingPathComponent("Applications", isDirectory: true),
+            packaging: .template,
+            hostTemplate: templateDirectory
+        )).run(root: extensionRoot, workspace: workspace, model: try model(), ledger: &ledger)
+
+        let resources = URL(fileURLWithPath: product.appPath)
+            .appendingPathComponent("Contents/Resources", isDirectory: true)
+        let page = try String(
+            contentsOf: resources.appendingPathComponent("Base.lproj/Main.html"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(
+            page.contains("Demo &lt;b&gt;bold &amp; co’s extension is off."),
+            page
+        )
+        XCTAssertFalse(page.contains("<b>bold"), page)
+
+        let script = try String(
+            contentsOf: resources.appendingPathComponent("Script.js"),
+            encoding: .utf8
+        )
+        XCTAssertTrue(
+            script.contains(#""Demo <b>bold & co’s extension is currently on.""#),
+            script
+        )
+    }
+
     // MARK: - Signing
 
     func testTemplateStageSignsTheAppexBeforeTheAppWithEntitlements() throws {
