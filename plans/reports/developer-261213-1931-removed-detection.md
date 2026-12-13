@@ -2,7 +2,7 @@
 
 **Vai trò:** Developer (sửa code, không push)
 **Ngày:** 2026-12-13 19:31 (Asia/Saigon)
-**Commit code local:** `2a73ff7b feat(health): detect and report extensions deleted by hand`
+**Commit code local:** `6acc408d feat(health): detect and report extensions deleted by hand`
 **Design:** `plans/reports/designer-261213-1927-removed-detection-brief.md` (Designer DONE, PM duyệt) + ruling của PM về `pruneDeleted`.
 
 ## Kết quả
