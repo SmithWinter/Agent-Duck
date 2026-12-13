@@ -18,7 +18,7 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
    nếu chưa có setup done, chưa có lịch sử, và chưa từng xem Welcome
    (`IntroDecision.lineage`, `IntroDecision.swift:46-48`).
 2. Sau khi setup xong (hoặc ngay ở lần chạy đầu với bản nâng cấp, vì đã được
-   đánh dấu done), `IntroWindow.showIfDue()` (`IntroView.swift461-474`, gọi ở
+   đánh dấu done), `IntroWindow.showIfDue()` (`IntroView.swift467-480`, gọi ở
    `Sources/App.swift699`) hỏi `IntroRecords.claimDuePresentation`
    (`IntroRecords.swift:20-45`) và mở đúng một cửa sổ, ghi lại ngay để mỗi cửa
    sổ chỉ hiện một lần:
@@ -42,15 +42,15 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
      đóng cửa sổ), Esc đóng ở mọi trang. Chuyển trang trượt ngang kèm mờ dần
      theo hướng đi, các khối trong trang hiện dần theo thứ tự, chấm trang đang
      chọn giãn ra, và Reduce Motion rút tất cả về cross-fade. Mã: `IntroView`
-     (`IntroView.swift:12-251`: footer `:133`, chấm trang `:190`, `goTo` `:228`)
+     (`IntroView.swift:12-257`: footer `:133`, chấm trang `:190`, `goTo` `:234`)
      và hai trang ở `IntroTourPages.swift` (`IntroHeroPage` `:12` với con dấu
      CLASSIFIED ở `:41`, `IntroStepPage` `:57` với pill `:101` và badge `:112`).
      Copy ở `copy.json:1012` cùng các key `briefing.itemN.*`, `briefing.action.cta`
      (`:1092`) và bốn key điều hướng `briefing.page.next/back/step/dot`
      (`:1102-1142`). Cửa sổ tiêu đề "Chào mừng đến với Agent Duck"
-     (`briefing.window.title`), kích thước 560×620 (`IntroView.swift443`), và được
+     (`briefing.window.title`), kích thước 560×620 (`IntroView.swift449`), và được
      clamp vào `visibleFrame` của màn hình qua `IntroWindowChrome.host`
-     (`:418-425`) + `clampedSize` (`:431-435`) nên nút không bao giờ bị đẩy ra
+     (`:424-431`) + `clampedSize` (`:437-441`) nên nút không bao giờ bị đẩy ra
      khỏi vùng nhìn thấy. Cài mới thấy Welcome khi version đã lưu
      `intro.seenVersion` nhỏ hơn `1.6.0` (`IntroDecision.decide`,
      `IntroDecision.swift:56-65`, hằng `welcomeVersion` ở `:33`).
@@ -66,9 +66,9 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
      `whatsNewFirstMajor = 2` ở `:36`); cài mới vừa xem Welcome thì được đánh
      dấu đã xem major hiện tại luôn nên không bị cả hai cửa sổ
      (`IntroRecords.swift:35-38`).
-3. Cả hai cửa sổ chia sẻ khung (`IntroWindowChrome`, `IntroView.swift405-436`;
-   `host` ở `:418` gắn nội dung và clamp kích thước qua `clampedSize` ở `:431-435`)
-   và hiệu ứng hiện dần từng khối (`Staggered`, `IntroView.swift384-399`, tôn
+3. Cả hai cửa sổ chia sẻ khung (`IntroWindowChrome`, `IntroView.swift411-442`;
+   `host` ở `:424` gắn nội dung và clamp kích thước qua `clampedSize` ở `:437-441`)
+   và hiệu ứng hiện dần từng khối (`Staggered`, `IntroView.swift390-405`, tôn
    trọng Reduce Motion). Welcome dùng thêm `Pulse`/`Drift` cho DuckMark và
    `StampIn` cho con dấu agent mode, cả hai đều tự tắt phần chuyển động khi
    Reduce Motion bật.
@@ -77,7 +77,7 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
 
 | File | Vai trò |
 |---|---|
-| `Sources/Features/Intro/IntroView.swift:12` | `IntroView` (Welcome, tour 4 trang) với `items` ở `:31-38` và `pageCount` ở `:41`; footer ở `:133`, chấm trang ở `:190`, `goTo` ở `:228`; `IntroWindow` ở `:441` quản lý cửa sổ: `recordLaunchLineage` ở `:453`, `showIfDue` ở `:461`, `show()` ở `:476`; `IntroWindowChrome` ở `:405` (clamp ở `host` `:418`, `clampedSize` `:431-435`) |
+| `Sources/Features/Intro/IntroView.swift:12` | `IntroView` (Welcome, tour 4 trang) với `items` ở `:31-38` và `pageCount` ở `:41`; footer ở `:133`, chấm trang ở `:190`, `goTo` ở `:234`; `IntroWindow` ở `:447` quản lý cửa sổ: `recordLaunchLineage` ở `:459`, `showIfDue` ở `:467`, `show()` ở `:482`; `IntroWindowChrome` ở `:411` (clamp ở `host` `:424`, `clampedSize` `:437-441`) |
 | `Sources/Features/Intro/IntroTourPages.swift:5` | `PageDirection` ở `:5`; `IntroHeroPage` ở `:12` (trang WHY, con dấu agent mode ở `:41`); `IntroStepPage` ở `:57` (trang bước: pill `:101`, badge `:112`) |
 | `Sources/Features/Intro/IntroDecision.swift:30` | Quyết định thuần tuý: `IntroKeys` ở `:19-26` (`intro.lineage`, `intro.seenVersion`, `whatsnew.seenMajor`); `welcomeVersion = "1.6.0"` ở `:33`; `whatsNewFirstMajor = 2` ở `:36`; `lineage(...)` ở `:46`; `decide(...)` ở `:56`; `whatsNewIsDue(...)` ở `:70` |
 | `Sources/Features/Intro/IntroRecords.swift:5` | Đọc/ghi UserDefaults: `recordLineage` ở `:8` (chỉ ghi lần đầu), `claimDuePresentation` ở `:20` (quyết định + ghi trước khi mở cửa sổ) |
@@ -89,7 +89,7 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
   (`Tests/IntroDecisionTests.swift` 22 test, `Tests/IntroRecordsTests.swift` 11
   test).
 - `IntroWindow.showIfDue()` đợi setup xong và không còn trên màn hình nên không
-  bao giờ đè lên setup (`IntroView.swift461-465`).
+  bao giờ đè lên setup (`IntroView.swift464-467`).
 
 ## Cách kiểm chứng tài liệu này còn đúng
 
@@ -102,12 +102,12 @@ ls Sources/Features/Intro    # IntroDecision.swift, IntroRecords.swift, IntroTou
 # 2. Các mốc quyết định và cửa sổ.
 grep -n "static let welcomeVersion\|static let whatsNewFirstMajor\|static func lineage\|static func decide\|static func whatsNewIsDue" Sources/Features/Intro/IntroDecision.swift
 # kỳ vọng lần lượt: :33, :36, :46, :56, :70
-grep -n "static func recordLaunchLineage\|static func showIfDue\|static func show()" Sources/Features/Intro/IntroView.swift   # :453, :461, :476
+grep -n "static func recordLaunchLineage\|static func showIfDue\|static func show()" Sources/Features/Intro/IntroView.swift   # :459, :467, :482
 grep -n "enum IntroRecords\|static func recordLineage\|static func claimDuePresentation" Sources/Features/Intro/IntroRecords.swift   # :5, :8, :20
 
 # 3. Tour bốn trang: hai loại trang, điều hướng và bốn key copy điều hướng.
 grep -n "struct IntroHeroPage\|struct IntroStepPage" Sources/Features/Intro/IntroTourPages.swift   # :12, :57
-grep -n "private var pageDots\|private func goTo\|private var footer" Sources/Features/Intro/IntroView.swift   # :190, :228, :133
+grep -n "private var pageDots\|private func goTo\|private var footer" Sources/Features/Intro/IntroView.swift   # :190, :234, :133
 grep -n '"briefing.page' Resources/Localization/copy/copy.json   # :1102, :1112, :1122, :1132
 
 # 4. Caller ở App.swift: ghi lineage trước setup, hỏi cửa sổ sau setup.
