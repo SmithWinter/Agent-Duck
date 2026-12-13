@@ -44,7 +44,6 @@ struct IntroView: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.lg) {
-            mark
             stage
             footer
         }
@@ -80,14 +79,19 @@ struct IntroView: View {
         }
     }
 
-    /// The changing page, centered in what is left between the mark and the
-    /// footer. It scrolls only when the window is too short or the text too large.
+    /// The mark and the changing page, centered together between the title bar
+    /// and the footer so they read as one cluster. The mark sits outside the
+    /// page, so it never slides with it, and it scrolls only when the window is
+    /// too short or the text too large.
     private var stage: some View {
         GeometryReader { geo in
             ScrollView(.vertical, showsIndicators: false) {
                 VStack(spacing: 0) {
                     Spacer(minLength: 0)
-                    page
+                    VStack(spacing: Theme.Space.lg) {
+                        mark
+                        page
+                    }
                     Spacer(minLength: 0)
                 }
                 .frame(minHeight: geo.size.height)
