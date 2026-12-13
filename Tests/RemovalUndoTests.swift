@@ -184,6 +184,21 @@ final class RemovalUndoTests: XCTestCase {
         XCTAssertNil(history.pendingRemoval)
     }
 
+    func testUndoKeepsTheInstalledAppOnDisk() throws {
+        let record = try add("Dark Reader")
+        let app = try XCTUnwrap(record.installedPath)
+
+        history.remove(record)
+        history.undoRemoval()
+
+        // Changing your mind inside the window puts the record back and never
+        // touches the app: it is still installed, and nothing went to the Trash.
+        XCTAssertEqual(history.records.first?.id, record.id)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app),
+                      "undoing inside the window leaves the app where it was")
+        XCTAssertFalse(try trashContents().contains { $0.hasSuffix(".app") })
+    }
+
     // MARK: - Commit
 
     func testCommitDropsTheRecordForGood() throws {
