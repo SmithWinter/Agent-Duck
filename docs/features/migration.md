@@ -21,11 +21,11 @@ Feature này có hai nửa, cùng nằm ở `Sources/Features/Migration/`:
    idempotent và lỗi thì chỉ log, không crash (`LegacyMigration.swift:4-5`).
    Xem thêm ghi chú ở README gốc về việc bản 1.4.0 được Sparkle báo cập nhật.
 2. Chuyển sang máy Mac khác: trong Cài đặt → Nâng cao, card "Chuyển sang máy Mac
-   khác" (`settings.advanced.migration.title`, `copy.json:602`) có hai
-   nút "Xuất bản sao lưu…" và "Nhập bản sao lưu…" (`copy.json:612`,
+   khác" (`settings.advanced.migration.title`, `copy.json:612`) có hai
+   nút "Xuất bản sao lưu…" và "Nhập bản sao lưu…" (`copy.json:622`,
    `MigrationSection` ở `Sources/Features/Migration/MigrationArchive.swift:274`,
    được gắn vào trang Advanced ở
-   `Sources/Features/Advanced/AdvancedSettingsPage.swift32`). Xuất ghi một file
+   `Sources/Features/Advanced/AdvancedSettingsPage.swift:36`). Xuất ghi một file
    `Agent Duck extensions.zip` (mặc định) chứa `vibeduck-extensions.json` và thư
    mục `sources/`; trạng thái "Đang xuất…" / "Đã xuất N extension." hiện ngay
    dưới hàng (`copy-settings.json`, các key `settings.advanced.migration.*`).
@@ -43,7 +43,7 @@ Feature này có hai nửa, cùng nằm ở `Sources/Features/Migration/`:
 
 | File | Vai trò |
 |---|---|
-| `Sources/Features/Migration/LegacyMigration.swift:19` | `run()` ở `:19` — điểm vào duy nhất, gọi ở `Sources/App.swift177` (bỏ qua khi chạy test host); `:23` Dev build bỏ qua toàn bộ; `migrateDefaults` ở `:38`; `migrateApplicationSupport` + `rewriteHistoryPaths` ở `:65`, `:83`; `removeOldAppCopies`/`unregisterExtensions` ở `:112`, `:134` chỉ chạy ở bản release (`:28`) |
+| `Sources/Features/Migration/LegacyMigration.swift:24` | `run()` ở `:24` — điểm vào duy nhất, gọi ở `Sources/App.swift:202` (bỏ qua khi chạy test host); `:28` Dev build bỏ qua toàn bộ; `migrateDefaults` ở `:50`; `migrateApplicationSupport` + `rewriteHistoryPaths` ở `:77`, `:95`; `removeOldAppCopies`/`unregisterExtensions` ở `:124`, `:146` |
 | `Sources/Features/Migration/MigrationArchive.swift:10` | Manifest `vibeduck-extensions.json` ở `:10` (đọc cả tên manifest cũ ở `:12`); `formatVersion = 2` ở `:27` (đọc được cả bản `format` = 1); `export(_:to:zip:)` ở `:77`; `unpack(_:into:)` ở `:145`; `confinedSource` ở `:228`; `removeExtracted` ở `:239`; `ditto` với timeout 600 giây ở `:254`; `MigrationSection` (UI trong Cài đặt) ở `:274` |
 
 ## Trạng thái hiện tại
@@ -67,15 +67,15 @@ Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 ls Sources/Features/Migration    # LegacyMigration.swift, MigrationArchive.swift
 
 # 2. LegacyMigration được gọi đầu launch, và Dev build tự bỏ qua.
-grep -n "LegacyMigration.run()" Sources/App.swift                 # :175
-grep -n "static func run()\|guard !AppPaths.isDevBuild" Sources/Features/Migration/LegacyMigration.swift   # :19, :23
+grep -n "LegacyMigration.run()" Sources/App.swift                 # :202
+grep -n "static func run()\|guard !AppPaths.isDevBuild" Sources/Features/Migration/LegacyMigration.swift   # :24, :28
 
 # 3. Các mốc của MigrationArchive.
 grep -n "static let formatVersion\|static func export\|static func unpack\|static func confinedSource\|struct MigrationSection" Sources/Features/Migration/MigrationArchive.swift
 # kỳ vọng lần lượt: :27, :77, :145, :228, :274
 
 # 4. MigrationSection được gắn vào trang Advanced của Cài đặt.
-grep -n "MigrationSection" Sources/Features/Advanced/AdvancedSettingsPage.swift   # :32
+grep -n "MigrationSection" Sources/Features/Advanced/AdvancedSettingsPage.swift   # :36
 
 # 5. Số test của đơn vị archive.
 grep -c "func test" Tests/MigrationArchiveTests.swift       # 2
@@ -83,9 +83,9 @@ grep -c "MigrationArchive" Tests/ArchiveSlotMigrationTests.swift Tests/InputVali
 # kỳ vọng: ArchiveSlotMigrationTests.swift:7 và InputValidationTests.swift:8
 
 # 6. Chuỗi giao diện khớp với bảng copy.
-grep -n '"settings.advanced.migration.export"' Resources/Localization/copy/copy.json   # :612
-grep -n '"settings.advanced.migration.title"' Resources/Localization/copy/copy.json    # :602
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (472 keys)"
+grep -n '"settings.advanced.migration.export"' Resources/Localization/copy/copy.json   # :622
+grep -n '"settings.advanced.migration.title"' Resources/Localization/copy/copy.json    # :612
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (588 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–6 cho kết quả khác mô tả, tài liệu này đã lệch và

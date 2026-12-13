@@ -3,8 +3,8 @@
 Nhóm này theo dõi các extension đã cài xem Safari còn tải được không, nhắc khi
 chứng chỉ Apple Development sắp hết hạn, và gom chẩn đoán để người dùng gửi báo
 lỗi. Tất cả đều chạy nền trong app: hai monitor được khởi động từ
-`VibeduckApp.bootstrap()` (`Sources/App.swift239-240`), các mục menu Help gọi
-thẳng vào export (`Sources/App.swift534-542`).
+`VibeduckApp.bootstrap()` (`Sources/App.swift264,268`), các mục menu Help gọi
+thẳng vào export (`Sources/App.swift593-603`).
 
 ## Người dùng thấy gì
 
@@ -39,7 +39,7 @@ thẳng vào export (`Sources/App.swift534-542`).
    banner với tiêu đề `Có extension cần chú ý (%d)` (key
    `settings.extensions.health.banner.count`), mỗi dòng là `Tên: lý do`, và nút
    `Sửa tất cả` (key `settings.extensions.health.fix_all`) — banner được vẽ ở
-   `SettingsView.swift:475`. Mỗi dòng extension trên trang còn có pill trạng thái:
+   `SettingsView.swift:512`. Mỗi dòng extension trên trang còn có pill trạng thái:
    `Đạt chuẩn`, `Chưa ký bằng tài khoản Apple`, `Cần ký lại`, `Chưa bật trong
    Safari`, `Bản gốc` và `Đã gỡ ngoài app` (các key `settings.extensions.status.*`,
    riêng pill native là `settings.extensions.status.native`) — pill `Bản gốc` chỉ để báo:
@@ -56,31 +56,31 @@ thẳng vào export (`Sources/App.swift534-542`).
    `1 extension cần chú ý` / `%d extension cần chú ý` (key `health.notify.headline_one` /
    `health.notify.headline_many`), thân là tối đa 3 dòng `Tên: lý do` rồi
    `…và %d nữa` (key `menubar.deliveries.more`). Bấm vào thông báo mở Cài đặt
-   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:501`).
+   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:511`).
    App bị gỡ ngoài app có thông báo riêng, không thay banner lỗi đang hiện:
    identifier `HealthNotifications.extensionsRemovedID = "extension-removed"`
-   (`ExtensionHealthMonitor.swift:474`), tiêu đề `1 extension đã bị gỡ` /
+   (`ExtensionHealthMonitor.swift:484`), tiêu đề `1 extension đã bị gỡ` /
    `%d extension đã bị gỡ` (`health.notify.removed.headline_one` / `_many`), thân
    nêu tên extension rồi gợi ý mở Cài đặt (`health.notify.removed.body_one`, nhiều
    hơn 3 tên thì nối `menubar.deliveries.more` như thông báo lỗi). Cặp
    `id:removed` nằm chung `extensionHealth.announced` với các cặp lỗi và chỉ rời
    tập khi app xuất hiện lại — cài lại rồi gỡ tiếp thì báo lại đúng một lần.
 5. **Sửa tất cả (Fix All).** Nút `Sửa tất cả` trên banner sửa lần lượt từng
-   extension lỗi (`BulkActions.fixAll`, `BulkActions.swift:196-224`): lỗi `notRegistered` thì đăng ký
+   extension lỗi (`BulkActions.fixAll`, `BulkActions.swift:390`): lỗi `notRegistered` thì đăng ký
    lại bằng `pluginkit -a`, các lỗi chữ ký thì ký lại bằng `ExtensionResigner`
    (xem [resign.md](resign.md)). Trong lúc chạy, banner hiện `Đang sửa %d/%d…`
    (key `settings.extensions.health.progress`) kèm thanh tiến trình. Xong thì
    monitor quét lại; chỉ những cái còn lỗi mới được báo trong dialog kết quả.
 6. **Nhắc chứng chỉ sắp hết hạn.** `CertificateExpiryMonitor` đọc chứng chỉ
    Apple Development từ keychain (mỗi 6 giờ, lần đầu sau 25 giây —
-   `CertificateExpiryMonitor.swift:56-69`). Còn **30 ngày** (`warningWindow`,
+   `CertificateExpiryMonitor.swift:51-63`). Còn **30 ngày** (`warningWindow`,
    `CertificateExpiryMonitor.swift:25`) thì trang General hiện banner với tiêu
    đề `Chứng chỉ Apple Development của bạn hết hạn sau %d ngày` (key
    `cert.expiry.headline_days`, số 1 ngày là `cert.expiry.headline_one`), mô tả
    `cert.expiry.description`, và nút `Mở Xcode` (key `cert.expired.action.renew`).
    Khi mở Cài đặt, một sheet hiện lên với nút `Nhắc lại sau`
    (key `cert.expired.action.dismiss`, ẩn 1 ngày) và đường dẫn gia hạn trong
-   Xcode (key `cert.expiry.path`) — sheet ở `SettingsView.swift:135-146`, logic
+   Xcode (key `cert.expiry.path`) — sheet ở `SettingsView.swift:138`, logic
    snooze ở `CertificateExpiryDialog.swift:8-16`. Đã hết hạn thì headline đổi
    thành `cert.expiry.headline_expired` và mô tả `cert.expiry.description_expired`.
    App còn đăng thông báo nhắc tối đa mỗi ngày một lần khi sắp hết hoặc đã hết
@@ -88,7 +88,7 @@ thẳng vào export (`Sources/App.swift534-542`).
    chỉ đã lưu lần trước, banner đổi thành `Đã tìm thấy chứng chỉ mới` (key
    `cert.renewed.headline`) với nút `Ký lại tất cả` (key
    `settings.extensions.list.resign_all`); chạy `Ký lại tất cả` sạch thì cờ
-   `renewalPending` mới tắt (`CertificateExpiryMonitor.swift:83-87`).
+   `renewalPending` mới tắt (`CertificateExpiryMonitor.swift:93-97`).
 7. **Báo lỗi (feedback).** Help → `Báo lỗi…` (key `help.menu.report_problem`) hoặc
    nút `Gửi báo lỗi` (key `report.send.button`) trên thẻ báo lỗi của một lần
    convert mở `FeedbackSheet`: tiêu đề sheet `Báo lỗi` (key
@@ -124,9 +124,9 @@ thẳng vào export (`Sources/App.swift534-542`).
 |---|---|---|
 | `Sources/Features/Health/ExtensionHealthMonitor.swift` | Monitor quét sức khoẻ các extension đã cài, giữ `issues` và `removed`, watcher thư mục + quét khi kích hoạt, đăng thông báo, định tuyến click notification | class ở `:34`, `start` ở `:136`, `scanOnActivation` ở `:163`, `clearRemoved` ở `:210`, `scan` ở `:233`, `reportsAsRemoved` ở `:297`, `apply` ở `:364`, `announce` ở `:426`, `headline` ở `:469`, `HealthNotifications` ở `:480` |
 | `Sources/Features/Health/InstallFolderWatcher.swift` | `DispatchSource` trên thư mục cha của các `installedPath`, gọi lại khi thư mục đổi (xoá trong Finder là một lần rename) | class `:12`, `update` `:19`, `stop` `:34` |
-| `Sources/Features/Health/HealthBanner.swift` | `NoticeBanner` khung chung, `ExtensionHealthCopy` (pill key/symbol/tint), `ExtensionHealthPill`, `HealthBanner` (banner + nút Sửa tất cả), `CertificateBanner` | `NoticeBanner` `:5`, `ExtensionHealthCopy` `:74`, `HealthBanner` `:166`, `CertificateBanner` `:224` |
-| `Sources/Features/Health/CertificateExpiryMonitor.swift` | Theo dõi chứng chỉ Apple Development, trạng thái `ok`/`expiringSoon`/`expired`, cờ cert mới | class `:8`, `warningWindow` 30 ngày `:25`, `status(expires:now:)` `:73`, `renewalResigned` `:83`, `notifyExpiryIfDue` `:127` |
-| `Sources/Features/Health/CertificateExpiryDialog.swift` | Sheet cảnh báo trong 30 ngày / đã hết hạn, nút Nhắc lại sau và Mở Xcode | struct `:6`, `snoozeKey` `:8`, `remindLater` `:16`, `openXcode` `:27` |
+| `Sources/Features/Health/HealthBanner.swift` | `NoticeBanner` khung chung, `ExtensionHealthCopy` (pill key/symbol/tint), `ExtensionHealthPill`, `HealthBanner` (banner + nút Sửa tất cả), `CertificateBanner` | `NoticeBanner` `:5`, `ExtensionHealthCopy` `:74`, `HealthBanner` `:172`, `CertificateBanner` `:245` |
+| `Sources/Features/Health/CertificateExpiryMonitor.swift` | Theo dõi chứng chỉ Apple Development, trạng thái `ok`/`expiringSoon`/`expired`, cờ cert mới | class `:8`, `warningWindow` 30 ngày `:25`, `status(expires:now:)` `:83`, `renewalResigned` `:93`, `notifyExpiryIfDue` `:137` |
+| `Sources/Features/Health/CertificateExpiryDialog.swift` | Sheet cảnh báo trong 30 ngày / đã hết hạn, nút Nhắc lại sau và Mở Xcode | struct `:6`, `snoozeKey` `:8`, `remindLater` `:17`, `openXcode` `:28` |
 | `Sources/Features/Health/DiagnosticsExport.swift` | Gom trạng thái máy thành một file text để đính kèm báo lỗi; không tự gửi đi đâu | enum `:8`, `report(_:)` `:42`, `liveInput()` `:99`, `save()` `:118` |
 | `Sources/Features/Health/StatsExport.swift` | Ghi thống kê thu thập được ra file JSON do người dùng chọn | `save()` `:11` |
 | `Sources/Features/Health/StatsReport.swift` | Khối stats cho form gửi: giới hạn 10 mục, tiêu đề tối đa 200 ký tự và qua che | `entryLimit` `:14`, `subject` `:23`, `statsBlock` `:30` |
@@ -135,7 +135,7 @@ thẳng vào export (`Sources/App.swift534-542`).
 | `Sources/Features/Health/ReportEndpoint.swift` | Đích form endpoint nhận báo cáo (chỉ https); rỗng thì mọi báo cáo ở lại trên đĩa | `urlString` `:17`, `url(from:)` `:27`, `isConfigured` `:38` |
 | `Sources/Features/Health/ReportUploader.swift` | Một POST duy nhất, không retry; chỉ 2xx mới tính là đã gửi | `timeout` 15s `:25`, `upload` `:35`, `payload` `:59`, `send` `:82` |
 | `Sources/Features/Health/ReportStore.swift` | Lưu báo cáo ra đĩa khi gửi thất bại, giữ 5 file mới nhất | `write` `:24`, `fileURL` `:34`, `keptReports` `:41` |
-| `Sources/Features/Health/FeedbackSheet.swift` | State và sheet của form báo lỗi | `FeedbackSheetState` `:7`, `FeedbackSheet` `:28`, `submit` `:145`, `saveInstead` `:166` |
+| `Sources/Features/Health/FeedbackSheet.swift` | State và sheet của form báo lỗi | `FeedbackSheetState` `:7`, `FeedbackSheet` `:28`, `submit` `:164`, `saveInstead` `:185` |
 
 Các thành phần sanitaires liên quan: `ExtensionResigner.Health` và câu mô tả lỗi
 được định nghĩa trong [resign.md](resign.md) (`ExtensionResigner.swift:11-30` và
@@ -144,9 +144,9 @@ phần mở rộng `problem`/`isIssue` ở đầu `ExtensionHealthMonitor.swift:
 ## Trạng thái hiện tại
 
 - **Xong, chạy thật trong app đã build.** Cả hai monitor đều được start từ
-  `VibeduckApp.bootstrap()` (`Sources/App.swift239-240`) — `bootstrap` chỉ bị
+  `VibeduckApp.bootstrap()` (`Sources/App.swift264,268`) — `bootstrap` chỉ bị
   chặn bởi test host, không bị chặn trong bundle phát hành. Banner, dialog, các
-  mục menu Help (`Sources/App.swift534-542`) và nút trên thẻ lỗi
+  mục menu Help (`Sources/App.swift593-603`) và nút trên thẻ lỗi
   (`UserModeView.swift:492`, `:537`) đều nối vào các thành phần trên. Không có
   phần nào của nhóm Health bị tắt trong bundle đã build; các đường không chạy
   được trong một bundle đã build được liệt kê ở `docs/architecture/migration.md`
@@ -162,10 +162,10 @@ phần mở rộng `problem`/`isIssue` ở đầu `ExtensionHealthMonitor.swift:
   `removed`, record `installedPath == nil` không bao giờ bị gỡ, `clearRemoved`
   xoá trạng thái gỡ ngay khi một lần chuyển đổi lại xong (không chờ lần quét
   trễ 10 giây), và watcher nhận thay đổi trong thư mục được theo dõi.
-- **Chưa (localization):** câu mô tả cho trạng thái `invalidSignature`
-  (`ExtensionHealthMonitor.swift:12`) là `String(localized:)` nhưng chưa có key
-  trong `Resources/Localization/vi.lproj/Localizable.strings`, nên khi app chạy
-  tiếng Việt nó hiện nguyên chuỗi Anh. Các trạng thái còn lại đã có bản Việt
+- **Đã có bản Việt cho mọi trạng thái.** Các câu mô tả trong
+  `ExtensionHealthMonitor.swift:6-30` đều là `String(localized:)` và đều có key
+  trong `Resources/Localization/vi.lproj/Localizable.strings`, kể cả
+  `invalidSignature` (`:350`), nên app chạy tiếng Việt không còn hiện chuỗi Anh
   (kiểm bằng lệnh ở mục kiểm chứng).
 - **Code chết:** không có file nào trong `Features/Health/` là code chết.
 
@@ -225,8 +225,8 @@ grep -c "func test" Tests/ExtensionHealthMonitorTests.swift Tests/ExtensionResig
   Tests/ReportUploaderTests.swift Tests/ReportExcerptTests.swift Tests/DiagnosticsExportTests.swift
 # kỳ vọng: 17, 22, 7, 30, 9, 10, 11
 
-# 6. Câu .invalidSignature chưa có bản Việt (trạng thái "chưa" ở trên còn đúng).
-grep -c "no longer matches the app" Resources/Localization/vi.lproj/Localizable.strings   # kỳ vọng: 0
+# 6. Câu mô tả .invalidSignature đã có bản Việt.
+grep -c "no longer matches the app" Resources/Localization/vi.lproj/Localizable.strings   # kỳ vọng: 1 (dòng :350)
 
 # 7. Không có khẳng định sai về notarize trong tài liệu này (dấu [z] để lệnh
 #    không tự khớp với chính nó).

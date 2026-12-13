@@ -73,7 +73,7 @@ cross-fade 150 ms giữa hai trạng thái của mark (`DuckScene.crossfade` =
 | `Sources/Features/AgentMode/DuckShapes.swift` | Geometry và path của mark (canvas 768, các pivot, màu teal) cùng `SVGPath` parser tối thiểu cho path data |
 | `Sources/Features/AgentMode/TransformationOverlay.swift:9` | Overlay toàn cửa sổ: chạy `DuckPlay`, hiện lời chào và tem, thông báo VoiceOver (`announce`), `RevealGreeting` chọn lời chào theo giờ (`:123-137`) |
 | `Sources/Design/AppMode.swift:6-14` | `AppMode` (standard/agent) và `ModeStore` giữ mode vào UserDefaults |
-| `Sources/App.swift242` | Nơi duy nhất gọi `AgentModeCoordinator.shared.start()` lúc launch |
+| `Sources/App.swift270` | Nơi duy nhất gọi `AgentModeCoordinator.shared.start()` lúc launch |
 
 ## Trạng thái hiện tại
 
@@ -99,7 +99,7 @@ grep '"reveal.stamp.text"' Resources/Localization/vi.lproj/CopyAgent.strings    
 grep '"mark.label"' Resources/Localization/vi.lproj/CopyAgent.strings             # "Agent D"
 
 # 2. Coordinator được gọi đúng một lần ở launch.
-grep -n 'AgentModeCoordinator.shared.start()' Sources/App.swift                   # 240
+grep -n 'AgentModeCoordinator.shared.start()' Sources/App.swift                   # 270
 
 # 3. Các hằng số thời gian của timeline đúng như tài liệu.
 grep -n 'static let landing\|static let crossfade\|static let suitDownEnd' Sources/Features/AgentMode/DuckScene.swift

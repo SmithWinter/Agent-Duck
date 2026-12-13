@@ -25,27 +25,27 @@ chọn bằng checkbox rồi convert một lô qua `ConversionQueue` (xem
 4. **Danh sách theo profile.** Mỗi hàng: checkbox, icon, tên extension, dòng phụ
    "<Browser> • <version>", trạng thái nếu có ("Đã có trong Safari" `import.status.in_safari`,
    "Đang tắt trong %@" `import.status.off`, "Nạp dạng thư mục" `import.status.unpacked` —
-   `status(_:)` ở `ChromeImportView.swift271`), và badge bên phải: "Có dữ liệu cài đặt"
+   `status(_:)` ở `ChromeImportView.swift272`), và badge bên phải: "Có dữ liệu cài đặt"
    (`import.row.settings_found`) nếu extension có chrome.storage, "Bản Safari"
    (`import.row.safari_version`) nếu đã có bản chính thức (xem
    [safari-alternatives.md](safari-alternatives.md)).
 5. **Tick mặc định.** Khi quét xong, các extension được tick sẵn nếu: đang bật trong
    trình duyệt, không phải nạp dạng thư mục, chưa có trong Safari và không có bản
-   Safari chính thức (`load()` ở `ChromeImportView.swift299-321`); tick của người dùng
+   Safari chính thức (`load()` ở `ChromeImportView.swift297-320`); tick của người dùng
    được giữ qua một lần quét lại (`ChromeImportSelection.merged`, `:34`).
 6. **Chuyển đổi.** Footer có "Hủy" (`import.action.cancel`) và "Chuyển đổi mục đã chọn"
    hoặc "Chuyển đổi mục đã chọn (%d)" (`import.action.convert` / `import.action.convert_count`,
-   `footer` ở `ChromeImportView.swift280`). Bấm chuyển đổi: sheet đóng, mỗi extension được
+   `footer` ở `ChromeImportView.swift281`). Bấm chuyển đổi: sheet đóng, mỗi extension được
    chọn được copy vào `Caches/import/<chromeId>/` qua `BrowserExtensionScanner.stage`
    (bỏ `_metadata/` và `verified_contents.json` của Chrome, `BrowserExtensionScanner.swift:52-76`),
-   rồi vào queue sau 0,35 giây (`start()` ở `ChromeImportView.swift323`). Nếu app đang bận,
+   rồi vào queue sau 0,35 giây (`start()` ở `ChromeImportView.swift321`). Nếu app đang bận,
    sheet giữ nguyên lựa chọn và chỉ mở cửa sổ chính lên.
 
 ## File chính
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
-| `Sources/Features/ChromeImport/ChromeImportView.swift` | State mở sheet, menu command, view danh sách + footer | `ChromeImport` `:7`, `hasBrowsers` `:15`, `present` `:23`, `ChromeImportSelection` `:34`, `ChromeImportCommands` `:42`, `ChromeImportView` `:59`, `status` `:270`, `footer` `:279`, `load` `:298`, `start` `:322` |
+| `Sources/Features/ChromeImport/ChromeImportView.swift` | State mở sheet, menu command, view danh sách + footer | `ChromeImport` `:7`, `hasBrowsers` `:15`, `present` `:23`, `ChromeImportSelection` `:34`, `ChromeImportCommands` `:42`, `ChromeImportView` `:59`, `status` `:272`, `footer` `:281`, `load` `:297`, `start` `:321` |
 | `Sources/Features/ChromeImport/BrowserExtensionScanner.swift` | Quét và dàn (stage) extension từ profile trình duyệt | `InstalledBrowserExtension` `:5`, `scan()` `:41`, `stage` `:52`, `scan(profile:)` `:97` |
 | `Sources/Features/Shared/ChromiumBrowsers.swift` | Danh mục 9 trình duyệt Chromium, đường dẫn `Application Support`, profile, kiểm tra quyền | `ChromiumBrowser` `:5` (cases `:6`), `userDataDir` `:39`, `usesChromeWebStore` `:46`, `BrowserProfile` `:52`, `BrowserProfiles.all/installed/blocked` `:74/:80/:88`, `privacySettingsURL` `:103`, `profiles(of:)` `:105` |
 
@@ -70,7 +70,7 @@ grep -n "case chrome, chromeBeta" Sources/Features/Shared/ChromiumBrowsers.swift
 
 # 2. Các điểm vào đã trích dẫn đúng chỗ.
 grep -n "static var hasBrowsers\|static func present\|struct ChromeImportCommands\|struct ChromeImportView\|private func load\|private func start\|private func status\|private var footer" Sources/Features/ChromeImport/ChromeImportView.swift
-# phải ra lần lượt: :15, :23, :42, :59, :298, :322, :270, :279
+# phải ra lần lượt: :15, :23, :42, :59, :297, :321, :272, :281
 grep -n "static func scan()\|static func stage" Sources/Features/ChromeImport/BrowserExtensionScanner.swift   # :41 và :52
 grep -n "static func all()\|static func installed()\|static func blocked()\|static let privacySettingsURL" Sources/Features/Shared/ChromiumBrowsers.swift
 # phải ra lần lượt: :74, :80, :88, :103

@@ -1,9 +1,12 @@
 # Phím tắt / App Intents (Features/Shortcuts)
 
-App cung cấp hai action cho Shortcuts qua App Intents, nằm trong target app
+App cung cấp bốn action cho Shortcuts qua App Intents, nằm trong target app
 chính (không có extension target riêng): `import AppIntents` ở
-`VibeduckIntents.swift:1`. Cả hai đều mở app khi chạy (`openAppWhenRun = true` ở
-`VibeduckIntents.swift:15` với intent convert).
+`VibeduckIntents.swift:1`. Hai action đầu được mô tả dưới đây — convert một file
+và liệt kê extension đã cài; hai action còn lại là `ConvertFromLinkIntent`
+(`:104`, tải `.zip`/`.crx` từ một link rồi convert) và `ResignExtensionsIntent`
+(`:178`, ký lại các extension Safari đang báo lỗi). Cả bốn đều mở app khi chạy
+(`openAppWhenRun = true`, ví dụ `VibeduckIntents.swift:50` với intent convert).
 
 ## Người dùng thấy gì
 
@@ -13,24 +16,24 @@ chính (không có extension target riêng): `import AppIntents` ở
    Kết quả trả về cho shortcut là đường dẫn `.app` đã cài (hoặc tên mục nếu
    không có đường dẫn). Nếu app đang bận convert cái khác, shortcut báo lỗi
    "bận" thay vì huỷ việc đang chạy. Tiêu đề action là chuỗi Anh hardcode
-   `Convert Chrome Extension` (`VibeduckIntents.swift:13`).
+   `Convert Chrome Extension` (`VibeduckIntents.swift:48`).
 2. **List Converted Extensions** — action trả về danh sách tên các extension đã
    chuyển đổi và app vẫn còn trên đĩa (đọc từ history, lọc theo
    `installedPath` còn tồn tại). Tiêu đề hardcode `List Converted Extensions`
-   (`VibeduckIntents.swift:80`). Đây là action được đăng làm app shortcut với
+   (`VibeduckIntents.swift:253`). Đây là action được đăng làm app shortcut với
    phrase `List my \(.applicationName) extensions`
-   (`VibeduckShortcuts.appShortcuts`, `VibeduckIntents.swift:93-97`).
+   (`VibeduckShortcuts.appShortcuts`, `VibeduckIntents.swift:267-269`).
 3. **An toàn với file từ shortcut.** Shortcuts có thể chuyển bytes thay vì đường
    dẫn; app ghi ra thư mục tạm với tên đã được làm sạch — chỉ giữ thành phần
    cuối của tên file, nên một tên như `../../LaunchAgents/x.plist` không thể
    khiển việc ghi thoát ra khỏi thư mục tạm. Không có tên hợp lệ thì dùng
-   `extension.zip` (`ShortcutFileName.sanitized`, `VibeduckIntents.swift:65-77`).
+   `extension.zip` (`ShortcutFileName.sanitized`, `VibeduckIntents.swift:86`).
 
 ## File chính
 
 | File | Vai trò | Neo đã kiểm tra |
 |---|---|---|
-| `Sources/Features/Shortcuts/VibeduckIntents.swift` | Cả hai intent + `AppShortcutsProvider` + làm sạch tên file | `import AppIntents` `:1`, `ConvertExtensionIntent` `:12` (title `:13`, `openAppWhenRun` `:15`, `perform` `:21`), `ShortcutFileName` `:65`, `ListConvertedExtensionsIntent` `:79` (title `:80`), `VibeduckShortcuts` `:93` (`appShortcuts` `:94`) |
+| `Sources/Features/Shortcuts/VibeduckIntents.swift` | Bốn intent + `AppShortcutsProvider` + làm sạch tên file | `import AppIntents` `:1`, `ConvertExtensionIntent` `:47` (title `:48`, `openAppWhenRun` `:50`, `perform` `:56`), `ShortcutFileName` `:86`, `ListConvertedExtensionsIntent` `:252` (title `:253`), `VibeduckShortcuts` `:266` (`appShortcuts` `:267`), `ConvertFromLinkIntent` `:104`, `ResignExtensionsIntent` `:178` |
 
 Liên quan: hàng đợi mà intent convert dùng là `ConversionQueue` — xem
 [shared.md](shared.md); việc ký trong phiên shortcut đó hỏi một lần như mọi
@@ -59,7 +62,7 @@ head -1 Sources/Features/Shortcuts/VibeduckIntents.swift   # kỳ vọng: import
 
 # 2. Các neo dòng chốt.
 grep -n "struct ConvertExtensionIntent\|struct ListConvertedExtensionsIntent\|struct VibeduckShortcuts\|enum ShortcutFileName\|static var appShortcuts\|static var openAppWhenRun" Sources/Features/Shortcuts/VibeduckIntents.swift
-# kỳ vọng: 12, 79, 93, 65, 94, 15
+# kỳ vọng: 47, 50, 86, 107, 181, 220, 252, 266, 267
 
 # 3. Intent convert đi qua hàng đợi chung (không có đường convert riêng).
 grep -n "ConversionQueue.shared" Sources/Features/Shortcuts/VibeduckIntents.swift   # phải có, trong perform()

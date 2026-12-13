@@ -127,7 +127,7 @@ grep -n '"briefing.action.cta"' Resources/Localization/copy/copy.json           
 grep -n '"whatsnew.header.title"' Resources/Localization/copy/copy-whatsnew.json  # :12
 grep -n '"whatsnew.action.cta"' Resources/Localization/copy/copy-whatsnew.json     # :82
 grep -n 'circle.fill"' Sources/Features/Intro/IntroView.swift                    # :32, :34, :36
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (566 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (588 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–7 cho kết quả khác mô tả, tài liệu này đã lệch và

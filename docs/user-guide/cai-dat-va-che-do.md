@@ -3,35 +3,35 @@
 Chương này đi qua toàn bộ cửa sổ **Cài đặt** (mở bằng nút bánh răng ở góc trên
 cửa sổ chính, menu **"Cài đặt…"**, hoặc phím tắt ⌘,), bốn trang, và các phím tắt. Cửa sổ Cài đặt có bốn trang ở thanh bên:
 **"Chung"**, **"Extensions"**, **"Nâng cao"**, **"Giới thiệu"**
-(`SettingsTab`, `Sources/SettingsView.swift:5-22`).
+(`SettingsTab`, `Sources/SettingsView.swift:5-20`).
 
 ## 1. Trang "Chung"
 
-(`generalPage`, `Sources/SettingsView.swift:263`)
+(`generalPage`, `Sources/SettingsView.swift:280`)
 
 - **Ngôn ngữ**: hai lựa chọn **English** / **Tiếng Việt**, hiển thị ngay bằng
   chính ngôn ngữ đó để bạn luôn tìm ra ngôn ngữ của mình. Đổi ngôn ngữ cần
   **khởi động lại app** — app hiện dòng **"Ngôn ngữ sẽ đổi khi Agent Duck khởi
   động lại. Khởi động lại ngay để áp dụng."** kèm nút **"Khởi động lại ngay"**
-  (`languageRow`, `Sources/SettingsView.swift:306-335`;
+  (`languageRow`, `Sources/SettingsView.swift:323`;
   `AppLanguage.apply()` ghi `AppleLanguages` cho app,
   `Sources/Features/Language/AppLanguage.swift:62-64`).
 - **Cập nhật ứng dụng**: bật/tắt **"Tự động kiểm tra bản cập nhật"**, kênh
   **"Kênh thử nghiệm"** (bản beta; tắt là chỉ nhận bản chính thức, và bản chính
   thức kế tiếp sẽ thay bản beta đang chạy), dòng **"Phiên bản %@"** kèm nút
-  **"Kiểm tra cập nhật…"** (`updatesRows`, `Sources/SettingsView.swift:383-431`).
+  **"Kiểm tra cập nhật…"** (`updatesRows`, `Sources/SettingsView.swift:400`).
   Cùng nút này có trong menu ứng dụng (**"Kiểm tra cập nhật…"**).
 - **Thiết lập & Cấu hình**: nút **"Chạy lại thiết lập…"** mở lại màn hình 4 bước
-  lần đầu (`setupRow`, `Sources/SettingsView.swift:433-446`).
+  lần đầu (`setupRow`, `Sources/SettingsView.swift:460`).
 - **Chữ ký**: chọn cách ký extension mới chuyển đổi — **"Tự động — team tốt
   nhất, ưu tiên trả phí"**, một **"Team <id>"** cụ thể (kèm nhãn **"Trả phí"**
   / **"Cá nhân"**), hoặc **"Ad-hoc (không có team)"**
-  (`signingSection`, `Sources/SettingsView.swift:337-381`). Ghi chú dưới cùng giải
+  (`signingSection`, `Sources/SettingsView.swift:354`). Ghi chú dưới cùng giải
   thích: ký bằng team cần chứng chỉ trong keychain, còn ad-hoc thì Safari tắt
   mỗi khi thoát.
 - **Chế độ Đặc vụ**: xem mục 4 bên dưới.
 - **Phản hồi**: nút **"Báo lỗi…"** mở form báo lỗi trên cửa sổ chính
-  (`feedbackRow`, `Sources/SettingsView.swift:291-304`).
+  (`feedbackRow`, `Sources/SettingsView.swift:308`).
 
 Banner về chứng chỉ Apple Development (sắp hết hạn / đã hết hạn / vừa gia hạn)
 cũng hiện ở đầu trang này — xem
@@ -39,7 +39,7 @@ cũng hiện ở đầu trang này — xem
 
 ## 2. Trang "Extensions"
 
-(`extensionsPage`, `Sources/SettingsView.swift:480`)
+(`extensionsPage`, `Sources/SettingsView.swift:509`)
 
 - **"Tích hợp Chrome Web Store"**: thẻ trạng thái nút "Add to Safari" — pill
   (bật/tắt) và nút **"Bật trong Safari"** (khi tắt) hoặc **"Mở Chrome Web Store"**
@@ -47,9 +47,9 @@ cũng hiện ở đầu trang này — xem
   biến mất; dòng cuối là **"Hàng tuần kiểm tra Chrome Web Store xem có bản mới
   không"** — bật lên để app tự kiểm tra và cập nhật các extension cài từ store
   (mỗi extension tối đa một lần mỗi tuần, và app tự thêm mình vào mục đăng nhập
-  để chạy nền; `storeCard`, `Sources/SettingsView.swift:498-556`, cơ chế ở
-  `Sources/ExtensionUpdater.swift:286-298`, login item ở
-  `Sources/ConverterViewModel+Lifecycle.swift:56-67`).
+  để chạy nền; `storeCard`, `Sources/SettingsView.swift:527-572`, cơ chế ở
+  `Sources/ExtensionUpdater.swift:305-322`, login item ở
+  `Sources/ConverterViewModel+Lifecycle.swift:97-110`).
 - **"Extension đã chuyển đổi (%d)"**: danh sách lịch sử. Ở đầu danh sách có nút
   **"Làm mới"** (quét lại các extension đang cài trên máy: khôi phục app đã chuyển đổi
   mà lịch sử không còn nhớ, và nhận diện các extension gốc của Safari) và nút
@@ -59,13 +59,13 @@ cũng hiện ở đầu trang này — xem
   Apple" / "Không còn ứng dụng trong ~/Applications" / cảnh báo cập nhật lỗi), pill
   trạng thái sức khoẻ, và menu ba chấm với: **"Chi tiết…"**, **"Kiểm tra cập nhật từ
   Chrome Web Store"** (chỉ khi extension từ store), **"Ký lại"**, **"Hiện trong Finder"**,
-  **"Gỡ bỏ"** (`extensionsCard`, `Sources/SettingsView.swift:558-...`, menu ở
+  **"Gỡ bỏ"** (`extensionsCard`, `Sources/SettingsView.swift:589`, menu ở
   `extensionMenu`). Dòng của app đã bị **gỡ ngoài app** đổi **"Ký lại"** / **"Hiện
   trong Finder"** thành **"Chuyển đổi lại"** (`settings.extensions.row.reconvert`, chỉ
   bật khi bản lưu nguồn còn và không có lần ký/chuyển nào đang chạy). Bấm vào tên một
   dòng mở sheet **"Chi tiết extension"** với đường dẫn app, danh tính ký, ngày hết
   hạn, sandbox, PlugInKit và nút **"Ký lại extension"**
-  (`Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift:15`). Sheet của một
+  (`Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift:7`). Sheet của một
   app đã bị gỡ ngoài app thay cặp nút đó bằng **"Chuyển đổi lại"**
   (`extension.detail.action.reconvert`) và **"Gỡ khỏi lịch sử"**
   (`extension.detail.action.remove`, vẫn qua bước xác nhận và 15 giây hoàn tác).
@@ -77,7 +77,7 @@ cũng hiện ở đầu trang này — xem
 
 ## 3. Trang "Nâng cao"
 
-(`AdvancedSettingsPage`, `Sources/Features/Advanced/AdvancedSettingsPage.swift8`)
+(`AdvancedSettingsPage`, `Sources/Features/Advanced/AdvancedSettingsPage.swift:7`)
 
 - **"Engine chuyển đổi"**: chỉ đọc — hiển thị **"Engine %@ (đi kèm app)"**; engine
   được build từ cùng repo và nằm trong bundle, không có gì để cài hay cập nhật
@@ -86,7 +86,7 @@ cũng hiện ở đầu trang này — xem
   đổi. **Trạng thái hiện tại:** engine native không còn cờ `--debug`/`--logs`,
   nên mục **"Xem nhật ký gỡ lỗi"** trong menu từng extension hiện **không hoạt
   động** (`DebugLog.isAvailable = false`,
-  `Sources/Features/Advanced/AdvancedConversionSettings.swift:65`). Log của lượt
+  `Sources/Features/Advanced/AdvancedConversionSettings.swift:78`). Log của lượt
   chạy vẫn xem được trên thẻ lỗi của cửa sổ chính qua **"Xem chi tiết"** và
   **"Sao chép nhật ký"**.
 - **"Cảnh báo chữ ký"**: bật để tắt vĩnh viễn cảnh báo trước khi chuyển đổi
@@ -108,7 +108,7 @@ cũng hiện ở đầu trang này — xem
 ## 4. Chế độ Đặc vụ (agent mode) và chế độ thường
 
 App có hai chế độ hiển thị, đổi bằng công tắc **"Chế độ Đặc vụ"** ở
-**Settings → Chung** (`agentModeRow`, `Sources/SettingsView.swift:448-470`).
+**Settings → Chung** (`agentModeRow`, `Sources/SettingsView.swift:475`).
 Khác nhau ở ba điểm (`AppMode`, `Sources/Design/AppMode.swift:6-8`):
 
 1. **Toàn bộ câu chữ trên giao diện** — mỗi chuỗi trong
@@ -129,15 +129,15 @@ nói và trang trí.
 Hiển thị tên app, **"Phiên bản %@ (Bản dựng %@)"**, dòng ghi công
 **"phát triển bởi Agent Duck"** và **"Vận hành bởi Agent Duck Engine"**, và mục
 **"Có gì mới"** với changelog của các bản (`AboutSettingsPage`,
-`Sources/Features/About/AboutSettingsPage.swift:9-60`).
+`Sources/Features/About/AboutSettingsPage.swift:6-79`).
 
 ## 6. Phím tắt và Shortcuts
 
 | Phím tắt | Lệnh |
 |---|---|
-| ⌘O | **"Chuyển đổi extension…"** (mở hộp chọn tệp, cho phép chọn nhiều) — `ConvertExtensionCommands`, `Sources/App.swift549-573` |
-| ⌘⇧I | **"Nhập từ trình duyệt…"** — `ChromeImportCommands`, `Sources/Features/ChromeImport/ChromeImportView.swift45-58` |
-| ⌘, | **"Cài đặt…"** — `AppMenuCommands`, `Sources/App.swift510-547` |
+| ⌘O | **"Chuyển đổi extension…"** (mở hộp chọn tệp, cho phép chọn nhiều) — `ConvertExtensionCommands`, `Sources/App.swift:609-641` |
+| ⌘⇧I | **"Nhập từ trình duyệt…"** — `ChromeImportCommands`, `Sources/Features/ChromeImport/ChromeImportView.swift:42-55` |
+| ⌘, | **"Cài đặt…"** — `AppMenuCommands`, `Sources/App.swift:549-606` |
 | ⌘Q | **"Thoát Agent Duck"** — nếu đang có lượt chuyển đổi, app hỏi **"Đang có một lần chuyển đổi. Vẫn thoát?"** |
 | ⌘V (trong cửa sổ chính) | dán nhanh link Chrome Web Store hoặc ID extension |
 
@@ -145,27 +145,28 @@ Trong app **Shortcuts** của macOS có hai action của Agent Duck
 (`Sources/Features/Shortcuts/VibeduckIntents.swift`):
 
 - **"Convert Chrome Extension"** — nhận một file `.zip`/`.crx`/thư mục, chuyển
-  đổi và trả về đường dẫn app đã cài (intent ở dòng 12).
+  đổi và trả về đường dẫn app đã cài (intent ở dòng 47).
 - **"List Converted Extensions"** — trả về tên các extension đã cài trong
-  Safari (intent ở dòng 79; có sẵn dưới dạng app shortcut với cụm "List my
-  extensions", dòng 94).
+  Safari (intent ở dòng 252; có sẵn dưới dạng app shortcut với cụm "List my
+  extensions", dòng 267).
 
 ## 7. Menu ở thanh menu
 
 Icon của app trên thanh menu mở một menu dựng lại mỗi lần bấm: dòng trạng thái
 (**"Sẵn sàng"** / **"Đang chuyển đổi…"** / **"Có extension cần chú ý"**, viết
 hoa), mục cảnh báo nếu có, rồi **"Mở Agent Duck"**, **"Chuyển đổi
-extension…"** (⌘O), **"Nhập từ trình duyệt…"** (⌘⇧I), **"Extension đã chuyển
-đổi"** (danh sách tối đa 8 mục mới nhất), **"Cài đặt…"** (⌘,), **"Hướng dẫn sử
+extension…"** (⌘O), **"Nhập từ trình duyệt…"** (⌘⇧I), **"Chuyển đổi
+gần đây"** (danh sách tối đa 5 mục mới nhất, key `menubar.menu.recent`),
+**"Cài đặt…"** (⌘,), **"Hướng dẫn sử
 dụng…"**, **"Kiểm tra cập nhật…"**, **"Thoát Agent Duck"**
 (`StatusItemController.makeMenu`,
-`Sources/Features/Shared/StatusItemController.swift:85-164`). Icon còn có chấm
+`Sources/Features/Shared/StatusItemController.swift:185-236`). Icon còn có chấm
 đỏ khi cần chú ý và chấm xanh khi có bản cập nhật (`MenuBarIconState`,
 `Sources/Features/Shared/MenuBarIconState.swift`).
 
 Menu Help của app có: **"Hướng dẫn sử dụng…"**, **"Có gì mới trong Agent
 Duck"**, **"Trợ giúp Agent Duck"**, **"Xuất chẩn đoán…"**, **"Xuất thống kê
-chuyển đổi…"**, **"Báo lỗi…"** (`AppMenuCommands`, `Sources/App.swift510-547`).
+chuyển đổi…"**, **"Báo lỗi…"** (`AppMenuCommands`, `Sources/App.swift:549-606`).
 
 ## Cách kiểm chứng tài liệu này còn đúng
 
@@ -185,7 +186,7 @@ sed -n '6,8p' Sources/Design/AppMode.swift   # case standard / case agent
 grep -c '"standard"' Resources/Localization/copy/copy-settings.json >/dev/null && grep -c '"agent"' Resources/Localization/copy/copy-settings.json >/dev/null && echo "cả hai biến thể đều có"
 
 # 4. Trạng thái thật của tính năng xem log debug (đang tắt).
-grep -n "static let isAvailable = false" Sources/Features/Advanced/AdvancedConversionSettings.swift   # 65
+grep -n "static let isAvailable = false" Sources/Features/Advanced/AdvancedConversionSettings.swift   # 78
 
 # 5. Thư mục page scripts là ~/.vibeduck/page-scripts (có fallback thư mục cũ).
 sed -n '32,48p' Sources/Features/Advanced/AdvancedConversionSettings.swift
@@ -203,7 +204,7 @@ for k in settings.tab.general settings.tab.extensions settings.tab.advanced sett
          settings.extensions.list.count settings.extensions.row.remove \
          settings.advanced.debug.title settings.advanced.panel_query.title \
          settings.advanced.page_script.title settings.advanced.page_script.subtitle \
-         settings.advanced.migration.title menubar.menu.open_app menubar.menu.deliveries \
+         settings.advanced.migration.title menubar.menu.open_app menubar.menu.recent \
          menubar.status.idle menubar.status.converting help.menu.export_diagnostics; do
   grep -rq "\"$k\"" Resources/Localization/copy/ || echo "THIẾU: $k"
 done; echo "đã kiểm các key"

@@ -2,7 +2,7 @@
 
 Trang Cài đặt thứ tư (`SettingsTab.about`, tiêu đề "Giới thiệu" ở standard mode,
 "Vỏ bọc" ở agent mode — key `settings.tab.about`), mở từ
-`Sources/SettingsView.swift:222`. Trang chỉ hiện đúng các thông tin đi kèm bundle:
+`Sources/SettingsView.swift:236`. Trang chỉ hiện đúng các thông tin đi kèm bundle:
 tên app, version/build, dòng credit engine, subtitle của màn hình chính, copyright,
 ảnh mark, và mục "Có gì mới" đọc từ bốn file changelog ở gốc repo.
 
@@ -70,9 +70,9 @@ Chạy trong repo root.
 ls CHANGELOG.md CHANGELOG.vi.md CHANGELOG.agent.md CHANGELOG.agent.vi.md
 grep -n 'CHANGELOG' project.yml    # 4 dòng path ở mục resources, dòng 71-78
 
-# 2. Mỗi file có heading version mới nhất là 3.0.0.
+# 2. Mỗi file có heading version mới nhất là 3.0.14-beta (bản đang khai trong project.yml).
 grep -m1 '^## ' CHANGELOG.md CHANGELOG.vi.md CHANGELOG.agent.md CHANGELOG.agent.vi.md
-# kỳ vọng: cả 4 file đều có dòng "## 3.0.0 — 2026-11-26"
+# kỳ vọng: cả 4 file đều có dòng "## 3.0.14-beta — 2026-12-09"
 
 # 3. Bảng chọn file theo mode/ngôn ngữ đúng như bảng trong tài liệu.
 grep -n -A 8 'static func resourceName' Sources/Features/About/ChangelogView.swift

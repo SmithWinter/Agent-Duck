@@ -11,13 +11,13 @@ chiếu là ngôn ngữ Tiếng Việt; tên nút ghi trong ngoặc kép là ngu
 Trên thẻ lớn giữa cửa sổ chính (**"Chọn hoặc kéo thả extension"**), bạn có thể:
 
 - **Kéo thả** tệp `.crx`, `.zip`, `.xpi` hoặc **thư mục extension đã giải nén**
-  (unpacked) vào cửa sổ (`Sources/UserModeView.swift:77`, kiểm tra ở
+  (unpacked) vào cửa sổ (`Sources/UserModeView.swift:827`, kiểm tra ở
   `Sources/Features/Main/DropRejection.swift:28`).
 - Bấm **"Chọn tệp…"** (hoặc menu **File → "Chuyển đổi extension…"**, phím tắt
   ⌘O) để chọn qua hộp thoại; hộp thoại cho phép **chọn nhiều mục cùng lúc**
-  (`Sources/ConverterViewModel.swift:943`).
+  (`Sources/ConverterViewModel.swift:1050`).
 - **Dán (⌘V)** một liên kết Chrome Web Store khi không có ô nhập nào đang focus
-  (`Sources/Features/Main/WebStoreLinkPaste.swift:11`).
+  (`Sources/Features/Main/WebStoreLinkPaste.swift:70`).
 
 Thả nhiều mục một lúc (hoặc chọn nhiều tệp) sẽ đưa tất cả vào **hàng đợi chuyển
 đổi** (xem mục 4).
@@ -117,7 +117,7 @@ vẫn chạy nhưng không có settings, kèm ghi chú trong log.
 Khi đưa vào nhiều extension cùng lúc (thả nhiều file, chọn nhiều file, hoặc nhập
 từ trình duyệt), cửa sổ chính **không mở sheet** nữa: hàng đợi hiện **ngay trong
 cột hành động của cửa sổ** và chuyển **tuần tự từng cái**
-(`ConversionQueue.start`, `Sources/Features/BatchConvert/ConversionQueue.swift:231`),
+(`ConversionQueue.start`, `Sources/Features/BatchConvert/ConversionQueue.swift:250`),
 vì mỗi lượt build chỉ chạy một tiến trình engine. Có hai bề mặt, tuỳ lô đang chạy
 hay đã xong:
 
@@ -176,8 +176,8 @@ Chạy trong thư mục gốc của repo, mỗi lệnh kiểm một khẳng đ�
 cd /Users/merlindumbledore/Projects/Vibeduck
 
 # 1. Các cách đưa extension vào khớp với code nhận drop/pick/paste.
-grep -n "private func handleDrop" Sources/UserModeView.swift          # 727
-grep -n "func pickInput(allowBatch" Sources/ConverterViewModel.swift  # 943
+grep -n "private func handleDrop" Sources/UserModeView.swift          # 827
+grep -n "func pickInput(allowBatch" Sources/ConverterViewModel.swift  # 1050
 grep -n "static func parse" Sources/Features/Main/WebStoreLink.swift  # 33
 grep -n "enum WebStorePaste" Sources/Features/Main/WebStoreLinkPaste.swift
 
@@ -190,7 +190,7 @@ grep -rho '"queue.finish.delivered"\|"queue.finish.partial"\|"queue.finish.stopp
 
 # 4. Giới hạn mang settings và đường dẫn report.
 grep -n "maxSnapshotBytes = " Sources/Features/KeepSettings/SettingsCarryOver.swift   # 5 * 1024 * 1024
-grep -n 'appendingPathComponent("reports"' Engine/Sources/EngineCLI/Runner.swift       # 188
+grep -n 'appendingPathComponent("reports"' Engine/Sources/EngineCLI/Runner.swift       # 228
 
 # 5. Pre-flight compatibility hiện trả nil có chủ ý (trạng thái thật).
 sed -n '52,58p' Sources/Features/CompatibilityCheck/CompatibilityCheck.swift
@@ -209,6 +209,6 @@ python3 -I scripts/gen-copy.py --check   # exit 0
 #    lưới thẻ khi lô chạy, panel kết quả khi lô xong.
 grep -c 'sheet(isPresented: $queue.isPresented)' Sources/App.swift      # 0
 grep -n "struct WorkspaceGrid" Sources/Features/Main/WorkspaceGrid.swift # 11
-grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # 204
+grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # 225 và 245
 ls plans/261125-2356-v30-workspace-command-palette/plan.md docs/features/batch-convert.md
 ```

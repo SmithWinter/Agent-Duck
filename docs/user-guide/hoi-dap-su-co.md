@@ -9,7 +9,7 @@ Convert **không cần Xcode** — app đóng gói sẵn host template và ký b
 có sẵn trong macOS. Xcode chỉ còn một việc: tạo chứng chỉ **Apple Development**.
 Vì vậy thẻ Xcode không chặn chuyển đổi; nó chỉ hiện khi bạn đi tạo chứng chỉ (bấm
 **"Open Xcode"** ở cảnh báo ký ad-hoc) mà Xcode chưa dùng được
-(`showXcodeForCertificate`, `Sources/ConverterViewModel+Xcode.swift:153`; thông điệp
+(`showXcodeForCertificate`, `Sources/ConverterViewModel+Xcode.swift:167`; thông điệp
 từng trạng thái ở `xcodeMessage` cùng file), với các nút đúng với từng trường hợp
 (`main.xcode.*`):
 
@@ -101,7 +101,7 @@ log trong app; app không tự parse prose của engine nữa mà đọc event J
   convert nhiều extension cùng lúc thì mỗi lượt vẫn có thư mục riêng, không đè lên nhau.
 - **Lịch sử chuyển đổi và bản lưu trữ nguồn**: `~/Library/Application
   Support/Vibeduck/` (thư mục con `sources/` lưu source archive của từng
-  extension — `Sources/ExtensionUpdater.swift:115`), icon và dữ liệu khác cùng
+  extension — `Sources/ExtensionUpdater.swift:134`), icon và dữ liệu khác cùng
   thư mục (`AppPaths.supportRoot`, `Sources/Core/AppPaths.swift:37-40`).
 - **Thư mục tạm (cache)**: `~/Library/Caches/Vibeduck/` — bản sao tạm khi nhập
   từ trình duyệt, file tải từ store; macOS có thể xóa mục này bất kỳ lúc nào.
@@ -117,7 +117,7 @@ log trong app; app không tự parse prose của engine nữa mà đọc event J
 
 - App tự cập nhật qua **Sparkle 2** (chữ ký Ed25519). Feed ở
   `https://raw.githubusercontent.com/SmithWinter/Vibeduck-releases/main/appcast.xml`
-  (`SUFeedURL`, `project.yml:98`); DMG của từng bản ở trang releases của repo
+  (`SUFeedURL`, `project.yml:100`); DMG của từng bản ở trang releases của repo
   `SmithWinter/Vibeduck-releases`.
 - Nếu tự động cập nhật lỗi, bấm **"Kiểm tra cập nhật…"** trong menu ứng dụng
   để kiểm tra tay. Nếu đang bật **"Kênh thử nghiệm"** mà muốn về bản chính
@@ -172,12 +172,12 @@ grep -n "SIGNING_NO_IDENTITY\|SIGNING_FAILED\|XCODE_NOT_READY\|COMPAT_BLOCKING" 
 ls docs/specs/engine-contract.md docs/runbook/engine.md
 
 # 3. Feed cập nhật (appcast) đúng như trích dẫn.
-grep -n "SUFeedURL" project.yml   # 98
+grep -n "SUFeedURL" project.yml   # 100
 
 # 4. Vị trí report/lịch sử đúng như mô tả.
 grep -n 'appendingPathComponent("reports"' Engine/Sources/EngineCLI/Runner.swift
 sed -n '37,40p' Sources/Core/AppPaths.swift    # supportRoot: ~/Library/Application Support/<folder>
-grep -n 'appendingPathComponent("sources"' Sources/ExtensionUpdater.swift   # 115
+grep -n 'appendingPathComponent("sources"' Sources/ExtensionUpdater.swift   # 134
 
 # 5. Các nút/ô của thẻ chứng chỉ Xcode và menu Help đúng như đã trích dẫn.
 for k in main.xcode.required.title main.xcode.install.button main.xcode.point.button \

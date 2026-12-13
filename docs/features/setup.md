@@ -148,7 +148,7 @@ grep -n "storeButtonPromptSeen" Sources/Features/Setup/SetupFlow.swift Sources/U
 grep -n '"setup.step.engine.title"\|"setup.step.signing.title"\|"setup.step.signing.desc"' Resources/Localization/copy/copy-onboarding.json
 # kỳ vọng: :352, :452, :462
 grep -n '"setup.header.subtitle"' Resources/Localization/copy/copy.json   # :712
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (585 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (588 keys)"
 
 # 6. Bước disk access chỉ hiện khi có trình duyệt Chromium.
 grep -n "hasBrowsers" Sources/Features/Setup/SetupFlow.swift Sources/Features/ChromeImport/ChromeImportView.swift
@@ -156,7 +156,7 @@ grep -n "hasBrowsers" Sources/Features/Setup/SetupFlow.swift Sources/Features/Ch
 
 # 7. Hằng số layout của template khớp HostTemplate.swift của engine.
 grep -n "templateAppName\|templateVersionKey\|codesignPath\|static func check(" Sources/Conversion/ConvertReadiness.swift
-# kỳ vọng: :69, :73, :76, :90
+# kỳ vọng: :69, :73, :76, :84, :90
 grep -n "appFileName\|versionKey" Engine/Sources/EngineCore/HostTemplate.swift
 # kỳ vọng: giá trị "HostTemplate.app" và "VDTemplateVersion" ở đó
 
