@@ -658,47 +658,6 @@ struct SetupView: View {
     }
 }
 
-/// A row's number: a ring that turns into a check once the step is done, or into
-/// a cross when the check it stands for failed. VoiceOver reads each row's own
-/// status, so the badge itself is decoration.
-private struct StepBadge: View {
-    let number: Int
-    let done: Bool
-    let open: Bool
-    var failed: Bool = false
-
-    var body: some View {
-        ZStack {
-            if done {
-                Circle()
-                    .strokeBorder(Theme.Colors.accentGreen, lineWidth: 1.5)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.Colors.accentGreen)
-            } else if failed {
-                Circle()
-                    .strokeBorder(Theme.Colors.accentRed, lineWidth: 1.5)
-                Image(systemName: "xmark")
-                    .font(.system(size: 12, weight: .semibold))
-                    .foregroundStyle(Theme.Colors.accentRedText)
-            } else {
-                Circle()
-                    .strokeBorder(open ? Theme.Colors.primary : Theme.Colors.hairlineStrong, lineWidth: 1.5)
-                Text(verbatim: "\(number)")
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(open ? Theme.Colors.primary : Theme.Colors.mute)
-            }
-        }
-        .frame(width: 28, height: 28)
-        .background(Circle().fill(open ? fill : Color.clear))
-        .accessibilityHidden(true)
-    }
-
-    private var fill: Color {
-        failed ? Theme.Colors.accentRed.opacity(0.10) : Theme.Colors.primary.opacity(0.12)
-    }
-}
-
 /// The small pill on a step row: filled for the open step, outlined otherwise.
 private struct PillButtonStyle: ButtonStyle {
     let filled: Bool

@@ -802,5 +802,53 @@
   "main.carry.reason.json": {
     "standard": { "en": "the value isn't plain JSON", "vi": "giá trị không phải JSON thuần" },
     "agent": { "en": "the value isn't plain JSON", "vi": "giá trị không phải JSON thuần" }
+  },
+  "main.onboard.title": {
+    "standard": { "en": "First time with Agent Duck", "vi": "Lần đầu với Agent Duck" },
+    "agent": { "en": "First mission checklist", "vi": "Danh sách xuất quân" }
+  },
+  "main.onboard.subtitle": {
+    "standard": { "en": "Three quick steps to your first Safari extension", "vi": "Ba bước nhanh để có extension đầu tiên trên Safari" },
+    "agent": { "en": "Three steps to smuggle your first crate into Safari", "vi": "Ba bước để đưa chuyến hàng đầu tiên qua cửa Safari" }
+  },
+  "main.onboard.step1.title": {
+    "standard": { "en": "Set up your tools", "vi": "Thiết lập công cụ" },
+    "agent": { "en": "Prep your gear", "vi": "Chuẩn bị đồ nghề" }
+  },
+  "main.onboard.step1.desc": {
+    "standard": { "en": "Check the conversion engine, browser access, and optional signing.", "vi": "Kiểm tra engine chuyển đổi, quyền đọc trình duyệt và ký tùy chọn." },
+    "agent": { "en": "Verify the workshop engine, browser clearance, and optional stamp.", "vi": "Kiểm tra đồ nghề chuyển đổi, quyền vào trình duyệt và dấu ký tùy chọn." }
+  },
+  "main.onboard.step1.action": {
+    "standard": { "en": "Finish Setup…", "vi": "Hoàn tất thiết lập…" },
+    "agent": { "en": "Prep Gear…", "vi": "Thiết lập ngay…" }
+  },
+  "main.onboard.step2.title": {
+    "standard": { "en": "Add your first extension", "vi": "Thêm extension đầu tiên" },
+    "agent": { "en": "Bring in the first crate", "vi": "Đưa thùng hàng đầu tiên vào" }
+  },
+  "main.onboard.step2.desc": {
+    "standard": { "en": "Drop a .crx, .zip, .xpi, or folder onto \"Choose or drop an extension\" on the left, or import from a Chromium browser.", "vi": "Thả tệp .crx, .zip, .xpi hoặc thư mục vào thẻ \"Chọn hoặc kéo thả extension\" bên trái, hoặc nhập từ trình duyệt Chromium." },
+    "agent": { "en": "Toss a .crx, .zip, .xpi, or folder onto \"Drop the goods here\" on the left, or raid an installed Chromium browser.", "vi": "Thả .crx, .zip, .xpi hay thư mục vào ô \"Thả hàng vào đây\" bên trái, hoặc đột kích trình duyệt Chromium đang cài." }
+  },
+  "main.onboard.step3.title": {
+    "standard": { "en": "Enable in Safari", "vi": "Bật trong Safari" },
+    "agent": { "en": "Flip the switch in Safari", "vi": "Bật lên trong Safari" }
+  },
+  "main.onboard.step3.desc": {
+    "standard": { "en": "After converting, turn it on in Safari → Settings → Extensions.", "vi": "Sau khi chuyển đổi, vào Safari → Settings → Extensions để bật." },
+    "agent": { "en": "Once delivered, clear it in Safari → Settings → Extensions.", "vi": "Sau khi giao hàng, vào Safari → Settings → Extensions để kích hoạt." }
+  },
+  "main.onboard.tour_link": {
+    "standard": { "en": "Open Welcome Tour…", "vi": "Mở hướng dẫn sử dụng…" },
+    "agent": { "en": "Open Mission Briefing…", "vi": "Mở hồ sơ nhiệm vụ…" }
+  },
+  "main.onboard.status.done": {
+    "standard": { "en": "Completed", "vi": "Đã xong" },
+    "agent": { "en": "Ready", "vi": "Đã xong" }
+  },
+  "main.onboard.status.todo": {
+    "standard": { "en": "To do", "vi": "Cần làm" },
+    "agent": { "en": "Pending", "vi": "Cần làm" }
   }
 }

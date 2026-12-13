@@ -96,7 +96,8 @@ phiên.
 | File | Vai trò |
 |---|---|
 | `Sources/Features/Setup/SetupFlow.swift:13` | `Step` enum (`engine`, `diskAccess`, `storeButton`, `signing`) ở `:13`; `AccountState` ở `:25`; `init` injectable ở `:73`; `startIfFreshInstall` ở `:113`; `start()` ở `:123` (ghi `storeButtonPromptSeen` ở `:126` để popup một lần không hỏi lại); `finish(openImport:)` ở `:135`; `steps`/`canImport` ở `:153`/`:158`; `select`/`next`/`stepCompleted` ở `:162`/`:169`/`:181`; `refresh()` ở `:196`; `refreshNow()` ở `:205`; `createCertificate()` ở `:236`; `checkDiskAccess()` ở `:258`; `readDiskAccess()` ở `:265`; `isDone(_:)` ở `:273` |
-| `Sources/Features/Setup/SetupView.swift:9` | View: `body` ở `:56` (ScrollView làm lưới an toàn chiều cao, refresh khi app active, announce lỗi readiness); `header` ở `:124`; `card`/`row` ở `:145`/`:160`; `stepHeader` ở `:188`; `extra` ở `:227`; khối chẩn đoán ở `:247`; `signingInstructions` ở `:277`; `trailing` ở `:305`; `actions` ở `:367`; `primary` ở `:416`; `perform` ở `:495`; `fixXcode` ở `:523`; `reinstall` ở `:545`; `diagnosticKey`/`titleKey`/`descriptionKey` ở `:602`/`:612`/`:621`; `StepBadge` ở `:639`; `SetupWelcome` ở `:716` |
+| `Sources/Features/Setup/SetupView.swift:9` | View: `body` ở `:56` (ScrollView làm lưới an toàn chiều cao, refresh khi app active, announce lỗi readiness); `header` ở `:129`; `card`/`row` ở `:150`/`:165`; `stepHeader` ở `:193`; `extra` ở `:231`; khối chẩn đoán ở `:251`; `signingInstructions` ở `:281`; `trailing` ở `:309`; `actions` ở `:371`; `primary` ở `:420`; `perform` ở `:499`; `fixXcode` ở `:527`; `reinstall` ở `:549`; `diagnosticKey`/`titleKey`/`descriptionKey` ở `:627`/`:637`/`:646`; `SetupWelcome` ở `:700` |
+| `Sources/Design/Components.swift:324` | `StepBadge` — vòng số của một bước setup, chuyển sang Design để checklist lần đầu ở cửa sổ chính dùng lại đúng một định nghĩa (`:324`) |
 | `Sources/Conversion/ConvertReadiness.swift:1` | Check component: `Snapshot`/`TemplateState` ở đầu file, hằng số layout ở `:69`-`:76`, `check(resources:engine:codesign:)` ở `:90` để test trỏ vào fixture, `templateState(in:)` ở `:96` |
 
 Phụ thuộc chính: `ConvertReadiness` (check component), `ToolchainProbe`
@@ -147,7 +148,7 @@ grep -n "storeButtonPromptSeen" Sources/Features/Setup/SetupFlow.swift Sources/U
 grep -n '"setup.step.engine.title"\|"setup.step.signing.title"\|"setup.step.signing.desc"' Resources/Localization/copy/copy-onboarding.json
 # kỳ vọng: :352, :452, :462
 grep -n '"setup.header.subtitle"' Resources/Localization/copy/copy.json   # :712
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (562 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (578 keys)"
 
 # 6. Bước disk access chỉ hiện khi có trình duyệt Chromium.
 grep -n "hasBrowsers" Sources/Features/Setup/SetupFlow.swift Sources/Features/ChromeImport/ChromeImportView.swift

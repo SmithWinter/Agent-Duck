@@ -6,8 +6,8 @@ cửa sổ và bộ điều khiển thả/dán nằm ở `Sources/UserModeView.s
 
 Đường chạy thật của một lần convert là engine native nói JSONL contract v1: app decode
 dòng stdout qua `ConversionPipeline.receiveContractLine`
-(`Sources/Conversion/ConversionPipeline.swift:189`) và `EngineEvent`
-(`Sources/Conversion/EngineEvent.swift:8-18`), không còn parse text của engine cũ ở
+(`Sources/Conversion/ConversionPipeline.swift:208`) và `EngineEvent`
+(`Sources/Conversion/EngineEvent.swift:8-19`), không còn parse text của engine cũ ở
 luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần code cũ còn sót).
 
 ## Người dùng thấy gì
@@ -25,17 +25,17 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
    chuyển đổi mục này" (`drop.rejected.title`) và lý do tương ứng
    (`drop.rejected.not_extension`, `drop.rejected.web_url`, `drop.rejected.unreadable`),
    card rung, phát âm báo lỗi và đọc bằng VoiceOver (`refuseDrop`,
-   `Sources/UserModeView.swift:847`).
+   `Sources/UserModeView.swift:950`).
 3. **Thả một link web.** Chỉ link Chrome Web Store hợp lệ mới được nhận và bắt đầu cài
-   (`handleDroppedWebURL`, `Sources/UserModeView.swift:790`); link store sai id bị từ chối
+   (`handleDroppedWebURL`, `Sources/UserModeView.swift:893`); link store sai id bị từ chối
    với `webstore.error.invalid` ("Đây không phải liên kết Chrome Web Store hoặc mã ID
    extension."), link trang khác bị từ chối với `drop.rejected.web_url`.
-4. **Đã chọn một extension.** `ReadyCard` (`Sources/Features/Main/MainCards.swift:42`) hiện
+4. **Đã chọn một extension.** `ReadyCard` (`Sources/Features/Main/MainCards.swift:61`) hiện
    "Đang đọc extension…" (`main.inspecting.title`) lúc inspect, rồi icon + tên extension
    (tên file nếu manifest dùng placeholder `__MSG_…`, xem `extensionDisplayName`,
    `MainCards.swift:8`), dòng "Phiên bản %@" (`main.version.caption`), và có thể kèm
    `CompatibilityNotice` (nếu có verdict) hoặc `OfficialVersionBanner` "%@ có bản Safari
-   chính thức" (`official.banner.title`, `MainCards.swift:73`, xem
+   chính thức" (`official.banner.title`, `MainCards.swift:96`, xem
    [safari-alternatives.md](safari-alternatives.md)).
 5. **Đang convert.** `ConvertingCard` (`Sources/Features/Main/PhaseStepper.swift:5`) hiện
    nhãn "Đang chuyển đổi extension…" (`main.converting.title`), tên extension và sáu bước
@@ -47,8 +47,8 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
    `main.phases.*`). Dưới danh sách là thanh phần trăm và dòng "Đã chạy %@"
    (`main.converting.elapsed`); sau 20 giây ở bước build hiện thêm "Đây là bước chậm
    nhất. Mất một hai phút là bình thường." (`progress.phase.building.subtitle`,
-   `ElapsedLine` ở `PhaseStepper.swift:137`).
-6. **Xong.** `DeliveredCard` (`MainCards.swift:83`): "Chuyển đổi hoàn tất"
+   `ElapsedLine` ở `PhaseStepper.swift:133`).
+6. **Xong.** `DeliveredCard` (`MainCards.swift:110`): "Chuyển đổi hoàn tất"
    (`main.delivered.title`), "Mở Cài đặt Safari để kích hoạt extension này."
    (`main.delivered.subtitle`), pill "Đã ký bằng team Apple của bạn" /
    "Đã ký ad-hoc" (`main.delivered.pill.team` / `main.delivered.pill.adhoc`), và nếu build
@@ -80,27 +80,40 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
 10. **Agent mode.** `RouteRow` dưới header (`Sources/Features/Main/AgentChrome.swift:33`)
     hiện chip "Thành phố Chromium" → "Căn cứ Tác chiến Safari" (`main.route.from` /
     `main.route.to`) với crate chạy theo tiến trình, lưới `AgentGridTexture` (`:8`) và tem
-    "ĐÃ KÍCH HOẠT CHẾ ĐỘ ĐẶC VỤ" (`reveal.stamp.text`, `AgentStamp` ở `AgentChrome.swift:81`)
+    "ĐÃ KÍCH HOẠT CHẾ ĐỘ ĐẶC VỤ" (`reveal.stamp.text`, `AgentStamp` ở `Sources/Design/Components.swift:150`)
     đóng lên `DeliveredCard`. Logo vịt ở header là `BrandMark`
     (`Sources/Features/Main/BrandMark.swift:5`).
+11. **Panel phải khi chưa có gì.** Khi cả lịch sử lẫn extension nhân Safari đều rỗng,
+    `RecentConversions` (`Sources/UserModeView.swift:1349`) thay vùng trống bằng checklist
+    ba bước "Lần đầu với Agent Duck" (`main.onboard.title`, `main.onboard.subtitle`):
+    bước 1 "Thiết lập công cụ" đọc `SetupFlow.shared.isComplete`, chưa xong thì hiện nút
+    "Hoàn tất thiết lập…" (`main.onboard.step1.action`) gọi `SetupFlow.shared.start()`;
+    bước 2 "Thêm extension đầu tiên" trích đúng tên thẻ thả ở cột trái
+    (`main.onboard.step2.desc`); bước 3 "Bật trong Safari" luôn ở trạng thái chờ trong
+    vùng trống. Dưới card là link "Mở hướng dẫn sử dụng…" (`main.onboard.tour_link`) mở
+    `IntroWindow.show()`. Trạng thái từng bước đọc được bằng VoiceOver bằng
+    `main.onboard.status.done` / `main.onboard.status.todo`, không chỉ dựa vào màu badge
+    (`StepBadge` ở `Sources/Design/Components.swift:324`). Có record hoặc extension nhân
+    là panel trở lại danh sách như cũ — điều kiện nhánh không đổi.
 
 ## File chính
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
-| `Sources/UserModeView.swift` | Khung cửa sổ chính: thả (`onDrop` `:75`), thẻ theo trạng thái (`:321-335`), các sheet (`:110-133`) | `handleDrop` `:692`, `acceptSingleDrop` `:710`, `startBatch` `:736`, `handleDroppedWebURL` `:752`, `handlePaste` `:766`, `refuseDrop` `:809` |
-| `Sources/Features/Main/MainCards.swift` | Nội dung thẻ của mọi trạng thái: `EmptyDropCard` `:17`, `ReadyCard` `:42`, `ConvertingCard` (ở PhaseStepper), `DeliveredCard` `:83`, `RejectedDropCard` `:180`, `FailedCard` `:210` | `extensionDisplayName` `:8` |
+| `Sources/UserModeView.swift` | Khung cửa sổ chính: thả (`onDrop` `:87`), thẻ theo trạng thái (`:423-435`), các sheet (`:137-158`) | `handleDrop` `:827`, `acceptSingleDrop` `:846`, `startBatch` `:881`, `handleDroppedWebURL` `:893`, `handlePaste` `:907`, `refuseDrop` `:950`; panel phải `RecentConversions` `:969` với checklist lần đầu `firstRunChecklist` `:1349` |
+| `Sources/Features/Main/MainCards.swift` | Nội dung thẻ của mọi trạng thái: `EmptyDropCard` `:17`, `ReadyCard` `:61`, `ConvertingCard` (ở PhaseStepper), `DeliveredCard` `:110`, `RejectedDropCard` `:348`, `FailedCard` `:378` | `extensionDisplayName` `:8` |
 | `Sources/Features/Main/DropGlyph.swift` | Glyph của thẻ rỗng, đổi symbol theo mode | `symbolName(for:)` `:22` |
 | `Sources/Features/Main/DropRejection.swift` | Phán quyết từ chối một lần thả + hàng queue cho thả nhiều | enum `:5`, `check` `:28`, `queueItems` `:42` |
-| `Sources/Features/Main/PhaseStepper.swift` | Thẻ đang convert: sáu bước, thanh phần trăm, đồng hồ | `ConvertingCard` `:5`, `steps` `:19`, `signingStepKey` `:32`, `PhaseRow` `:170` |
+| `Sources/Features/Main/PhaseStepper.swift` | Thẻ đang convert: sáu bước, thanh phần trăm, đồng hồ | `ConvertingCard` `:5`, `steps` `:19`, `signingStepKey` `:32`, `PhaseRow` `:166` |
 | `Sources/Features/Main/MainDashboard.swift` | Thanh trạng thái dưới cửa sổ (engine, Xcode, team) | `MainStatusBar` `:6` |
 | `Sources/Features/Main/WebStoreLink.swift` | Parse link/id Chrome Web Store (`chromewebstore.google.com` `:52`, `chrome.google.com` `:56`) | `parse` `:33`, `looksLikeAddress` `:84` |
 | `Sources/Features/Main/WebStoreLinkPaste.swift` | Bắt ⌘V trong cửa sổ chính và quyết định xử lý | `WebStorePasteCatcher` `:10`, `WebStorePaste.decide` `:83` |
 | `Sources/Features/Main/WebStoreLinkSheet.swift` | Sheet nhập link + sheet xác nhận bare id + state chia sẻ | `WebStoreLinkSheetState` `:12`, `WebStoreLinkSheet` `:39`, `WebStoreInstallConfirmSheet` `:134` |
-| `Sources/Features/Main/WebStoreLinkInstall.swift` | Điều kiện bắt đầu cài từ store và thẻ đang tải | `canStart` `:61`, `start` `:72`, `WebStoreDownloadCard` `:89`; tải thật: `VibeduckApp.downloadAndConvert` (`Sources/App.swift368`) |
+| `Sources/Features/Main/WebStoreLinkInstall.swift` | Điều kiện bắt đầu cài từ store và thẻ đang tải | `canStart` `:61`, `start` `:72`, `WebStoreDownloadCard` `:89`; tải thật: `VibeduckApp.downloadAndConvert` (`Sources/App.swift:398`) |
 | `Sources/Features/Main/AdHocGuideSheet.swift` | Sheet ba bước để Safari nhận bản ad-hoc | struct `:6`, `steps` `:12` |
-| `Sources/Features/Main/AgentChrome.swift` | Trang trí agent mode: lưới, route, tem CLASSIFIED | `AgentGridTexture` `:8`, `RouteRow` `:33`, `AgentStamp` `:81` |
+| `Sources/Features/Main/AgentChrome.swift` | Trang trí agent mode: lưới, route | `AgentGridTexture` `:8`, `RouteRow` `:33`; tem CLASSIFIED `AgentStamp` ở `Sources/Design/Components.swift:150` |
 | `Sources/Features/Main/BrandMark.swift` | Logo vịt ở header | struct `:5` |
+| `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ của một batch đang chạy: mỗi extension một thẻ, bỏ cột thay vì đọc xấu ở chiều rộng tối thiểu | `WorkspaceGrid` `:10` |
 | `Sources/Features/Main/MainMotion.swift`, `SheetEscape.swift` | Hiệu ứng symbol một lần; phím Esc đóng sheet | `closesOnEscape` (`SheetEscape.swift:6`) |
 
 ## Trạng thái hiện tại
@@ -120,15 +133,15 @@ Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 
 ```bash
 # 1. Đủ 14 file của feature Main.
-ls Sources/Features/Main | wc -l                  # phải là 14
+ls Sources/Features/Main | wc -l                  # phải là 15
 
 # 2. Các điểm vào đã trích dẫn đúng chỗ.
 grep -n "static func check" Sources/Features/Main/DropRejection.swift        # :28
 grep -n "static func parse" Sources/Features/Main/WebStoreLink.swift          # :33
 grep -n "case \"chromewebstore.google.com\"" Sources/Features/Main/WebStoreLink.swift  # :52
-grep -n "private func handleDrop\|private func refuseDrop" Sources/UserModeView.swift  # :692, :752 và :809
+grep -n "private func handleDrop\|private func handleDroppedWebURL\|private func refuseDrop" Sources/UserModeView.swift  # :827, :893 và :950
 grep -n "static func signingStepKey" Sources/Features/Main/PhaseStepper.swift # :32
-grep -n "func downloadAndConvert" Sources/App.swift                           # :366
+grep -n "func downloadAndConvert" Sources/App.swift                           # :398
 
 # 3. Các chuỗi giao diện trích dẫn tồn tại đúng một lần trong bảng copy.
 for k in main.drop.idle.title main.drop.idle.subtitle main.drop.hover.title \
@@ -144,8 +157,13 @@ grep -n "static var track" Sources/ConvertPhase.swift     # :10, 6 phase: extrac
 grep -c "main.phases\." Sources/Features/Main/PhaseStepper.swift   # phải là 6 dòng (5 key literal + 1 dòng signingStepKey chứa 2 key)
 
 # 5. Đường chạy thật là JSONL: app decode contract line, không còn parse prose ở luồng chính.
-grep -n "func receiveContractLine" Sources/Conversion/ConversionPipeline.swift   # :178
+grep -n "func receiveContractLine" Sources/Conversion/ConversionPipeline.swift   # :208
 grep -c "^    case " Sources/Conversion/EngineEvent.swift   # phải là 6 case event đúng contract §3
+
+# 6. Checklist lần đầu dùng trong panel phải: đủ 12 key, mỗi key một dòng.
+grep -c '"main\.onboard\.' Resources/Localization/copy/copy-main.json   # phải là 12
+grep -n "private var firstRunChecklist" Sources/UserModeView.swift         # :1349
+grep -n "struct StepBadge" Sources/Design/Components.swift                # :324
 ```
 
 Nếu một số dòng hoặc một chuỗi key đổi, tài liệu này đã lệch — sửa trước khi dùng làm căn cứ.

@@ -976,6 +976,9 @@ struct RecentConversions: View {
     /// The dossier the menu bar or a menu command asked to open. The sheet lives
     /// here, so the request is taken here.
     @ObservedObject private var detailRequest = DetailSheetRequest.shared
+    /// Whether setup is finished, which the first-run checklist paints as its
+    /// first step's state.
+    @ObservedObject private var setup = SetupFlow.shared
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: ConversionRecord?
@@ -991,15 +994,17 @@ struct RecentConversions: View {
     @State private var onlyProblems = false
     /// Which origin group the native hosts below the records are narrowed to.
     @State private var originFilter: ExtensionListFilter.OriginFilter = .all
-    /// Replay counter for the empty state's one-shot float (two cycles, then rest).
+    /// Replay counter for the empty panel's one-shot float (two cycles, then rest).
     @State private var emptyFloat: Double = 0
+    /// Where the first-run checklist's stagger starts; set once on appear.
+    @State private var checklistShown = false
 
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
             VStack(alignment: .leading, spacing: Theme.Space.md) {
                 header
                 if history.records.isEmpty && vm.nativeExtensions.isEmpty {
-                    emptyState
+                    firstRunChecklist
                 } else {
                     summary
                     searchRow
@@ -1337,24 +1342,147 @@ struct RecentConversions: View {
         .background(Capsule().fill(tint.opacity(0.12)))
     }
 
-    private var emptyState: some View {
-        VStack(spacing: Theme.Space.sm) {
+    /// Nothing converted yet: the three steps that lead to a first extension,
+    /// instead of an empty panel. It sits at the top, in line with the drop card
+    /// across the window, and scrolls so a large system text size can never cut
+    /// off the last step or the tour link.
+    private var firstRunChecklist: some View {
+        ScrollView(.vertical, showsIndicators: false) {
+            VStack(alignment: .leading, spacing: Theme.Space.md) {
+                checklistHeader
+                    .modifier(Staggered(index: 0, shown: checklistShown, reduceMotion: reduceMotion))
+                checklistCard
+                checklistTourLink
+                    .modifier(Staggered(index: 4, shown: checklistShown, reduceMotion: reduceMotion))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .onAppear {
+            checklistShown = true
+            // Two gentle cycles on appear, then rest — no idle loop.
+            guard !reduceMotion else { return }
+            withAnimation(.easeInOut(duration: 4.8)) { emptyFloat += 2 }
+        }
+    }
+
+    private var checklistHeader: some View {
+        HStack(alignment: .top, spacing: Theme.Space.sm) {
             Image(systemName: "shippingbox")
-                .font(.system(size: 26))
+                .font(.system(size: 20))
                 .foregroundStyle(Theme.Colors.primary)
                 .symbolRenderingMode(.hierarchical)
-                // Two gentle cycles on appear, then rest — no idle loop.
+                .frame(width: 24, height: 24)
                 .modifier(Drift(phase: emptyFloat, amount: 2.5))
-                .onAppear {
-                    guard !reduceMotion else { return }
-                    withAnimation(.easeInOut(duration: 4.8)) { emptyFloat += 2 }
-                }
-            CopyText("main.recent.empty")
-                .font(Theme.Font.caption())
-                .foregroundStyle(Theme.Colors.mute)
-                .multilineTextAlignment(.center)
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                CopyText("main.onboard.title")
+                    .font(Theme.Font.bodyStrong())
+                    .foregroundStyle(Theme.Colors.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.isHeader)
+                CopyText("main.onboard.subtitle")
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private var checklistCard: some View {
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
+        return VStack(spacing: 0) {
+            checklistRow(index: 1, number: 1,
+                         done: setup.isComplete, open: !setup.isComplete,
+                         titleKey: "main.onboard.step1.title",
+                         descKey: "main.onboard.step1.desc",
+                         // Setup is the only step with something to press right
+                         // here; it goes away once the tools are ready.
+                         actionKey: setup.isComplete ? nil : "main.onboard.step1.action",
+                         action: { SetupFlow.shared.start() })
+            checklistDivider
+            checklistRow(index: 2, number: 2,
+                         done: false, open: setup.isComplete,
+                         titleKey: "main.onboard.step2.title",
+                         descKey: "main.onboard.step2.desc")
+            checklistDivider
+            checklistRow(index: 3, number: 3,
+                         done: false, open: false,
+                         titleKey: "main.onboard.step3.title",
+                         descKey: "main.onboard.step3.desc")
+        }
+        .background(Theme.Colors.surfaceElevated)
+        .clipShape(shape)
+        .overlay(shape.strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+    }
+
+    private var checklistDivider: some View {
+        Rectangle()
+            .fill(Theme.Colors.hairline)
+            .frame(height: 1)
+    }
+
+    /// One checklist step. The text group is a single VoiceOver element that ends
+    /// with the step's status, so the state is spoken rather than left to the
+    /// badge's colour; an action sits outside that group, as its own element, so
+    /// a button never nests inside the text.
+    private func checklistRow(index: Int, number: Int, done: Bool, open: Bool,
+                              titleKey: String, descKey: String,
+                              actionKey: String? = nil, action: @escaping () -> Void = {}) -> some View {
+        let title = copy(titleKey, mode: mode)
+        let desc = copy(descKey, mode: mode)
+        let statusKey = done ? "main.onboard.status.done" : "main.onboard.status.todo"
+        return HStack(alignment: .top, spacing: Theme.Space.md) {
+            StepBadge(number: number, done: done, open: open)
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                    CopyText(titleKey)
+                        .font(Theme.Font.bodyStrong())
+                        .foregroundStyle(Theme.Colors.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    CopyText(descKey)
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.mute)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(Text(verbatim: "\(title). \(desc)"))
+                .accessibilityValue(Text(verbatim: copy(statusKey, mode: mode)))
+                if let actionKey {
+                    // Under the description, not beside it: the 264 pt text
+                    // column would be squeezed to ~140 pt otherwise.
+                    Button(action: action) {
+                        CopyText(actionKey)
+                    }
+                    .buttonStyle(ChecklistPillButtonStyle())
+                    .padding(.top, Theme.Space.xxs)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.horizontal, Theme.Space.md)
+        .padding(.vertical, Theme.Space.md)
+        .modifier(Staggered(index: index, shown: checklistShown, reduceMotion: reduceMotion))
+    }
+
+    private var checklistTourLink: some View {
+        Button { IntroWindow.show() } label: {
+            HStack(spacing: Theme.Space.xs) {
+                Image(systemName: "book.pages")
+                    .font(Theme.Font.captionStrong())
+                    .accessibilityHidden(true)
+                CopyText("main.onboard.tour_link")
+                    .font(Theme.Font.captionStrong())
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .foregroundStyle(Theme.Colors.primaryText)
+        }
+        .buttonStyle(.plain)
+        .frame(minHeight: 28, alignment: .leading)
+        .contentShape(Rectangle())
     }
 
     private func row(_ rec: ConversionRecord) -> some View {
@@ -1544,4 +1672,20 @@ private enum ReportSendState: Equatable {
     case sending
     case sent
     case failed
+}
+
+/// The pill under the first-run checklist's first step: the same filled pill as
+/// setup's rows, in the narrower column.
+private struct ChecklistPillButtonStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(Theme.Font.button())
+            .foregroundStyle(Theme.Colors.onPrimary)
+            .padding(.horizontal, Theme.Space.md)
+            .frame(height: 26)
+            .fixedSize()
+            .background(Capsule().fill(Theme.Colors.primary))
+            .contentShape(Capsule())
+            .opacity(configuration.isPressed ? 0.8 : 1)
+    }
 }
