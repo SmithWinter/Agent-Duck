@@ -16,11 +16,11 @@ struct IntroView: View {
     @State private var shown = false
 
     private static let items: [IntroItem] = [
-        IntroItem(symbol: "shippingbox.fill",
+        IntroItem(symbol: "1.circle.fill",
                   titleKey: "briefing.item1.title", detailKey: "briefing.item1.desc"),
-        IntroItem(symbol: "building.2.fill",
+        IntroItem(symbol: "2.circle.fill",
                   titleKey: "briefing.item2.title", detailKey: "briefing.item2.desc"),
-        IntroItem(symbol: "shield.lefthalf.filled",
+        IntroItem(symbol: "3.circle.fill",
                   titleKey: "briefing.item3.title", detailKey: "briefing.item3.desc"),
     ]
 

@@ -1021,72 +1021,72 @@
   },
   "briefing.header.subtitle": {
     "standard": {
-      "en": "Convert Chrome extensions to Safari Web Extensions with Agent Duck Engine.",
-      "vi": "Chuyển đổi extension Chrome sang Safari Web Extension với Agent Duck Engine."
+      "en": "Most extensions only ship for Chrome, not Safari. Agent Duck converts them right on your Mac, settings intact—no coding needed.",
+      "vi": "Đa số extension chỉ có cho Chrome, không cài thẳng vào Safari. Agent Duck chuyển ngay trên máy, giữ nguyên cài đặt, không cần lập trình."
     },
     "agent": {
-      "en": "From Chromium City to the Safari Operation Base, no questions asked.",
-      "vi": "Từ Thành phố Chromium về Căn cứ Tác chiến Safari, không hỏi han gì."
+      "en": "Chromium City hoards extensions while Safari locks the gate. I convert them right on your Mac, settings intact—no coding needed.",
+      "vi": "Extension hay toàn kẹt bên Chromium, Safari lại đóng cửa. Mình tuồn về ngay trên máy bạn, giữ nguyên cài đặt—chẳng cần biết lập trình."
     }
   },
   "briefing.item1.title": {
     "standard": {
-      "en": "Convert Anything",
-      "vi": "Chuyển đổi mọi định dạng"
+      "en": "Pick or import an extension",
+      "vi": "Chọn hoặc nhập extension"
     },
     "agent": {
-      "en": "Convert Anything",
-      "vi": "Hàng gì cũng nhận"
+      "en": "Drop the crate or raid a browser",
+      "vi": "Đưa hàng vào hoặc đột kích"
     }
   },
   "briefing.item1.desc": {
     "standard": {
-      "en": "Drop .crx, .zip, or folders. Agent Duck packs them into valid native Safari Web Extensions.",
-      "vi": "Thả file .crx, .zip hoặc thư mục. Agent Duck sẽ đóng gói thành Safari Web Extension hoàn chỉnh."
+      "en": "Drop .crx, .zip, .xpi, or a folder onto \"Choose or drop an extension\", or import straight from Chrome, Brave, Arc, Edge, Vivaldi & Opera with settings intact.",
+      "vi": "Thả tệp .crx, .zip, .xpi hoặc thư mục vào thẻ \"Chọn hoặc kéo thả extension\", hoặc nhập thẳng từ Chrome, Brave, Arc, Edge, Vivaldi & Opera kèm nguyên vẹn cài đặt."
     },
     "agent": {
-      "en": "Toss in .crx, .zip or folders. I'll pack them intact into clean Safari Web Extensions.",
-      "vi": "Ném vào .crx, .zip hoặc thư mục. Mình đóng gói nguyên vẹn thành Safari Web Extension chuẩn chỉ."
+      "en": "Toss .crx, .zip, .xpi, or a folder into \"Drop the goods here\", or pull straight from Chrome, Brave, Arc, Edge, Vivaldi & Opera, settings and all.",
+      "vi": "Thả .crx, .zip, .xpi hay thư mục vào ô \"Thả hàng vào đây\", hoặc kéo thẳng từ Chrome, Brave, Arc, Edge, Vivaldi & Opera kèm trọn cài đặt."
     }
   },
   "briefing.item2.title": {
     "standard": {
-      "en": "Import from Chromium Browsers",
-      "vi": "Nhập từ các trình duyệt Chromium"
+      "en": "Convert, sign, and install",
+      "vi": "Chuyển đổi, ký và cài tự động"
     },
     "agent": {
-      "en": "Raid Chromium City",
-      "vi": "Đột kích Thành phố Chromium"
+      "en": "Pack, stamp, and clear customs",
+      "vi": "Đóng gói, đóng dấu và bàn giao"
     }
   },
   "briefing.item2.desc": {
     "standard": {
-      "en": "Pull extensions directly from Chrome, Brave, Arc, Edge, Vivaldi & Opera, including their settings.",
-      "vi": "Lấy extension trực tiếp từ Chrome, Brave, Arc, Edge, Vivaldi & Opera, kèm nguyên vẹn cài đặt."
+      "en": "The built-in engine runs offline with nothing else to install. Agent Duck packs the Safari Web Extension, signs it with your Apple certificate, and installs it.",
+      "vi": "Engine đóng gói sẵn chạy offline, không cần cài thêm gì. Agent Duck tự chuyển sang Safari Web Extension, ký bằng chứng chỉ Apple của bạn và cài đặt luôn."
     },
     "agent": {
-      "en": "Pull extensions straight out of Chrome, Brave, Arc, Edge, Vivaldi & Opera, settings and all.",
-      "vi": "Kéo extension thẳng từ Chrome, Brave, Arc, Edge, Vivaldi & Opera, mang theo trọn vẹn cài đặt."
+      "en": "The engine rides inside the app and runs offline—zero extra setup. I pack the Safari extension, stamp it with your Apple certificate, and drop it in place.",
+      "vi": "Đồ nghề nằm sẵn trong app, chạy kín offline chẳng cần cài thêm gì. Mình tự chuyển đổi, đóng dấu bằng chứng chỉ Apple của bạn và cài gọn cho Safari."
     }
   },
   "briefing.item3.title": {
     "standard": {
-      "en": "Self-Healing Health Checks",
-      "vi": "Tự động kiểm tra tình trạng"
+      "en": "Enable in Safari & stay healthy",
+      "vi": "Bật trong Safari & theo dõi liên tục"
     },
     "agent": {
-      "en": "Self-Healing Surveillance",
-      "vi": "Giám sát & tự chữa lành"
+      "en": "Flip the switch & stay on watch",
+      "vi": "Cắm chốt ở Safari & canh chừng"
     }
   },
   "briefing.item3.desc": {
     "standard": {
-      "en": "Continuous monitoring alerts you 30 days before certificates expire.",
-      "vi": "Theo dõi liên tục, báo trước 30 ngày khi chứng chỉ sắp hết hạn."
+      "en": "Switch the extension on in Safari → Settings → Extensions. From the menu bar, Agent Duck monitors health continuously and alerts you 30 days before certificates expire.",
+      "vi": "Mở Safari → Settings → Extensions để tích bật extension. Agent Duck chạy trên thanh menu, liên tục kiểm tra tình trạng và báo trước 30 ngày khi chứng chỉ sắp hết hạn."
     },
     "agent": {
-      "en": "Constant surveillance warns you 30 days before the papers expire.",
-      "vi": "Canh chừng liên tục, cảnh báo trước 30 ngày khi chứng chỉ hết hạn."
+      "en": "Turn it on under Safari → Settings → Extensions. I stay posted in your menu bar, watching extension health and warning you 30 days before the papers expire.",
+      "vi": "Vào Safari → Settings → Extensions bật extension lên là xong. Mình túc trực trên thanh menu, canh chừng liên tục và báo trước 30 ngày trước khi chứng chỉ hết hạn."
     }
   },
   "briefing.action.cta": {
