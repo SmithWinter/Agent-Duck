@@ -642,7 +642,11 @@ struct SettingsView: View {
                     .padding(.horizontal, Theme.Space.lg)
                     .padding(.bottom, Theme.Space.sm)
             }
-            if history.records.isEmpty && filteredNative.isEmpty {
+            // Asked of the data, not of the filtered view: a native host the
+            // search or the filters narrowed away is still an extension this Mac
+            // has, so the row must not claim nothing was converted. The filtered
+            // emptiness is the next branch's question.
+            if history.records.isEmpty && vm.nativeExtensions.isEmpty {
                 SettingsDivider()
                 Text(verbatim: t("settings.extensions.list.empty"))
                     .font(Theme.Font.caption())
