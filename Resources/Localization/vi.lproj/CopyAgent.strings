@@ -168,7 +168,6 @@
 "main.recent.chip.attention.help" = "Mở các thùng hàng cần chú ý";
 "main.recent.chip.attention.one" = "%d extension cần chú ý";
 "main.recent.chip.healthy" = "%d giấy tờ đủ";
-"main.recent.empty" = "Chưa giao chuyến hàng nào";
 "main.recent.reconvert" = "Tuồn lại chuyến này";
 "main.recent.removed_short" = "Mất dấu";
 "main.recent.title" = "Chuyến hàng gần đây";
@@ -378,7 +377,6 @@
 "settings.extensions.row.check_store" = "Kiểm tra phiên bản mới trên store";
 "settings.extensions.row.debug_log" = "Đọc nhật ký máy nghe lén";
 "settings.extensions.row.details" = "Chi tiết…";
-"settings.extensions.row.missing_app" = "Thùng hàng không còn trong ~/Applications";
 "settings.extensions.row.more" = "Thêm thao tác";
 "settings.extensions.row.reconvert" = "Tuồn lại chuyến này";
 "settings.extensions.row.remove" = "Gỡ bỏ";

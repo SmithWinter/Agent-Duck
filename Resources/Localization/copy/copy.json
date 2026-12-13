@@ -219,16 +219,6 @@
       "vi": "Chuyến hàng gần đây"
     }
   },
-  "main.recent.empty": {
-    "standard": {
-      "en": "No converted extensions yet",
-      "vi": "Chưa có extension nào được chuyển đổi"
-    },
-    "agent": {
-      "en": "No deliveries yet",
-      "vi": "Chưa giao chuyến hàng nào"
-    }
-  },
   "settings.window.title": {
     "standard": {
       "en": "Settings",

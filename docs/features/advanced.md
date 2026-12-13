@@ -63,7 +63,7 @@ side-panel và page script, và phần chuyển máy Mac (thuộc feature Migrat
   `record.debug` không bao giờ thành `true`. Bản thân `DebugLog.open` đi qua
   `CLIRunner.runOnce(args: ["--logs", ...])` — đường engine cũ đã ra khỏi bundle.
 - **Copy còn sót:** subtitle của hàng engine (`settings.advanced.engine.subtitle`,
-  `Resources/Localization/copy/copy.json:562`) vẫn nói "môi trường Node tích hợp
+  `Resources/Localization/copy/copy.json:552`) vẫn nói "môi trường Node tích hợp
   sẵn" trong khi engine native không còn bundle Node — cần cập nhật copy.
 
 ## Cách kiểm chứng tài liệu này còn đúng

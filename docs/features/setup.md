@@ -20,7 +20,7 @@ convert vì app đóng gói sẵn host template và ký ad-hoc được (C1 tron
    và khoá chọn input ở `:638`).
 2. Header gồm tiêu đề, badge agent mode khi bật, và một câu mô tả trung thực
    "Agent Duck chuyển extension Chrome thành bản Safari" (`setup.header.subtitle`,
-   `copy.json:712`; vẽ ở `SetupView.swift:124`). Không còn dòng chi phí Xcode ở
+   `copy.json:702`; vẽ ở `SetupView.swift:124`). Không còn dòng chi phí Xcode ở
    header — chi phí đó chỉ hiện trong bước `signing` khi máy chưa có Xcode.
 3. Checklist bốn bước, mỗi bước có tiêu đề, mô tả, pill trạng thái và nút hành
    động (`Step` enum ở `SetupFlow.swift:13`; `steps` ở `:153`):
@@ -148,7 +148,7 @@ grep -n "storeButtonPromptSeen" Sources/Features/Setup/SetupFlow.swift Sources/U
 grep -n '"setup.step.engine.title"\|"setup.step.signing.title"\|"setup.step.signing.desc"' Resources/Localization/copy/copy-onboarding.json
 # kỳ vọng: :352, :452, :462
 grep -n '"setup.header.subtitle"' Resources/Localization/copy/copy.json   # :712
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (588 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (586 keys)"
 
 # 6. Bước disk access chỉ hiện khi có trình duyệt Chromium.
 grep -n "hasBrowsers" Sources/Features/Setup/SetupFlow.swift Sources/Features/ChromeImport/ChromeImportView.swift

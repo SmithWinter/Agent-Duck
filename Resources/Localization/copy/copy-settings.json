@@ -259,16 +259,6 @@
       "vi": "Bản mới từ store chưa qua hải quan được. Bản đang có vẫn chạy tốt."
     }
   },
-  "settings.extensions.row.missing_app": {
-    "standard": {
-      "en": "The app is no longer in ~/Applications",
-      "vi": "Không còn ứng dụng trong ~/Applications"
-    },
-    "agent": {
-      "en": "The crate is gone from ~/Applications",
-      "vi": "Thùng hàng không còn trong ~/Applications"
-    }
-  },
   "settings.extensions.row.removed": {
     "standard": {
       "en": "No longer on this Mac",

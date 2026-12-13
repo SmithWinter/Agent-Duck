@@ -3,7 +3,7 @@
 Feature này quyết định cửa sổ nào hiện ở lần chạy đầu của một bản build:
 cài mới (`fresh`) thấy màn **Welcome**, bản nâng cấp từ bản cũ (`upgraded`) thấy
 **What's New**. Cả hai đều mở lại được từ menu: "Hướng dẫn sử dụng…" ở menu của
-app (`menubar.menu.briefing`, `copy.json:892`, handler ở `Sources/App.swift:588`)
+app (`menubar.menu.briefing`, `copy.json:882`, handler ở `Sources/App.swift:588`)
 và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
 `copy-whatsnew.json`, handler ở `Sources/App.swift:589`). Code ở
 `Sources/Features/Intro/`.
@@ -45,9 +45,9 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
      (`IntroView.swift:12-257`: footer `:133`, chấm trang `:190`, `goTo` `:234`)
      và hai trang ở `IntroTourPages.swift` (`IntroHeroPage` `:12` với con dấu
      CLASSIFIED ở `:41`, `IntroStepPage` `:57` với pill `:101` và badge `:112`).
-     Copy ở `copy.json:1012` cùng các key `briefing.itemN.*`, `briefing.action.cta`
-     (`:1092`) và bốn key điều hướng `briefing.page.next/back/step/dot`
-     (`:1102-1142`). Cửa sổ tiêu đề "Chào mừng đến với Agent Duck"
+     Copy ở `copy.json:1002` cùng các key `briefing.itemN.*`, `briefing.action.cta`
+     (`:1082`) và bốn key điều hướng `briefing.page.next/back/step/dot`
+     (`:1092-1132`). Cửa sổ tiêu đề "Chào mừng đến với Agent Duck"
      (`briefing.window.title`), kích thước 560×620 (`IntroView.swift:449`), và được
      clamp vào `visibleFrame` của màn hình qua `IntroWindowChrome.host`
      (`:424-431`) + `clampedSize` (`:437-441`) nên nút không bao giờ bị đẩy ra
@@ -127,7 +127,7 @@ grep -n '"briefing.action.cta"' Resources/Localization/copy/copy.json           
 grep -n '"whatsnew.header.title"' Resources/Localization/copy/copy-whatsnew.json  # :12
 grep -n '"whatsnew.action.cta"' Resources/Localization/copy/copy-whatsnew.json     # :82
 grep -n 'circle.fill"' Sources/Features/Intro/IntroView.swift                    # :32, :34, :36
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (588 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (586 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–7 cho kết quả khác mô tả, tài liệu này đã lệch và

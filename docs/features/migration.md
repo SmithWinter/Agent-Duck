@@ -21,8 +21,8 @@ Feature này có hai nửa, cùng nằm ở `Sources/Features/Migration/`:
    idempotent và lỗi thì chỉ log, không crash (`LegacyMigration.swift:4-5`).
    Xem thêm ghi chú ở README gốc về việc bản 1.4.0 được Sparkle báo cập nhật.
 2. Chuyển sang máy Mac khác: trong Cài đặt → Nâng cao, card "Chuyển sang máy Mac
-   khác" (`settings.advanced.migration.title`, `copy.json:612`) có hai
-   nút "Xuất bản sao lưu…" và "Nhập bản sao lưu…" (`copy.json:622`,
+   khác" (`settings.advanced.migration.title`, `copy.json:602`) có hai
+   nút "Xuất bản sao lưu…" và "Nhập bản sao lưu…" (`copy.json:612`,
    `MigrationSection` ở `Sources/Features/Migration/MigrationArchive.swift:274`,
    được gắn vào trang Advanced ở
    `Sources/Features/Advanced/AdvancedSettingsPage.swift:36`). Xuất ghi một file
@@ -85,7 +85,7 @@ grep -c "MigrationArchive" Tests/ArchiveSlotMigrationTests.swift Tests/InputVali
 # 6. Chuỗi giao diện khớp với bảng copy.
 grep -n '"settings.advanced.migration.export"' Resources/Localization/copy/copy.json   # :622
 grep -n '"settings.advanced.migration.title"' Resources/Localization/copy/copy.json    # :612
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (588 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (586 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–6 cho kết quả khác mô tả, tài liệu này đã lệch và

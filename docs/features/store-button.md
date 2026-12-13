@@ -10,7 +10,7 @@ cùng với `Sources/StoreButton.swift` ở gốc `Sources/`.
 
 1. Ở màn hình chính, khi extension chưa bật (không có heartbeat tươi), một sheet
    hiện **một lần** với tiêu đề "Kích hoạt Agent Duck trong extension Safari"
-   (`Resources/Localization/copy/copy.json:1282`), thân bài giải thích phải bật
+   (`Resources/Localization/copy/copy.json:1272`), thân bài giải thích phải bật
    extension trong Cài đặt Safari (`copy-sheets.json:362`), ba bước "Mở Cài đặt
    Safari (⌘,)" / "Chọn thẻ Phần mở rộng" / "Tích vào ô bên cạnh Agent Duck
    Extension", và hai nút "Mở Cài đặt Safari" (mở thẳng hàng của extension trong
@@ -21,9 +21,9 @@ cùng với `Sources/StoreButton.swift` ở gốc `Sources/`.
    (`UserModeView.swift:142-143`). Khi một lần convert bắt đầu, sheet cũng tự ẩn
    nhưng **không** bị đánh dấu đã xem (`:131`).
 2. Trong Cài đặt, hàng "Tích hợp Chrome Web Store"
-   (`Resources/Localization/copy/copy.json:412`) cho biết "Đang bật" / "Đã tắt"
-   (`copy.json:942` và mục `status_off` lân cận), với các nút "Bật trong Safari",
-   "Mở Chrome Web Store" và "Cài lại Extension Safari" (`copy.json:432`, giải thích
+   (`Resources/Localization/copy/copy.json:402`) cho biết "Đang bật" / "Đã tắt"
+   (`copy.json:932` và mục `status_off` lân cận), với các nút "Bật trong Safari",
+   "Mở Chrome Web Store" và "Cài lại Extension Safari" (`copy.json:422`, giải thích
    `settings.extensions.store_button.reinstall_hint` ở `copy-settings.json:182`).
    Nút "Cài lại Extension Safari" ở `Sources/SettingsView.swift:562` gọi
    `BulkActions.reinstallSafariExtension` (`Sources/Features/Health/BulkActions.swift:508`),
@@ -87,7 +87,7 @@ grep -n '"store.prompt.body"' Resources/Localization/copy/copy-sheets.json     #
 grep -n '"settings.extensions.store_button.title"' Resources/Localization/copy/copy.json    # :412
 grep -n '"settings.extensions.store_button.reinstall"' Resources/Localization/copy/copy.json # :432
 grep -n "Couldn't reinstall the Safari extension" Resources/Localization/vi.lproj/Localizable.strings   # :67
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (588 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (586 keys)"
 
 # 6. Reinstaller vẫn dùng pluginkit và lsregister với timeout 60 giây.
 grep -n "pluginkit\|lsregister\|commandTimeout" Sources/Features/StoreButton/SafariExtensionReinstaller.swift

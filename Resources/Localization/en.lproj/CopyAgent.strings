@@ -168,7 +168,6 @@
 "main.recent.chip.attention.help" = "Open the crates that need attention";
 "main.recent.chip.attention.one" = "%d extension needs attention";
 "main.recent.chip.healthy" = "%d in order";
-"main.recent.empty" = "No deliveries yet";
 "main.recent.reconvert" = "Smuggle It Again";
 "main.recent.removed_short" = "Vanished";
 "main.recent.title" = "Recent Deliveries";
@@ -378,7 +377,6 @@
 "settings.extensions.row.check_store" = "Check the Store for a New Version";
 "settings.extensions.row.debug_log" = "Read the Wiretap Log";
 "settings.extensions.row.details" = "Details…";
-"settings.extensions.row.missing_app" = "The crate is gone from ~/Applications";
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.reconvert" = "Smuggle It Again";
 "settings.extensions.row.remove" = "Remove";

@@ -168,7 +168,6 @@
 "main.recent.chip.attention.help" = "Mở các extension cần chú ý trong Cài đặt";
 "main.recent.chip.attention.one" = "%d extension cần chú ý";
 "main.recent.chip.healthy" = "%d ổn định";
-"main.recent.empty" = "Chưa có extension nào được chuyển đổi";
 "main.recent.reconvert" = "Chuyển đổi lại";
 "main.recent.removed_short" = "Đã gỡ ngoài app";
 "main.recent.title" = "Extension gần đây";
@@ -378,7 +377,6 @@
 "settings.extensions.row.check_store" = "Kiểm tra cập nhật từ Chrome Web Store";
 "settings.extensions.row.debug_log" = "Xem nhật ký gỡ lỗi";
 "settings.extensions.row.details" = "Chi tiết…";
-"settings.extensions.row.missing_app" = "Không còn ứng dụng trong ~/Applications";
 "settings.extensions.row.more" = "Thêm thao tác";
 "settings.extensions.row.reconvert" = "Chuyển đổi lại";
 "settings.extensions.row.remove" = "Gỡ bỏ";

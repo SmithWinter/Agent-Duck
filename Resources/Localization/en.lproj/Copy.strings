@@ -168,7 +168,6 @@
 "main.recent.chip.attention.help" = "Open the extensions that need attention in Settings";
 "main.recent.chip.attention.one" = "%d extension needs attention";
 "main.recent.chip.healthy" = "%d healthy";
-"main.recent.empty" = "No converted extensions yet";
 "main.recent.reconvert" = "Convert Again";
 "main.recent.removed_short" = "Removed outside app";
 "main.recent.title" = "Recent Extensions";
@@ -378,7 +377,6 @@
 "settings.extensions.row.check_store" = "Check Store Update";
 "settings.extensions.row.debug_log" = "View Debug Log";
 "settings.extensions.row.details" = "Details…";
-"settings.extensions.row.missing_app" = "The app is no longer in ~/Applications";
 "settings.extensions.row.more" = "More actions";
 "settings.extensions.row.reconvert" = "Convert Again";
 "settings.extensions.row.remove" = "Remove";
