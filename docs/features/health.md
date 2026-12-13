@@ -21,7 +21,7 @@ thẳng vào export (`Sources/App.swift534-542`).
    `invalidSignature`, `unsigned`, `notRegistered`, `native`. Trạng thái
    `native` là extension gốc của Safari (host app có bundle id **không** thuộc
    `com.vibeduck.`/`com.viaduct.`), được phân loại **trước** khi đọc chữ ký bằng
-   `ExtensionOrigin.isNative(appAt:)` (`ExtensionResigner.swift:288`) — nó
+   `ExtensionOrigin.isNative(appAt:)` (`ExtensionResigner.swift:323`) — nó
    **không** vào `issues`, nên không có banner, không có chấm đỏ, không thông
    báo: app không ký lại được app của nhà phát triển khác.
    Một app bị **xoá tay ngoài app** (kéo vào Thùng rác trong Finder) là trạng
