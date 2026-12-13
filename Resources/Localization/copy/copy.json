@@ -1099,6 +1099,46 @@
       "vi": "Vào việc thôi"
     }
   },
+  "briefing.page.next": {
+    "standard": {
+      "en": "Next",
+      "vi": "Tiếp theo"
+    },
+    "agent": {
+      "en": "Proceed",
+      "vi": "Xem tiếp"
+    }
+  },
+  "briefing.page.back": {
+    "standard": {
+      "en": "Back",
+      "vi": "Quay lại"
+    },
+    "agent": {
+      "en": "Back",
+      "vi": "Quay lại"
+    }
+  },
+  "briefing.page.step": {
+    "standard": {
+      "en": "Step %d of %d",
+      "vi": "Bước %d/%d"
+    },
+    "agent": {
+      "en": "Phase %d of %d",
+      "vi": "Bước %d/%d"
+    }
+  },
+  "briefing.page.dot": {
+    "standard": {
+      "en": "Page %d of %d",
+      "vi": "Trang %d trên %d"
+    },
+    "agent": {
+      "en": "Page %d of %d",
+      "vi": "Trang %d trên %d"
+    }
+  },
   "queue.header.title": {
     "standard": {
       "en": "Converting Batch",

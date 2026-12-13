@@ -16,6 +16,10 @@
 "briefing.item2.title" = "Chuyển đổi, ký và cài tự động";
 "briefing.item3.desc" = "Mở Safari → Settings → Extensions để tích bật extension. Agent Duck chạy trên thanh menu, liên tục kiểm tra tình trạng và báo trước 30 ngày khi chứng chỉ sắp hết hạn.";
 "briefing.item3.title" = "Bật trong Safari & theo dõi liên tục";
+"briefing.page.back" = "Quay lại";
+"briefing.page.dot" = "Trang %d trên %d";
+"briefing.page.next" = "Tiếp theo";
+"briefing.page.step" = "Bước %d/%d";
 "briefing.window.title" = "Chào mừng đến với Agent Duck";
 "cert.expired.action.dismiss" = "Nhắc lại sau";
 "cert.expired.action.renew" = "Mở Xcode";

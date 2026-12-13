@@ -16,6 +16,10 @@
 "briefing.item2.title" = "Convert, sign, and install";
 "briefing.item3.desc" = "Switch the extension on in Safari → Settings → Extensions. From the menu bar, Agent Duck monitors health continuously and alerts you 30 days before certificates expire.";
 "briefing.item3.title" = "Enable in Safari & stay healthy";
+"briefing.page.back" = "Back";
+"briefing.page.dot" = "Page %d of %d";
+"briefing.page.next" = "Next";
+"briefing.page.step" = "Step %d of %d";
 "briefing.window.title" = "Welcome to Agent Duck";
 "cert.expired.action.dismiss" = "Remind Me Later";
 "cert.expired.action.renew" = "Open Xcode";

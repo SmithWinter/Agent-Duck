@@ -12,32 +12,45 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
 
 1. Ở lần chạy đầu của một bản build, trước cả setup, app ghi "lineage" (fresh
    hay upgraded) một lần duy nhất vào UserDefaults key `intro.lineage`
-   (`IntroWindow.recordLaunchLineage`, `IntroView.swift243-246`, được gọi ở
+   (`IntroWindow.recordLaunchLineage`, `IntroView.swift451-454`, được gọi ở
    `Sources/App.swift695`; logic ở `IntroRecords.recordLineage`,
    `IntroRecords.swift:8-15` — đã có giá trị rồi thì không ghi đè). Cài mới
    nếu chưa có setup done, chưa có lịch sử, và chưa từng xem Welcome
    (`IntroDecision.lineage`, `IntroDecision.swift:46-48`).
 2. Sau khi setup xong (hoặc ngay ở lần chạy đầu với bản nâng cấp, vì đã được
-   đánh dấu done), `IntroWindow.showIfDue()` (`IntroView.swift251-264`, gọi ở
+   đánh dấu done), `IntroWindow.showIfDue()` (`IntroView.swift459-472`, gọi ở
    `Sources/App.swift699`) hỏi `IntroRecords.claimDuePresentation`
    (`IntroRecords.swift:20-45`) và mở đúng một cửa sổ, ghi lại ngay để mỗi cửa
    sổ chỉ hiện một lần:
-   - **Welcome**: tiêu đề "Chào mừng đến với Agent Duck", phụ đề trả lời vì sao
-     nên dùng (đa số extension chỉ có cho Chrome, Safari không cài thẳng được;
-     Agent Duck chuyển ngay trên máy, giữ nguyên cài đặt, không cần lập trình),
-     rồi ba mục là ba bước theo đúng luồng dùng, mỗi mục gắn badge số 1/2/3:
-     "Chọn hoặc nhập extension" (thả `.crx`/`.zip`/`.xpi`/thư mục hoặc nhập từ
-     Chrome, Brave, Arc, Edge, Vivaldi & Opera kèm cài đặt), "Chuyển đổi, ký và
-     cài tự động" (engine chạy offline, ký bằng chứng chỉ Apple, cài luôn), "Bật
-     trong Safari & theo dõi liên tục" (bật ở Safari → Settings → Extensions,
-     theo dõi liên tục và báo trước 30 ngày khi chứng chỉ sắp hết hạn), cùng nút
-     "Bắt đầu ngay" (`copy.json:1012` và các key `briefing.*` lân cận; badge số ở
-     `IntroView.swift19-24`, vẽ ở `IntroView.swift9-44`). Cửa sổ tiêu đề "Chào
-     mừng đến với Agent Duck" (`briefing.window.title`), kích thước 560×620
-     (`IntroView.swift233`), và được clamp vào `visibleFrame` của màn hình qua
-     `IntroWindowChrome.host` (`:208-215`) + `clampedSize` (`:221-225`) nên nút
-     không bao giờ bị đẩy ra khỏi vùng nhìn thấy; ở agent mode có thêm con dấu
-     CLASSIFIED (`IntroView.swift90-93`). Cài mới thấy Welcome khi version đã lưu
+   - **Welcome**: một tour bốn trang. Trang 1 là lý do (WHY): tiêu đề "Chào mừng
+     đến với Agent Duck" cùng phụ đề giải thích vì sao nên dùng (đa số extension
+     chỉ có cho Chrome, Safari không cài thẳng được; Agent Duck chuyển ngay trên
+     máy, giữ nguyên cài đặt, không cần lập trình). Trang 2–4 là ba bước (HOW)
+     theo đúng luồng dùng: "Chọn hoặc nhập extension" (thả `.crx`/`.zip`/`.xpi`/
+     thư mục hoặc nhập từ Chrome, Brave, Arc, Edge, Vivaldi & Opera kèm cài đặt),
+     "Chuyển đổi, ký và cài tự động" (engine chạy offline, ký bằng chứng chỉ
+     Apple, cài luôn), "Bật trong Safari & theo dõi liên tục" (bật ở Safari →
+     Settings → Extensions, theo dõi liên tục và báo trước 30 ngày khi chứng chỉ
+     sắp hết hạn). Mỗi trang bước có pill "Bước n/3", badge số 1/2/3 trong quầng
+     sáng, tiêu đề và mô tả trên một thẻ. DuckMark đứng yên phía trên khung trang
+     (88 pt ở trang 1, thu còn 52 pt ở các trang bước) nên nó không trượt đi
+     trượt lại mỗi lần lật; footer cũng cố định: nút "Quay lại" (ẩn ở trang 1),
+     bốn chấm trang bấm được để nhảy thẳng tới trang bất kỳ, "Tiếp theo" ở trang
+     1–3 và "Bắt đầu ngay" (đóng cửa sổ) ở trang 4. Bàn phím: Enter sang trang
+     hoặc đóng ở trang 4, ←/→ lùi/tiến và bị kẹp trong 0…3 (→ ở trang 4 không
+     đóng cửa sổ), Esc đóng ở mọi trang. Chuyển trang trượt ngang kèm mờ dần
+     theo hướng đi, các khối trong trang hiện dần theo thứ tự, chấm trang đang
+     chọn giãn ra, và Reduce Motion rút tất cả về cross-fade. Mã: `IntroView`
+     (`IntroView.swift:12-249`: footer `:129`, chấm trang `:186`, `goTo` `:226`)
+     và hai trang ở `IntroTourPages.swift` (`IntroHeroPage` `:12` với con dấu
+     CLASSIFIED ở `:41`, `IntroStepPage` `:57` với pill `:101` và badge `:112`).
+     Copy ở `copy.json:1012` cùng các key `briefing.itemN.*`, `briefing.action.cta`
+     (`:1092`) và bốn key điều hướng `briefing.page.next/back/step/dot`
+     (`:1102-1142`). Cửa sổ tiêu đề "Chào mừng đến với Agent Duck"
+     (`briefing.window.title`), kích thước 560×620 (`IntroView.swift441`), và được
+     clamp vào `visibleFrame` của màn hình qua `IntroWindowChrome.host`
+     (`:416-423`) + `clampedSize` (`:429-433`) nên nút không bao giờ bị đẩy ra
+     khỏi vùng nhìn thấy. Cài mới thấy Welcome khi version đã lưu
      `intro.seenVersion` nhỏ hơn `1.6.0` (`IntroDecision.decide`,
      `IntroDecision.swift:56-65`, hằng `welcomeVersion` ở `:33`).
    - **What's New**: tiêu đề "Có gì mới trong 3.0", hai mục về 3.0 (thả nhiều
@@ -45,23 +58,26 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
      nút "Xem mọi thay đổi" (mở trang changelog trong Cài đặt,
      hoặc trang releases nếu bản build không kèm changelog) và nút "Đã hiểu"
      (`copy-whatsnew.json:12` và các key `whatsnew.*`; vẽ ở
-     `WhatsNewView.swift:6-47`). Cửa sổ 560×680 (`WhatsNewView.swift:56`).
+     `WhatsNewView.swift:6-47`). Cửa sổ 560×680 (`WhatsNewView.swift56`).
      What's New hiện một lần mỗi major version:
      bản từ 2.0 trở đi, key `whatsnew.seenMajor` lưu major đã xem
      (`IntroDecision.whatsNewIsDue`, `IntroDecision.swift:70-76`, hằng
      `whatsNewFirstMajor = 2` ở `:36`); cài mới vừa xem Welcome thì được đánh
      dấu đã xem major hiện tại luôn nên không bị cả hai cửa sổ
      (`IntroRecords.swift:35-38`).
-3. Cả hai cửa sổ chia sẻ khung (`IntroWindowChrome`, `IntroView.swift195-226`;
-   `host` ở `:208` gắn nội dung và clamp kích thước qua `clampedSize` ở `:221-225`)
-   và hiệu ứng hiện dần từng khối (`Staggered`, `IntroView.swift174-189`, tôn
-   trọng Reduce Motion).
+3. Cả hai cửa sổ chia sẻ khung (`IntroWindowChrome`, `IntroView.swift403-434`;
+   `host` ở `:416` gắn nội dung và clamp kích thước qua `clampedSize` ở `:429-433`)
+   và hiệu ứng hiện dần từng khối (`Staggered`, `IntroView.swift382-397`, tôn
+   trọng Reduce Motion). Welcome dùng thêm `Pulse`/`Drift` cho DuckMark và
+   `StampIn` cho con dấu agent mode, cả hai đều tự tắt phần chuyển động khi
+   Reduce Motion bật.
 
 ## File chính
 
 | File | Vai trò |
 |---|---|
-| `Sources/Features/Intro/IntroView.swift9` | `IntroView` (Welcome) với `items` ở `:18-25`; `IntroWindow` ở `:231` quản lý cửa sổ: `recordLaunchLineage` ở `:243`, `showIfDue` ở `:251`, `show()` ở `:266`; `IntroWindowChrome` ở `:195` (clamp ở `host` `:208`, `clampedSize` `:221-225`) |
+| `Sources/Features/Intro/IntroView.swift:12` | `IntroView` (Welcome, tour 4 trang) với `items` ở `:31-38` và `pageCount` ở `:41`; footer ở `:129`, chấm trang ở `:186`, `goTo` ở `:226`; `IntroWindow` ở `:439` quản lý cửa sổ: `recordLaunchLineage` ở `:451`, `showIfDue` ở `:459`, `show()` ở `:474`; `IntroWindowChrome` ở `:403` (clamp ở `host` `:416`, `clampedSize` `:429-433`) |
+| `Sources/Features/Intro/IntroTourPages.swift:5` | `PageDirection` ở `:5`; `IntroHeroPage` ở `:12` (trang WHY, con dấu agent mode ở `:41`); `IntroStepPage` ở `:57` (trang bước: pill `:101`, badge `:112`) |
 | `Sources/Features/Intro/IntroDecision.swift:30` | Quyết định thuần tuý: `IntroKeys` ở `:19-26` (`intro.lineage`, `intro.seenVersion`, `whatsnew.seenMajor`); `welcomeVersion = "1.6.0"` ở `:33`; `whatsNewFirstMajor = 2` ở `:36`; `lineage(...)` ở `:46`; `decide(...)` ở `:56`; `whatsNewIsDue(...)` ở `:70` |
 | `Sources/Features/Intro/IntroRecords.swift:5` | Đọc/ghi UserDefaults: `recordLineage` ở `:8` (chỉ ghi lần đầu), `claimDuePresentation` ở `:20` (quyết định + ghi trước khi mở cửa sổ) |
 | `Sources/Features/Intro/WhatsNewView.swift:6` | `WhatsNewView` với 2 mục ở `:15-20`; `WhatsNewWindow` ở `:52`, `show()` ở `:58`, `openChangelog()` ở `:81` (mở Cài đặt → About nếu có changelog của mode hiện tại, ngược lại mở trang releases) |
@@ -72,40 +88,46 @@ và "Có gì mới trong Agent Duck" ở menu Help (`help.menu.whats_new`,
   (`Tests/IntroDecisionTests.swift` 22 test, `Tests/IntroRecordsTests.swift` 11
   test).
 - `IntroWindow.showIfDue()` đợi setup xong và không còn trên màn hình nên không
-  bao giờ đè lên setup (`IntroView.swift251-255`).
+  bao giờ đè lên setup (`IntroView.swift459-463`).
 
 ## Cách kiểm chứng tài liệu này còn đúng
 
 Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 
 ```bash
-# 1. Đủ 4 file của feature.
-ls Sources/Features/Intro    # IntroDecision.swift, IntroRecords.swift, IntroView.swift, WhatsNewView.swift
+# 1. Đủ 5 file của feature.
+ls Sources/Features/Intro    # IntroDecision.swift, IntroRecords.swift, IntroTourPages.swift, IntroView.swift, WhatsNewView.swift
 
 # 2. Các mốc quyết định và cửa sổ.
 grep -n "static let welcomeVersion\|static let whatsNewFirstMajor\|static func lineage\|static func decide\|static func whatsNewIsDue" Sources/Features/Intro/IntroDecision.swift
 # kỳ vọng lần lượt: :33, :36, :46, :56, :70
-grep -n "static func recordLaunchLineage\|static func showIfDue" Sources/Features/Intro/IntroView.swift   # :243, :251
+grep -n "static func recordLaunchLineage\|static func showIfDue\|static func show()" Sources/Features/Intro/IntroView.swift   # :451, :459, :474
 grep -n "enum IntroRecords\|static func recordLineage\|static func claimDuePresentation" Sources/Features/Intro/IntroRecords.swift   # :5, :8, :20
 
-# 3. Caller ở App.swift: ghi lineage trước setup, hỏi cửa sổ sau setup.
+# 3. Tour bốn trang: hai loại trang, điều hướng và bốn key copy điều hướng.
+grep -n "struct IntroHeroPage\|struct IntroStepPage" Sources/Features/Intro/IntroTourPages.swift   # :12, :57
+grep -n "private var pageDots\|private func goTo\|private var footer" Sources/Features/Intro/IntroView.swift   # :186, :226, :129
+grep -n '"briefing.page' Resources/Localization/copy/copy.json   # :1102, :1112, :1122, :1132
+
+# 4. Caller ở App.swift: ghi lineage trước setup, hỏi cửa sổ sau setup.
 grep -n "recordLaunchLineage\|startIfFreshInstall\|showIfDue" Sources/App.swift   # :695, :696, :699
 
-# 4. Hai mục menu mở lại hai cửa sổ.
+# 5. Hai mục menu mở lại hai cửa sổ.
 grep -n "IntroWindow.show()\|WhatsNewWindow.show()" Sources/App.swift   # :588, :589
 
-# 5. Số test của hai đơn vị logic.
+# 6. Số test của hai đơn vị logic.
 grep -c "func test" Tests/IntroDecisionTests.swift   # 22
 grep -c "func test" Tests/IntroRecordsTests.swift    # 11
 
-# 6. Chuỗi giao diện khớp với bảng copy.
+# 7. Chuỗi giao diện khớp với bảng copy.
 grep -n '"menubar.menu.briefing"' Resources/Localization/copy/copy.json            # :892
 grep -n '"briefing.header.title"' Resources/Localization/copy/copy.json           # :1012
+grep -n '"briefing.action.cta"' Resources/Localization/copy/copy.json             # :1092
 grep -n '"whatsnew.header.title"' Resources/Localization/copy/copy-whatsnew.json  # :12
 grep -n '"whatsnew.action.cta"' Resources/Localization/copy/copy-whatsnew.json     # :82
-grep -n 'circle.fill"' Sources/Features/Intro/IntroView.swift                    # :19, :21, :23
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (562 keys)"
+grep -n 'circle.fill"' Sources/Features/Intro/IntroView.swift                    # :32, :34, :36
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (566 keys)"
 ```
 
-Nếu bất kỳ lệnh nào ở mục 1–6 cho kết quả khác mô tả, tài liệu này đã lệch và
+Nếu bất kỳ lệnh nào ở mục 1–7 cho kết quả khác mô tả, tài liệu này đã lệch và
 phải sửa trước khi dùng nó làm căn cứ.

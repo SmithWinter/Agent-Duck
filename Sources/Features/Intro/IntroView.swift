@@ -1,19 +1,32 @@
 import SwiftUI
 import AppKit
 
-/// The Welcome (standard) / Mission Briefing (agent) window, drawn from
-/// plans/261106-2105-v170-ui-ux-redesign/design/mockups/briefing-*: the mark, a title, three short points on one card,
-/// and the primary action. A fresh install sees it once after setup; upgraders
-/// get What's New instead (see `WhatsNewView`). It can also be opened from the
-/// Help menu. Agent mode adds the CLASSIFIED stamp under the subtitle.
+/// The Welcome (standard) / Mission Briefing (agent) window: a tour of four
+/// pages. Page one says why the app exists; pages two to four walk the three
+/// steps in turn. The mark stays above the changing page and shrinks to a
+/// companion once the tour leaves the hero, and the footer stays put so the
+/// reader can always turn the page or close the window. A fresh install sees it
+/// once after setup; upgraders get What's New instead (see `WhatsNewView`). It
+/// can also be opened from the Help menu. Agent mode adds the CLASSIFIED stamp
+/// under the hero subtitle.
 struct IntroView: View {
     /// Closes the window that hosts the briefing.
     let dismiss: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    /// Flips once when the window's content appears. Each block keys its delay off
-    /// its position, so the reveal runs top to bottom.
+    @Environment(\.appMode) private var mode
+    /// Flips once when the window's content appears; the mark and the footer key
+    /// their reveal off it, while each page reveals its own blocks.
     @State private var shown = false
+    /// 0 is the hero page, 1...3 are the three steps.
+    @State private var currentPage = 0
+    /// The edge the incoming page slides from. Set before the page changes, so the
+    /// outgoing page reads the edge it leaves by.
+    @State private var direction: PageDirection = .forward
+    /// Each page turn adds one, so the mark pulses and drifts once per turn and
+    /// rests at identity afterwards.
+    @State private var markPulse: Double = 0
+    @State private var markDrift: Double = 0
 
     private static let items: [IntroItem] = [
         IntroItem(symbol: "1.circle.fill",
@@ -24,22 +37,212 @@ struct IntroView: View {
                   titleKey: "briefing.item3.title", detailKey: "briefing.item3.desc"),
     ]
 
+    /// The hero page plus one page per step.
+    private static let pageCount = items.count + 1
+
+    private var isLastPage: Bool { currentPage == Self.pageCount - 1 }
+
     var body: some View {
         VStack(spacing: Theme.Space.lg) {
-            IntroHeader(titleKey: "briefing.header.title",
-                        subtitleKey: "briefing.header.subtitle",
-                        markSize: 88, shown: shown)
-            ScrollView {
-                IntroItemCard(items: Self.items, shown: shown, firstIndex: 1)
-            }
-            .frame(maxHeight: .infinity)
-            IntroCloseButton(titleKey: "briefing.action.cta", shown: shown,
-                             index: Self.items.count + 2, action: dismiss)
+            mark
+            stage
+            footer
         }
         .padding(Theme.Space.xl)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Theme.Colors.canvas)
+        .background(arrowKeys)
         .onAppear { shown = true }
+    }
+
+    /// The app's mascot above the page: full size on the hero, a smaller companion
+    /// on the steps. Each turn pulses, drifts and tips it once, then it rests.
+    private var mark: some View {
+        DuckMark(look: .followMode, size: 88)
+            .scaleEffect(currentPage == 0 ? 1 : 0.58)
+            .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.gentle, value: currentPage)
+            .rotationEffect(.degrees(markTilt))
+            .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.bouncy, value: currentPage)
+            .modifier(Pulse(phase: markPulse, amount: 0.10))
+            .modifier(Drift(phase: markDrift, amount: 5))
+            .frame(width: 88, height: 88)
+            .accessibilityHidden(true)
+            .modifier(Staggered(index: 0, shown: shown, reduceMotion: reduceMotion))
+    }
+
+    /// A small tip toward the step being read. Reduce Motion keeps it upright.
+    private var markTilt: Double {
+        guard !reduceMotion else { return 0 }
+        switch currentPage {
+        case 1: return -3
+        case 2: return 3
+        default: return 0
+        }
+    }
+
+    /// The changing page, centered in what is left between the mark and the
+    /// footer. It scrolls only when the window is too short or the text too large.
+    private var stage: some View {
+        GeometryReader { geo in
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    page
+                    Spacer(minLength: 0)
+                }
+                .frame(minHeight: geo.size.height)
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .clipped()
+    }
+
+    /// The page on screen. The identity changes with the page number, so SwiftUI
+    /// swaps one page for the next and runs the transition between them.
+    @ViewBuilder private var page: some View {
+        Group {
+            if currentPage == 0 {
+                IntroHeroPage(titleKey: "briefing.header.title",
+                              subtitleKey: "briefing.header.subtitle")
+            } else {
+                IntroStepPage(stepNumber: currentPage,
+                              totalSteps: Self.items.count,
+                              item: Self.items[currentPage - 1])
+            }
+        }
+        .id(currentPage)
+        .transition(pageTransition)
+    }
+
+    /// A page slides in from the edge the reader is heading toward and the old one
+    /// leaves by the opposite edge. Reduce Motion keeps the cross-fade only.
+    private var pageTransition: AnyTransition {
+        guard !reduceMotion else { return .opacity }
+        let entering: Edge = direction == .forward ? .trailing : .leading
+        let leaving: Edge = direction == .forward ? .leading : .trailing
+        return .asymmetric(insertion: .move(edge: entering).combined(with: .opacity),
+                           removal: .move(edge: leaving).combined(with: .opacity))
+    }
+
+    /// Back, page dots and the primary action. It stays at the bottom of the
+    /// window instead of travelling with the page.
+    private var footer: some View {
+        ZStack {
+            HStack(spacing: Theme.Space.sm) {
+                backButton
+                Spacer(minLength: Theme.Space.sm)
+                primaryAction
+            }
+            pageDots
+        }
+        .frame(height: 36)
+        .modifier(Staggered(index: 2, shown: shown, reduceMotion: reduceMotion))
+    }
+
+    /// Hidden on the first page, where there is nowhere to go back to, but kept in
+    /// place so the dots and the primary action do not shift.
+    private var backButton: some View {
+        Button { goTo(currentPage - 1) } label: {
+            CopyText("briefing.page.back")
+        }
+        .buttonStyle(.secondary)
+        .opacity(currentPage == 0 ? 0 : 1)
+        .disabled(currentPage == 0)
+        .accessibilityHidden(currentPage == 0)
+        .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.micro, value: currentPage)
+    }
+
+    /// Turns the page on the first three pages and closes the window on the last,
+    /// where the closing button already carries Return and Esc.
+    private var primaryAction: some View {
+        Group {
+            if isLastPage {
+                IntroCloseButton(titleKey: "briefing.action.cta", shown: shown, index: 0,
+                                 expands: false, action: dismiss)
+            } else {
+                Button { goTo(currentPage + 1) } label: {
+                    CopyText("briefing.page.next").frame(minWidth: 112)
+                }
+                .buttonStyle(.primary)
+                .keyboardShortcut(.defaultAction)
+                .background(escapeTwin)
+            }
+        }
+        .transition(.opacity)
+        .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.snappy, value: currentPage)
+    }
+
+    /// Esc closes the window from every page. The closing button carries its own
+    /// twin on the last page, so only the earlier pages add one here.
+    private var escapeTwin: some View {
+        Button(action: dismiss) { EmptyView() }
+            .keyboardShortcut(.cancelAction)
+            .opacity(0)
+            .accessibilityHidden(true)
+    }
+
+    /// One dot per page, the current one stretched and tinted. A dot is a button,
+    /// so a reader can jump straight to a page instead of turning through them.
+    private var pageDots: some View {
+        HStack(spacing: Theme.Space.xs) {
+            ForEach(0..<Self.pageCount, id: \.self) { index in
+                Button { goTo(index) } label: {
+                    Capsule()
+                        .fill(index == currentPage ? Theme.Colors.primary : Theme.Colors.ash.opacity(0.55))
+                        .frame(width: index == currentPage ? 22 : 8, height: 8)
+                        .scaleEffect(index == currentPage && !reduceMotion ? 1.08 : 1)
+                        .frame(minWidth: 20, minHeight: 24)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(Text(verbatim: copy("briefing.page.dot",
+                                                        mode: mode,
+                                                        args: [index + 1, Self.pageCount])))
+                .accessibilityAddTraits(index == currentPage ? .isSelected : [])
+            }
+        }
+        .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.bouncy, value: currentPage)
+    }
+
+    /// The arrow keys turn the page from anywhere in the window, whatever holds
+    /// focus. `goTo` clamps, so an arrow at either end is a no-op — the right arrow
+    /// on the last page must not close the window.
+    private var arrowKeys: some View {
+        HStack(spacing: 0) {
+            Button { goTo(currentPage - 1) } label: { EmptyView() }
+                .keyboardShortcut(.leftArrow, modifiers: [])
+            Button { goTo(currentPage + 1) } label: { EmptyView() }
+                .keyboardShortcut(.rightArrow, modifiers: [])
+        }
+        .frame(width: 0, height: 0)
+        .opacity(0)
+        .accessibilityHidden(true)
+    }
+
+    /// Turns to `target`, clamped to the tour. The direction is set before the
+    /// page changes, so the outgoing page leaves by the edge it came from.
+    private func goTo(_ target: Int) {
+        let next = min(max(target, 0), Self.pageCount - 1)
+        guard next != currentPage else { return }
+        direction = next > currentPage ? .forward : .backward
+        withAnimation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion)) {
+            currentPage = next
+        }
+        if !reduceMotion {
+            withAnimation(Theme.Motion.bouncy) {
+                markPulse += 1
+                markDrift += 1
+            }
+        }
+        announce(next)
+    }
+
+    /// Reads the page number and that page's title, so VoiceOver hears where the
+    /// tour went without moving focus.
+    private func announce(_ page: Int) {
+        let titleKey = page == 0 ? "briefing.header.title" : Self.items[page - 1].titleKey
+        Announcer.say([copy("briefing.page.dot", mode: mode, args: [page + 1, Self.pageCount]),
+                       copy(titleKey, mode: mode)].joined(separator: ". "))
     }
 }
 
@@ -148,13 +351,16 @@ struct IntroCloseButton: View {
     let titleKey: String
     let shown: Bool
     let index: Int
+    /// False sizes the button to its label instead of filling the row, for a
+    /// footer that shares the space with the Back button and the page dots.
+    var expands: Bool = true
     let action: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button(action: action) {
-            CopyText(titleKey).frame(maxWidth: .infinity)
+            CopyText(titleKey).frame(maxWidth: expands ? .infinity : nil)
         }
         .buttonStyle(.primary)
         .keyboardShortcut(.defaultAction)

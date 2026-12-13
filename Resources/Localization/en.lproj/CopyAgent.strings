@@ -16,6 +16,10 @@
 "briefing.item2.title" = "Pack, stamp, and clear customs";
 "briefing.item3.desc" = "Turn it on under Safari → Settings → Extensions. I stay posted in your menu bar, watching extension health and warning you 30 days before the papers expire.";
 "briefing.item3.title" = "Flip the switch & stay on watch";
+"briefing.page.back" = "Back";
+"briefing.page.dot" = "Page %d of %d";
+"briefing.page.next" = "Proceed";
+"briefing.page.step" = "Phase %d of %d";
 "briefing.window.title" = "Mission Briefing";
 "cert.expired.action.dismiss" = "Later";
 "cert.expired.action.renew" = "Open Xcode for Renewal";

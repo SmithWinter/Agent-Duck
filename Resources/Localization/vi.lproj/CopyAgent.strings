@@ -16,6 +16,10 @@
 "briefing.item2.title" = "Đóng gói, đóng dấu và bàn giao";
 "briefing.item3.desc" = "Vào Safari → Settings → Extensions bật extension lên là xong. Mình túc trực trên thanh menu, canh chừng liên tục và báo trước 30 ngày trước khi chứng chỉ hết hạn.";
 "briefing.item3.title" = "Cắm chốt ở Safari & canh chừng";
+"briefing.page.back" = "Quay lại";
+"briefing.page.dot" = "Trang %d trên %d";
+"briefing.page.next" = "Xem tiếp";
+"briefing.page.step" = "Bước %d/%d";
 "briefing.window.title" = "Hồ sơ nhiệm vụ";
 "cert.expired.action.dismiss" = "Để sau";
 "cert.expired.action.renew" = "Mở Xcode gia hạn";
