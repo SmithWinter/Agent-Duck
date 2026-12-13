@@ -1,6 +1,6 @@
 ---
 title: "UI/UX waves 1-3 — animation quick wins, intents+menu+dock, carry-over diff + settings export/import"
-status: ALL DONE — waves shipped in 8b3e1d3 + 38aea9e + 1775cb0, PM fixes c0ed2f9/4772414/730515d, QC verdict SHIP (plans/reports/uiux-waves-1-3-qc-20261201.md), full test.sh green (all green, incl. 921+ tests). Not pushed; PM owns release.
+status: ALL DONE — waves shipped in 41d34cf + b61b81d + f4e48fe, PM fixes 7836a8d/ec83cb9/654a18a, QC verdict SHIP (plans/reports/uiux-waves-1-3-qc-20261201.md), full test.sh green (all green, incl. 921+ tests). Not pushed; PM owns release.
 created: 2026-12-01
 ---
 

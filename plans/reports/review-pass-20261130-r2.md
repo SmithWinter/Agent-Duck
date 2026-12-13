@@ -1,7 +1,7 @@
 # Review pass 2 — 2026-11-30 (post origin-classification + animation commits)
 
-Scope: commits `f42a9a8` (four-way origin classification), `f64d47c` (list/badge/hover
-animation), `ebdc716` (report), plus a repo-wide sweep for clean-room, force-unwraps,
+Scope: commits `279a096` (four-way origin classification), `080723b` (list/badge/hover
+animation), `81e475d` (report), plus a repo-wide sweep for clean-room, force-unwraps,
 TODOs and cache correctness. Read-only; no code changed.
 
 Status: DONE
@@ -16,7 +16,7 @@ Concerns/Blockers: none.
 | `bash scripts/test.sh` | TEST SUCCEEDED, 876 tests 0 failures, all six script gates green |
 | `cd Engine && swift test` | all suites passed |
 | `python3 -I scripts/gen-copy.py --check` | ok, 484 keys |
-| `git status` | clean (report file committed as `ebdc716`) |
+| `git status` | clean (report file committed as `81e475d`) |
 
 ## Clean-room
 
@@ -28,7 +28,7 @@ Concerns/Blockers: none.
 - `sparkle-private-key.txt` exists at repo root but is untracked (gitignored);
   not in history.
 
-## Re-read of `f42a9a8` (origin classification)
+## Re-read of `279a096` (origin classification)
 
 - `ExtensionOrigin.classify` order is correct and total: own id (guarded against
   empty `ownBundleID`) → converted prefixes → MAS receipt → native. Empty bundle
@@ -50,7 +50,7 @@ Concerns/Blockers: none.
 - New copy keys (`origin.own`, `origin.appstore`, `search.extensions.origin.all`)
   exist in all four `Copy*.strings`; `gen-copy --check` confirms.
 
-## Re-read of `f64d47c` (animation)
+## Re-read of `080723b` (animation)
 
 - Row transitions on both lists use the same pattern as the pre-existing
   `extensionRow` transition; Reduce Motion degrades to `.opacity`. Reorder

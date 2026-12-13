@@ -1,24 +1,24 @@
 ---
-title: "Phase 2a — QC read-only (GLM 5.3) trên diff c60b5d8..03db6ff"
+title: "Phase 2a — QC read-only (GLM 5.3) trên diff 239476e..6f8e318"
 status: final
 created: 2026-11-26
 auditor: GLM QC (read-only — không sửa code, không commit, không push)
 plan: plans/261125-2356-v30-workspace-command-palette/plan.md
-scope: 99ceb80 (feat workspace inline panel), 9813d50 (test queue), 03db6ff (docs report)
+scope: f040d53 (feat workspace inline panel), 93375eb (test queue), 6f8e318 (docs report)
 executor-report: plans/reports/phase2a-deepseek-20261126.md
 ---
 
 # Phase 2a QC — verdict: SHIP
 
-Audit read-only trên `git diff c60b5d8..03db6ff -- Sources/ Tests/` (6 file,
+Audit read-only trên `git diff 239476e..6f8e318 -- Sources/ Tests/` (6 file,
 +218/−69), đối chiếu `plan.md` (O3–O7, S3/S4) và report của executor. Mọi số line
-dưới đây lấy tại 03db6ff.
+dưới đây lấy tại 6f8e318.
 
 ## 1. Các claim trong report executor — kiểm against diff thực
 
 | Claim | Kết quả | Bằng chứng |
 |---|---|---|
-| `isPresented` xoá sạch khỏi `ConversionQueue` và mọi reader | Đúng | `03db6ff:Sources/Features/Shared/ConversionQueue.swift:85` đã không còn; grep toàn repo tại 03db6ff chỉ còn `isPresented` của CommandPalette/Feedback/WebStoreLink/popover log — không liên quan queue |
+| `isPresented` xoá sạch khỏi `ConversionQueue` và mọi reader | Đúng | `6f8e318:Sources/Features/Shared/ConversionQueue.swift:85` đã không còn; grep toàn repo tại 6f8e318 chỉ còn `isPresented` của CommandPalette/Feedback/WebStoreLink/popover log — không liên quan queue |
 | `dismiss()` guard `!isRunning` đúng, xoá `items` + `stopReason` | Đúng | `ConversionQueue.swift:259-264` (`guard !isRunning else { return }`; không chạm flag nào) |
 | `isPanelVisible` derived, `panelVisible(isRunning:itemCount:)` pure | Đúng | `ConversionQueue.swift:113-125`; rule thuần `isRunning || itemCount > 0` |
 | Panel render trong `actionColumn()`, status bar vẫn thấy | Đúng | `Sources/UserModeView.swift:193-217` (`showsQueuePanel` nhánh trong `actionColumn`; `MainStatusBar` nằm ngoài nhánh panel) |
@@ -137,8 +137,8 @@ Không bug. Hàng đã check: popover anchor `.leading` trong hàng scroll — �
 
 ## 5. Validation
 
-Tôi **không** chạy lại suite tại 03db6ff: worktree hiện đã có commit 2b của
-delegate song song trên HEAD (c9d86ae **feat**, 697d285 **test**, 0f78788
+Tôi **không** chạy lại suite tại 6f8e318: worktree hiện đã có commit 2b của
+delegate song song trên HEAD (824ca17 **feat**, 697d285 **test**, 2755059
 **docs**), không thể checkout/derive đăm mà không đụng worktree
 của delegate — vượt phạm vi read-only. Chấp nhận output executor quote
 (775 pass, 0 fail, gen-copy 478) vì: số học khớp (769+6), các file test đọc
@@ -166,4 +166,4 @@ view-layer, không chạm engine/`ConverterViewModel` logic run.
 
 Status: DONE
 Summary: SHIP cho Phase 2a — các claim trong report executor khớp diff thật (isPresented xoá sạch, dismiss có guard đúng, panelVisible pure), race vm.phase/queue.isRunning được kiểm là không tồn tại, và không tìm thấy bug chưa-test nào mức block; remaining risks là gap test ở showsQueuePanel (F1), hành vi Xcode-gate card sau Close (F2), Esc-routing cần soi tay (F3), và layout min-size chưa soi mắt (F5).
-Concerns/Blockers: Suite không được chạy lại bởi QC tại đúng 03db6ff (worktree đã bị delegate 2b di chuyển lên HEAD); chấp nhận kết quả 775 xanh theo quote của executor với số học khớp. F1 nên được thu hồi trước release.
+Concerns/Blockers: Suite không được chạy lại bởi QC tại đúng 6f8e318 (worktree đã bị delegate 2b di chuyển lên HEAD); chấp nhận kết quả 775 xanh theo quote của executor với số học khớp. F1 nên được thu hồi trước release.

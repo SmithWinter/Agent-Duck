@@ -30,8 +30,8 @@
 
 | Hash | Subject |
 |---|---|
-| `65e1844` | fix(engine): wait for PlugInKit to confirm the registration |
-| `0c0547a` | fix(resign): confirm registration before a fix reports success |
+| `166db38` | fix(engine): wait for PlugInKit to confirm the registration |
+| `49d805f` | fix(resign): confirm registration before a fix reports success |
 
 No push.
 

@@ -1,11 +1,11 @@
 # Review pass r3 — 2026-12-01 (local UI/motion work since origin/main)
 
-Scope: 4 local commits on `main` ahead of `origin/main` (`8098141`):
+Scope: 4 local commits on `main` ahead of `origin/main` (`1b264f8`):
 
-- `5bd776a` feat(extensions): origin sections in both extension lists
-- `593af04` feat(ui): Liquid Glass on remaining main surfaces
-- `09e2528` feat(motion): drop-zone glow, tick bounce, toggle pulse, sheet entrances, window open
-- `2e9b016` feat(extensions): collapsible origin group headers
+- `4ebeb78` feat(extensions): origin sections in both extension lists
+- `744616d` feat(ui): Liquid Glass on remaining main surfaces
+- `7f0457d` feat(motion): drop-zone glow, tick bounce, toggle pulse, sheet entrances, window open
+- `db7930a` feat(extensions): collapsible origin group headers
 
 Method: read the full `git diff origin/main..HEAD` (27 files, +481/-99), checked
 clean-room (zero `viaduct`/`__viaduct*` hits), ran `gen-copy.py --check` and

@@ -1,7 +1,7 @@
 # Developer — vòng 2 rà soát tổng thể trước publish
 
-Repo `/Users/merlindumbledore/Projects/Vibeduck`, branch `main`, base `027c9ea`.
-Bốn commit code/docs, không push: `d85e77f`, `c67783f`, `68dc3e3`, `d0c070f`;
+Repo `/Users/merlindumbledore/Projects/Vibeduck`, branch `main`, base `1b6d6f5`.
+Bốn commit code/docs, không push: `d36c1ad`, `46dbd06`, `45117b0`, `e656ced`;
 commit sau cùng là chính report này.
 
 Vòng 1 đóng với QC verdict SHIP (4 fix, gate 1066/0 ×3, batch-test store 10/10).
@@ -107,17 +107,17 @@ Sửa thêm hai line number đã trôi trong cùng file: `ProcessSupervisor.swif
 ### F4. `CHANGELOG` của bản đang chuẩn bị không kể gì (báo PM, KHÔNG sửa)
 
 Nằm ngoài quyền sửa của tôi (`CHANGELOG*` thuộc PM), nên ghi lại đây. Section
-`3.0.14-beta` ở cả bốn file `CHANGELOG*.md` chỉ kể `2c61e35`, trong khi
-`v3.0.13-beta..027c9ea` có **80 commit**, khoảng 15 thay đổi user-visible:
+`3.0.14-beta` ở cả bốn file `CHANGELOG*.md` chỉ kể `54fe1e5`, trong khi
+`v3.0.13-beta..1b6d6f5` có **80 commit**, khoảng 15 thay đổi user-visible:
 
-- template route mặc định không cần Xcode (`5a2788b`, `e3741e9`)
-- setup readiness gate (`0e446d2`, `ab6afb1`)
-- icon (`b6cd942`), icon failure (`c5922ab`)
-- PlugInKit confirm (`65e1844`, `0c0547a`, `54a316f`)
-- report folder (`ac87e64`), manifest errors (`99d0638`), template hỏng (`508d7ca`)
-- `import.meta` (`7bf1a78`)
-- welcome script name (`1b3613c`), menu/title (`d882675`), hai appex (`0c9117d`)
-- chuỗi vi gọi tên converter khác (`8056451`), phase copy (`2f79589`)
+- template route mặc định không cần Xcode (`9f2abaa`, `3d7efce`)
+- setup readiness gate (`24fb5c3`, `5c60f3c`)
+- icon (`0119126`), icon failure (`9d2cbf2`)
+- PlugInKit confirm (`166db38`, `49d805f`, `23fe2c1`)
+- report folder (`f0afdfa`), manifest errors (`4d9cb57`), template hỏng (`5b33119`)
+- `import.meta` (`bffed46`)
+- welcome script name (`fe65d37`), menu/title (`f850000`), hai appex (`9fee255`)
+- chuỗi vi gọi tên converter khác (`9e2d7a6`), phase copy (`948e83b`)
 
 Gate trong `scripts/release.sh` kiểm được đúng hai điều (`scripts/release.sh:450-454`): cả bốn
 file có `## <version>`, và section trong `CHANGELOG.md` không rỗng. Nó không so notes
@@ -130,7 +130,7 @@ hoặc viết lại notes `3.0.14-beta`, hoặc bump version mới với notes �
 Mỗi fix dưới đây tôi cố chứng minh sai bằng cách đọc code + đọc test + grep artifact
 sinh ra, không bằng cách đọc lại report vòng 1.
 
-### `1b3613c` — escape tên app trong welcome `Script.js`: ĐỨNG
+### `fe65d37` — escape tên app trong welcome `Script.js`: ĐỨNG
 
 - Upstream `resolveAppName` (`Engine/Sources/EngineCore/Packaging.swift:807`) **xoá**
   (không thay bằng khoảng trắng) `/ \ : \n \r`, trim, chuẩn hoá NFC, cắt còn 60 ký tự
@@ -145,7 +145,7 @@ sinh ra, không bằng cách đọc lại report vòng 1.
 - Trước vòng này chỉ nháy kép có test
   (`testANameWithAQuoteIsWrittenAsTextInThePageAndAsALiteralInTheScript`,
   `HostTemplateTests.swift:422`); tên mang markup thì không. Tôi thêm
-  `testANameWithMarkupCannotOpenATagOnTheWelcomePage` (`d0c070f`): tên `Demo <b>bold & co`
+  `testANameWithMarkupCannotOpenATagOnTheWelcomePage` (`e656ced`): tên `Demo <b>bold & co`
   phải hiện trên page là `Demo &lt;b&gt;bold &amp; co’s extension is off.`, page không
   được chứa `<b>bold`, và script phải giữ nguyên literal
   `"Demo <b>bold & co’s extension is currently on."`. Test viết lần đầu **đỏ** vì tôi
@@ -163,7 +163,7 @@ sinh ra, không bằng cách đọc lại report vòng 1.
   U+2028 trong string literal, và `resolveAppName` không sinh nó từ input người dùng
   (Safari không cho tên app có ký tự này qua rename). Không tới được.
 
-### `d882675` — rename menu bar + window title lúc launch: ĐỨNG
+### `f850000` — rename menu bar + window title lúc launch: ĐỨNG
 
 - Cây menu duyệt đệ quy, chỉ gán `title` của item, không đụng `keyEquivalent`,
   `action`, `target`, `tag`, hay `representedObject`. Đọc `NSMenu` walk thấy rõ điều
@@ -182,7 +182,7 @@ sinh ra, không bằng cách đọc lại report vòng 1.
   Help") vì walk thay mọi item chứa chuỗi. Không tới được trong thực tế (không ai đặt
   tên app như vậy), và sửa nó sẽ phải đoán ý người dùng — ghi lại, không fix.
 
-### `0c9117d` (guard "đúng một appex") và `caee36e` (comment): ĐỨNG
+### `9fee255` (guard "đúng một appex") và `d9cc179` (comment): ĐỨNG
 
 - `Sources/Conversion/ConvertReadiness.swift:119` `guard appexes.count == 1` khớp
   `Engine/Sources/EngineCore/HostTemplate.swift:204` (engine cũng đòi đúng một). Chênh
@@ -191,7 +191,7 @@ sinh ra, không bằng cách đọc lại report vòng 1.
   tức là fail-closed, và layout ship không tạo ra tình huống đó.
 - Việc stamp chỉ kiểm *tồn tại* stamp chứ không so giá trị là quyết định có ghi trong
   code và trong `docs/features/setup.md`; đổi nó là đổi contract, không phải bug.
-- `caee36e` là comment-only; đọc lại và nó mô tả đúng hành vi.
+- `d9cc179` là comment-only; đọc lại và nó mô tả đúng hành vi.
 
 ## SPOT-CHECK — claim "đã được test che" của vòng 1
 
@@ -274,7 +274,7 @@ hỏng build template.
 
 ### CHANGELOG
 
-Đối chiếu `v3.0.13-beta..027c9ea` (80 commit) với section `3.0.14-beta` → F4.
+Đối chiếu `v3.0.13-beta..1b6d6f5` (80 commit) với section `3.0.14-beta` → F4.
 
 ## TESTS
 
@@ -282,7 +282,7 @@ hỏng build template.
 |---|---|
 | `DD=/Users/merlindumbledore/Projects/Vibeduck/.build/dd-devreview bash scripts/test.sh` | `Executed 1066 tests, with 0 failures`; `** TEST SUCCEEDED **`; appcast ok; release dry run ok; re-sign refusal ok; `ok copy tables match the JSON (562 keys)`; `scanned 108 String(localized:) literals in 147 files; 373 vi keys` + ok; `scanned 426 copy() literals in 147 files; 562 copy keys` + ok; batch test picker ok; **`all green`**, exit 0 |
 | `cd Engine && swift test` (sau khi thêm test mới) | 371 test, 3 skip, 0 fail |
-| `cd Engine && swift test --filter testANameWithMarkupCannotOpenATagOnTheWelcomePage` | đỏ ở hai lần chạy đầu (kỳ vọng của tôi sai, xem adversarial `1b3613c`), xanh sau khi sửa fixture — 1 test, 0 fail |
+| `cd Engine && swift test --filter testANameWithMarkupCannotOpenATagOnTheWelcomePage` | đỏ ở hai lần chạy đầu (kỳ vọng của tôi sai, xem adversarial `fe65d37`), xanh sau khi sửa fixture — 1 test, 0 fail |
 | `bash scripts/test-localization-literals.sh` | xanh, exit 0 (in ra hai dòng `scanned …` ở bảng trên) |
 | Fixture đỏ-trước trong `.build/l10n-red-check` (đã xoá) | bắt đúng 2 key sai, bỏ qua comment + call động, exit 1 |
 
@@ -290,7 +290,7 @@ Không chạy lại test hẹp cho F2/F3 vì cả hai là docs. F1 dùng chính 
 chứng minh đỏ-trước; test engine mới chạy riêng rồi chạy lại cả suite.
 
 `scripts/test.sh` không chạy test engine (engine là package riêng), nên gate app ở trên
-chạy tại `68dc3e3` còn suite engine chạy sau `d0c070f`; hai bên không chạm nhau.
+chạy tại `45117b0` còn suite engine chạy sau `e656ced`; hai bên không chạm nhau.
 
 ## OBJECTIONS
 
@@ -309,8 +309,8 @@ chạy tại `68dc3e3` còn suite engine chạy sau `d0c070f`; hai bên không c
 ## C11
 
 Không áp dụng. Không commit nào chạm đầu ra convert (transform, packaging, ký,
-install, register): `d85e77f` là gate đọc-only trên `Sources/` + JSON, `c67783f` và
-`68dc3e3` là docs, `d0c070f` là một test engine chỉ đọc output của stage có sẵn. Tester
+install, register): `d36c1ad` là gate đọc-only trên `Sources/` + JSON, `46dbd06` và
+`45117b0` là docs, `e656ced` là một test engine chỉ đọc output của stage có sẵn. Tester
 không cần chạy batch-test store vì vòng này.
 
 Status: DONE_WITH_CONCERNS

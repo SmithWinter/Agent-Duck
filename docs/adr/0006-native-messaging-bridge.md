@@ -9,7 +9,7 @@
 `NativeMessagingCallTransform` (quirk `NATIVE_MESSAGING_CALL`) đổi mọi call site
 `.connectNative(` / `.sendNativeMessage(` sang `chrome.runtime.__vibeduckConnectNative`
 / `__vibeduckSendNativeMessage`. Từ khi thay engine Node bằng engine Swift native
-(commit `5a2a610`), không có runtime shim nào publish hai member này nữa, nên
+(commit `d1b1f9a`), không có runtime shim nào publish hai member này nữa, nên
 extension đã convert mà gọi native messaging bị `TypeError` lúc chạy. QC đã xác
 nhận đây là bug thật đang live (R-11).
 
@@ -65,7 +65,7 @@ runtime của stub.
 ## Hệ quả
 
 - A vá ngay bug TypeError đang live (R-11) mà không đẻ thêm host machinery —
-  thứ sản phẩm đã chủ động gỡ từ `5a2a610`.
+  thứ sản phẩm đã chủ động gỡ từ `d1b1f9a`.
 - A không khóa đường B: tên member và điểm inject giữ nguyên, nên B chỉ là
   thay thân shim + thêm handler ở template app của packager. Extension đã convert
   bản A nâng cấp bằng convert lại một click, hoặc app tự swap file shim trong

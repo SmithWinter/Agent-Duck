@@ -1,8 +1,8 @@
 # Pre-publish QC pass — 3.0.1 (round b)
 
 Date: 2026-11-27. Reviewer: GLM 5.3 (`zai-glm-5-3`, provider `acpRegistry_mistral_vibe`), **read-only**.
-Candidate: `git diff v3.0.0..HEAD` (~54 commits) at HEAD = `82ea819`. Scope: verify the executor
-pass (`d32ab29`, `fe9c64a`, `522a9ac`, `c1518db`, `3584257`, `657fd81`, `fc753af`, `82ea819`)
+Candidate: `git diff v3.0.0..HEAD` (~54 commits) at HEAD = `159684d`. Scope: verify the executor
+pass (`e111823`, `3be025a`, `1faab00`, `7624cfb`, `b8f7b08`, `5afa3ef`, `55bce9f`, `159684d`)
 at the code sites, sweep the full diff for release blockers, check the changelog against the
 actual diff, and rule on the executor's objections.
 
@@ -17,7 +17,7 @@ start and is clean now. Checks run: `git log/diff/show`, `grep`, `awk`;
 `cd Engine && swift test --filter 'SubprocessTests'` (9 tests, 0 failures);
 `cd Engine && swift test --filter 'EmitTests|RunnerTests|InstallerTests'` (32 tests, 0 failures).
 The full `xcodebuild` suite was NOT re-run (out of bounds for this pass); the executor's
-recorded 834-app/294-engine green runs at `82ea819`'s parents are cited, not re-verified.
+recorded 834-app/294-engine green runs at `159684d`'s parents are cited, not re-verified.
 
 ---
 
@@ -33,7 +33,7 @@ The forwarding handler
 ([Subprocess.swift:263-276](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Subprocess.swift))
 signals every pid in the registry without asking whether that run has finished, so a SIGTERM
 forwarded inside that post-reap window can `signalGroup` a pid that macOS has already recycled to
-a stranger. This is the exact race class review 3's F-3 described and `522a9ac` fixed for the
+a stranger. This is the exact race class review 3's F-3 described and `1faab00` fixed for the
 SIGKILL escalation with `FinishFlag`; the forwarding path has the same shape without the guard.
 
 Why it does not block: reachability is even tighter than F-3's — it needs the pid recycled
@@ -58,7 +58,7 @@ after. Noted so nobody treats the gate as a stash.
 - **E-2 (executor):** `.disabledInSafari` is dormant without an App Data TCC grant. Still true
   ([ExtensionResigner.swift:424-426](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Resign/ExtensionResigner.swift)
   re-reads the plist per appex, [:344](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Resign/ExtensionResigner.swift));
-  fails open, and the changelog wording shipped in `82ea819` now says "when Safari's own
+  fails open, and the changelog wording shipped in `159684d` now says "when Safari's own
   extension settings are readable", which is honest. PM call (a) effectively taken: ship as-is,
   document nothing more. Closed for this release.
 - **E-4:** `PackagingStage`'s install-swap failure path still untested. LOW, follow-up.
@@ -86,26 +86,26 @@ broken release tooling) exists in the diff.
 | gui F1 confirm loop | `splitForConfirmation` takes `visible:` and holds back only findings neither pending nor already visible; traced both scenarios (first-ever and already-visible) to single-confirm termination; pinned by the third case of `testConfirmingPassHoldsBackOnlyBrandNewFindings` and `testAPersistentFindingIsAnnouncedOnceAcrossScanCycles` | **VERIFIED** |
 | gui F2 BulkActions observation | `@ObservedObject private var bulk = BulkActions.shared` added to `ConvertExtensionCommands` with the corrected comment ([App.swift:562-564](/Users/merlindumbledore/Projects/Vibeduck/Sources/App.swift)) | **VERIFIED** |
 | gui F3 warning-logging test | `testEngineWarningsAreLoggedAndErrorIssuesAreNot` feeds one warning + one error issue and asserts both directions ([ConversionPipelineTests.swift:70-86](/Users/merlindumbledore/Projects/Vibeduck/Tests/ConversionPipelineTests.swift)) | **VERIFIED** |
-| 3584257 path-based registration | `isRegisteredCopy` matches the appex's own symlink-resolved path among `Path = …` lines; a non-zero pluginkit exit counts as registered (tool failure never shows up as a problem) | **VERIFIED**, fail-open direction correct |
-| 3584257 disabledInSafari | only an explicit `Enabled == false` counts; unknown ⇒ nil ⇒ treated as on | **VERIFIED** |
-| fc753af warn cap | cap 20 + "N more" summary in [Emit.swift:230-252](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift); `testWarningEmissionIsCappedWithASummaryLine` asserts 21 warning lines with "5 more" (ran green) | **VERIFIED** |
+| b8f7b08 path-based registration | `isRegisteredCopy` matches the appex's own symlink-resolved path among `Path = …` lines; a non-zero pluginkit exit counts as registered (tool failure never shows up as a problem) | **VERIFIED**, fail-open direction correct |
+| b8f7b08 disabledInSafari | only an explicit `Enabled == false` counts; unknown ⇒ nil ⇒ treated as on | **VERIFIED** |
+| 55bce9f warn cap | cap 20 + "N more" summary in [Emit.swift:230-252](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift); `testWarningEmissionIsCappedWithASummaryLine` asserts 21 warning lines with "5 more" (ran green) | **VERIFIED** |
 | xcodegen gate in test.sh | regenerates, diffs against the tracked project, restores + exits 1 on staleness — the gate now tests the same project the release builds. Fail-closed; deterministic XcodeGen UUIDs make a version-skew failure loud, not silent | **VERIFIED, sound** (Q-2 nit) |
 
 ## Changelog vs the actual diff
 
-Every bullet `82ea819` added to the 3.0.1 section of both `CHANGELOG.md` and `CHANGELOG.vi.md`
-was traced to a code site above: registration-by-path + pill split (`3584257`), confirm-loop fix
-(`c1518db`), process group + forwarding (`657fd81` + `522a9ac`), partial output on timeout,
-CLOEXEC + EINTR, engine warnings capped at 20 (`f35ae11` + `fc753af`), the vi literal gate
-(`5d14519`, wired as the "localization literals" step of `scripts/test.sh`), dead-code removal
-(`c1ca85e` — zero remaining callers of `verdict(fromReport:)` / `attemptLines(of:)`, grep). The
+Every bullet `159684d` added to the 3.0.1 section of both `CHANGELOG.md` and `CHANGELOG.vi.md`
+was traced to a code site above: registration-by-path + pill split (`b8f7b08`), confirm-loop fix
+(`7624cfb`), process group + forwarding (`5afa3ef` + `1faab00`), partial output on timeout,
+CLOEXEC + EINTR, engine warnings capped at 20 (`39b254e` + `55bce9f`), the vi literal gate
+(`f36690d`, wired as the "localization literals" step of `scripts/test.sh`), dead-code removal
+(`12be989` — zero remaining callers of `verdict(fromReport:)` / `attemptLines(of:)`, grep). The
 "turned off in Safari" bullet is correctly qualified with "when Safari's own extension settings
 are readable", which resolves the executor's objection 3. Nothing in the section claims a fix
 the diff does not contain, and nothing material in the diff is missing from the section. All
 four changelogs carry a non-empty `## 3.0.1` section (31/31/28/28 lines), so `release.sh`'s
 preflight (`scripts/release.sh:437-441`) will pass; `project.yml` is at `MARKETING_VERSION:
 3.0.1`; the executor's accidentally-reverted changelog work was re-applied by its author and
-committed in `82ea819` — nothing from that session note is still lost.
+committed in `159684d` — nothing from that session note is still lost.
 
 ## NON-ISSUES (verified fine)
 
@@ -120,7 +120,7 @@ committed in `82ea819` — nothing from that session note is still lost.
 - **Localization gates green on HEAD** (run this pass): 95 `String(localized:)` literals all
   have vi entries; copy tables match (474 keys).
 - **Filtered engine suites green on HEAD** (run this pass): SubprocessTests 9/9,
-  Emit+Runner+Installer 32/32 — the two new `522a9ac` tests included.
+  Emit+Runner+Installer 32/32 — the two new `1faab00` tests included.
 - **The forwarding handler's `signal(sig, SIG_IGN)` + `DispatchSource` is the documented
   Darwin pattern**; the executable-only install point keeps `EngineCLITests` (which drive
   `Runner()` in-process) signal-disposition-neutral.
@@ -132,7 +132,7 @@ committed in `82ea819` — nothing from that session note is still lost.
 ## OBJECTIONS
 
 None. The executor's objection 1 (gate must test the regenerated project) is implemented in
-`82ea819` and is sound. Objection 2 (leave `maxEntries` at 20,000) stands on the E-3
+`159684d` and is sound. Objection 2 (leave `maxEntries` at 20,000) stands on the E-3
 measurements — verified reasonable, no new evidence against it. Objection 3 is resolved by the
 changelog wording, not by code, which matches the executor's own recommendation. No previously
 verified decision is reversed anywhere in the diff; the carried items (Q-3) keep the status the
@@ -145,10 +145,10 @@ prior rounds gave them.
 Every fix the executor claims is present and correct at its code site, every new changelog
 bullet traces to real diff behavior, both localization gates and the filtered engine suites run
 green in this pass, and the one process-level hole the diff shipped with (review 3 F-1) is
-closed end-to-end by `522a9ac` and pinned by tests. The remaining findings are latent-hygiene
+closed end-to-end by `1faab00` and pinned by tests. The remaining findings are latent-hygiene
 class only: Q-1 is the same recycled-pid race family review 3 already downgraded to LOW, with
 tighter reachability than the case that was fixed, and Q-2/Q-3 are accepted nits and carried
-follow-ups. Nothing in `v3.0.0..82ea819` loses data, exposes a secret, crashes, misleads the
+follow-ups. Nothing in `v3.0.0..159684d` loses data, exposes a secret, crashes, misleads the
 user by failing open, or breaks the release tooling — and the gate now provably tests the
 project the release builds. Proceed to bump/changelog/`xcodegen generate`/`scripts/release.sh`
 per the PM pipeline.

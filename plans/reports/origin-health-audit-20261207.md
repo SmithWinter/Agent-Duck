@@ -15,7 +15,7 @@ instead of from `origin` can contradict the row's own origin pill whenever the t
 axes disagree — which they do exactly for App Store apps (origin `.appStore`,
 health `.native`).
 
-## Fix in `63425b6` + this audit's follow-ups
+## Fix in `f061207` + this audit's follow-ups
 
 1. `UserModeView.row`: removed the `isForeign → safari mark` branch; foreign rows
    keep the reserved 16pt slot empty unless they have a real problem.

@@ -66,8 +66,8 @@ grid (2b) is not in this change.
 
 ## Commits
 
-- `99ceb8068aa54fc4143abfc865971f2b6d87cbd6` — `feat(workspace): render the batch queue inline in the main window`
-- `9813d50cc8c3bd631c33cce8ce13212281f23997` — `test(queue): cover the inline batch panel's visibility`
+- `f040d53024c032172027f7cc776ef2bfc7e2f190` — `feat(workspace): render the batch queue inline in the main window`
+- `93375eb1bce3c194e88c493cdf28624c20c32bdf` — `test(queue): cover the inline batch panel's visibility`
 - this report, committed on top
 
 Local only: nothing pushed, no PR.

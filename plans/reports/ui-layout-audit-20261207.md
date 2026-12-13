@@ -16,7 +16,7 @@ Scouted every fixed-width / layout-flipping construct in `Sources/`:
 
 ## Findings
 
-### Fixed in `2bfa184` (Settings extensions list)
+### Fixed in `85622a6` (Settings extensions list)
 
 - Content column was capped at 560 pt while a record row (icon 28 + name column
   `minWidth/idealWidth` 280 + origin pill + health pill + 28 pt menu slot) needs

@@ -1,7 +1,7 @@
-# QC verdict — UI/UX waves 1-3 (diff c06af4a..HEAD) — 2026-12-01
+# QC verdict — UI/UX waves 1-3 (diff ff0a467..HEAD) — 2026-12-01
 
-Role: GLM 5.3 QC, read-only. Scope: commits 8b3e1d3 (motion), 38aea9e
-(shortcuts/menu/dock), 1775cb0 (settings snapshot + carry diff), c0ed2f9
+Role: GLM 5.3 QC, read-only. Scope: commits 41d34cf (motion), b61b81d
+(shortcuts/menu/dock), f4e48fe (settings snapshot + carry diff), 7836a8d
 (PM fix wiring the carry fold), against plans/261201-0000-uiux-waves-1-3/plan.md
 and root AGENTS.md. No source file was edited; the working tree stayed clean.
 
@@ -18,7 +18,7 @@ PM's reported evidence, not re-run by QC.
 
 Note for the record: the animation review's F1/F2 and proposals 1-2 (row
 transitions, count-badge roll, gated drop-placeholder spring) were already
-shipped **before** this range, in f64d47c (in base c06af4a). The in-range
+shipped **before** this range, in 080723b (in base ff0a467). The in-range
 Wave 1 delta is the origin-pill crossfade and the batch-card hover lift. All
 checklist items were re-verified at HEAD:
 
@@ -61,7 +61,7 @@ correct. Gates: `requireIdle()` (:24) refuses while the queue or a run owns
 the engine. Titles/descriptions use `LocalizedStringResource`/`IntentDescription`
 literals localized through the single-variant pipeline — vi translations in
 `Resources/Localization/vi.lproj/Localizable.strings` (20 keys added in
-38aea9e; "Convert Extension from a Link", "Open Agent Duck Settings", etc.).
+b61b81d; "Convert Extension from a Link", "Open Agent Duck Settings", etc.).
 The repo has no en Localizable.strings at all — English key-as-source is the
 existing convention, and `gen-copy.py --check` plus LocalizationParityTests
 are green, so en+vi is satisfied.
@@ -166,7 +166,7 @@ Wave 2: PASS with the P1/P2 above.
   panels, a confirmation sheet before applying, count of applied settings,
   restart hint when the file's language differs from the running one, and the
   two stores that keep their own copy (`ModeStore`, `Updater.betaChannel`)
-  are synced after apply. Wired into `AdvancedSettingsPage.swift` in 1775cb0. OK.
+  are synced after apply. Wired into `AdvancedSettingsPage.swift` in f4e48fe. OK.
 
 ### Carry diff
 
@@ -176,7 +176,7 @@ Wave 2: PASS with the P1/P2 above.
 - `StoreSnapshotReader` now records dropped keys with reasons
   (unreadableKey/unreadableValue/notJSON) instead of silently skipping
   (`Sources/Features/KeepSettings/StoreSnapshotReader.swift:120-150`). OK.
-- PM fix c0ed2f9 **is genuinely wired**: `UserModeView` owns
+- PM fix 7836a8d **is genuinely wired**: `UserModeView` owns
   `@State showsCarryDetail` (:18), passes `$showsCarryDetail` into
   `DeliveredCard` (:382), and the `.done` action row gains the toggle button
   when a non-empty report exists (:447-453). The card itself is
@@ -187,7 +187,7 @@ Wave 2: PASS with the P1/P2 above.
   and `settingsCarryReport` is cleared in `resetUserFlow`
   (ConverterViewModel.swift:758). Verified.
 
-**P2/info — the fold lost its animation with the PM fix.** After c0ed2f9,
+**P2/info — the fold lost its animation with the PM fix.** After 7836a8d,
 `SettingsCarryDetail` keeps `.transition(.opacity)`
 (`Sources/Features/Main/MainCards.swift:262`) but nothing animates on
 `showsCarryDetail` anymore (the executor's version animated on `expanded`;
@@ -205,9 +205,9 @@ Wave 3: PASS with the note above.
   `Sources/Features/BatchConvert/DockProgress.swift`,
   `Sources/Features/ExtensionDetail/DetailSheetRequest.swift`. No new files
   at `Sources/` root; no reverse dependencies introduced. PASS.
-- **Xcode project**: `project.pbxproj` regenerated and committed in 38aea9e
+- **Xcode project**: `project.pbxproj` regenerated and committed in b61b81d
   (DockProgress, ExtensionDownload, DetailSheetRequest + their 3 test files)
-  and 1775cb0 (AppSettingsSnapshot, SettingsSnapshotSection + their 2 test
+  and f4e48fe (AppSettingsSnapshot, SettingsSnapshotSection + their 2 test
   files). All 10 new files present. PASS.
 - **Localization**: both pipelines respected — menu strings went through the
   copy pipeline (`copy-sheets.json` + generated Copy.strings/CopyAgent.strings

@@ -4,9 +4,9 @@ Date: 2026-11-26. Delegate: mistral-medium-latest (provider `acpRegistry_mistral
 Role: READ-ONLY sub-agent C (infra+scripts+docs+repo hygiene, adversarial lens).
 Scope: scripts/**, project.yml vs Xcode project vs Info.plist consistency, appcast.xml/appcast-beta.xml, Resources/Localization tables, docs/**, CHANGELOG*.md, plans/**, secrets hygiene. Focus on unknown-unknowns: "what happens when this fails at the worst possible moment", "what did this change make reachable", "what state survives across launches and could go stale".
 
-Prior reports read and NOT re-reported: `audit-3-0-1-engine-gui-20261126.md` (E1-E8, G1-G8, deferred E7a-E7c/E8), `prepublish-executor-20261126.md` (F1-F3 fixed), `prepublish-qc-20261126.md` (SHIP verdict), `investigation-not-turned-on-pill-20261126.md` (notRegistered pill, fixed in a3aec36/046d1c3).
+Prior reports read and NOT re-reported: `audit-3-0-1-engine-gui-20261126.md` (E1-E8, G1-G8, deferred E7a-E7c/E8), `prepublish-executor-20261126.md` (F1-F3 fixed), `prepublish-qc-20261126.md` (SHIP verdict), `investigation-not-turned-on-pill-20261126.md` (notRegistered pill, fixed in de16bc0/db8159f).
 
-Working tree: HEAD = a9ce45f (docs: record QC verdict). Release candidate = full diff `git diff v3.0.0..HEAD`. Publish PAUSED.
+Working tree: HEAD = 5f6ebe5 (docs: record QC verdict). Release candidate = full diff `git diff v3.0.0..HEAD`. Publish PAUSED.
 
 ---
 
@@ -251,7 +251,7 @@ Without reading all 23 references and checking against current line numbers, we 
 
 - **`sparkle-private-key.txt` tracked:** NOT a non-issue — it IS properly gitignored (`scripts/release.sh:762` check exists, `.gitignore` line 18, file exists locally at `/Users/merlindumbledore/Projects/Vibeduck/sparkle-private-key.txt` with mode 600). Verified: `git ls-files | grep sparkle` returns nothing. The file is local-only, not committed. **This is correct behavior.**
 
-- **Duplicate version keys in `project.yml`:** Already fixed by executor (F3 in `prepublish-executor-20261126.md`, commit ae7d9c5). Current `project.yml` has single occurrence of `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`.
+- **Duplicate version keys in `project.yml`:** Already fixed by executor (F3 in `prepublish-executor-20261126.md`, commit cc3503e). Current `project.yml` has single occurrence of `MARKETING_VERSION` and `CURRENT_PROJECT_VERSION`.
 
 - **Copy tables stale:** Verified green: `python3 -I scripts/gen-copy.py --check` returns `ok copy tables match the JSON (472 keys)`. The executor's fixes included the new `.listingTooLong` key.
 

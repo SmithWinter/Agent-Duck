@@ -2,7 +2,7 @@
 
 Date: 2026-11-27. Reviewer: `deepseek-v4-1-flash-1017` (provider `acpRegistry_mistral_vibe`), review sub-agent, **read-only**.
 Scope: `Engine/` — `EngineCore` (Subprocess, Emit, Packaging, Install, XcodeProject, ExtensionModel), `EngineArchive` (Inflate), `EngineManifest` (ReferencedPaths), `EngineCLI` (Runner), `EngineCLITests`, `Package.swift`; plus the two call sites outside `Engine/` that the rewrite changes the behaviour of (`Sources/Core/ProcessSupervisor.swift`, `Sources/Core/SafeUnzip.swift`).
-Diff: `git diff v3.0.0..HEAD` — 46 commits, 16 files and +564/−75 lines under `Engine/`. Only one commit touches `Engine/Sources/` since review 2: **`657fd81`** (Subprocess rewrite, +108/−30).
+Diff: `git diff v3.0.0..HEAD` — 46 commits, 16 files and +564/−75 lines under `Engine/`. Only one commit touches `Engine/Sources/` since review 2: **`5afa3ef`** (Subprocess rewrite, +108/−30).
 
 Read first: `plans/reports/review2-engine-20261127.md` (E-1…E-10, U1…U7), `plans/reports/unknown-unknowns-engine-core-deepseek-20261126.md`, `plans/reports/prepublish-qc-20261126.md`.
 
@@ -17,7 +17,7 @@ cd Engine && swift test --filter 'PackagingTests'
   Executed 27 tests, with 0 failures (0 unexpected) in 0.135 s     [11:19]
 ```
 
-Note on the working tree: at review time 15 files were modified but uncommitted by another session (`Sources/Features/Resign/*`, several `Resources/Localization/*`, and a `let`/`var` tidy at `Subprocess.swift:100-102`). None of it is mine and none of it is reviewed here; every line reference in this report is against committed `HEAD` = `657fd81`.
+Note on the working tree: at review time 15 files were modified but uncommitted by another session (`Sources/Features/Resign/*`, several `Resources/Localization/*`, and a `let`/`var` tidy at `Subprocess.swift:100-102`). None of it is mine and none of it is reviewed here; every line reference in this report is against committed `HEAD` = `5afa3ef`.
 
 ---
 
@@ -42,7 +42,7 @@ The app stops a run with `killpg(enginePid, …)`, in four places, all of which 
 | [ProcessSupervisor.swift:413](/Users/merlindumbledore/Projects/Vibeduck/Sources/Core/ProcessSupervisor.swift:413) `forceKill()` | app quitting: `killpg(pid, SIGKILL)` |
 | [ProcessSupervisor.swift:317](/Users/merlindumbledore/Projects/Vibeduck/Sources/Core/ProcessSupervisor.swift:317) `spawn()` | context: the engine itself is a group leader, so `pid` *is* its pgid |
 
-Before `657fd81` the engine spawned tools with `Process.run()`, which does **not** set a group, so `xcodebuild`/`codesign` inherited the engine's process group and died with `killpg(enginePid, …)`. After `657fd81` each tool is its own group leader, so all four app-side signals reach the engine and stop there. The engine installs no `SIGTERM`/`SIGINT` handler anywhere in `Engine/Sources` (grep for `sigaction`, `signal(` and `makeSignalSource` returns nothing), so it dies without forwarding anything.
+Before `5afa3ef` the engine spawned tools with `Process.run()`, which does **not** set a group, so `xcodebuild`/`codesign` inherited the engine's process group and died with `killpg(enginePid, …)`. After `5afa3ef` each tool is its own group leader, so all four app-side signals reach the engine and stop there. The engine installs no `SIGTERM`/`SIGINT` handler anywhere in `Engine/Sources` (grep for `sigaction`, `signal(` and `makeSignalSource` returns nothing), so it dies without forwarding anything.
 
 Evidence — `killpg(engine, SIGTERM)` with a tool spawned exactly as `Subprocess` now does it (`/tmp/duckrev3/main`, appendix):
 
@@ -58,7 +58,7 @@ Suggested fix (pick one; the first is the one I would ship):
 
 1. Engine forwards the stop: install a `DispatchSource.makeSignalSource(signal: SIGTERM)` (plus `SIGINT`) in `Runner`, and have `Subprocess` keep the in-flight child's pid in a small registry so the handler can `signalGroup(child, SIGTERM)`, wait for the tool, then `exit(2)`. Preserves "the app kills one group" as the contract and keeps the watchdog working.
 2. Keep the rewrite, and make the app stop the *tree*: `killpg` plus a `proc_listchildpids`/`pkill -P` walk on the engine (fragile, and it still misses a tool that has re-parented to `launchd`).
-3. Do not set a group for the tools, and have the engine's watchdog signal `kill(pid)` only — i.e. give up the grandchildren kill. Cheapest, but drops the property `657fd81` was written for and `testTimeoutKillsTheWholeGroupNotJustTheChild` asserts.
+3. Do not set a group for the tools, and have the engine's watchdog signal `kill(pid)` only — i.e. give up the grandchildren kill. Cheapest, but drops the property `5afa3ef` was written for and `testTimeoutKillsTheWholeGroupNotJustTheChild` asserts.
 
 Whatever is chosen, the invariant to write down is: *the engine's process group must contain every process whose death belongs to that run.*
 
@@ -84,7 +84,7 @@ stdout: <EMPTY>
 stderr: <EMPTY>
 ```
 
-Before `093a3a6` this could not happen (the drain was unbounded), so this is new. The only thing the caller sees is the appended line `vibeduck-engine: <tool> timed out after Ns and was killed` (`:187`), and "and was killed" is itself inaccurate whenever a descendant escaped the group (F-1's probe shows one that did). For a wedged packager this is the worst possible moment to have no output: the failure card's advice is "copy the log", and the log now holds one synthetic line.
+Before `489220a` this could not happen (the drain was unbounded), so this is new. The only thing the caller sees is the appended line `vibeduck-engine: <tool> timed out after Ns and was killed` (`:187`), and "and was killed" is itself inaccurate whenever a descendant escaped the group (F-1's probe shows one that did). For a wedged packager this is the worst possible moment to have no output: the failure card's advice is "copy the log", and the log now holds one synthetic line.
 
 Fix: read in chunks (`availableData` until empty) and append into `OutputBuffer` as bytes arrive, so the buffer always holds what was captured; then the timeout path returns partial output instead of nothing, and the timeout line can say `(output cut at the deadline)`.
 
@@ -146,7 +146,7 @@ Fix: before creating a new staging folder, remove `.vibeduck-install-*` entries 
 
 ### F-7 — LOW (test gap): the new warn cap and the install-swap failure path are untested
 
-- `Emit.swift:230-252` — the cap (`warnCap = 20`) and its "+N more" summary row have no test. Nothing fails if someone changes `prefix` to something else or drops the summary; the shape is also the guard that keeps a sloppy manifest from pushing the log ring ([`ConversionLog.swift:15`](/Users/merlindumbledore/Projects/Vibeduck/Sources/Conversion/ConversionLog.swift:15)) past capacity now that warnings are logged (`f35ae11`). One fixture with 25 missing WAR entries asserting 21 warning lines, the 21st naming "5 more", covers it.
+- `Emit.swift:230-252` — the cap (`warnCap = 20`) and its "+N more" summary row have no test. Nothing fails if someone changes `prefix` to something else or drops the summary; the shape is also the guard that keeps a sloppy manifest from pushing the log ring ([`ConversionLog.swift:15`](/Users/merlindumbledore/Projects/Vibeduck/Sources/Conversion/ConversionLog.swift:15)) past capacity now that warnings are logged (`39b254e`). One fixture with 25 missing WAR entries asserting 21 warning lines, the 21st naming "5 more", covers it.
 - `Packaging.swift:401-418` — `InstallerTests.testACopyFailureKeepsThePreviouslyInstalledCopy` covers the `ditto` install, but `PackagingStage`'s `copyItem`-then-`replaceItemAt` swap has only the success path (`testInstallCopiesTheAppAndClaimsTheInstallingPhase`). The two implementations of the same idea are not gated together, and the one with an `xcodebuild`-built product is the one a full disk hits.
 
 ### F-8 — LOW: the listing capture cap and `maxEntries` disagree by ~4×, so a legitimate large archive is refused as "too long to check"
@@ -161,24 +161,24 @@ Fix: before creating a new staging folder, remove `.vibeduck-install-*` entries 
 
 | id | review-2 verdict | now | evidence |
 |---|---|---|---|
-| **E-1** blocking gate lost for a path that is both required and WAR | NO-SHIP | **FIXED** (`5ed3e99`) | `ReferencedPaths.collectRequired` ([:33-73](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineManifest/ReferencedPaths.swift:33)) has no WAR block; the gate is `collectRequired(...).filter { !exists($0) }` ([Emit.swift:255](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift:255)); warn-only is `WAR − required` ([:227-229](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift:227)). Regression test `testRequiredPathAlsoListedAsWebAccessibleStillBlocks` ([EmitTests.swift:214-232](/Users/merlindumbledore/Projects/Vibeduck/Engine/Tests/EngineCLITests/EmitTests.swift:214)) uses the exact `bg.js`-in-both fixture, so the shape E-1 described now blocks. |
-| **E-3** over-long inflate invisible at a declared size ≥ 64 | LOW | **FIXED** (`f4b2271`) | `capacity = max(expectedSize, 64) + 1` ([Inflate.swift:28](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineArchive/Inflate.swift:28)), `written == expectedSize` now disambiguates exact fit from both truncation and overrun; `testDeflatedEntryOverrunningALargeDeclaredSizeIsRefused` (declared 100, stream 5000 → "101 of 100") is the case review 2 said the test could not see. |
+| **E-1** blocking gate lost for a path that is both required and WAR | NO-SHIP | **FIXED** (`49f8de9`) | `ReferencedPaths.collectRequired` ([:33-73](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineManifest/ReferencedPaths.swift:33)) has no WAR block; the gate is `collectRequired(...).filter { !exists($0) }` ([Emit.swift:255](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift:255)); warn-only is `WAR − required` ([:227-229](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift:227)). Regression test `testRequiredPathAlsoListedAsWebAccessibleStillBlocks` ([EmitTests.swift:214-232](/Users/merlindumbledore/Projects/Vibeduck/Engine/Tests/EngineCLITests/EmitTests.swift:214)) uses the exact `bg.js`-in-both fixture, so the shape E-1 described now blocks. |
+| **E-3** over-long inflate invisible at a declared size ≥ 64 | LOW | **FIXED** (`2fce3e8`) | `capacity = max(expectedSize, 64) + 1` ([Inflate.swift:28](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineArchive/Inflate.swift:28)), `written == expectedSize` now disambiguates exact fit from both truncation and overrun; `testDeflatedEntryOverrunningALargeDeclaredSizeIsRefused` (declared 100, stream 5000 → "101 of 100") is the case review 2 said the test could not see. |
 | **E-4** zip names decoded as UTF-8 unconditionally | LOW | **OPEN (carried)** | [Zip.swift:143](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineArchive/Zip.swift:143) unchanged; flag bit 11 and the `0x7075` extra field are still not read. Not touched by any commit in this range — a decision is still owed (one comment in `docs/specs/transform-contract.md` would cost nothing). |
 | **E-5** WAR warnings iterated a `Set` | LOW | **FIXED** | warn-only is a `filter` over the **sorted** `collectWebAccessible` ([Emit.swift:227-229](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift:227)); both collectors end in `.sorted()`. |
 | **E-6** two comments claim Verify re-runs the path check | LOW | **FIXED** | the false sentence is gone from [Emit.swift:209-218](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift:209); [Verify.swift:9-11](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Verify.swift:9) is now the only statement, and it is the true one. |
 | **E-7** `missingReferencedPaths()` documented as the gate | LOW | **FIXED** | [ExtensionModel.swift:36-40](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/ExtensionModel.swift:36) now says WAR is included and points at `collectRequired`. |
 | **E-8** `add` duplicated in the two collectors | LOW | **FIXED** | one `private static func normalise` ([ReferencedPaths.swift:112-124](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineManifest/ReferencedPaths.swift:112)); the subtraction at `Emit.swift:228` now depends on a single spelling. |
-| **E-9** descent prefetched `.isDirectoryKey` and ignored it | LOW | **FIXED** (`d662efd`) | [XcodeProject.swift:128-133](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/XcodeProject.swift:128) reads the prefetched value via `resourceValues`; `testProjectIsFoundInsideAnAppFolderWhoseNameContainsADot` covers the `Raindrop.io` case the old `.pathExtension.isEmpty` filter missed. |
+| **E-9** descent prefetched `.isDirectoryKey` and ignored it | LOW | **FIXED** (`7474951`) | [XcodeProject.swift:128-133](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/XcodeProject.swift:128) reads the prefetched value via `resourceValues`; `testProjectIsFoundInsideAnAppFolderWhoseNameContainsADot` covers the `Raindrop.io` case the old `.pathExtension.isEmpty` filter missed. |
 | **E-10** unbounded issue + report rows per missing WAR entry | LOW | **FIXED** | cap 20 + one "N more" summary ([Emit.swift:230-252](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Emit.swift:230)). Untested — see F-7. |
-| **U6 / E-2** grandchild holding the pipes; group kill inert | PARTIAL | **FIXED** (`657fd81`) | the group is armed at spawn, and `testTimeoutKillsTheWholeGroupNotJustTheChild` now asserts it: `kill(-pgid, 0) != 0` one second after the timeout (7/7 SubprocessTests green). Costs F-1, below. |
+| **U6 / E-2** grandchild holding the pipes; group kill inert | PARTIAL | **FIXED** (`5afa3ef`) | the group is armed at spawn, and `testTimeoutKillsTheWholeGroupNotJustTheChild` now asserts it: `kill(-pgid, 0) != 0` one second after the timeout (7/7 SubprocessTests green). Costs F-1, below. |
 | **U2** installer removed the working app before copying | FIXED | **still FIXED** | both copies moved to staging+swap; `InstallerTests.testACopyFailureKeepsThePreviouslyInstalledCopy` proves the old bundle survives and no staging folder is left. |
 
 ---
 
 ## NON-ISSUES (checked, with the reason)
 
-1. **The E-1 fix does not re-break store compatibility.** `.build/batch-test/STATS.md` (2026-11-27 11:10) covers 38 real conversions with `blocking 0`; `CONVERSION_INCOMPLETE` appears only for the synthetic `E2E Alpha` fixture. The required-path gate has not rejected a real Chrome Web Store extension since `5ed3e99`.
-2. **The warn-only path reaches the user now.** `f35ae11` turns a non-error `issue` into a log line ([ConversionPipeline.swift:255-259](/Users/merlindumbledore/Projects/Vibeduck/Sources/Conversion/ConversionPipeline.swift:255)), so review 2's "warnings have no user-facing surface" no longer holds, and the cap in F-7 bounds what can reach the ring.
+1. **The E-1 fix does not re-break store compatibility.** `.build/batch-test/STATS.md` (2026-11-27 11:10) covers 38 real conversions with `blocking 0`; `CONVERSION_INCOMPLETE` appears only for the synthetic `E2E Alpha` fixture. The required-path gate has not rejected a real Chrome Web Store extension since `49f8de9`.
+2. **The warn-only path reaches the user now.** `39b254e` turns a non-error `issue` into a log line ([ConversionPipeline.swift:255-259](/Users/merlindumbledore/Projects/Vibeduck/Sources/Conversion/ConversionPipeline.swift:255)), so review 2's "warnings have no user-facing surface" no longer holds, and the cap in F-7 bounds what can reach the ring.
 3. **`Inflate` accepts the real-CRX empty deflated entry and still refuses garbage.** `03 00` → `written 0 == expectedSize 0` → `[]`; a corrupt payload on a zero-length entry → `written 0`, also accepted (review 2's fourth probe line). Harmless: the entry is empty either way and the directory CRC of 0 matches.
 4. **The spawn-failure path closes both write ends and throws with the errno text** ([Subprocess.swift:108-120](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Subprocess.swift:108)); no fd is leaked on that branch (the `Pipe` read ends are released by ARC).
 5. **All production tool paths are absolute** (`SystemTool.*`, `Installer.ditto`, `Installer.lsregister`), so `posix_spawn`'s lack of `PATH` search changes nothing. Confirmed by grep: 6 call sites, all constants.
@@ -190,7 +190,7 @@ Fix: before creating a new staging folder, remove `.vibeduck-install-*` entries 
 11. **`replaceItemAt`'s ignored return value is fine here** — the new item lands at the original path, `register` is called with `target`, and a returned alternate URL would only matter for backups, which this code does not use.
 12. **The Runner sweep cannot delete a live run's workspace.** It keys on the top-level directory's mtime, which is set when `Pipeline` creates the workspace and is not touched by writes deeper in `derived/`; the 24 h guard leaves anything a peer could be using, and `try?` makes a concurrent sweep by two engines idempotent. Tested (`RunnerTests.testStaleWorkspacesAreSweptAndFreshOnesKept`), and `unrelated-folder` proves the prefix filter.
 13. **`SafeUnzip`'s two new refusals are pure strengthening.** `toleratedExit2` refuses a cut complaint stream ([`SafeUnzip.swift:202-207`](/Users/merlindumbledore/Projects/Vibeduck/Sources/Core/SafeUnzip.swift:202)); `listingFailure` refuses a cut listing ([:102-108](/Users/merlindumbledore/Projects/Vibeduck/Sources/Core/SafeUnzip.swift:102)); `case 0, 1` still returns before any of it, so a clean extraction is untouched. Both are unit-tested.
-14. **No localization gap** in the new strings. `.listingTooLong` has a vi entry ([vi.lproj/Localizable.strings:253](/Users/merlindumbledore/Projects/Vibeduck/Resources/Localization/vi.lproj/Localizable.strings:253)), added by `4de1349` together with the other nine, and `scripts/test-localization-literals.sh` (added in `5d14519`) gates `String(localized:)` literals against the vi table from now on.
+14. **No localization gap** in the new strings. `.listingTooLong` has a vi entry ([vi.lproj/Localizable.strings:253](/Users/merlindumbledore/Projects/Vibeduck/Resources/Localization/vi.lproj/Localizable.strings:253)), added by `e25710f` together with the other nine, and `scripts/test-localization-literals.sh` (added in `f36690d`) gates `String(localized:)` literals against the vi table from now on.
 15. **`Package.swift` is unchanged** in the range and needs nothing: no new module, no new dependency; `posix_spawn`/`posix_spawnattr_*` come from the imported Darwin overlay through Foundation.
 16. **Nothing in `Engine/Sources` references a `Features/` type**, and the clean-room rule (ADR-0005) holds: no `__viaduct*`, `~/.viaduct` or Viaduct-CLI reference appears in the engine diff.
 
@@ -198,10 +198,10 @@ Fix: before creating a new staging folder, remove `.vibeduck-install-*` entries 
 
 ## OBJECTIONS
 
-1. **`657fd81`'s commit message undersells its cost.** "spawn tools with posix_spawn SETPGROUP so the watchdog kills the whole tree" is true *inside* the engine and false *outside* it: the app's four `killpg(enginePid, …)` sites now stop at the engine (F-1). The rewrite should land with a forwarding handler, or with the message and the `Subprocess` doc block naming the consequence — a reader who trusts the current comment will assume a cancel still kills the build.
+1. **`5afa3ef`'s commit message undersells its cost.** "spawn tools with posix_spawn SETPGROUP so the watchdog kills the whole tree" is true *inside* the engine and false *outside* it: the app's four `killpg(enginePid, …)` sites now stop at the engine (F-1). The rewrite should land with a forwarding handler, or with the message and the `Subprocess` doc block naming the consequence — a reader who trusts the current comment will assume a cancel still kills the build.
 2. **The comment added at [Subprocess.swift:129-133](/Users/merlindumbledore/Projects/Vibeduck/Engine/Sources/EngineCore/Subprocess.swift:129) presents `kill(pid, 0)` as a liveness probe.** It is a "does this pid exist" probe, and after the reap at `:164` the answer can belong to a different process (F-3). The app's supervisor states the correct version of this idea 100 lines away ([`:258-262`](/Users/merlindumbledore/Projects/Vibeduck/Sources/Core/ProcessSupervisor.swift:258)); the two files should agree.
 3. **On review 2's E-2 the fix chose the harder, correct mechanism** (group armed at spawn, tests asserting the group is gone). That closes E-2 and U6; my objection is only to shipping it without the forwarding half of the same property.
-4. **No previously *verified* decision is reversed.** WAR warn-only stays (with the blocking gate restored around it, which is what review 2's E-1 asked for), the staging swap stays, the sweep stays, the review-2 "no user-facing warnings" premise is superseded by `f35ae11` rather than contradicted.
+4. **No previously *verified* decision is reversed.** WAR warn-only stays (with the blocking gate restored around it, which is what review 2's E-1 asked for), the staging swap stays, the sweep stays, the review-2 "no user-facing warnings" premise is superseded by `39b254e` rather than contradicted.
 
 ---
 

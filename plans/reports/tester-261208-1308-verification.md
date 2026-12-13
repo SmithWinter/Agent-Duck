@@ -6,10 +6,10 @@ Ngày: 2026-12-08 13:10–13:14 (Asia/Saigon) · Vai trò: verify độc lập �
 
 | Tiêu chí | Kết quả | Bằng chứng |
 |---|---|---|
-| Fix f269e3c (spinner inspect kẹt) + test kèm | PASS | `InputSelectionTests` 5/5 pass trong lượt chạy gộp 23 test |
-| Fix 4186b31 (beta toggle claim check Sparkle từ chối) + test kèm | PASS | `UpdateChannelTests` pass (gộp 23 test, 0 failure) |
-| Fix b2ab427 (scan bị nuốt sau sweep fail) + test kèm | PASS | `ExtensionHealthMonitorFlowTests` + `ExtensionHealthMonitorTests` pass (gộp 23 test, 0 failure) |
-| Fix f703115 (log lặp `"$ $ "`) | PASS | `grep '"$ "' Sources/UpdaterUserDriver.swift Sources/ExtensionUpdater.swift` ra rỗng; copy tables giữ `"$ "` làm nguồn duy nhất của prompt |
+| Fix e56abc0 (spinner inspect kẹt) + test kèm | PASS | `InputSelectionTests` 5/5 pass trong lượt chạy gộp 23 test |
+| Fix 063c9bc (beta toggle claim check Sparkle từ chối) + test kèm | PASS | `UpdateChannelTests` pass (gộp 23 test, 0 failure) |
+| Fix 296dc94 (scan bị nuốt sau sweep fail) + test kèm | PASS | `ExtensionHealthMonitorFlowTests` + `ExtensionHealthMonitorTests` pass (gộp 23 test, 0 failure) |
+| Fix c1f948c (log lặp `"$ $ "`) | PASS | `grep '"$ "' Sources/UpdaterUserDriver.swift Sources/ExtensionUpdater.swift` ra rỗng; copy tables giữ `"$ "` làm nguồn duy nhất của prompt |
 | Test hẹp 3 lớp test mới | PASS | 23/23 pass, 0.502s (xcodebuild, testhost arg) |
 | Test updater sau khi đụng UpdaterUserDriver/ExtensionUpdater | PASS | Lượt trước: UpdateTerminalLogTests + UpdateChannelTests + ExtensionUpdaterCancelTests, TEST SUCCEEDED |
 | Full gate `bash scripts/test.sh` | PASS | "** TEST SUCCEEDED **" — 1015+ tests, 0 failure; appcast writer ok; release dry run ok; re-sign sweep ok; copy tables ok (559 keys); localization literals ok; batch test picker ok — "all green" |

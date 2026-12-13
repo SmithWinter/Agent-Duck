@@ -1,7 +1,7 @@
 # Re-review after the macOS 15 floor change — QC report (2026-12-04)
 
-Range audited: `e2f2c6d..HEAD` (`d079d2d` CI fix + `72cfd84` executor report), at HEAD
-`72cfd84`, branch `main`, clean tree. Role: QC per `AGENTS.md` §Điều phối đa agent —
+Range audited: `752fbab..HEAD` (`3fc7e1d` CI fix + `4be986d` executor report), at HEAD
+`4be986d`, branch `main`, clean tree. Role: QC per `AGENTS.md` §Điều phối đa agent —
 read-only audit of the executor's re-review, independent re-verification, objection
 rulings, SHIP/NO-SHIP verdict. Executor report under review:
 `plans/reports/rereview-macos15-executor-20261204.md`.
@@ -16,7 +16,7 @@ NOT re-run (they write build artifacts; out of a read-only scope) — their gree
 is the executor's run, and everything statically checkable about the floor was
 re-verified here.
 
-## Per-finding audit of `d079d2d` (.github/workflows/ci.yml)
+## Per-finding audit of `3fc7e1d` (.github/workflows/ci.yml)
 
 ### F1.1 — Xcode-selection step — PASS_WITH_NOTE
 
@@ -67,8 +67,8 @@ The executor's claim holds, and the premise is now independently verified:
   (`.ultraThinMaterial` glass, flat primary fill, no-op scroll edges) — the path the
   majority of users get. A `macos-26` runner would compile fine and then exercise
   only the Liquid Glass branch. The header comment in `ci.yml` states this correctly.
-- Runner-label history confirmed from git: `macos-14` (`cb7870b`) → `macos-27`
-  (`c40b4ad`) → `macos-15` (`e2f2c6d`).
+- Runner-label history confirmed from git: `macos-14` (`68eead2`) → `macos-27`
+  (`ba4f361`) → `macos-15` (`752fbab`).
 
 ### F1.4 — no macOS 27-only API — PASS
 
@@ -150,7 +150,7 @@ never reaches a floor-15 type-check outside the availability region.
 - **NF2 — severity: informational.** `CHANGELOG.agent*.md` phrase the runner change
   as "`macos-14` → `macos-15`". That is the correct *net* delta for the release (the
   intermediate `macos-27` never shipped in a release), though the literal
-  `e2f2c6d` diff was `macos-27` → `macos-15`. No action needed.
+  `752fbab` diff was `macos-27` → `macos-15`. No action needed.
 - **NF3 — severity: low (maintenance).** When GitHub retires Xcode 26.x from the
   `macos-15` image (or retires the image), the `Select Xcode` step fails loudly by
   design and needs a one-line glob bump. Deliberate; documented here so the next

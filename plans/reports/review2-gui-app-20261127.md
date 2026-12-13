@@ -2,8 +2,8 @@
 
 Date: 2026-11-27. Reviewer: GLM 5.3 (`zai-glm-5-3`), read-only, spawned from the PM
 thread as the review sub-agent for scope `gui-app`. Candidate: `git diff v3.0.0..HEAD`
-at `d0190bc` (the last 4 commits touch only `Engine/` and `scripts/`; the app diff is
-everything up to `cb34b17`). Nothing modified, committed, pushed or tagged; no real
+at `d5fea3c` (the last 4 commits touch only `Engine/` and `scripts/`; the app diff is
+everything up to `14cefc3`). Nothing modified, committed, pushed or tagged; no real
 CRX downloaded; `scripts/release.sh` not run. The only runs: `git log/diff`, `grep`,
 `python3 -I scripts/gen-copy.py --check` (ok, 473 keys) and one short filtered engine
 suite (`cd Engine && swift test --filter EmitTests` → 9/9 green). The app test suite
@@ -19,7 +19,7 @@ Prior reports read first: `unknown-unknowns-gui-features-glm-20261126.md` (findi
 
 ### R1 (MEDIUM) — a user conversion/reconvert can still race a running re-sign over the same bundle
 
-GUI finding 1 (HIGH, re-sign vs engine rebuild) was fixed by `cb34b17` in the
+GUI finding 1 (HIGH, re-sign vs engine rebuild) was fixed by `14cefc3` in the
 *updater* direction only: `BulkActions.noExternalFlow` now reads
 `vm.isUpdatingExtensions` ([BulkActions.swift:59-75](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Health/BulkActions.swift)),
 and `ExtensionUpdater.rebuildRecord` skips while a re-sign is in flight
@@ -54,7 +54,7 @@ reverse-direction pin.
 
 ### R2 (LOW-MEDIUM) — the new run-timeout message has no Vietnamese entry, and no gate can catch the class
 
-The user-conversion deadline added by `776cd6b` prints
+The user-conversion deadline added by `f1b4ca2` prints
 `String(localized: "The conversion didn't finish within \(minutes) minutes, so it was stopped. Nothing was installed — try again, and report it if it happens every time.")`
 ([ConverterViewModel.swift:848](/Users/merlindumbledore/Projects/Vibeduck/Sources/ConverterViewModel.swift)).
 It is absent from `Resources/Localization/vi.lproj/Localizable.strings` (grep: no
@@ -92,7 +92,7 @@ construction.
 
 ### R4 (LOW) — a stale signature fallback can keep a false red pill alive after a re-sign
 
-The c3adbb9 fix refreshes a row's stale `bulk.health` only when the monitor's
+The 538cbd6 fix refreshes a row's stale `bulk.health` only when the monitor's
 `issues` dict *changes*
 ([SettingsView.swift:604-612](/Users/merlindumbledore/Projects/Vibeduck/Sources/SettingsView.swift)).
 If `refreshHealth` — which runs right after every re-sign
@@ -122,7 +122,7 @@ findings from flapping).
 
 ### R6 (LOW, observation) — engine "emit" warnings have no user surface at all in the app
 
-`792cdaf` turns missing `web_accessible_resources` entries into severity-`warning`
+`8b40e65` turns missing `web_accessible_resources` entries into severity-`warning`
 issues, but the app drops `.issue` events entirely
 ([ConversionPipeline.swift:252-255](/Users/merlindumbledore/Projects/Vibeduck/Sources/Conversion/ConversionPipeline.swift))
 without logging them, `CompatibilityCheck.verdict(fromReport:)` — the only reader of
@@ -138,18 +138,18 @@ log in `receive` is the cheap surface.
 
 ## Verification of the six prior GUI findings (scope 3)
 
-1. HIGH re-sign vs rebuild swap race — **fixed by `cb34b17`**, updater direction:
+1. HIGH re-sign vs rebuild swap race — **fixed by `14cefc3`**, updater direction:
    `noExternalFlow` reads `isUpdatingExtensions`
    ([BulkActions.swift:59-75](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Health/BulkActions.swift),
    pinned by `testNoExternalFlowBlocksResignWhenAnyFlowRuns`), `rebuildRecord` skips
    behind `resignInFlight` ([ExtensionUpdater.swift:400-405](/Users/merlindumbledore/Projects/Vibeduck/Sources/ExtensionUpdater.swift)).
    Residual: the user-conversion direction — now R1.
-2. MEDIUM manual check invisible to quit/Sparkle — **fixed by `cb34b17`**:
+2. MEDIUM manual check invisible to quit/Sparkle — **fixed by `14cefc3`**:
    `checkNow` wraps in `beginFlow`/`endFlow`
    ([ExtensionUpdater.swift:358-367](/Users/merlindumbledore/Projects/Vibeduck/Sources/ExtensionUpdater.swift)),
    so `isRunning` covers the quit guard (`vm.isUpdatingExtensions`) and Sparkle's
    `isBusy`.
-3. MEDIUM confirm cycle re-notifies and flaps — **fixed by `c3adbb9`**: held-back
+3. MEDIUM confirm cycle re-notifies and flaps — **fixed by `538cbd6`**: held-back
    pairs stay in the persisted announced set
    ([ExtensionHealthMonitor.swift:199-209](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Health/ExtensionHealthMonitor.swift)),
    a mid-scan confirming request replays as confirming (`rescanConfirming`), and the
@@ -158,12 +158,12 @@ log in `receive` is the cheap surface.
    (`testAConfirmableFindingIsAnnouncedOnceAndDoesNotFlap`,
    `testTheScanCycleConfirmsOnceAndAClearedFindingIsForgotten`,
    `testAPersistentFindingIsAnnouncedOnceAcrossScanCycles`).
-4. MEDIUM-LOW stale fallback pill — **mostly fixed by `c3adbb9`**: the suppression
+4. MEDIUM-LOW stale fallback pill — **mostly fixed by `538cbd6`**: the suppression
    window no longer leaks through the fallback
    ([SettingsView.swift:655-662](/Users/merlindumbledore/Projects/Vibeduck/Sources/SettingsView.swift))
    and a cleared monitor finding re-derives the row. Residual: the refresh only
    fires when `issues` changes — now R4.
-5. LOW quit during re-sign leaks staging — **fixed by `cb34b17`**: the quit guard
+5. LOW quit during re-sign leaks staging — **fixed by `14cefc3`**: the quit guard
    includes `resignBusy` and cancels via `cancelRunning`
    ([App.swift:94-113](/Users/merlindumbledore/Projects/Vibeduck/Sources/App.swift)),
    the loops honour `stopRequested`, and
@@ -172,7 +172,7 @@ log in `receive` is the cheap surface.
    ([ConverterViewModel+Lifecycle.swift:18-20](/Users/merlindumbledore/Projects/Vibeduck/Sources/ConverterViewModel+Lifecycle.swift),
    [ExtensionResigner.swift:79-100](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Resign/ExtensionResigner.swift),
    pinned at Tests/ExtensionResignerTests.swift:362).
-6. LOW Stop doesn't cancel the in-flight prepare — **fixed by `2547c33`**:
+6. LOW Stop doesn't cancel the in-flight prepare — **fixed by `fa6024e`**:
    `prepareTask` is tracked and cancelled in `finish`
    ([ConversionQueue.swift:355-372,435-437](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/BatchConvert/ConversionQueue.swift)).
 
@@ -192,7 +192,7 @@ registration rather than Safari's enabled state. On the current tree:
 - First-ever findings are hidden until confirmed; already-announced findings stay
   visible through the window and are not re-announced; the row fallback cannot
   contradict the suppression (`pendingConfirmation`, pinned by the monitor tests).
-- `cb34b17` + `c3adbb9` plus `046d1c3`/`a3aec36` therefore cover the reported
+- `14cefc3` + `538cbd6` plus `db8159f`/`de16bc0` therefore cover the reported
   mechanism. Residuals, in descending order: R4 (stale `bulk.health` from a
   post-resign flake), the multi-appex AND-aggregation (one leftover unregistered
   appex flags the whole app — documented in the investigation, unchanged), and the
@@ -232,7 +232,7 @@ registration rather than Safari's enabled state. On the current tree:
 - **A batch parked on the signing question at quit** is dropped with nothing
   installed; benign (the quit guard's `queue.isRunning` doesn't see it, and nothing
   is at risk).
-- **`batch-test --ids` (d0190bc) touches only `scripts/batch-test.sh`** — no app
+- **`batch-test --ids` (d5fea3c) touches only `scripts/batch-test.sh`** — no app
   code, out of scope, nothing to review in Sources/.
 - **Copy tables**: `gen-copy.py --check` ok (473 keys, +1 for the native pill keys);
   `settings.extensions.status.native` and `settings.extensions.row.resign_native`
@@ -251,7 +251,7 @@ any-copy `pluginkit` matching (false "registered" from a stale copy elsewhere).
 patch (not blockers for 3.0.1):
 
 - R1 (MEDIUM): the reconvert/store-install-vs-resign race — same corruption class as
-  the HIGH that `cb34b17` fixed, but needs a user conversion aimed at the exact
+  the HIGH that `14cefc3` fixed, but needs a user conversion aimed at the exact
   record being re-signed inside a codesign window. A one-line gate in
   `canStartNewFlow` closes it.
 - R2 (LOW-MEDIUM): one missing vi string on a failure card — one-line table fix, plus
@@ -264,7 +264,7 @@ the app test suite itself was not re-run in this pass (last recorded gate: 813/0
 Status: DONE_WITH_CONCERNS
 Summary: warnings-only engine runs cannot surface as failure in the GUI (they are
 also invisible by design); the six prior GUI findings are fixed and test-pinned
-(cb34b17, c3adbb9, 2547c33) with two narrow residuals (R1, R4); one new vi
+(14cefc3, 538cbd6, fa6024e) with two narrow residuals (R1, R4); one new vi
 localization miss found; verdict SHIP with two recommended fast-follows.
 Concerns: R1 deserves the same treatment the HIGH it descended from got; nothing in
 the current gate can catch R1 or R2.

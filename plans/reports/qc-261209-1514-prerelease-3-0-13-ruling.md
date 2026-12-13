@@ -8,21 +8,21 @@ Vai trò: QC read-only (`mistral-large-4-0`, thinking medium). Phạm vi: `v3.0.
 
 | Commit | Verdict |
 |---|---|
-| `124a9b4` claim checking alert before presenting | **OK** — diff khớp fix đề xuất của Developer: `checkAlert = alert` trước `presentSheet`, completion guard `checkAlert === alert`, `dismissCheckAlert` kết thúc cả sheet path lẫn modal path (`stopModal` + `orderOut`). 3 test pin. Giải F1 ship-blocker. |
-| `498a1e9` clear update mark on decline | **OK** — `onDeclineFoundUpdate` wire từ `Updater` (chủ cờ) vào driver; fire trên `.skip`/`.dismiss`, không trên `.install`. Giải F5. 2 test. |
-| `1e5fe44` one scroll region in FeedbackSheet | **OK** — đúng MỘT `ScrollView` còn lại; 2 inner scroller giờ là preview `.frame(height:) + .clipped()`. Giải F3. |
-| `1df6f4c` keep the log cursor mounted | **OK** — Cursor render vô điều kiện với opacity/a11y hidden/`.id(shown.count)`. Giải F7. |
-| `edaaf3f` pin the feed a fresh install resolves to | **OK** — thay tautology bằng `Updater.feedURL(...) == official` + guard `XCTAssertNotEqual(betaFeed, official)`. Giải F6. |
-| `923be7f` docs point at live files | **OK** — bỏ row ExtensionGlyph, HistoryIcon đúng path, `recentItem :261` anchor đúng. Giải F4. |
-| `836d3de` disabled primary neutral state | **OK** — hết `.opacity(0.4)` cả nút; disabled = untinted glass (26) / `surfaceElevated` + hairline (15–25) + label `ashText`. Giải Designer F1/Question 2. |
-| `1def8b2` settings cards on solid surface | **OK** — `RaycastCard(padding: 0, glass: false)` + doc comment lý do AA. Option (b) của Question 1: card, test, spec cùng nói `surface`. Giải F2. |
-| `9f8fb76` primaryText on primary tint | **OK** — cả 2 site verified. Giải Designer F3. |
-| `0d3179d` update-log sheet on canvas | **OK** — `.background(Theme.Colors.canvas)` tại TerminalLogView.swift:198. Giải Designer F4. |
-| `1b38d6c` keep the RM fade on welcome | **OK** — `scaleEffect(settled || reduceMotion ? 1 : 0.85)` + entrance qua `Theme.Motion.pick`; hết shortcut. Giải Designer F5. |
+| `3f29723` claim checking alert before presenting | **OK** — diff khớp fix đề xuất của Developer: `checkAlert = alert` trước `presentSheet`, completion guard `checkAlert === alert`, `dismissCheckAlert` kết thúc cả sheet path lẫn modal path (`stopModal` + `orderOut`). 3 test pin. Giải F1 ship-blocker. |
+| `08b050c` clear update mark on decline | **OK** — `onDeclineFoundUpdate` wire từ `Updater` (chủ cờ) vào driver; fire trên `.skip`/`.dismiss`, không trên `.install`. Giải F5. 2 test. |
+| `3372309` one scroll region in FeedbackSheet | **OK** — đúng MỘT `ScrollView` còn lại; 2 inner scroller giờ là preview `.frame(height:) + .clipped()`. Giải F3. |
+| `3d12001` keep the log cursor mounted | **OK** — Cursor render vô điều kiện với opacity/a11y hidden/`.id(shown.count)`. Giải F7. |
+| `9798f10` pin the feed a fresh install resolves to | **OK** — thay tautology bằng `Updater.feedURL(...) == official` + guard `XCTAssertNotEqual(betaFeed, official)`. Giải F6. |
+| `10e87d7` docs point at live files | **OK** — bỏ row ExtensionGlyph, HistoryIcon đúng path, `recentItem :261` anchor đúng. Giải F4. |
+| `6fb6560` disabled primary neutral state | **OK** — hết `.opacity(0.4)` cả nút; disabled = untinted glass (26) / `surfaceElevated` + hairline (15–25) + label `ashText`. Giải Designer F1/Question 2. |
+| `d5ea581` settings cards on solid surface | **OK** — `RaycastCard(padding: 0, glass: false)` + doc comment lý do AA. Option (b) của Question 1: card, test, spec cùng nói `surface`. Giải F2. |
+| `3200594` primaryText on primary tint | **OK** — cả 2 site verified. Giải Designer F3. |
+| `0705021` update-log sheet on canvas | **OK** — `.background(Theme.Colors.canvas)` tại TerminalLogView.swift:198. Giải Designer F4. |
+| `bfdfd44` keep the RM fade on welcome | **OK** — `scaleEffect(settled || reduceMotion ? 1 : 0.85)` + entrance qua `Theme.Motion.pick`; hết shortcut. Giải Designer F5. |
 
 ## 2. Ruling 5 objection của Developer — tất cả ACCEPT
 
-1. No-window update path — chấp nhận resolution (`124a9b4` cause-aligned, invariant pin bằng test). Reproduce live menu-bar: post-tag manual check.
+1. No-window update path — chấp nhận resolution (`3f29723` cause-aligned, invariant pin bằng test). Reproduce live menu-bar: post-tag manual check.
 2. Contrast test đo trắng — chấp nhận Option (b): mạnh hơn sửa test sang `surfaceCard` vì còn bỏ regression AA thật trên 15–25.
 3. Nested scrollers — chấp nhận.
 4. pbxproj hand-edit (wave 3) — superseded: `project.yml:318` glob `Tests`; 2 commit mới chỉ đụng pbxproj với entry generated chuẩn; gate log mở đầu bằng `xcodegen` mới. Không drift.

@@ -1,6 +1,6 @@
 # Pre-publish deep review — executor report (2026-12-04)
 
-Range: `v3.0.6-beta..HEAD` (34 commits, 79 files, +4984/-182) at HEAD `6490c0a`.
+Range: `v3.0.6-beta..HEAD` (34 commits, 79 files, +4984/-182) at HEAD `ac9363a`.
 Role: DeepSeek executor per `AGENTS.md` §Điều phối đa agent — deep-review the diff
 since the previous release tag, hunt bugs no test counts, fix + add a test, commit
 locally only, report FINDINGS / TESTS / OBJECTIONS.
@@ -19,7 +19,7 @@ localization parity, clean-room, secrets, files at `Sources/` root).
 
 The status button cross-fades a look change by animating its opacity down to
 `dipOpacity` (0.25), swapping the image in the completion handler, and animating
-back. Commit `e62b009` (wave 4, QC finding F1) made a look that arrives mid-fade
+back. Commit `11ec994` (wave 4, QC finding F1) made a look that arrives mid-fade
 take the *direct* path and bump `fadeGeneration`, so the fade's completion no
 longer overwrites the newer image at the trough. That fixed the image and left the
 opacity: the completion now returned **before** the fade-in, while the fade-out
@@ -64,7 +64,7 @@ fight the successor's fade-out). Regression test:
 `Tests/MenuBarFadeStateTests.swift` (6 cases: a fade owes the dip back, a completed
 fade owes nothing, a swap inherits it exactly once, a superseded fade pays
 nothing, a swap after a finished fade inherits nothing, only the newest fade owns
-the button). Committed as `c114b25`.
+the button). Committed as `23ae296`.
 
 ### F2 — fixed (docs): the widget target described its storage as an app group
 
@@ -77,13 +77,13 @@ below in the same target, the entitlements deliberately ship only
 `docs/features/widget.md:32` both explain why (a group needs a provisioning
 profile; the project builds unsigned and ad-hoc). A maintainer reading the target
 comment would add an app group and break the signing path. Comments corrected to
-the container the code actually uses. Committed as `2c0da92`.
+the container the code actually uses. Committed as `d2a163b`.
 
 ### F3 — fixed (docs): the README's test count was wrong
 
 `README.md:97` said "bộ XCTest (760 test)" for a gate that executes **954** test
-cases (and 316 in the engine). The paragraph was rewritten in `23be1ca` without
-updating the number. Corrected to 954. Committed as `136cf9f`.
+cases (and 316 in the engine). The paragraph was rewritten in `d579ede` without
+updating the number. Corrected to 954. Committed as `ffbacaf`.
 
 ### Checked and found clean (no bug, with the reasoning QC can audit)
 
@@ -165,7 +165,7 @@ thing the user can type in Settings.
 | Project drift | `xcodegen generate && git status --porcelain` | empty — no `project.pbxproj` drift after the commits |
 | New suite | `MenuBarFadeStateTests` in the run above | 6 tests, 0 failures |
 
-Both suites were run once after `c114b25` and again after the two docs commits;
+Both suites were run once after `23ae296` and again after the two docs commits;
 the numbers above are from the final, clean-tree run.
 
 ## OBJECTIONS

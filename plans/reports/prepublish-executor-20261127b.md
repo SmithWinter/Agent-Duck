@@ -1,7 +1,7 @@
 # Pre-publish executor pass — 3.0.1 (round b)
 
 Date: 2026-11-27. Executor: `deepseek-v4-1-flash-1017` (provider `acpRegistry_mistral_vibe`).
-Scope: full `git diff v3.0.0..HEAD` (50 commits) at `fc753af`, hunting for anything that
+Scope: full `git diff v3.0.0..HEAD` (50 commits) at `55bce9f`, hunting for anything that
 should not ship in 3.0.1. Prior reports read first: `review2-{engine,gui-app,scripts-infra}-20261127.md`,
 `review3-{engine,gui-app,scripts-infra}-20261127.md`, `investigation-not-turned-on-pill-20261126.md`,
 `unknown-unknowns-*-20261126.md`.
@@ -10,7 +10,7 @@ Local only: no push, no tag, `scripts/release.sh` never run for real, `sparkle-p
 never touched. Two commits made (both below), each green on its own.
 
 **Headline: the release candidate is not what `scripts/test.sh` tests.** A tracked test file
-added by `5759e31` was never compiled into the test bundle, hid a failing assertion, and
+added by `20ca44a` was never compiled into the test bundle, hid a failing assertion, and
 `release.sh:596` regenerates the project before building — so the shipped build differs from
 the gate that passes. Fixed. The two verification targets the PM named both verify correct;
 F-6 (left open by review 3) is fixed; F-8's numbers are off by ~2× in the pessimistic direction.
@@ -21,7 +21,7 @@ F-6 (left open by review 3) is fixed; F-8's numbers are off by ~2× in the pessi
 
 ### E-1 — HIGH (fixed): `Tests/ConversionLogTests.swift` was never in the test bundle, and fails if it is
 
-Root cause: `5759e31` ("keep attempt line ranges correct across ring rotation") added
+Root cause: `20ca44a` ("keep attempt line ranges correct across ring rotation") added
 `Tests/ConversionLogTests.swift` and did not regenerate the tracked
 [Vibeduck.xcodeproj](/Users/merlindumbledore/Projects/Vibeduck/Vibeduck.xcodeproj/project.pbxproj).
 The tests target globs `Tests` in
@@ -47,7 +47,7 @@ marker has already dropped every line before it, so "marker gone, attempt's firs
 is unreachable: at most `capacity` attempt lines can survive, and then `dropped == attemptStart`
 exactly.
 
-That matters beyond the test: the rewrite's stated justification in `5759e31`'s message ("after
+That matters beyond the test: the rewrite's stated justification in `20ca44a`'s message ("after
 which `attemptLines` returned every surviving line including prior attempts'") describes a state
 the ring cannot reach either — when the marker is dropped, prior lines are gone too, so the old
 marker-based read and the new absolute-index read agreed in every reachable state. The new form
@@ -58,8 +58,8 @@ Fix, in two commits so neither is red:
 
 | commit | change |
 |---|---|
-| `d32ab29` | `test(conversion): assert a reachable attempt-line invariant` — replaces the impossible expectation with the reachable one (100 prior lines + marker + 5,000 attempt lines ⇒ exactly the attempt's 5,000 lines), and adds `testALineThatLooksLikeTheMarkerDoesNotStartANewAttempt` ([ConversionLogTests.swift:22,36](/Users/merlindumbledore/Projects/Vibeduck/Tests/ConversionLogTests.swift:22)) |
-| `fe9c64a` | `chore(project): compile the conversion log tests` — the regenerated project reference |
+| `e111823` | `test(conversion): assert a reachable attempt-line invariant` — replaces the impossible expectation with the reachable one (100 prior lines + marker + 5,000 attempt lines ⇒ exactly the attempt's 5,000 lines), and adds `testALineThatLooksLikeTheMarkerDoesNotStartANewAttempt` ([ConversionLogTests.swift:22,36](/Users/merlindumbledore/Projects/Vibeduck/Tests/ConversionLogTests.swift:22)) |
+| `3be025a` | `chore(project): compile the conversion log tests` — the regenerated project reference |
 
 After: `-only-testing:VibeduckTests/ConversionLogTests` → **4 tests, 0 failures**; full gate 834
 tests (was 830). A sweep of every `*.swift` under `Sources/` and `Tests/` against the regenerated
@@ -86,7 +86,7 @@ So the POSIX bits do not decide it: the read sits behind the App Data TCC servic
 - `safariEnabled` returns nil for a process without that grant, and nil is treated as "on", so
   **no false pill** — the failure direction is right, which is why this is not a blocker.
 - but `.disabledInSafari` can then never be produced, so the release's "split Not-registered from
-  turned-off-in-Safari" half (`3584257`) only works for a user who already granted App Data access
+  turned-off-in-Safari" half (`b8f7b08`) only works for a user who already granted App Data access
   (e.g. by allowing the Chrome-import prompt, `NSAppDataUsageDescription` in `project.yml`).
 - there is no TCC-free alternative: `defaults read com.apple.Safari` carries no extension keys
   (checked), and `SFSafariExtensionManager` is unreliable for appex per
@@ -98,7 +98,7 @@ So the POSIX bits do not decide it: the read sits behind the App Data TCC servic
 I did not change it, because removing a shipped state and its pill key is a product call, and the
 code fails open. Options for the PM: (a) ship as-is — dormant but harmless, nothing documented,
 add it to the release notes only once a readable source exists; (b) drop `.disabledInSafari` and
-its two pill keys, keeping the path-matching half of `3584257`, which is real and verified; (c)
+its two pill keys, keeping the path-matching half of `b8f7b08`, which is real and verified; (c)
 keep the code and add a purpose string + an "App Data access" line to the health docs, accepting
 that most users never see the pill.
 
@@ -128,7 +128,7 @@ practical limit for no gain, and raising the cap costs memory. Nothing to fix.
 Review 3's F-7 second half. `Packaging.swift:401-418` swaps with `copyItem` + `replaceItemAt`
 behind a staging folder; only the success path has a test, while the `ditto` implementation of
 the same idea has `testACopyFailureKeepsThePreviouslyInstalledCopy`. The warn cap half of F-7 is
-now pinned by `fc753af`. I left this alone: it needs a new failure-injection seam in `Packaging`,
+now pinned by `55bce9f`. I left this alone: it needs a new failure-injection seam in `Packaging`,
 which is more surface than a pre-publish pass should add.
 
 ### E-5 — LOW (hygiene): two helpers are kept alive only by tests
@@ -139,13 +139,13 @@ which is more surface than a pre-publish pass should add.
 - `ExtensionModel.missingReferencedPaths()` — review 2's E-7; still test-only.
 
 Both are harmless and both are pinned by a passing test, so the "dead code" cleanup that
-`c1ca85e` did deliberately left them. Noted, not changed.
+`12be989` did deliberately left them. Noted, not changed.
 
 ---
 
 ## Verification of the fixes the PM named
 
-`522a9ac` and `c1518db`, checked at the code sites — all correct, no new defects found in them.
+`1faab00` and `7624cfb`, checked at the code sites — all correct, no new defects found in them.
 
 | item | site | verdict |
 |---|---|---|
@@ -177,7 +177,7 @@ two new pill strings have vi entries
 
 ## TESTS
 
-Baseline before my changes, at `fc753af` (warm DerivedData):
+Baseline before my changes, at `55bce9f` (warm DerivedData):
 
 ```
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck -destination 'platform=macOS' \
@@ -203,7 +203,7 @@ xcodegen generate && xcodebuild … -only-testing:VibeduckTests/ConversionLogTes
     [:31 XCTAssertEqual failed]                                       rc=65    ← would ship red
 ```
 
-Final state, after `d32ab29` + `fe9c64a`:
+Final state, after `e111823` + `3be025a`:
 
 ```
 xcodebuild … -only-testing:VibeduckTests/ConversionLogTests
@@ -235,7 +235,7 @@ Both gates were run in the foreground; `tools.process.start` is unavailable in t
    disagreement, it would only move the effective limit down to the real-archive ceiling with no
    benefit; the measurements in E-3 are the reason. Verification source: `zipinfo -1` over 60 store
    archives in `.build/batch-test`.
-3. **Against shipping `3584257`'s Safari-state half as a user-visible fix.** The pill cannot be
+3. **Against shipping `b8f7b08`'s Safari-state half as a user-visible fix.** The pill cannot be
    produced without an App Data TCC grant (E-2). It is not dangerous, and the code is fail-open,
    so shipping is defensible — but it should not be announced in the 3.0.1 notes as working, and
    the CHANGELOG section does not mention it, so nothing needs changing for that reason alone.
@@ -264,4 +264,4 @@ four changelogs lacks a `## 3.0.1` section, so a missing entry cannot slip throu
 ---
 
 Status: DONE_WITH_CONCERNS
-Summary: the two named fix commits verify correct at their code sites, F-6 is fixed, and the gates are green — but the candidate was not what the gate tested: `Tests/ConversionLogTests.swift` was never in the test bundle and fails when compiled, so I fixed the test and regenerated the project (d32ab29, fe9c64a; 834 app / 294 engine tests green). E-2 is the open judgement call: the new "turned off in Safari" pill reads a TCC-protected file and is dormant without an App Data grant (fails open, so no wrong pill), and the changelog files I reverted by mistake need re-applying by their author.
+Summary: the two named fix commits verify correct at their code sites, F-6 is fixed, and the gates are green — but the candidate was not what the gate tested: `Tests/ConversionLogTests.swift` was never in the test bundle and fails when compiled, so I fixed the test and regenerated the project (e111823, 3be025a; 834 app / 294 engine tests green). E-2 is the open judgement call: the new "turned off in Safari" pill reads a TCC-protected file and is dormant without an App Data grant (fails open, so no wrong pill), and the changelog files I reverted by mistake need re-applying by their author.

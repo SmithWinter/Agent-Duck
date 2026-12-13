@@ -5,112 +5,112 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 ## 3.0.14-beta — 2026-12-09
 
 ### Sửa
-- **Hàng sau chuyển đổi đeo đúng tên mình trên mọi hiệu** (`1b3613c`, `d882675`): mọi dòng của trang chào — kể cả các dòng script của trang tự ghi đè khi Safari trả lời — cùng menu bar và tiêu đề cửa sổ đều mang tên extension; mật danh của template nằm lại trong ngăn kéo.
-- **Template nhét hai appex bị chặn ngay ở cửa** (`0c9117d`): setup đòi đúng một, như chính lính gác của engine, thay vì cho phi vụ đi rồi xem nó gục ngay lần chạy đầu.
-- **Trang chào đeo đúng chân dung của extension** (`b6cd942`): Icon.png được điền icon của extension như route cũ vẫn làm — placeholder của packager không còn ra mở cửa.
-- **Chân dung đúc không nổi không còn làm chìm phi vụ** (`c5922ab`): app vẫn được lắp với chân dung chung của hệ thống, và run kèm cảnh báo nêu tên file cùng dòng lỗi của chính công cụ — thay vì BUILD_FAILED kèm chỉ dẫn về Xcode chẳng dính dáng gì.
-- **Ca cài chờ PlugInKit ghi sổ xong mới gọi về** (`65e1844`): `pluginkit -a` chỉ đưa hồ sơ — exit 0 chẳng chứng minh gì, và hàng có thể bị đóng dấu "đã giao" trong khi Safari không có bản ghi. Ca cài giờ đọc lại appex từ sổ của daemon cho tới khi bản đã cài được liệt kê, đưa lại hồ sơ một lần giữa cửa sổ, và báo trượt kèm tên nếu cửa sổ đóng mà chưa có bằng chứng.
-- **Nút Sửa kiểm tra bản ghi mới rồi mới ký kết** (`0c0547a`, `54a316f`): một lần Sửa làm mới Launch Services trước, nộp mọi appex, rồi chỉ công nhận bản ghi có UUID nó chưa thấy trước khi nộp — ký lại thay bundle tại chỗ, nên bản ghi cũ trả lời read-back không còn bảo chứng cho chữ ký mới. Trượt thì nêu tên extension.
-- **Các phi vụ song song giữ hồ sơ riêng** (`ac87e64`): các job rời trạm trong cùng một giây từng ghi đè report của nhau — file mà một hàng trỏ vào có thể mô tả hàng của người khác. Thư mục hồ sơ của mỗi phi vụ giờ mang thêm một id ngắn cạnh timestamp.
-- **Manifest đọc được thì nói đúng chỗ trục trặc** (`99d0638`): "manifest.json has no version" — hết "not valid JSON" cho một file đọc tốt nhưng thiếu một trường.
-- **Template hỏng được gọi đúng bản chất: bản cài hỏng** (`508d7ca`): template mất Info.plist hoặc appex báo cách cài lại app, không phải "thử lại" của route cũ.
-- **Module mang `import.meta` hết nằm trong danh sách nghi phạm** (`7bf1a78`): parse check trước đây loại cả file; module salesforce-urls của SFDC Police thôi chặn phi vụ.
-- **Đường tiến trình báo đúng các pha mà phi vụ thật sự chạy** (`2f79589`): hết trích một tiêu đề pha không còn tồn tại.
-- **Một đoạn nhắn tiếng Việt thôi nêu tên tổ chức khác** (`8056451`): đã xoá khỏi bảng localization.
-- **Trinh sát trên menu-bar cuối cùng cũng gọi về được** (`2c61e35`): khi mọi cửa sổ đã đóng, cảnh "Đang kiểm tra…" nổi lên thành một panel nhỏ không giữ ai làm tù binh — lần check bắt đầu ngay khi cảnh lên hình. Trước đây cảnh đứng gác và giữ lần check sau lưng chính nó, lối ra duy nhất là gọi hủy một ca chưa từng bắt đầu. Hủy (bấm hoặc Esc) vẫn gọi hủy đúng một lần; báo cáo của chính ca check — có hàng mới, sạch, hay mất tín hiệu — tự hạ panel xuống.
+- **Hàng sau chuyển đổi đeo đúng tên mình trên mọi hiệu** (`fe65d37`, `f850000`): mọi dòng của trang chào — kể cả các dòng script của trang tự ghi đè khi Safari trả lời — cùng menu bar và tiêu đề cửa sổ đều mang tên extension; mật danh của template nằm lại trong ngăn kéo.
+- **Template nhét hai appex bị chặn ngay ở cửa** (`9fee255`): setup đòi đúng một, như chính lính gác của engine, thay vì cho phi vụ đi rồi xem nó gục ngay lần chạy đầu.
+- **Trang chào đeo đúng chân dung của extension** (`0119126`): Icon.png được điền icon của extension như route cũ vẫn làm — placeholder của packager không còn ra mở cửa.
+- **Chân dung đúc không nổi không còn làm chìm phi vụ** (`9d2cbf2`): app vẫn được lắp với chân dung chung của hệ thống, và run kèm cảnh báo nêu tên file cùng dòng lỗi của chính công cụ — thay vì BUILD_FAILED kèm chỉ dẫn về Xcode chẳng dính dáng gì.
+- **Ca cài chờ PlugInKit ghi sổ xong mới gọi về** (`166db38`): `pluginkit -a` chỉ đưa hồ sơ — exit 0 chẳng chứng minh gì, và hàng có thể bị đóng dấu "đã giao" trong khi Safari không có bản ghi. Ca cài giờ đọc lại appex từ sổ của daemon cho tới khi bản đã cài được liệt kê, đưa lại hồ sơ một lần giữa cửa sổ, và báo trượt kèm tên nếu cửa sổ đóng mà chưa có bằng chứng.
+- **Nút Sửa kiểm tra bản ghi mới rồi mới ký kết** (`49d805f`, `23fe2c1`): một lần Sửa làm mới Launch Services trước, nộp mọi appex, rồi chỉ công nhận bản ghi có UUID nó chưa thấy trước khi nộp — ký lại thay bundle tại chỗ, nên bản ghi cũ trả lời read-back không còn bảo chứng cho chữ ký mới. Trượt thì nêu tên extension.
+- **Các phi vụ song song giữ hồ sơ riêng** (`f0afdfa`): các job rời trạm trong cùng một giây từng ghi đè report của nhau — file mà một hàng trỏ vào có thể mô tả hàng của người khác. Thư mục hồ sơ của mỗi phi vụ giờ mang thêm một id ngắn cạnh timestamp.
+- **Manifest đọc được thì nói đúng chỗ trục trặc** (`4d9cb57`): "manifest.json has no version" — hết "not valid JSON" cho một file đọc tốt nhưng thiếu một trường.
+- **Template hỏng được gọi đúng bản chất: bản cài hỏng** (`5b33119`): template mất Info.plist hoặc appex báo cách cài lại app, không phải "thử lại" của route cũ.
+- **Module mang `import.meta` hết nằm trong danh sách nghi phạm** (`bffed46`): parse check trước đây loại cả file; module salesforce-urls của SFDC Police thôi chặn phi vụ.
+- **Đường tiến trình báo đúng các pha mà phi vụ thật sự chạy** (`948e83b`): hết trích một tiêu đề pha không còn tồn tại.
+- **Một đoạn nhắn tiếng Việt thôi nêu tên tổ chức khác** (`9e2d7a6`): đã xoá khỏi bảng localization.
+- **Trinh sát trên menu-bar cuối cùng cũng gọi về được** (`54fe1e5`): khi mọi cửa sổ đã đóng, cảnh "Đang kiểm tra…" nổi lên thành một panel nhỏ không giữ ai làm tù binh — lần check bắt đầu ngay khi cảnh lên hình. Trước đây cảnh đứng gác và giữ lần check sau lưng chính nó, lối ra duy nhất là gọi hủy một ca chưa từng bắt đầu. Hủy (bấm hoặc Esc) vẫn gọi hủy đúng một lần; báo cáo của chính ca check — có hàng mới, sạch, hay mất tín hiệu — tự hạ panel xuống.
 
 ### Thay đổi
-- **Phi vụ không còn chờ xưởng dụng cụ cũ** (`5a2788b`, `e3741e9`): bản lắp mặc định đọc thẳng host template dựng sẵn từ kệ — không xcodebuild, không chờ toolchain cũ; keychain không có dấu ký thì hàng vẫn xuất ad-hoc. `--packaging xcode` giữ route cũ trong túi sau, và thẻ Xcode giữ đúng việc cuối cùng của nó: đúc dấu Apple Development, mở từ nút "Open Xcode" của alert ký.
-- **Setup soi đúng đồ nghề mà phi vụ cần** (`0e446d2`, `ab6afb1`): checklist đi readiness của convert trước — binary engine, bố cục và stamp của host template, codesign hợp lệ — rồi truy cập đĩa, nút store, và ký trả phí là chặng tuỳ chọn duy nhất cuối. Bản cài hỏng chỉ rõ bộ phận nào trục trặc, kèm link cài lại và "Để sau" luôn mở, thay vì mai phục phi vụ đầu tiên.
+- **Phi vụ không còn chờ xưởng dụng cụ cũ** (`9f2abaa`, `3d7efce`): bản lắp mặc định đọc thẳng host template dựng sẵn từ kệ — không xcodebuild, không chờ toolchain cũ; keychain không có dấu ký thì hàng vẫn xuất ad-hoc. `--packaging xcode` giữ route cũ trong túi sau, và thẻ Xcode giữ đúng việc cuối cùng của nó: đúc dấu Apple Development, mở từ nút "Open Xcode" của alert ký.
+- **Setup soi đúng đồ nghề mà phi vụ cần** (`24fb5c3`, `5c60f3c`): checklist đi readiness của convert trước — binary engine, bố cục và stamp của host template, codesign hợp lệ — rồi truy cập đĩa, nút store, và ký trả phí là chặng tuỳ chọn duy nhất cuối. Bản cài hỏng chỉ rõ bộ phận nào trục trặc, kèm link cài lại và "Để sau" luôn mở, thay vì mai phục phi vụ đầu tiên.
 
 ## 3.0.13-beta — 2026-12-09
 
 ### Sửa
-- **Alert "Đang kiểm tra cập nhật…" không còn trụ lại sau khi ca trực menu-bar kết thúc** (`124a9b4`): khi không có cửa sổ nào trong tầm (ứng dụng khác đang ở trước), alert được nhận trước khi trình và chính kết quả ca kiểm tra hạ nó xuống — thay vì đứng sót lại sau thẻ kết quả. Một cú bấm nhầm vào ca đã xong cũng không còn huỷ nổi nó.
-- **Bỏ qua hoặc "để sau" một bản giao hàng xoá dấu "có hàng chờ" trên menu** (`498a1e9`): bản bị bỏ qua sẽ không bao giờ được đề nghị lại, nên chấm và dòng cập nhật ngừng hứa thứ tổng hành dinh đã buông.
-- **Pill trạng thái đạt WCAG AA ở chế độ Sáng trên mọi máy trực** (`1def8b2`, `df07d51`, `75ed546`): kệ Settings vẽ đúng nền đặc mà tỉ lệ tương phản của pill được ghim vào, và header dossier nằm trên một thẻ có inset đúng — không còn nền kính vẽ đậm hơn mức test đo.
-- **Nút chính bị vô hiệu đọc ra là "ngoài ca", không phải một nút trống** (`836d3de`): kiểu mờ 40% cả nút (gần đen trên teal, ~1.3:1) được thay bằng nền trung tính và chữ ash.
-- **Chữ nằm trên nền teal nhạt đọc bằng cặp màu đậm hơn** (`504fcd6`, `9f8fb76`): chip origin đang chọn, row agent-mode và bước đang mở ở Setup dùng `primaryText` — đúng cặp mà bảng màu giữ riêng cho nền đó.
-- **Form báo cáo và dossier cuộn phần giữa, nút luôn với tới** (`c0dba2f`, `1e5fe44`): mỗi sheet một vùng cuộn — khối thống kê và báo cáo đầy đủ là preview bị cắt khung, không còn scroller lồng nhau nuốt con lăn.
-- **Dòng cuối của log terminal luôn cuộn vào tầm nhìn** (`1df6f4c`): con trỏ giữ chỗ sau khi phi vụ ký kết nên đợt tiết lộ cuối có chỗ neo; sheet nhật ký cập nhật nằm trên nền canvas phẳng như mọi sheet (`0d3179d`), và mép panel đọc rõ ở chế độ Sáng (`3e4ee10`).
-- **Card giao hàng ghim con dấu và tiêu đề, chỉ phần đuôi cuộn** (`6b99083`): hai scroller không bao giờ lồng nhau, và lớp confetti không bao giờ chắn cú bấm vào nút.
-- **Reduce Motion giữ các cross-fade** (`5514fec`, `1b38d6c`): cross-fade menu-bar và fade 150 ms của màn chào Setup vẫn chạy dưới Reduce Motion, chỉ bỏ scale và dịch chuyển; mọi animation nay đọc một nguồn motion (`c4c58f8`).
+- **Alert "Đang kiểm tra cập nhật…" không còn trụ lại sau khi ca trực menu-bar kết thúc** (`3f29723`): khi không có cửa sổ nào trong tầm (ứng dụng khác đang ở trước), alert được nhận trước khi trình và chính kết quả ca kiểm tra hạ nó xuống — thay vì đứng sót lại sau thẻ kết quả. Một cú bấm nhầm vào ca đã xong cũng không còn huỷ nổi nó.
+- **Bỏ qua hoặc "để sau" một bản giao hàng xoá dấu "có hàng chờ" trên menu** (`08b050c`): bản bị bỏ qua sẽ không bao giờ được đề nghị lại, nên chấm và dòng cập nhật ngừng hứa thứ tổng hành dinh đã buông.
+- **Pill trạng thái đạt WCAG AA ở chế độ Sáng trên mọi máy trực** (`d5ea581`, `1591703`, `ea822db`): kệ Settings vẽ đúng nền đặc mà tỉ lệ tương phản của pill được ghim vào, và header dossier nằm trên một thẻ có inset đúng — không còn nền kính vẽ đậm hơn mức test đo.
+- **Nút chính bị vô hiệu đọc ra là "ngoài ca", không phải một nút trống** (`6fb6560`): kiểu mờ 40% cả nút (gần đen trên teal, ~1.3:1) được thay bằng nền trung tính và chữ ash.
+- **Chữ nằm trên nền teal nhạt đọc bằng cặp màu đậm hơn** (`b5ef114`, `3200594`): chip origin đang chọn, row agent-mode và bước đang mở ở Setup dùng `primaryText` — đúng cặp mà bảng màu giữ riêng cho nền đó.
+- **Form báo cáo và dossier cuộn phần giữa, nút luôn với tới** (`381c016`, `3372309`): mỗi sheet một vùng cuộn — khối thống kê và báo cáo đầy đủ là preview bị cắt khung, không còn scroller lồng nhau nuốt con lăn.
+- **Dòng cuối của log terminal luôn cuộn vào tầm nhìn** (`3d12001`): con trỏ giữ chỗ sau khi phi vụ ký kết nên đợt tiết lộ cuối có chỗ neo; sheet nhật ký cập nhật nằm trên nền canvas phẳng như mọi sheet (`0705021`), và mép panel đọc rõ ở chế độ Sáng (`7aadcb3`).
+- **Card giao hàng ghim con dấu và tiêu đề, chỉ phần đuôi cuộn** (`9562eb7`): hai scroller không bao giờ lồng nhau, và lớp confetti không bao giờ chắn cú bấm vào nút.
+- **Reduce Motion giữ các cross-fade** (`bcd1b28`, `bfdfd44`): cross-fade menu-bar và fade 150 ms của màn chào Setup vẫn chạy dưới Reduce Motion, chỉ bỏ scale và dịch chuyển; mọi animation nay đọc một nguồn motion (`a16afd7`).
 
 ### Thay đổi
-- **Menu-bar còn một danh sách chuyển đổi duy nhất** (`012fffa`): submenu giao hàng trùng lặp biến mất, entry cập nhật được đánh dấu khi có bản chờ, và một lần kiểm tra không còn ép mở cửa sổ chính. Ô tìm kiếm mặc capsule kính chung (`8339ce8`), row Settings có divider và hàng phiên bản có nhãn (`d11b913`), nút phá huỷ giãn theo row gọi nó (`69ce28e`).
+- **Menu-bar còn một danh sách chuyển đổi duy nhất** (`1636aae`): submenu giao hàng trùng lặp biến mất, entry cập nhật được đánh dấu khi có bản chờ, và một lần kiểm tra không còn ép mở cửa sổ chính. Ô tìm kiếm mặc capsule kính chung (`aa811d4`), row Settings có divider và hàng phiên bản có nhãn (`0eb1988`), nút phá huỷ giãn theo row gọi nó (`80c90b9`).
 
 ## 3.0.12-beta — 2026-12-07
 
 ### Sửa
-- **"Mở lại" khi có bản mới nay đóng app đều đặn** (`239f790`, `5771751`, `c5fc67f`): lần thoát bị từ chối được gửi lại tối đa 3 lần, cách nhau 5 giây, trước khi nhật ký giao hàng báo sẽ cài khi đóng app — thay vì nút bị "chết". Việc chờ rảnh của bản cập nhật và cơ chế hỏi khi thoát nay cùng đọc một sổ bận (gồm cả lô đang đậu/chờ), nên quit của Sparkle không đụng dialog bất ngờ giữa lúc cài.
-- **Một đợt ký lại bị kẹt không còn khóa cửa mãi** (`5771751`): cờ bận được trả ở mọi đường thoát (`defer`), không chỉ đường thành công.
-- **Hàng App Store và native không còn đeo la-bàn "bản gốc"** (`63425b6`, `296c8d2`, `c97eeb4`): hàng nước ngoài không có mark trừ khi hỏng thật, và dossier gọi ký lại theo origin ngay từ đầu — hàng ngoài nhận ghi chú từ chối ngay, thay vì nút sẽ lỗi vì chữ ký người khác.
-- **Kệ ở Settings giữ một hình dạng ở mọi độ rộng** (`2bfa184`): pill luôn neo phải, tên dài thì thu gọn, thay vì một số hàng bị gãy thẻ xuống dưới. Cửa sổ mặc định 820 pt, tối thiểu 720 pt.
-- **Hàng mới chuyển đổi nay được ghi vào sổ của PlugInKit ngay khi cài** (`1f34ac8`): engine trước đây chỉ chạy `lsregister`, vốn không ghi appex vào cơ sở dữ liệu mà Safari đọc một cách đáng tin, nên hàng vừa chuyển đổi có thể bị thẻ đỏ "Chưa đăng ký trong Safari" cho tới khi Sửa. Engine nay ghi mọi appex bằng `pluginkit -a` trước `lsregister`, và nếu PlugInKit từ chối ghi thì ca cài bị báo lỗi thay vì báo thành công.
+- **"Mở lại" khi có bản mới nay đóng app đều đặn** (`5d61fc7`, `0c20ba6`, `13ef780`): lần thoát bị từ chối được gửi lại tối đa 3 lần, cách nhau 5 giây, trước khi nhật ký giao hàng báo sẽ cài khi đóng app — thay vì nút bị "chết". Việc chờ rảnh của bản cập nhật và cơ chế hỏi khi thoát nay cùng đọc một sổ bận (gồm cả lô đang đậu/chờ), nên quit của Sparkle không đụng dialog bất ngờ giữa lúc cài.
+- **Một đợt ký lại bị kẹt không còn khóa cửa mãi** (`0c20ba6`): cờ bận được trả ở mọi đường thoát (`defer`), không chỉ đường thành công.
+- **Hàng App Store và native không còn đeo la-bàn "bản gốc"** (`f061207`, `fa05741`, `aea90b5`): hàng nước ngoài không có mark trừ khi hỏng thật, và dossier gọi ký lại theo origin ngay từ đầu — hàng ngoài nhận ghi chú từ chối ngay, thay vì nút sẽ lỗi vì chữ ký người khác.
+- **Kệ ở Settings giữ một hình dạng ở mọi độ rộng** (`85622a6`): pill luôn neo phải, tên dài thì thu gọn, thay vì một số hàng bị gãy thẻ xuống dưới. Cửa sổ mặc định 820 pt, tối thiểu 720 pt.
+- **Hàng mới chuyển đổi nay được ghi vào sổ của PlugInKit ngay khi cài** (`876dd56`): engine trước đây chỉ chạy `lsregister`, vốn không ghi appex vào cơ sở dữ liệu mà Safari đọc một cách đáng tin, nên hàng vừa chuyển đổi có thể bị thẻ đỏ "Chưa đăng ký trong Safari" cho tới khi Sửa. Engine nay ghi mọi appex bằng `pluginkit -a` trước `lsregister`, và nếu PlugInKit từ chối ghi thì ca cài bị báo lỗi thay vì báo thành công.
 
 ### Thêm
-- **Setup tự đúc được con dấu ký** (`d8c6c82`): trên máy có Apple ID trong Xcode nhưng keychain chưa có dấu "Apple Development" — trạng thái trước đây bị ký ad-hoc và đeo thẻ "Chưa ký bằng tài khoản Apple" — nút ở bước Tài khoản Apple nay build một project mồi với ký tự động, nhờ đó Xcode tự đúc dấu. Project mồi nằm trong thư mục tạm và bị xóa sau khi chạy; keychain quyết định thành công chứ không phải exit code của build, và nếu thất bại thì output của build hiện ngay bên dưới các bước làm tay trong Xcode.
+- **Setup tự đúc được con dấu ký** (`a9a2f9c`): trên máy có Apple ID trong Xcode nhưng keychain chưa có dấu "Apple Development" — trạng thái trước đây bị ký ad-hoc và đeo thẻ "Chưa ký bằng tài khoản Apple" — nút ở bước Tài khoản Apple nay build một project mồi với ký tự động, nhờ đó Xcode tự đúc dấu. Project mồi nằm trong thư mục tạm và bị xóa sau khi chạy; keychain quyết định thành công chứ không phải exit code của build, và nếu thất bại thì output của build hiện ngay bên dưới các bước làm tay trong Xcode.
 
 ## 3.0.11-beta — 2026-12-07
 
 ### Sửa
-- **Pill origin thẳng hàng ở mọi list** (`defacdc`, `dbe9eef`, `4ff5770`): row record và row native nay dùng chung một cụm trailing (pill, pill trạng thái, slot menu) ở cả list chính lẫn Settings, nên pill trong nhóm App Store trộn không còn trôi. Chỉ row có vấn đề mới lùi sang trái — tín hiệu, không phải lỗi.
-- **Bấm row native mở đúng pane** (`1fd81ad`): deep link nay resolve tới `com.apple.ExtensionsPreferences`, có test kiểm bằng đúng URL.
+- **Pill origin thẳng hàng ở mọi list** (`ad26364`, `6613ff0`, `67430ae`): row record và row native nay dùng chung một cụm trailing (pill, pill trạng thái, slot menu) ở cả list chính lẫn Settings, nên pill trong nhóm App Store trộn không còn trôi. Chỉ row có vấn đề mới lùi sang trái — tín hiệu, không phải lỗi.
+- **Bấm row native mở đúng pane** (`4f6d172`): deep link nay resolve tới `com.apple.ExtensionsPreferences`, có test kiểm bằng đúng URL.
 
 ### Thêm
-- **Row native/App Store bấm được** (`defacdc`, `5fe18b5`): mở Cài đặt hệ thống → Tiện ích mở rộng để bật/tắt extension — bấm full hàng (`contentShape`), subtitle vẫn được đọc qua `accessibilityValue`, có help bản địa hóa (`settings.extensions.native.open_help`).
-- **Bộ lọc origin thành hàng chip số đếm ở cửa sổ rộng** (`defacdc`): `OriginFilterBar` hiện số từng nhóm theo cả ô tìm kiếm; cửa sổ hẹp vẫn dùng menu.
+- **Row native/App Store bấm được** (`ad26364`, `022c903`): mở Cài đặt hệ thống → Tiện ích mở rộng để bật/tắt extension — bấm full hàng (`contentShape`), subtitle vẫn được đọc qua `accessibilityValue`, có help bản địa hóa (`settings.extensions.native.open_help`).
+- **Bộ lọc origin thành hàng chip số đếm ở cửa sổ rộng** (`ad26364`): `OriginFilterBar` hiện số từng nhóm theo cả ô tìm kiếm; cửa sổ hẹp vẫn dùng menu.
 
 ### Thay đổi
-- **Chuyển động list mượt hơn** (`defacdc`, `4dcaaff`): row vào list cascade với stagger tối đa 10 nhịp (`Theme.Motion.entranceDelay`/`rowEntrance`), mark trạng thái đổi symbol bằng `symbolEffect(.replace)` thật và đáp xuống bằng một cú `StampIn` một lần. Reduce Motion vẫn chỉ fade, không delay.
+- **Chuyển động list mượt hơn** (`ad26364`, `8cbc0ae`): row vào list cascade với stagger tối đa 10 nhịp (`Theme.Motion.entranceDelay`/`rowEntrance`), mark trạng thái đổi symbol bằng `symbolEffect(.replace)` thật và đáp xuống bằng một cú `StampIn` một lần. Reduce Motion vẫn chỉ fade, không delay.
 
 ## 3.0.10-beta — 2026-12-07
 
 ### Sửa
-- **Extension nhập từ Chrome convert được trên mọi máy** (`1873277`, `23d4f8a`, `93be06e`): hàng nhập từ trình duyệt là thư mục đã giải nén, engine cũ từ chối bằng "cannot read the archive". Thư mục nay là input hạng nhất: từ chối symlink, giới hạn 20.000 mục / 500 MB kiểm tra ngay trong lúc duyệt (không ghi gì trước khi qua), và từng mục kiểm tra lại lúc đọc (symlink đánh tráo, FIFO, file phình đều bị từ chối).
-- **Thư mục không đọc được báo đúng là không đọc được** (`72d7e9f`): trước bị nhầm là thư mục rỗng nên báo input không hỗ trợ; nay báo hỏng kèm đường dẫn cụ thể.
-- **Thẻ lỗi và log chạy kèm chi tiết của engine** (`1873277`, test `96d2270`): file nào, giới hạn nào — không còn một câu chung chung cho mọi lỗi.
-- **Thẻ báo input không đọc được nay trung lập** (`93be06e`): không còn chữ "file archive" khi input là thư mục.
-- **Lần chạy lại cưỡng bức không đụng tới phiên contract** (`72d7e9f`, test `04dcb44`): retry `--force` bị chặn nếu phiên đó chưa từng nói contract JSONL.
+- **Extension nhập từ Chrome convert được trên mọi máy** (`857a64f`, `a4ff821`, `fdbb51a`): hàng nhập từ trình duyệt là thư mục đã giải nén, engine cũ từ chối bằng "cannot read the archive". Thư mục nay là input hạng nhất: từ chối symlink, giới hạn 20.000 mục / 500 MB kiểm tra ngay trong lúc duyệt (không ghi gì trước khi qua), và từng mục kiểm tra lại lúc đọc (symlink đánh tráo, FIFO, file phình đều bị từ chối).
+- **Thư mục không đọc được báo đúng là không đọc được** (`a15d492`): trước bị nhầm là thư mục rỗng nên báo input không hỗ trợ; nay báo hỏng kèm đường dẫn cụ thể.
+- **Thẻ lỗi và log chạy kèm chi tiết của engine** (`857a64f`, test `18be674`): file nào, giới hạn nào — không còn một câu chung chung cho mọi lỗi.
+- **Thẻ báo input không đọc được nay trung lập** (`fdbb51a`): không còn chữ "file archive" khi input là thư mục.
+- **Lần chạy lại cưỡng bức không đụng tới phiên contract** (`a15d492`, test `bb6a87b`): retry `--force` bị chặn nếu phiên đó chưa từng nói contract JSONL.
 
 ## 3.0.9-beta — 2026-12-05
 
 ### Thêm
-- **Pháo hoa cho batch giao đủ** (`b262c18`): khi cả hàng đợi xong xuôi, header panel stamp vào kèm một burst confetti một lần — cùng ngôn ngữ thẻ delivered của chạy đơn. Mỗi batch một phát, tắt khi Reduce Motion, key bằng token nên unmount muộn chỉ xoá burst của chính nó.
-- **Intent re-sign báo lỗi từng extension** (`b262c18`): dialog nêu tên từng extension lỗi kèm error thay vì chỉ đếm số đã sửa (`ResignShortcut.Outcome` + summary thuần, có test).
+- **Pháo hoa cho batch giao đủ** (`0a9e79c`): khi cả hàng đợi xong xuôi, header panel stamp vào kèm một burst confetti một lần — cùng ngôn ngữ thẻ delivered của chạy đơn. Mỗi batch một phát, tắt khi Reduce Motion, key bằng token nên unmount muộn chỉ xoá burst của chính nó.
+- **Intent re-sign báo lỗi từng extension** (`0a9e79c`): dialog nêu tên từng extension lỗi kèm error thay vì chỉ đếm số đã sửa (`ResignShortcut.Outcome` + summary thuần, có test).
 
 ### Sửa
-- **Pill origin trong list gần đây canh phải lại** (`2afe286`) — cột pill không còn trôi sang trái ở tên dài.
-- **Nút Hủy của log cập nhật sống lại** (`eedc9ea`): teardown của `presentLogPanel` từng nil closure hủy Sparkle của lượt tải nên nút bấm không ăn; giờ closure sống cùng lượt tải, chỉ mất khi tải hoặc phiên kết thúc. Panel cũng vừa nội dung hơn (`50a9abe`).
-- **Batch giao đủ giữ được tiêu đề đóng và thực sự ăn mừng** (`27b1955`): panel chỉ được dựng sau khi batch kết thúc nên `onChange` cũ không bao giờ chạy — và `StampIn` còn `opacity(0)` giấu luôn cả title. Queue giờ ghi nhận phát ăn mừng đang chờ và chuyển cho đúng một panel.
-- **Clause số đã sửa bản Việt hiện đúng** (`6d12ee8`): `String(localized:)` tra `Int` theo `%lld`, entry key `%d` là chết. Có test parity ghim.
-- **Phase kịch bản engine của CI chạy dưới `env -i`** (`30e6f14`): env thừa kế từ xcodebuild làm SwiftPM báo duplicate-output chỉ thấy trong xcresult. CI còn biên dịch sẵn gói engine thành step riêng và upload xcresult khi fail (`8a1b93e`, `e9ba392`, `11a2d1e`, `dfcca7f`, `6d0baee`).
+- **Pill origin trong list gần đây canh phải lại** (`f6ffee6`) — cột pill không còn trôi sang trái ở tên dài.
+- **Nút Hủy của log cập nhật sống lại** (`34e1e5a`): teardown của `presentLogPanel` từng nil closure hủy Sparkle của lượt tải nên nút bấm không ăn; giờ closure sống cùng lượt tải, chỉ mất khi tải hoặc phiên kết thúc. Panel cũng vừa nội dung hơn (`bef16f4`).
+- **Batch giao đủ giữ được tiêu đề đóng và thực sự ăn mừng** (`bd51ae8`): panel chỉ được dựng sau khi batch kết thúc nên `onChange` cũ không bao giờ chạy — và `StampIn` còn `opacity(0)` giấu luôn cả title. Queue giờ ghi nhận phát ăn mừng đang chờ và chuyển cho đúng một panel.
+- **Clause số đã sửa bản Việt hiện đúng** (`809164e`): `String(localized:)` tra `Int` theo `%lld`, entry key `%d` là chết. Có test parity ghim.
+- **Phase kịch bản engine của CI chạy dưới `env -i`** (`7c6f00a`): env thừa kế từ xcodebuild làm SwiftPM báo duplicate-output chỉ thấy trong xcresult. CI còn biên dịch sẵn gói engine thành step riêng và upload xcresult khi fail (`978e0a5`, `24050a3`, `93a19c4`, `2b40ab3`, `d32c019`).
 
 ### Thay đổi
-- **Bỏ nhánh macOS 13/14 đã chết** (`02e1614`) — gập 9 nhánh else của `#available` từ khi sàn lên 15.0; README không còn hard-code số test dễ trôi.
+- **Bỏ nhánh macOS 13/14 đã chết** (`2137986`) — gập 9 nhánh else của `#available` từ khi sàn lên 15.0; README không còn hard-code số test dễ trôi.
 
 ## 3.0.8-beta — 2026-12-05
 
 ### Thêm
-- **Nhật ký giao hàng kiểu terminal** (`6828744`, `8938ad2`): cảnh cài bản mới giờ chạy như terminal — mỗi pha một dòng `$`, dòng `Đã gom được N%` nhích từng phần, và khi việc mở lại bị hoãn vì đang có đơn thì log nói thẳng `$ Đợi đơn đang giao xong đã…` thay vì im lặng như nút chết. Lần cập nhật extension cũng stream vào cùng một sheet log (nút Nhật ký ở Settings). Các dòng hiện từng cụm 4 dòng với con trỏ block nhấp nháy; Reduce Motion thì trải phẳng cả log ra ngay.
+- **Nhật ký giao hàng kiểu terminal** (`e6514b2`, `9158976`): cảnh cài bản mới giờ chạy như terminal — mỗi pha một dòng `$`, dòng `Đã gom được N%` nhích từng phần, và khi việc mở lại bị hoãn vì đang có đơn thì log nói thẳng `$ Đợi đơn đang giao xong đã…` thay vì im lặng như nút chết. Lần cập nhật extension cũng stream vào cùng một sheet log (nút Nhật ký ở Settings). Các dòng hiện từng cụm 4 dòng với con trỏ block nhấp nháy; Reduce Motion thì trải phẳng cả log ra ngay.
 
 ### Sửa
-- **Row extension của App Store / bên thứ ba không còn tick xanh** (`3ca35ae`): cạnh pill origin, tick xanh đọc như "chính app này đã convert". App ngoài có vấn đề vẫn hiện cảnh báo; VoiceOver vẫn đọc trạng thái qua một nhãn ẩn.
-- Batch sửa của executor (`cadcce9`, `6aebc87`) + vòng PM (`a0aab76`): dòng phần trăm bị `{0}` nguyên văn (giờ là `%@%%`), hoãn mở lại quá 30 phút không còn để panel bảo sai, nút cancel chỉ sống trong pha download, đóng panel nổi không còn làm mất UI của cảnh cài, task reveal tự dừng khi đã bắt kịp log.
+- **Row extension của App Store / bên thứ ba không còn tick xanh** (`078dcfb`): cạnh pill origin, tick xanh đọc như "chính app này đã convert". App ngoài có vấn đề vẫn hiện cảnh báo; VoiceOver vẫn đọc trạng thái qua một nhãn ẩn.
+- Batch sửa của executor (`04d89f3`, `9e604e8`) + vòng PM (`3f5a907`): dòng phần trăm bị `{0}` nguyên văn (giờ là `%@%%`), hoãn mở lại quá 30 phút không còn để panel bảo sai, nút cancel chỉ sống trong pha download, đóng panel nổi không còn làm mất UI của cảnh cài, task reveal tự dừng khi đã bắt kịp log.
 
 ## 3.0.7-beta — 2026-12-04
 
 ### Thay đổi
-- **macOS tối thiểu 15.0** (`project.yml` deploymentTarget + `LSMinimumSystemVersion` của app/extension/widget, regen plist bằng xcodegen) — quyết định sản phẩm 2026-12-04; từ 15.0 mọi máy chạy được app (kể cả Intel 15–26) đều thoả sàn Xcode 16 của R-05 (cần 14.5+). CI đổi runner `macos-14` → `macos-15` và thêm step chọn Xcode 26 trên image (`d079d2d`) vì default Xcode 16.4 không compile được symbol của SDK 26 (`Glass`/`.glassEffect`).
+- **macOS tối thiểu 15.0** (`project.yml` deploymentTarget + `LSMinimumSystemVersion` của app/extension/widget, regen plist bằng xcodegen) — quyết định sản phẩm 2026-12-04; từ 15.0 mọi máy chạy được app (kể cả Intel 15–26) đều thoả sàn Xcode 16 của R-05 (cần 14.5+). CI đổi runner `macos-14` → `macos-15` và thêm step chọn Xcode 26 trên image (`3fc7e1d`) vì default Xcode 16.4 không compile được symbol của SDK 26 (`Glass`/`.glassEffect`).
 
 ### Thêm
-- Widget Notification Center (F-04: `Widget/`, `Sources/Core/WidgetSnapshot.swift`, target mới trong `project.yml`) — `c98db65`.
-- Dock progress/badge khi batch chạy, App Intents mới + menu "Recent conversions" (`38aea9e`); export/import settings + diff carry-over trên thẻ delivered (`1775cb0`, `c0ed2f9`).
+- Widget Notification Center (F-04: `Widget/`, `Sources/Core/WidgetSnapshot.swift`, target mới trong `project.yml`) — `18ac7b0`.
+- Dock progress/badge khi batch chạy, App Intents mới + menu "Recent conversions" (`b61b81d`); export/import settings + diff carry-over trên thẻ delivered (`f4e48fe`, `7836a8d`).
 
 ### Sửa lỗi
-- F-01: Fix All đi đúng đường register + claim busy đồng bộ (`4922171`, `09862c3`, `730515d`); F-02: từ chối download vượt cap sớm + timeout (`9bf4320`).
-- Menu-bar cross-fade khi đổi trạng thái và khôi phục opacity khi fade bị ngắt (`9df63ac`, `e62b009`, `c114b25` + `Tests/MenuBarFadeStateTests.swift`).
-- Wave 4: fade content swap ở sheet/banner (`62d6cf2`), accent line sidebar động (`aef57d5`), sweep Reduce Motion 113 site fix 5 chỗ (`cf3e8c7`), shake cho hàng batch fail (`2a37390`).
+- F-01: Fix All đi đúng đường register + claim busy đồng bộ (`e88fa01`, `d3fdb2f`, `654a18a`); F-02: từ chối download vượt cap sớm + timeout (`2b31f96`).
+- Menu-bar cross-fade khi đổi trạng thái và khôi phục opacity khi fade bị ngắt (`18a2a04`, `11ec994`, `23ae296` + `Tests/MenuBarFadeStateTests.swift`).
+- Wave 4: fade content swap ở sheet/banner (`1dfda7e`), accent line sidebar động (`27b1da7`), sweep Reduce Motion 113 site fix 5 chỗ (`269eb01`), shake cho hàng batch fail (`eea8def`).
 
 ## 3.0.6-beta — 2026-12-01
 
@@ -212,12 +212,12 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 ## 2.0.19 — 2026-11-25
 
 ### Sửa lỗi
-- ExtensionResigner bọc ProcessError.timedOut/launchFailed thành ResignError.commandFailed để cảnh báo nêu tên tool (50041d1).
-- SigningAccount.shellOutput (defaults/security) có timeout; được gọi từ developmentIdentity() trước bước progress đầu tiên (f9fc683).
-- PercentLoader clamp progress về 0...1 (dad79aa); thêm Tests/PercentLoaderTests.swift.
-- resignAll/fixAll set bulkStatus đồng bộ trước khi spawn task, khép race bấm đúp (55f45a9); thêm Tests/BulkResignRangeTests.swift.
-- Packaging.appexEntitlements merge theo từng key của file packager, chỉ ép app-sandbox — không còn cấp thêm network/files (2dbf29a); test engine mới fail trên code cũ.
-- ExtensionDetailSheet/UserModeView: dossier không phải đang ký không hiện bar 0% (5f87bfd).
+- ExtensionResigner bọc ProcessError.timedOut/launchFailed thành ResignError.commandFailed để cảnh báo nêu tên tool (0ca587e).
+- SigningAccount.shellOutput (defaults/security) có timeout; được gọi từ developmentIdentity() trước bước progress đầu tiên (4bc09d0).
+- PercentLoader clamp progress về 0...1 (7508c9c); thêm Tests/PercentLoaderTests.swift.
+- resignAll/fixAll set bulkStatus đồng bộ trước khi spawn task, khép race bấm đúp (88e21e3); thêm Tests/BulkResignRangeTests.swift.
+- Packaging.appexEntitlements merge theo từng key của file packager, chỉ ép app-sandbox — không còn cấp thêm network/files (4f54176); test engine mới fail trên code cũ.
+- ExtensionDetailSheet/UserModeView: dossier không phải đang ký không hiện bar 0% (f817569).
 
 ### Test
 - App 751 pass (+12), engine 279 pass (+2, 3 skip sẵn có).

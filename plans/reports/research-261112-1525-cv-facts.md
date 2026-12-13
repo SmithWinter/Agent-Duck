@@ -159,7 +159,7 @@ Tất cả lệnh chạy tại `/Users/merlindumbledore/Projects/Vibeduck`.
 |---|---|---|
 | Tổng commit | **234** | `git rev-list --count HEAD` |
 | Commit đầu tiên | **2026-10-27** (`54b2c79 Initial commit`) | `git log --reverse --format='%ad %h %s' --date=short \| head -1` |
-| Commit mới nhất | **2026-11-11** (`179329c`) | `git log -1 --format='%ad %h %s' --date=short` |
+| Commit mới nhất | **2026-11-11** (`36fd56d`) | `git log -1 --format='%ad %h %s' --date=short` |
 | Số ngày có commit | **7** (27/10, 06/11, 07/11, 08/11, 09/11, 10/11, 11/11) | `git log --format='%ad' --date=short \| sort \| uniq -c` |
 | Ngày nhiều commit nhất | **2026-11-08 — 65 commit** | cùng lệnh trên |
 | Merge commit | **28** | `git log --merges --oneline \| wc -l` |

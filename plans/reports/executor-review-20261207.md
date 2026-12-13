@@ -1,7 +1,7 @@
 # Executor deep review — 3.0.11-beta fix wave (v3.0.11-beta..HEAD)
 
-Scope: the seven commits `63425b6`, `296c8d2`, `239f790`, `5771751`, `c97eeb4`,
-`2bfa184`, `d75ab1e` — origin/health labels, the Sparkle quit retry, the batch
+Scope: the seven commits `f061207`, `fa05741`, `5d61fc7`, `0c20ba6`, `aea90b5`,
+`85622a6`, `0f06ed0` — origin/health labels, the Sparkle quit retry, the batch
 term in `isBusy`, the native compass removal, the Settings row layout. Hunted for
 bugs no existing test covers, fixed what I found, added tests.
 
@@ -13,7 +13,7 @@ tables, localization literals, batch picker.
 
 ### F1 — the quit-retry budget reset itself, so a declined quit was re-sent forever (fixed)
 
-`239f790` added a bounded re-send of the quit for an install Sparkle can't start
+`5d61fc7` added a bounded re-send of the quit for an install Sparkle can't start
 because the app is still running. The bound was held in the callback:
 `showInstallingUpdate(applicationTerminated:)` zeroed `terminationRetries` and
 `terminationRetryScheduled` every time it saw `applicationTerminated == false`.
@@ -52,7 +52,7 @@ points where a new install starts.
 
 ### F2 — the dossier still gated its re-sign action on the health sample (fixed)
 
-`296c8d2` moved the Settings row *menu* off `state == .native` and onto
+`fa05741` moved the Settings row *menu* off `state == .native` and onto
 `ExtensionOrigin.signedByThisApp(origin:)`, and the audit report records why: a
 foreign record whose health has not been sampled yet reads `.ok` and gets an
 enabled "Ký lại" that fails on the developer's signature. `ExtensionDetailSheet`
@@ -109,7 +109,7 @@ No new files, so no `xcodegen generate` / pbxproj change was needed.
    returns `.terminateNow` and the process ends, taking the batch's in-memory
    state with it. The language relaunch keeps the same behaviour it had before
    the diff (a parked batch was already dropped by a relaunch, and before
-   `5771751` the prompt did not even appear). Not worth widening `cancel()` for.
+   `0c20ba6` the prompt did not even appear). Not worth widening `cancel()` for.
 2. **`engineBusy` in the quit guard could prompt when nothing is really running.**
    The engine slot is only held by a conversion and by `CLIRunner.runOnce`, whose
    single caller is the Advanced settings log view

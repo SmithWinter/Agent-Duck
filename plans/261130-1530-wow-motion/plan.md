@@ -1,6 +1,6 @@
 ---
 title: "Wow motion — chuỗi animation thả → chạy → thành công cho Agent Duck"
-status: ALL DONE — phase 1 (0568162 + 0a6e45e): #3 confetti, #1 bouncy entrance; phase 2 (this commit): #2 comet at PercentLoader leading edge (duck-swim descoped — DuckScene already has its own motion), #4 red seal stamp on FailedCard, #5 position-delayed cascade on QueueCard status, #6 aurora blobs in AmbientBackground; 870 app tests green
+status: ALL DONE — phase 1 (ef20c80 + f8202f0): #3 confetti, #1 bouncy entrance; phase 2 (this commit): #2 comet at PercentLoader leading edge (duck-swim descoped — DuckScene already has its own motion), #4 red seal stamp on FailedCard, #5 position-delayed cascade on QueueCard status, #6 aurora blobs in AmbientBackground; 870 app tests green
 created: 2026-11-30
 ---
 

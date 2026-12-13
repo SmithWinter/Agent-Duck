@@ -1,7 +1,7 @@
 # Deep-review trước publish — Developer
 
 Vai trò: Developer (deep-review, không phải verify lại acceptance đã xanh).
-Base: tag `v3.0.13-beta` → `508d7ca` (36 commit của đợt, cộng 7 commit fix của
+Base: tag `v3.0.13-beta` → `5b33119` (36 commit của đợt, cộng 7 commit fix của
 tôi). Máy: macOS 27.3 arm64, Xcode 27.2, timezone Asia/Saigon. Không push, không
 bump version.
 
@@ -22,13 +22,13 @@ appex) thay vì đọc code — cả hai đều trả về chẩn đoán sai.
 
 | Commit | Nội dung |
 |---|---|
-| `c5922ab` | fix(engine): icon hỏng không còn giết cả lượt convert |
-| `ac87e64` | fix(engine): mỗi lượt chạy một thư mục report riêng |
-| `54a316f` | fix(resign): Fix chỉ báo xong khi PlugInKit có record mới |
-| `0afbdfa` | docs: link gãy + đường dẫn symbol/dòng sai sau sweep |
-| `ffe7bc5` | docs(setup): checklist kiểm chứng setup.md khớp lại với code |
-| `99d0638` | fix(engine): `MANIFEST_INVALID` nêu đúng lỗi thay vì "không phải JSON" |
-| `508d7ca` | fix(engine): template hỏng là app cài hỏng, không phải packager rỗng |
+| `9d2cbf2` | fix(engine): icon hỏng không còn giết cả lượt convert |
+| `f0afdfa` | fix(engine): mỗi lượt chạy một thư mục report riêng |
+| `23fe2c1` | fix(resign): Fix chỉ báo xong khi PlugInKit có record mới |
+| `8640f56` | docs: link gãy + đường dẫn symbol/dòng sai sau sweep |
+| `c0204ee` | docs(setup): checklist kiểm chứng setup.md khớp lại với code |
+| `4d9cb57` | fix(engine): `MANIFEST_INVALID` nêu đúng lỗi thay vì "không phải JSON" |
+| `5b33119` | fix(engine): template hỏng là app cài hỏng, không phải packager rỗng |
 
 ---
 
@@ -148,7 +148,7 @@ Khôi phục bản fix → 22/22 test của `ExtensionResignerTests` xanh.
 
 **Fix:** đọc listing trước, ghi lại UUID của mọi record tại path đó, `pluginkit -r`
 path (best-effort), `-a`, rồi read-back chỉ chấp nhận record tại path **có UUID
-không nằm trong tập cũ**. Engine đã làm đúng vậy từ `9cb6631`; app giờ cùng luật.
+không nằm trong tập cũ**. Engine đã làm đúng vậy từ `850f46e`; app giờ cùng luật.
 Health check giữ câu hỏi cũ ("copy này có được biết tới không", khớp path), và
 tool không hỏi được vẫn fail-open như toàn bộ file này.
 
@@ -181,7 +181,7 @@ Không phải code, nhưng là claim sai về source trong tài liệu evergreen
   toàn `docs/` báo đúng 1 link gãy; sau fix: "all doc links resolve".
 - `constraints.md` (C1) và `adr/0007` nói `xcodeHeadlineKey` nằm trong
   `MainCards.swift` — nó đã chuyển sang `ConverterViewModel+Xcode.swift` ở
-  `3edf02a`. C1 là bằng chứng của một ràng buộc, nên dẫn sai chỗ là hỏng bằng chứng.
+  `1dddcd0`. C1 là bằng chứng của một ràng buộc, nên dẫn sai chỗ là hỏng bằng chứng.
 - `features/main.md` và `specs/report-format.md` trỏ `MainCards.swift:210` cho
   `FailedCard` (thật ra `:378`) và `:250` cho `CopyText("main.failed.title")`
   (thật ra `:440`).
@@ -206,7 +206,7 @@ phần mà chính tài liệu nói "nếu lệnh nào cho kết quả khác mô 
 
 Cùng loại lệch ở bảng "File chính" (`body` ở `:17` → `:32`, `perform(_:)` `:315`
 → `:341`, `titleKey`/`descriptionKey` `:365-379` → `:398`/`:407`, `SetupWelcome`
-`:453` → `:488`) và ở mục "Trạng thái hiện tại". Commit `ffe7bc5` đưa từng con số
+`:453` → `:488`) và ở mục "Trạng thái hiện tại". Commit `c0204ee` đưa từng con số
 về giá trị chạy được; không đổi quy ước (vẫn giữ số dòng), vì đổi sang grep không
 số dòng là thay đổi quy ước tài liệu, ngoài scope.
 
@@ -314,7 +314,7 @@ tên có dấu trên route xcodebuild; xem OBJECTION 5.
 | template không có `Info.plist` | exit 1 `ENGINE_MISSING` sau F6 |
 | không truyền `--host-template` và template không nằm cạnh binary | exit 1 `ENGINE_MISSING`, `detail` nêu đường dẫn mong đợi |
 
-**Xoá gate Xcode (`e3741e9`) — còn ai đọc `needsXcode`/`StopReason` cũ?**
+**Xoá gate Xcode (`3d7efce`) — còn ai đọc `needsXcode`/`StopReason` cũ?**
 
 - `StopReason` giờ chỉ còn `.cancelled`; `finish(reason:)` chỉ được gọi với
   `.cancelled` hoặc `nil`, và `switch stopReason` xử lý đúng optional + case đó.

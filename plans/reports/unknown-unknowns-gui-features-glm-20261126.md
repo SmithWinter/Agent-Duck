@@ -1,7 +1,7 @@
 # Unknown-unknowns hunt 3.0.1 — GUI + features + conversion (delegate B)
 
 Date: 2026-11-26. Reviewer: GLM 5.3 (`zai-glm-5-3`, provider `acpRegistry_mistral_vibe`), read-only, spawned from the PM thread.
-Scope: hunt bug-shaped risks in `Sources/Features/**`, root views, `Sources/Conversion/**`, `Tests/**` that appear in **no** existing report — `audit-3-0-1-engine-gui-20261126.md` (E1-E8, G1-G8), `prepublish-executor-20261126.md` (F1-F3), `prepublish-qc-20261126.md`, `investigation-not-turned-on-pill-20261126.md`, `native-vs-converted-deepseek-20261126.md`. Review candidate: `git diff v3.0.0..HEAD` at `a9ce45f`.
+Scope: hunt bug-shaped risks in `Sources/Features/**`, root views, `Sources/Conversion/**`, `Tests/**` that appear in **no** existing report — `audit-3-0-1-engine-gui-20261126.md` (E1-E8, G1-G8), `prepublish-executor-20261126.md` (F1-F3), `prepublish-qc-20261126.md`, `investigation-not-turned-on-pill-20261126.md`, `native-vs-converted-deepseek-20261126.md`. Review candidate: `git diff v3.0.0..HEAD` at `5f6ebe5`.
 Nothing pushed, no commit, no tag, `scripts/release.sh` not run. This file is the only write. Static review only — I did not run the test suites (they were green at this tree per the QC's own runs); no finding below is caught by any existing test.
 
 Method: for each hunk in the lens I asked what two features can now run over the same record/app at once, what state survives launches and goes stale, and what the 3.0.1 diff made reachable that nothing pins. Every finding cites file:line on the current tree.

@@ -8,21 +8,21 @@ The one item that needs a human eye is the running app: I verified compilation, 
 
 | Commit | Finding |
 |---|---|
-| `d11b913` | P2-8 update rows |
-| `8339ce8` | P2-9 search rows |
-| `012fffa` | P2-10 menu-bar menu |
-| `c0dba2f` | P2-11 sheet bodies |
-| `cb992e2` | P2-12 panel-query row |
-| `8efc355` | P2-13 token sweep |
-| `6bc1880` | P2-14 dedupe |
-| `c4c58f8` | P2-15 motion |
-| `a7483b7` | P3-16 sheet ground |
-| `3e4ee10` | P3-18 log hairline |
-| `5514fec` | P3-19 cross-fade |
-| `b221d7a` | P3-17 agent stamp |
-| `4de9311` | P3-a contrast scope |
-| `69ce28e` | P3-b destructive width |
-| `6b99083` | P3-c + nested scroll |
+| `0eb1988` | P2-8 update rows |
+| `aa811d4` | P2-9 search rows |
+| `1636aae` | P2-10 menu-bar menu |
+| `381c016` | P2-11 sheet bodies |
+| `04f7a25` | P2-12 panel-query row |
+| `8703c4c` | P2-13 token sweep |
+| `7efd33c` | P2-14 dedupe |
+| `a16afd7` | P2-15 motion |
+| `6ea0ff5` | P3-16 sheet ground |
+| `7aadcb3` | P3-18 log hairline |
+| `bcd1b28` | P3-19 cross-fade |
+| `8fc0c55` | P3-17 agent stamp |
+| `bd985ad` | P3-a contrast scope |
+| `80c90b9` | P3-b destructive width |
+| `9562eb7` | P3-c + nested scroll |
 
 ## Findings
 

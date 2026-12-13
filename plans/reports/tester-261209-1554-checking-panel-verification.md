@@ -1,7 +1,7 @@
 # Tester verification — menu-bar checking panel fix
 
 Tester: Tester (independent run, this session). Date: 2026-12-09 15:55 ICT.
-Tree verified: `main` at `0093705` (= `2c61e35` + follow-up), working tree clean.
+Tree verified: `main` at `8267756` (= `54fe1e5` + follow-up), working tree clean.
 Reports read: `plans/reports/developer-261209-1552-checking-panel-fix.md`,
 `plans/reports/designer-261209-1550-checking-panel-brief.md`,
 `plans/reports/pm-261209-1550-menu-check-stall-diagnosis.md` (context).
@@ -35,7 +35,7 @@ The `keyWindow` branch builds the alert, claims `checkAlert = alert` with the co
 
 ### A7 — Commit footprint — PASS
 
-`git show 2c61e35 --stat`: exactly `Sources/UpdaterUserDriver.swift` (+191/-), `Tests/UpdaterCheckAlertTests.swift` (+117/-), `plans/reports/developer-261209-1552-checking-panel-fix.md`. No `Resources/Localization/**`, no `project.yml`, no pbxproj. The follow-up `0093705` touches only `Sources/Features/Shared/StatusItemController.swift` (the stale comment now reads "floats a non-modal panel when there is not" — accurate against the code). The `updates.checking.*` keys pre-exist in all four `.strings` tables (`en`/`vi`, `Copy`/`CopyAgent`, lines 504-505) and in `copy/copy-sheets.json` — no key changes.
+`git show 54fe1e5 --stat`: exactly `Sources/UpdaterUserDriver.swift` (+191/-), `Tests/UpdaterCheckAlertTests.swift` (+117/-), `plans/reports/developer-261209-1552-checking-panel-fix.md`. No `Resources/Localization/**`, no `project.yml`, no pbxproj. The follow-up `8267756` touches only `Sources/Features/Shared/StatusItemController.swift` (the stale comment now reads "floats a non-modal panel when there is not" — accurate against the code). The `updates.checking.*` keys pre-exist in all four `.strings` tables (`en`/`vi`, `Copy`/`CopyAgent`, lines 504-505) and in `copy/copy-sheets.json` — no key changes.
 
 ## B. Test runs (commands executed this session)
 

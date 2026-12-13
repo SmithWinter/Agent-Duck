@@ -1,6 +1,6 @@
 # O1 — app convert ra mang tên của nó trên menu bar và tiêu đề cửa sổ
 
-Vai trò: Developer. Base `3b6c288`, nhánh `main`, macOS 27.3 arm64, timezone
+Vai trò: Developer. Base `691e71e`, nhánh `main`, macOS 27.3 arm64, timezone
 Asia/Saigon. Fix theo phương án 1 mà deep-review trước đề xuất
 ([developer-261212-2233-fullreview.md](developer-261212-2233-fullreview.md) §O1):
 đổi title menu và title cửa sổ lúc launch, không sửa storyboard, không đụng nib.
@@ -21,7 +21,7 @@ dòng thêm, không có file mới:
   nên template đọc `CFBundleDisplayName` trước, `CFBundleName` là fallback, và
   literal `HostTemplate` là fallback cuối (template chạy từ thư mục build của
   chính nó không có assembly nào ghi đè). Cùng một nguồn `assembly.appName` với
-  trang chào + `Script.js` (fix `1b3613c`), nên ba chỗ không thể lệch tên.
+  trang chào + `Script.js` (fix `fe65d37`), nên ba chỗ không thể lệch tên.
 - Không có test tự động mới: nib biên dịch không pin được bằng unit test, và
   `HostTemplate.xcodeproj` không phải target test. Ghim là ba lớp: kiểm cơ học
   binary staged (dưới), Designer eyeball trên sample, và batch-test store của

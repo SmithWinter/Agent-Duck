@@ -1,6 +1,6 @@
 # QC ruling — wave 3: risk elimination + install replacement
 
-QC read-only audit, branch `main`, HEAD `066fbc2`, origin/main at `3ccb479`.
+QC read-only audit, branch `main`, HEAD `52395c5`, origin/main at `843d450`.
 59 commits unpushed (`origin/main..HEAD`). Method: read-only git inspection
 (log/show/diff/reflog/object-db), grep over shipped sources, `codesign --verify`
 (read-only) on the installed app. No files modified, no builds, no app launch.
@@ -9,9 +9,9 @@ QC read-only audit, branch `main`, HEAD `066fbc2`, origin/main at `3ccb479`.
 
 | Commit | Claim | Verdict | Evidence |
 |---|---|---|---|
-| `8056451` fix(localization) | Drop the vi string naming another converter | PASS | Diff is exactly one deletion in `Resources/Localization/vi.lproj/Localizable.strings` (the "came over from Viaduct OpenGUI" hint). `grep -ril viaduct Resources/ Engine/` is clean. Tester independently confirmed copy-table parity (`gen-copy.py --check` ok, 562 keys) and literal coverage (373 vi keys). Remaining `viaduct` hits in `Sources/` are confined to migration/recovery/redactor code (`LegacyMigration`, `ExtensionRecovery`, `SafariExtensionReinstaller`, `CompatibilityCheck`, `LogRedactor`, `AdvancedConversionSettings` page-scripts path) — the deliberate functional exception for migrating real users off the old app; no competitor name ships in UI copy, localization, or engine artifacts. |
-| `e8e5ed5` docs(core) | Correct the bundle-id prefix comment | PASS | Comment-only change (4 `///` lines) in `Sources/Core/ConversionRequest.swift`; now matches `Engine/Sources/EngineCore/Packaging.swift` default `com.vibeduck.<slug>` and the `ExtensionRecovery` legacy-prefix acceptance at lines 174/181. No code line touched. |
-| `23130df` fix(batch-test) | Exit code scoped to the run that finished | PASS | `write_stats` now filters `cur = rows where run == basename(run_dir)` in mode `run`, prints `run hiện tại: N/M passed`, and exits `1 iff cur_passed != len(cur)`; STATS.md keeps historical scope (`p/f/e` over all runs). Tester's real convert (Weather Forecast 0.6.4, `.build/batch-test/20261212-210057`) exited 0 with `run hiện tại: 1/1 passed` while STATS.md still showed historical `74/80` — exactly the fixed behavior. |
+| `9e2d7a6` fix(localization) | Drop the vi string naming another converter | PASS | Diff is exactly one deletion in `Resources/Localization/vi.lproj/Localizable.strings` (the "came over from Viaduct OpenGUI" hint). `grep -ril viaduct Resources/ Engine/` is clean. Tester independently confirmed copy-table parity (`gen-copy.py --check` ok, 562 keys) and literal coverage (373 vi keys). Remaining `viaduct` hits in `Sources/` are confined to migration/recovery/redactor code (`LegacyMigration`, `ExtensionRecovery`, `SafariExtensionReinstaller`, `CompatibilityCheck`, `LogRedactor`, `AdvancedConversionSettings` page-scripts path) — the deliberate functional exception for migrating real users off the old app; no competitor name ships in UI copy, localization, or engine artifacts. |
+| `32b8488` docs(core) | Correct the bundle-id prefix comment | PASS | Comment-only change (4 `///` lines) in `Sources/Core/ConversionRequest.swift`; now matches `Engine/Sources/EngineCore/Packaging.swift` default `com.vibeduck.<slug>` and the `ExtensionRecovery` legacy-prefix acceptance at lines 174/181. No code line touched. |
+| `2af5096` fix(batch-test) | Exit code scoped to the run that finished | PASS | `write_stats` now filters `cur = rows where run == basename(run_dir)` in mode `run`, prints `run hiện tại: N/M passed`, and exits `1 iff cur_passed != len(cur)`; STATS.md keeps historical scope (`p/f/e` over all runs). Tester's real convert (Weather Forecast 0.6.4, `.build/batch-test/20261212-210057`) exited 0 with `run hiện tại: 1/1 passed` while STATS.md still showed historical `74/80` — exactly the fixed behavior. |
 
 All 59 unpushed subjects match conventional-commit format; no AI-reference
 trailers remain (`git log --format=%B origin/main..HEAD | grep -c "Mistral Vibe"` = 0,
@@ -24,8 +24,8 @@ strip landed after their run and my re-count over the whole 59-commit range is 0
 - Tree identity: every trailer-carrying pre-rewrite commit still in the object
   database matches an unpushed commit by subject — 27 matched, 27 with
   **identical trees**, 0 diffs. Reflog pairs confirm the same for the sampled
-  rewrite points. `23130df^{tree}` = `5ee6093b3e1e31cf6886173069ff7473d1d9bb7b`,
-  the expected tree; HEAD `066fbc2` sits on top with a docs-only diff (24 files,
+  rewrite points. `2af5096^{tree}` = `5ee6093b3e1e31cf6886173069ff7473d1d9bb7b`,
+  the expected tree; HEAD `52395c5` sits on top with a docs-only diff (24 files,
   128 lines, SHA-reference updates under `plans/` plus `docs/adr/0007` and
   `docs/runbook/engine.md`, verified SHA-only).
 - Authors preserved: all 59 unpushed commits keep author Merlin Dumbledore

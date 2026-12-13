@@ -53,16 +53,16 @@ việc tiếp theo do chat mới quyết định với user (xem Exact next acti
 
 ## Current state
 
-- Branch `main`, HEAD `c60b5d8d175579b608b3419d5d6ae3fcf22fa914`, working tree **sạch**
+- Branch `main`, HEAD `239476ea16c4968d0fc6b478935b65bf0248f8ad`, working tree **sạch**
   (`git status --short` trống). Last release tag: `v2.0.19`.
 - 14 commit trên `v2.0.19..HEAD`, mới nhất trước:
-  - `c60b5d8` docs: mark command palette phase 1 done
-  - `3aa6c09` feat(i18n): palette copy keys + regenerate project/tables (478 keys)
-  - `4834d83` feat(ui): Cmd-K command palette + registry
-  - `c53035d` feat(health): BulkActions controller tách từ SettingsView
-  - `0aaf1d2` docs(plan): merge review objections vào plan 3.0
-  - `999f31d`, `2d8fe6e` (Mistral delegate: docs + review.md), `7cd1bf7` (Gemini: mockups),
-    `8680f91` (plan.md), `165cca1` (docs), `ef74e28`…`42850a4` (các fix off-pool thread,
+  - `239476e` docs: mark command palette phase 1 done
+  - `2d87b29` feat(i18n): palette copy keys + regenerate project/tables (478 keys)
+  - `7bc0266` feat(ui): Cmd-K command palette + registry
+  - `8f63ee6` feat(health): BulkActions controller tách từ SettingsView
+  - `b91c09e` docs(plan): merge review objections vào plan 3.0
+  - `c8cb7d6`, `abd2daa` (Mistral delegate: docs + review.md), `23dcab7` (Gemini: mockups),
+    `6166008` (plan.md), `1fcfb1c` (docs), `5b70891`…`37f3bac` (các fix off-pool thread,
     probe timeout, locale test cho resign đồng loạt)
 - File mới quan trọng: `Sources/Features/CommandPalette/CommandPalette.swift`,
   `Sources/Core/CommandRegistry.swift`, `Sources/Features/Health/BulkActions.swift`,
@@ -94,8 +94,8 @@ việc tiếp theo do chat mới quyết định với user (xem Exact next acti
   `CommandPaletteView` (search, ↑↓/↵/esc qua NSEvent local monitor, VoiceOver, Reduce
   Motion); ⌘K menu item ở `AppMenuCommands`; sheet ở `RootView`; 5 key `palette.*`;
   `xcodegen generate`; test mới 7 test.
-- Delegates: Gemini tạo 21 PNG mockup (commit `7cd1bf7`); Mistral viết `review.md`
-  (8 objections, SHIP with changes) + docs (commit `2d8fe6e`, `999f31d`).
+- Delegates: Gemini tạo 21 PNG mockup (commit `23dcab7`); Mistral viết `review.md`
+  (8 objections, SHIP with changes) + docs (commit `abd2daa`, `c8cb7d6`).
 - Docs: `docs/features/command-palette.md` lật sang "xong"; `batch-convert.md` và
   user-guide có mục "đã lên kế hoạch (3.0)" cho phần workspace.
 

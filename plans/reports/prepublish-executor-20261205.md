@@ -1,13 +1,13 @@
 # Pre-publish executor report — v3.0.7-beta..HEAD (2026-12-05)
 
-Range under review: `v3.0.7-beta..HEAD`, three commits — `3ca35ae` (no healthy
-tick on foreign-origin rows), `6828744` (terminal-style animated log for update
-scenes), `8938ad2` (stream update rebuilds into the terminal log sheet).
+Range under review: `v3.0.7-beta..HEAD`, three commits — `078dcfb` (no healthy
+tick on foreign-origin rows), `e6514b2` (terminal-style animated log for update
+scenes), `9158976` (stream update rebuilds into the terminal log sheet).
 
 ```text
 Status: DONE_WITH_CONCERNS
 Summary: Four real defects in the new terminal log scene are fixed and pinned by tests (a progress line that never named a percent, a postponed relaunch that left the panel stuck saying "then relaunching…", a floating panel that could be closed into a stale state, and a reveal task that never stopped). Two review observations are left unfixed because they are product or cosmetic decisions, and the animation/Sparkle paths are manually verifiable only.
-Concerns/Blockers: the "waiting for background work" line that commit 6828744 advertises is invisible on the manual-install path (the panel is already dismissed by then); terminal rendering, sheet sizing and a real Sparkle postpone were not exercised headlessly.
+Concerns/Blockers: the "waiting for background work" line that commit e6514b2 advertises is invisible on the manual-install path (the panel is already dismissed by then); terminal rendering, sheet sizing and a real Sparkle postpone were not exercised headlessly.
 ```
 
 ## FINDINGS
@@ -69,7 +69,7 @@ Concerns/Blockers: the "waiting for background work" line that commit 6828744 ad
    the buttonless `NSAlert`. The line is visible only when the install runs
    without the ready prompt (automatic installs — `project.yml` sets
    `SUAutomaticallyUpdate: true`) or when the released relaunch keeps a panel up.
-   So commit 6828744's claim ("a deferred restart no longer looks like a dead
+   So commit e6514b2's claim ("a deferred restart no longer looks like a dead
    button") holds for automatic installs and not for a manual one. Fixing it
    means re-presenting the panel inside `showRelaunchPostponed` *and* deciding
    what cancel means at install stage (Sparkle's download cancellation is already
@@ -146,7 +146,7 @@ xcodegen generate && git status --porcelain -> empty
 
 ## OBJECTIONS
 
-- The feature claim in 6828744 is only half delivered (finding 5). If the PM
+- The feature claim in e6514b2 is only half delivered (finding 5). If the PM
   wants the deferred restart to speak on a manual install too, it needs a product
   decision on the install-stage cancel button, not a patch.
 - Headless-unverifiable here, for the manual gate: the terminal panel's actual

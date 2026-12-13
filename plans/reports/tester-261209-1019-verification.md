@@ -6,7 +6,7 @@ Ngày: 2026-12-09 10:53–11:08 (Asia/Saigon) · Vai trò: verify — **do PM th
 
 | Tiêu chí | Kết quả | Bằng chứng |
 |---|---|---|
-| 16 commit kể từ eeb607c khớp report Developer (15 code + 1 report... — kiểm đếm) | PASS | `git log --oneline eeb607c..HEAD` = 16 commit, khớp bảng trong [developer-261209-1019-wave3-p2-p3.md](/Users/merlindumbledore/Projects/Vibeduck/plans/reports/developer-261209-1019-wave3-p2-p3.md) |
+| 16 commit kể từ d03750b khớp report Developer (15 code + 1 report... — kiểm đếm) | PASS | `git log --oneline d03750b..HEAD` = 16 commit, khớp bảng trong [developer-261209-1019-wave3-p2-p3.md](/Users/merlindumbledore/Projects/Vibeduck/plans/reports/developer-261209-1019-wave3-p2-p3.md) |
 | Test hẹp đợt 1 (Contrast, StatusItemMenu, LocalizationParity, ListRowLayout, RevealMotion, TerminalReveal, ConfettiBurst) | PASS | TEST SUCCEEDED 11:03 (xcresult Test-Vibeduck-2026.12.09_11-03-09) |
 | Test hẹp đợt 2 (BulkActions, UpdateTerminalLog + các unit gần thay đổi) | PASS | TEST SUCCEEDED — chạy gộp trong lượt trên (8 lớp -only-testing) |
 | Expected-failure strict (lỗ AA đỏ/vàng trên canvas) fail đúng như mô tả, không phải vì lý do khác | PASS | ContrastTests 14/14 — known-gap test log expected failure 4.18:1 đúng comment của nó |

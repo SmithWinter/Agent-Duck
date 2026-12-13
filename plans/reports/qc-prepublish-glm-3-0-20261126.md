@@ -1,25 +1,25 @@
 ---
-title: "Pre-publish QC 3.0 — GLM 5.3 (read-only) trên các fix DeepSeek f69ce13/882f4c7/9f7b36c"
+title: "Pre-publish QC 3.0 — GLM 5.3 (read-only) trên các fix DeepSeek 1983623/b6fddb4/23913c0"
 status: final
 created: 2026-11-26
 auditor: GLM QC (read-only — không sửa code, không commit, không push)
 executor-report: plans/reports/prepublish-deepseek-3-0-20261126.md
 previous-qc: plans/reports/qc-phase2a-glm-20261126.md (F1–F6), plans/reports/qc-phase2b-glm-20261126.md (P1, N1–N6)
-scope: git diff 74b637f..9f7b36c -- Sources/ Tests/ docs/ (3 commit executor), đọc tại HEAD 8718b6c
+scope: git diff b44ae3b..23913c0 -- Sources/ Tests/ docs/ (3 commit executor), đọc tại HEAD 9222d5b
 ---
 
 # Pre-publish QC 3.0 — verdict: SHIP
 
-Audit read-only toàn bộ diff của executor (`f69ce13` palette fix, `882f4c7` queue column
-rule, `9f7b36c` docs) trên nền 74b637f, đối chiếu report
+Audit read-only toàn bộ diff của executor (`1983623` palette fix, `b6fddb4` queue column
+rule, `23913c0` docs) trên nền b44ae3b, đối chiếu report
 [prepublish-deepseek-3-0-20261126.md](/Users/merlindumbledore/Projects/Vibeduck/plans/reports/prepublish-deepseek-3-0-20261126.md).
-HEAD lúc audit là `8718b6c`; hai commit sau `9f7b36c` (`e2fb824`, `8718b6c`) chỉ thêm
+HEAD lúc audit là `9222d5b`; hai commit sau `23913c0` (`b6179f5`, `9222d5b`) chỉ thêm
 file trong `plans/` — **code tại HEAD trùng byte code executor đã test**, nên mọi kiểm
 chứng tại HEAD có giá trị cho cả ba commit fix.
 
 ## 1. Chấm từng fix
 
-### D1 (f69ce13, palette chạy lệnh greyed từ bàn phím) — ĐẠT
+### D1 (1983623, palette chạy lệnh greyed từ bàn phím) — ĐẠT
 
 - **Fix đúng chỗ.** Quy luật về data thuần trên registry:
   [CommandRegistry.swift:57](/Users/merlindumbledore/Projects/Vibeduck/Sources/Core/CommandRegistry.swift#L57)
@@ -45,7 +45,7 @@ chứng tại HEAD có giá trị cho cả ba commit fix.
   file. Calls `isEnabled()` từ local key monitor nằm trên main thread — không có vấn đề
   actor.
 
-### D2 (f69ce13, search tiếng Việt không dấu) — ĐẠT
+### D2 (1983623, search tiếng Việt không dấu) — ĐẠT
 
 - **Fix đúng chỗ, hai phía cùng fold:**
   [CommandRegistry.swift:34-41](/Users/merlindumbledore/Projects/Vibeduck/Sources/Core/CommandRegistry.swift#L34)
@@ -59,7 +59,7 @@ chứng tại HEAD có giá trị cho cả ba commit fix.
 - **Không regression:** guard query rỗng vẫn match-all, đường `filter` không đổi; diff
   không đụng `Resources/` (stat xác nhận), bảng copy không đảo lộn.
 
-### D3 (882f4c7, panelTakesColumn — thu nửa còn dở của F1-2a/P1-2b) — ĐẠT
+### D3 (b6fddb4, panelTakesColumn — thu nửa còn dở của F1-2a/P1-2b) — ĐẠT
 
 - **Predicate kiểm nhánh-cạnh-nhánh, neutral từng dòng.** View cũ:
   `guard isPanelVisible; if isRunning || needsXcode → true; phase == .idle &&
@@ -89,7 +89,7 @@ chứng tại HEAD có giá trị cho cả ba commit fix.
   vị trí dòng (128/131/139/144 — docs anchor khớp grep); live-region
   `value: showsQueuePanel` không đổi ngữ nghĩa vì predicate tương đương.
 
-### D4 (9f7b36c, docs anchors/counts) — ĐẠT
+### D4 (23913c0, docs anchors/counts) — ĐẠT
 
 Tôi tự chạy từng khối verification trong docs bằng grep tại HEAD, **khớp tuyệt đối**:
 
@@ -135,11 +135,11 @@ ok copy tables match the JSON (477 keys)
 $ xcodebuild test ... -only-testing:{CommandPalette,ConversionQueuePanel,ConversionQueueFlow}Tests
 ** TEST SUCCEEDED **  Executed 46 tests, with 0 failures (0 unexpected) in 3.224 s
 
-$ xcodebuild test ... (full suite, tại HEAD 8718b6c)
+$ xcodebuild test ... (full suite, tại HEAD 9222d5b)
 ** TEST SUCCEEDED **  Executed 792 tests, with 0 failures (0 unexpected) in 29.809 s
 ```
 
-- 792 = 782 (74b637f) + 10 test mới (5 panel rule + 3 palette keyboard + 1 accent +
+- 792 = 782 (b44ae3b) + 10 test mới (5 panel rule + 3 palette keyboard + 1 accent +
   1 column flow) — số học khớp report executor.
 - Engine suite **không cần chạy lại**: diff của cả 3 commit không đụng file nào dưới
   `Engine/` (stat xác nhận), executor báo 279 pass không đổi là nhất quán với scope.

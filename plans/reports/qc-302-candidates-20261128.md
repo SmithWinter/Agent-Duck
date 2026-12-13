@@ -49,8 +49,8 @@ Implementation of the "next patch candidate" findings from the 3.0.2 QC pass (GL
 
 ## Commits
 
-1. `81c5d01` fix(health): cancel the losing deadline timer and key progress by attempt generation
-2. `f5c7ab7` fix(extensions): cache installedOrigin per path to avoid synchronous plist reads per row
+1. `c8942d4` fix(health): cancel the losing deadline timer and key progress by attempt generation
+2. `b439e93` fix(extensions): cache installedOrigin per path to avoid synchronous plist reads per row
 
 ## Concerns/Blockers
 

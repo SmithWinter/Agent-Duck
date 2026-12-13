@@ -77,7 +77,7 @@ sự thật cho tới 6 giờ tiếp theo.
 ## Trạng thái pipeline
 
 Publish 3.0.1 đang dừng theo yêu cầu. Delegate QC (zai-glm-5-3) đã bị huỷ bằng
-`task_cancel`. Các commit của executor (db1ed7e, dbd29c6, ae7d9c5, d172f45) vẫn đang ở
+`task_cancel`. Các commit của executor (406c74d, 73efc47, cc3503e, 0862712) vẫn đang ở
 local trên main, chưa push.
 
 ## Resolution (2026-11-26, same day — fixed locally, publish still paused)

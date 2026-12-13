@@ -21,6 +21,6 @@ Vai trò: Tester (`zai-glm-5-3-flash`, thinking high), delegate read-only, 2 lư
 
 ## Kết luận
 
-10/10 fix PASS theo acceptance criteria; full gate all green trên cây cuối (HEAD 6ec72cc).
+10/10 fix PASS theo acceptance criteria; full gate all green trên cây cuối (HEAD ef85386).
 
 **Lưu ý quy trình:** lượt 1 của Tester kết thúc turn bằng cách start full gate nền rồi thoát (không báo kết quả) — PM chạy lại gate trực tiếp và lượt 2 verify độc lập log + 6 assertions còn lại. Bằng chứng test là thật, không bị suy yếu.

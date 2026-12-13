@@ -1,6 +1,6 @@
 # Vibeduck 2.0: third full review
 
-Date: 2026-11-08 (Asia/Saigon). Branch `feat/2-0-hardening` at `424bc8b`. Scope: the whole 2.0 diff (`2d6fe87..HEAD`, 158 files), with focus on the 33 commits since the second review (`6a570cd..HEAD`).
+Date: 2026-11-08 (Asia/Saigon). Branch `feat/2-0-hardening` at `dc6f04e`. Scope: the whole 2.0 diff (`7257d50..HEAD`, 158 files), with focus on the 33 commits since the second review (`9a90b8a..HEAD`).
 Method: three independent read-only reviewers (core and security, UI/UX and copy, tests and release). The controller re-checked the top finding in code.
 
 ## Verdict
@@ -33,7 +33,7 @@ Method: three independent read-only reviewers (core and security, UI/UX and copy
 6. **The left column may overflow at the 600 pt minimum height (PLAUSIBLE, estimated).** The case is Delivered + ad-hoc note + Import + the new "Paste Web Store Link" button, especially Agent + Vietnamese.
 
 ## Medium
-- **Input locked by background work.** Since `b1424bf`, `canPickInput` uses `isBusy`, which includes background auto-update and engine queries. Input is blocked for the whole weekly update pass, and `ExtensionUpdater.running` isn't published, so the lock can go stale. The pipeline already queues behind a rebuild, so gate input only on an active attempt, a download, an engine install or the prompt.
+- **Input locked by background work.** Since `5bfc566`, `canPickInput` uses `isBusy`, which includes background auto-update and engine queries. Input is blocked for the whole weekly update pass, and `ExtensionUpdater.running` isn't published, so the lock can go stale. The pipeline already queues behind a rebuild, so gate input only on an active attempt, a download, an engine install or the prompt.
 - **Archive migration deletes a shared file (rare).** Copy-then-delete can remove a flat file that another record still points to, when its copy failed and two records shared the file. Skip files any saved record still uses.
 - **Language relaunch vs quit-cancel (PLAUSIBLE).** A second quit prompt can appear, two instances can stay up, and `stopping` never resets.
 - **File → Convert from Web Store Link… is never disabled,** even during setup or busy states.

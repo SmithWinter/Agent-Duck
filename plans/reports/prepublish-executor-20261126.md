@@ -1,7 +1,7 @@
 # Pre-publish deep review 3.0.1 — executor
 
 Date: 2026-11-26. Executor: deepseek-v4-1-flash-1017 (provider `acpRegistry_mistral_vibe`), spawned from the PM thread.
-Scope: full `git diff v3.0.0..HEAD` (one squashed release commit `692ef21`, 97 files, +1822/−1045) plus the surrounding files each hunk touches. Budget: hunt bugs no existing test counts, fix with a regression test, keep the gate green.
+Scope: full `git diff v3.0.0..HEAD` (one squashed release commit `9269be6`, 97 files, +1822/−1045) plus the surrounding files each hunk touches. Budget: hunt bugs no existing test counts, fix with a regression test, keep the gate green.
 Nothing pushed, no tag, no remote touched, `scripts/release.sh` not run. Local commits only.
 
 ## Method
@@ -56,7 +56,7 @@ Fix: the duplicate pair is gone. `xcodegen generate` on the result produces no c
 
 ## Gate evidence
 
-On the committed tree (`ae7d9c5`, tree clean):
+On the committed tree (`cc3503e`, tree clean):
 
 ```
 bash scripts/test.sh
@@ -78,9 +78,9 @@ cd Engine && swift test
 ## Commits (local only, no trailers)
 
 ```
-db1ed7e fix(recovery): keep a host with no bundle id out of the adopted list
-dbd29c6 fix(supervisor): record a capture the cap cut, and refuse a cut listing
-ae7d9c5 chore(project): drop the duplicated version keys
+406c74d fix(recovery): keep a host with no bundle id out of the adopted list
+73efc47 fix(supervisor): record a capture the cap cut, and refuse a cut listing
+cc3503e chore(project): drop the duplicated version keys
 ```
 
 Not modified: `scripts/release.sh`, `scripts/re-sign.sh`, any existing file under `plans/reports/`.

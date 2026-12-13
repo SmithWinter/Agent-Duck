@@ -1,16 +1,16 @@
 # Deep review vòng 2 — fix window-on-top (DeepSeek, 2026-12-01)
 
-Phạm vi review: toàn bộ diff `6577880..HEAD` (b3bfedc fix chính, 8ffeffa report vòng 1,
-4cc52e0 PM fix F1/F2, f77e6a2 report QC) cộng với phần sửa của vòng này.
+Phạm vi review: toàn bộ diff `7e4341f..HEAD` (b939500 fix chính, 2165043 report vòng 1,
+cb6287b PM fix F1/F2, c2a3a0f report QC) cộng với phần sửa của vòng này.
 
 Commit của vòng này (local, chưa push):
 
-- `5ebc910 fix(menubar): take no presentation hold when the window is already up`
-- `85ce33c docs(shared): follow the activation policy through the presentation hold`
+- `c73e8d6 fix(menubar): take no presentation hold when the window is already up`
+- `eb71c6b docs(shared): follow the activation policy through the presentation hold`
 
 ## Kết luận ngắn
 
-Fix của b3bfedc + 4cc52e0 đúng về hướng: hold đăng ký trước khi order front là thứ
+Fix của b939500 + cb6287b đúng về hướng: hold đăng ký trước khi order front là thứ
 chặn được `refresh()` hạ policy giữa lúc activation còn ở window server, và deadline
 3s là lối thoát bắt buộc để status menu còn mở được trên Space full-screen. Vòng này
 tìm được **một lỗi thật còn sót** (F1: hold bị treo 3s khi presentation bắt đầu từ
@@ -20,7 +20,7 @@ không thấy lỗi thật.
 
 ## Findings
 
-### F1 (major — đã fix ở `5ebc910`): hold bị treo quá hạn dùng khi bring-to-front bắt đầu từ trong app
+### F1 (major — đã fix ở `c73e8d6`): hold bị treo quá hạn dùng khi bring-to-front bắt đầu từ trong app
 
 Chuỗi bằng chứng:
 
@@ -46,7 +46,7 @@ Chuỗi bằng chứng:
    khác (lý do tồn tại của cả file, ActivationPolicy.swift:5-22).
 6. Hệ quả B — user đóng window cuối trong 3 giây đó: `willClose` → `refresh()` thấy
    `isActive` true nhưng `hasWindow` false ⇒ không nhả ⇒ `.regular` khi không còn
-   window: Dock icon và Cmd-Tab entry còn thêm tối đa 3 giây. Trước b3bfedc điều này
+   window: Dock icon và Cmd-Tab entry còn thêm tối đa 3 giây. Trước b939500 điều này
    không thể xảy ra (không có hold) — đây là regression do chính fix sinh ra.
 
 Fix: thêm `needsHold(for:isActive:)` (ActivationPolicy.swift:105) = đúng luật
@@ -115,17 +115,17 @@ tham chiếu đối thủ nào. `ActivationPolicyTests` không gọi `showWindow
 `NSApp.activate` không lọt vào test host; `TestHost.isRunning` vẫn được tôn trọng ở mọi
 đường mới (`beginPresentation` :86, `refresh` :56, `reopen`).
 
-### F9 (minor — đã fix ở `85ce33c`): docs drift do chính diff gây ra
+### F9 (minor — đã fix ở `eb71c6b`): docs drift do chính diff gây ra
 
 `docs/features/shared.md` trước diff ghi đúng `start()` `:25`, `policy(for:isActive:)`
 `:54`, `ActivationPolicy.swift:25-67` và `ActivationPolicyTests` 5 — tất cả **đúng** ở
-6577880 (đã đối chiếu `git show 6577880:...`) và bị diff này làm sai. Đã sửa: chữ ký
+7e4341f (đã đối chiếu `git show 7e4341f:...`) và bị diff này làm sai. Đã sửa: chữ ký
 `policy(for:isActive:presenting:)`, thêm `beginPresentation()`/`needsHold(for:isActive:)`,
 test 5 → 8, và mục 4 giờ ghi luôn cơ chế hold (đây là thứ một maintainer có thể làm hỏng).
 
 Drift **có sẵn từ trước**, cố ý không sửa để diff không phình (ghi lại để PM quyết):
 `docs/features/shared.md` còn trỏ `Sources/App.swift224/228/231` và kỳ vọng
-`222, 226, 229` trong mục "Cách kiểm chứng" — thực tế ở 6577880 đã là 228/232/235, nay
+`222, 226, 229` trong mục "Cách kiểm chứng" — thực tế ở 7e4341f đã là 228/232/235, nay
 là 244/248/251; `ExtensionRecoveryTests` 22 (thực 33), `ExtensionListFilterTests` 7
 (thực 13).
 
@@ -174,14 +174,14 @@ là 244/248/251; `ExtensionRecoveryTests` 22 (thực 33), `ExtensionListFilterTe
 
 Status: DONE_WITH_CONCERNS
 FINDINGS:
-- F1 major (ĐÃ FIX `5ebc910`): `beginPresentation` đăng ký hold vô điều kiện
+- F1 major (ĐÃ FIX `c73e8d6`): `beginPresentation` đăng ký hold vô điều kiện
   (ActivationPolicy.swift:85 trước fix) nên bring-to-front từ trong app khi main window
   đã key (ConversionQueue.swift:237, ConverterViewModel.swift:456) không có notification
   nào để `refresh()` nhả hold (:57-59 cần `isActive && hasWindow`); rời app → `.regular`
   khi inactive (status menu chết trên Space full-screen), hoặc đóng window cuối →
   `.regular` không window thêm tối đa 3s. Fix: `needsHold` (:105) + guard (:96); test
   ActivationPolicyTests.swift:86.
-- F9 minor (ĐÃ FIX `85ce33c`): docs/features/shared.md:102 chữ ký `policy(for:isActive:)`
+- F9 minor (ĐÃ FIX `eb71c6b`): docs/features/shared.md:102 chữ ký `policy(for:isActive:)`
   → `policy(for:isActive:presenting:)`, :124 `ActivationPolicyTests` 5 → 8, mục 4 thêm
   cơ chế hold. Drift có sẵn từ trước (App.swift 224/228/231 vs 244/248/251,
   ExtensionRecoveryTests 22 vs 33, ExtensionListFilterTests 7 vs 13) cố ý không sửa.

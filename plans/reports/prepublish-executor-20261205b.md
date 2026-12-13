@@ -1,17 +1,17 @@
 # Pre-publish deep-review executor report — v3.0.8-beta..HEAD (2026-12-05)
 
-Range reviewed: `v3.0.8-beta..HEAD`, ten commits (`2afe286`, `50a9abe`, `8a1b93e`,
-`e9ba392`, `11a2d1e`, `dfcca7f`, `6d0baee`, `30e6f14`, `02e1614`, `b262c18`).
-Base of this work: `b262c18` (main). Everything below is local on `main`; nothing
+Range reviewed: `v3.0.8-beta..HEAD`, ten commits (`f6ffee6`, `bef16f4`, `978e0a5`,
+`24050a3`, `93a19c4`, `2b40ab3`, `d32c019`, `7c6f00a`, `2137986`, `0a9e79c`).
+Base of this work: `0a9e79c` (main). Everything below is local on `main`; nothing
 pushed, no PR, no tag moved.
 
 ## Commits
 
 | Fix | SHA | Subject |
 |---|---|---|
-| 1 | `27b1955` | fix(batch): play the batch celebration the panel can actually see |
-| 2 | `6d12ee8` | fix(localization): key the fix count the way Swift looks it up |
-| 3 | `eedc9ea` | fix(updater): keep the download cancel armed while its panel is up |
+| 1 | `bd51ae8` | fix(batch): play the batch celebration the panel can actually see |
+| 2 | `809164e` | fix(localization): key the fix count the way Swift looks it up |
+| 3 | `34e1e5a` | fix(updater): keep the download cancel armed while its panel is up |
 | report | (this commit) | docs(reports): pre-publish deep-review executor report |
 
 No file added or removed, so `Vibeduck.xcodeproj` needed no regeneration
@@ -22,7 +22,7 @@ outside the two localization pipelines, no secret, no competitor name.
 
 ### 1. The batch celebration could never play, and it hid the batch's title (high)
 
-`b262c18` keys the burst on `.onChange(of: celebrates)` in the panel, with the
+`0a9e79c` keys the burst on `.onChange(of: celebrates)` in the panel, with the
 stated intent "fires only on the flip to fully delivered, not on appear". The
 panel is not live at that flip: while a batch runs, the window shows the grid
 and the panel branch is not instantiated at all.
@@ -54,7 +54,7 @@ other case and the burst is one per batch by construction.
 ### 2. The new Vietnamese fix-count entry was keyed `%d` and never resolved (medium)
 
 `String(localized:)` spells an `Int` interpolation `%lld` in the table key, and
-the table entry added by `b262c18` was keyed `%d`
+the table entry added by `0a9e79c` was keyed `%d`
 (`Resources/Localization/vi.lproj/Localizable.strings:375` in the base commit).
 The lookup key is `Fixed %lld extensions.`, so the entry was dead and Vietnamese
 users read the clause in English.
@@ -78,9 +78,9 @@ Fix: key and value are `%lld` (`Localizable.strings:375`), and
 `SafariExtensionReinstaller.swift:84` really do interpolate `Int32`, for which
 `%d` is correct.
 
-### 3. The download panel's Cancel button was inert (medium, pre-existing `6828744`, in the code `50a9abe` tightened)
+### 3. The download panel's Cancel button was inert (medium, pre-existing `e6514b2`, in the code `bef16f4` tightened)
 
-`50a9abe` moved the cancel rule into `UpdateTerminalLog.canOfferCancel` and
+`bef16f4` moved the cancel rule into `UpdateTerminalLog.canOfferCancel` and
 pinned it with a test whose comment says the panel "must not keep offering a
 live-looking cancel button". The button it offers during a download did nothing:
 
@@ -105,26 +105,26 @@ under manual checks below.
 
 ### Reviewed and sound (no change)
 
-- `2afe286` right-aligns origin pills by filling the row (`UserModeView.swift:1193`,
+- `f6ffee6` right-aligns origin pills by filling the row (`UserModeView.swift:1193`,
   `:1323`, `:1332`). The `contentShape` sits after the width fill, so the
   hit area covers the full row; the button's own frame grows too, so hover and
   click stay aligned with the pill.
-- `50a9abe`'s panel sizing cannot produce a runaway window: `TerminalLogPanel`
+- `bef16f4`'s panel sizing cannot produce a runaway window: `TerminalLogPanel`
   caps the log at 260 pt and forces 600 pt width
   (`Sources/Features/Shared/TerminalLogView.swift:144`, `:157`), so
   `hosting.fittingSize` is ~312 pt whatever the log length, and
   `max(fitting.height, 300)` keeps the old floor.
-- `02e1614` removes only branches that were unreachable at the 15.0 floor:
+- `2137986` removes only branches that were unreachable at the 15.0 floor:
   `BusyMark`/`DoneMark` (`ConversionQueueView.swift:313`, `:345`), the symbol
   helpers (`MainMotion.swift:18`, `:24`), `removingSidebarToggle`
   (`SettingsWindowController.swift:174`), the VoiceOver toggle trait
   (`Theme.swift:484`). `DoneMark` dropping its `accessibilityReduceMotion`
   environment keeps behaviour: SF Symbol effects already honour Reduce Motion,
   which is what the macOS 14 branch relied on.
-- `8a1b93e`/`e9ba392`/`dfcca7f`/`6d0baee`/`30e6f14` are CI-only. The xcresult
+- `978e0a5`/`24050a3`/`2b40ab3`/`d32c019`/`7c6f00a` are CI-only. The xcresult
   upload path `.build/test-dd/Logs/Test/*.xcresult` matches the gate's default
   `DD` (`scripts/test.sh:12`), so the artifact is not an empty glob.
-- `b262c18`'s intent change: `Outcome`/`summary` are pure and pinned
+- `0a9e79c`'s intent change: `Outcome`/`summary` are pure and pinned
   (`Tests/ResignShortcutOutcomeTests.swift`), `ProvidesDialog` composes with
   `ReturnsValue<Int>`, and `FixAllPathParityTests` was updated at every call site
   (no other caller of `ResignShortcut.run` exists in `Sources/`).
@@ -158,8 +158,8 @@ retry path covers the same re-arm contract through a flow that does not park.
 
 ## OBJECTIONS
 
-1. **`30e6f14` silently dropped `VERBOSE=1` from CI's Test step** (added two
-   commits earlier by `dfcca7f`), and removed the mirrored engine-phase command
+1. **`7c6f00a` silently dropped `VERBOSE=1` from CI's Test step** (added two
+   commits earlier by `2b40ab3`), and removed the mirrored engine-phase command
    block. Not restored: the root cause is fixed in `project.yml`, and `-verbose`
    on every green CI run is noise. `VERBOSE=1` still works locally
    (`scripts/test.sh:24-30`).
@@ -185,11 +185,11 @@ retry path covers the same re-arm contract through a flow that does not park.
    variants in both tables for every count string — out of scope for a bugfix.
 6. **Failure clauses are joined with a space and carry no trailing period**
    (`"OneTab failed: not registered"`). Left as authored and as tested, since the
-   intents-speech wording was an explicit decision in `b262c18`.
+   intents-speech wording was an explicit decision in `0a9e79c`.
 7. **`DoneMark`'s rewritten comment** ("Reduce Motion skips the bounce") reads as
    if the code checked `reduceMotion`; it does not, because SF Symbol effects
    already honour it. Accurate as written, so untouched.
-8. **`02e1614`'s README edit** drops the hard-coded test counts. Kept: this report
+8. **`2137986`'s README edit** drops the hard-coded test counts. Kept: this report
    would otherwise make them stale on every run.
 
 ## Manual checks a human still has to do
@@ -212,5 +212,5 @@ Headless runs cannot see any of these.
    least one extension that cannot be repaired: the spoken dialog must name each
    failed extension with its error, and the Vietnamese rendering must say
    "Đã sửa N tiện ích." with the real count (finding 2).
-5. **Pill alignment** from `2afe286`: rows with long and short names, and native
+5. **Pill alignment** from `f6ffee6`: rows with long and short names, and native
    rows, must share one right edge in the recent list.

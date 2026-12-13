@@ -7,10 +7,10 @@ Ngày 2026-12-12, branch `main`, toàn bộ local (không push). QC ruling: **SH
 
 | # | Risk (từ QC wave trước + Tester) | Kết quả | Bằng chứng |
 |---|---|---|---|
-| 1 | Commit mang trailer AI | ĐÓNG trong phần chưa push | 20 commit unpushed có trailer được rewrite message-only (commit-tree plumbing); 0 trailer còn lại trong 59 commit unpushed; HEAD tree `5ee6093` giữ nguyên tuyệt đối; 24 file report/plan cập nhật tham chiếu SHA — commit `066fbc2` |
-| 2 | Chuỗi mồ côi nêu tên đối thủ trong localization | ĐÓNG | `8056451` xoá khỏi `vi.lproj/Localizable.strings`; grep 0 hit trong `Resources/Localization/`; identifier chức năng migration giữ có chủ đích |
-| 3 | Comment sai engine default bundle prefix | ĐÓNG | `e8e5ed5` — comment giờ nói đúng `com.vibeduck.<slug>` như `Engine/Sources/EngineCore/Packaging.swift` |
-| 4 | batch-test exit code phản ánh lịch sử thay vì run hiện tại | ĐÓNG | `23130df` — Tester chạy convert thật exit 0 với `run hiện tại: 1/1 passed` trong khi STATS giữ phạm vi lịch sử ([tester-261212-2059](tester-261212-2059-risk-fixes-verify.md)) |
+| 1 | Commit mang trailer AI | ĐÓNG trong phần chưa push | 20 commit unpushed có trailer được rewrite message-only (commit-tree plumbing); 0 trailer còn lại trong 59 commit unpushed; HEAD tree `5ee6093` giữ nguyên tuyệt đối; 24 file report/plan cập nhật tham chiếu SHA — commit `52395c5` |
+| 2 | Chuỗi mồ côi nêu tên đối thủ trong localization | ĐÓNG | `9e2d7a6` xoá khỏi `vi.lproj/Localizable.strings`; grep 0 hit trong `Resources/Localization/`; identifier chức năng migration giữ có chủ đích |
+| 3 | Comment sai engine default bundle prefix | ĐÓNG | `32b8488` — comment giờ nói đúng `com.vibeduck.<slug>` như `Engine/Sources/EngineCore/Packaging.swift` |
+| 4 | batch-test exit code phản ánh lịch sử thay vì run hiện tại | ĐÓNG | `2af5096` — Tester chạy convert thật exit 0 với `run hiện tại: 1/1 passed` trong khi STATS giữ phạm vi lịch sử ([tester-261212-2059](tester-261212-2059-risk-fixes-verify.md)) |
 | 5 | Chưa từng nhìn setup UI bằng mắt | ĐÓNG | Designer round 3: **SETUP_SCREEN** trên 3 frame chụp từ instance verify-fresh (Dev build, folder/domain sạch, reopen event) — [designer-261212-2121](designer-261212-2121-setup-eyeball.md) |
 | 6 | GUI convert sau setup | CHƯA TỰ ĐỘNG HOÁ ĐƯỢC | Không CFBundleDocumentTypes, chỉ scheme `vibeduck://`; synthetic click cần accessibility. Fallback: engine smoke PASS + 1065 test full gate xanh; còn ~30 giây thao tác tay maintainer |
 | 7 | Absolute paths trong plans/ + docs/ | INVENTORIED | 49 file `plans/` + 15 file `docs/` chứa `/Users/` — danh mục đính cuối report này; dọn là việc trước khi chuyển repo public |

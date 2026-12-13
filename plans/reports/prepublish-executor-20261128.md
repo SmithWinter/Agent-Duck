@@ -27,7 +27,7 @@ shared checkout, committed locally, never pushed, never touched versions/changel
 
 ## FIXES (2 commits)
 
-- `f47a300` fix(health): abandon a bulk record past its ceiling instead of waiting for it —
+- `9d7f37b` fix(health): abandon a bulk record past its ceiling instead of waiting for it —
   the race now resolves through a one-shot continuation gate (`DeadlineGate`, NSLock +
   `CheckedContinuation`: attach precedes both spawns, `decide` nils the continuation under the
   lock so exactly one racer resumes the caller), so the deadline resumes the caller itself and
@@ -36,7 +36,7 @@ shared checkout, committed locally, never pushed, never touched versions/changel
   slice), and `resignRecord`'s progress callback ignores records no longer in `resigningIDs`.
   `sleepNanoseconds` clamps at both ends. Tests: completion, timeout, uncancellable-abandon,
   clamp, abandon — in `Tests/BulkActionsTests.swift`.
-- `4c12bbd` fix(extensions): narrow the native list with the same search as the rows above —
+- `04b59a3` fix(extensions): narrow the native list with the same search as the rows above —
   one shared `ExtensionListFilter.native(entries:query:onlyProblems:)` used by both
   `SettingsView` and `UserModeView.RecentConversions`; empty states account for native rows
   before claiming nothing to show. Tests in `Tests/ExtensionListFilterTests.swift`.
@@ -54,5 +54,5 @@ None raised.
 
 ## COMMITS
 
-- `f47a300` fix(health): abandon a bulk record past its ceiling instead of waiting for it
-- `4c12bbd` fix(extensions): narrow the native list with the same search as the rows above
+- `9d7f37b` fix(health): abandon a bulk record past its ceiling instead of waiting for it
+- `04b59a3` fix(extensions): narrow the native list with the same search as the rows above

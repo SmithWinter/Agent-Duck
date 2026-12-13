@@ -1,9 +1,9 @@
 # Tester verify vòng 2 — batch-test 20 extension thật + narrow test
 
-Thời điểm verify: 2026-12-13 16:20–16:45 (Asia/Saigon). HEAD `cc0b5f2`
+Thời điểm verify: 2026-12-13 16:20–16:45 (Asia/Saigon). HEAD `0743998`
 (branch `main`), timezone Asia/Saigon. Đối tượng: 5 commit vòng 2
-(`d85e77f`, `c67783f`, `68dc3e3`, `d0c070f`, report `cc0b5f2`) trên nền
-`027c9ea` — xem [developer-261213-1603-round2.md](developer-261213-1603-round2.md),
+(`d36c1ad`, `46dbd06`, `45117b0`, `e656ced`, report `0743998`) trên nền
+`1b6d6f5` — xem [developer-261213-1603-round2.md](developer-261213-1603-round2.md),
 [developer-261212-2233-fullreview.md](developer-261212-2233-fullreview.md).
 
 Kết luận ngắn: **mọi tiêu chí PASS.** Batch-test 20/20 exit 0, gate copy()
@@ -16,7 +16,7 @@ xanh, engine 371 test xanh, specs khớp code, không trailer AI trong unpushed.
 | 1 | Batch-test 20 extension thật từ store | **PASS** | `.build/batch-test/20261213-162616/`: 20/20 PASS, 0 blocking, 0 seqGaps; exit script 0; bảng chi tiết ở mục 2 |
 | 2 | Gate `copy()` mới | **PASS** | `scanned 426 copy() literals in 147 files; 562 copy keys` + `ok`; pass 2 và logic exit 1 xác nhận trong script; exit 0 |
 | 3 | Test engine mới + full suite | **PASS** | `HostTemplateTests` 21/21 (gồm `testANameWithMarkupCannotOpenATagOnTheWelcomePage`); full `swift test` 371 tests, 3 skip, 0 failures |
-| 4 | Specs khớp code (68dc3e3, c67783f) | **PASS** | Chi tiết mục 3 — cả 5 claim (a–e) khớp trên cây thật |
+| 4 | Specs khớp code (45117b0, 46dbd06) | **PASS** | Chi tiết mục 3 — cả 5 claim (a–e) khớp trên cây thật |
 | 5 | Không trailer AI trong unpushed | **PASS** | `git log --format=%B origin/main..HEAD \| grep -ci …` = **0** |
 
 ## 2. Batch-test 20 extension thật

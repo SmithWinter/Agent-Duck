@@ -1,4 +1,4 @@
-# Code review: 2.0 hardening, non-UI core (`2d6fe87..HEAD`)
+# Code review: 2.0 hardening, non-UI core (`7257d50..HEAD`)
 
 Date: 2026-11-08 (Asia/Saigon). Branch `feat/2-0-hardening`. Read-only review; nothing was built, run or modified.
 
@@ -10,7 +10,7 @@ One high-severity regression breaks batch conversion outright, and three medium 
 
 ### 1. HIGH (CONFIRMED): batch queue marks every item "not started" because `userConvert()` is now asynchronous
 - `Sources/Features/Shared/ConversionQueue.swift:249-263`, `Sources/ConverterViewModel.swift:392-420`
-- At `2d6fe87`, `userConvert()` ran the Xcode and signing checks synchronously and reached `runCLI`, so `vm.isRunning` was true when it returned. Now it only sets `phase = .checking` and starts the `convertCheck` Task, so `isRunning` is still false when it returns. `ConversionQueue.convert` then reads `!vm.isRunning`, marks the item `.failed("not started")` and calls `runNext()`. The next item calls `resetUserFlow()`/`selectInput()` and `userConvert()`. That call returns at once because `convertCheck != nil`, so it is failed too, and the failures cascade. The first check then finishes and converts whichever input is selected *now* (the last item), using a seeded copy of the *first* item's settings. Its `userRunEnded` is ignored because `expectingEnd` is false.
+- At `7257d50`, `userConvert()` ran the Xcode and signing checks synchronously and reached `runCLI`, so `vm.isRunning` was true when it returned. Now it only sets `phase = .checking` and starts the `convertCheck` Task, so `isRunning` is still false when it returns. `ConversionQueue.convert` then reads `!vm.isRunning`, marks the item `.failed("not started")` and calls `runNext()`. The next item calls `resetUserFlow()`/`selectInput()` and `userConvert()`. That call returns at once because `convertCheck != nil`, so it is failed too, and the failures cascade. The first check then finishes and converts whichever input is selected *now* (the last item), using a seeded copy of the *first* item's settings. Its `userRunEnded` is ignored because `expectingEnd` is false.
 - Scenario: import a migration export with 3 entries, or drop 3 files. All 3 rows show failed, one stray conversion runs, and its history record mixes inputs.
 - Fix: have the queue treat `.checking` as started. For example, the queue returns when `vm.phase == .checking || vm.isRunning`, and the VM calls `userRunEnded?(false)` on every early exit from `beginConversion` (the Xcode gate and the signing park). A cleaner fix is a `userConvert() async -> Started` API. Add a queue test: there are no ConversionQueue tests today.
 

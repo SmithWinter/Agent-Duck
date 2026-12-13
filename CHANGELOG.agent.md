@@ -5,112 +5,112 @@ Agent D's mission log, latest job first. Filed with Commander Heron at Pond Stat
 ## 3.0.14-beta — 2026-12-09
 
 ### Fixed
-- **Converted cargo wears its own name on every badge** (`1b3613c`, `d882675`): the welcome page's every line — including the ones the page's own script rewrites once Safari answers — and the menu bar and window title all carry the extension's name; the template's codename stays in the drawer.
-- **A template packing two appexes gets flagged at the door** (`0c9117d`): setup demands exactly one, same as the engine's own guard, instead of waving the job through and watching it fall on the first run.
-- **The welcome page wears the extension's own portrait** (`b6cd942`): Icon.png is filled with the extension's icon the way the old route always did — the packager's placeholder no longer answers the door.
-- **A portrait that won't build no longer sinks the job** (`c5922ab`): the app assembles wearing the system's generic portrait and the run carries a warning naming the file and the tool's own error line — instead of BUILD_FAILED and advice about Xcode settings that has nothing to do with it.
-- **An install waits for PlugInKit to file the entry before it radios success** (`65e1844`): `pluginkit -a` only hands over the paperwork — exit 0 proved nothing, and cargo could be marked delivered while Safari held no record. The install now reads the appex back from the daemon's ledger until the installed copy is listed, rehanding the paperwork once mid-window, and reports the miss by name if the window closes without proof.
-- **The Fix button checks for a fresh entry before signing off** (`0c0547a`, `54a316f`): a fix refreshes Launch Services first, files every appex, then counts only a record whose UUID it hadn't seen before the add — a re-sign swaps the bundle in place, so the stale entry answering the read-back no longer vouches for the new signature. A miss is reported by name.
-- **Parallel jobs keep their own evidence** (`ac87e64`): jobs leaving the station in the same second used to overwrite each other's reports — the file a row pointed at could describe someone else's cargo. Each job's dossier folder now carries a short id beside the timestamp.
-- **A manifest that parses says what's actually off** (`99d0638`): "manifest.json has no version" — not "not valid JSON" for a file that reads fine but is missing a field.
-- **A damaged template is called what it is: a damaged install** (`508d7ca`): a template missing its Info.plist or its appex reports the reinstall fix, not the old route's "try again".
-- **A module carrying `import.meta` is off the suspect list** (`7bf1a78`): the parse check used to reject the whole file; SFDC Police's salesforce-urls module stops blocking jobs.
-- **The progress wire names the phases the job really runs** (`2f79589`): no quoting a phase title that no longer exists.
-- **One Vietnamese hint stopped naming the other outfit** (`8056451`): dropped from the localization tables.
-- **The menu-bar stakeout can finally radio in** (`2c61e35`): with every window closed, the checking scene floats as a small panel that takes no prisoner — the check starts the instant the scene is up. Before, the scene stood at attention holding the check behind its own alert, and the only way out was calling off a job that had never begun. Cancel (click or Esc) still calls it off once; the check's own report — new cargo, all clear, or a dead radio — takes the panel down itself.
+- **Converted cargo wears its own name on every badge** (`fe65d37`, `f850000`): the welcome page's every line — including the ones the page's own script rewrites once Safari answers — and the menu bar and window title all carry the extension's name; the template's codename stays in the drawer.
+- **A template packing two appexes gets flagged at the door** (`9fee255`): setup demands exactly one, same as the engine's own guard, instead of waving the job through and watching it fall on the first run.
+- **The welcome page wears the extension's own portrait** (`0119126`): Icon.png is filled with the extension's icon the way the old route always did — the packager's placeholder no longer answers the door.
+- **A portrait that won't build no longer sinks the job** (`9d2cbf2`): the app assembles wearing the system's generic portrait and the run carries a warning naming the file and the tool's own error line — instead of BUILD_FAILED and advice about Xcode settings that has nothing to do with it.
+- **An install waits for PlugInKit to file the entry before it radios success** (`166db38`): `pluginkit -a` only hands over the paperwork — exit 0 proved nothing, and cargo could be marked delivered while Safari held no record. The install now reads the appex back from the daemon's ledger until the installed copy is listed, rehanding the paperwork once mid-window, and reports the miss by name if the window closes without proof.
+- **The Fix button checks for a fresh entry before signing off** (`49d805f`, `23fe2c1`): a fix refreshes Launch Services first, files every appex, then counts only a record whose UUID it hadn't seen before the add — a re-sign swaps the bundle in place, so the stale entry answering the read-back no longer vouches for the new signature. A miss is reported by name.
+- **Parallel jobs keep their own evidence** (`f0afdfa`): jobs leaving the station in the same second used to overwrite each other's reports — the file a row pointed at could describe someone else's cargo. Each job's dossier folder now carries a short id beside the timestamp.
+- **A manifest that parses says what's actually off** (`4d9cb57`): "manifest.json has no version" — not "not valid JSON" for a file that reads fine but is missing a field.
+- **A damaged template is called what it is: a damaged install** (`5b33119`): a template missing its Info.plist or its appex reports the reinstall fix, not the old route's "try again".
+- **A module carrying `import.meta` is off the suspect list** (`bffed46`): the parse check used to reject the whole file; SFDC Police's salesforce-urls module stops blocking jobs.
+- **The progress wire names the phases the job really runs** (`948e83b`): no quoting a phase title that no longer exists.
+- **One Vietnamese hint stopped naming the other outfit** (`9e2d7a6`): dropped from the localization tables.
+- **The menu-bar stakeout can finally radio in** (`54fe1e5`): with every window closed, the checking scene floats as a small panel that takes no prisoner — the check starts the instant the scene is up. Before, the scene stood at attention holding the check behind its own alert, and the only way out was calling off a job that had never begun. Cancel (click or Esc) still calls it off once; the check's own report — new cargo, all clear, or a dead radio — takes the panel down itself.
 
 ### Changed
-- **A job no longer waits on the old tooling** (`5a2788b`, `e3741e9`): the default assembly reads the prebuilt host template straight off the shelf — no xcodebuild, no waiting on the old tooling; with no signing stamp in the keychain the cargo still ships ad-hoc. `--packaging xcode` keeps the old route in the back pocket, and the Xcode card keeps its one remaining job: minting an Apple Development stamp, reached from the signing alert's "Open Xcode" button.
-- **Setup inspects the gear a job actually needs** (`0e446d2`, `ab6afb1`): the checklist walks convert readiness first — the engine binary, the host template's layout and stamp, a valid codesign — then disk access, the store button, and paid signing as the one optional leg last. A broken install points at the part that's wrong, with a reinstall link and "Later" always open, instead of ambushing the first job.
+- **A job no longer waits on the old tooling** (`9f2abaa`, `3d7efce`): the default assembly reads the prebuilt host template straight off the shelf — no xcodebuild, no waiting on the old tooling; with no signing stamp in the keychain the cargo still ships ad-hoc. `--packaging xcode` keeps the old route in the back pocket, and the Xcode card keeps its one remaining job: minting an Apple Development stamp, reached from the signing alert's "Open Xcode" button.
+- **Setup inspects the gear a job actually needs** (`24fb5c3`, `5c60f3c`): the checklist walks convert readiness first — the engine binary, the host template's layout and stamp, a valid codesign — then disk access, the store button, and paid signing as the one optional leg last. A broken install points at the part that's wrong, with a reinstall link and "Later" always open, instead of ambushing the first job.
 
 ## 3.0.13-beta — 2026-12-09
 
 ### Fixed
-- **The "Checking for Updates…" alert no longer outlives the stakeout on the menu-bar route** (`124a9b4`): with no window in the field (another app frontmost), the alert is claimed before it is presented and taken down by the check's own report — instead of standing stranded behind the result card. A stray click on a finished check can no longer blow it off either.
-- **Skipping or deferring a delivery clears the menu's "cargo waiting" dot** (`498a1e9`): a skipped release is never offered again, so the dot and the update entry stop promising what HQ already let go.
-- **Status pills pass WCAG AA in Light mode on every Mac on the beat** (`1def8b2`, `df07d51`, `75ed546`): the Settings shelves paint the solid ground the pills' contrast is pinned to, and the dossier header sits on a properly inset card — no more glass rendering darker than the tests measure.
-- **A disabled primary button reads as off-duty, not as a blank pill** (`836d3de`): the whole-button 40% fade (near-black on teal, ~1.3:1) is replaced by a neutral surface and an ash label.
-- **Words on a teal tint read in the darker pair** (`504fcd6`, `9f8fb76`): the selected origin chip, the agent-mode row and the setup's open step use `primaryText`, the pair the palette keeps for exactly that ground.
-- **The feedback form and the dossier scroll their middle and keep their buttons within reach** (`c0dba2f`, `1e5fe44`): one scroll region each — the stats and full-report previews are clipped, not nested scrollers that swallow the wheel.
-- **The terminal log's last lines always roll into view** (`1df6f4c`): the cursor stays mounted after the run signs off, so the final reveal has an anchor; the update-log sheet sits on the flat canvas like every other sheet (`0d3179d`), and the panel's edge is legible in Light mode (`3e4ee10`).
-- **A delivered card pins its seal and title and lets only the tail scroll** (`6b99083`): two scrollers never nest, and the confetti overlay never takes a click meant for the button.
-- **Reduce Motion keeps its cross-fades** (`5514fec`, `1b38d6c`): the menu-bar cross-fade and the setup welcome's 150 ms fade stay on under Reduce Motion, dropping only scale and travel; every animation now reads one motion owner (`c4c58f8`).
+- **The "Checking for Updates…" alert no longer outlives the stakeout on the menu-bar route** (`3f29723`): with no window in the field (another app frontmost), the alert is claimed before it is presented and taken down by the check's own report — instead of standing stranded behind the result card. A stray click on a finished check can no longer blow it off either.
+- **Skipping or deferring a delivery clears the menu's "cargo waiting" dot** (`08b050c`): a skipped release is never offered again, so the dot and the update entry stop promising what HQ already let go.
+- **Status pills pass WCAG AA in Light mode on every Mac on the beat** (`d5ea581`, `1591703`, `ea822db`): the Settings shelves paint the solid ground the pills' contrast is pinned to, and the dossier header sits on a properly inset card — no more glass rendering darker than the tests measure.
+- **A disabled primary button reads as off-duty, not as a blank pill** (`6fb6560`): the whole-button 40% fade (near-black on teal, ~1.3:1) is replaced by a neutral surface and an ash label.
+- **Words on a teal tint read in the darker pair** (`b5ef114`, `3200594`): the selected origin chip, the agent-mode row and the setup's open step use `primaryText`, the pair the palette keeps for exactly that ground.
+- **The feedback form and the dossier scroll their middle and keep their buttons within reach** (`381c016`, `3372309`): one scroll region each — the stats and full-report previews are clipped, not nested scrollers that swallow the wheel.
+- **The terminal log's last lines always roll into view** (`3d12001`): the cursor stays mounted after the run signs off, so the final reveal has an anchor; the update-log sheet sits on the flat canvas like every other sheet (`0705021`), and the panel's edge is legible in Light mode (`7aadcb3`).
+- **A delivered card pins its seal and title and lets only the tail scroll** (`9562eb7`): two scrollers never nest, and the confetti overlay never takes a click meant for the button.
+- **Reduce Motion keeps its cross-fades** (`bcd1b28`, `bfdfd44`): the menu-bar cross-fade and the setup welcome's 150 ms fade stay on under Reduce Motion, dropping only scale and travel; every animation now reads one motion owner (`a16afd7`).
 
 ### Changed
-- **One conversions list on the menu-bar beat** (`012fffa`): the duplicated deliveries submenu is gone, the update entry is marked when a release is waiting, and a check no longer forces the main window open. Search fields wear the same glass capsule (`8339ce8`), Settings rows got dividers and a labelled version row (`d11b913`), and destructive buttons stretch to their caller's row (`69ce28e`).
+- **One conversions list on the menu-bar beat** (`1636aae`): the duplicated deliveries submenu is gone, the update entry is marked when a release is waiting, and a check no longer forces the main window open. Search fields wear the same glass capsule (`aa811d4`), Settings rows got dividers and a labelled version row (`0eb1988`), and destructive buttons stretch to their caller's row (`80c90b9`).
 
 ## 3.0.12-beta — 2026-12-07
 
 ### Fixed
-- **"Relaunch" on an update now actually closes the shop** (`239f790`, `5771751`, `c5fc67f`): a declined quit is re-sent a bounded three times, five seconds apart, before the delivery log says the install lands on quit — instead of the button going dead. The update's wait-for-idle and the quit guard now read the same busy ledger (parked/pending batches included), so Sparkle's quit no longer meets a surprise dialog mid-install.
-- **A wedged bulk re-sign can no longer hold the doors locked** (`5771751`): the busy flag is released on every exit path (`defer`), not just the happy one.
-- **Store-bought and native goods no longer wear the "original" compass** (`63425b6`, `296c8d2`, `c97eeb4`): foreign rows show no mark unless something is actually broken, and the dossier's re-sign call is made by origin at once — foreign stock gets the refusal note immediately, not a button that fails on someone else's signature.
-- **Settings shelves keep one shape at any width** (`2bfa184`): pills stay pinned right and long names truncate, instead of some rows wrapping their tags underneath. Window default 820 pt, minimum 720 pt.
-- **Fresh cargo is now entered in PlugInKit's ledger at install** (`1f34ac8`): the engine only ran `lsregister` before, which does not reliably file the appex in the database Safari reads, so a fresh conversion could sit with a red "Not registered in Safari" tag until Fix. The engine now files every appex with `pluginkit -a` before `lsregister`, and a refused filing fails the install instead of reporting success.
+- **"Relaunch" on an update now actually closes the shop** (`5d61fc7`, `0c20ba6`, `13ef780`): a declined quit is re-sent a bounded three times, five seconds apart, before the delivery log says the install lands on quit — instead of the button going dead. The update's wait-for-idle and the quit guard now read the same busy ledger (parked/pending batches included), so Sparkle's quit no longer meets a surprise dialog mid-install.
+- **A wedged bulk re-sign can no longer hold the doors locked** (`0c20ba6`): the busy flag is released on every exit path (`defer`), not just the happy one.
+- **Store-bought and native goods no longer wear the "original" compass** (`f061207`, `fa05741`, `aea90b5`): foreign rows show no mark unless something is actually broken, and the dossier's re-sign call is made by origin at once — foreign stock gets the refusal note immediately, not a button that fails on someone else's signature.
+- **Settings shelves keep one shape at any width** (`85622a6`): pills stay pinned right and long names truncate, instead of some rows wrapping their tags underneath. Window default 820 pt, minimum 720 pt.
+- **Fresh cargo is now entered in PlugInKit's ledger at install** (`876dd56`): the engine only ran `lsregister` before, which does not reliably file the appex in the database Safari reads, so a fresh conversion could sit with a red "Not registered in Safari" tag until Fix. The engine now files every appex with `pluginkit -a` before `lsregister`, and a refused filing fails the install instead of reporting success.
 
 ### Added
-- **Setup can mint the signing stamp itself** (`d8c6c82`): on a Mac where Xcode holds an Apple ID but the keychain has no "Apple Development" stamp yet — the state that used to ship ad-hoc and wear "Not signed with an Apple account" — the Apple Account step's button now builds a throwaway probe project with automatic signing, which makes Xcode mint the stamp. The probe lives in a temp folder and is deleted after the run; the keychain decides success, not the build's exit code, and a failure shows the build output beside the manual Xcode steps.
+- **Setup can mint the signing stamp itself** (`a9a2f9c`): on a Mac where Xcode holds an Apple ID but the keychain has no "Apple Development" stamp yet — the state that used to ship ad-hoc and wear "Not signed with an Apple account" — the Apple Account step's button now builds a throwaway probe project with automatic signing, which makes Xcode mint the stamp. The probe lives in a temp folder and is deleted after the run; the keychain decides success, not the build's exit code, and a failure shows the build output beside the manual Xcode steps.
 
 ## 3.0.11-beta — 2026-12-07
 
 ### Fixed
-- **Origin pills line up in every list** (`defacdc`, `dbe9eef`, `4ff5770`): record and native rows now share one trailing cluster (label, status pill, menu slot) in both the main list and Settings, so pills in a mixed App Store group no longer drift. Only rows with a problem sit slightly left — a signal, not an accident.
-- **The native-row tap opens the right pane** (`1fd81ad`): the deep link now resolves to `com.apple.ExtensionsPreferences`, pinned by an exact-URL test.
+- **Origin pills line up in every list** (`ad26364`, `6613ff0`, `67430ae`): record and native rows now share one trailing cluster (label, status pill, menu slot) in both the main list and Settings, so pills in a mixed App Store group no longer drift. Only rows with a problem sit slightly left — a signal, not an accident.
+- **The native-row tap opens the right pane** (`4f6d172`): the deep link now resolves to `com.apple.ExtensionsPreferences`, pinned by an exact-URL test.
 
 ### Added
-- **Native/App Store rows are tappable** (`defacdc`, `5fe18b5`): they open System Settings → Extensions to enable or disable the extension — fully clickable (`contentShape`), subtitle still spoken via `accessibilityValue`, localized help (`settings.extensions.native.open_help`).
-- **Origin filter as count chips on wide windows** (`defacdc`): `OriginFilterBar` shows per-group counts that follow the search query; narrow windows keep the menu picker.
+- **Native/App Store rows are tappable** (`ad26364`, `022c903`): they open System Settings → Extensions to enable or disable the extension — fully clickable (`contentShape`), subtitle still spoken via `accessibilityValue`, localized help (`settings.extensions.native.open_help`).
+- **Origin filter as count chips on wide windows** (`ad26364`): `OriginFilterBar` shows per-group counts that follow the search query; narrow windows keep the menu picker.
 
 ### Changed
-- **Smoother list motion** (`defacdc`, `4dcaaff`): rows cascade in with a capped 10-beat stagger (`Theme.Motion.entranceDelay`/`rowEntrance`), the status mark swaps symbols with a real `symbolEffect(.replace)` transition and lands with a one-shot `StampIn`. Reduce Motion keeps plain fades, no delay.
+- **Smoother list motion** (`ad26364`, `8cbc0ae`): rows cascade in with a capped 10-beat stagger (`Theme.Motion.entranceDelay`/`rowEntrance`), the status mark swaps symbols with a real `symbolEffect(.replace)` transition and lands with a one-shot `StampIn`. Reduce Motion keeps plain fades, no delay.
 
 ## 3.0.10-beta — 2026-12-07
 
 ### Fixed
-- **Chrome-imported extensions convert on any Mac** (`1873277`, `23d4f8a`, `93be06e`): browser imports arrive as unpacked folders, which the engine used to refuse with "cannot read the archive". Folder input is now first-class: symlinks refused, 20,000-entry / 500 MB limits enforced during the walk with nothing written before they pass, and every entry re-checked at read time (swapped symlink, FIFO, grown file all refused).
-- **Unreadable folders report as unreadable** (`72d7e9f`): a folder the app cannot list was mistaken for an empty one and misreported as unsupported input; it now fails as corrupt with the exact path.
-- **Failure cards and the run log carry the engine's own detail** (`1873277`, test `96d2270`): which file, which limit — no more single generic sentence for every failure.
-- **The unreadable-input card is input-neutral** (`93be06e`): no more "archive" wording for folder input.
-- **The forced rerun can't hit a contract run** (`72d7e9f`, test `04dcb44`): the `--force` retry is guarded on the session actually having spoken the JSONL contract.
+- **Chrome-imported extensions convert on any Mac** (`857a64f`, `a4ff821`, `fdbb51a`): browser imports arrive as unpacked folders, which the engine used to refuse with "cannot read the archive". Folder input is now first-class: symlinks refused, 20,000-entry / 500 MB limits enforced during the walk with nothing written before they pass, and every entry re-checked at read time (swapped symlink, FIFO, grown file all refused).
+- **Unreadable folders report as unreadable** (`a15d492`): a folder the app cannot list was mistaken for an empty one and misreported as unsupported input; it now fails as corrupt with the exact path.
+- **Failure cards and the run log carry the engine's own detail** (`857a64f`, test `18be674`): which file, which limit — no more single generic sentence for every failure.
+- **The unreadable-input card is input-neutral** (`fdbb51a`): no more "archive" wording for folder input.
+- **The forced rerun can't hit a contract run** (`a15d492`, test `bb6a87b`): the `--force` retry is guarded on the session actually having spoken the JSONL contract.
 
 ## 3.0.9-beta — 2026-12-05
 
 ### Added
-- **Batch celebration** (`b262c18`): when a queued batch lands fully delivered, the panel header stamps in with a one-shot confetti burst — the same language as the single-run delivered card. One per batch, skipped under Reduce Motion, token-keyed so a late unmount clears only its own burst.
-- **The re-sign intent reports per-extension failures** (`b262c18`): the dialog names each failed extension with its error instead of only the fixed count (`ResignShortcut.Outcome` + pure summary, tested).
+- **Batch celebration** (`0a9e79c`): when a queued batch lands fully delivered, the panel header stamps in with a one-shot confetti burst — the same language as the single-run delivered card. One per batch, skipped under Reduce Motion, token-keyed so a late unmount clears only its own burst.
+- **The re-sign intent reports per-extension failures** (`0a9e79c`): the dialog names each failed extension with its error instead of only the fixed count (`ResignShortcut.Outcome` + pure summary, tested).
 
 ### Fixed
-- **Origin pills right-aligned again in the recent list** (`2afe286`) — the pill column no longer drifts left on long names.
-- **Update-log Cancel is armed again** (`eedc9ea`): `presentLogPanel`'s teardown used to nil the download's Sparkle cancellation, leaving the button inert; the cancellation now belongs to the download and is dropped only where the download or session ends. The panel also fits its content (`50a9abe`).
-- **A fully delivered batch keeps its closing title and actually celebrates** (`27b1955`): the panel is only instantiated after the batch ends, so the old `onChange` never fired — and `StampIn`'s `opacity(0)` hid the title too. The queue now records the pending celebration and hands it to exactly one panel.
-- **The Vietnamese fix-count clause renders** (`6d12ee8`): `String(localized:)` looks an `Int` up as `%lld`; the vi entry keyed `%d` was dead. Pinned by a parity test.
-- **CI engine phase runs under `env -i`** (`30e6f14`): inherited xcodebuild env made SwiftPM emit duplicate-output errors visible only in the xcresult. CI also compiles the engine as its own step and uploads the test xcresult on failure (`8a1b93e`, `e9ba392`, `11a2d1e`, `dfcca7f`, `6d0baee`).
+- **Origin pills right-aligned again in the recent list** (`f6ffee6`) — the pill column no longer drifts left on long names.
+- **Update-log Cancel is armed again** (`34e1e5a`): `presentLogPanel`'s teardown used to nil the download's Sparkle cancellation, leaving the button inert; the cancellation now belongs to the download and is dropped only where the download or session ends. The panel also fits its content (`bef16f4`).
+- **A fully delivered batch keeps its closing title and actually celebrates** (`bd51ae8`): the panel is only instantiated after the batch ends, so the old `onChange` never fired — and `StampIn`'s `opacity(0)` hid the title too. The queue now records the pending celebration and hands it to exactly one panel.
+- **The Vietnamese fix-count clause renders** (`809164e`): `String(localized:)` looks an `Int` up as `%lld`; the vi entry keyed `%d` was dead. Pinned by a parity test.
+- **CI engine phase runs under `env -i`** (`7c6f00a`): inherited xcodebuild env made SwiftPM emit duplicate-output errors visible only in the xcresult. CI also compiles the engine as its own step and uploads the test xcresult on failure (`978e0a5`, `24050a3`, `93a19c4`, `2b40ab3`, `d32c019`).
 
 ### Changed
-- **Dead macOS 13/14 branches removed** (`02e1614`) — nine `#available` else-branches collapsed now that the floor is 15.0; README no longer hard-codes drifting test counts.
+- **Dead macOS 13/14 branches removed** (`2137986`) — nine `#available` else-branches collapsed now that the floor is 15.0; README no longer hard-codes drifting test counts.
 
 ## 3.0.8-beta — 2026-12-05
 
 ### Added
-- **Delivery log kiểu terminal** (`6828744`, `8938ad2`): cảnh cài bản mới của app giờ chạy như terminal — mỗi pha một dòng `$`, dòng `Đã tải N%` nhích từng phần, và khi việc mở lại bị hoãn vì đang có công việc nền thì log nói thẳng `$ Đang đợi công việc nền…` thay vì im lặng như nút chết. Lần cập nhật extension cũng stream vào cùng một sheet log (nút Log ở Settings). Các dòng hiện từng cụm 4 dòng với con trỏ block nhấp nháy; Reduce Motion thì trải phẳng cả log ra ngay.
+- **Delivery log kiểu terminal** (`e6514b2`, `9158976`): cảnh cài bản mới của app giờ chạy như terminal — mỗi pha một dòng `$`, dòng `Đã tải N%` nhích từng phần, và khi việc mở lại bị hoãn vì đang có công việc nền thì log nói thẳng `$ Đang đợi công việc nền…` thay vì im lặng như nút chết. Lần cập nhật extension cũng stream vào cùng một sheet log (nút Log ở Settings). Các dòng hiện từng cụm 4 dòng với con trỏ block nhấp nháy; Reduce Motion thì trải phẳng cả log ra ngay.
 
 ### Fixed
-- **Row extension của App Store / bên thứ ba không còn tick xanh** (`3ca35ae`): cạnh pill origin, tick xanh đọc như "chính app này đã convert". App ngoài có vấn đề vẫn hiện cảnh báo; VoiceOver vẫn đọc trạng thái qua một nhãn ẩn.
-- Batch sửa của executor (`cadcce9`, `6aebc87`) + vòng PM (`a0aab76`): dòng phần trăm bị `{0}` nguyên văn (giờ là `%@%%`), hoãn mở lại quá 30 phút không còn để panel bảo sai, nút cancel chỉ sống trong pha download, đóng panel nổi không còn làm mất UI của cảnh cài, task reveal tự dừng khi đã bắt kịp log.
+- **Row extension của App Store / bên thứ ba không còn tick xanh** (`078dcfb`): cạnh pill origin, tick xanh đọc như "chính app này đã convert". App ngoài có vấn đề vẫn hiện cảnh báo; VoiceOver vẫn đọc trạng thái qua một nhãn ẩn.
+- Batch sửa của executor (`04d89f3`, `9e604e8`) + vòng PM (`3f5a907`): dòng phần trăm bị `{0}` nguyên văn (giờ là `%@%%`), hoãn mở lại quá 30 phút không còn để panel bảo sai, nút cancel chỉ sống trong pha download, đóng panel nổi không còn làm mất UI của cảnh cài, task reveal tự dừng khi đã bắt kịp log.
 
 ## 3.0.7-beta — 2026-12-04
 
 ### Changed
-- **Minimum macOS 15.0** (`project.yml` deploymentTarget + `LSMinimumSystemVersion` của app/extension/widget, plist regen bằng xcodegen) — quyết định sản phẩm 2026-12-04; từ 15.0 mọi máy chạy được app (kể cả Intel 15–26) đều thoả sàn Xcode 16 của R-05 (cần 14.5+). CI runner `macos-14` → `macos-15` và thêm step chọn Xcode 26 trên image (`d079d2d`) vì default Xcode 16.4 không compile được symbol SDK 26 (`Glass`/`.glassEffect`).
+- **Minimum macOS 15.0** (`project.yml` deploymentTarget + `LSMinimumSystemVersion` của app/extension/widget, plist regen bằng xcodegen) — quyết định sản phẩm 2026-12-04; từ 15.0 mọi máy chạy được app (kể cả Intel 15–26) đều thoả sàn Xcode 16 của R-05 (cần 14.5+). CI runner `macos-14` → `macos-15` và thêm step chọn Xcode 26 trên image (`3fc7e1d`) vì default Xcode 16.4 không compile được symbol SDK 26 (`Glass`/`.glassEffect`).
 
 ### Added
-- Widget Notification Center (F-04: `Widget/`, `Sources/Core/WidgetSnapshot.swift`, target mới trong `project.yml`) — `c98db65`.
-- Dock progress/badge khi batch chạy, App Intents mới + menu "Recent conversions" (`38aea9e`); export/import settings + carry-over diff trên thẻ delivered (`1775cb0`, `c0ed2f9`).
+- Widget Notification Center (F-04: `Widget/`, `Sources/Core/WidgetSnapshot.swift`, target mới trong `project.yml`) — `18ac7b0`.
+- Dock progress/badge khi batch chạy, App Intents mới + menu "Recent conversions" (`b61b81d`); export/import settings + carry-over diff trên thẻ delivered (`f4e48fe`, `7836a8d`).
 
 ### Fixed
-- F-01: Fix All đi đúng đường register + claim busy đồng bộ (`4922171`, `09862c3`, `730515d`); F-02: từ chối download vượt cap sớm + timeout (`9bf4320`).
-- Menu-bar cross-fade khi đổi state và khôi phục opacity khi fade bị ngắt (`9df63ac`, `e62b009`, `c114b25` + `Tests/MenuBarFadeStateTests.swift`).
-- Wave 4: fade content swap ở sheet/banner (`62d6cf2`), accent line sidebar động (`aef57d5`), sweep Reduce Motion 113 site fix 5 chỗ (`cf3e8c7`), shake cho hàng batch fail (`2a37390`).
+- F-01: Fix All đi đúng đường register + claim busy đồng bộ (`e88fa01`, `d3fdb2f`, `654a18a`); F-02: từ chối download vượt cap sớm + timeout (`2b31f96`).
+- Menu-bar cross-fade khi đổi state và khôi phục opacity khi fade bị ngắt (`18a2a04`, `11ec994`, `23ae296` + `Tests/MenuBarFadeStateTests.swift`).
+- Wave 4: fade content swap ở sheet/banner (`1dfda7e`), accent line sidebar động (`27b1da7`), sweep Reduce Motion 113 site fix 5 chỗ (`269eb01`), shake cho hàng batch fail (`eea8def`).
 
 ## 3.0.6-beta — 2026-12-01
 
@@ -212,12 +212,12 @@ Biggest refit of the drop zone since 2.0: the window takes a whole convoy, and �
 ## 2.0.19 — 2026-11-25
 
 ### Fixed
-- ExtensionResigner wraps ProcessError.timedOut/launchFailed as ResignError.commandFailed so alerts name the tool (50041d1).
-- SigningAccount.shellOutput (defaults/security) gained timeouts; reached from developmentIdentity() before the first progress step (f9fc683).
-- PercentLoader clamps progress to 0...1 (dad79aa); new Tests/PercentLoaderTests.swift.
-- resignAll/fixAll set bulkStatus synchronously before spawning the task, closing the double-click race on one bundle (55f45a9); new Tests/BulkResignRangeTests.swift.
-- Packaging.appexEntitlements merges so the packager file wins per key and only app-sandbox is forced on — no more blanket network/files grants (2dbf29a); new engine test fails on pre-fix code.
-- ExtensionDetailSheet/UserModeView: non-resigning dossier shows no 0% bar (5f87bfd).
+- ExtensionResigner wraps ProcessError.timedOut/launchFailed as ResignError.commandFailed so alerts name the tool (0ca587e).
+- SigningAccount.shellOutput (defaults/security) gained timeouts; reached from developmentIdentity() before the first progress step (4bc09d0).
+- PercentLoader clamps progress to 0...1 (7508c9c); new Tests/PercentLoaderTests.swift.
+- resignAll/fixAll set bulkStatus synchronously before spawning the task, closing the double-click race on one bundle (88e21e3); new Tests/BulkResignRangeTests.swift.
+- Packaging.appexEntitlements merges so the packager file wins per key and only app-sandbox is forced on — no more blanket network/files grants (4f54176); new engine test fails on pre-fix code.
+- ExtensionDetailSheet/UserModeView: non-resigning dossier shows no 0% bar (f817569).
 
 ### Tests
 - App 751 pass (+12), engine 279 pass (+2, 3 pre-existing skips).

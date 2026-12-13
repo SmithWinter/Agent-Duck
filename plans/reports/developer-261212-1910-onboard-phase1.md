@@ -3,13 +3,13 @@ type: developer-report
 date: 2026-12-12 19:10
 plan: ../261212-1905-onboard-rework/plan.md
 phase: 1 (ConvertReadiness + tests)
-commit: ab6afb1
+commit: 5c60f3c
 ---
 
 # Báo cáo Developer — onboarding phase 1
 
 Đã xong phase 1: `Sources/Conversion/ConvertReadiness.swift` và
-`Tests/ConvertReadinessTests.swift`, commit local `ab6afb1`, không push. Không
+`Tests/ConvertReadinessTests.swift`, commit local `5c60f3c`, không push. Không
 đụng `SetupFlow`/`SetupView`, không đụng engine, không đổi hành vi có sẵn.
 
 ## FINDINGS
@@ -179,5 +179,5 @@ lệch ngôn ngữ.
   cài Xcode trước khi Tester verify.
 
 Status: DONE_WITH_CONCERNS
-Summary: Đã tạo ConvertReadiness (engine + template + codesign, snapshot Equatable/Sendable, đo một lần off-main, cache) cùng ConvertReadinessTests pin 11 nhánh, commit local `ab6afb1`; file nguồn thật đã biên dịch sạch và 20 assertion trên 11 nhánh đều PASS qua harness, gồm check thật trên template stage trong repo.
+Summary: Đã tạo ConvertReadiness (engine + template + codesign, snapshot Equatable/Sendable, đo một lần off-main, cache) cùng ConvertReadinessTests pin 11 nhánh, commit local `5c60f3c`; file nguồn thật đã biên dịch sạch và 20 assertion trên 11 nhánh đều PASS qua harness, gồm check thật trên template stage trong repo.
 Concerns/Blockers: Máy không có Xcode (chỉ Command Line Tools), nên `xcodebuild test` và `scripts/test.sh` không chạy được ở đây — ConvertReadinessTests chưa được type-check/biên dịch với XCTest. Cần chạy lại trên máy có Xcode trước khi coi AC test là xanh.

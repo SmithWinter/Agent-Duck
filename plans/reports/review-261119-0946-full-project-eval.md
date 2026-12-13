@@ -1,7 +1,7 @@
 # Đánh giá tổng thể dự án — Agent Duck / Vibeduck 2.0.10-beta
 
 - **Ngày:** 2026-11-19 09:46 (Asia/Saigon)
-- **HEAD:** `179329c` (main, working tree sạch)
+- **HEAD:** `36fd56d` (main, working tree sạch)
 - **Quy mô:** 132 file Swift / 22.785 dòng trong `Sources/`, 65 file / 664 hàm test / 10.227 dòng trong `Tests/`, 820 dòng JS trong `Extension/`, 7 script trong `scripts/`
 - **Phương pháp:** chia 6 mảng, mỗi mảng một reviewer độc đáo đọc toàn văn file thật và trích `path:dòng`. Sau đó người tổng hợp **tự kiểm chứng lại toàn bộ finding P0 và P1** bằng cách đọc trực tiếp source ở HEAD — 15/15 finding P1 dưới đây đã được xác nhận độc lập, không có finding nào chỉ dựa vào báo cáo của subagent.
 - **Báo cáo chi tiết từng mảng:** `/tmp/vibeduck-eval/01-core-process.md` … `06-architecture-docs.md`

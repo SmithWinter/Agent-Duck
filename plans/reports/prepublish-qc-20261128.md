@@ -7,32 +7,32 @@ commits). No edits, no commits, no release script, no push.
 
 ## GRADES
 
-- `bc8b0f6` A — reaped-pid guard correct (group-only signal behind `kill(-pid,0)`, FinishFlag
+- `2c66bfd` A — reaped-pid guard correct (group-only signal behind `kill(-pid,0)`, FinishFlag
   registered with the pid); forwardingTargets and registry pinned by tests.
-- `6d33065` A — pure perf refactor, one TCC-gated plist read per health check; semantics
+- `89b33e9` A — pure perf refactor, one TCC-gated plist read per health check; semantics
   preserved, pinned with fixed bytes.
-- `9f8f74f` A — installSwap extraction behavior-identical, injectable seam, failure-path tests.
-- `cb24087` B+ — feature complete with localization and off-main scans, but needed two
+- `d199a03` A — installSwap extraction behavior-identical, injectable seam, failure-path tests.
+- `ac3e2ec` B+ — feature complete with localization and off-main scans, but needed two
   same-diff follow-ups (private(set) scope, costly origin check in row bodies).
-- `f03e7c4` B — minimal correct fix; widening @Published is looser than routed writes, but
+- `6cb6c8c` B — minimal correct fix; widening @Published is looser than routed writes, but
   consistent with the view model's style.
-- `409032c` A — force-finish, WNOHANG reap, zombie-reaper thread, bounded runSync wait all
+- `01be0a7` A — force-finish, WNOHANG reap, zombie-reaper thread, bounded runSync wait all
   queue-safe, tested with a SIGTERM-ignoring fixture.
-- `fe90fca` A — one-plist origin check matches the resignTargets/health classifiers; tested.
-- `4fa216f` A — docs-only, correct placement.
-- `6916e4f` A — off-main scan with a `found`-injection seam, behavior preserved; pinned.
-- `159149a` B — right intent, flawed mechanism (`withTaskGroup` waits for the non-cancellable
-  child, so the ceiling did not bound the wedge); superseded by `f47a300` in the same diff.
-- `f47a300` A — gate race-free (single resume, always resumed, attach precedes both decides),
+- `193b44f` A — one-plist origin check matches the resignTargets/health classifiers; tested.
+- `bac932f` A — docs-only, correct placement.
+- `c0968b3` A — off-main scan with a `found`-injection seam, behavior preserved; pinned.
+- `b5a4599` B — right intent, flawed mechanism (`withTaskGroup` waits for the non-cancellable
+  child, so the ceiling did not bound the wedge); superseded by `9d7f37b` in the same diff.
+- `9d7f37b` A — gate race-free (single resume, always resumed, attach precedes both decides),
   abandon settles IDs/progress/quit-guard, clamp correct; all tested.
-- `4c12bbd` A — exact filter parity in both views via one shared helper; empty states correct;
+- `04b59a3` A — exact filter parity in both views via one shared helper; empty states correct;
   folding/toggle/empty-query tested.
 
 ## FINDINGS
 
 1. Medium — `resignOne` had no deadline: a wedged in-process step left `resigningIDs` set
    forever, blocking later bulk runs, auto-update and the quit guard until restart.
-   Pre-existing scope, not a regression. **Fixed by the PM after this pass** (`ab12186`:
+   Pre-existing scope, not a regression. **Fixed by the PM after this pass** (`4ed9573`:
    wrap the single re-sign in `withDeadline` + `abandon` on timeout, same as the bulk loops).
 2. Low — when work wins the `withDeadline` race, the losing timer task is never cancelled; one
    suspended `Task.sleep` per record lingers up to 15 min, then harmlessly calls `decide`.
@@ -55,7 +55,7 @@ runs on the spawn-time reaper thread and `finish()` only does a WNOHANG reap.
 1. Abandoned bulk work keeps running unobserved; if it un-wedges it can `replaceItemAt` a
    bundle concurrently with a later flow on the same record — narrow window, bounded by the
    supervisor force-finish and per-tool timeouts.
-2. (Resolved post-pass by `ab12186`) A wedged single re-sign used to freeze `resignBusy` until
+2. (Resolved post-pass by `4ed9573`) A wedged single re-sign used to freeze `resignBusy` until
    restart.
 3. No direct test pins the late-progress-ignore guard itself (abandon test covers ID removal).
 

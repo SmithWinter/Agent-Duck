@@ -9,7 +9,7 @@ plan: plans/261125-2356-v30-workspace-command-palette/plan.md
 
 The notes shown to an upgrader still described 2.0: the header said "What's new
 in 2.0" and the five rows covered the 2.0 rewrite. Version 3.0.0 is already the
-bundle version (2cbaf04), so an upgrader from 2.x saw 2.0's notes under a 3.0
+bundle version (0c5d32e), so an upgrader from 2.x saw 2.0's notes under a 3.0
 app. This rewrites the window and adds the missing `## 3.0.0` section to the four
 changelogs the About page and Sparkle notes read.
 
@@ -126,8 +126,8 @@ removed), version in `project.yml` untouched.
 ## Commits (local only, not pushed)
 
 ```
-5e53d26 docs(changelog): add 3.0.0 release notes
-6e4622a feat(i18n): rewrite what's new notes for the 3.0 big update
+b4971a0 docs(changelog): add 3.0.0 release notes
+e2f51b9 feat(i18n): rewrite what's new notes for the 3.0 big update
 ```
 
 Branch `main` is 31 commits ahead of `origin/main` after the two work commits

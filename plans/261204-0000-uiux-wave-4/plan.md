@@ -1,6 +1,6 @@
 ---
 title: "UI/UX wave 4 — polish pass: sheet transitions, menu-bar icon, sidebar selection, Reduce Motion sweep"
-status: ALL DONE — executor commits 62d6cf2/9df63ac/aef57d5/cf3e8c7/2a37390 + PM fix e62b009 (QC F1), QC verdict SHIP (plans/reports/uiux-wave-4-qc-20261204.md), test.sh all green; not pushed, PM owns release
+status: ALL DONE — executor commits 1dfda7e/18a2a04/27b1da7/269eb01/eea8def + PM fix 11ec994 (QC F1), QC verdict SHIP (plans/reports/uiux-wave-4-qc-20261204.md), test.sh all green; not pushed, PM owns release
 created: 2026-12-04
 ---
 

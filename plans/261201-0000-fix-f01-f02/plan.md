@@ -48,7 +48,7 @@ Chuỗi lỗi người dùng giữ nguyên hoặc đổi thì phải đủ en+vi
 
 ## Validation của PM sau khi executor xong
 
-- QC GLM re-check: diff mới (F-01/F-02) **cộng thêm** 2 commit fix của PM `730515d` + `4772414` (đây là mục F-03 trong plan tồn đọng).
+- QC GLM re-check: diff mới (F-01/F-02) **cộng thêm** 2 commit fix của PM `654a18a` + `ec83cb9` (đây là mục F-03 trong plan tồn đọng).
 - PM chạy lại `bash scripts/test.sh` full, push main.
 
 ## Rollback

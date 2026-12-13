@@ -1,8 +1,8 @@
 # Báo cáo QC vòng 2 — fix window-on-top (GLM 5.3, 2026-12-01)
 
-Phạm vi: toàn bộ `git diff 6577880..HEAD` — b3bfedc, 8ffeffa, 4cc52e0, f77e6a2, và vòng 2: 5ebc910, 85ce33c, 09ff687. Read-only (chỉ git diff/show, grep, đọc file).
+Phạm vi: toàn bộ `git diff 7e4341f..HEAD` — b939500, 2165043, cb6287b, c2a3a0f, và vòng 2: c73e8d6, eb71c6b, d307a7a. Read-only (chỉ git diff/show, grep, đọc file).
 
-## 1. Audit riêng fix mới 5ebc910
+## 1. Audit riêng fix mới c73e8d6
 
 ### 1.1. `needsHold(for:isActive:)` là điều kiện ngược của release rule — CÓ, chứng minh được
 
@@ -23,7 +23,7 @@ Timer của presentation cũ fire giữa presentation mới: `refresh()` chỉ x
 
 Cover đủ 5 nhánh `needsHold`, kể cả status-item window (`level == .statusBar` + active) vẫn phải lấy hold (đường status-menu thật không bị tắt hold). Các nhánh `presenting:true/false` đều có assertion. Không thiếu nhánh.
 
-### 1.5. docs/features/shared.md sau 85ce33c — đối chiếu code thật
+### 1.5. docs/features/shared.md sau eb71c6b — đối chiếu code thật
 
 Khớp ở mọi line-ref và con số: `enum :23`, `start() :34`, `beginPresentation() :85`, `needsHold :105`, `policy :142`, file 160 dòng, `presentationHold = 3` (dòng 27), `ActivationPolicyTests` 8 test. Drift pre-existing không do diff này: App.swift line-refs (thực 244/248/251, kèm thiếu dấu `:` ở "Sources/App.swift231"), ExtensionRecoveryTests ghi 22 (thực 33), ExtensionListFilterTests ghi 7 (thực 13).
 
@@ -50,12 +50,12 @@ Khớp ở mọi line-ref và con số: `enum :23`, `start() :34`, `beginPresent
 
 ## 5. Kết luận
 
-Fix chính (hold + deadline) và fix vòng 2 (needsHold guard) là một khối nhất quán: guard lấy đúng luật mà release áp dụng, nên không thể có hold mà không có đường nhả, và không có presentation thật nào mất lưới bảo vệ. Không blocker/major mới trong toàn bộ `6577880..HEAD`.
+Fix chính (hold + deadline) và fix vòng 2 (needsHold guard) là một khối nhất quán: guard lấy đúng luật mà release áp dụng, nên không thể có hold mà không có đường nhả, và không có presentation thật nào mất lưới bảo vệ. Không blocker/major mới trong toàn bộ `7e4341f..HEAD`.
 
 ```text
 Status: DONE_WITH_CONCERNS
 VERDICT: SHIP
-FINDINGS: (info) needsHold ↔ release-rule bù trừ chính xác (ActivationPolicy.swift:57-60, 105-109). (info) test mới cover đủ 5 nhánh kể cả status-item window. (info) docs khớp code sau 85ce33c. (minor) docs drift pre-existing ngoài phạm vi (App.swift line-refs, 2 test count, thiếu dấu ':'). Không blocker/major mới.
+FINDINGS: (info) needsHold ↔ release-rule bù trừ chính xác (ActivationPolicy.swift:57-60, 105-109). (info) test mới cover đủ 5 nhánh kể cả status-item window. (info) docs khớp code sau eb71c6b. (minor) docs drift pre-existing ngoài phạm vi (App.swift line-refs, 2 test count, thiếu dấu ':'). Không blocker/major mới.
 RULINGS: GUI evidence = điều kiện pre-publish (5 thao tác tay). 884→885 do test mới. F2 không cần generation counter. F3 tách commit riêng sau ship (ExternalRequestDialog đã được hold che; còn 2 đường pre-existing). F9 để commit docs riêng.
 REMAINING_RISKS: thiếu bằng chứng GUI cho stateful hold; race overlap cực hẹp (cosmetic, trùng pre-fix); 2 đường NSApp.activate không hold pre-existing (StatusItemController.swift:250, Updater.swift:152); docs drift pre-existing.
 ```

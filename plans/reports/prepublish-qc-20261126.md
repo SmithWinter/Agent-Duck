@@ -1,28 +1,28 @@
 # Pre-publish deep review 3.0.1 — QC supervisor
 
 Date: 2026-11-26. QC: GLM 5.3 (`zai-glm-5-3`, provider `acpRegistry_mistral_vibe`), read-only, spawned from the PM thread.
-Scope: only the executor's commits on top of the release candidate `692ef21` — `db1ed7e`, `dbd29c6`, `ae7d9c5` (`git diff 692ef21..HEAD`), plus the executor's report `prepublish-executor-20261126.md` and its rulings on `audit-3-0-1-engine-gui-20261126.md`.
-No code edited, nothing committed, nothing pushed, `scripts/release.sh` not run. this file is the only write. A throwaway worktree at `692ef21` under `/tmp` was used for the pre-fix test check and removed afterwards; the main tree was never touched (verified clean after removal).
+Scope: only the executor's commits on top of the release candidate `9269be6` — `406c74d`, `73efc47`, `cc3503e` (`git diff 9269be6..HEAD`), plus the executor's report `prepublish-executor-20261126.md` and its rulings on `audit-3-0-1-engine-gui-20261126.md`.
+No code edited, nothing committed, nothing pushed, `scripts/release.sh` not run. this file is the only write. A throwaway worktree at `9269be6` under `/tmp` was used for the pre-fix test check and removed afterwards; the main tree was never touched (verified clean after removal).
 
 ## 1. Fix grading
 
 ### F1 — host with no bundle id adopted into the history: **CORRECT**
 
-- Root cause verified against `git show 692ef21:Sources/Features/Shared/ExtensionRecovery.swift`: `read(appAt:)` guarded only `!ExtensionOrigin.isNative(bundleID:)`, and `isNative(bundleID:)` documents and implements false-for-empty (`!bundleID.isEmpty && …`), so a host with a Safari appex and **no** `CFBundleIdentifier` passed the guard and came back `Found` with an empty bundle id.
+- Root cause verified against `git show 9269be6:Sources/Features/Shared/ExtensionRecovery.swift`: `read(appAt:)` guarded only `!ExtensionOrigin.isNative(bundleID:)`, and `isNative(bundleID:)` documents and implements false-for-empty (`!bundleID.isEmpty && …`), so a host with a Safari appex and **no** `CFBundleIdentifier` passed the guard and came back `Found` with an empty bundle id.
 - The consequence claim holds: matching to the app is by bundle id (the `Found.bundleID` doc says it is "what a record matches on when its app has moved"), while `scan` skips only by `standardized(installedPath)`; a moved re-install would therefore re-adopt under a new record every time.
 - Fix verified at the current `ExtensionRecovery.swift:133-137`: `guard !bundleID.isEmpty, !ExtensionOrigin.isNative(bundleID: bundleID)` now agrees with `ExtensionOrigin.of`, which already required the id. Minimal, cause-aligned, no contract changed for named bundles.
-- Regression test proved real: in the `692ef21` worktree with only `testIgnoresAHostWithNoBundleID` added, the class ran 23 tests with exactly 1 failure — that test (`ExtensionRecovery.read` returned a nameless host). It passes on HEAD as part of the 818-green window.
+- Regression test proved real: in the `9269be6` worktree with only `testIgnoresAHostWithNoBundleID` added, the class ran 23 tests with exactly 1 failure — that test (`ExtensionRecovery.read` returned a nameless host). It passes on HEAD as part of the 818-green window.
 
 ### F2 — capture cap truncated the listing SafeUnzip parses: **CORRECT**
 
-- Root cause verified: at `692ef21`, `SafeUnzip.checkListing` parsed `names.stdout` from the very buffer `ProcessRun.appendCapped` caps (256 KiB head + 256 KiB tail, cut past 512 KiB, pre-fix with no signal), so past the cap the count check (`maxEntries = 20 000`, confirmed `SafeUnzip.swift:22`) and `isUnsafeEntryName` only saw part of the list. The ≈13 000 × 40-byte-names ≈ 512 KiB figure is arithmetically right: real archives can cross it while under the declared 20 000-entry limit.
+- Root cause verified: at `9269be6`, `SafeUnzip.checkListing` parsed `names.stdout` from the very buffer `ProcessRun.appendCapped` caps (256 KiB head + 256 KiB tail, cut past 512 KiB, pre-fix with no signal), so past the cap the count check (`maxEntries = 20 000`, confirmed `SafeUnzip.swift:22`) and `isUnsafeEntryName` only saw part of the list. The ≈13 000 × 40-byte-names ≈ 512 KiB figure is arithmetically right: real archives can cross it while under the declared 20 000-entry limit.
 - Fix verified: per-run `truncated` on `ProcessResult` (`ProcessSupervisor.swift:31-40`) set inside `appendCapped`, forwarded through `SafeUnzip.ToolResult` (`SafeUnzip.swift:324-327`), and consumed by the pure `SafeUnzip.listingFailure(entries:truncated:limits:)` (`SafeUnzip.swift:99-109`), which refuses a cut list with the new `.listingTooLong`. The extraction into a pure check matches the file's existing shape (`declaredUncompressedBytes`) and is what the four new tests pin.
 - Isolation checked: `appendCapped` runs only from `readAvailable` on the run's single `queue` (both pipe sources attach on it), so `truncated` is queue-confined exactly like `output` — no new data race. `ProcessResult` has one construction site (`ProcessSupervisor.swift:549`) and the build is green, so all initializers are covered.
 - Coverage checked: the second parsed capture, `zipinfo -t` totals, is not truncation-guarded, but it emits one summary line and `declaredUncompressedBytes` returns nil on garbage → throws `.unreadable` — fail-closed, and tested (`SafeUnzipTests` `testDeclaredUncompressedBytes…` asserts nil on "nothing useful"). The flag is per-run (set by any stream), so a stderr flood could refuse an intact listing — a conservative over-refusal, never an under-refusal. Both are acceptable; noted as residual nuance, not defects.
 
 ### F3 — duplicated version keys in project.yml: **CORRECT**
 
-- Verified: `git show 692ef21:project.yml` carries `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` twice (both "3.0.1"), while `scripts/release.sh:353` extracts with `sed … | head -1` (first occurrence) and YAML semantics keep the last — the hazard was real for any future bump that edits only one pair.
+- Verified: `git show 9269be6:project.yml` carries `MARKETING_VERSION`/`CURRENT_PROJECT_VERSION` twice (both "3.0.1"), while `scripts/release.sh:353` extracts with `sed … | head -1` (first occurrence) and YAML semantics keep the last — the hazard was real for any future bump that edits only one pair.
 - The fix removes the second pair; the remaining first pair is what both readers now see. The committed `project.pbxproj` carries a single `MARKETING_VERSION = 3.0.1` at all three config slots, consistent with the post-fix file, which corroborates the executor's "xcodegen generate is a no-op" claim (I did not run xcodegen myself, staying within the read-only mandate).
 - At HEAD both pairs were equal, so this changes no behavior today — it is hazard removal only, sized right for a pre-publish pass.
 
@@ -42,7 +42,7 @@ No code edited, nothing committed, nothing pushed, `scripts/release.sh` not run.
 - **Missed-by-executioner candidates, checked and dismissed:** the `zipinfo -t` totals parse (fail-closed `.unreadable`, one line of output); the per-run semantics of `truncated` (over-refusal only); other captured-output parsers (`CLIRunner` probes, `SigningAccount.swift:497`, `ExtensionResigner` codesign outputs) all parse short single-answer commands that cannot reach the 512 KiB cap.
 - No plan IDs, finding codes, or audit labels found in the new code artifacts; comments explain behavior.
 
-## 4. Gate, re-run by the supervisor on HEAD (`d172f45`)
+## 4. Gate, re-run by the supervisor on HEAD (`0862712`)
 
 ```
 bash scripts/test.sh
@@ -73,4 +73,4 @@ Matches the executor's evidence exactly. Working tree clean before this report f
 
 ## PM addendum (2026-11-26, after the verdict)
 
-The QC pass above audited the tree at `d172f45`. After it, the PM investigated and fixed the user-reported "extension on but pill says not turned on in Safari" (`investigation-not-turned-on-pill-20261126.md`) in `a3aec36` + `046d1c3` (+ docs `0271fc8`): `isRegistered` now requires a clean exit plus a 2 s retry before an empty `pluginkit -m -i` listing counts, and a first-pass `notRegistered` finding is confirmed by a second scan before it is applied. Gate re-run by the PM on the post-fix tree: `bash scripts/test.sh` fully green — 819 tests / 0 failures, appcast ok, dry-run ok, re-sign sweep ok, copy tables ok (472 keys). Engine untouched since the QC's own green `swift test` run (279 tests, 0 failures). Publish remains paused at the user's request.
+The QC pass above audited the tree at `0862712`. After it, the PM investigated and fixed the user-reported "extension on but pill says not turned on in Safari" (`investigation-not-turned-on-pill-20261126.md`) in `de16bc0` + `db8159f` (+ docs `19c05cd`): `isRegistered` now requires a clean exit plus a 2 s retry before an empty `pluginkit -m -i` listing counts, and a first-pass `notRegistered` finding is confirmed by a second scan before it is applied. Gate re-run by the PM on the post-fix tree: `bash scripts/test.sh` fully green — 819 tests / 0 failures, appcast ok, dry-run ok, re-sign sweep ok, copy tables ok (472 keys). Engine untouched since the QC's own green `swift test` run (279 tests, 0 failures). Publish remains paused at the user's request.

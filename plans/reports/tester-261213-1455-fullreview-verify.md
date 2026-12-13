@@ -1,7 +1,7 @@
 # Tester verify — wave rà soát toàn bộ trước publish (chạy lại sau tạm dừng)
 
 Vai trò: Tester. Repo `/Users/merlindumbledore/Projects/Vibeduck`, branch `main`,
-HEAD `aa1d062`, macOS 27.3 arm64, timezone Asia/Saigon. Verify độc lập, không sửa
+HEAD `9c95475`, macOS 27.3 arm64, timezone Asia/Saigon. Verify độc lập, không sửa
 code, không commit (trừ báo cáo này). DerivedData củaTester: `.build/dd-tester`.
 Đã đọc [developer-261212-2233-fullreview.md](developer-261212-2233-fullreview.md)
 và [developer-261212-2254-o1fix.md](developer-261212-2254-o1fix.md) trước khi chạy.
@@ -63,8 +63,8 @@ Web Store, KHÔNG `--install`).
 - WARNINGS.md (trong STATS) chỉ chứa warning không blocking đã biết
   (non-persistent background page, sidePanel, web_accessible_resources 404) —
   không có issue blocking.
-- Bằng chứng C11 này phủ cả hai fix: `1b3613c` (welcome Script.js ghi tên app) và
-  `d882675` (menu bar + window title) — cả 10 app convert ra được lắp từ template
+- Bằng chứng C11 này phủ cả hai fix: `fe65d37` (welcome Script.js ghi tên app) và
+  `f850000` (menu bar + window title) — cả 10 app convert ra được lắp từ template
   staged bản mới và đóng gói + ký + kiểm tra đầu ra thành công.
 - Lưu ý biên độ thời gian: Sider mất 2679.7 s (extension rất lớn, 26 transform);
   nội suy ranh giới không phải lỗi convert.
@@ -78,7 +78,7 @@ cd Engine && swift test --filter HostTemplateTests
 → Test Suite 'HostTemplateTests' passed — Executed 20 tests, with 0 failures
 ```
 
-Hai test mới của fix `1b3613c` chạy và passed:
+Hai test mới của fix `fe65d37` chạy và passed:
 `testAssemblyNamesTheAppInTheScriptThatRewritesTheWelcomePage` (0.025s),
 `testANameWithAQuoteIsWrittenAsTextInThePageAndAsALiteralInTheScript` (0.024s).
 
@@ -95,7 +95,7 @@ xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck
   SetupFlowTests 12 passed — tổng 57 tests, 0 failures
 ```
 
-Test `testAnAppWithTwoAppexesIsBroken` của fix `0c9117d` nằm trong
+Test `testAnAppWithTwoAppexesIsBroken` của fix `9fee255` nằm trong
 ConvertReadinessTests 12/12 xanh (số 12 khớp report Developer).
 
 ## 4. O1 — kiểm cơ học độc lập trên binary template staged
@@ -169,7 +169,7 @@ git log --format=%B origin/main..HEAD | grep -ci -E "mistral vibe|co-authored-by
 → 0
 ```
 
-7 commit unpushed, đầu `aa1d062`, cuối `1b3613c`. PASS.
+7 commit unpushed, đầu `9c95475`, cuối `fe65d37`. PASS.
 
 ## 7. App đã cài — kiểm read-only
 
@@ -195,10 +195,10 @@ Kỳ vọng: exit 0 và version là số bản đang chuẩn bị publish.
 
 | Fix | Bằng chứng xanh |
 |---|---|
-| `1b3613c` (engine — welcome Script.js) | HostTemplateTests 20/20 (gồm 2 test mới) + batch-test 10/10 PASS trên template staged mới (C11) |
-| `0c9117d` (app — ConvertReadiness một appex) | ConvertReadinessTests 12/12 (gồm `testAnAppWithTwoAppexesIsBroken`) + SetupFlowTests 12/12 + ConversionQueueFlowTests 33/33 |
-| `caee36e` (comment-only) | Không có test theo thiết kế; gate toàn phần xanh phủ |
-| `d882675` (template — menu bar + title) | O1 kiểm cơ học PASS (marker CFBundleDisplayName, symbol AppDelegate.displayName, hash khớp report) + C11 batch-test 10/10 PASS; phần mắt đã PASS bởi Designer |
+| `fe65d37` (engine — welcome Script.js) | HostTemplateTests 20/20 (gồm 2 test mới) + batch-test 10/10 PASS trên template staged mới (C11) |
+| `9fee255` (app — ConvertReadiness một appex) | ConvertReadinessTests 12/12 (gồm `testAnAppWithTwoAppexesIsBroken`) + SetupFlowTests 12/12 + ConversionQueueFlowTests 33/33 |
+| `d9cc179` (comment-only) | Không có test theo thiết kế; gate toàn phần xanh phủ |
+| `f850000` (template — menu bar + title) | O1 kiểm cơ học PASS (marker CFBundleDisplayName, symbol AppDelegate.displayName, hash khớp report) + C11 batch-test 10/10 PASS; phần mắt đã PASS bởi Designer |
 
 Status: DONE_WITH_CONCERNS
 Summary: Cả bốn fix của wave đều có bằng chứng độc lập xanh — full gate 1066/0, batch-test store 10/10 PASS với 0 blocking / 0 seqGaps, test hẹp 20+57/57, kiểm cơ học O1 khớp hash và symbol trong report Developer; chỉ O2 (giả định UUID của PlugInKit) còn carry-forward vì daemon từ chối bundle giả và kiểm codesign app cài bị policy chặn hai lần.

@@ -1,7 +1,7 @@
 # QC ruling — wave "menu-bar update check stalls when no window is open"
 
-QC: mistral-large-4-0 (read-only). Tree audited: `main` at `0093705`, working tree clean.
-Scope of audit: `git show 2c61e35`, `git show 0093705`, current `Sources/UpdaterUserDriver.swift`
+QC: mistral-large-4-0 (read-only). Tree audited: `main` at `8267756`, working tree clean.
+Scope of audit: `git show 54fe1e5`, `git show 8267756`, current `Sources/UpdaterUserDriver.swift`
 (719 lines, read end to end), `Tests/UpdaterCheckAlertTests.swift` (133 lines), current
 `Sources/Features/Shared/StatusItemController.swift:376-380`, and the four wave reports.
 Every load-bearing claim below was re-derived from the source, not taken from a report.
@@ -18,8 +18,8 @@ beta shipped this exact blind spot and the user's report is the only reason it w
 
 | Commit | Score | Notes |
 |---|---|---|
-| `2c61e35` fix(updates) | OK-WITH-NOTES | Cause-aligned, behavior-preserving on the sheet path; notes = no live verification (deferred to user, accepted below) and deliberate focus steal on activate |
-| `0093705` docs(updates) | OK | Comment-only, now accurate against the code |
+| `54fe1e5` fix(updates) | OK-WITH-NOTES | Cause-aligned, behavior-preserving on the sheet path; notes = no live verification (deferred to user, accepted below) and deliberate focus steal on activate |
+| `8267756` docs(updates) | OK | Comment-only, now accurate against the code |
 
 ## Rulings (evidence re-derived)
 
@@ -45,7 +45,7 @@ beta shipped this exact blind spot and the user's report is the only reason it w
 5. **Windowed sheet path behavior-equivalent — CONFIRMED.** Same `T()` keys, same claim/guard/
    cancel semantics; only change is calling `beginSheetModal` directly because `presentSheet`
    (whose only caller this was) is deleted — grep confirms no `presentSheet` remains in `Sources/`.
-6. **Stale comment — RESOLVED.** `0093705` rewrote `StatusItemController.swift:377-380`; current
+6. **Stale comment — RESOLVED.** `8267756` rewrote `StatusItemController.swift:377-380`; current
    text ("floats a non-modal panel when there is not") matches the code.
 7. **Cause alignment — CONFIRMED.** The fix removes exactly the blocking presentation the
    diagnosis blamed (`runModal` in the no-window branch → fetch queued behind the modal, per
@@ -76,7 +76,7 @@ beta shipped this exact blind spot and the user's report is the only reason it w
 
 ## Developer concerns — ruled
 
-- **Stale comment**: resolved by PM in `0093705` (ruling 6). Closed.
+- **Stale comment**: resolved by PM in `8267756` (ruling 6). Closed.
 - **No live verification**: accepted as a process matter, not a code defect — see ruling 12.
 - **Deliberate focus steal** (`NSApp.activate` + key window on the menu-bar path): spec'd in the
   brief, correct for Esc/VoiceOver on a borderless key-capable panel; worth one line in release

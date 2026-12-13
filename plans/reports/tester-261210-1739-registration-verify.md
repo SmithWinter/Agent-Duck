@@ -1,7 +1,7 @@
 # Registration confirmation — tester verification (continuation run)
 
 Verifier: Tester role, independent of the Developer. Sources of evidence: the two
-commits read in full (`git show 65e1844`, `git show 0c0547a`), the test files, one
+commits read in full (`git show 166db38`, `git show 49d805f`), the test files, one
 app-side xcodebuild run, and one live conversion on this machine (macOS 27.3,
 real PlugInKit daemon). No source files were edited; nothing was committed.
 

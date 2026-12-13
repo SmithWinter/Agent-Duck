@@ -637,7 +637,7 @@ engine bắt đầu bỏ event, test đỏ.
 
 ## 11. Trạng thái implement
 
-Bảng này ghi theo cây làm việc ngày 2026-11-24 (HEAD `e963f11`, cộng phần docs
+Bảng này ghi theo cây làm việc ngày 2026-11-24 (HEAD `faa3bfa`, cộng phần docs
 chưa commit). Cột "kiểm bằng" là lệnh đọc lại trạng thái thật — khi bảng và lệnh
 lệch nhau, lệnh đúng và bảng phải sửa.
 

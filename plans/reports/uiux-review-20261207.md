@@ -1,6 +1,6 @@
 # UI/UX + animation review — post-3.0.10-beta (2026-12-07)
 
-Scope: the extension-list rows around the `3a0f5af` alignment fix, the shared
+Scope: the extension-list rows around the `bface5a` alignment fix, the shared
 origin/health presentation (`OriginLabel`, `ExtensionOrigin`, `ExtensionHealthCopy`),
 and the motion system (`Theme.Motion`, `Sources/Features/Animation/Motion.swift`)
 across `UserModeView` and `SettingsView`. Read-only review; the only edit is a
@@ -38,7 +38,7 @@ build → check becomes Safari mark). `OriginLabel` already crossfades
 crossfades. Same cross-fade/snap split as F2.
 
 ### F4 — New "Bản gốc" mark appears with no entrance (cosmetic)
-The Safari mark added for healthy foreign rows in `3a0f5af` pops in with the row.
+The Safari mark added for healthy foreign rows in `bface5a` pops in with the row.
 A one-shot micro entrance (respecting Reduce Motion) would match the rest of the
 list's choreography.
 
@@ -48,7 +48,7 @@ list's choreography.
   at every call site checked; row entrances, section collapse, drop squash,
   confetti, summary-chip counts (`.contentTransition(.numericText)`) all have
   fallbacks.
-- Main-list alignment fix from `3a0f5af` is coherent: record and native rows both
+- Main-list alignment fix from `bface5a` is coherent: record and native rows both
   end `[OriginLabel][16pt slot]`, so pills right-align across row kinds.
 - `showsHealthMark` semantics unchanged (foreign healthy = no green check);
   `isForeign` pinned by `testForeignOriginsAreExactlyAppStoreAndNative`.

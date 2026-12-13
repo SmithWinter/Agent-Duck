@@ -5,12 +5,12 @@ Ngày 2026-12-11, nhánh `main`, làm trực tiếp trên checkout
 [plan.md](../261211-2033-xcode-free-packaging/plan.md) và
 [ADR-0007](../../docs/adr/0007-template-packaging.md).
 
-Trạng thái: code xong, sáu commit trên `c1857f7` cộng commit ghi chép này,
+Trạng thái: code xong, sáu commit trên `8371389` cộng commit ghi chép này,
 **chưa push**, không bump version, `--packaging` mặc định vẫn là `xcode`.
 
 ## FINDINGS
 
-### 1. Template artifact — `74f3d87`
+### 1. Template artifact — `9967a58`
 
 `HostTemplate/` là một project XcodeGen riêng, đóng băng đúng wrapper mà
 `xcrun safari-web-extension-packager` sinh ra hôm nay (app stub + appex stub,
@@ -26,7 +26,7 @@ Một sửa duy nhất vào nguồn stub (deviation (b)): `ViewController` tính
 vì id cứng của packager, nếu không app sau khi đổi bundle id sẽ nói chuyện với
 một appex không tồn tại.
 
-### 2. Assembly stage — `e46ec93`
+### 2. Assembly stage — `654b81b`
 
 `Engine/Sources/EngineCore/HostTemplate.swift` mở template, kiểm version key,
 dựng lại hai Info.plist đúng các giá trị mà `resolveAppName`, `resolveBundleID`
@@ -45,7 +45,7 @@ Template sai/thiếu bị từ chối sớm và rõ: path không phải bundle/k
 key và giá trị template; không có template cạnh binary và không có
 `--host-template` → lỗi nêu cả hai đường.
 
-### 3. Stage vào app bundle — `62c7e5b`
+### 3. Stage vào app bundle — `c4b42f2`
 
 `project.yml` thêm pre-build phase "Build Host Template" chạy `xcodebuild` lồng
 nhau trong `env -i` (script phase thừa hưởng biến của build ngoài và chết vì
@@ -57,7 +57,7 @@ commit (C8); diff của project sinh ra chỉ là phase mới, và chạy lại
 `xcodegen generate` trên cây hiện tại không tạo diff nào (`git status` sạch
 ngoài report này).
 
-### 4. Tests — `61bf714`
+### 4. Tests — `0bc215f`
 
 `Engine/Tests/EngineCLITests/HostTemplateTests.swift` (13 test) phủ: giá trị hai
 plist, appex Resources = extension staged, stub copy byte-for-byte, icns từ icon
@@ -69,7 +69,7 @@ chạy trọn không có `xcodebuild`. `InvocationTests` thêm 3 test cho
 `--packaging`/`--host-template`; `ScriptedToolchain` trả lời `codesign`, `sips`,
 `iconutil` và có case `icon(String)` để test đường lỗi.
 
-### 5. batch-test — `4630cb6`
+### 5. batch-test — `9e30aa4`
 
 `scripts/batch-test.sh` nhận `--packaging template|xcode` và
 `--host-template DIR`, tự dùng `Resources/engine/host-template` khi có và khi
@@ -82,7 +82,7 @@ thì engine tự quyết (xcode).
 trước đây chạy với `--install` trên giấy nhưng không hề install. Giờ cờ đi qua
 argv của `xargs`.
 
-### 6. Icon trang welcome — `b6cd942`
+### 6. Icon trang welcome — `0119126`
 
 Trang welcome của wrapper trỏ `../Icon.png`, đường xcodebuild để file đó là icon
 của extension, còn template mang placeholder của packager. `buildIcon` copy icon

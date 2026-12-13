@@ -13,14 +13,14 @@ thêm file test mới nên không phải `xcodegen generate`, không sửa `docs
 
 | Mục | Commit | Test |
 |---|---|---|
-| P1-1 Contrast lõi: 4 bậc surface, `mute` | `bc0d3f2` | `ContrastTests.testTextTokensMeetAAOnEverySurfaceStep` |
-| P1-2 Pill/badge tách `tint` / `textTint` | `2f32839` | `ContrastTests.testPrimaryTextMeetsAAOnItsBadgeTint` |
-| P1-3 `accentRed` làm chữ + nút destructive | `b3035ce` | `ContrastTests.testOnPrimaryMeetsAAOnTheDestructiveFill` |
-| P1-5 Panel log cập nhật | `4f1396c` | `UpdaterTerminationRetryTests.testTheLogPanelFitsInsideANarrowHost` (và 3 test cùng nhóm) |
-| P1-6 `actionColumn` tràn ở 600pt | `31e0bdb` | không có test UI; chứng minh bằng số đo layout bên dưới |
-| P1-7 Reduce Motion | `d911d54` | không test được (motion thuần hiển thị) |
-| Bug A re-sign từ list bỏ qua guard | `63a71a1` | `BulkActionsTests.testOnlyBulkActionsStartsAResign`, `testAResignInFlightBlocksTheNextOne` |
-| Bug B Convert nuốt click | `1ad4fac` | `OfficialVersionPromptTests.testSecondClickBringsThePendingQuestionForward` (và `testAFirstClickDoesNotAskForTheWindow`) |
+| P1-1 Contrast lõi: 4 bậc surface, `mute` | `5766c51` | `ContrastTests.testTextTokensMeetAAOnEverySurfaceStep` |
+| P1-2 Pill/badge tách `tint` / `textTint` | `85d2ab2` | `ContrastTests.testPrimaryTextMeetsAAOnItsBadgeTint` |
+| P1-3 `accentRed` làm chữ + nút destructive | `1eed935` | `ContrastTests.testOnPrimaryMeetsAAOnTheDestructiveFill` |
+| P1-5 Panel log cập nhật | `ad4145e` | `UpdaterTerminationRetryTests.testTheLogPanelFitsInsideANarrowHost` (và 3 test cùng nhóm) |
+| P1-6 `actionColumn` tràn ở 600pt | `19a0c76` | không có test UI; chứng minh bằng số đo layout bên dưới |
+| P1-7 Reduce Motion | `6b536d9` | không test được (motion thuần hiển thị) |
+| Bug A re-sign từ list bỏ qua guard | `a6064c6` | `BulkActionsTests.testOnlyBulkActionsStartsAResign`, `testAResignInFlightBlocksTheNextOne` |
+| Bug B Convert nuốt click | `26453e7` | `OfficialVersionPromptTests.testSecondClickBringsThePendingQuestionForward` (và `testAFirstClickDoesNotAskForTheWindow`) |
 
 ## FINDINGS
 
@@ -167,7 +167,7 @@ Thiếu fix, đỏ đúng chỗ:
    `testSecondClickBringsThePendingQuestionForward`: đỏ với
    `XCTAssertEqual failed: ("0") is not equal to ("1") - the click puts the open
    question back in front of the user`.
-9. Bug A: trước commit `63a71a1`, quét `history.resign(` trong `Sources/` ra hai file
+9. Bug A: trước commit `a6064c6`, quét `history.resign(` trong `Sources/` ra hai file
    (`UserModeView.swift:1081` và `BulkActions.swift:203`); sau fix còn một. Chính phép
    quét đó là `testOnlyBulkActionsStartsAResign`, nên đỏ trước fix là đỏ ở mức dữ
    liệu, không phải mức biên dịch.

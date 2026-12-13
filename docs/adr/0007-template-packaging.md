@@ -61,7 +61,7 @@ nhắc hướng template: đây là đề xuất mới, không đảo một quy�
   hôm nay → copy extension đã transform vào `Resources` của appex → tạo
   `AppIcon.icns` bằng `sips`/`iconutil` → `codesign` inside-out bằng identity
   đã chọn → install → register **kèm registration confirmation** của commit
-  `9cb6631`. Không gọi `xcodebuild`, không gọi packager.
+  `850f46e`. Không gọi `xcodebuild`, không gọi packager.
 - **Công cụ còn cần khi convert:** `codesign`, `sips`, `iconutil`, `security`,
   `pluginkit` — đều ship với macOS. Không cần Command Line Tools, không cần
   Xcode.

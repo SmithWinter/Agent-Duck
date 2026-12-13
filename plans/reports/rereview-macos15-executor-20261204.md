@@ -1,6 +1,6 @@
 # Re-review after the minimum deployment target returned to macOS 15 — executor report (2026-12-04)
 
-Range: `dd95801..HEAD` (4 commits) at HEAD `e2f2c6d`; branch `main`, clean tree at the
+Range: `2b711db..HEAD` (4 commits) at HEAD `752fbab`; branch `main`, clean tree at the
 start. Role: DeepSeek executor per `AGENTS.md` §Điều phối đa agent — re-review the
 delta that lowered the floor from macOS 27.0 back to 15.0, fix a real defect if one
 exists, commit locally only, report FINDINGS / TESTS / OBJECTIONS.
@@ -35,7 +35,7 @@ surface that states a floor (plists, `project.yml`, `project.pbxproj`, build set
 
 `.github/workflows/ci.yml:19` (`runs-on: macos-15`), step list at `:24`.
 
-`e2f2c6d` moved the runner `macos-27` → `macos-15` and justified it only from the
+`752fbab` moved the runner `macos-27` → `macos-15` and justified it only from the
 deployment target ("the test host would refuse to launch on an older OS"). That is
 true but it is not the binding constraint. The sources name **macOS 26 SDK types**:
 
@@ -63,10 +63,10 @@ What the image actually provides (from `actions/runner-images`,
 
 Xcode 26.x is **installed** but Xcode 16.4 is the **default**, and `/Applications/
 Xcode.app` points at 16.4 — so an unqualified `xcodebuild` uses a macOS 15.x SDK and
-the job fails. `macos-14` (the label before `c40b4ad`) has the same shape of default,
+the job fails. `macos-14` (the label before `ba4f361`) has the same shape of default,
 so the claim that this gate "previously ran green on macos-14 with the same
 glassEffect code" does not hold: `glassEffect` landed in `ef0c575` (2026-10-27), before
-CI existed (`cb7870b`, 2026-11-19), and no macos-14/macos-15 image default can compile
+CI existed (`68eead2`, 2026-11-19), and no macos-14/macos-15 image default can compile
 it. The `macos-14` and `macos-27` readmes both 404 today, so neither label can be
 checked as a working baseline; what is checkable is that the *default toolchain* is the
 thing that breaks, not the OS label.
@@ -138,7 +138,7 @@ set into failures. Remaining warnings are pre-existing and floor-independent:
 SwiftPM `x86_64 … deprecated` note.
 
 **The floor change cannot break compilation by availability.** Higher floor = strictly
-more permissive. The sources already lived at 14.5 for the whole `a39a99c..2c0da92`
+more permissive. The sources already lived at 14.5 for the whole `e9bb4c5..d2a163b`
 span (widget included), so 15.0 is a floor they have been built at or above; and no
 macOS 27-only API exists in the tree — the only availability gates are `14` and `26`.
 

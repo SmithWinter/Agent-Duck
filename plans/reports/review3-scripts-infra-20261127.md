@@ -6,7 +6,7 @@ Scope: all changes in `scripts/{test.sh,batch-test.sh,test-localization-literals
 
 Prior reports read: `review2-scripts-infra-20261127.md`, `review2-engine-20261127.md`, `review2-gui-app-20261127.md`, `unknown-unknowns-infra-docs-medium-20261126.md`, `unknown-unknowns-engine-core-deepseek-20261126.md`, `unknown-unknowns-gui-features-glm-20261126.md`.
 
-Working tree: HEAD = 3584257 (feat(health): split not-registered…). Diff scope: v3.0.0..HEAD for the above paths.
+Working tree: HEAD = b8f7b08 (feat(health): split not-registered…). Diff scope: v3.0.0..HEAD for the above paths.
 
 Read-only compliance: no repo file was created, modified, deleted, committed, or pushed. No `scripts/release.sh` run. Only this report was written.
 
@@ -42,16 +42,16 @@ Checked the v3.0.0..HEAD diff for the categories requested. No new unknown-unkno
 
 | Prior ID | Commit | Evidence (current HEAD) | Why it is now safe |
 |---|---|---|---|
-| SCRIPT-INFRA-1 (HIGH) | feada51 | [`scripts/batch-test.sh:651`](/Users/merlindumbledore/Projects/Vibeduck/scripts/batch-test.sh:651) | Uppercase Chrome Web Store IDs are now accepted: `tr 'A-P' 'a-p'` normalises the id before the `^[a-p]{32}$` guard. |
-| SCRIPT-INFRA-2 (MEDIUM) | feada51 | [`scripts/batch-test.sh:78-80`](/Users/merlindumbledore/Projects/Vibeduck/scripts/batch-test.sh:78-80) | Empty `--ids` now errors explicitly: `if [ "$IDS_SET" = 1 ] && [ -z "$IDS" ]; then echo ... exit 2`. |
-| SCRIPT-INFRA-3 (LOW) | feada51 | [`scripts/batch-test.sh:575-576`](/Users/merlindumbledore/Projects/Vibeduck/scripts/batch-test.sh:575-576) | `ids_from_html` pattern updated to `[A-Pa-p]\{32\}` and normalises with `tr 'A-P' 'a-p'`. |
-| INF-1 (MEDIUM) | 657fd81 | [`scripts/release.sh:191-211`](/Users/merlindumbledore/Projects/Vibeduck/scripts/release.sh:191-211) | `BUILD_PENDING` flag + cleanup trap removes `$REL` and `$DD` on failure; dry runs keep them. |
-| INF-2 (MEDIUM) | 657fd81 | [`scripts/release.sh:847-849`](/Users/merlindumbledore/Projects/Vibeduck/scripts/release.sh:847-849) | `publish_feeds()` re-verifies the DMG at `$DMG_URL` before pushing; feeds are NOT committed until the DMG is known-good. |
-| INF-3 (MEDIUM) | 657fd81 | [`scripts/release.sh:591-594`](/Users/merlindumbledore/Projects/Vibeduck/scripts/release.sh:591-594) | After `xcodegen generate`, Info.plist `CFBundleShortVersionString` is checked against `$VERSION`. |
-| INF-4 (MEDIUM-HIGH) | 657fd81 | [`scripts/release.sh:194-196`](/Users/merlindumbledore/Projects/Vibeduck/scripts/release.sh:194-196) | `IN_CLEANUP` guard prevents recursive EXIT trap execution. |
-| INF-6 (LOW-MEDIUM) | 1105542 | [`scripts/test.sh:22-34`](/Users/merlindumbledore/Projects/Vibeduck/scripts/test.sh:22-34) | `TESTHOST_ARG` set via `find /Applications "$HOME/Applications" -name 'Agent Duck.app'` instead of hardcoded `/Applications/Agent Duck.app`. |
+| SCRIPT-INFRA-1 (HIGH) | 34c83a2 | [`scripts/batch-test.sh:651`](/Users/merlindumbledore/Projects/Vibeduck/scripts/batch-test.sh:651) | Uppercase Chrome Web Store IDs are now accepted: `tr 'A-P' 'a-p'` normalises the id before the `^[a-p]{32}$` guard. |
+| SCRIPT-INFRA-2 (MEDIUM) | 34c83a2 | [`scripts/batch-test.sh:78-80`](/Users/merlindumbledore/Projects/Vibeduck/scripts/batch-test.sh:78-80) | Empty `--ids` now errors explicitly: `if [ "$IDS_SET" = 1 ] && [ -z "$IDS" ]; then echo ... exit 2`. |
+| SCRIPT-INFRA-3 (LOW) | 34c83a2 | [`scripts/batch-test.sh:575-576`](/Users/merlindumbledore/Projects/Vibeduck/scripts/batch-test.sh:575-576) | `ids_from_html` pattern updated to `[A-Pa-p]\{32\}` and normalises with `tr 'A-P' 'a-p'`. |
+| INF-1 (MEDIUM) | 5afa3ef | [`scripts/release.sh:191-211`](/Users/merlindumbledore/Projects/Vibeduck/scripts/release.sh:191-211) | `BUILD_PENDING` flag + cleanup trap removes `$REL` and `$DD` on failure; dry runs keep them. |
+| INF-2 (MEDIUM) | 5afa3ef | [`scripts/release.sh:847-849`](/Users/merlindumbledore/Projects/Vibeduck/scripts/release.sh:847-849) | `publish_feeds()` re-verifies the DMG at `$DMG_URL` before pushing; feeds are NOT committed until the DMG is known-good. |
+| INF-3 (MEDIUM) | 5afa3ef | [`scripts/release.sh:591-594`](/Users/merlindumbledore/Projects/Vibeduck/scripts/release.sh:591-594) | After `xcodegen generate`, Info.plist `CFBundleShortVersionString` is checked against `$VERSION`. |
+| INF-4 (MEDIUM-HIGH) | 5afa3ef | [`scripts/release.sh:194-196`](/Users/merlindumbledore/Projects/Vibeduck/scripts/release.sh:194-196) | `IN_CLEANUP` guard prevents recursive EXIT trap execution. |
+| INF-6 (LOW-MEDIUM) | c68f6f5 | [`scripts/test.sh:22-34`](/Users/merlindumbledore/Projects/Vibeduck/scripts/test.sh:22-34) | `TESTHOST_ARG` set via `find /Applications "$HOME/Applications" -name 'Agent Duck.app'` instead of hardcoded `/Applications/Agent Duck.app`. |
 | INF-8 (LOW) | Multiple | `git diff` across `docs/**` | Every `:/path:line` anchor was updated to the current line numbers (e.g., `ConversionPipeline.swift:162-171` → `173-182`). |
-| INF-7 (LOW) | 1117513 + manual | [`CHANGELOG.vi.md:5-34`](/Users/merlindumbledore/Projects/Vibeduck/CHANGELOG.vi.md:5-34) | 3.0.1 section added with consistent Vietnamese terminology; English terms either localised or kept as standard technical terms. |
+| INF-7 (LOW) | 0e1a22c + manual | [`CHANGELOG.vi.md:5-34`](/Users/merlindumbledore/Projects/Vibeduck/CHANGELOG.vi.md:5-34) | 3.0.1 section added with consistent Vietnamese terminology; English terms either localised or kept as standard technical terms. |
 
 ### Prior findings — already addressed outside this diff
 
@@ -89,13 +89,13 @@ Checked the v3.0.0..HEAD diff for the categories requested. No new unknown-unkno
 |---|---|---|
 | Copy tables (copy/ JSON) | [`scripts/test.sh:37`](/Users/merlindumbledore/Projects/Vibeduck/scripts/test.sh:37) | `python3 -I scripts/gen-copy.py --check` exits 0; 473 keys |
 | String(localized:) literals | [`scripts/test-localization-literals.sh`](/Users/merlindumbledore/Projects/Vibeduck/scripts/test-localization-literals.sh) | Runs green on HEAD; tokenises interpolations and format specifiers; 95 literals all have vi entries |
-| Run-timeout vi entries | [`Resources/Localization/vi.lproj/Localizable.strings:338-339`](/Users/merlindumbledore/Projects/Vibeduck/Resources/Localization/vi.lproj/Localizable.strings:338-339) | Both run-timeout messages added by 1117513; verified by test-localization-literals.sh |
+| Run-timeout vi entries | [`Resources/Localization/vi.lproj/Localizable.strings:338-339`](/Users/merlindumbledore/Projects/Vibeduck/Resources/Localization/vi.lproj/Localizable.strings:338-339) | Both run-timeout messages added by 0e1a22c; verified by test-localization-literals.sh |
 
 ### batch-test.sh paths and options
 
 | Option | Paths/behaviour | Verification |
 |---|---|---|
-| `--ids ID,ID,...` | Normalises uppercase, validates 32-char a-p, populates `CANDIDATES` | Tested in `/Users/merlindumbledore/Projects/Vibeduck/scripts/test.sh:63` and by prior review (feada51) |
+| `--ids ID,ID,...` | Normalises uppercase, validates 32-char a-p, populates `CANDIDATES` | Tested in `/Users/merlindumbledore/Projects/Vibeduck/scripts/test.sh:63` and by prior review (34c83a2) |
 | `--stats-only` | Aggregates all runs under `.build/batch-test/` into `.build/batch-test/STATS.md` | Tested by `write_stats` in `/Users/merlindumbledore/Projects/Vibeduck/scripts/test.sh:63` |
 | `--stats-dir DIR` | Aggregates a single run dir into `DIR/STATS.md` | Tested by `write_stats` in `/Users/merlindumbledore/Projects/Vibeduck/scripts/test.sh:63` |
 | `--reports-only` | Aggregates all runs under `.build/batch-test/` into `.build/batch-test/REPORTS.md` | Tested by `write_reports` in `/Users/merlindumbledore/Projects/Vibeduck/scripts/test.sh:63` |

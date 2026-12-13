@@ -1,8 +1,8 @@
-# Full review — everything unpushed since the published tag `262576d`
+# Full review — everything unpushed since the published tag `10ffa1e`
 
 **Date:** 2026-11-30
 **Reviewer:** review sub-agent (read-only; the only file this session created is this one)
-**Scope:** `git diff 262576d..HEAD` — 16 commits: `4c59936`, `161f672`, `76e0bcb`, `25491c0`, `81c5d01`, `f5c7ab7`, `16e0cd0`, `ba4ec63`, `3b70a47`, `163035c`, `754d957`, `0568162`, `0a6e45e`, `140647d`, `81cd04a`, `30d61ac` (41 files, +1571/−78)
+**Scope:** `git diff 10ffa1e..HEAD` — 16 commits: `98d79de`, `4529f71`, `8941411`, `881f821`, `c8942d4`, `b439e93`, `509c9b2`, `4363820`, `c9c3340`, `9b67440`, `d7efbd9`, `ef20c80`, `f8202f0`, `ebc7020`, `05490d9`, `cd676dc` (41 files, +1571/−78)
 **Branch:** main — nothing pushed; worktree clean before and after.
 
 Status: DONE_WITH_CONCERNS
@@ -28,7 +28,7 @@ guard snapshot.xcode == .ready else {
 
 so pressing Convert on a Mac with Xcode 15 fails the run with *"Xcode 15.4 is too old; Agent Duck needs Xcode 16.0 or newer."* The app's deployment target is `macOS: "13.5"` (`project.yml:7`). Xcode 16 requires macOS 14.5, so **every macOS 13.5–14.4 user can install no newer than Xcode 15.x** — and both `.tooOld` action paths lead there: `Sources/Features/Setup/SetupView.swift:330` and `Sources/UserModeView.swift:632-641` call `openXcodeInstall()` → `macappstore://…/id497799835`, whose page on those systems says the app requires a newer macOS. The only escape offered is "Recheck", which cannot change the answer.
 
-This is a regression, not a policy: before `76e0bcb`, `xcodeStatus()` returned `.ready` whenever `xcodeReady()` held, and `.tooOld` is only reachable *after* `xcodeReady()` is true (`:198`, `:222`) — i.e. `safari-web-extension-packager` resolves and the first launch is complete, so the conversion would have succeeded. The code says so itself at `Sources/CLIRunner.swift:115-118`: 16.0 is "a support floor, not a capability boundary". `plans/reports/xcode-min-version-20261128.md` dismisses the interaction ("The app's macOS 13.5 deployment target is separate"), which is the reasoning I am contesting — the two are not separate when the failure is total and the remedy is impossible.
+This is a regression, not a policy: before `8941411`, `xcodeStatus()` returned `.ready` whenever `xcodeReady()` held, and `.tooOld` is only reachable *after* `xcodeReady()` is true (`:198`, `:222`) — i.e. `safari-web-extension-packager` resolves and the first launch is complete, so the conversion would have succeeded. The code says so itself at `Sources/CLIRunner.swift:115-118`: 16.0 is "a support floor, not a capability boundary". `plans/reports/xcode-min-version-20261128.md` dismisses the interaction ("The app's macOS 13.5 deployment target is separate"), which is the reasoning I am contesting — the two are not separate when the failure is total and the remedy is impossible.
 
 This is a decision recorded in a report, so I am not silently reversing it. Three concrete options:
 
@@ -137,7 +137,7 @@ Suggested fix: `.allowsHitTesting(false).accessibilityHidden(true)` on the overl
 
 ### 8. LOW — the origin cache is still not invalidated by an out-of-band app replacement
 
-Carried from `final-review-20261130.md` finding 3, now partially fixed: `163035c` added `ConversionRecord.clearOriginCache()` at `Sources/ConverterViewModel.swift:559-561` (post-install) and at the three scan entry points (`Sources/Features/Shared/ExtensionRecovery.swift:105, 121, 141`). Thread safety is sound — every read and write is under `originCacheLock` (`:279-288`).
+Carried from `final-review-20261130.md` finding 3, now partially fixed: `9b67440` added `ConversionRecord.clearOriginCache()` at `Sources/ConverterViewModel.swift:559-561` (post-install) and at the three scan entry points (`Sources/Features/Shared/ExtensionRecovery.swift:105, 121, 141`). Thread safety is sound — every read and write is under `originCacheLock` (`:279-288`).
 
 What remains: an app replaced at the same path by something outside those flows (the user drops a foreign build over `/Applications/<name>.app`, an updater rewrites it in place) keeps its cached origin until some later scan, and `refreshHealth` — which runs after every re-sign precisely to re-classify the row — does not clear it. Suggested fix: key the cache on `(path, mtime)`, or clear it in `refreshHealth`'s completion. Low because the wrong answer is a mislabelled row and one skipped re-sign target, self-healing on the next scan.
 
@@ -199,9 +199,9 @@ Gate coverage is good for what it can see. The gaps that matter here are structu
 
 ## Clean-room and secrets
 
-- `git diff 262576d..HEAD | grep -iE "viaduct|sparkle-private"` → the only matches are the clean-room rule restated in `plans/261130-1530-wow-motion/plan.md` and the previous report's own audit line. **Zero** new competitor references, **zero** `__vibeduck`→`__viaduct` identifiers, **zero** `~/.viaduct` paths.
+- `git diff 10ffa1e..HEAD | grep -iE "viaduct|sparkle-private"` → the only matches are the clean-room rule restated in `plans/261130-1530-wow-motion/plan.md` and the previous report's own audit line. **Zero** new competitor references, **zero** `__vibeduck`→`__viaduct` identifiers, **zero** `~/.viaduct` paths.
 - The new shim uses only the `__vibeduck*` prefix (`NativeMessagingShim.swift:108-109`); `define()` protects the two names and touches nothing else on `chrome.runtime`.
-- `git diff --name-only 262576d..HEAD | grep sparkle-private-key` → none; `sparkle-private-key.txt` is still gitignored (`.gitignore:20`).
+- `git diff --name-only 10ffa1e..HEAD | grep sparkle-private-key` → none; `sparkle-private-key.txt` is still gitignored (`.gitignore:20`).
 - Pre-existing and outside this diff: `com.viaduct.` / `.viaduct` strings in `Sources/Core/ConversionRequest.swift:30`, `Sources/Features/Shared/ExtensionRecovery.swift:78,85`, `Sources/Features/Advanced/AdvancedConversionSettings.swift:53`, `Sources/Features/StoreButton/SafariExtensionReinstaller.swift:14`, and the deliberate `__viaduct` regression guard at `Tests/SeedScriptBuilderTests.swift:94`. These are interop and migration recognition for the retired engine — not new, and not what AGENTS.md forbids (a shipped JS identifier or a documented `~/.viaduct` path). Flagging them only so a future clean-room sweep does not re-litigate them.
 
 ## Answers to the four checks in the brief

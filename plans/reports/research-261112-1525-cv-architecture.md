@@ -42,7 +42,7 @@ Hạ tầng dùng chung, không phụ thuộc SwiftUI. Đây là nơi tập trun
 | `Conversion/ConversionPipeline.swift` | Một lượt chạy: nhận slot qua `CLILease`, đọc output engine, phát `Event` (`line`/`phase`/`installed`/`exited`/`launchFailed`), `generation` để event của lượt cũ không lọt sang lượt mới, bảng `knownFailures` map lỗi engine sang copy key |
 | `Conversion/SigningService.swift` | Câu trả lời về ký (team khả dụng, có Apple ID trong Xcode hay chưa) đọc qua `ToolchainProbe` |
 | `Conversion/ConversionLog.swift`, `Conversion/LogRingBuffer.swift`, `Conversion/RunRecording.swift` | Log theo từng attempt, ring buffer giữ dòng mới nhất, ghi lại lượt chạy |
-| `ConverterViewModel.swift` (946 dòng) + `+Lifecycle` / `+Logging` / `+Xcode` | Điều phối UI state; được tách thành các extension theo mối quan tâm (commit `7414be2`) |
+| `ConverterViewModel.swift` (946 dòng) + `+Lifecycle` / `+Logging` / `+Xcode` | Điều phối UI state; được tách thành các extension theo mối quan tâm (commit `c749ff0`) |
 
 ### 1.3 Tầng tính năng — `Sources/Features/`
 
@@ -111,7 +111,7 @@ thật trong `Tests/Fixtures/fake-cli/`), `ConversionQueueFlowTests` (26 KB), `H
 mở rộng `PATH` cho tool Xcode. Callback `onLine`/`onExit` được đẩy về main queue, và supervisor
 đảm bảo dòng cuối luôn đến trước `onExit`. Mọi tiến trình khác (`codesign`, `security`,
 `xcrun`, `xcodebuild`, `pluginkit`, `lsregister`, `xattr`) cũng đi qua cùng supervisor
-(commit `efcccae`).
+(commit `4862fb5`).
 
 **(b) App → toolchain Xcode/codesign.**
 `CLIRunner.xcodeStatus()` phân biệt 5 trạng thái (`ready`, `notInstalled`, `notSelected`,
@@ -126,7 +126,7 @@ không giữ được kết nối. Kênh là `DistributedNotificationCenter` v�
 (`<app-id>.progress.request` / `.progress.state` / `.storebutton.alive`), nên bản Dev và bản
 release không trả lời nhầm nhau. Appex post request → app trả JSON snapshot → appex lọc key →
 `completeRequest`. Không có reply trong 2 s thì trả `unreachable`, **không** trả
-`installed: false` (commit `6710b56`).
+`installed: false` (commit `f4a0b82`).
 
 **(d) App ↔ trang Chrome Web Store.**
 `content.js` (chỉ trên `chromewebstore.google.com`) → `background.js` → native message →
@@ -231,7 +231,7 @@ toolchain trực tiếp — mọi thứ đi qua M.
   nên không có race giữa hai stream; một run chỉ kết thúc khi con đã thoát **và** pipe đã đóng,
   với `eofGrace = 2 s` cho grandchild giữ pipe. Cancel/timeout gửi SIGTERM cho cả group, sau
   `killGrace = 5 s` là SIGKILL. Registry `live: [pid_t: ProcessRun]` cho phép
-  `terminateAll(wait:)` dừng mọi group khi app thoát. Commit `c761273` sửa đúng lớp lỗi tinh
+  `terminateAll(wait:)` dừng mọi group khi app thoát. Commit `6c1debd` sửa đúng lớp lỗi tinh
   vi nhất: dùng `waitid(..., WNOWAIT)` để con **không** bị reap trước tín hiệu cuối, nhờ đó pid
   và process-group id vẫn bị giữ chỗ.
 - **Kết quả.** 18 test trong `Tests/ProcessSupervisorTests.swift` phủ burst giữ mọi dòng, cancel
@@ -239,7 +239,7 @@ toolchain trực tiếp — mọi thứ đi qua M.
   grandchild giữ pipe, timeout, cancel task gọi, và binary không tồn tại. Fixture là shell thật
   (`Tests/Fixtures/fake-cli/`), không phải mock.
 - **Bằng chứng.** `Sources/Core/ProcessSupervisor.swift`, `Tests/ProcessSupervisorTests.swift`,
-  commit `10b6446`, `c761273`, `efcccae`.
+  commit `7576f86`, `6c1debd`, `4862fb5`.
 
 ### H2. Tuần tự hoá "engine slot" bằng actor, với cancel đúng chủ
 
@@ -252,12 +252,12 @@ toolchain trực tiếp — mọi thứ đi qua M.
   chỉ tác động nếu token **vẫn** là chủ, nên cancel muộn không bao giờ chạm job sau.
   `holdChanges: AsyncStream<Bool>` cho UI biết khi nào disable điều khiển engine.
   `ConversionPipeline` thêm `generation` để event của attempt cũ bị bỏ, và chờ `releasing` của
-  lượt trước trước khi bắt đầu lượt mới (commit `5789f8d`).
+  lượt trước trước khi bắt đầu lượt mới (commit `f3460b2`).
 - **Kết quả.** Không còn cảnh hai job chồng nhau; cancel một lượt không ảnh hưởng lượt khác;
   UI phản ánh đúng trạng thái slot. Test: `ProcessSupervisorTests` (lease section),
   `ConversionQueueFlowTests`.
 - **Bằng chứng.** `Sources/Core/CLILease.swift`, `Sources/Conversion/ConversionPipeline.swift`,
-  commit `10b6446`, `5789f8d`.
+  commit `7576f86`, `f3460b2`.
 
 ### H3. Sửa lỗi menu-bar ngốn CPU và RAM (bản 2.0.1)
 
@@ -276,14 +276,14 @@ toolchain trực tiếp — mọi thứ đi qua M.
   không còn bị treo. Ghi nhận trong `CHANGELOG.md` mục 2.0.1 ("no longer gets stuck using your
   whole processor"). Test: `Tests/MenuBarIconStateTests.swift` (181 dòng) kiểm tra bảng
   `look(mode:needsAttention:updateAvailable:pulsing:dimmed:)` và việc pulse chỉ chạy khi cần.
-- **Bằng chứng.** commit `92db676`, `Sources/Features/Shared/MenuBarIconState.swift`,
+- **Bằng chứng.** commit `0ec9348`, `Sources/Features/Shared/MenuBarIconState.swift`,
   `Sources/Features/Shared/MenuBarMark.swift`, `Tests/MenuBarIconStateTests.swift`,
   `CHANGELOG.md` (mục 2.0.1).
 
 ### H4. Chuỗi cung ứng build: pin engine bằng sha512, bundle node universal, gate minos
 
 - **Vấn đề.** Trước 2.0.1 app tải engine lúc chạy và tự kiểm tra/sửa (`Sources/CLIUpdater.swift`,
-  đã bị xoá trong `f39ad0b`). Nghĩa là: cần mạng cho lần chuyển đổi đầu, engine có thể bị thay
+  đã bị xoá trong `7dbb252`). Nghĩa là: cần mạng cho lần chuyển đổi đầu, engine có thể bị thay
   giữa các lần chạy, và một lần cài hỏng làm cả app không dùng được. Bản thân engine cũng cần
   một runtime `node` mà người dùng không phải cài.
 - **Cách làm.**
@@ -304,8 +304,8 @@ toolchain trực tiếp — mọi thứ đi qua M.
   `ARCHS` không làm rơi Intel (ARCHS được khai báo tường minh ở cấp project).
 - **Bằng chứng.** `Resources/bin/fetch-engine.sh`, `Resources/bin/fetch-node.sh`,
   `Sources/Core/EnginePin.swift`, `scripts/pin-engine.sh`, `scripts/release.sh`
-  (`check_node_minos`), `project.yml` (`preBuildScripts`, `ARCHS`), commit `f39ad0b`,
-  `1d52531`, `1e29428`, `669c72b`, `1c16252`.
+  (`check_node_minos`), `project.yml` (`preBuildScripts`, `ARCHS`), commit `7dbb252`,
+  `692d3a9`, `6614e8b`, `5d9f26d`, `82b4ce6`.
 
 ### H5. Ký lại extension giữ nguyên entitlements (trong app và bằng script)
 
@@ -325,7 +325,7 @@ toolchain trực tiếp — mọi thứ đi qua M.
   chứng chỉ) được xử lý tường minh bằng ad-hoc + cảnh báo, không im lặng. Cùng logic có sẵn
   dạng CLI trong `scripts/re-sign.sh` cho người dùng terminal.
 - **Bằng chứng.** `Sources/Features/Resign/ExtensionResigner.swift`, `scripts/re-sign.sh`,
-  commit `551f7bc`, `fdfb2f3`, `2de8014`.
+  commit `551f7bc`, `fdfb2f3`, `3a45d1c`.
 
 ### H6. Giám sát sức khoẻ extension theo đúng cách Safari từ chối
 
@@ -345,7 +345,7 @@ toolchain trực tiếp — mọi thứ đi qua M.
   menu-bar và banner Settings dùng chung một nguồn; không có thông báo lặp.
 - **Bằng chứng.** `Sources/Features/Health/ExtensionHealthMonitor.swift`,
   `Sources/Features/Resign/ExtensionResigner.swift` (`health`, `isRegistered`),
-  `Sources/Features/Health/HealthBanner.swift`, commit `33ae106`, `d93310f`, `2d6fe87`.
+  `Sources/Features/Health/HealthBanner.swift`, commit `33ae106`, `d93310f`, `7257d50`.
 
 ### H7. Báo lỗi một nút: cắt log, khử định danh, gửi một lần
 
@@ -370,7 +370,7 @@ toolchain trực tiếp — mọi thứ đi qua M.
   `Sources/Features/Health/LogRedactor.swift`, `Sources/Features/Health/ReportUploader.swift`,
   `Sources/Features/Health/ReportStore.swift`, `Sources/Features/Health/DiagnosticsExport.swift`,
   `Tests/ReportExcerptTests.swift`, `Tests/LogRedactorTests.swift`, `Tests/ReportUploaderTests.swift`,
-  commit `949534a`, `76812cc`, `b3df500`, `e281b14`.
+  commit `17b8be1`, `b9eb783`, `1550f08`, `88d83ae`.
 
 ### H8. Đọc LevelDB + giải nén Snappy để mang cài đặt extension từ Chrome sang
 
@@ -393,7 +393,7 @@ toolchain trực tiếp — mọi thứ đi qua M.
   `Sources/Features/KeepSettings/SeedScriptBuilder.swift`,
   `Sources/Features/KeepSettings/BackgroundHookPatcher.swift`,
   `Tests/LevelDBReaderTests.swift`, `Tests/SnappyTests.swift`, `Tests/SeedScriptBuilderTests.swift`,
-  `Tests/BackgroundHookPatcherTests.swift`, commit `3af2ef0`, `03ace05`.
+  `Tests/BackgroundHookPatcherTests.swift`, commit `3725716`, `2d86146`.
 
 ---
 
@@ -406,7 +406,7 @@ toolchain trực tiếp — mọi thứ đi qua M.
 - **Test host tự cô lập.** `TestHost.isRunning` (`Sources/App.swift`) chặn mọi việc khởi động
   chạm đĩa/mạng/login item. `HistoryStore.testHostState` cấp thư mục tạm **và** `UserDefaults`
   suite riêng, xoá sạch mỗi lần chạy; `TestHostWindowGuard` tắt autosave/restore cửa sổ để test
-  không ghi vào preferences thật. Commit `8f058d6`, `5ba702a`.
+  không ghi vào preferences thật. Commit `22007fa`, `f95851b`.
 - **Fixture là chương trình thật.** `Tests/Fixtures/fake-cli/` chứa `burst.sh`,
   `stderr-first.sh`, `ignore-term-sleep.sh`, `trap-term-sleep.sh`, `leave-grandchild.sh` — test
   supervisor chạy shell thật để kiểm tra hành vi tín hiệu, không mock.
@@ -434,7 +434,7 @@ toolchain trực tiếp — mọi thứ đi qua M.
   `CODE_SIGNING_ALLOWED=NO` → `ditto` sang thư mục tạm → ký inside-out → `codesign --verify
   --deep` → thay `/Applications`. Chi tiết đáng chú ý: `pkill` chỉ khớp **đường dẫn tuyệt đối**
   của app đã cài (`^/Applications/Agent Duck[.]app/Contents/MacOS/Agent Duck( |$)`), nên bản Dev
-  chạy cùng tên executable từ chỗ khác không bị giết (commit `3e41375`).
+  chạy cùng tên executable từ chỗ khác không bị giết (commit `7016871`).
 - **`scripts/gen-copy.py`** sinh 4 bảng `.strings` từ 14 file JSON nguồn, sắp key để diff ổn
   định, và **fail** nếu một entry thiếu ngôn ngữ hoặc placeholder `%@`/`%d` khác nhau giữa các
   biến thể — vì call site truyền một bộ tham số cho mọi biến thể. `--check` được gọi trong
@@ -471,7 +471,7 @@ Cơ chế đáng chú ý:
 - **Quy tắc đặt version cho beta**: Sparkle so sánh bằng `sparkle:version` và bộ so sánh dừng ở
   dấu gạch đầu tiên, nên `2.0.5-beta` sẽ **bằng** `2.0.5`. Vì vậy hậu tố `-beta` chỉ để người
   đọc; feed và build number mang số trần; và một bản official phải mang số **kế tiếp**
-  (`2.0.5-beta` → `2.0.6`). Preflight ép đúng điều này (commit `225a3f3`).
+  (`2.0.5-beta` → `2.0.6`). Preflight ép đúng điều này (commit `c2f8f77`).
 - **Thứ tự có chủ ý**: DMG được publish và verify **trước** khi appcast được commit/tag/push, nên
   một lần chạy hỏng trước điểm đó không làm feed nào trỏ vào thứ không tồn tại.
 - **Không có bước notarization** trong `scripts/release.sh` (không có `notarytool`/`stapler`

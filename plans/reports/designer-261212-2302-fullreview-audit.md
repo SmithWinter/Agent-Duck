@@ -2,7 +2,7 @@
 
 - **Ngày:** 2026-12-12 (Asia/Saigon)
 - **Vai trò:** Designer (read-only với code)
-- **Phạm vi diff:** `v3.0.13-beta..HEAD` (`0fd9490`) trên nhánh `main`
+- **Phạm vi diff:** `v3.0.13-beta..HEAD` (`b5eb708`) trên nhánh `main`
 - **Chuẩn đối chiếu:** Token gốc của app tại [Theme.swift](/Users/merlindumbledore/Projects/Vibeduck/Sources/Theme.swift) và [Sources/Design/](/Users/merlindumbledore/Projects/Vibeduck/Sources/Design) (tuân thủ clean-room ADR-0005, không đối chiếu sản phẩm ngoài)
 
 ---
@@ -56,7 +56,7 @@
 
 ---
 
-## 2. Eyeball Sample App Convert (Bằng Chứng Cho Fix O1 `d882675`)
+## 2. Eyeball Sample App Convert (Bằng Chứng Cho Fix O1 `f850000`)
 
 - **Sample kiểm tra:** `/Users/merlindumbledore/Projects/Vibeduck/.build/o1-eyeball/O1 Eyeball Sample.app` (bundle ID `com.smithwinter.o1eyeball`).
 - **Tên hiển thị mong đợi từ `Info.plist`:**
@@ -87,7 +87,7 @@
 ## 3. Chấm Lại Finding Cũ — Pill Wrap `"Open Full Disk Access"`
 
 - **Vị trí:** [SetupView.swift:168-183](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Setup/SetupView.swift#L168-L183)
-- **Trạng thái trên cây hiện tại (`HEAD 0fd9490`):** **Vẫn còn nguyên** (chưa sửa, đúng phạm vi wave này chỉ ghi nhận không tự sửa).
+- **Trạng thái trên cây hiện tại (`HEAD b5eb708`):** **Vẫn còn nguyên** (chưa sửa, đúng phạm vi wave này chỉ ghi nhận không tự sửa).
   - Cụ thể, nhánh fallback dọc `VStack(alignment: .leading, spacing: Theme.Space.sm)` tại [SetupView.swift:176-182](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Setup/SetupView.swift#L176-L182) vẫn đặt `HStack { trailing(...); Spacer(minLength: 0) }` thẳng mép trái dưới vòng tròn `StepBadge` `28×28`, thiếu khoảng thụt lề `40pt` (`28pt` badge + `12pt` `Theme.Space.md`) để thẳng hàng với cột tiêu đề/mô tả của dòng.
   - Mức độ: **Polish** (không che mất chữ, không vỡ layout, không chặn ship; giữ trong backlog follow-up polish).
 

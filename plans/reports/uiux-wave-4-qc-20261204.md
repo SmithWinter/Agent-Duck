@@ -2,7 +2,7 @@
 
 Auditor: GLM 5.3 (QC, read-only). Executor report:
 `plans/reports/uiux-wave-4-executor-20261204.md`. Diff audited:
-`git diff e8107fc..102c338` (six commits, nine source files, +161/−22).
+`git diff f200a70..9d122c9` (six commits, nine source files, +161/−22).
 
 Verification actually run by this audit: full diff read; `git log` with bodies;
 independent re-sweep of all 113 `withAnimation` / `.animation(` / `.transition(`

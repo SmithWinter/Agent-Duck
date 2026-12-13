@@ -1,6 +1,6 @@
 ---
 title: "Phân biệt extension native (Safari gốc) với extension đã chuyển từ Chrome trong quét và ký lại — vá signing fail khi re-sign nhầm app native"
-status: planned 2026-11-26 — sau khi 3.0.0 đã publish (v3.0.0, tag eee2091); đây là patch tiếp theo, PM quyết định version (dự kiến 3.0.1) sau khi QC SHIP
+status: planned 2026-11-26 — sau khi 3.0.0 đã publish (v3.0.0, tag cfae8a2); đây là patch tiếp theo, PM quyết định version (dự kiến 3.0.1) sau khi QC SHIP
 created: 2026-11-26
 ---
 

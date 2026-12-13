@@ -1,6 +1,6 @@
 ---
 title: "Window không on-top khi bấm Mở Agent Duck (Menu bar) hoặc double-click Dock icon"
-status: DONE — 2 vòng review: b3bfedc (fix chính) + 4cc52e0 (PM fix F1/F2 của QC v1) + 5ebc910/85ce33c (vòng 2 phát hiện hold thừa khi app đã active) + QC v1/v2 đều SHIP; PM full gate all green 885/0; chưa push, cần 5 thao tác tay GUI trước publish
+status: DONE — 2 vòng review: b939500 (fix chính) + cb6287b (PM fix F1/F2 của QC v1) + c73e8d6/eb71c6b (vòng 2 phát hiện hold thừa khi app đã active) + QC v1/v2 đều SHIP; PM full gate all green 885/0; chưa push, cần 5 thao tác tay GUI trước publish
 created: 2026-12-01
 ---
 

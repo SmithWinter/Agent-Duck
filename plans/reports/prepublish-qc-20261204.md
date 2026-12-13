@@ -1,14 +1,14 @@
 # Pre-publish QC audit — GLM 5.3 (2026-12-04)
 
-Range audited: executor's new diff `6490c0a..HEAD` (four commits), spot-checks over
-`v3.0.6-beta..6490c0a`. Executor report:
+Range audited: executor's new diff `ac9363a..HEAD` (four commits), spot-checks over
+`v3.0.6-beta..ac9363a`. Executor report:
 [prepublish-executor-20261204.md](prepublish-executor-20261204.md).
 Role per `AGENTS.md` §Điều phối đa agent: read-only audit of the executor's fixes,
 ruling on objections, SHIP/NO-SHIP verdict.
 
-Method: every line of `c114b25` read against the whole
+Method: every line of `23ae296` read against the whole
 `StatusItemController.swift` and the animation lifecycle; the pre-fix behaviour
-traced back through `e62b009`; the test suite, both docs commits, and the
+traced back through `11ec994`; the test suite, both docs commits, and the
 executor's wider "clean" claims re-verified with cheap read-only checks
 (`git diff`/`grep`, `gen-copy.py --check`, an independent test-method count).
 No builds were run by QC; the executor's green suite runs are cited, not
@@ -18,9 +18,9 @@ re-executed.
 
 ### F1 — an interrupted cross-fade left the menu-bar icon at 25 % opacity. Verdict: PASS
 
-`c114b25`, [StatusItemController.swift](../../Sources/Features/Shared/StatusItemController.swift).
+`23ae296`, [StatusItemController.swift](../../Sources/Features/Shared/StatusItemController.swift).
 
-**Mechanism claim verified.** `e62b009` made a look arriving mid-fade bump
+**Mechanism claim verified.** `11ec994` made a look arriving mid-fade bump
 `fadeGeneration` on the direct path but left the opacity alone: the abandoned
 fade-out's layer animation (key `"opacity"`) kept driving the presentation to
 the trough, its completion now returned before the fade-in, and the animator
@@ -67,7 +67,7 @@ of settling — within an 80 ms window that reads as the swap itself.
 
 ### F2 — widget comments described an app group that does not exist. Verdict: PASS
 
-`2c0da92`. Both comment fixes (project.yml target header,
+`d2a163b`. Both comment fixes (project.yml target header,
 [ConversionWidget.swift](../../Widget/ConversionWidget.swift)) now describe the
 widget's own sandbox container, which is exactly what
 [WidgetSnapshot.swift](../../Sources/Core/WidgetSnapshot.swift) and
@@ -77,12 +77,12 @@ Comment-only; no behaviour change; the corrected text matches the code.
 
 ### F3 — README test count was wrong. Verdict: PASS
 
-`136cf9f`. Independently counted: `grep -rc "func test" Tests/` sums to **954**
+`ffbacaf`. Independently counted: `grep -rc "func test" Tests/` sums to **954**
 test methods across 89 files — the README's new number is exact, not just taken
 from the executor's run log. The engine's 316 is the executor's reported figure
 (not re-run by QC).
 
-## Spot-checks on the wider range `v3.0.6-beta..6490c0a`
+## Spot-checks on the wider range `v3.0.6-beta..ac9363a`
 
 - **Clean-room (shipped artifacts): PASS.** Nothing added in the range mentions
   the competitor in `Sources/`, `Extension/`, `Widget/`, `Resources/`,
@@ -146,7 +146,7 @@ from the executor's run log. The engine's 316 is the executor's reported figure
 - **QC-N1 (INFO, pre-existing):** if Reduce Motion is switched on mid-fade and
   no further look arrives, the in-flight completion still runs its 120 ms
   fade-in — a residual opacity ease under Reduce Motion. The sequence started
-  while RM was off and is opacity-only; defensible, and `c114b25` neither
+  while RM was off and is opacity-only; defensible, and `23ae296` neither
   introduced nor worsened it.
 - **QC-N2 (INFO):** `restoreOpacity` snaps mid-dip opacity to full instead of
   settling — a sub-80 ms visual pop on interrupt, consistent with the "one

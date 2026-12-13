@@ -1,8 +1,8 @@
 # Deep-review toàn bộ trước publish — Developer
 
 Vai trò: Developer (deep-review nhánh code của diff `v3.0.13-beta..HEAD`, không
-verify lại acceptance đã xanh). Base `v3.0.13-beta` → làm việc trên `caee36e` (3
-commit của tôi: `1b3613c`, `0c9117d`, `caee36e`), rồi commit chính report này lên
+verify lại acceptance đã xanh). Base `v3.0.13-beta` → làm việc trên `d9cc179` (3
+commit của tôi: `fe65d37`, `9fee255`, `d9cc179`), rồi commit chính report này lên
 trên. Máy macOS 27.3 arm64, timezone Asia/Saigon. Không push, không bump version.
 
 Phạm vi đã đọc hết: `Engine/Sources/EngineCore/{HostTemplate,Install,Packaging,
@@ -23,9 +23,9 @@ comment sai mô tả hành vi đã bị xoá:
 
 | Commit | Nội dung | Vùng |
 |---|---|---|
-| `1b3613c` | fix(engine): script welcome ghi tên app, không chỉ trang HTML | Engine assembly (C11) |
-| `0c9117d` | fix(setup): template có hai appex là bản cài hỏng | App ↔ engine contract |
-| `caee36e` | docs(queue): bỏ câu mô tả "Xcode stop" không còn tồn tại | Comment lệch code |
+| `fe65d37` | fix(engine): script welcome ghi tên app, không chỉ trang HTML | Engine assembly (C11) |
+| `9fee255` | fix(setup): template có hai appex là bản cài hỏng | App ↔ engine contract |
+| `d9cc179` | docs(queue): bỏ câu mô tả "Xcode stop" không còn tồn tại | Comment lệch code |
 
 Còn một finding **chưa fix** (OBJECTION O1) mà tôi cho là finding nặng nhất về
 mặt người dùng thấy: app đã convert mở ra với tiêu đề cửa sổ và menu bar ghi
@@ -114,7 +114,7 @@ C11: không đụng đầu ra convert — chỉ là check read-only trong app.
 `runEnded` ghi "except for an Xcode stop, which ends the batch", trong khi
 `StopReason.needsXcode` và `RunEnd.needsXcode` đã bị xoá khỏi diff này; thứ duy
 nhất kết thúc lô là cancel của người dùng. Comment sửa lại đúng hành vi (commit
-`caee36e`, không có test — comment-only).
+`d9cc179`, không có test — comment-only).
 
 ---
 
@@ -240,12 +240,12 @@ như argument; chỉ dùng DerivedData `.build/dd-devreview`, không chạm `.bu
 
 ## C11
 
-`1b3613c` đụng đầu ra convert (assembly `.app`: nội dung `Script.js` của app được
-đóng). Cần batch-test lấy mẫu store ngẫu nhiên trước khi coi là xong. `0c9117d` và
-`caee36e` không đụng đầu ra.
+`fe65d37` đụng đầu ra convert (assembly `.app`: nội dung `Script.js` của app được
+đóng). Cần batch-test lấy mẫu store ngẫu nhiên trước khi coi là xong. `9fee255` và
+`d9cc179` không đụng đầu ra.
 
 ## Status
 
 Status: DONE_WITH_CONCERNS
 Summary: Hai bug thật đã fix kèm test hẹp (script welcome của app convert không còn ghi "HostTemplate"; setup không còn báo sẵn sàng cho template hai appex), engine 370 test và full gate 1066 test xanh trên `.build/dd-devreview`.
-Concerns/Blockers: O1 — tiêu đề cửa sổ và menu bar của app đã convert vẫn ghi "HostTemplate" (nằm trong nib đã biên dịch, không có test tự động, cần PM quyết + Designer eyeball + rebuild template); O2 — giả định "add mới ⇒ UUID mới" của bước confirm registration chưa có bằng chứng daemon thật, cần Tester convert hai lần với `--install`; `1b3613c` thuộc C11 nên cần batch-test store trước khi ship.
+Concerns/Blockers: O1 — tiêu đề cửa sổ và menu bar của app đã convert vẫn ghi "HostTemplate" (nằm trong nib đã biên dịch, không có test tự động, cần PM quyết + Designer eyeball + rebuild template); O2 — giả định "add mới ⇒ UUID mới" của bước confirm registration chưa có bằng chứng daemon thật, cần Tester convert hai lần với `--install`; `fe65d37` thuộc C11 nên cần batch-test store trước khi ship.

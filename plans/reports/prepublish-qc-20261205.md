@@ -6,8 +6,8 @@ and build numbers quoted from the executor's run were not re-executed (out of
 read-only scope); every code-level claim below was re-derived from
 `git show`/`git diff` of the range and from HEAD sources.
 
-Range re-verified: 6 commits — `3ca35ae`, `6828744`, `8938ad2`, `cadcce9`,
-`6aebc87`, plus the executor's report commit `c37c7a0`.
+Range re-verified: 6 commits — `078dcfb`, `e6514b2`, `9158976`, `04d89f3`,
+`9e604e8`, plus the executor's report commit `6ff28f8`.
 
 ```text
 Status: DONE_WITH_CONCERNS
@@ -119,7 +119,7 @@ up through extracting/installing/postpone-waiting, and `UpdateLogSheet` derives
 clears `logCancellation` after the download completes. Clicking "Cancel
 download" during install/waiting then invokes Sparkle's download-stage
 cancellation closure after the download has finished — behaviour unverified
-(plausibly aborts the session, plausibly inert). Introduced by `6828744`,
+(plausibly aborts the session, plausibly inert). Introduced by `e6514b2`,
 adjacent to finding 5's product decision; suggest the PM settle it together
 with the finding-5 improvement rather than shipping another blind button.
 Evidence: [UpdaterUserDriver.swift:224-278](/Users/merlindumbledore/Projects/Vibeduck/Sources/UpdaterUserDriver.swift)
@@ -177,7 +177,7 @@ sound. The only ordering weakness is the accepted finding 6.
 
 ## OBJECTIONS ruling
 
-- **"The feature claim in 6828744 is only half delivered" (executor objection
+- **"The feature claim in e6514b2 is only half delivered" (executor objection
   on finding 5):** SUSTAINED, as refined above — on the manual path both the
   waiting line and the deferred-to-quit line are invisible, and the plain
   installing alert is the only UI. The executor is right that this needs a PM

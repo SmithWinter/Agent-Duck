@@ -43,7 +43,7 @@ func showUserInitiatedUpdateCheck(cancellation: @escaping () -> Void) {
 
 Root cause. `presentSheet` takes the modal branch when `NSApp.keyWindow == nil` ([line 378-386](/Users/merlindumbledore/Projects/Vibeduck/Sources/UpdaterUserDriver.swift:378)) and calls `alert.runModal()`, which does not return until a button is pressed. Therefore `checkAlert` stays `nil` for the whole check, so every terminal callback — `showUpdateFound`, `showUpdateNotFoundWithError`, `showUpdaterError` — calls `dismissCheckAlert()`, which does nothing.
 
-Two visible consequences, both on the scenario commit `bf533a3` ("show update-check feedback when no window is open") was written for:
+Two visible consequences, both on the scenario commit `23f7201` ("show update-check feedback when no window is open") was written for:
 
 1. The "Checking for Updates…" alert stays on screen after the check ends, and the result alert (`showUpdateFound` / not-found / error) runs as a *nested* app-modal on top of it. When the user answers the result alert and returns, the checking alert is still there. Clicking its Cancel then fires `cancellation()` — the closure ignores the response (`{ _ in cancellation() }`) — aborting a check that already finished.
 2. `NSApp.keyWindow` at that moment is the stranded `NSAlert` panel, so the download log panel from `presentLogPanel()` sheets onto the alert instead of the main window, i.e. onto a window that is itself modal.
@@ -160,7 +160,7 @@ That test fails today (light: 3.83 and 3.92), which is the honest state of the p
 
 ---
 
-## Finding 3 — SHOULD-FIX: `c0dba2f` introduced three nested scroll regions in FeedbackSheet
+## Finding 3 — SHOULD-FIX: `381c016` introduced three nested scroll regions in FeedbackSheet
 
 Evidence: [FeedbackSheet.swift:54](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Health/FeedbackSheet.swift:54) outer `ScrollView`; [:79](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Health/FeedbackSheet.swift:79) stats block `ScrollView` (104 pt); [:99](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Health/FeedbackSheet.swift:99) full-report `ScrollView` (160 pt) inside the `DisclosureGroup`.
 
@@ -198,7 +198,7 @@ Evidence:
 - [:105](/Users/merlindumbledore/Projects/Vibeduck/docs/features/shared.md:105): table row `| Sources/Features/Shared/ExtensionGlyph.swift | Icon extension hoặc monogram |`
 - [:100](/Users/merlindumbledore/Projects/Vibeduck/docs/features/shared.md:100): "`deliveriesItem` `:134`"
 
-Root cause. `8efc355`/`6bc1880` deleted `ExtensionGlyph.swift` (zero references remain in `Sources/` and `Tests/` — I verified) and `012fffa` renamed `deliveriesItem` to `recentItem` ([StatusItemController.swift:261](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Shared/StatusItemController.swift:261)). The docs table still lists the file as an existing source and names a member that no longer exists.
+Root cause. `8703c4c`/`7efd33c` deleted `ExtensionGlyph.swift` (zero references remain in `Sources/` and `Tests/` — I verified) and `1636aae` renamed `deliveriesItem` to `recentItem` ([StatusItemController.swift:261](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Shared/StatusItemController.swift:261)). The docs table still lists the file as an existing source and names a member that no longer exists.
 
 Fix: replace the `ExtensionGlyph` sentence with `HistoryIcon` in `Sources/Design/Components.swift`, delete the table row, and change `deliveriesItem` `:134` to `recentItem` `:261` with the current line numbers. No test; this is the docs-impact rule, and the pre-publish pipeline includes docs.
 
@@ -226,7 +226,7 @@ That asserts Foundation's behaviour on an empty domain, not the app's. It passes
 
 Evidence: [TerminalLogView.swift:79](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Shared/TerminalLogView.swift:79) `if isRunning { Cursor(isSolid:).id(shown.count) }`; [:88](/Users/merlindumbledore/Projects/Vibeduck/Sources/Features/Shared/TerminalLogView.swift:88) `proxy.scrollTo(shown.count, anchor: .bottom)`.
 
-`scrollTo(shown.count)` resolves only because the cursor carries that id, and the cursor exists only while `isRunning`. When a run ends, `startRevealing()` sets `visible = total` in one update, so `isRunning == false` and no id `shown.count` is in the tree at the moment `onChange(of: shown.count)` fires — the final reveal does not scroll. The new `followsTheEnd` guard makes this path load-bearing (before `c0dba2f` the same no-op was silent). Fix: give the trailing element an id that outlives the run, e.g. keep `Cursor` mounted with `opacity(isRunning ? 1 : 0)` and `.accessibilityHidden(true)`, so `.id(shown.count)` always exists. Test: none practical; note it as pre-existing, now reachable.
+`scrollTo(shown.count)` resolves only because the cursor carries that id, and the cursor exists only while `isRunning`. When a run ends, `startRevealing()` sets `visible = total` in one update, so `isRunning == false` and no id `shown.count` is in the tree at the moment `onChange(of: shown.count)` fires — the final reveal does not scroll. The new `followsTheEnd` guard makes this path load-bearing (before `381c016` the same no-op was silent). Fix: give the trailing element an id that outlives the run, e.g. keep `Cursor` mounted with `opacity(isRunning ? 1 : 0)` and `.accessibilityHidden(true)`, so `.id(shown.count)` always exists. Test: none practical; note it as pre-existing, now reachable.
 
 Related risk worth a manual check, not a finding: `onScrollGeometryChange` and `onChange(of: shown.count)` are order-dependent. If geometry is evaluated before the scroll inside a reveal tick, `followsTheEnd` flips false and auto-follow stops for the session. The 24 pt threshold absorbs one 4-line tick at this font size on paper, but I have not run it.
 
@@ -235,9 +235,9 @@ Related risk worth a manual check, not a finding: `onScrollGeometryChange` and `
 ## Things I checked and found sound
 
 - **Localization.** 562 keys, exact parity across `copy/*.json`, `Copy.strings`/`CopyAgent.strings` in both languages; `gen-copy.py --check` ok; no dangling `menubar.deliveries.*` or `menubar.menu.deliveries`; every literal key in code resolves. The removal of the menu's second list is complete. `ExtensionHealthMonitor.swift:263` still uses `menubar.deliveries.more`, which is still defined.
-- **`DeliveredCard` head/tail (6b99083).** The `ViewThatFits(in: .vertical)` pair is sound: `tail(carryScrolls: true)` keeps the carry list's own bounded scroller (`maxHeight: 96`) only while the whole tail fits, and the fallback wraps `tail(carryScrolls: false)` so the carry list expands inline. Never two scrollers. `showsCarryDetail` is animated on the parent with `Theme.Motion.micro`/fade. Confetti overlay is `allowsHitTesting(false)` + `accessibilityHidden(true)`, and unmounts at progress 1 with a `playToken` guard.
+- **`DeliveredCard` head/tail (9562eb7).** The `ViewThatFits(in: .vertical)` pair is sound: `tail(carryScrolls: true)` keeps the carry list's own bounded scroller (`maxHeight: 96`) only while the whole tail fits, and the fallback wraps `tail(carryScrolls: false)` so the carry list expands inline. Never two scrollers. `showsCarryDetail` is animated on the parent with `Theme.Motion.micro`/fade. Confetti overlay is `allowsHitTesting(false)` + `accessibilityHidden(true)`, and unmounts at progress 1 with a `playToken` guard.
 - **Motion consolidation.** Exactly one `static func pick` and one set of spring/curve tokens, both in `Tokens.swift`; no duplicate `Animation.spring` anywhere. `RunningGearModifier`, `PulseSymbolModifier`, `BounceSymbolModifier` each carry their own `reduceMotion` guard, and `PhaseStepper.swift:202` now calls `.runningGear(running)` without the redundant argument. `StampIn` under Reduce Motion swaps the spring for the shared fade and drops the stagger — correct reasoning. Remaining literal animations (`DuckScene` beats, `DropGlyph`/`emptyFloat` 4.8 s drift, `hoverPulse`, confetti/halo) are either choreography or `!reduceMotion`-guarded at the call site.
-- **Destructive button width (69ce28e).** Removing `maxWidth: .infinity` from the style and stretching the caller's label is right; `UninstallConfirmSheet` keeps the half-row pair. `onPrimary` on `accentRedText` is pinned (5.49:1 light) — the fill choice is correct, unlike the old `accentRed` at 3.91:1.
+- **Destructive button width (80c90b9).** Removing `maxWidth: .infinity` from the style and stretching the caller's label is right; `UninstallConfirmSheet` keeps the half-row pair. `onPrimary` on `accentRedText` is pinned (5.49:1 light) — the fill choice is correct, unlike the old `accentRed` at 3.91:1.
 - **Termination retry.** The budget genuinely lives on the install, not the callback: `TerminationRetryBudget` is reset only by `showDownloadInitiated`, `applicationTerminated == true`, and teardown, and `takeAttempt` saturates at `spent` so the ten-report test is a real pin. `showInstallingUpdate` never opens a second panel; the outer `guard logPanel == nil` plus the first-report guard can't double-present.
 - **`logPanelWidth`.** `minimum 420`, `content` capped to `host - 32`; tests pin 508 / 528 / 600 / floor. `Theme.Space.xxl == 32` confirms the arithmetic.
 - **`ExtensionHealthMonitor.drainQueuedScan`.** `scanTask = nil` precedes the drain, so the replay's `guard scanTask == nil` passes; the failed-sweep path now replays too, and the new test drives a genuinely failing sweep. Correct.

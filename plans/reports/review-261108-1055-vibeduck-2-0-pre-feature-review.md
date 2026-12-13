@@ -1,6 +1,6 @@
 # Vibeduck 2.0: review before the new features
 
-Date: 2026-11-08 (Asia/Saigon). Branch `feat/2-0-hardening`, commits `2d6fe87..6a570cd` (55 commits, 134 files).
+Date: 2026-11-08 (Asia/Saigon). Branch `feat/2-0-hardening`, commits `7257d50..9a90b8a` (55 commits, 134 files).
 Method: three independent read-only reviewers (core and security, UI/UX, tests and release). The controller re-checked the top findings in code.
 Core detail: `code-reviewer-261108-1055-core-2-0-review.md`. The UI and tests reviewers returned their findings inline; they are summarized here.
 

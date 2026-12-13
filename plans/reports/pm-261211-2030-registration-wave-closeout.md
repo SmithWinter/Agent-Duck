@@ -14,17 +14,17 @@ nhận.
 
 | Commit | Nội dung |
 |---|---|
-| `65e1844` | Engine đọc lại listing PlugInKit sau khi add (lsregister trước, cửa sổ 15×1s, re-add một lần giữa chừng); daemon không liệt kê đúng path thì fail `INSTALL_FAILED` với tên appex |
-| `0c0547a` | App: nút Fix đăng ký đúng thứ tự và xác nhận từng appex; không confirm thì `ResignError.registrationUnconfirmed` hiện qua fix-failures dialog; health check giữ nguyên fail-open |
-| `9cb6631` | Đường re-install: capture UUID record cũ tại path → `pluginkit -r` best-effort → `-a` → chỉ xác nhận record có UUID mới; record cũ cùng path không thể thỏa read-back |
-| `a24d2b1` | Developer report |
+| `166db38` | Engine đọc lại listing PlugInKit sau khi add (lsregister trước, cửa sổ 15×1s, re-add một lần giữa chừng); daemon không liệt kê đúng path thì fail `INSTALL_FAILED` với tên appex |
+| `49d805f` | App: nút Fix đăng ký đúng thứ tự và xác nhận từng appex; không confirm thì `ResignError.registrationUnconfirmed` hiện qua fix-failures dialog; health check giữ nguyên fail-open |
+| `850f46e` | Đường re-install: capture UUID record cũ tại path → `pluginkit -r` best-effort → `-a` → chỉ xác nhận record có UUID mới; record cũ cùng path không thể thỏa read-back |
+| `4bd12a9` | Developer report |
 
 ## Chuỗi kiểm chứng
 
 - Developer: engine suite 335 test xanh khi bàn giao; `ExtensionResignerTests` 20/0.
-- Tester (độc lập, [report](tester-261210-1739-registration-verify.md)): 5/5 tiêu chí pass trên code + test; live conversion **tái hiện đúng bug gốc** trên đường re-install với engine chưa có `9cb6631` (exit 0, ok:true, sau đó mất đăng ký vì read-back khớp record cũ cùng path).
-- PM follow-up `9cb6631`: engine suite **340 test, 0 fail** (5 test mới); **live re-verify đúng kịch bản đó với engine mới**: exit 0, đăng ký với UUID mới tại đúng path, còn sống qua full gate.
-- QC ([ruling](qc-261211-2019-registration-ruling.md)): cả 3 commit PASS, objection của Tester được đóng bởi `9cb6631`, verdict **SHIP**.
+- Tester (độc lập, [report](tester-261210-1739-registration-verify.md)): 5/5 tiêu chí pass trên code + test; live conversion **tái hiện đúng bug gốc** trên đường re-install với engine chưa có `850f46e` (exit 0, ok:true, sau đó mất đăng ký vì read-back khớp record cũ cùng path).
+- PM follow-up `850f46e`: engine suite **340 test, 0 fail** (5 test mới); **live re-verify đúng kịch bản đó với engine mới**: exit 0, đăng ký với UUID mới tại đúng path, còn sống qua full gate.
+- QC ([ruling](qc-261211-2019-registration-ruling.md)): cả 3 commit PASS, objection của Tester được đóng bởi `850f46e`, verdict **SHIP**.
 - Full gate `scripts/test.sh`: **all green** — app suite 1041 test, 0 fail, cùng appcast writer / release dry run / re-sign refusal / copy tables / localization / batch-test picker.
 
 ## Rủi ro còn lại (đã phê duyệt là follow-up, không phải blocker)

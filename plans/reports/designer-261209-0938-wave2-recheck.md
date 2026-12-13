@@ -2,7 +2,7 @@
 
 **Ngày:** 2026-12-09 09:38 (Asia/Saigon)
 **Vai trò:** Designer (Read-only Audit)
-**Phạm vi:** `git diff 7513b80..HEAD` (9 commit local trên `main`, chưa push), đối chiếu với [designer-261208-1228-ui-audit.md](file:///Users/merlindumbledore/Projects/Vibeduck/plans/reports/designer-261208-1228-ui-audit.md) và [developer-261208-1354-ui-p1-wave.md](file:///Users/merlindumbledore/Projects/Vibeduck/plans/reports/developer-261208-1354-ui-p1-wave.md).
+**Phạm vi:** `git diff ca8bcb1..HEAD` (9 commit local trên `main`, chưa push), đối chiếu với [designer-261208-1228-ui-audit.md](file:///Users/merlindumbledore/Projects/Vibeduck/plans/reports/designer-261208-1228-ui-audit.md) và [developer-261208-1354-ui-p1-wave.md](file:///Users/merlindumbledore/Projects/Vibeduck/plans/reports/developer-261208-1354-ui-p1-wave.md).
 
 ---
 
@@ -10,7 +10,7 @@
 
 Toàn bộ **6/6 P1** trong phạm vi wave 2 (`P1-1`, `P1-2`, `P1-3`, `P1-5`, `P1-6`, `P1-7`) đều **RESOLVED** đúng theo hệ thống token `Theme` / `Theme.Motion`. Cả **3 điểm PM yêu cầu phê riêng** đều **AGREE**. Không phát hiện regression P1/P2 mới từ 9 commit; ghi nhận 3 điểm P3 nhỏ về phủ test contrast, cấu trúc `RaycastDestructiveButtonStyle`, và vị trí `AgentStamp` khi card cuộn.
 
-*(Ghi chú ngữ cảnh: `P1-4` về tiền tố `"$ $ "` trong `UpdaterUserDriver` đã được xử lý trước mốc `7513b80`; các mục `P2 #8–#15` và `P3 #16–#19` trong audit 2026-12-08 nằm ngoài phạm vi wave P1 này.)*
+*(Ghi chú ngữ cảnh: `P1-4` về tiền tố `"$ $ "` trong `UpdaterUserDriver` đã được xử lý trước mốc `ca8bcb1`; các mục `P2 #8–#15` và `P3 #16–#19` trong audit 2026-12-08 nằm ngoài phạm vi wave P1 này.)*
 
 ---
 

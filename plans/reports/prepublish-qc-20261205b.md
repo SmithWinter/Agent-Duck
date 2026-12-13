@@ -6,19 +6,19 @@ the HEAD sources, not from the executor's prose. No source, test, or CI file was
 touched; the only artifact of this pass is this report.
 
 Range: `v3.0.8-beta..HEAD`, 14 commits, 4 of them local/unpushed
-(`27b1955`, `6d12ee8`, `eedc9ea`, `39dc8e8`). `origin/main` sits at `b262c18`.
+(`bd51ae8`, `809164e`, `34e1e5a`, `699c05e`). `origin/main` sits at `0a9e79c`.
 
 ## Per-finding verdicts
 
 | # | Finding (executor claim) | Verdict | Evidence (independently checked) |
 |---|---|---|---|
-| 1 | Batch celebration could never play and hid the batch's closing title (high) | **PASS** | Defect re-derived: pre-fix (`b262c18`), the burst keyed on `.onChange(of: celebrates)` inside `ConversionQueueView`, but the panel is the *else* branch of `showsWorkspaceGrid` (`Sources/UserModeView.swift:220-227`), and `showsWorkspaceGrid` is `isRunning && itemCount > 0` (`Sources/Features/BatchConvert/ConversionQueue.swift:162`, pure rule at `:169-171`) — true for the whole run, so the view is first built only after `finish()` already flipped the batch, `.onChange` sees a baseline of `true`, never fires. `StampIn` really renders nothing at `shown == false` (`.opacity(shown ? 1 : 0)`, `Sources/Features/Animation/Motion.swift:90`), so the title gated on the same flag was lost while the subtitle stayed. Fix verified at HEAD: `isCelebrationPending` set only in `finish()` from the pure rule (`ConversionQueue.swift:481`), cleared by `dismiss()` (`:344`) and `launch()` (`:359`), consumed exactly once by `takeCelebration()` (`:152-155`); the panel takes it in `onAppear` before the Reduce Motion guard (`ConversionQueueView.swift:63-65`) and the stamp is released by the same hand-off (`stampShown = !queue.isCelebrationPending`, `:30`). All statically checkable lifecycle paths hold: partial batch → not set; retry re-arm via `launch` + `finish` (`retryFailed` at `:314-326` routes through `launch`); dismiss drops it; Reduce Motion consumes without burst (and cannot replay when toggled later). |
-| 2 | Vietnamese fix-count entry keyed `%d` never resolved (medium) | **PASS** | Defect re-derived: `b262c18` added `"Fixed %d extensions."` (confirmed via `git show b262c18:Resources/Localization/vi.lproj/Localizable.strings`, line 375 at the time); the caller interpolates `fixed: Int` (`Sources/Features/Shortcuts/VibeduckIntents.swift:148`). Independently verified with the toolchain, not assumed: `LocalizedStringResource("Fixed \(n) extensions.")` with `n: Int` reports key `Fixed %lld extensions.`, while an `Int32` interpolation reports `exit status %d` — so the entry was dead and the bare-`%d` ban would have been wrong. Fix at HEAD keys and values `%lld` (`Resources/Localization/vi.lproj/Localizable.strings:375`); the legit `Int32` entries (`"exit status %d"` `:327`, `"ditto exited with %d."` `:326` — both fed from `ProcessResult.exitCode: Int32`, `Sources/Core/ProcessSupervisor.swift:24`) are correctly untouched. |
-| 3 | Download panel's Cancel button was inert (medium, pre-existing) | **PASS** (static) | Defect re-derived in the parent commit (`6d12ee8`): `showDownloadInitiated` stored the closure (`:120`) then called `presentLogPanel()`, whose first line is `dismissLogPanel()`, which ended with `logCancellation = nil` (`:278-281`); the button reads `self?.logCancellation?()` at click time (`:252`) — nil, so a visible button did nothing. Fix at HEAD: the panel teardown no longer drops the closure (`Sources/UpdaterUserDriver.swift:278-288`); it is cleared where the download ends (extraction `:141`, install `:164`), when the floating panel is closed (`windowWillClose`, `:322`), and at session teardown (`dismissUpdateInstallation`, `:224`). Gating cross-check: the sheet only offers cancel while `canOfferCancel = isRunning && canCancel` (`:345`), and every `setCanCancel(false)` transition coincides with a closure drop, so no panel can present a cancel wired to a spent closure. No automated regression test — panel wiring needs a real `NSPanel` + Sparkle cycle; correctly listed as a manual check. |
+| 1 | Batch celebration could never play and hid the batch's closing title (high) | **PASS** | Defect re-derived: pre-fix (`0a9e79c`), the burst keyed on `.onChange(of: celebrates)` inside `ConversionQueueView`, but the panel is the *else* branch of `showsWorkspaceGrid` (`Sources/UserModeView.swift:220-227`), and `showsWorkspaceGrid` is `isRunning && itemCount > 0` (`Sources/Features/BatchConvert/ConversionQueue.swift:162`, pure rule at `:169-171`) — true for the whole run, so the view is first built only after `finish()` already flipped the batch, `.onChange` sees a baseline of `true`, never fires. `StampIn` really renders nothing at `shown == false` (`.opacity(shown ? 1 : 0)`, `Sources/Features/Animation/Motion.swift:90`), so the title gated on the same flag was lost while the subtitle stayed. Fix verified at HEAD: `isCelebrationPending` set only in `finish()` from the pure rule (`ConversionQueue.swift:481`), cleared by `dismiss()` (`:344`) and `launch()` (`:359`), consumed exactly once by `takeCelebration()` (`:152-155`); the panel takes it in `onAppear` before the Reduce Motion guard (`ConversionQueueView.swift:63-65`) and the stamp is released by the same hand-off (`stampShown = !queue.isCelebrationPending`, `:30`). All statically checkable lifecycle paths hold: partial batch → not set; retry re-arm via `launch` + `finish` (`retryFailed` at `:314-326` routes through `launch`); dismiss drops it; Reduce Motion consumes without burst (and cannot replay when toggled later). |
+| 2 | Vietnamese fix-count entry keyed `%d` never resolved (medium) | **PASS** | Defect re-derived: `0a9e79c` added `"Fixed %d extensions."` (confirmed via `git show 0a9e79c:Resources/Localization/vi.lproj/Localizable.strings`, line 375 at the time); the caller interpolates `fixed: Int` (`Sources/Features/Shortcuts/VibeduckIntents.swift:148`). Independently verified with the toolchain, not assumed: `LocalizedStringResource("Fixed \(n) extensions.")` with `n: Int` reports key `Fixed %lld extensions.`, while an `Int32` interpolation reports `exit status %d` — so the entry was dead and the bare-`%d` ban would have been wrong. Fix at HEAD keys and values `%lld` (`Resources/Localization/vi.lproj/Localizable.strings:375`); the legit `Int32` entries (`"exit status %d"` `:327`, `"ditto exited with %d."` `:326` — both fed from `ProcessResult.exitCode: Int32`, `Sources/Core/ProcessSupervisor.swift:24`) are correctly untouched. |
+| 3 | Download panel's Cancel button was inert (medium, pre-existing) | **PASS** (static) | Defect re-derived in the parent commit (`809164e`): `showDownloadInitiated` stored the closure (`:120`) then called `presentLogPanel()`, whose first line is `dismissLogPanel()`, which ended with `logCancellation = nil` (`:278-281`); the button reads `self?.logCancellation?()` at click time (`:252`) — nil, so a visible button did nothing. Fix at HEAD: the panel teardown no longer drops the closure (`Sources/UpdaterUserDriver.swift:278-288`); it is cleared where the download ends (extraction `:141`, install `:164`), when the floating panel is closed (`windowWillClose`, `:322`), and at session teardown (`dismissUpdateInstallation`, `:224`). Gating cross-check: the sheet only offers cancel while `canOfferCancel = isRunning && canCancel` (`:345`), and every `setCanCancel(false)` transition coincides with a closure drop, so no panel can present a cancel wired to a spent closure. No automated regression test — panel wiring needs a real `NSPanel` + Sparkle cycle; correctly listed as a manual check. |
 
 ## New tests — do they exercise the fixed behavior?
 
-- `Tests/ConversionQueueFlowTests.swift` (added in `27b1955`): four flows drive real
+- `Tests/ConversionQueueFlowTests.swift` (added in `bd51ae8`): four flows drive real
   batches through the existing fake harness and pin the flag's whole lifecycle —
   set on a clean finish (`:486-504`), absent on a partial one (`:508-518`), re-earned
   when Retry Failed delivers the rest (`:522-546`), dropped on dismiss
@@ -26,11 +26,11 @@ Range: `v3.0.8-beta..HEAD`, 14 commits, 4 of them local/unpushed
   against the pre-fix code (the API is new — that is inherent to "the signal has to
   live in the queue"), and the *view-side* wiring (`onAppear` take, stamp release)
   remains untested; that gap is the manual check below.
-- `Tests/LocalizationParityTests.swift:49-59` (added in `6d12ee8`): pins the exact
+- `Tests/LocalizationParityTests.swift:49-59` (added in `809164e`): pins the exact
   `%lld` key and that the value spells the same specifier. This is the right cheap
   gate for the one entry; a type-aware rule for the whole table would be its own
   change (executor objection 4 — agreed).
-- `Tests/ResignShortcutOutcomeTests.swift` (added in `b262c18`, in range): pure
+- `Tests/ResignShortcutOutcomeTests.swift` (added in `0a9e79c`, in range): pure
   wording pins for the spoken dialog; `Tests/FixAllPathParityTests.swift` was
   updated at every call site of `ResignShortcut.run` (grep confirms no other caller
   in `Sources/`).
@@ -72,7 +72,7 @@ Checked every commit `v3.0.8-beta..HEAD`, not just the executor's four.
   renders only `!reduceMotion` with `celebration > 0`, `ConversionQueueView.swift:47`;
   `onAppear` returns after consuming but before animating under Reduce Motion,
   `:64-65`), and the stamp shows unconditionally under Reduce Motion
-  (`StampIn(shown: stampShown || reduceMotion)`, `:38`). `02e1614`'s `DoneMark` /
+  (`StampIn(shown: stampShown || reduceMotion)`, `:38`). `2137986`'s `DoneMark` /
   symbol-effect simplifications rely on SF Symbol effects honouring Reduce Motion
   system-wide — plausible and behavior-preserving at the 15.0 floor
   (`project.yml:316`), but visual confirmation stays manual.
@@ -82,10 +82,10 @@ Checked every commit `v3.0.8-beta..HEAD`, not just the executor's four.
   cleanup task is `Task { @MainActor in }`, `ResignShortcut.summary` is `nonisolated`
   and pure. `UpdaterUserDriver` remains unannotated but is driven by `SPUUserDriver`
   callbacks (pre-existing pattern, unchanged isolation in range). PASS.
-- **CI-only commits** (`8a1b93e`, `e9ba392`, `dfcca7f`, `6d0baee`, `30e6f14`):
+- **CI-only commits** (`978e0a5`, `24050a3`, `2b40ab3`, `d32c019`, `7c6f00a`):
   verified against live state — GitHub Actions is green on the pushed head
-  (`b262c18`, run 47517024707, 4m38s) after the three red debugging runs
-  (`11a2d1e`, `dfcca7f`, `6d0baee`) were superseded. The xcresult upload path
+  (`0a9e79c`, run 47517024707, 4m38s) after the three red debugging runs
+  (`93a19c4`, `2b40ab3`, `d32c019`) were superseded. The xcresult upload path
   `.build/test-dd/Logs/Test/*.xcresult` matches the gate's default
   `DD=$ROOT/.build/test-dd` (`scripts/test.sh:12`). The `env -i` scrub in the Build
   Engine phase (executor objection 2) is confirmed as authored; CI green is the
@@ -97,7 +97,7 @@ Checked every commit `v3.0.8-beta..HEAD`, not just the executor's four.
 ## Remaining risks / manual checks
 
 1. **The 4 executor commits are unpushed and have not run CI.** `origin/main` is at
-   `b262c18`; CI is green there, but `27b1955`, `6d12ee8`, `eedc9ea` have only the
+   `0a9e79c`; CI is green there, but `bd51ae8`, `809164e`, `34e1e5a` have only the
    executor's local full-suite claim (`984 tests, 0 failures`), which a read-only QC
    cannot re-verify. The PM must run `bash scripts/test.sh` (and
    `swift test --package-path Engine`) on the final tree before bumping the version.
@@ -110,7 +110,7 @@ Checked every commit `v3.0.8-beta..HEAD`, not just the executor's four.
 4. **Shortcuts dialog:** run the re-sign shortcut against at least one unrepairable
    extension — the spoken dialog must name each failure with its error, and the
    Vietnamese rendering must say "Đã sửa N tiện ích." with the real count.
-5. **Pill alignment** (`2afe286`): long/short names and native rows must share one
+5. **Pill alignment** (`f6ffee6`): long/short names and native rows must share one
    right edge in the recent list.
 6. **Accepted design trade-off** (executor objection 3): a delivered batch's burst
    waits while something else owns the column (e.g. a store download), so it can
@@ -126,6 +126,6 @@ read-only pass cannot close: the unpushed commits' full suite (PM step) and the
 panel/animation/visual manual checks above.
 
 Status: DONE
-Summary: All three executor fixes verified PASS against independently re-derived defects (git shows of `b262c18`/`6d12ee8` parents plus HEAD sources); the whole-range sweep (14 commits) found no new bugs, layering/singletons/secrets/clean-room/localization/concurrency all clean, and both read-only gates pass at HEAD (copy tables 550 keys, literals 107/373). Remaining exposure is the unpushed commits' full test suite plus the panel and animation manual checks.
+Summary: All three executor fixes verified PASS against independently re-derived defects (git shows of `0a9e79c`/`809164e` parents plus HEAD sources); the whole-range sweep (14 commits) found no new bugs, layering/singletons/secrets/clean-room/localization/concurrency all clean, and both read-only gates pass at HEAD (copy tables 550 keys, literals 107/373). Remaining exposure is the unpushed commits' full test suite plus the panel and animation manual checks.
 Concerns/Blockers: none blocking; the four local commits have not run CI (PM must run the full suite before release), and findings 1 and 3 have view/panel wiring that only manual checks can confirm.
 Verdict: SHIP

@@ -1,6 +1,6 @@
 # QC report — window on-top activation fix (GLM 5.3, 2026-12-01)
 
-Audit commit local `b3bfedc` ("fix(menubar): bring the main window on top when opened from outside the app", cha là `6577880`), read-only. Nguồn đối chiếu: full diff của commit, ActivationPolicy.swift, SettingsWindowController.swift, App.swift, StatusItemController.swift, IntroView.swift, WhatsNewView.swift, DiagnosticsExport.swift, StatsExport.swift, ActivationPolicyTests.swift, MainWindowTests.swift, report của executor `window-on-top-deepseek-20261201.md` và plan `plans/261201-0000-window-on-top-activation/plan.md`.
+Audit commit local `b939500` ("fix(menubar): bring the main window on top when opened from outside the app", cha là `7e4341f`), read-only. Nguồn đối chiếu: full diff của commit, ActivationPolicy.swift, SettingsWindowController.swift, App.swift, StatusItemController.swift, IntroView.swift, WhatsNewView.swift, DiagnosticsExport.swift, StatsExport.swift, ActivationPolicyTests.swift, MainWindowTests.swift, report của executor `window-on-top-deepseek-20261201.md` và plan `plans/261201-0000-window-on-top-activation/plan.md`.
 
 ## Chấm từng thay đổi
 

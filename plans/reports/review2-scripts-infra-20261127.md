@@ -6,7 +6,7 @@ Scope: `scripts/batch-test.sh` (NEW --ids option), `scripts/test.sh`, `scripts/t
 
 Prior reports read: `unknown-unknowns-engine-core-deepseek-20261126.md` (U1-U7), `prepublish-executor-20261126.md` (F1-F3, fixed), `unknown-unknowns-gui-features-glm-20261126.md` (6 findings), `unknown-unknowns-infra-docs-medium-20261126.md` (INF-1..INF-10).
 
-Working tree: HEAD = d0190bc (feat(scripts): batch-test --ids). Diff scope: v3.0.0..HEAD for scripts/ only.
+Working tree: HEAD = d5fea3c (feat(scripts): batch-test --ids). Diff scope: v3.0.0..HEAD for scripts/ only.
 
 Read-only compliance: no repo file was created, modified, deleted, committed, or pushed. No `scripts/release.sh` run. No CRX files downloaded. Test runs were synthetic (bash -n, grep, short python3 heredoc probes).
 
@@ -159,7 +159,7 @@ None. All prior findings in scripts-infra scope (INF-1, INF-2, INF-3, INF-4, INF
 
 **NO-SHIP** for scripts-infra scope until SCRIPT-INFRA-1 (HIGH) is fixed.
 
-Rationale: The `--ids` option is a new feature in this release (commit d0190bc). Its primary purpose is to re-test specific extensions, but it cannot handle uppercase IDs which are common in the Chrome Web Store. This breaks the stated functionality and would cause user confusion. SCRIPT-INFRA-2 and SCRIPT-INFRA-3 are lower severity but should also be fixed in the same pass for consistency.
+Rationale: The `--ids` option is a new feature in this release (commit d5fea3c). Its primary purpose is to re-test specific extensions, but it cannot handle uppercase IDs which are common in the Chrome Web Store. This breaks the stated functionality and would cause user confusion. SCRIPT-INFRA-2 and SCRIPT-INFRA-3 are lower severity but should also be fixed in the same pass for consistency.
 
 The v3.0.0..HEAD diff successfully addresses all prior INF-1..INF-4 and INF-6 findings in the scripts-infra scope, demonstrating good hygiene. The new issues are isolated to the `--ids` feature and are straightforward to fix.
 

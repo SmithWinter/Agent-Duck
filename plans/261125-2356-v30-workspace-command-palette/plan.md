@@ -1,6 +1,6 @@
 ---
 title: "Vibeduck 3.0 — Multi-drop workspace + Command Palette (nâng UI/UX major trên nền design system hiện có)"
-status: phases 0-3 done — palette ⌘K, inline panel (2a), card grid (2b), docs lật xong, mockup min-size O7 đã render (3adb3b7), QC 2a+2b đều SHIP (qc-phase2a/2b-glm-20261126.md); bản 3.0.2 đã publish (262576d). Còn lại duy nhất: soi tay 4 tổ hợp giao diện (F3/N6, checkbox ở acceptance criteria vẫn mở) trước khi khoá plan
+status: phases 0-3 done — palette ⌘K, inline panel (2a), card grid (2b), docs lật xong, mockup min-size O7 đã render (97e3709), QC 2a+2b đều SHIP (qc-phase2a/2b-glm-20261126.md); bản 3.0.2 đã publish (10ffa1e). Còn lại duy nhất: soi tay 4 tổ hợp giao diện (F3/N6, checkbox ở acceptance criteria vẫn mở) trước khi khoá plan
 created: 2026-11-25
 reviewed: 2026-11-25 (Mistral delegate, verdict SHIP with changes — đã hợp nhất các objection vào plan này)
 ---

@@ -2,7 +2,7 @@
 title: "Pre-publish deep review of 3.0 — DeepSeek executor (diff v2.0.19..HEAD)"
 status: done_with_concerns
 created: 2026-11-26
-scope: git diff v2.0.19..74b637f (2.0.20 fixes + all of 3.0), then my fixes on top (f69ce13, 882f4c7, 9f7b36c)
+scope: git diff v2.0.19..b44ae3b (2.0.20 fixes + all of 3.0), then my fixes on top (1983623, b6fddb4, 23913c0)
 plan: plans/261125-2356-v30-workspace-command-palette/plan.md
 qc-audited: plans/reports/qc-phase2a-glm-20261126.md (F1–F6), plans/reports/qc-phase2b-glm-20261126.md (P1, N1–N6)
 ---
@@ -19,7 +19,7 @@ by code path for D1). Version, CHANGELOG and `Vibeduck.xcodeproj` were not touch
 
 ### D1 — Medium — the palette ran a command whose row the app had greyed out
 
-- **Evidence (pre-fix, 74b637f):** `Sources/Features/CommandPalette/CommandPalette.swift:143-144`
+- **Evidence (pre-fix, b44ae3b):** `Sources/Features/CommandPalette/CommandPalette.swift:143-144`
   — `case 36, 76: if filtered.indices.contains(selection) { run(filtered[selection]) }`.
   No `isEnabled()` check, while the same row renders `.disabled(!enabled)` at `:118`.
   Keyboard and pointer disagreed. Reachable case: "Convert from Web Store Link" is
@@ -27,7 +27,7 @@ by code path for D1). Version, CHANGELOG and `Vibeduck.xcodeproj` were not touch
   so Return on that greyed row opened the sheet the registry deliberately disables.
 - Secondary defect in the same handler: arrows could land on a disabled row
   (`(selection ± 1) % filtered.count`), leaving Return dead with no feedback.
-- **Fix (f69ce13):** the rule is pure data on the registry —
+- **Fix (1983623):** the rule is pure data on the registry —
   `CommandRegistry.runTarget(_:index:)` returns the command only when it is enabled and
   in range; `CommandRegistry.movedSelection(_:from:step:)` steps over greyed rows and
   wraps both ways, keeping the index when nothing else can run. The palette's key
@@ -43,7 +43,7 @@ by code path for D1). Version, CHANGELOG and `Vibeduck.xcodeproj` were not touch
   `"Đặt lại"` → **false**, `"Nhật ký".localizedCaseInsensitiveContains("nhat")` → **false**.
   In the Vietnamese localization — the primary market — a user typing `cai dat` got
   "no results" for a command visible on screen.
-- **Fix (f69ce13):** fold both sides with
+- **Fix (1983623):** fold both sides with
   `.caseInsensitive, .diacriticInsensitive, .widthInsensitive` and then `đ → d` by hand,
   because Unicode treats `đ` as its own letter: measured, `String.folding` leaves it as
   `"Đặt lại" → "đat lai"`, so the system folding alone is not enough.
@@ -59,13 +59,13 @@ by code path for D1). Version, CHANGELOG and `Vibeduck.xcodeproj` were not touch
   `finish() → vm.resetUserFlow()` (`ConversionQueue.swift:462`) was load-bearing and uncovered.
 - **Proof the gap was real (mutation run):** I inverted the reset to
   `if reason == .needsXcode, !vm.isRunning { vm.resetUserFlow() }` and ran the flow tests
-  that existed at 74b637f plus mine. Result:
+  that existed at b44ae3b plus mine. Result:
   `ConversionQueueFlowTests.swift:503: XCTAssertEqual failed: ("finishing") is not equal to ("idle")`
   and `:504: XCTAssertTrue failed - the finished batch's rows stay in the column`, while the
   pre-existing `testBatchPanelHoldsTheRowsUntilItIsDismissed` **stayed green**. That is
   exactly the blind spot QC described. Source restored byte-identically (`git status` clean
   before the docs commit) and the suite re-ran green afterwards.
-- **Fix (882f4c7):** `ConversionQueue.panelTakesColumn(isPanelVisible:isRunning:needsXcode:phase:inputPicked:storeDownloading:)`
+- **Fix (b6fddb4):** `ConversionQueue.panelTakesColumn(isPanelVisible:isRunning:needsXcode:phase:inputPicked:storeDownloading:)`
   is a pure static next to `panelVisible`/`workspaceGridVisible`, with the finish contract
   written down; `UserModeView.showsQueuePanel` is now a one-expression read of it. The
   predicate is unchanged — the view's block stayed line-neutral, so no other citation moved.
@@ -77,7 +77,7 @@ by code path for D1). Version, CHANGELOG and `Vibeduck.xcodeproj` were not touch
 
 ### D4 — Info — doc anchors and counts this change made false
 
-- **Fixed (9f7b36c):** `docs/features/batch-convert.md` cited `showsQueuePanel :233`
+- **Fixed (23913c0):** `docs/features/batch-convert.md` cited `showsQueuePanel :233`
   (now `:230`) plus 16 `ConversionQueue.swift` anchors that shifted +21 (recomputed against
   HEAD, not by arithmetic — `openSafariExtensionSettings` had already drifted by 3 before
   this review). Its verification blocks were re-run and print what they now claim:
@@ -87,7 +87,7 @@ by code path for D1). Version, CHANGELOG and `Vibeduck.xcodeproj` were not touch
   `docs/user-guide/convert-extension.md:125` `:210` → `:231`.
 - `docs/features/command-palette.md` now describes accent-insensitive search and the
   disabled-row keyboard rule, names `runTarget`/`movedSelection` in the file table, and its
-  verification block expects **477** keys instead of 478 — the What's New rewrite (6e4622a)
+  verification block expects **477** keys instead of 478 — the What's New rewrite (e2f51b9)
   deleted `whatsnew.item4.*`/`item5.*` (4 keys), so 481 → 477 and the script has printed 477
   since that commit.
 
@@ -123,7 +123,7 @@ by code path for D1). Version, CHANGELOG and `Vibeduck.xcodeproj` were not touch
 
 ## TESTS
 
-Run at HEAD `9f7b36c` (after all three commits; `/Applications/Agent Duck.app` was not
+Run at HEAD `23913c0` (after all three commits; `/Applications/Agent Duck.app` was not
 running at the time, the testhost argument was passed anyway as the brief requires).
 
 ```
@@ -146,7 +146,7 @@ $ cd Engine && swift test
 ** 279 tests, 3 skipped, 0 failures (0 unexpected) in 3.181 s
 ```
 
-- **App: 792 pass, 0 fail.** 782 at 74b637f + 10 new (5 panel rule, 3 palette keyboard,
+- **App: 792 pass, 0 fail.** 782 at b44ae3b + 10 new (5 panel rule, 3 palette keyboard,
   1 accent match, 1 column flow test).
 - **Engine: 279 pass, 3 skipped, 0 fail** — unchanged, as expected.
 - **Copy tables: 477 keys**, balanced across both modes and both languages. Note the brief
@@ -191,9 +191,9 @@ Not fixed here — each needs a product ruling, a by-hand check, or is out of sc
 
 ## Commits (local only — nothing pushed, no PR)
 
-- `f69ce13` `fix(palette): ignore accents in search and skip greyed rows on the keyboard`
-- `882f4c7` `refactor(queue): derive the panel's column rule on the queue so it is testable`
-- `9f7b36c` `docs: keep the palette and batch notes true to the code`
+- `1983623` `fix(palette): ignore accents in search and skip greyed rows on the keyboard`
+- `b6fddb4` `refactor(queue): derive the panel's column rule on the queue so it is testable`
+- `23913c0` `docs: keep the palette and batch notes true to the code`
 
 ---
 

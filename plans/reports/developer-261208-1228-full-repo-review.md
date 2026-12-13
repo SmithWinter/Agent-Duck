@@ -5,16 +5,16 @@ Ngày: 2026-12-08 12:28 (Asia/Saigon) · Vai trò: Developer (team 5 vai trò) �
 ## Outcome
 
 Tôi tìm được ba bug thật chưa có test nào đếm được, mỗi bug cùng lớp với lỗi vừa fix
-ở `bf533a3` (UI/flag bị nuốt khi app chạy menu-bar-only), và đã fix + thêm test hẹp
+ở `23f7201` (UI/flag bị nuốt khi app chạy menu-bar-only), và đã fix + thêm test hẹp
 cho từng bug trong một commit local riêng. Cả ba test mới đều đã được chứng minh
 đỏ khi thiếu fix và xanh khi có fix. Không có thay đổi public contract, không có
 mock hay dữ liệu giả, không đụng `docs/`, không đụng `project.yml`, không push.
 
 | Bug | Commit | Test |
 |---|---|---|
-| Spinner "Inspecting…" kẹt vĩnh viễn khi flow đổi input giữa lúc đọc manifest | `f269e3c` | `InputSelectionTests.testAForgottenInspectionStillEndsTheWaiting` |
-| Toggle beta channel claim một update check mà Sparkle từ chối chạy → mọi entry update tắt tới lần launch sau | `4186b31` | `UpdateChannelTests.testACheckIsClaimedOnlyWhenSparkleWillRunIt` |
-| Scan xếp hàng giữa lúc sweep chạy bị nuốt khi sweep fail, cờ queue kẹt và phát lại muộn với cờ confirming cũ | `b2ab427` | `ExtensionHealthMonitorFlowTests.testAScanQueuedBehindAFailingSweepStillRuns` |
+| Spinner "Inspecting…" kẹt vĩnh viễn khi flow đổi input giữa lúc đọc manifest | `e56abc0` | `InputSelectionTests.testAForgottenInspectionStillEndsTheWaiting` |
+| Toggle beta channel claim một update check mà Sparkle từ chối chạy → mọi entry update tắt tới lần launch sau | `063c9bc` | `UpdateChannelTests.testACheckIsClaimedOnlyWhenSparkleWillRunIt` |
+| Scan xếp hàng giữa lúc sweep chạy bị nuốt khi sweep fail, cờ queue kẹt và phát lại muộn với cờ confirming cũ | `296dc94` | `ExtensionHealthMonitorFlowTests.testAScanQueuedBehindAFailingSweepStillRuns` |
 
 ## FINDINGS
 
@@ -46,7 +46,7 @@ không bị kẹt.
 gọi `vm.resetUserFlow()`, rồi fire completion; assert `vm.inspecting == false` và
 `vm.extInfo == nil`.
 
-**Commit:** `f269e3c fix(main): end the inspection spinner when the flow leaves the input`
+**Commit:** `e56abc0 fix(main): end the inspection spinner when the flow leaves the input`
 
 ### 2. Toggle kênh beta claim một check mà Sparkle không chạy
 
@@ -56,7 +56,7 @@ gọi `vm.resetUserFlow()`, rồi fire completion; assert `vm.inspecting == fals
 
 **Vì sao là bug.** `betaChannel.didSet` đặt `checkInProgress = true` **không guard**
 rồi gọi `controller.checkForUpdatesInBackground()`. Đây đúng failure mode mà
-`bf533a3` vừa vá cho `checkForUpdates()`: Sparkle im lặng từ chối khi một check đang
+`23f7201` vừa vá cho `checkForUpdates()`: Sparkle im lặng từ chối khi một check đang
 chạy, hoặc khi updater chưa `start()` thành công (build misconfigured / không ký), và
 `checkInProgress` chỉ được xoá bởi delegate callback. Nếu Sparkle từ chối, cờ kẹt
 `true` và `canOfferUpdateCheck` ở lại `false` suốt phiên: menu item "Check for
@@ -76,7 +76,7 @@ luật lệch nhau như trước.
 started + idle + Sparkle đồng ý; không claim khi Sparkle từ chối; không claim khi đã
 có check chạy; không claim khi updater chưa start.
 
-**Commit:** `4186b31 fix(updater): stop the beta toggle claiming a check Sparkle declines`
+**Commit:** `063c9bc fix(updater): stop the beta toggle claiming a check Sparkle declines`
 
 ### 3. Scan đến giữa lúc sweep chạy bị nuốt nếu sweep fail, cờ queue kẹt
 
@@ -104,7 +104,7 @@ sweep rỗng và nhánh xử lý xong. Không đổi hành vi nào khác.
 `[:]`; gọi `scan()` hai lần liên tiếp và assert sweep được gọi 2 lần (và `scanTask`
 về `nil`). Thiếu fix thì chỉ có 1 lần.
 
-**Commit:** `b2ab427 fix(health): run the scan that arrived behind a failed sweep`
+**Commit:** `296dc94 fix(health): run the scan that arrived behind a failed sweep`
 
 ## TESTS
 

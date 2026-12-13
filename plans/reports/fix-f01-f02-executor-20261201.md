@@ -7,8 +7,8 @@ QC source: [plans/reports/uiux-waves-1-3-qc-20261201.md](uiux-waves-1-3-qc-20261
 
 Commits (local only, not pushed):
 
-- `4922171` `fix(shortcuts): repair flagged extensions through the Fix all path`
-- `9bf4320` `fix(download): refuse an oversized package before the body is written`
+- `e88fa01` `fix(shortcuts): repair flagged extensions through the Fix all path`
+- `2b31f96` `fix(download): refuse an oversized package before the body is written`
 
 ## FINDINGS
 

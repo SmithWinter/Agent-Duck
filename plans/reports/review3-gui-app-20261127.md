@@ -2,11 +2,11 @@
 
 Date: 2026-11-27. Reviewer: GLM 5.3 (`zai-glm-5-3`), read-only, QC pass over the
 fix round that followed review 2. Candidate: `git diff v3.0.0..HEAD` at
-`657fd81`. The six app-tree commits since review 2's candidate (`cb34b17`):
-`08db8bf` (R1 re-sign race), `c51987d` (R3 read-only history), `a19f4c4` (R5
-confirming-pass hold-back), `1d218cc` (R4 stale signature pill), `f35ae11` (R6
-warning logging), `c1ca85e` (dead-code removal), plus the localization pair
-`1117513`/`4de1349` and the gate `5d14519`. Nothing modified, committed, pushed
+`5afa3ef`. The six app-tree commits since review 2's candidate (`14cefc3`):
+`f585099` (R1 re-sign race), `f1fc5ac` (R3 read-only history), `92bc9ef` (R5
+confirming-pass hold-back), `68da235` (R4 stale signature pill), `39b254e` (R6
+warning logging), `12be989` (dead-code removal), plus the localization pair
+`0e1a22c`/`e25710f` and the gate `f36690d`. Nothing modified, committed, pushed
 or tagged; `scripts/release.sh` not run; no real CRX downloaded. Runs this
 pass: `git log/diff`, `grep`, `scripts/test-localization-literals.sh` (ok, 94
 literals / 347 vi keys), and the hermetic batch-test picker smoke from
@@ -21,7 +21,7 @@ Prior reports read first: `review2-gui-app-20261127.md` (R1-R6),
 
 ## FINDINGS
 
-### F1 (HIGH) — a19f4c4 introduces an unbounded confirming-scan loop for any persistent `notRegistered` finding
+### F1 (HIGH) — 92bc9ef introduces an unbounded confirming-scan loop for any persistent `notRegistered` finding
 
 `splitForConfirmation` holds back a `notRegistered` finding on a confirming
 pass whenever it is not in `pendingConfirmation`
@@ -52,7 +52,7 @@ unregistered extension — the exact population this release targets — the loo
 starts ~25 s after launch and runs for the whole session: near-continuous
 process spawning and SwiftUI invalidation, silently (no log line per scan, so
 nothing in a diagnostics export points at it). Relative to v3.0.0 this is a new
-regression: pre-`a19f4c4` the confirming pass applied everything and never
+regression: pre-`92bc9ef` the confirming pass applied everything and never
 rescheduled. The pill itself never flaps and no data is corrupted; the damage
 is resource/energy and diagnosis. No test pins it — the new pure-split test
 ([Tests/ExtensionHealthMonitorTests.swift:159-175](/Users/merlindumbledore/Projects/Vibeduck/Tests/ExtensionHealthMonitorTests.swift))
@@ -92,7 +92,7 @@ Suggested fix: add `@ObservedObject private var bulk = BulkActions.shared` to
 `ConvertExtensionCommands` (and to the UserModeView card if the stale enabled
 look bothers), and fix the comment. Cheap, low risk.
 
-### F3 (LOW) — f35ae11's warning logging is a behavior change with no test
+### F3 (LOW) — 39b254e's warning logging is a behavior change with no test
 
 `ConversionPipeline.receive` now turns non-error `.issue` events into
 `warning [category]: message` log lines
@@ -106,7 +106,7 @@ Suggested fix: one pipeline test feeding `.issue(warning)` and
 `.issue(error)` events, asserting the warning lands in the log and the error
 does not duplicate the failure line.
 
-### F4 (LOW, observation) — the 1d218cc refresh chain can ping-pong under a flapping `pluginkit`
+### F4 (LOW, observation) — the 68da235 refresh chain can ping-pong under a flapping `pluginkit`
 
 The paired `onChange` handlers in SettingsView
 ([SettingsView.swift:594-621](/Users/merlindumbledore/Projects/Vibeduck/Sources/SettingsView.swift))
@@ -120,7 +120,7 @@ Settings page specifically.
 
 ## Verification of review 2's six findings
 
-1. **R1 (MEDIUM, reconvert/store-install vs re-sign) — fixed by `08db8bf`.**
+1. **R1 (MEDIUM, reconvert/store-install vs re-sign) — fixed by `f585099`.**
    `canPickInput` gates on `extensionResignInFlight()`
    ([ConverterViewModel.swift:290-298](/Users/merlindumbledore/Projects/Vibeduck/Sources/ConverterViewModel.swift)),
    `canStartNewFlow` composes it, and the hook is installed in `BulkActions.init`
@@ -131,14 +131,14 @@ Settings page specifically.
    the batch start on `canStartNewFlow`. Pinned by
    `testPickingNewInputIsBlockedWhileAResignRuns`. Residual: F2's stale
    *disabled look* only — the race is closed by construction.
-2. **R2 (LOW-MEDIUM, missing vi strings) — fixed by `1117513` + `4de1349`, and
-   gated by `5d14519`.** Both run-timeout strings and the ten engine/archive
+2. **R2 (LOW-MEDIUM, missing vi strings) — fixed by `0e1a22c` + `e25710f`, and
+   gated by `f36690d`.** Both run-timeout strings and the ten engine/archive
    strings are in `vi.lproj/Localizable.strings`; translations read correct to
    a Vietnamese speaker (spot-checked all 12). The gate
    (`scripts/test-localization-literals.sh`) runs green here (94 literals, 347
    vi keys) and is wired into `scripts/test.sh` as the "localization literals"
    step, so the class can no longer recur silently.
-3. **R3 (LOW, read-only history was a comment) — fixed by `c51987d`.**
+3. **R3 (LOW, read-only history was a comment) — fixed by `f1fc5ac`.**
    `readOnlyFlag` reference box set in `open`'s unmovable path, refused in
    `writeFile` ([HistoryStore.swift:29,45-56,156,211](/Users/merlindumbledore/Projects/Vibeduck/Sources/Core/HistoryStore.swift));
    `ConversionHistory.persist` catches the throw and logs, so adoption and
@@ -146,16 +146,16 @@ Settings page specifically.
    ([ConversionHistory.swift:511-519](/Users/merlindumbledore/Projects/Vibeduck/Sources/ConversionHistory.swift)).
    The test drives a later `write` in the same launch and asserts the file is
    untouched — the guarantee now holds by mechanism.
-4. **R4 (LOW, stale signature pill) — fixed by `1d218cc`.** The reverse
+4. **R4 (LOW, stale signature pill) — fixed by `68da235`.** The reverse
    `onChange(of: bulk.health)` re-derives rows whose fallback shows a problem
    the monitor does not hold. Verified the loop-boundedness argument (same
    verdict written twice does not re-fire). Residual: F4.
 5. **R5 (LOW, brand-new finding applied on confirming passes) — fixed by
-   `a19f4c4`, but the fix itself has F1.** The pure split is correct and pinned
+   `92bc9ef`, but the fix itself has F1.** The pure split is correct and pinned
    (`testConfirmingPassHoldsBackOnlyBrandNewFindings`); the "brand-new" proxy
    (`!pendingConfirmation.contains`) is what misfires for already-visible
    findings.
-6. **R6 (LOW, warnings invisible) — fixed by `f35ae11`.** Non-error `.issue`
+6. **R6 (LOW, warnings invisible) — fixed by `39b254e`.** Non-error `.issue`
    events append `warning [category]: message` to the run log through the same
    `onEvent(.line)` path the ring-buffer slicing covers. Residual: F3 (no
    test).
@@ -173,7 +173,7 @@ Settings page specifically.
   same `onEvent(.line)` ring path as engine output; the instance
   `attemptLines` (used by `ConverterViewModel.swift:243`) is covered by
   `ConversionLogTests`.
-- **Dead-code removal (`c1ca85e`) is complete and safe**: no remaining caller
+- **Dead-code removal (`12be989`) is complete and safe**: no remaining caller
   of `CompatibilityCheck.verdict(fromReport:)` or
   `ConversionLog.attemptLines(of:)` anywhere in Sources/ or Tests/ (grep); the
   removed tests tested only the removed code; `CompatibilityCheck.verdict(fromLog:)`
@@ -193,7 +193,7 @@ Settings page specifically.
   adoption in a read-only launch logs and moves on.
 - **Batch-test picker** (the `scripts/test.sh` "batch test picker" step,
   hermetic dry run): selects 10 of 12 deterministically at seed 42, an empty
-  Chrome root exits nonzero, and an empty `--ids` exits 2 (`feada51`).
+  Chrome root exits nonzero, and an empty `--ids` exits 2 (`34c83a2`).
   Uppercase `--ids` acceptance needs the store source, which downloads real
   CRXs — left to the scripts reviewer; no app code involved.
 - **`SettingsView` observes `BulkActions.shared`**
@@ -224,7 +224,7 @@ removal — verifies green and ships.
 Status: DONE_WITH_CONCERNS
 Summary: five of review 2's six findings verify fixed and test-pinned; the
 localization gate runs green and is wired into test.sh; new HIGH finding: the
-a19f4c4 confirming-pass fix loops a full pluginkit sweep every ~5 s forever for
+92bc9ef confirming-pass fix loops a full pluginkit sweep every ~5 s forever for
 any persistent notRegistered finding, because already-visible findings are
 never in pendingConfirmation and get re-held and re-scheduled on every
 confirming pass. NO-SHIP until that one fix lands.

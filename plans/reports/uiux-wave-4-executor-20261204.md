@@ -1,17 +1,17 @@
 # UI/UX wave 4 executor report — sheets, menu bar, sidebar, Reduce Motion sweep (2026-12-04)
 
 Plan: `plans/261204-0000-uiux-wave-4/plan.md`, items 4.1-4.5.
-Base: `e8107fc` (main). All work is local on `main`; nothing pushed, no PR.
+Base: `f200a70` (main). All work is local on `main`; nothing pushed, no PR.
 
 ## Commits
 
 | Item | SHA | Subject |
 |---|---|---|
-| 4.1 | `62d6cf2` | feat(ui): fade content swaps in the detail sheet, health banner and report form |
-| 4.2 | `9df63ac` | feat(menubar): cross-fade the icon when its state changes |
-| 4.3 | `aef57d5` | feat(settings): animate the sidebar's agent-mode accent line |
-| 4.4 | `cf3e8c7` | fix(motion): gate the remaining hard-coded animations through Reduce Motion |
-| 4.5 | `2a37390` | feat(batch): shake a warning mark onto a row that failed |
+| 4.1 | `1dfda7e` | feat(ui): fade content swaps in the detail sheet, health banner and report form |
+| 4.2 | `18a2a04` | feat(menubar): cross-fade the icon when its state changes |
+| 4.3 | `27b1da7` | feat(settings): animate the sidebar's agent-mode accent line |
+| 4.4 | `269eb01` | fix(motion): gate the remaining hard-coded animations through Reduce Motion |
+| 4.5 | `eea8def` | feat(batch): shake a warning mark onto a row that failed |
 | report | (this commit) | docs(reports): wave-4 executor report |
 
 Nine source files touched, `+161 / -22`. No new source files, so
@@ -103,7 +103,7 @@ xcodegen generate && git status --porcelain
 # => clean: the regenerated project matches the committed one
 
 # warnings vs main, both from a clean build with a fresh derived data folder
-git worktree add --detach /tmp/vd-wave4-baseline e8107fc   # baseline build
+git worktree add --detach /tmp/vd-wave4-baseline f200a70   # baseline build
 xcodebuild clean build … | grep warning: | sort -u
 # => 37 lines on main, 37 on this branch; after normalising line numbers the
 #    warning sets are identical (24 distinct warnings), i.e. no new warnings.

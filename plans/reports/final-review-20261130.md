@@ -2,7 +2,7 @@
 
 **Date:** 2026-11-30
 **Reviewer:** independent review sub-agent (read-only)
-**Scope:** `git diff 262576d..HEAD` — `4c59936`, `161f672`, `76e0bcb`, `25491c0`, `81c5d01`, `f5c7ab7`, `16e0cd0`, `ba4ec63`, `3b70a47`
+**Scope:** `git diff 10ffa1e..HEAD` — `98d79de`, `4529f71`, `8941411`, `881f821`, `c8942d4`, `b439e93`, `509c9b2`, `4363820`, `c9c3340`
 **Branch:** main (nothing pushed; worktree clean before and after this review)
 
 Status: DONE_WITH_CONCERNS
@@ -160,7 +160,7 @@ For `.tooOld`, `Sources/Features/Setup/SetupView.swift:296` maps the action name
 4. **`DeadlineGate`.** No double resume: `continuation` is nil'd under the lock by the first `decide`, so a second caller gets `false`; the first `decide` also cancels the loser. No hang: both tasks always reach `decide` (`try? await Task.sleep` swallows cancellation and falls through). `setTimer` after `decide` is handled and cancels the timer rather than leaking it. Remaining nit: finding 6.
 5. **`resigningGenerations`.** No double-resume and no backwards-progress path I could construct: the progress callback runs on the main actor inside `Task { @MainActor in … }`, `resignProgress` is only assigned from a slice's own `lowerBound`/`upperBound`, and `abandon` moves it to the slice end. Rows at risk of sticking: finding 2 (fix-all). Late completion of a cancelled attempt cannot delete a newer attempt's generation — `resignRecord` guards on equality, which is the right call.
 6. **`originCache`.** Thread-safe (all writes under `NSLock`, reads copied out). Invalidation is incomplete: finding 3.
-7. **Clean room / secrets.** `grep -ic viaduct` over the full diff: **0**. Identifiers beginning with `__viaduct`: **0**. `~/.viaduct` paths: **0**. The new shim only uses the `__vibeduck*` prefix. `git diff --name-only 262576d..HEAD | grep -i sparkle-private-key` → none; worktree clean. Compliant.
+7. **Clean room / secrets.** `grep -ic viaduct` over the full diff: **0**. Identifiers beginning with `__viaduct`: **0**. `~/.viaduct` paths: **0**. The new shim only uses the `__vibeduck*` prefix. `git diff --name-only 10ffa1e..HEAD | grep -i sparkle-private-key` → none; worktree clean. Compliant.
 8. **Localization.** `main.xcode.too_old.title` is present with `standard` + `agent` variants in `copy-main.json` and in all four generated `Copy*.strings` (en/vi × standard/agent); the new interpolated literal has its `vi` entry in `Localizable.strings` (`"Xcode %@ is too old; …" = "Xcode %@ quá cũ; …"`, two `%@` in the same order). `python3 -I scripts/gen-copy.py --check` → ok, 479 keys. No missing string. Finding 9 is a copy-wording issue, not a missing key.
 
 ## TestsRun
@@ -185,7 +185,7 @@ All three gates pass. The critical finding is invisible to all of them, which is
 
 ---
 
-## PM resolution (2026-11-30, commit 163035c)
+## PM resolution (2026-11-30, commit 9b67440)
 
 | # | Severity | Resolution |
 |---|---|---|

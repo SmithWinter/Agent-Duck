@@ -73,7 +73,7 @@ repo lẫn trong bundle. Phần còn lại của F nằm ở §8.
 
 ## 3. Giai đoạn A — Hợp đồng và khung engine
 
-**Trạng thái: xong.** Commit `4289892` trên nhánh `feat/native-engine`.
+**Trạng thái: xong.** Commit `2ad265f` trên nhánh `feat/native-engine`.
 
 **Mục tiêu.** Chốt định dạng dòng và dựng được một binary trả lời đúng hợp đồng,
 chưa cần convert đúng.
