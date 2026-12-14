@@ -307,7 +307,7 @@ final class TrashFailureSurfaceTests: XCTestCase {
                                    "the main window must show the trash-failure banner")
         // The first-run branch follows the banner, so removing the last extension
         // from this window still leaves the warning on screen.
-        _ = try XCTUnwrap(text.range(of: "if history.records.isEmpty && vm.nativeExtensions.isEmpty",
+        _ = try XCTUnwrap(text.range(of: "if showsFirstRunChecklist {",
                                      range: banner.upperBound..<text.endIndex),
                           "the first-run branch must come after the banner")
     }

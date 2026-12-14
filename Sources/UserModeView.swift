@@ -981,12 +981,14 @@ struct RecentConversions: View {
     @ObservedObject private var setup = SetupFlow.shared
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var selected: ConversionRecord?
+    /// The record whose dossier is open, by id: looked up again on every pass, so a
+    /// rebuild or a re-sign behind the sheet shows the extension as it is now.
+    @State private var selectedID: ConversionRecord.ID?
     /// The row the pointer is over. Both kinds of row share it, so a record row
     /// and a native host row lift the same way.
     @State private var hovered: HoveredRow?
-    /// The record waiting on the remove confirmation, the same sheet Settings uses.
-    @State private var pendingRemoval: ConversionRecord?
+    /// The record waiting on the remove confirmation, by id, for the same reason.
+    @State private var pendingRemovalID: ConversionRecord.ID?
     /// Origin groups the user collapsed in this list. The group header is the
     /// fold control, same as in Settings.
     @State private var collapsedOrigins: Set<ExtensionOrigin> = []
@@ -1021,7 +1023,7 @@ struct RecentConversions: View {
                                        dismiss: { history.dismissUntrashedAlerts() })
                         .transition(trashBannerTransition)
                 }
-                if history.records.isEmpty && vm.nativeExtensions.isEmpty {
+                if showsFirstRunChecklist {
                     firstRunChecklist
                 } else {
                     summary
@@ -1071,22 +1073,48 @@ struct RecentConversions: View {
         // request is also taken on appear.
         .onAppear { adoptDetailRequest() }
         .onChange(of: detailRequest.recordID) { _ in adoptDetailRequest() }
-        .sheet(item: $selected) { rec in
-            ExtensionDetailSheet(record: rec, isBusy: !bulk.canResignOne,
-                                 resignProgress: bulk.resigningGenerations[rec.id] != nil
-                                     ? bulk.resignProgress : nil,
-                                 resign: { bulk.resignOne(rec) },
-                                 remove: { pendingRemoval = rec },
-                                 close: { selected = nil })
+        .sheet(isPresented: Binding(get: { selectedRecord != nil },
+                                    set: { if !$0 { selectedID = nil } })) {
+            if let rec = selectedRecord {
+                ExtensionDetailSheet(record: rec, isBusy: !bulk.canResignOne,
+                                     resignProgress: bulk.resigningGenerations[rec.id] != nil
+                                         ? bulk.resignProgress : nil,
+                                     resign: { bulk.resignOne(rec) },
+                                     remove: { pendingRemovalID = rec.id },
+                                     close: { selectedID = nil })
+            }
         }
-        .background(Color.clear.sheet(item: $pendingRemoval) { rec in
-            UninstallConfirmSheet(name: rec.name,
-                                  cancel: { pendingRemoval = nil },
-                                  remove: {
-                                      pendingRemoval = nil
-                                      history.remove(rec)
-                                  })
+        .background(Color.clear.sheet(isPresented: Binding(get: { pendingRemovalRecord != nil },
+                                                          set: { if !$0 { pendingRemovalID = nil } })) {
+            if let rec = pendingRemovalRecord {
+                UninstallConfirmSheet(name: rec.name,
+                                      cancel: { pendingRemovalID = nil },
+                                      remove: {
+                                          pendingRemovalID = nil
+                                          history.remove(rec)
+                                      })
+            }
         })
+    }
+
+    /// Whether the panel shows the first-run checklist. The rule lives on the model,
+    /// so it is pinned without a window.
+    private var showsFirstRunChecklist: Bool {
+        ConverterViewModel.showsFirstRunChecklist(records: history.records,
+                                                  nativeExtensions: vm.nativeExtensions,
+                                                  nativeLoaded: vm.nativeExtensionsLoaded,
+                                                  removalPending: history.pendingRemoval != nil)
+    }
+
+    /// The record whose dossier is open. Looked up each time, so the sheet shows the
+    /// latest state after a rebuild and goes blank if the record is removed.
+    private var selectedRecord: ConversionRecord? {
+        history.record(id: selectedID)
+    }
+
+    /// The record waiting on the remove confirmation, by id for the same reason.
+    private var pendingRemovalRecord: ConversionRecord? {
+        history.record(id: pendingRemovalID)
     }
 
     /// Opens the dossier a menu or shortcut asked for, then clears the request so
@@ -1095,8 +1123,8 @@ struct RecentConversions: View {
     private func adoptDetailRequest() {
         guard let id = detailRequest.recordID else { return }
         detailRequest.clear()
-        guard let rec = history.records.first(where: { $0.id == id }) else { return }
-        selected = rec
+        guard history.record(id: id) != nil else { return }
+        selectedID = id
     }
 
     private var header: some View {
@@ -1538,7 +1566,7 @@ struct RecentConversions: View {
         // marked regardless of origin.
         let showsMark = isRemoved
             || ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state)
-        return Button { selected = rec } label: {
+        return Button { selectedID = rec.id } label: {
             // Fill the row's width so the Spacer really pushes the origin pill and
             // the status mark to the right edge — otherwise each row hugs its own
             // content and the pills land at a different x per name length.
@@ -1617,7 +1645,7 @@ struct RecentConversions: View {
             .disabled(!FileManager.default.fileExists(atPath: rec.sourcePath))
             Divider()
             Button(copy("settings.extensions.row.remove", mode: mode), role: .destructive) {
-                pendingRemoval = rec
+                pendingRemovalID = rec.id
             }
         }
     }
