@@ -625,18 +625,22 @@ struct UserModeView: View {
         reportSend = .sending
         savedReport = nil
         let title = vm.failureSummary ?? copy("stats.report.title", mode: mode)
+        let entries = ConversionStatsStore.application.read()
         Task {
             let outcome = await ReportUploader.upload(title: title,
                                                       whatHappened: "",
-                                                      entries: ConversionStatsStore.application.read())
+                                                      entries: entries)
             switch outcome {
             case .sent:
                 reportSend = .sent
             case .failed:
                 reportSend = .failed
                 // The report is not lost to a dead endpoint: it goes to disk and
-                // the card says where.
-                if case .saved(let url) = ReportStore.write(DiagnosticsExport.report(DiagnosticsExport.liveInput())) {
+                // the card says where — carrying the same fields the post would.
+                if case .saved(let url) = ReportStore.write(ReportStore.text(title: title,
+                                                                            whatHappened: "",
+                                                                            entries: entries,
+                                                                            report: DiagnosticsExport.report(DiagnosticsExport.liveInput()))) {
                     savedReport = url
                 }
             case .notConfigured:
