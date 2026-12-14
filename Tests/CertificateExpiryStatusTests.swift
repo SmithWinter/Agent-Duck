@@ -61,4 +61,14 @@ final class CertificateExpiryStatusTests: XCTestCase {
         XCTAssertEqual(CertificateExpiryDialog.openXcodeDestination(xcodeApp: nil),
                        .installPage)
     }
+
+    /// The install guidance belongs to the App Store destination alone. A pending
+    /// lookup and an installed Xcode both leave the sheet exactly as it was, so a
+    /// Mac that has Xcode never sees a line about installing it.
+    func testInstallGuidanceOnlyAppearsForTheAppStoreDestination() {
+        XCTAssertTrue(CertificateExpiryDialog.showsInstallGuidance(for: .installPage))
+        XCTAssertFalse(CertificateExpiryDialog.showsInstallGuidance(for: nil))
+        XCTAssertFalse(CertificateExpiryDialog.showsInstallGuidance(
+            for: .app(URL(fileURLWithPath: "/Applications/Xcode.app"))))
+    }
 }

@@ -261,10 +261,34 @@ struct CertificateBanner: View {
     let notice: Notice
     let busy: Bool
     let resignAll: () -> Void
+    /// The installed Xcode, for the install guidance under the description.
+    /// Injected so a test does not read the machine's Spotlight index.
+    var checkXcode: () async -> URL? = { await ToolchainProbe.shared.installedXcodeApp() }
 
     @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// What this banner's Renew button would open. Nil until the lookup answers,
+    /// and nothing is drawn for nil, so the notice never blinks in and out.
+    @State private var destination: CertificateExpiryDialog.Destination? = nil
 
     var body: some View {
+        banner
+            .task { await refreshDestination() }
+            .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+                Task { await refreshDestination() }
+            }
+    }
+
+    /// The lookup behind the guidance line: absent Xcode means Renew opens the
+    /// App Store page instead of the certificate, and the banner says so.
+    private func refreshDestination() async {
+        let app = await checkXcode()
+        guard !Task.isCancelled else { return }
+        destination = CertificateExpiryDialog.openXcodeDestination(xcodeApp: app)
+    }
+
+    @ViewBuilder
+    private var banner: some View {
         switch notice {
         case .renewed:
             NoticeBanner(symbol: "key.fill", tint: Theme.Colors.primary,
@@ -284,10 +308,12 @@ struct CertificateBanner: View {
                          title: days == 1
                             ? copy("cert.expiry.headline_one", mode: mode)
                             : copy("cert.expiry.headline_days", mode: mode, args: [days])) {
-                Text(verbatim: copy("cert.expiry.description", mode: mode))
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.body)
-                    .fixedSize(horizontal: false, vertical: true)
+                detail {
+                    Text(verbatim: copy("cert.expiry.description", mode: mode))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } actions: {
                 openXcodeButton
             }
@@ -295,14 +321,35 @@ struct CertificateBanner: View {
             NoticeBanner(symbol: "xmark.octagon.fill", tint: Theme.Colors.accentRed,
                          title: copy("cert.expiry.headline_expired", mode: mode,
                                      args: [CertificateExpiryDialog.dateText(expires)])) {
-                Text(verbatim: copy("cert.expiry.description_expired", mode: mode))
-                    .font(Theme.Font.caption())
-                    .foregroundStyle(Theme.Colors.body)
-                    .fixedSize(horizontal: false, vertical: true)
+                detail {
+                    Text(verbatim: copy("cert.expiry.description_expired", mode: mode))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.body)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
             } actions: {
                 openXcodeButton
             }
         }
+    }
+
+    /// The description and, on a Mac without Xcode, the line that says what
+    /// Renew will actually do. Both branches share it so the notice reads the
+    /// same either side of the expiry date.
+    private func detail<Description: View>(@ViewBuilder description: () -> Description) -> some View {
+        VStack(alignment: .leading, spacing: Theme.Space.xs) {
+            description()
+            if CertificateExpiryDialog.showsInstallGuidance(for: destination) {
+                // `body`, never `mute`: this line sits on the banner's accent
+                // tint, where mute falls under AA.
+                Text(verbatim: copy("cert.expiry.needs_xcode", mode: mode))
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.body)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -4)))
+            }
+        }
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: destination)
     }
 
     private var openXcodeButton: some View {

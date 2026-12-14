@@ -44,7 +44,7 @@ thẳng vào export (`Sources/App.swift:593-603`).
    Safari`, `Bản gốc` và `Đã gỡ ngoài app` (các key `settings.extensions.status.*`,
    riêng pill native là `settings.extensions.status.native`) — pill `Bản gốc` chỉ để báo:
    extension gốc của Safari không ký lại được, dòng đó hiện lý do thay cho nút
-   ký lại (bảng của pill ở `HealthBanner.swift:75-138`).
+   ký lại (bảng của pill ở `HealthBanner.swift:75-147`).
 3. **Chấm đỏ trên icon thanh menu.** Khi có issue, icon thanh menu có chấm đỏ
    (`MenuBarMark.Badge.attention`, màu system red — `MenuBarMark.swift:10-20`),
    dòng đầu của menu thành `Có extension cần chú ý` (key
@@ -81,10 +81,16 @@ thẳng vào export (`Sources/App.swift:593-603`).
    đề `Chứng chỉ Apple Development của bạn hết hạn sau %d ngày` (key
    `cert.expiry.headline_days`, số 1 ngày là `cert.expiry.headline_one`), mô tả
    `cert.expiry.description`, và nút `Mở Xcode` (key `cert.expired.action.renew`).
+   Nút đó mở Xcode đã cài; máy chỉ có Command Line Tools thì nó mở trang Xcode
+   trên App Store, và cả sheet lẫn banner khi đó nói rõ lý do bằng dòng
+   `cert.expiry.needs_xcode` (nằm dưới hộp đường dẫn trong sheet, dưới mô tả
+   trong banner). Trạng thái Xcode được tra bất đồng bộ, không vẽ gì khi chưa có
+   câu trả lời, và tra lại mỗi lần app active — cài Xcode xong quay lại là dòng
+   đó biến mất.
    Khi mở Cài đặt, một sheet hiện lên với nút `Nhắc lại sau`
    (key `cert.expired.action.dismiss`, ẩn 1 ngày) và đường dẫn gia hạn trong
    Xcode (key `cert.expiry.path`) — sheet ở `SettingsView.swift:138`, logic
-   snooze ở `CertificateExpiryDialog.swift:8-16`. Đã hết hạn thì headline đổi
+   snooze ở `CertificateExpiryDialog.swift:8`, `:24`. Đã hết hạn thì headline đổi
    thành `cert.expiry.headline_expired` và mô tả `cert.expiry.description_expired`.
    App còn đăng thông báo nhắc tối đa mỗi ngày một lần khi sắp hết hoặc đã hết
    hạn (key `cert.notify.expired.title`). Nếu keychain có chứng chỉ MỚI hơn chứng
@@ -127,9 +133,9 @@ thẳng vào export (`Sources/App.swift:593-603`).
 |---|---|---|
 | `Sources/Features/Health/ExtensionHealthMonitor.swift` | Monitor quét sức khoẻ các extension đã cài, giữ `issues` và `removed`, watcher thư mục + quét khi kích hoạt, đăng thông báo, định tuyến click notification | class ở `:34`, `start` ở `:136`, `scanOnActivation` ở `:163`, `clearRemoved` ở `:210`, `scan` ở `:233`, `reportsAsRemoved` ở `:312`, `apply` ở `:379`, `announce` ở `:441`, `headline` ở `:484`, `HealthNotifications` ở `:495` |
 | `Sources/Features/Health/InstallFolderWatcher.swift` | `DispatchSource` trên thư mục cha của các `installedPath`, gọi lại khi thư mục đổi (xoá trong Finder là một lần rename) | class `:12`, `update` `:19`, `stop` `:34` |
-| `Sources/Features/Health/HealthBanner.swift` | `NoticeBanner` khung chung, `ExtensionHealthCopy` (pill key/symbol/tint), `ExtensionHealthPill`, `HealthBanner` (banner + nút Sửa tất cả), `CertificateBanner` | `NoticeBanner` `:5`, `ExtensionHealthCopy` `:74`, `HealthBanner` `:172`, `CertificateBanner` `:245` |
+| `Sources/Features/Health/HealthBanner.swift` | `NoticeBanner` khung chung, `ExtensionHealthCopy` (pill key/symbol/tint), `ExtensionHealthPill`, `HealthBanner` (banner + nút Sửa tất cả), `CertificateBanner` | `NoticeBanner` `:5`, `ExtensionHealthCopy` `:75`, `HealthBanner` `:180`, `CertificateBanner` `:253` |
 | `Sources/Features/Health/CertificateExpiryMonitor.swift` | Theo dõi chứng chỉ Apple Development, trạng thái `ok`/`expiringSoon`/`expired`, cờ cert mới | class `:8`, `warningWindow` 30 ngày `:25`, `status(expires:now:)` `:83`, `renewalResigned` `:93`, `notifyExpiryIfDue` `:137` |
-| `Sources/Features/Health/CertificateExpiryDialog.swift` | Sheet cảnh báo trong 30 ngày / đã hết hạn, nút Nhắc lại sau và Mở Xcode | struct `:6`, `snoozeKey` `:8`, `remindLater` `:17`, `openXcode` `:28` |
+| `Sources/Features/Health/CertificateExpiryDialog.swift` | Sheet cảnh báo trong 30 ngày / đã hết hạn, nút Nhắc lại sau và Mở Xcode | struct `:6`, `snoozeKey` `:8`, `remindLater` `:24`, `showsInstallGuidance` `:55`, `openXcode` `:69` |
 | `Sources/Features/Health/DiagnosticsExport.swift` | Gom trạng thái máy thành một file text để đính kèm báo lỗi; không tự gửi đi đâu | enum `:8`, `report(_:)` `:42`, `liveInput()` `:99`, `save()` `:118` |
 | `Sources/Features/Health/StatsExport.swift` | Ghi thống kê thu thập được ra file JSON do người dùng chọn | `save()` `:11` |
 | `Sources/Features/Health/StatsReport.swift` | Khối stats cho form gửi: giới hạn 10 mục, tiêu đề tối đa 200 ký tự và qua che | `entryLimit` `:14`, `subject` `:23`, `statsBlock` `:30` |

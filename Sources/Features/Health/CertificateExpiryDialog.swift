@@ -10,9 +10,16 @@ struct CertificateExpiryDialog: View {
     let status: CertificateExpiryMonitor.Status
     let later: () -> Void
     let openXcode: () -> Void
+    /// The installed Xcode, for the guidance under the path. Injected so a test
+    /// reads a fixed answer instead of the machine's Spotlight index.
+    var checkXcode: () async -> URL? = { await ToolchainProbe.shared.installedXcodeApp() }
 
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// What the Renew button would open. Nil until the lookup answers; nothing is
+    /// drawn for it, so a Mac that has Xcode never moves by a point.
+    @State private var destination: Destination? = nil
 
     static func remindLater(now: Date = Date()) {
         UserDefaults.standard.set(now.addingTimeInterval(86_400), forKey: snoozeKey)
@@ -40,6 +47,21 @@ struct CertificateExpiryDialog: View {
     static func openXcodeDestination(xcodeApp: URL?) -> Destination {
         guard let xcodeApp else { return .installPage }
         return .app(xcodeApp)
+    }
+
+    /// Whether the Renew button will lead somewhere other than the certificate:
+    /// true only once the lookup has said there is no Xcode to open. A pending
+    /// answer is not a reason to tell the user to install anything.
+    static func showsInstallGuidance(for destination: Destination?) -> Bool {
+        destination == .installPage
+    }
+
+    /// Asks where Renew would go. A sheet the user closed leaves the task
+    /// cancelled, so its answer never lands on the next sheet's state.
+    private func refreshDestination() async {
+        let app = await checkXcode()
+        guard !Task.isCancelled else { return }
+        destination = Self.openXcodeDestination(xcodeApp: app)
     }
 
     /// Opens the installed Xcode, where the certificate is renewed. The lookup
@@ -104,20 +126,41 @@ struct CertificateExpiryDialog: View {
                 .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
                     .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
 
-            HStack(spacing: Theme.Space.md) {
-                Button(copy("cert.expired.action.dismiss", mode: mode), action: later)
-                    .buttonStyle(.raycastGhost)
-                    .keyboardShortcut(.cancelAction)
-                    .frame(maxWidth: .infinity)
-                Button(copy("cert.expired.action.renew", mode: mode), action: openXcode)
-                    .buttonStyle(.raycastPrimary)
-                    .keyboardShortcut(.defaultAction)
-                    .frame(maxWidth: .infinity)
+            VStack(spacing: Theme.Space.md) {
+                if Self.showsInstallGuidance(for: destination) {
+                    // The path above names a place this Mac may not have yet, so
+                    // the sentence sits between it and Renew, the button that
+                    // leads out of Xcode and into the App Store.
+                    Text(verbatim: copy("cert.expiry.needs_xcode", mode: mode))
+                        .font(Theme.Font.caption())
+                        .foregroundStyle(Theme.Colors.body)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: -4)))
+                }
+                HStack(spacing: Theme.Space.md) {
+                    Button(copy("cert.expired.action.dismiss", mode: mode), action: later)
+                        .buttonStyle(.raycastGhost)
+                        .keyboardShortcut(.cancelAction)
+                        .frame(maxWidth: .infinity)
+                    Button(copy("cert.expired.action.renew", mode: mode), action: openXcode)
+                        .buttonStyle(.raycastPrimary)
+                        .keyboardShortcut(.defaultAction)
+                        .frame(maxWidth: .infinity)
+                }
             }
+            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion), value: destination)
         }
         .padding(Theme.Space.xl)
         .frame(width: 460)
         .background(Theme.Colors.canvas)
+        // The lookup runs while the sheet is up, and again whenever the app comes
+        // back: a user who installed Xcode from the App Store mid-sheet finds the
+        // sentence gone instead of needing to reopen the sheet.
+        .task { await refreshDestination() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            Task { await refreshDestination() }
+        }
     }
 
     private struct Presentation {
