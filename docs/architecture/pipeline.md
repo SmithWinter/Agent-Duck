@@ -267,7 +267,7 @@ ConverterViewModel.userConvert()       Sources/ConverterViewModel.swift:376
         │  cho thẻ tạo chứng chỉ — Xcode không chặn convert
         │  → gate fail thì dừng ở đây, engine chưa từng chạy
         ▼
-ConversionRequest.arguments()          Sources/Core/ConversionRequest.swift:73
+ConversionRequest.arguments()          Sources/Core/ConversionRequest.swift:93
         │  [inputPath, "--install", "--team", …, "--contract-version", "1"]
         ▼
 ConversionPipeline.beginAttempt() → generation

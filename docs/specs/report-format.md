@@ -35,7 +35,7 @@ Ba hệ quả trực tiếp:
 Điều này khác hẳn hành vi hiện tại. Hiện app suy ra kết quả bằng cách **parse
 text tiếng Anh** do engine in ra: `Sources/ConvertPhase.swift:65-71` dò các chuỗi
 `"Extracting "`, `"Loaded \""`, `"Staging clean"`, `"Building ("`;
-`Sources/Core/ConversionRequest.swift:140-141` dò `"Installed → "`;
+`Sources/Core/ConversionRequest.swift:161-162` dò `"Installed → "`;
 `Sources/Conversion/ConversionPipeline.swift:173-178` nhận lỗi bằng tiền tố `✗`;
 `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:66-91` bóc bullet
 `• [icons]` từ log để đoán lỗi chặn. Không cấu trúc nào ở đó đảm bảo một thay đổi
@@ -167,7 +167,7 @@ kèm bốn caveat.
     },
     "output": {
       "appPath": "/Users/example/Applications/Foo.app",
-      "bundleId": "com.smithwinter.vibeduck.foo",
+      "bundleId": "com.smithwinter.agentduck.foo",
       "signed": "team"
     }
   },

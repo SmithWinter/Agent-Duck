@@ -82,7 +82,7 @@ xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
   -destination 'platform=macOS' -derivedDataPath .build/test-dd \
   -only-testing:VibeduckTests/ChangelogSourceTests \
   -only-testing:VibeduckTests/ChangelogBundleTests \
-  PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost 2>&1 \
+  PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.agentduck.testhost 2>&1 \
   | grep -E 'Executed [0-9]+ tests|TEST SUCCEEDED'
 # kỳ vọng: "Executed 7 tests, with 0 failures" và "TEST SUCCEEDED"
 

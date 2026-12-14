@@ -27,7 +27,7 @@ Chuỗi tiếng Việt nằm trong bảng riêng của bundle widget
   rỗng chứ không crash.
 - **File nằm trong container sandbox của chính widget**:
   `~/Library/Containers/<widget-bundle-id>/Data/Library/Application Support/widget-snapshot.json`,
-  với widget id = app id + `.widget` (`com.smithwinter.vibeduck.dev.widget` cho Dev
+  với widget id = app id + `.widget` (`com.smithwinter.agentduck.dev.widget` cho Dev
   build, nên hai bản cài không thấy dữ liệu của nhau).
 - **Không dùng App Group**: entitlement `com.apple.security.application-groups` cần
   provisioning profile, mà app build unsigned (`release.sh` truyền

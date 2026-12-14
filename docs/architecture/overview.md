@@ -74,7 +74,7 @@ Sáu phép parse text cũ vẫn nằm trong code, nhưng chỉ trên nhánh pros
 | Phase chỉ tiến, không lùi | so `rawValue` | `Sources/Conversion/ConversionPipeline.swift:197` |
 | Lý do thất bại | dòng bắt đầu bằng `✗` | `Sources/Conversion/ConversionPipeline.swift:298-307` |
 | Cause/fix của lỗi | bảng tiền tố tiếng Anh | `Sources/Conversion/ConversionPipeline.swift:327-333` |
-| Đường dẫn app đã cài | `"Installed → "` / `"Installed: "` | `Sources/Core/ConversionRequest.swift:159-167` |
+| Đường dẫn app đã cài | `"Installed → "` / `"Installed: "` | `Sources/Core/ConversionRequest.swift:160-168` |
 | Extension có bị từ chối vì compatibility | dòng `"blocking error(s)"` trong log | `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:87-91` |
 
 Sáu phép parse này là nợ kỹ thuật còn lại, không phải nợ mới. Trên đường native
@@ -130,9 +130,9 @@ Ba thứ đã biến mất khỏi repo, không chỉ khỏi bundle:
   version app: binary được build từ chính repo này.
 
 Cái còn lại là `Semver` và `CLIRunner.Feature` — gate flag theo semver của engine
-cũ (`Sources/Core/ConversionRequest.swift:92-129`). Đường native không dùng tới
+cũ (`Sources/Core/ConversionRequest.swift:93-130`). Đường native không dùng tới
 chúng: `ConversionRequest.nativeArguments()`
-(`Sources/Core/ConversionRequest.swift:74-81`) chỉ gửi những flag engine native
+(`Sources/Core/ConversionRequest.swift:75-82`) chỉ gửi những flag engine native
 thật sự nhận. `arguments(cliVersion:)` tự ghi trong comment của nó là "No live run
 reaches this" (`:85-91`), và nó sống tiếp chỉ vì nhánh prose của
 `ConversionPipeline` còn được test qua nó.
@@ -237,7 +237,7 @@ code — nằm ở `EngineCLI` dưới dạng library, và `EngineMain` chỉ l�
 
 Cách binary vào bundle: sửa `project.yml`, không sửa `Vibeduck.xcodeproj` hay
 `Info.plist` — cả hai bị `xcodegen generate` ghi đè. `project.yml:54-57` khai
-`Resources/engine` là folder reference; `project.yml:149-176` là pre-build script
+`Resources/engine` là folder reference; `project.yml:155-187` là pre-build script
 `Build Engine`, nó `swift build` cả hai arch, `install -m 755` binary vào
 `Resources/engine/vibeduck-engine`, rồi ký ad-hoc với `--options runtime`. Folder
 reference chép **cả thư mục** vào bundle, nên nội dung

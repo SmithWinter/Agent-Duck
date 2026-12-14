@@ -18,7 +18,7 @@ lên) và **mỗi 6 giờ** một lần (`ExtensionHealthMonitor`,
 | `missingSandbox` | Chữ ký bị mất entitlement sandbox — Safari ẩn extension | **"Cần ký lại"** |
 | `invalidSignature` / `unsigned` | Chữ ký không còn khớp hoặc mất hẳn | **"Cần ký lại"** |
 | `notRegistered` | Chữ ký tốt nhưng Safari không liệt kê (đăng ký PlugInKit bị mất) | **"Chưa bật trong Safari"** |
-| `native` | Extension gốc của Safari (bundle id không phải `com.vibeduck.`/`com.viaduct.`) — không phải lỗi, không ký lại được | **"Bản gốc"** |
+| `native` | Extension gốc của Safari (bundle id không phải `com.agentduck.`/`com.vibeduck.`/`com.viaduct.`) — không phải lỗi, không ký lại được | **"Bản gốc"** |
 
 Bảng trên khớp với enum `ExtensionResigner.Health`
 (`Sources/Features/Resign/ExtensionResigner.swift:11-30`) và các pill

@@ -3,22 +3,27 @@
 Feature này có hai nửa, cùng nằm ở `Sources/Features/Migration/`:
 
 - `LegacyMigration` — chạy một lần ở đầu launch, mang **settings (defaults) và
-  lịch sử convert** từ bản cũ 1.4.0 sang bản app hiện tại, best-effort, không
-  bao giờ chặn launch.
+  lịch sử convert** từ bản cũ 1.4.0 và từ bản release trước khi bundle id đổi
+  sang bản app hiện tại, best-effort, không bao giờ chặn launch.
 - `MigrationArchive` — xuất/nhập cả bộ extension đã convert ra file zip để chuyển
   sang máy Mac khác (vì chữ ký và app đã cài gắn với đúng máy đã build, máy mới
   convert lại từ source qua batch queue).
 
 ## Người dùng thấy gì
 
-1. Nâng cấp từ bản cũ 1.4.0: không cần làm gì. Ở lần chạy đầu, trước khi đọc
-   defaults hay Application Support, app copy toàn bộ preference của bản cũ sang
-   (bỏ các key `Apple*`/`NS*`, `SULastCheckTime`, `SUFeedURL`), move thư mục
-   Application Support cũ sang tên mới, viết lại đường dẫn trong lịch sử
-   convert JSON, rồi (chỉ ở bản release) dọn bản app cũ: gỡ đăng ký extension
-   của nó qua `pluginkit -r` và chuyển app cũ vào Thùng rác
-   (`LegacyMigration.swift:19-31`, `:38-63`, `:65-110`, `:112-147`). Mọi bước đều
-   idempotent và lỗi thì chỉ log, không crash (`LegacyMigration.swift:4-5`).
+1. Nâng cấp từ bản cũ 1.4.0, hoặc từ bản release trước khi bundle id đổi:
+   không cần làm gì. Ở lần chạy đầu, trước khi đọc defaults hay Application
+   Support, app mang preference sang domain nó đang chạy — trước hết là toàn bộ
+   domain của bản release trước (`com.smithwinter.vibeduck`, bỏ key
+   `Apple*`/`NS*`), rồi domain của bản Viaduct (`com.magicelk235.viaduct`) chỉ để
+   lấp những key còn trống, bỏ thêm `SULastCheckTime`/`SUFeedURL` để Sparkle tự
+   kiểm lại. Domain mới thắng khi cả hai bên có cùng key, và mỗi bước có cờ riêng
+   nên chỉ chạy một lần: giá trị người dùng đổi sau đó không bị đè. Tiếp theo app
+   move thư mục Application Support cũ sang tên mới, viết lại đường dẫn trong
+   lịch sử convert JSON, rồi (chỉ ở bản release) dọn bản app cũ: gỡ đăng ký
+   extension của nó qua `pluginkit -r` và chuyển app cũ vào Thùng rác
+   (`LegacyMigration.swift:29-51`, `:53-108`, `:110-156`, `:158-197`). Mọi bước
+   đều idempotent và lỗi thì chỉ log, không crash (`LegacyMigration.swift:5-7`).
    Xem thêm ghi chú ở README gốc về việc bản 1.4.0 được Sparkle báo cập nhật.
 2. Chuyển sang máy Mac khác: trong Cài đặt → Nâng cao, card "Chuyển sang máy Mac
    khác" (`settings.advanced.migration.title`, `copy.json:602`) có hai
@@ -43,14 +48,14 @@ Feature này có hai nửa, cùng nằm ở `Sources/Features/Migration/`:
 
 | File | Vai trò |
 |---|---|
-| `Sources/Features/Migration/LegacyMigration.swift:24` | `run()` ở `:24` — điểm vào duy nhất, gọi ở `Sources/App.swift:202` (bỏ qua khi chạy test host); `:28` Dev build bỏ qua toàn bộ; `migrateDefaults` ở `:50`; `migrateApplicationSupport` + `rewriteHistoryPaths` ở `:77`, `:95`; `removeOldAppCopies`/`unregisterExtensions` ở `:124`, `:146` |
+| `Sources/Features/Migration/LegacyMigration.swift:29` | `run()` ở `:29` — điểm vào duy nhất, gọi ở `Sources/App.swift:202` (bỏ qua khi chạy test host); `:33` Dev build bỏ qua toàn bộ; `migrateRenamedDomain` ở `:58`; `migrateDefaults` ở `:68`; `carry` ở `:83`; `migrateApplicationSupport` + `rewriteHistoryPaths` ở `:115`, `:133`; `removeOldAppCopies`/`unregisterExtensions` ở `:162`, `:184` |
 | `Sources/Features/Migration/MigrationArchive.swift:10` | Manifest `vibeduck-extensions.json` ở `:10` (đọc cả tên manifest cũ ở `:12`); `formatVersion = 2` ở `:27` (đọc được cả bản `format` = 1); `export(_:to:zip:)` ở `:77`; `unpack(_:into:)` ở `:145`; `confinedSource` ở `:228`; `removeExtracted` ở `:239`; `ditto` với timeout 600 giây ở `:254`; `MigrationSection` (UI trong Cài đặt) ở `:274` |
 
 ## Trạng thái hiện tại
 
 - `LegacyMigration`: xong, chạy một lần mỗi máy (cờ trong defaults), idempotent
   nên bản đã copy rồi chạy lại cũng an toàn. Dev build không bao giờ đụng vào
-  dữ liệu của bản cài thật (`LegacyMigration.swift:23`).
+  dữ liệu của bản cài thật (`LegacyMigration.swift:33`).
 - `MigrationArchive`: xong cả hai chiều; có test riêng
   (`Tests/MigrationArchiveTests.swift`, `Tests/ArchiveSlotMigrationTests.swift`,
   và các test trong `Tests/InputValidationTests.swift:162-222` dựng export rồi

@@ -168,7 +168,7 @@ grep -c "func test" Tests/ConvertReadinessTests.swift # 12
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck -destination 'platform=macOS' \
   -derivedDataPath .build/test-dd \
   -only-testing:VibeduckTests/ConvertReadinessTests -only-testing:VibeduckTests/SetupFlowTests \
-  PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost
+  PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.agentduck.testhost
 # kỳ vọng: "Executed 24 tests, with 0 failures" và "** TEST SUCCEEDED **"
 ```
 

@@ -390,10 +390,10 @@ field theo contract §3), `receiveContractLine` trong `ConversionPipeline`
 | Việc | Hôm nay |
 |---|---|
 | Xoá `ConvertPhase.detect(from:)` | còn (`Sources/ConvertPhase.swift:65-73`), chỉ dùng trên nhánh prose |
-| Xoá `ConversionOutput.stripANSI` / `installedPath(from:)` | còn (`Sources/Core/ConversionRequest.swift:135`, `:159`), cùng lý do |
+| Xoá `ConversionOutput.stripANSI` / `installedPath(from:)` | còn (`Sources/Core/ConversionRequest.swift:136`, `:160`), cùng lý do |
 | Xoá nhánh prose trong `ConversionPipeline.receive` | còn (`Sources/Conversion/ConversionPipeline.swift:191-199`) |
 | Thay `CompatibilityCheck.run` bằng một analyzer của engine native | hôm nay nó trả `nil` **có chủ ý** và tự ghi lý do (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:44-55`): engine cũ không còn trong bundle, engine native chưa có analyzer. Từ chối vẫn tới được người dùng qua log/report của phiên |
-| Đổi hoặc xoá khoá `CLIRunner.Feature` / `cliAtLeast` | còn (`Sources/Core/ConversionRequest.swift:92-129`); `arguments(cliVersion:)` tự ghi "No live run reaches this" (`:85-91`) |
+| Đổi hoặc xoá khoá `CLIRunner.Feature` / `cliAtLeast` | còn (`Sources/Core/ConversionRequest.swift:93-130`); `arguments(cliVersion:)` tự ghi "No live run reaches this" (`:86-92`) |
 | `--logs` | đã tắt bằng hằng số, không bằng đường chết: `DebugLog.isAvailable = false` (`Sources/Features/Advanced/AdvancedConversionSettings.swift`), hai menu hỏi cờ đó trước khi mời |
 | uninstall | đã bỏ đường engine: `ConversionHistory.removeImmediately` đưa `.app` vào Thùng rác, vì engine native không nhận `--uninstall` |
 | Gửi `--force`, `--background-launch`, `--debug`, `--panel-query`, `--page-script` | engine chưa nhận năm flag này, `nativeArguments()` không gửi. Hệ quả: tuỳ chọn nâng cao bị bỏ qua, và nhánh tự chạy lại với `--force` (`Sources/ConverterViewModel.swift:765-772`) nhận exit 2 |

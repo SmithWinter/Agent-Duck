@@ -20,7 +20,7 @@ thẳng vào export (`Sources/App.swift:593-603`).
    là một trong các trạng thái: `ok`, `adHoc`, `missingSandbox`,
    `invalidSignature`, `unsigned`, `notRegistered`, `native`. Trạng thái
    `native` là extension gốc của Safari (host app có bundle id **không** thuộc
-   `com.vibeduck.`/`com.viaduct.`), được phân loại **trước** khi đọc chữ ký bằng
+   `com.agentduck.`/`com.vibeduck.`/`com.viaduct.`), được phân loại **trước** khi đọc chữ ký bằng
    `ExtensionOrigin.isNative(appAt:)` (`ExtensionResigner.swift:323`) — nó
    **không** vào `issues`, nên không có banner, không có chấm đỏ, không thông
    báo: app không ký lại được app của nhà phát triển khác.

@@ -85,7 +85,7 @@ Luật cứng:
 - stderr không bị parse. App gắn nó vào log với tiền tố riêng, không suy ra gì từ nó.
 - Engine không được đọc stdin. Nếu nó cần input thì đó là bug thiết kế.
 
-Ghi chú kế thừa: `ConversionOutput.stripANSI` (`Sources/Core/ConversionRequest.swift:116-136`)
+Ghi chú kế thừa: `ConversionOutput.stripANSI` (`Sources/Core/ConversionRequest.swift:136-156`)
 và việc `CLIRunner` bỏ nhãn stream để app chỉ thấy một luồng dòng gộp
 (`Sources/CLIRunner.swift:409`) là hai thứ phải tách. Contract cần stdout sạch và
 riêng.
@@ -193,11 +193,11 @@ Một file engine đã tạo ra.
 | `adhoc` | Bool | không | ký ad-hoc, không có team |
 
 ```json
-{"v":1,"seq":20,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","signed":true,"adhoc":true}
+{"v":1,"seq":20,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.agentduck.demo","signed":true,"adhoc":true}
 ```
 
 `kind: "app"` thay hoàn toàn việc dò chuỗi `Installed → ` /
-`Installed: ` (`Sources/Core/ConversionRequest.swift:140-148`). App lấy path từ
+`Installed: ` (`Sources/Core/ConversionRequest.swift:158-168`). App lấy path từ
 đây và ghi vào history.
 
 ### 3.5 `result`
@@ -215,7 +215,7 @@ không bao giờ cả hai, không bao giờ không có.
 | `reportPath` | String | có | report là sản phẩm chính, luôn có |
 
 ```json
-{"v":1,"seq":30,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","durationMs":41230,"counts":{"transforms":12,"degraded":1,"issues":2,"blockingIssues":0},"reportPath":"/Users/me/Library/Application Support/Vibeduck/reports/2026-01-01T10-00-00.json"}
+{"v":1,"seq":30,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.agentduck.demo","durationMs":41230,"counts":{"transforms":12,"degraded":1,"issues":2,"blockingIssues":0},"reportPath":"/Users/me/Library/Application Support/Vibeduck/reports/2026-01-01T10-00-00.json"}
 ```
 
 Bất biến kiểm được: `counts` phải bằng số event cùng loại đã phát trong phiên.
@@ -428,8 +428,8 @@ và thứ thay thế nó.
 |---|---|---|
 | `ConvertPhase.detect(from:)`<br>`Sources/ConvertPhase.swift:65-73` | sáu lần `line.contains` trên prose | event `phase`; hàm này bị xoá |
 | `ConversionPipeline.receive(_:generation:)`<br>`Sources/Conversion/ConversionPipeline.swift:145-157` | stripANSI → phát `.line` → dò installed → dò phase | decode JSONL, switch theo `type`, phát `Event` tương ứng |
-| `ConversionOutput.stripANSI`<br>`Sources/Core/ConversionRequest.swift:116-136` | xoá CSI escape | xoá hẳn; JSONL không có ANSI |
-| `ConversionOutput.installedPath(from:)`<br>`Sources/Core/ConversionRequest.swift:140-148` | dò `Installed → ` / `Installed: ` | event `artifact` với `kind: "app"` |
+| `ConversionOutput.stripANSI`<br>`Sources/Core/ConversionRequest.swift:136-156` | xoá CSI escape | xoá hẳn; JSONL không có ANSI |
+| `ConversionOutput.installedPath(from:)`<br>`Sources/Core/ConversionRequest.swift:158-168` | dò `Installed → ` / `Installed: ` | event `artifact` với `kind: "app"` |
 | `ConversionPipeline.errorReason(in:)`<br>`Sources/Conversion/ConversionPipeline.swift:173-182` | nhận diện tiền tố `✗` | event `error` |
 | `ConversionPipeline.knownFailures`<br>`Sources/Conversion/ConversionPipeline.swift:194-200` | prefix-match 5 mục | bảng code ở mục 5 |
 | `ConversionPipeline.failureText(for:)`<br>`Sources/Conversion/ConversionPipeline.swift:187-190` | ghép `causeKey` + `fixKey` | `code` → `failure.cause.*`, `fix` → `failure.fix.*` |
@@ -444,7 +444,7 @@ và thứ thay thế nó.
 | `CLIRunner.resolveNode()`<br>`Sources/CLIRunner.swift:82-95` | tìm node, fallback `which` | xoá; engine là binary trong bundle |
 | `CLIRunner.resolveCLIScript()`<br>`Sources/CLIRunner.swift:69` | tìm `dist/cli.js` | tìm helper binary trong `Contents/Resources/` |
 | `CLIRunner.invocation(node:cli:args:)`<br>`Sources/CLIRunner.swift:469-481` | argv = `[cli.js] + args`, cwd = engine root | argv = `args`, cwd = thư mục tạm của phiên |
-| `ConversionRequest.arguments(cliVersion:)`<br>`Sources/Core/ConversionRequest.swift:73-89` | dựng argv cho CLI cũ | dựng argv mới, thêm `--contract-version` |
+| `ConversionRequest.arguments(cliVersion:)`<br>`Sources/Core/ConversionRequest.swift:93-109` | dựng argv cho CLI cũ | dựng argv mới, thêm `--contract-version` |
 
 Những gì **giữ nguyên**, không đụng:
 
@@ -480,7 +480,7 @@ sạch — chạy nó là cài một app Demo thật vào `/Applications`.
   --install \
   --team auto \
   --app-name Demo \
-  --bundle-id com.vibeduck.demo \
+  --bundle-id com.agentduck.demo \
   --contract-version 1
 ```
 
@@ -512,8 +512,8 @@ ký, không còn từ tham số dòng lệnh.
 {"v":1,"seq":7,"type":"phase","phase":"packaging"}
 {"v":1,"seq":8,"type":"phase","phase":"building"}
 {"v":1,"seq":9,"type":"phase","phase":"installing"}
-{"v":1,"seq":10,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","signed":true,"adhoc":true}
-{"v":1,"seq":11,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/Users/me/Library/Application Support/Vibeduck/reports/2026-01-01T10-00-00.json"}
+{"v":1,"seq":10,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.agentduck.demo","signed":true,"adhoc":true}
+{"v":1,"seq":11,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.agentduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/Users/me/Library/Application Support/Vibeduck/reports/2026-01-01T10-00-00.json"}
 ```
 
 exit 0.
@@ -671,7 +671,7 @@ nhanh hơn tài liệu.
 | §8 decode JSONL, phát `Event` | **có, và là đường chạy thật** — `receive(_ line:)` chọn nhánh JSONL theo hình dạng dòng; `NativeEngine()` là mặc định | `Sources/Conversion/EngineEvent.swift`, `Sources/Conversion/NativeEngine.swift` |
 | §8 xoá sáu phép parse text | **chưa** — `ConvertPhase.detect(from:)`, `knownFailures`, `stripANSI`, `installedPath(from:)` vẫn còn, chỉ chạy trên nhánh prose của fixture | `Sources/ConvertPhase.swift`, `Sources/Conversion/ConversionPipeline.swift`, `Sources/Core/ConversionRequest.swift` |
 | §5 `ENGINE_MISSING`, `ENGINE_PROTOCOL_VIOLATION` | **có** — `ENGINE_MISSING` khi bundle không có binary, `ENGINE_PROTOCOL_VIOLATION` khi envelope sai `v`, `seq` nhảy, hoặc dòng không phải envelope | `Sources/Conversion/NativeEngine.swift:54`, `Sources/Conversion/ConversionPipeline.swift:187-219` |
-| Gate `CLIRunner.Feature` theo contract version | **không còn trên đường chạy**: `nativeArguments()` chỉ gửi cờ engine có, không đọc semver | `Sources/Core/ConversionRequest.swift:73-81` |
+| Gate `CLIRunner.Feature` theo contract version | **không còn trên đường chạy**: `nativeArguments()` chỉ gửi cờ engine có, không đọc semver | `Sources/Core/ConversionRequest.swift:75-82` |
 
 ### Ba khẳng định dễ kiểm nhất
 

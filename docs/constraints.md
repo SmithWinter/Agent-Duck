@@ -70,7 +70,7 @@ một binary **1 591 200 byte**. Ngân sách DMG khoảng 25 MB vẫn là ngân 
 đo lại — chưa có bản phát hành nào sau khi đổi engine.
 
 **Bằng chứng.** Ràng buộc này **đang được giữ**. `Resources/bin/` không còn trong
-repo, cùng hai script `fetch-node.sh` và `fetch-engine.sh`. `project.yml:149-176`
+repo, cùng hai script `fetch-node.sh` và `fetch-engine.sh`. `project.yml:155-187`
 là bước build duy nhất: `swift build` package `Engine/` cả hai arch, `install -m
 755` binary vào `Resources/engine/vibeduck-engine`, ký ad-hoc. `.gitignore:9-10`
 ignore `Resources/engine/`, nên không có runtime nào vào history. Và

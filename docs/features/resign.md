@@ -32,7 +32,7 @@ bản shell cùng quy trình nằm ở `scripts/re-sign.sh` để chạy tay.
 với một cửa chặn mà script không có:
 
 0. **Từ chối app không phải do app tạo.** Nếu bundle id của host app đọc được mà
-   không thuộc `com.vibeduck.`/`com.viaduct.` (`ExtensionOrigin.isNative(appAt:)`,
+   không thuộc `com.agentduck.`/`com.vibeduck.`/`com.viaduct.` (`ExtensionOrigin.isNative(appAt:)`,
    `ExtensionResigner.swift:133`) thì throw `ResignError.notConverted` **ngay tại
    đây** — trước cả guard `Contents/PlugIns`, trước `ditto`/`xattr`/`codesign`.
    Lý do: extension gốc của Safari (app từ App Store) cũng có `Contents/PlugIns`,
@@ -78,7 +78,7 @@ luôn fail-open thành "đã đăng ký". Thứ tự ưu tiên khi có nhiều l
 `invalidSignature` → `missingSandbox` → `notRegistered` → `adHoc` → `ok`.
 
 Trước tất cả các bước đó, `health` trả `.native` khi bundle id của host app
-không thuộc `com.vibeduck.`/`com.viaduct.` (`:324`): extension gốc của Safari
+không thuộc `com.agentduck.`/`com.vibeduck.`/`com.viaduct.` (`:324`): extension gốc của Safari
 được chữ ký của chính nhà phát triển nó ký, nên đọc chữ ký của nó không nói gì
 về app này. `.native` là trạng thái thông tin, không phải lỗi — nó không vào
 `issues` của monitor (xem [health.md](health.md)) và `resignAllTargets` loại
@@ -108,7 +108,7 @@ nhật cờ `adHoc` của bản ghi và lưu lại history.
   có 30 test cho việc chọn team và đọc chữ ký.
 - **Script tay cũng có cửa chặn native:** `scripts/re-sign.sh` đọc
   `CFBundleIdentifier` của host app và từ chối (exit 1, trước khi đụng bundle)
-  mọi app có bundle id đọc được mà không thuộc `com.vibeduck.*`/`com.viaduct.*`
+  mọi app có bundle id đọc được mà không thuộc `com.agentduck.*`/`com.vibeduck.*`/`com.viaduct.*`
   — cùng rule với `ExtensionOrigin.isNative` trong app. Id đọc không được thì
   không từ chối (giống app). Đã kiểm bằng các app thật trên máy: 2FAS,
   OneTab, Downsize.pics (native) bị từ chối; các app đã chuyển trong

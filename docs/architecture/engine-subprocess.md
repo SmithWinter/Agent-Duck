@@ -11,7 +11,7 @@ Hai mức, đừng gộp:
 | Mức | Trạng thái | Ở đâu |
 |---|---|---|
 | Đường chạy thật của người dùng | `vibeduck-engine`, JSONL contract v1 | `Sources/Conversion/NativeEngine.swift`, mặc định ở `Sources/ConverterViewModel.swift:238` và `Sources/ExtensionUpdater.swift:80` |
-| Phần còn lại của engine cũ | `CLIRunner` **không còn conform `ConversionEngine`**; nó giữ resolver node (trả `nil` trong bundle đã build), `RunError.cliNotFound` cho fixture prose, và nửa Xcode vẫn đang sống | `Sources/CLIRunner.swift:4-40`, `Sources/Core/ConversionRequest.swift:84-127` |
+| Phần còn lại của engine cũ | `CLIRunner` **không còn conform `ConversionEngine`**; nó giữ resolver node (trả `nil` trong bundle đã build), `RunError.cliNotFound` cho fixture prose, và nửa Xcode vẫn đang sống | `Sources/CLIRunner.swift:4-40`, `Sources/Core/ConversionRequest.swift:84-130` |
 
 Mục 8 là các lệnh đọc lại đúng hai mức đó. Chỗ nào dưới đây nói về phần chưa có
 thì nói rõ, để không ai đọc tài liệu này rồi tưởng app đã đi hết.
@@ -29,7 +29,7 @@ tài liệu này là cái giá đó.
 
 | Đường dẫn | Là gì | Ai tạo |
 |---|---|---|
-| `Contents/Resources/engine/vibeduck-engine` | Một file thực thi, universal, không cần runtime | Script `Build Engine` (`project.yml:149-176`), chạy trước pha copy resource |
+| `Contents/Resources/engine/vibeduck-engine` | Một file thực thi, universal, không cần runtime | Script `Build Engine` (`project.yml:155-187`), chạy trước pha copy resource |
 | `Contents/Resources/engine/` | Thư mục chứa **đúng** binary đó | Folder reference `Resources/engine` (`project.yml:54-57`) |
 
 Thư mục **không** chứa `package.json`, `dist/cli.js` hay `LICENSE` của Viaduct
@@ -77,7 +77,7 @@ swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-b
 
 ### 3.2 Bước build trong `project.yml`
 
-Engine được build bởi pre-build script tên `Build Engine` (`project.yml:149-176`).
+Engine được build bởi pre-build script tên `Build Engine` (`project.yml:155-187`).
 Nó làm năm việc, theo thứ tự:
 
 1. Map `CONFIGURATION` sang config của SwiftPM: `Release` → `release`, còn lại →
@@ -112,7 +112,7 @@ Hai lần ký khác nhau, và đừng nhầm chúng:
 
 | Lần ký | Ai ký | Dùng cho | Có đủ cho phát hành? |
 |---|---|---|---|
-| Build | script `Build Engine`, `--sign -` (`project.yml:175`) | chạy được trên máy dev | không |
+| Build | script `Build Engine`, `--sign -` (`project.yml:186`) | chạy được trên máy dev | không |
 | Phát hành | `scripts/release.sh` `sign_app` | bản phát hành | cần kiểm |
 
 Ad-hoc là **bắt buộc tối thiểu**, không phải tuỳ chọn: Apple Silicon từ chối chạy
@@ -189,7 +189,7 @@ nguồn gốc".
 ```bash
 "Agent Duck.app/Contents/Resources/engine/vibeduck-engine" \
   /Users/me/Downloads/demo.zip \
-  --install --team auto --app-name Demo --bundle-id com.vibeduck.demo \
+  --install --team auto --app-name Demo --bundle-id com.agentduck.demo \
   --contract-version 1
 ```
 
@@ -204,7 +204,7 @@ và app đọc JSONL sẽ thấy zero event — đúng loại im lặng mà ràn
 
 Engine **từ chối flag lạ** thay vì bỏ qua (`Engine/Sources/EngineCLI/Invocation.swift:61-64`),
 và điều đó quyết định argv hôm nay: `ConversionRequest.nativeArguments()`
-(`Sources/Core/ConversionRequest.swift:74-81`) chỉ gửi bốn flag engine nhận —
+(`Sources/Core/ConversionRequest.swift:75-82`) chỉ gửi bốn flag engine nhận —
 `--install`, `--team`, `--app-name`, `--bundle-id`. Bốn tuỳ chọn chưa có flag
 tương ứng nên chưa được gửi: `--force`, `--background-launch`, `--debug`,
 `--panel-query`, `--page-script`. Đây là phần việc còn lại, không phải một lựa
@@ -319,7 +319,7 @@ Người dùng bấm Convert
         │  signing gate (SigningService); Xcode không chặn convert (ADR-0007)
         │  fail → dừng, engine chưa từng chạy
         ▼
-② ConversionRequest.nativeArguments()         Sources/Core/ConversionRequest.swift:73
+② ConversionRequest.nativeArguments()         Sources/Core/ConversionRequest.swift:75
         │  [input, --install, --team …, --app-name …, --bundle-id …]
         │  NativeEngine.arguments thêm --contract-version 1
         ▼

@@ -35,8 +35,8 @@ side-panel và page script, và phần chuyển máy Mac (thuộc feature Migrat
 |---|---|
 | `Sources/Features/Advanced/AdvancedSettingsPage.swift:7` | Toàn bộ trang: bốn `SettingsCard` và các hàng ở trên |
 | `Sources/Features/Advanced/AdvancedConversionSettings.swift:8-50` | Model đọc/ghi bốn key `advanced.*` vào UserDefaults (`Key` `:8-13`, `current` `:22-30`); `pageScriptsDirectory` / `resolvedPageScriptsDirectory(home:)` (`:32-48`) quyết định thư mục page script — nếu thư mục mới `~/.vibeduck/page-scripts` chưa có mà một thư mục kế thừa ở home vẫn còn thì dùng thư mục cũ (chi tiết và tên đường dẫn xem trong code, test ở `Tests/PageScriptsDirectoryTests.swift`) |
-| `Sources/Core/ConversionRequest.swift:74-81` | `nativeArguments()` — argv thật gửi cho engine native |
-| `Sources/Core/ConversionRequest.swift:110-129` | `advancedArguments(cliVersion:)` — nhánh legacy của engine cũ, nơi duy nhất các flag `--debug` / `--panel-query` / `--page-script` còn được ghép |
+| `Sources/Core/ConversionRequest.swift:75-82` | `nativeArguments()` — argv thật gửi cho engine native |
+| `Sources/Core/ConversionRequest.swift:111-130` | `advancedArguments(cliVersion:)` — nhánh legacy của engine cũ, nơi duy nhất các flag `--debug` / `--panel-query` / `--page-script` còn được ghép |
 | `Sources/Features/Advanced/AdvancedConversionSettings.swift:72-147` | `DebugLog` — đọc log của bản `--debug` qua `--logs` và mở trong Finder |
 
 ## Trạng thái hiện tại
@@ -47,7 +47,7 @@ side-panel và page script, và phần chuyển máy Mac (thuộc feature Migrat
   chạy tiếp theo.
 - **Chưa — các toggle advanced không tới được engine native:** engine native
   (`vibeduck-engine`) từ chối flag lạ, nên `nativeArguments()`
-  (`Sources/Core/ConversionRequest.swift:74-81`) chỉ gửi input, `--install`,
+  (`Sources/Core/ConversionRequest.swift:75-82`) chỉ gửi input, `--install`,
   `--team`, `--app-name`, `--bundle-id`; comment trong code ghi rõ các tuỳ chọn
   page-script/panel-query/debug "để ở mặc định của engine cho tới khi engine có
   flag". Nói cách khác: bật "Bản dựng gỡ lỗi" hay đổi query side panel ở trang
@@ -89,7 +89,7 @@ grep -n 'runUsedDebug = ' Sources/ConverterViewModel.swift                      
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
   -destination 'platform=macOS' -derivedDataPath .build/test-dd \
   -only-testing:VibeduckTests/PageScriptsDirectoryTests \
-  PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost 2>&1 \
+  PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.agentduck.testhost 2>&1 \
   | grep -E 'Executed [0-9]+ tests|TEST SUCCEEDED'
 # kỳ vọng: "Executed 4 tests, with 0 failures" và "TEST SUCCEEDED"
 

@@ -23,12 +23,12 @@ Chạy hẹp một lớp test trong lúc làm (nhanh hơn nhiều so với cả 
 ```bash
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
   -destination 'platform=macOS' -derivedDataPath .build/test-dd \
-  PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost \
+  PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.agentduck.testhost \
   -only-testing:VibeduckTests/RemovalUndoTests
 ```
 
 `/Applications/Agent Duck.app` đang chạy thì test host phải build dưới bundle id
-`com.smithwinter.vibeduck.testhost`, và thiết lập đó phải là **argument** của
+`com.smithwinter.agentduck.testhost`, và thiết lập đó phải là **argument** của
 `xcodebuild` — biến môi trường không tới được nó. `scripts/test.sh` tự truyền
 khi thấy app đã cài.
 

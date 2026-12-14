@@ -92,7 +92,7 @@ menu của app trong thanh menu.
   rồi mở theo mục 2 nếu bị Gatekeeper chặn). Khi chạy lần đầu, app tự mang
   toàn bộ cài đặt và lịch sử chuyển đổi từ bản cũ sang
   (`LegacyMigration.run()` chạy trước khi đọc bất kỳ cài đặt nào,
-  `Sources/App.swift:202`, chi tiết ở `Sources/Features/Migration/LegacyMigration.swift:24`),
+  `Sources/App.swift:202`, chi tiết ở `Sources/Features/Migration/LegacyMigration.swift:29`),
   dọn bản app cũ vào Thùng rác và gỡ đăng ký extension cũ với Safari. Sau đó
   bật **Agent Duck Extension** trong **Safari → Settings → Extensions**.
 
@@ -116,7 +116,7 @@ sed -n '13,21p' Sources/Features/Setup/SetupFlow.swift    # enum Step: engine, d
 
 # 4. Migration từ bản cũ chạy trước mọi đọc cài đặt, ở đúng chỗ đã trích dẫn.
 sed -n '202p' Sources/App.swift                           # LegacyMigration.run()
-sed -n '24p' Sources/Features/Migration/LegacyMigration.swift   # static func run()
+sed -n '29p' Sources/Features/Migration/LegacyMigration.swift   # static func run()
 
 # 5. Chuỗi giao diện trích dẫn ("Kiểm tra cập nhật…", thẻ thả, thanh trạng thái) có trong bảng copy tiếng Việt.
 grep -c '"menubar.menu.check_updates"' Resources/Localization/copy/copy.json      # kỳ vọng: 1

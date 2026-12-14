@@ -65,7 +65,7 @@ JavaScript runtime không cần.
 - `Sources/Conversion/ConversionPipeline.swift:173-182` — lỗi được nhận ra bằng
   tiền tố `✗`, rồi so khớp tiền tố chuỗi với bảng `knownFailures`
   (`ConversionPipeline.swift:194-200`).
-- `Sources/Core/ConversionRequest.swift:114-149` — `ConversionOutput.stripANSI`
+- `Sources/Core/ConversionRequest.swift:115-150` — `ConversionOutput.stripANSI`
   và `installedPath(from:)` dò chuỗi `"Installed → "` / `"Installed: "`.
 
 Mỗi chuỗi trên là một hợp đồng ngầm với engine, không có kiểu, không có version.

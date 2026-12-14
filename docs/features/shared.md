@@ -63,9 +63,9 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 8. **Khôi phục history.** Nếu người dùng xoá app và cài lại (mất Application
    Support) nhưng các `.app` đã chuyển vẫn còn trong `~/Applications` hoặc
    `/Applications`, `ExtensionRecovery` quét các folder đó, nhận ra app chuyển
-   đổi qua tiền tố bundle id của app và của engine cũ cộng với việc có một
+   đổi qua tiền tố bundle id của app (và hai tiền tố cũ) cộng với việc có một
    `.appex` kiểu `com.apple.Safari.web-extension`, rồi khôi phục bản ghi vào
-   history (`ExtensionRecovery.swift:174`, `:200-251`; chạy ở
+   history (`ExtensionRecovery.swift:174`, `:214-283`; chạy ở
    `Sources/ConverterViewModel+Lifecycle.swift:18`). App Store extension có bundle
    id của nhà phát triển khác nên không bị nhận nhầm.
 9. **Phân loại extension gốc với extension đã chuyển.** `ExtensionOrigin`
@@ -74,9 +74,9 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
    `Contents/Info.plist` + tìm appex Safari và trả `nil` khi app không phải host
    extension nào cả; `isNative(appAt:)` (`:93`) là bản một-lần-đọc dùng cho
    đường chạy trên main thread (row trong Settings, danh sách ký lại). Tiền tố
-   `com.vibeduck.`/`com.viaduct.` vẫn nằm ở
+   `com.agentduck.`/`com.vibeduck.`/`com.viaduct.` nằm ở
    `ExtensionRecovery.convertedBundleIDPrefixes` (`:174`). Nhờ vậy quét và ký lại
-   **biết** app nào là của mình: `read(appAt:)` chỉ nhận converted (`:247`), còn
+   **biết** app nào là của mình: `read(appAt:)` chỉ nhận converted (`:254`), còn
    `ExtensionResigner.health` (`ExtensionResigner.swift:323`) và
    `BulkActions.resignTargets` (`BulkActions.swift:67`) loại native ra — trước
    đây một app native trong `~/Applications` bị bỏ qua im lặng khi quét và lọt
