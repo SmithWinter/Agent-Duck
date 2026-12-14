@@ -2,6 +2,23 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.15 — 2026-12-14
+
+### Sửa
+- **Hàng về hưu đi thùng rác, không đi máy xay** (`c1ff40d5`): "Gỡ" giờ đưa app đã cài tới đúng thùng rác mà một nguồn đã lưu kho vẫn đi, thay vì xoá sổ thư mục tại chỗ — lần di chuyển thất bại hay đường dẫn cài mất tích đều được gọi về, không còn bị bỏ lại trên bãi trong khi hồ sơ đã rời sổ.
+- **Cửa sổ thu hồi tự lên tiếng, và chỉ đọc cho hàng thật sự trở về** (`0992c932`): VoiceOver nghe cửa sổ xuất hiện, và kết quả thu hồi báo đúng những gì đã thật sự được lấy lại, không phải bản kê dựng nên cửa sổ.
+- **Phi vụ gỡ trượt giữ hàng lại và điểm danh những đứa kẹt** (`4d7b6225`, `349edd15`): app mà lần gỡ hỏng để lại vẫn nằm trên bãi và trên sổ, kèm banner và công văn nêu tên; nút thử lại pulse khi trượt tiếp và gọi tên những hàng còn kẹt.
+- **Một hồ sơ cho một hàng, hồ sơ đóng không mạo danh hàng khác** (`4d123714`): recovery giữ đúng một bản ghi mỗi app, và hồ sơ nộp cho một lần gỡ không còn đứng ra nhận app vẫn đang nằm trên bãi.
+- **Báo cáo bị hiện trường phản bác thì bị gạch** (`d4b24388`): health bỏ mục báo "đã gỡ" khi đĩa nói ngược — hồ sơ không cãi với chứng cứ.
+- **Danh sách lọc trống không phải bãi chưa từng đỗ hàng** (`191e8b46`): Settings hết tuyên bố chưa từng có hàng nào cập bến khi ô tìm kiếm không khớp — chỉ lịch sử thật trống mới đọc là phi vụ đầu, còn bộ lọc làm trống danh sách thì nêu rõ lý do.
+- **Năm cặp đồng phục qua mặt kiểm tra AA trên nền đặc** (`22461c32`): huy hiệu trạng thái và huy hiệu thẻ khâu màu nhấn lên một mảnh nền đặc thay vì lên kính, số trên huy hiệu bước mặc đúng token chữ kèm vòng, chấm trang chưa chọn qua vạch 3:1, và scrim của lớp phủ chuyển đổi đậm lên để chữ trắng đạt AA ở cả 100% lẫn 85%.
+
+### Thêm
+- **Bản tin chào mừng là tour bốn trang** (`be65fa8c`, `4c62f123`, `73293d87`): phần vì sao và làm sao trong bốn trang, con dấu giữ chính giữa sân khấu theo từng khúc tour, và sổ tay hiện trường tự giải thích cùng một kiểu.
+- **Danh sách kiểm tra lần đầu trên bảng trống** (`55f341b1`): panel chính trống mang một danh sách kiểm tra dắt qua phi vụ đầu tiên, thay cho vài dòng chữ trơ.
+- **Hàng bị gỡ sau lưng trạm bị phát hiện** (`6acc408d`): health nhận ra extension bị xoá tay ngoài app và báo lên, thay vì đọc theo bản kê mà hiện trường không còn công nhận.
+- **Hồ sơ đóng đưa ra cặp hành động ghi chú vẫn hứa** (`d66fdf5e`): khi app không còn trên bãi, dossier nộp đúng cặp nút — dựng lại từ nguồn đã lưu kho hoặc gạch hồ sơ — và menu hàng thay chỗ nút cũ bằng nút dựng lại.
+
 ## 3.0.14-beta — 2026-12-09
 
 ### Sửa

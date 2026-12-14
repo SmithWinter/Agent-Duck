@@ -2,6 +2,23 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.15 — 2026-12-14
+
+### Sửa
+- **Gỡ app đã chuyển đổi là đưa vào Trash** (`c1ff40d5`): "Gỡ" giờ đưa app đã cài đi đúng đường Trash mà một nguồn đã lưu trữ vẫn đi, thay vì xoá thẳng thư mục — và lần di chuyển thất bại hay đường dẫn cài thiếu đều được báo lên, không còn để app nằm lại trên đĩa trong khi bản ghi đã rời danh sách.
+- **Cửa sổ hoàn tác tự đọc lên, và hoàn tác chỉ nói đúng thứ thật sự trở về** (`0992c932`): VoiceOver đọc cửa sổ gỡ khi nó xuất hiện, và kết quả hoàn tác gọi đúng những gì đã thật sự được khôi phục, không phải bản chụp dựng nên cửa sổ.
+- **Lần gỡ thất bại giữ app trên đĩa và đề nghị thử lại kèm báo tên còn kẹt** (`4d7b6225`, `349edd15`): app mà lần gỡ hỏng để lại vẫn nằm trên đĩa và trong danh sách, kèm banner và thông báo nêu tên; nút thử lại pulse khi trượt tiếp và đọc tên những app còn kẹt.
+- **Khôi phục giữ đúng một bản ghi mỗi app** (`4d123714`): bản ghi của một lần gỡ không còn nhận app vẫn đang được cài, và hai bản ghi của cùng một app không còn ghi đè nhau.
+- **Báo cáo đã gỡ mà đĩa phản bác thì bị bỏ** (`d4b24388`): health hết báo một extension là "đã gỡ" khi đĩa nói ngược lại — mục bị gạch thay vì cãi với máy.
+- **Danh sách lọc trống không phải là chưa từng chuyển gì** (`191e8b46`): Settings hết tuyên bố "chưa từng chuyển gì" khi ô tìm kiếm hay bộ lọc không khớp — chỉ lịch sử thật sự trống mới đọc là lời chào lần đầu, còn bộ lọc làm trống danh sách thì nêu rõ lý do.
+- **Năm cặp component đạt AA trên nền đặc** (`22461c32`): pill trạng thái và pill thẻ phủ một lớp nền đặc dưới màu nhấn thay vì tô lên kính bên dưới, số trên huy hiệu bước dùng đúng token chữ kèm vòng của nó, chấm trang chưa chọn qua ngưỡng 3:1, và scrim của lớp phủ chuyển đổi đậm lên để chữ trắng đạt AA ở cả 100% lẫn 85%.
+
+### Thêm
+- **Cửa sổ chào mừng là tour bốn trang** (`be65fa8c`, `4c62f123`, `73293d87`): phần giới thiệu dẫn qua vì sao và làm sao trong bốn trang, con dấu giữ chính giữa trang ở khúc tour, và cửa sổ hướng dẫn giải thích cùng một kiểu.
+- **Danh sách kiểm tra lần đầu trên panel trống** (`55f341b1`): panel chính trống mang một danh sách kiểm tra dắt qua lần chuyển đổi đầu tiên, thay cho vài dòng chữ trơ.
+- **Extension bị xoá tay được phát hiện và báo lên** (`6acc408d`): health nhận ra extension bị gỡ ngoài app và báo lên, thay vì đọc theo một danh sách mà đĩa không còn công nhận.
+- **Bản ghi đã gỡ đề nghị chuyển đổi lại và gỡ hẳn** (`d66fdf5e`): khi app không còn trên đĩa, sheet chi tiết đưa ra cặp hành động mà ghi chú của nó vẫn hứa — dựng lại từ nguồn đã lưu hoặc bỏ bản ghi — và menu hàng thay nút ký lại/hiện bằng nút dựng lại.
+
 ## 3.0.14-beta — 2026-12-09
 
 ### Sửa

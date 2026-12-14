@@ -2,6 +2,23 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.15 — 2026-12-14
+
+### Fixed
+- **Removing a converted app moves it to the Trash** (`c1ff40d5`): "Remove" hands the installed app to the same Trash path an archived source takes, instead of deleting the folder outright — and a failed move or a missing install path is reported instead of leaving the app on disk with the record already gone.
+- **The undo panel announces itself, and the undo speaks only what really came back** (`0992c932`): VoiceOver reads the removal panel when it appears, and the undo result names the restore that actually happened, not the snapshot the panel was built with.
+- **A failed removal keeps its apps on disk and offers a retry that reports the stragglers** (`4d7b6225`, `349edd15`): apps a failed removal leaves installed stay on disk and on the list, with a banner and a notification naming them; the retry pulses when it fails again and speaks the apps still stuck.
+- **Recovery keeps one record per app** (`4d123714`): a record for a removal no longer adopts an app that is still installed, and two records for the same app no longer overwrite each other.
+- **A removal finding the disk contradicts is dropped** (`d4b24388`): health no longer reports an extension as removed when the disk contradicts the record — the finding goes instead of arguing with the machine.
+- **A filtered list is not an empty list** (`191e8b46`): Settings no longer says nothing was ever converted when a search or a filter matched nothing — only a history that is truly empty reads as the first-run message, and a filter that emptied the list names the reason.
+- **Five component pairs clear AA contrast on opaque grounds** (`22461c32`): status and tag pills paint an opaque surface under their accent tint instead of tinting the glass beneath, the step badge's number uses the word token with its ring, the unselected page dot clears the 3:1 threshold, and the transformation overlay's scrim deepens so white words clear AA at full and 85% strength.
+
+### Added
+- **The welcome window is a four-page tour** (`be65fa8c`, `4c62f123`, `73293d87`): the intro walks the why and the how in four pages, the mark stays centered with the page in the tour stage, and the usage guide window explains itself the same way.
+- **A first-run checklist on the empty panel** (`55f341b1`): the empty main panel carries a checklist that walks the first conversion instead of bare copy.
+- **Extensions deleted by hand are detected and reported** (`6acc408d`): health notices an extension removed outside the app and reports it, instead of reading from a list the disk no longer supports.
+- **A removed record offers converting again and removing** (`d66fdf5e`): when the app is gone from disk, the detail sheet offers the pair its note always promised — rebuild from the archived source or drop the record — and the row menu offers the rebuild in place of re-signing and revealing.
+
 ## 3.0.14-beta — 2026-12-09
 
 ### Fixed

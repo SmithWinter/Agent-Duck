@@ -2,6 +2,23 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.15 — 2026-12-14
+
+### Fixed
+- **Retired cargo goes to the bin, not the shredder** (`c1ff40d5`): "Remove" walks the installed app to the same bin an archived source takes, instead of erasing the folder on the spot — and a move that fails or an install path gone missing is radioed in, not left on the tarmac with the record already out of the books.
+- **The recall panel speaks up, and only for cargo that really came back** (`0992c932`): VoiceOver hears the panel arrive, and the undo reports the restore that actually happened, not the manifest the panel was built from.
+- **A botched removal keeps its cargo and names the stragglers** (`4d7b6225`, `349edd15`): apps a failed removal leaves installed stay on the dock and on the books, with a banner and a bulletin naming them; the retry pulses when it misses again and calls out what is still stuck.
+- **One file per cargo, and a closed file answers for no one** (`4d123714`): recovery keeps a single record per app, and a record filed for a removal no longer lends its name to cargo still on the dock.
+- **A report the tarmac contradicts gets tossed** (`d4b24388`): health drops a removal claim the disk argues with — the dossier does not fight the evidence.
+- **A filtered list is not an empty dock** (`191e8b46`): Settings stops claiming no cargo ever landed when a search matched nothing — only a genuinely empty history reads as a first job, and a filter that emptied the list names its reason.
+- **Five uniform pairs clear inspection on opaque grounds** (`22461c32`): status and tag badges sew their tint onto an opaque patch instead of the glass, the step badge's number wears the word token with its ring, the unselected page dot clears the 3:1 line, and the overlay's scrim deepens so white lettering passes AA at full and 85% strength.
+
+### Added
+- **The welcome briefing is a four-page walk-through** (`be65fa8c`, `4c62f123`, `73293d87`): the why and the how in four pages, the mark holding center stage with the page in the tour, and the field manual explaining itself the same way.
+- **A first-run checklist on the empty board** (`55f341b1`): the empty panel carries a checklist that walks the first job instead of bare copy.
+- **Cargo removed behind the station's back is noticed** (`6acc408d`): health spots an extension deleted by hand and reports it, instead of reading from a manifest the tarmac no longer supports.
+- **A closed file offers the rebuild its note always promised** (`d66fdf5e`): with the app gone from the tarmac, the dossier offers the pair — rebuild from the archived source or drop the record — and the row menu offers the rebuild where the old actions used to sit.
+
 ## 3.0.14-beta — 2026-12-09
 
 ### Fixed
