@@ -90,6 +90,7 @@ final class ExtensionHealthMonitor: ObservableObject {
     private var confirmScan: Task<Void, Never>?
     private var watcher: InstallFolderWatcher?
     private var recordsWatch: AnyCancellable?
+    private var untrashedWatch: AnyCancellable?
     private var activationObserver: NSObjectProtocol?
     private var lastActivationScan: Date?
     private let defaults: UserDefaults
@@ -148,11 +149,26 @@ final class ExtensionHealthMonitor: ObservableObject {
         }
         let watcher = InstallFolderWatcher()
         self.watcher = watcher
-        watchFolders(of: history.records)
+        watchFolders(of: history.records, untrashed: history.untrashedApps)
         recordsWatch = history.$records
             .dropFirst()
             .sink { [weak self] records in
-                Task { @MainActor in self?.watchFolders(of: records) }
+                Task { @MainActor in
+                    guard let self else { return }
+                    self.watchFolders(of: records, untrashed: self.history?.untrashedApps ?? [])
+                }
+            }
+        // The list of apps a removal left behind changes on its own: a retry that
+        // works, a dismissal, a prune. Its folders stay watched even when the
+        // record list is empty, so the deletion that clears the warning is a
+        // watched event rather than something the next hourly scan finds.
+        untrashedWatch = history.$untrashedApps
+            .dropFirst()
+            .sink { [weak self] apps in
+                Task { @MainActor in
+                    guard let self, let history = self.history else { return }
+                    self.watchFolders(of: history.records, untrashed: apps)
+                }
             }
         scanSoon(after: Self.launchDelay)
     }
@@ -169,20 +185,26 @@ final class ExtensionHealthMonitor: ObservableObject {
         scanSoon(after: Self.activationDelay)
     }
 
-    /// Points the watcher at the folders the installed apps live in.
-    private func watchFolders(of records: [ConversionRecord]) {
-        watcher?.update(folders: Self.watchedFolders(for: records)) { [weak self] in
+    /// Points the watcher at the folders the installed apps live in. The apps a
+    /// failed removal left behind are included even when no record is left: their
+    /// parent folder is where the deletion happens that clears the warning.
+    private func watchFolders(of records: [ConversionRecord], untrashed: [UntrashedApp] = []) {
+        watcher?.update(folders: Self.watchedFolders(for: records, untrashed: untrashed)) { [weak self] in
             self?.folderChanged()
         }
     }
 
     /// The distinct parent folders of the installed apps that exist and can be
     /// read, so one folder with no permission cannot open a descriptor that never
-    /// fires.
-    static func watchedFolders(for records: [ConversionRecord]) -> Set<String> {
+    /// fires. `untrashed` adds the folders of apps a removal could not move.
+    static func watchedFolders(for records: [ConversionRecord],
+                               untrashed: [UntrashedApp] = []) -> Set<String> {
         let fm = FileManager.default
-        let folders = records.compactMap { rec -> String? in
+        let paths = records.compactMap { rec -> String? in
             guard let path = rec.installedPath, !path.isEmpty else { return nil }
+            return path
+        } + untrashed.map(\.path)
+        let folders = paths.compactMap { path -> String? in
             let folder = URL(fileURLWithPath: path).deletingLastPathComponent()
                 .resolvingSymlinksInPath().standardizedFileURL.path
             var isDirectory: ObjCBool = false
@@ -232,6 +254,9 @@ final class ExtensionHealthMonitor: ObservableObject {
     /// it.
     func scan(confirming: Bool = false) {
         guard let history else { return }
+        // A warning about an app still on disk stops existing the moment the app
+        // leaves it, so every scan starts by dropping the ones that are gone.
+        history.pruneUntrashedApps()
         guard scanTask == nil else {
             rescanQueued = true
             // A confirming pass that arrives mid-scan must stay confirming when it
@@ -499,6 +524,9 @@ enum HealthNotifications {
     static let extensionsRemovedID = "extension-removed"
     static let certificateExpiryID = "certificate-expiry"
     static let certificateRenewedID = "certificate-renewed"
+    /// A removal that could not move the app to the Trash. Its own identifier, so
+    /// it never replaces a health or removal notice that is still up.
+    static let trashFailedID = "trash-failed"
 
     /// Posts one notification. A fixed identifier replaces the previous banner
     /// instead of stacking. Nonisolated because the authorization callback runs
@@ -516,6 +544,19 @@ enum HealthNotifications {
         }
     }
 
+    /// Posts the notice that a removal left its app on disk. The undo window has
+    /// just run out, so the user may be in another app by now: the notification is
+    /// where they learn the extension is still loadable in Safari. The test host
+    /// posts nothing, the same as the other launch-time side effects.
+    static func notifyTrashFailed(name: String) {
+        guard !TestHost.isRunning else { return }
+        let mode = ModeStore.shared.mode
+        post(id: trashFailedID,
+             title: copy("settings.extensions.trash_failed.title_one", mode: mode,
+                         args: [name]),
+             body: copy("settings.extensions.trash_failed.detail", mode: mode))
+    }
+
     /// Opens Settings on a page, bringing the window forward.
     static func openSettings(_ tab: SettingsTab) {
         SettingsNavigation.shared.selectedTab = tab
@@ -525,7 +566,7 @@ enum HealthNotifications {
     /// The Settings page a notification's click should open, or nil for the main window.
     static func page(for identifier: String) -> SettingsTab? {
         switch identifier {
-        case extensionsID, extensionsRemovedID: return .extensions
+        case extensionsID, extensionsRemovedID, trashFailedID: return .extensions
         case certificateExpiryID, certificateRenewedID: return .general
         default: return nil
         }

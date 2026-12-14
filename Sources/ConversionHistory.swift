@@ -73,6 +73,21 @@ struct ConversionRecord: Codable, Identifiable, Equatable {
     }
 }
 
+/// An app a removal could not move to the Trash. The record is gone but the app
+/// is still installed, so Safari can still load an extension the user removed.
+/// The banner in Settings and the main window reads this list; `dismissed` hides
+/// one from the UI without letting the recovery scan adopt the app back.
+struct UntrashedApp: Codable, Identifiable, Equatable {
+    /// The path is the identity: one app is one entry.
+    var id: String { path }
+    /// The name the record had, so the banner talks about the extension the user
+    /// removed. A path imported from the wave that stored bare strings falls back
+    /// to the file name without its extension.
+    let name: String
+    let path: String
+    var dismissed: Bool = false
+}
+
 /// The conversion history the app shows and updates. Records persist through
 /// `HistoryStore`; this class keeps the published list and the operations on it.
 /// Every change is written at once, and a failed write is logged, not dropped.
@@ -107,6 +122,9 @@ final class ConversionHistory: ObservableObject {
     @Published private(set) var records: [ConversionRecord] = []
     /// The removal waiting to be undone or committed. Nil when nothing is waiting.
     @Published private(set) var pendingRemoval: PendingRemoval?
+    /// The apps removals could not move to the Trash, so the UI can say so and
+    /// offer another try. Pruned of the ones that have since left the disk.
+    @Published private(set) var untrashedApps: [UntrashedApp] = []
     private let store: HistoryStore
     private let defaults: UserDefaults
     /// The wait before a removal becomes real. Cancelled by undo and by a commit.
@@ -125,6 +143,12 @@ final class ConversionHistory: ObservableObject {
         if !copiedFlatFiles.isEmpty, persist() {
             ExtensionUpdater.removeFlatFiles(copiedFlatFiles)
         }
+        // An app a removal left behind can leave the disk between launches (the
+        // user emptied the Trash or dragged it elsewhere), so the list is read
+        // back already pruned.
+        let savedUntrashed = loadUntrashedApps()
+        untrashedApps = savedUntrashed.filter { FileManager.default.fileExists(atPath: $0.path) }
+        if untrashedApps.count != savedUntrashed.count { saveUntrashedApps() }
         // A removal still waiting when the app quit is finished now: its undo window
         // is gone, so the app must not be left on disk.
         if let saved = loadPendingRemoval() {
@@ -462,16 +486,20 @@ final class ConversionHistory: ObservableObject {
         return notice
     }
 
-    /// Puts the record waiting to be removed back where it came from.
-    func undoRemoval() {
+    /// Puts the record waiting to be removed back where it came from. Returns its
+    /// name, or nil when the window ran out first and there was nothing to take
+    /// back — so the caller announces only the removal that really came back.
+    @discardableResult
+    func undoRemoval() -> String? {
         commitTask?.cancel()
         commitTask = nil
-        guard let pending = pendingRemoval else { return }
+        guard let pending = pendingRemoval else { return nil }
         records.insert(pending.record, at: min(pending.index, records.count))
         persist()
         pendingRemoval = nil
         persistPendingRemoval()
         ExtensionHealthMonitor.shared.scan()
+        return pending.record.name
     }
 
     /// Makes the removal real now, skipping the wait. The undo panel calls this
@@ -517,40 +545,109 @@ final class ConversionHistory: ObservableObject {
         return try? JSONDecoder().decode(PendingRemoval.self, from: data)
     }
 
-    private static let untrashedAppPathsKey = "history.untrashedApps"
+    private static let untrashedAppsKey = "history.untrashedApps"
+
+    /// The apps to tell the user about: the ones a removal left behind that they
+    /// have not dismissed yet.
+    var visibleUntrashedApps: [UntrashedApp] {
+        untrashedApps.filter { !$0.dismissed }
+    }
 
     /// Remembers an app whose removal could not move it to the Trash. The record is
     /// gone but the app is still in its install folder, so without this the next
     /// scan would read it as an extension the history lost and adopt it back as a
     /// new record — undoing a removal the user asked for.
-    private func rememberUntrashedApp(_ path: String) {
-        var paths = untrashedAppPaths
-        guard paths.insert(Self.standardizedPath(path)).inserted else { return }
-        defaults.set(paths.sorted(), forKey: Self.untrashedAppPathsKey)
+    private func rememberUntrashedApp(_ path: String, name: String) {
+        let standardized = Self.standardizedPath(path)
+        if let i = untrashedApps.firstIndex(where: { $0.path == standardized }) {
+            // The same app failed again after the user dismissed the banner: the
+            // warning is news again, so it comes back.
+            guard untrashedApps[i].dismissed else { return }
+            untrashedApps[i].dismissed = false
+            saveUntrashedApps()
+            return
+        }
+        untrashedApps.append(UntrashedApp(name: name, path: standardized))
+        saveUntrashedApps()
     }
 
     /// A genuine install at that path owns it again, so the marker goes.
     private func forgetUntrashedApp(_ path: String) {
-        var paths = untrashedAppPaths
-        guard paths.remove(Self.standardizedPath(path)) != nil else { return }
-        defaults.set(paths.sorted(), forKey: Self.untrashedAppPathsKey)
+        let standardized = Self.standardizedPath(path)
+        guard untrashedApps.contains(where: { $0.path == standardized }) else { return }
+        untrashedApps.removeAll { $0.path == standardized }
+        saveUntrashedApps()
     }
 
-    /// True for an app a removal left behind. Entries whose app has since left the
-    /// disk — the user emptied the Trash, or dragged it elsewhere — are dropped as
-    /// they are read, so a later install at that path is adopted normally.
-    private func isUntrashedApp(_ path: String) -> Bool {
-        untrashedAppPaths.contains(Self.standardizedPath(path))
+    /// True for an app a removal left behind, dismissed or not. The recovery scan
+    /// asks this before adopting an app, so dismissing the banner hides the notice
+    /// without putting the extension back on the list.
+    func isUntrashedApp(_ path: String) -> Bool {
+        let standardized = Self.standardizedPath(path)
+        return untrashedApps.contains { $0.path == standardized }
     }
 
-    /// The apps a removal left on disk, pruned of the ones that are gone now.
-    private var untrashedAppPaths: Set<String> {
-        let saved = Set(defaults.stringArray(forKey: Self.untrashedAppPathsKey) ?? [])
-        let stillThere = saved.filter { FileManager.default.fileExists(atPath: $0) }
-        if stillThere.count != saved.count {
-            defaults.set(stillThere.sorted(), forKey: Self.untrashedAppPathsKey)
+    /// Drops the entries whose app has left the disk — the user emptied the Trash,
+    /// dragged the app elsewhere, or the retry worked. A later install at that path
+    /// is adopted normally again.
+    func pruneUntrashedApps() {
+        let present = untrashedApps.filter { FileManager.default.fileExists(atPath: $0.path) }
+        guard present.count != untrashedApps.count else { return }
+        untrashedApps = present
+        saveUntrashedApps()
+    }
+
+    /// Tries the move again for every app the banner lists, and returns how many
+    /// are still stuck so the caller can replay the warning. An app that leaves the
+    /// disk drops off the list, here and in the record that blocks adoption.
+    @discardableResult
+    func retryTrash() -> Int {
+        guard !untrashedApps.isEmpty else { return 0 }
+        var kept: [UntrashedApp] = []
+        for app in untrashedApps {
+            guard FileManager.default.fileExists(atPath: app.path) else { continue }
+            do {
+                try ExtensionUpdater.trash(URL(fileURLWithPath: app.path))
+            } catch {
+                logStorageError("couldn't move the app for \(app.name) to the Trash: \(error.localizedDescription)")
+            }
+            // The move can report success and leave the item where it was (a
+            // volume without a Trash), so the disk decides, not the call.
+            if FileManager.default.fileExists(atPath: app.path) { kept.append(app) }
         }
-        return Set(stillThere)
+        untrashedApps = kept
+        saveUntrashedApps()
+        return kept.count
+    }
+
+    /// Hides the banner without letting the recovery scan adopt the app back: the
+    /// path stays blocked until the app leaves the disk.
+    func dismissUntrashedAlerts() {
+        guard untrashedApps.contains(where: { !$0.dismissed }) else { return }
+        for i in untrashedApps.indices { untrashedApps[i].dismissed = true }
+        saveUntrashedApps()
+    }
+
+    /// The saved list. Wave 9 stored bare paths, so they are read back as apps named
+    /// after their file, and a build that wrote this list still reads it.
+    private func loadUntrashedApps() -> [UntrashedApp] {
+        if let data = defaults.data(forKey: Self.untrashedAppsKey),
+           let saved = try? JSONDecoder().decode([UntrashedApp].self, from: data) {
+            return saved
+        }
+        let legacy = defaults.stringArray(forKey: Self.untrashedAppsKey) ?? []
+        return legacy.map { path in
+            UntrashedApp(name: URL(fileURLWithPath: path).deletingPathExtension().lastPathComponent,
+                         path: path)
+        }
+    }
+
+    private func saveUntrashedApps() {
+        do {
+            defaults.set(try JSONEncoder().encode(untrashedApps), forKey: Self.untrashedAppsKey)
+        } catch {
+            logStorageError("couldn't save the apps a removal left behind: \(error.localizedDescription)")
+        }
     }
 
     /// Drop a record AND take its archived source and installed .app off disk, so
@@ -578,7 +675,15 @@ final class ConversionHistory: ObservableObject {
             try ExtensionUpdater.trash(URL(fileURLWithPath: appPath))
         } catch {
             logStorageError("couldn't move the app for \(record.name) to the Trash: \(error.localizedDescription)")
-            rememberUntrashedApp(appPath)
+            // A move that fails on an app the user already deleted in Finder is
+            // the expected end of the removal: nothing is left on disk, so there is
+            // nothing to warn about and nothing to block.
+            guard FileManager.default.fileExists(atPath: appPath) else {
+                forgetUntrashedApp(appPath)
+                return
+            }
+            rememberUntrashedApp(appPath, name: record.name)
+            HealthNotifications.notifyTrashFailed(name: record.name)
         }
     }
 
