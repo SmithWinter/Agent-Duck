@@ -2,6 +2,11 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.20 — 2026-12-14
+
+### Added
+- **Agent Duck walks the whole app** (`940f5233`, `ff8ff29e`, `6b024bde`, `f98c9920`, `8e7c27fa`): the mascot now plays every surface from one shared stage. The drop card's duck greets you once, leans in with a glow while a file hovers, and shoulders the crate when it lands; a 28 pt duck escorts the conversion along a track strip above the loader, past a green check for each finished leg; the delivered card lands with a confetti burst and a version stamp; a failed run tips the duck's hat; the batch queue header keeps a station-keeper duck whose pose follows the run, with a still 18 pt duck on the row in play; the welcome tour opens with a 0.95 s walk-on, and the first-run checklist and the setup header each get a guide duck; the update check alert carries a calm 36 pt passenger, a still pose for each result — found, up to date, or failed. Reduce Motion holds every duck still with a 150 ms cross-fade, and a hidden window pauses the loops entirely.
+
 ## 3.0.19-beta — 2026-12-14
 
 ### Fixed

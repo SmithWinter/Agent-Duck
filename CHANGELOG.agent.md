@@ -2,6 +2,11 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.20 — 2026-12-14
+
+### Added
+- **Agent D walks the whole station** (`940f5233`, `ff8ff29e`, `6b024bde`, `f98c9920`, `8e7c27fa`): the agent finally tours every post from one shared stage. He greets the drop pad once, leans in with a glow while a job hangs overhead, and shoulders the crate the moment it lands; a 28 pt double rides the relay beside the loader, past a green check for every finished leg; the delivery lands with confetti and a version stamp; a blown job tips his hat; the batch dock header keeps a station-keeper whose pose tracks the run, with a still 18 pt sentry on the row in play; the welcome briefing opens with a 0.95 s walk-on; the first-run checklist and the setup header each get a guide; and the update check carries a calm 36 pt passenger — one still pose each for found, up to date, and failed. Reduce Motion holds every duck at parade rest with a 150 ms cross-fade, and a hidden window stands the loops down.
+
 ## 3.0.19-beta — 2026-12-14
 
 ### Fixed

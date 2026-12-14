@@ -2,6 +2,11 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.20 — 2026-12-14
+
+### Thêm
+- **Đặc vụ D tuần toàn trạm** (`940f5233`, `ff8ff29e`, `6b024bde`, `f98c9920`, `8e7c27fa`): đặc vụ rốt cuộc đi qua mọi chốt từ một sân khấu dùng chung. Anh chào bãi thả một lần, nghiêng người ánh glow khi một phi vụ lơ lửng trên đầu, và vác kiện ngay lúc nó đáp; một phó đội 28 pt chạy tiếp sức cạnh loader, qua một chấm check xanh cho mỗi chặng xong; hàng giao đáp cùng confetti và tem phiên bản; phi vụ đổ cụp mũ anh; header kho hàng loạt có trạm trưởng pose theo tình hình lô, kèm lính gác 18 pt đứng im trên hàng đang chạy; briefing chào mừng mở màn bằng bước đi 0,95 giây; checklist lần đầu và header thiết lập mỗi nơi một người dẫn đường; và phiếu kiểm tra cập nhật có một hành khách 36 pt điềm tĩnh — mỗi kết quả có việc / chưa có / đổ vỡ một pose đứng. Reduce Motion cho cả đội nghỉ nghiêm tại chỗ với cross-fade 150 ms, còn cửa sổ bị che cho mọi vòng lặp giải tán.
+
 ## 3.0.19-beta — 2026-12-14
 
 ### Sửa

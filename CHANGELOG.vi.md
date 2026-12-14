@@ -2,6 +2,11 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.20 — 2026-12-14
+
+### Thêm
+- **Agent Duck diễn xuyên suốt app** (`940f5233`, `ff8ff29e`, `6b024bde`, `f98c9920`, `8e7c27fa`): mascot giờ chơi trên mọi mặt app từ một sân khấu dùng chung. Vịt ở thẻ thả chào bạn một lần, nghiêng người kèm glow khi file lơ lửng trên thẻ, và vác kiện khi file đáp xuống; một vịt 28 pt đồng hành cùng lượt convert trên dải track phía trên loader, đi qua một chấm check xanh cho mỗi chặng hoàn tất; thẻ giao thành công đáp cùng confetti và tem phiên bản; một lần convert lỗi cụp mũ vịt; header hàng đợi batch có vịt trưởng kho theo dõi trạng thái lô, kèm vịt 18 pt đứng yên trên hàng đang chạy; tour chào mừng mở màn bằng bước đi 0,95 giây, checklist lần đầu và header trang thiết lập mỗi nơi một vịt hướng dẫn; và cảnh báo kiểm tra cập nhật có một hành khách 36 pt điềm tĩnh, mỗi kết quả có việc / chưa có / lỗi một pose tĩnh. Reduce Motion giữ mọi vịt đứng yên với cross-fade 150 ms, và cửa sổ bị che tắt hẳn các vòng lặp.
+
 ## 3.0.19-beta — 2026-12-14
 
 ### Sửa
