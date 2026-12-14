@@ -84,7 +84,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
     đóng lên `DeliveredCard`. Logo vịt ở header là `BrandMark`
     (`Sources/Features/Main/BrandMark.swift:5`).
 11. **Panel phải khi chưa có gì.** Khi cả lịch sử lẫn extension nhân Safari đều rỗng,
-    `RecentConversions` (`Sources/UserModeView.swift:1349`) thay vùng trống bằng checklist
+    `RecentConversions` (`Sources/UserModeView.swift:1386`) thay vùng trống bằng checklist
     ba bước "Lần đầu với Agent Duck" (`main.onboard.title`, `main.onboard.subtitle`):
     bước 1 "Thiết lập công cụ" đọc `SetupFlow.shared.isComplete`, chưa xong thì hiện nút
     "Hoàn tất thiết lập…" (`main.onboard.step1.action`) gọi `SetupFlow.shared.start()`;
@@ -93,9 +93,9 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
     vùng trống. Dưới card là link "Mở hướng dẫn sử dụng…" (`main.onboard.tour_link`) mở
     `IntroWindow.show()`. Trạng thái từng bước đọc được bằng VoiceOver bằng
     `main.onboard.status.done` / `main.onboard.status.todo`, không chỉ dựa vào màu badge
-    (`StepBadge` ở `Sources/Design/Components.swift:343`). Có record hoặc extension nhân
+    (`StepBadge` ở `Sources/Design/Components.swift:347`). Có record hoặc extension nhân
     là panel trở lại danh sách như cũ — điều kiện nhánh không đổi.
-12. **Hai chip đếm của danh sách gần đây.** `summaryChips` (`Sources/UserModeView.swift:1312`)
+12. **Hai chip đếm của danh sách gần đây.** `summaryChips` (`Sources/UserModeView.swift:1349`)
     đếm trên các record **còn app trên đĩa**: chip xanh "%@ ổn định" chỉ đếm record có
     `health == .ok`, chip vàng "Cần chú ý" chỉ đếm record lỗi. Extension đã bị gỡ ngoài
     app (`ExtensionHealthMonitor.removed`, xem [health.md](health.md)) không vào chip nào —
@@ -119,7 +119,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
 | `Sources/Features/Main/WebStoreLinkSheet.swift` | Sheet nhập link + sheet xác nhận bare id + state chia sẻ | `WebStoreLinkSheetState` `:12`, `WebStoreLinkSheet` `:39`, `WebStoreInstallConfirmSheet` `:134` |
 | `Sources/Features/Main/WebStoreLinkInstall.swift` | Điều kiện bắt đầu cài từ store và thẻ đang tải | `canStart` `:61`, `start` `:72`, `WebStoreDownloadCard` `:89`; tải thật: `VibeduckApp.downloadAndConvert` (`Sources/App.swift:398`) |
 | `Sources/Features/Main/AdHocGuideSheet.swift` | Sheet ba bước để Safari nhận bản ad-hoc | struct `:6`, `steps` `:12` |
-| `Sources/Features/Main/AgentChrome.swift` | Trang trí agent mode: lưới, route | `AgentGridTexture` `:8`, `RouteRow` `:33`; tem CLASSIFIED `AgentStamp` ở `Sources/Design/Components.swift:169` |
+| `Sources/Features/Main/AgentChrome.swift` | Trang trí agent mode: lưới, route | `AgentGridTexture` `:8`, `RouteRow` `:33`; tem CLASSIFIED `AgentStamp` ở `Sources/Design/Components.swift:173` |
 | `Sources/Features/Main/BrandMark.swift` | Logo vịt ở header | struct `:5` |
 | `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ của một batch đang chạy: mỗi extension một thẻ, bỏ cột thay vì đọc xấu ở chiều rộng tối thiểu | `WorkspaceGrid` `:10` |
 | `Sources/Features/Main/MainMotion.swift`, `SheetEscape.swift` | Hiệu ứng symbol một lần; phím Esc đóng sheet | `closesOnEscape` (`SheetEscape.swift:6`) |

@@ -20,7 +20,7 @@ một lần. Tất cả đều là transform/opacity nên ở lại GPU. Reduce 
   Tác chiến Safari" pulse khi một "thùng hàng" giao đến (`Pulse` ở
   `Sources/Features/Main/AgentChrome.swift:66`), và tem CLASSIFIED đập xuống bằng
   hiệu ứng `StampIn` khi thẻ delivered hiện (`Sources/Features/Main/MainCards.swift:162-165`,
-  tem là `AgentStamp` ở `Sources/Design/Components.swift:169`).
+  tem là `AgentStamp` ở `Sources/Design/Components.swift:173`).
 - **Thẻ delivered (standard):** biểu tượng bounce một lần khi thẻ hiện
   (`bounceSymbol`, `Sources/Features/Main/MainCards.swift:213`), và các biểu tượng
   khác pulse khi giá trị đổi (`:357`, `:394`).
@@ -64,7 +64,7 @@ grep -rn 'modifier(Pulse(\|modifier(Squash(\|modifier(Shake(\|modifier(StampIn('
 # kỳ vọng (12 dòng): Pulse ở UserModeView.swift:370, IntroView.swift:65,
 #   HealthBanner.swift:51, AgentChrome.swift:66, Theme.swift:553;
 #   Shake ở UserModeView.swift:380 và ConversionQueueView.swift:331;
-#   Squash ở DropGlyph.swift:45; StampIn ở UserModeView.swift:1619,
+#   Squash ở DropGlyph.swift:45; StampIn ở UserModeView.swift:1671,
 #   IntroTourPages.swift:43, ConversionQueueView.swift:39 và MainCards.swift:165
 
 # 2. RouteRun chỉ được dùng ở agent mode.
@@ -73,7 +73,7 @@ grep -rn 'RouteRun(' Sources -r | grep -v 'Features/Animation/RouteRun.swift'
 
 # 3. Các helper SF Symbol của MainMotion đều có call site; không còn guard #available.
 grep -rn 'bounceSymbol\|pulseSymbol\|replaceSymbol\|runningGear' Sources -r | grep -v MainMotion.swift
-# kỳ vọng: SettingsView.swift:551, ConversionQueueView.swift:348, MainCards.swift:213,357,394,
+# kỳ vọng: SettingsView.swift:561, ConversionQueueView.swift:348, MainCards.swift:213,357,394,
 #           PhaseStepper.swift:196,198,202 và DropGlyph.swift:39
 grep -c 'available' Sources/Features/Main/MainMotion.swift   # kỳ vọng: 0
 

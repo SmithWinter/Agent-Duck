@@ -25,7 +25,7 @@ cùng với `Sources/StoreButton.swift` ở gốc `Sources/`.
    (`copy.json:932` và mục `status_off` lân cận), với các nút "Bật trong Safari",
    "Mở Chrome Web Store" và "Cài lại Extension Safari" (`copy.json:422`, giải thích
    `settings.extensions.store_button.reinstall_hint` ở `copy-settings.json:182`).
-   Nút "Cài lại Extension Safari" ở `Sources/SettingsView.swift:562` gọi
+   Nút "Cài lại Extension Safari" ở `Sources/SettingsView.swift:572` gọi
    `BulkActions.reinstallSafariExtension` (`Sources/Features/Health/BulkActions.swift:508`),
    nơi chạy `SafariExtensionReinstaller.reinstall` (`:512`) rồi mở Cài đặt Safari;
    nếu có bước lỗi thì hiện alert "Không thể cài lại extension Safari"
@@ -87,7 +87,7 @@ grep -n '"store.prompt.body"' Resources/Localization/copy/copy-sheets.json     #
 grep -n '"settings.extensions.store_button.title"' Resources/Localization/copy/copy.json    # :402
 grep -n '"settings.extensions.store_button.reinstall"' Resources/Localization/copy/copy.json # :422
 grep -n "Couldn't reinstall the Safari extension" Resources/Localization/vi.lproj/Localizable.strings   # :67
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (586 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (592 keys)"
 
 # 6. Reinstaller vẫn dùng pluginkit và lsregister với timeout 60 giây.
 grep -n "pluginkit\|lsregister\|commandTimeout" Sources/Features/StoreButton/SafariExtensionReinstaller.swift

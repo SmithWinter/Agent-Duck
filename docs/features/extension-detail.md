@@ -8,7 +8,7 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 ## Người dùng thấy gì
 
 1. **Mở sheet chi tiết.** Nhấn một hàng extension ở Settings → Extensions
-   (`Sources/SettingsView.swift:965`) hoặc ở `RecentConversions` trong cửa sổ chính
+   (`Sources/SettingsView.swift:984`) hoặc ở `RecentConversions` trong cửa sổ chính
    (`Sources/UserModeView.swift:969`). Sheet `ExtensionDetailSheet`
    (`Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift:7`) hiện tiêu đề "Chi tiết
    extension" (`extension.detail.window_title`), header với icon, tên và dòng phụ
@@ -55,36 +55,48 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
    thread qua `ProcessSupervisor.offPool`.
 3. **Xác nhận gỡ.** Nhấn gỡ ở hàng extension mở `UninstallConfirmSheet`
    (`Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift:6`; mở từ
-   `SettingsView.swift:162` và `UserModeView.swift:1066`) với headline "Gỡ bỏ '%@'?"
+   `SettingsView.swift:162` và `UserModeView.swift:1086`) với headline "Gỡ bỏ '%@'?"
    (`settings.uninstall.headline`), mô tả "Thao tác này xoá app, đăng ký Safari và bản lưu
    nguồn. Bạn có 15 giây để hoàn tác." (`uninstall.confirm.description_undoable"), nút
    "Hủy" (`uninstall.confirm.action.cancel`) và nút đỏ "Gỡ bỏ extension"
    (`uninstall.confirm.action.delete`).
 4. **Hoàn tác trong 15 giây.** Xác nhận gỡ gọi `history.remove(rec)`
-   (`SettingsView.swift:1153`, `UserModeView.swift:1070` → `Sources/ConversionHistory.swift:447`):
+   (`SettingsView.swift:1182`, `UserModeView.swift:1090` → `Sources/ConversionHistory.swift:471`):
    record biến mất khỏi danh sách ngay, rồi `UndoRemovalWindow.show`
    (`Sources/Features/ExtensionDetail/UndoRemovalWindow.swift:25`) hiện một panel nổi giữa
    màn hình với "Đã gỡ %@" (`undo.removal.title`), "App và đăng ký Safari sẽ bị xoá sau 15
    giây." (`undo.removal.hint`), nút "Hoàn tác" (`undo.removal.action`), và nếu một lần gỡ
    trước đang chờ thì thêm dòng "Lần gỡ %@ trước đó đã hoàn tất, không hoàn tác được
-   nữa." (`undo.removal.superseded`). Bấm "Hoàn tác" (`undo()`, `:82`) gọi
-   `history.undoRemoval()` (`ConversionHistory.swift:466`) để trả record về đúng vị trí cũ.
+   nữa." (`undo.removal.superseded`). Bấm "Hoàn tác" (`undo()`, `:107`) gọi
+   `history.undoRemoval()` (`ConversionHistory.swift:493`) để trả record về đúng vị trí cũ.
 5. **Hết 15 giây thì xoá thật.** Panel tự đóng theo đồng hồ
-   `ConversionHistory.undoWindow = 15` (`ConversionHistory.swift:87`), và khi panel đóng
-   (dù do hết giờ hay người dùng đóng) `commitPendingRemoval()` (`:440`) chạy
-   `removeImmediately` (`:488`) đưa `.app` đã cài vào Thùng rác qua `ExtensionUpdater.trash`,
+   `ConversionHistory.undoWindow = 15` (`ConversionHistory.swift:102`), và khi panel đóng
+   (dù do hết giờ hay người dùng đóng) `commitPendingRemoval()` (`:509`) chạy
+   `removeImmediately` (`:663`) đưa `.app` đã cài vào Thùng rác qua `ExtensionUpdater.trash`,
    đồng thời bỏ bản lưu nguồn và icon — **không gọi engine** (xem Trạng thái hiện tại).
+6. **Khi `.app` không vào được Thùng rác.** Nếu `ExtensionUpdater.trash` lỗi mà file vẫn
+   còn trên đĩa (file bị khoá, thiếu quyền, volume không có Thùng rác), lần gỡ vẫn hoàn tất
+   nhưng app còn nguyên và Safari vẫn tải được. Đường dẫn đó được ghi vào
+   `ConversionHistory.untrashedApps` (`UntrashedApp`, `Sources/ConversionHistory.swift:80`),
+   vẫn chặn `ExtensionRecovery` adopt lại (`isUntrashedApp` `:585`, kể cả sau khi bỏ qua),
+   và `TrashFailureBanner` (`Sources/Features/Health/TrashFailureBanner.swift:12`) hiện ở
+   Settings → Extensions lẫn cửa sổ chính với ba hành động: "Thử xoá lại"
+   (`retryTrash()` `:604`), "Hiện trong Finder", và "Bỏ qua"
+   (`dismissUntrashedAlerts()` `:625` — ẩn banner, giữ chặn adopt). Lúc cửa sổ hoàn tác
+   đóng, một thông báo `trash-failed` cũng được đăng. Banner tự biến mất khi file rời đĩa:
+   mỗi lần quét sức khoẻ gọi `pruneUntrashedApps()` (`:593`), và watcher theo dõi cả thư
+   mục của những app này dù danh sách record đã rỗng.
 
 ## File chính
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
-| `Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift` | Sheet chi tiết một extension đã convert | struct `:7`, `isRemovedExternally` `:50`, `actionButtons` `:164`, `actionSet` `:177`, `removeEntry` `:231`, `convertAgain` `:240`, `header` `:246`, `signingText` `:294`, `expiryText` `:302`, `sandboxText` `:314`, `pluginKitText` `:325`, `reveal` `:353`, `inspect` `:360` |
+| `Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift` | Sheet chi tiết một extension đã convert | struct `:7`, `isRemovedExternally` `:50`, `actionButtons` `:164`, `actionSet` `:177`, `removeEntry` `:231`, `convertAgain` `:240`, `header` `:246`, `signingText` `:298`, `expiryText` `:306`, `sandboxText` `:318`, `pluginKitText` `:329`, `reveal` `:357`, `inspect` `:364` |
 | `Sources/Features/ExtensionDetail/RemovedExtensionActions.swift` | Luật Convert Again / gỡ cho record đã bị gỡ ngoài app, pure để test không cần render sheet | enum `:7`, `isRemoved` `:11`, `canReconvert` `:19` |
 | `Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift` | Sheet xác nhận gỡ (IA 7.5) | struct `:6` |
-| `Sources/Features/ExtensionDetail/UndoRemovalWindow.swift` | Panel nổi hoàn tác gỡ, tự đóng và commit khi đóng | class `:9`, `show` `:25`, `present` `:55`, `undo` `:82`, `close` `:87` |
-| `Sources/ConversionHistory.swift` | Sở hữu record, cửa sổ hoàn tác 15s, đưa app vào Thùng rác | `undoWindow` `:87`, `remove` `:447`, `undoRemoval` `:466`, `commitPendingRemoval` `:481`, `scheduleCommit` `:492`, `removeImmediately` `:566` |
-| `Sources/SettingsView.swift`, `Sources/UserModeView.swift` | Hai chỗ mở sheet chi tiết và sheet gỡ | SettingsView `:152`, `:162`, `:1102`, `:1153`; UserModeView `:1058`, `:1066`, `:1070` |
+| `Sources/Features/ExtensionDetail/UndoRemovalWindow.swift` | Panel nổi hoàn tác gỡ, tự đóng và commit khi đóng | class `:9`, `show` `:25`, `present` `:76`, `undo` `:107`, `close` `:117` |
+| `Sources/ConversionHistory.swift` | Sở hữu record, cửa sổ hoàn tác 15s, đưa app vào Thùng rác | `undoWindow` `:102`, `remove` `:471`, `undoRemoval` `:493`, `commitPendingRemoval` `:509`, `scheduleCommit` `:520`, `removeImmediately` `:663` |
+| `Sources/SettingsView.swift`, `Sources/UserModeView.swift` | Hai chỗ mở sheet chi tiết và sheet gỡ | SettingsView `:152`, `:162`, `:1131`, `:1182`; UserModeView `:1078`, `:1086`, `:1090` |
 
 ## Trạng thái hiện tại
 
@@ -94,7 +106,7 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 - **Đường gỡ không còn đi qua engine:** `removeImmediately` đưa `.app` vào Thùng rác như
   bản lưu nguồn (`ExtensionUpdater.trash`, `Sources/ExtensionUpdater.swift:212`) vì engine
   native không nhận cờ `--uninstall` (ghi chú trong comment tại
-  `ConversionHistory.swift:556-565`; xem thêm `docs/architecture/migration.md` §8 mục
+  `ConversionHistory.swift:653-662`; xem thêm `docs/architecture/migration.md` §8 mục
   uninstall). Đây là trạng thái đã chốt, không phải thiếu sót. App rời thư mục cài ngay,
   người dùng vẫn lấy lại được từ Thùng rác, và một lần chuyển thất bại được ghi log thay
   vì bỏ qua.

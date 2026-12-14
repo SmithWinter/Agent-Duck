@@ -8,7 +8,7 @@ lại (re-sign) bằng chứng chỉ Apple, và cách gỡ sạch một extensio
 
 App quét lại mọi extension đã cài vào lúc mở app (trễ 20 giây cho cửa sổ kịp
 lên) và **mỗi 6 giờ** một lần (`ExtensionHealthMonitor`,
-`Sources/Features/Health/ExtensionHealthMonitor.swift:61-63,136-160`). Mỗi app `.app`
+`Sources/Features/Health/ExtensionHealthMonitor.swift:61-63,137-176`). Mỗi app `.app`
 đã chuyển đổi được kiểm theo các trạng thái sau:
 
 | Trạng thái | Ý nghĩa | Pill trong Settings |
@@ -56,7 +56,7 @@ menu cũng mở thẳng trang Extensions (`StatusItemController.makeMenu`,
   loại còn lại thì **ký lại** (`fixAll`, `Sources/Features/Health/BulkActions.swift:196-224`).
 - **"Ký lại"** ở menu ba chấm của từng dòng, hoặc **"Ký lại extension"** trong
   sheet **"Chi tiết…"** (`Sources/SettingsView.swift:143`), hoặc **"Ký lại tất cả"**
-  ở đầu danh sách (`resignAll`, `Sources/SettingsView.swift:554`).
+  ở đầu danh sách (`resignAll`, `Sources/SettingsView.swift:616`).
 
 Quá trình ký lại (`ExtensionResigner.resign`,
 `Sources/Features/Resign/ExtensionResigner.swift:83-163`): app sao chép cả `.app`
@@ -99,7 +99,7 @@ app** (nút "Add to Safari" trên Chrome Web Store) có cách cài lại riêng:
 đi kèm app bằng PlugInKit, dọn đăng ký cũ, rồi mở **Cài đặt Safari → Phần mở
 rộng** để bạn bật lại (`SafariExtensionReinstaller.reinstall`,
 `Sources/Features/StoreButton/SafariExtensionReinstaller.swift:18-21`, và nút ở
-`Sources/SettingsView.swift:561`, gọi `bulk.reinstallSafariExtension()`).
+`Sources/SettingsView.swift:572`, gọi `bulk.reinstallSafariExtension()`).
 
 ## 5. Gỡ sạch một extension
 
@@ -113,7 +113,7 @@ nhận ở sheet **"Gỡ bỏ '%@'?"**. Sau một cửa sổ có thể **Hoàn t
   không build lại app đã gỡ,
 - xóa bản ghi khỏi lịch sử và icon của nó
   (`ConversionHistory.remove` / `removeImmediately`,
-  `Sources/ConversionHistory.swift:447,566-583`).
+  `Sources/ConversionHistory.swift:471,663-685`).
 
 Mục đăng nhập (login item) của app tự được thêm hoặc gỡ theo trạng thái bật
 tắt **"Hàng tuần kiểm tra Chrome Web Store xem có bản mới không"**

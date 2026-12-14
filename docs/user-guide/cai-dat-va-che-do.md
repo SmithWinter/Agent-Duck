@@ -47,7 +47,7 @@ cũng hiện ở đầu trang này — xem
   biến mất; dòng cuối là **"Hàng tuần kiểm tra Chrome Web Store xem có bản mới
   không"** — bật lên để app tự kiểm tra và cập nhật các extension cài từ store
   (mỗi extension tối đa một lần mỗi tuần, và app tự thêm mình vào mục đăng nhập
-  để chạy nền; `storeCard`, `Sources/SettingsView.swift:527-572`, cơ chế ở
+  để chạy nền; `storeCard`, `Sources/SettingsView.swift:537-582`, cơ chế ở
   `Sources/ExtensionUpdater.swift:305-322`, login item ở
   `Sources/ConverterViewModel+Lifecycle.swift:97-110`).
 - **"Extension đã chuyển đổi (%d)"**: danh sách lịch sử. Ở đầu danh sách có nút
@@ -59,7 +59,7 @@ cũng hiện ở đầu trang này — xem
   Apple" / "Không còn ứng dụng trong ~/Applications" / cảnh báo cập nhật lỗi), pill
   trạng thái sức khoẻ, và menu ba chấm với: **"Chi tiết…"**, **"Kiểm tra cập nhật từ
   Chrome Web Store"** (chỉ khi extension từ store), **"Ký lại"**, **"Hiện trong Finder"**,
-  **"Gỡ bỏ"** (`extensionsCard`, `Sources/SettingsView.swift:589`, menu ở
+  **"Gỡ bỏ"** (`extensionsCard`, `Sources/SettingsView.swift:599`, menu ở
   `extensionMenu`). Dòng của app đã bị **gỡ ngoài app** đổi **"Ký lại"** / **"Hiện
   trong Finder"** thành **"Chuyển đổi lại"** (`settings.extensions.row.reconvert`, chỉ
   bật khi bản lưu nguồn còn và không có lần ký/chuyển nào đang chạy). Bấm vào tên một

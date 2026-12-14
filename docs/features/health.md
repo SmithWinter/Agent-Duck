@@ -10,11 +10,11 @@ thẳng vào export (`Sources/App.swift593-603`).
 
 1. **Quét sức khoẻ nền.** `ExtensionHealthMonitor.start(history:)` quét một lần
    sau 20 giây kể từ lúc mở app (để không đua với cửa sổ đang hiện), rồi lặp lại
-   mỗi 6 giờ (`ExtensionHealthMonitor.swift:61-63`, `:136-160`). Mỗi extension đã cài được
+   mỗi 6 giờ (`ExtensionHealthMonitor.swift:61-63`, `:137-176`). Mỗi extension đã cài được
    đọc chữ ký bằng Security API trong process và hỏi `pluginkit` xem còn đăng ký
    không (`ExtensionResigner.health`, xem thêm [resign.md](resign.md)). Một kết
    quả `notRegistered` từ lần quét đầu chỉ được áp dụng sau một lần quét xác nhận
-   thứ hai cách 5 giây (`scan(confirming:)`, `ExtensionHealthMonitor.swift:233`) —
+   thứ hai cách 5 giây (`scan(confirming:)`, `ExtensionHealthMonitor.swift:255`) —
    DB của plugind có thể đang rescan nên một listing rỗng thoáng qua không được
    dán pill sai cho tới lần quét 6 giờ tiếp theo. Kết quả
    là một trong các trạng thái: `ok`, `adHoc`, `missingSandbox`,
@@ -56,15 +56,18 @@ thẳng vào export (`Sources/App.swift593-603`).
    `1 extension cần chú ý` / `%d extension cần chú ý` (key `health.notify.headline_one` /
    `health.notify.headline_many`), thân là tối đa 3 dòng `Tên: lý do` rồi
    `…và %d nữa` (key `menubar.deliveries.more`). Bấm vào thông báo mở Cài đặt
-   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:526`).
+   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:567`).
    App bị gỡ ngoài app có thông báo riêng, không thay banner lỗi đang hiện:
    identifier `HealthNotifications.extensionsRemovedID = "extension-removed"`
-   (`ExtensionHealthMonitor.swift:499`), tiêu đề `1 extension đã bị gỡ` /
+   (`ExtensionHealthMonitor.swift:524`), tiêu đề `1 extension đã bị gỡ` /
    `%d extension đã bị gỡ` (`health.notify.removed.headline_one` / `_many`), thân
    nêu tên extension rồi gợi ý mở Cài đặt (`health.notify.removed.body_one`, nhiều
    hơn 3 tên thì nối `menubar.deliveries.more` như thông báo lỗi). Cặp
    `id:removed` nằm chung `extensionHealth.announced` với các cặp lỗi và chỉ rời
    tập khi app xuất hiện lại — cài lại rồi gỡ tiếp thì báo lại đúng một lần.
+   Một lần gỡ không đưa được app vào Thùng rác có thông báo riêng
+   (`HealthNotifications.trashFailedID = "trash-failed"` `ExtensionHealthMonitor.swift:529`),
+   bấm vào cũng mở tab Extensions.
 5. **Sửa tất cả (Fix All).** Nút `Sửa tất cả` trên banner sửa lần lượt từng
    extension lỗi (`BulkActions.fixAll`, `BulkActions.swift:390`): lỗi `notRegistered` thì đăng ký
    lại bằng `pluginkit -a`, các lỗi chữ ký thì ký lại bằng `ExtensionResigner`
