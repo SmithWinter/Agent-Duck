@@ -47,7 +47,7 @@ shortcuts và các thành phần dùng chung), **vỏ app** (giao diện chung, 
 |---|---|---|
 | [AgentChrome](main.md) | Trang trí agent mode cho cửa sổ chính: lưới, route và tem (file nằm trong Main) | `Sources/Features/Main/AgentChrome.swift` |
 | [AgentMode](agent-mode.md) | Hoạt cảnh bật/tắt Agent mode, âm thanh và Dock icon | `Sources/Features/AgentMode/` |
-| [Animation](animation.md) | Chuyển động của crate trên route và các motion dùng chung | `Sources/Features/Animation/` |
+| [Animation](animation.md) | Sân khấu vịt DuckStage dùng chung cho mọi màn, chuyển động của crate trên route và các motion dùng chung | `Sources/Features/Animation/` |
 | [Sound](sound.md) | Âm thanh giao diện đi kèm (Resources/Sounds) | `Sources/Features/Sound/` |
 | [Language](language.md) | Ngôn ngữ giao diện của app (override AppleLanguages) | `Sources/Features/Language/` |
 | [About](about.md) | Trang Settings → About và What's New | `Sources/Features/About/` |
