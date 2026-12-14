@@ -2,7 +2,18 @@
 
 What changed in each version of Agent Duck, newest first.
 
-## Unreleased
+## 3.0.17 — 2026-12-14
+
+### Fixed
+- **An extension can no longer point its icon outside its own folder** (`010722f5`): the engine resolves icon paths through the one gate that flattens `..` before anything is read, so a stray manifest can't copy a picture from elsewhere on the disk into the installed app.
+- **A script hiding a syntax error behind a NUL byte no longer passes the check** (`5642042c`): the post-conversion parse check reads the whole source and rejects one containing a NUL, instead of vouching for the part in front of it.
+- **The store page no longer repaints in a loop while a conversion runs** (`a60c8aff`): the progress card rewrites its text only when the text actually changed, so the page's own watchers stop firing on our repaints.
+- **A failed send no longer throws away what you typed** (`ca82ec81`, `8d72fa83`, `1122955e`): the report saved to disk now carries your title, your description and the stats block — the same fields the upload would have carried — from the form and from the failure card alike, and the saved path sits on its own selectable line that VoiceOver reads out.
+- **The certificate's Renew button goes somewhere on every Mac** (`f6c8485b`, `5f6b1a43`): on a Mac without the full Xcode it opens the App Store page instead of doing nothing, and the label names the purpose.
+- **"Convert Again" no longer lights up while a conversion is already running** (`fcbfaead`): the menu item dims the way the same action in Settings and in the dossier always did.
+- **The first-run briefing no longer covers the import sheet you just opened** (`a96d2e77`): it waits for the sheet to close before taking the stage.
+- **A store download that stalls no longer holds the app busy for days** (`818b8b91`): the download runs on a bounded, cancellable session and the stop button reaches it, so a hung request ends in minutes instead of a week.
+- **A local write failure no longer postpones the next update check by a week** (`818b8b91`): it reports itself as its own failure instead of masquerading as an unreachable store, and the schedule stays honest.
 
 ### Changed
 - **The app answers to `com.smithwinter.agentduck`** (`b57f1bfc`): the app, its Safari extension and its widget carry the new identifier, and so does everything that names them by id.

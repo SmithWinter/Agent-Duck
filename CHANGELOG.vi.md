@@ -2,7 +2,18 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
-## Unreleased
+## 3.0.17 — 2026-12-14
+
+### Sửa
+- **Extension không thể trỏ icon ra ngoài thư mục của nó nữa** (`010722f5`): engine giải đường dẫn icon qua đúng một cổng flatten `..` trước khi đọc, nên manifest lỗi không thể kéo một bức ảnh từ chỗ khác trên đĩa vào app đã cài.
+- **Script giấu lỗi cú pháp sau byte NUL không còn lọt qua kiểm tra** (`5642042c`): parse-check sau convert giờ đọc trọn nguồn và từ chối nguồn chứa byte NUL, thay vì bảo chứng cho phần đứng trước nó.
+- **Trang store không còn tự repaint vòng lặp trong lúc convert** (`a60c8aff`): thẻ tiến trình chỉ ghi lại chữ khi chữ thật sự đổi, nên các observer của trang không còn nổ trên vệt vẽ của mình.
+- **Lần gửi thất bại không còn vứt mất phần bạn tự gõ** (`ca82ec81`, `8d72fa83`, `1122955e`): báo cáo lưu ra đĩa giờ mang tiêu đề, phần mô tả và khối thống kê của bạn — đúng các trường bản upload lẽ ra phải mang — kể cả khi gửi từ form lẫn từ thẻ lỗi; đường dẫn lưu nằm trên dòng riêng chọn được và VoiceOver đọc to.
+- **Nút Gia hạn của chứng chỉ giờ biết đường trên mọi máy** (`f6c8485b`, `5f6b1a43`): máy không có Xcode đầy đủ thì mở trang App Store thay vì im lặng, và nhãn nút gọi đúng mục đích của nó.
+- **"Convert Again" không còn sáng khi một lượt convert đang chạy** (`fcbfaead`): mục menu mờ đi đúng như cùng hành động ở Settings và ở dossier vẫn làm.
+- **Briefing lần chạy đầu không còn che sheet import bạn vừa mở** (`a96d2e77`): nó chờ sheet đóng rồi mới lên sân.
+- **Lượt tải store bị treo không còn giữ app bận nhiều ngày** (`818b8b91`): lượt tải chạy trên session có biên và huỷ được, nút dừng với tới được nó — yêu cầu bị treo kết thúc trong vài phút thay vì cả tuần.
+- **Lỗi ghi đĩa cục bộ không còn đẩy lần kiểm tra kế tiếp ra một tuần** (`818b8b91`): nó tự báo là một lỗi riêng thay vì đội lốt "không tới được store", và lịch kiểm tra giữ đúng.
 
 ### Thay đổi
 - **App mang định danh `com.smithwinter.agentduck`** (`b57f1bfc`): app, extension Safari đi kèm và widget đều mang định danh mới, cùng mọi thứ gọi chúng bằng id.

@@ -2,7 +2,18 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
-## Unreleased
+## 3.0.17 — 2026-12-14
+
+### Fixed
+- **A crate can no longer point its label-art outside its own bay** (`010722f5`): the engine walks icon paths through the one gate that flattens `..` before anything is read, so a stray manifest can't lift a picture from elsewhere on the disk into the shipped app.
+- **A script hiding a broken line behind a NUL no longer walks past inspection** (`5642042c`): the post-conversion parse reads the whole source and refuses one carrying a NUL, instead of vouching for the part in front of it.
+- **The store front no longer repaints itself in circles while a job runs** (`a60c8aff`): the progress card only re-inks its lettering when the lettering actually changed, so the page's own watchers stop firing on our repaints.
+- **A failed dispatch no longer loses the operator's own words** (`ca82ec81`, `8d72fa83`, `1122955e`): the report filed to disk now carries the operator's title, their account and the stats sheet — the same fields the transmission would have carried — from the form and from the failure card alike; the filed path sits on its own selectable line, and VoiceOver hears it read out.
+- **The certificate's Renew control heads somewhere on every post** (`f6c8485b`, `5f6b1a43`): a station without the full Xcode gets the App Store page instead of silence, and the control's name says what it's for.
+- **"Convert Again" no longer lights up while a job is already on the floor** (`fcbfaead`): the menu item dims the way the same order in the back office and in the dossier always did.
+- **The first-shift briefing no longer talks over the import sheet the operator just opened** (`a96d2e77`): it waits for the sheet to close before taking the stage.
+- **A store run that stalls no longer keeps the station on shift for days** (`818b8b91`): the run goes over a bounded, cancellable line and the stop button reaches it — a hung request ends in minutes, not a week.
+- **A local filing failure no longer pushes the next inspection out a week** (`818b8b91`): it reports under its own name instead of wearing the "store unreachable" badge, and the roster stays honest.
 
 ### Changed
 - **The station answers to a new callsign** (`com.smithwinter.agentduck`, `b57f1bfc`): the app, the Safari crate beside it and the widget all fly the new id, and every manifest that names them by id flies it too.
