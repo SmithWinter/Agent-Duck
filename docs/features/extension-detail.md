@@ -61,14 +61,14 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
    "Hủy" (`uninstall.confirm.action.cancel`) và nút đỏ "Gỡ bỏ extension"
    (`uninstall.confirm.action.delete`).
 4. **Hoàn tác trong 15 giây.** Xác nhận gỡ gọi `history.remove(rec)`
-   (`SettingsView.swift:1182`, `UserModeView.swift:1090` → `Sources/ConversionHistory.swift:471`):
+   (`SettingsView.swift:1187`, `UserModeView.swift:1094` → `Sources/ConversionHistory.swift:527`):
    record biến mất khỏi danh sách ngay, rồi `UndoRemovalWindow.show`
    (`Sources/Features/ExtensionDetail/UndoRemovalWindow.swift:25`) hiện một panel nổi giữa
    màn hình với "Đã gỡ %@" (`undo.removal.title`), "App và đăng ký Safari sẽ bị xoá sau 15
    giây." (`undo.removal.hint`), nút "Hoàn tác" (`undo.removal.action`), và nếu một lần gỡ
    trước đang chờ thì thêm dòng "Lần gỡ %@ trước đó đã hoàn tất, không hoàn tác được
    nữa." (`undo.removal.superseded`). Bấm "Hoàn tác" (`undo()`, `:107`) gọi
-   `history.undoRemoval()` (`ConversionHistory.swift:493`) để trả record về đúng vị trí cũ.
+   `history.undoRemoval()` (`ConversionHistory.swift:549`) để trả record về đúng vị trí cũ.
 5. **Hết 15 giây thì xoá thật.** Panel tự đóng theo đồng hồ
    `ConversionHistory.undoWindow = 15` (`ConversionHistory.swift:102`), và khi panel đóng
    (dù do hết giờ hay người dùng đóng) `commitPendingRemoval()` (`:509`) chạy
@@ -81,10 +81,10 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
    vẫn chặn `ExtensionRecovery` adopt lại (`isUntrashedApp` `:585`, kể cả sau khi bỏ qua),
    và `TrashFailureBanner` (`Sources/Features/Health/TrashFailureBanner.swift:12`) hiện ở
    Settings → Extensions lẫn cửa sổ chính với ba hành động: "Thử xoá lại"
-   (`retryTrash()` `:604`), "Hiện trong Finder", và "Bỏ qua"
-   (`dismissUntrashedAlerts()` `:625` — ẩn banner, giữ chặn adopt). Lúc cửa sổ hoàn tác
+   (`retryTrash()` `:694`), "Hiện trong Finder", và "Bỏ qua"
+   (`dismissUntrashedAlerts()` `:715` — ẩn banner, giữ chặn adopt). Lúc cửa sổ hoàn tác
    đóng, một thông báo `trash-failed` cũng được đăng. Banner tự biến mất khi file rời đĩa:
-   mỗi lần quét sức khoẻ gọi `pruneUntrashedApps()` (`:593`), và watcher theo dõi cả thư
+   mỗi lần quét sức khoẻ gọi `pruneUntrashedApps()` (`:683`), và watcher theo dõi cả thư
    mục của những app này dù danh sách record đã rỗng.
 
 ## File chính
@@ -106,7 +106,7 @@ Toàn bộ ở `Sources/Features/ExtensionDetail/`; lịch sử và xoá file �
 - **Đường gỡ không còn đi qua engine:** `removeImmediately` đưa `.app` vào Thùng rác như
   bản lưu nguồn (`ExtensionUpdater.trash`, `Sources/ExtensionUpdater.swift:212`) vì engine
   native không nhận cờ `--uninstall` (ghi chú trong comment tại
-  `ConversionHistory.swift:653-662`; xem thêm `docs/architecture/migration.md` §8 mục
+  `ConversionHistory.swift:743-752`; xem thêm `docs/architecture/migration.md` §8 mục
   uninstall). Đây là trạng thái đã chốt, không phải thiếu sót. App rời thư mục cài ngay,
   người dùng vẫn lấy lại được từ Thùng rác, và một lần chuyển thất bại được ghi log thay
   vì bỏ qua.

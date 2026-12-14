@@ -113,7 +113,7 @@ nhận ở sheet **"Gỡ bỏ '%@'?"**. Sau một cửa sổ có thể **Hoàn t
   không build lại app đã gỡ,
 - xóa bản ghi khỏi lịch sử và icon của nó
   (`ConversionHistory.remove` / `removeImmediately`,
-  `Sources/ConversionHistory.swift:471,663-685`).
+  `Sources/ConversionHistory.swift:527,753`).
 
 Mục đăng nhập (login item) của app tự được thêm hoặc gỡ theo trạng thái bật
 tắt **"Hàng tuần kiểm tra Chrome Web Store xem có bản mới không"**

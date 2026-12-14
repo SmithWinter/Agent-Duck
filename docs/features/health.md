@@ -56,17 +56,17 @@ thẳng vào export (`Sources/App.swift:593-603`).
    `1 extension cần chú ý` / `%d extension cần chú ý` (key `health.notify.headline_one` /
    `health.notify.headline_many`), thân là tối đa 3 dòng `Tên: lý do` rồi
    `…và %d nữa` (key `menubar.deliveries.more`). Bấm vào thông báo mở Cài đặt
-   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:567`).
+   đúng tab (`HealthNotifications.page(for:)`, `ExtensionHealthMonitor.swift:561`).
    App bị gỡ ngoài app có thông báo riêng, không thay banner lỗi đang hiện:
    identifier `HealthNotifications.extensionsRemovedID = "extension-removed"`
-   (`ExtensionHealthMonitor.swift:524`), tiêu đề `1 extension đã bị gỡ` /
+   (`ExtensionHealthMonitor.swift:518`), tiêu đề `1 extension đã bị gỡ` /
    `%d extension đã bị gỡ` (`health.notify.removed.headline_one` / `_many`), thân
    nêu tên extension rồi gợi ý mở Cài đặt (`health.notify.removed.body_one`, nhiều
    hơn 3 tên thì nối `menubar.deliveries.more` như thông báo lỗi). Cặp
    `id:removed` nằm chung `extensionHealth.announced` với các cặp lỗi và chỉ rời
    tập khi app xuất hiện lại — cài lại rồi gỡ tiếp thì báo lại đúng một lần.
    Một lần gỡ không đưa được app vào Thùng rác có thông báo riêng
-   (`HealthNotifications.trashFailedID = "trash-failed"` `ExtensionHealthMonitor.swift:529`),
+   (`HealthNotifications.trashFailedID = "trash-failed"` `ExtensionHealthMonitor.swift:523`),
    bấm vào cũng mở tab Extensions.
 5. **Sửa tất cả (Fix All).** Nút `Sửa tất cả` trên banner sửa lần lượt từng
    extension lỗi (`BulkActions.fixAll`, `BulkActions.swift:390`): lỗi `notRegistered` thì đăng ký
