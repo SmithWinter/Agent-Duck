@@ -216,6 +216,32 @@ final class ExtensionListFilterTests: XCTestCase {
                        "a query the filter trims away did not empty the list")
     }
 
+    func testARemovalWaitingOutItsUndoWindowSaysSoInsteadOfNamingAGroup() {
+        let reason = ExtensionListFilter.emptyReason(query: "", onlyProblems: false, removalPending: true)
+
+        XCTAssertEqual(reason.key, "search.extensions.removal_pending")
+        XCTAssertTrue(reason.args.isEmpty)
+    }
+
+    func testTheRemovalSentenceYieldsToASearchThatMatchedNothing() {
+        let reason = ExtensionListFilter.emptyReason(query: "dark", onlyProblems: false, removalPending: true)
+
+        XCTAssertEqual(reason.key, "search.extensions.empty",
+                       "a query the user typed names what emptied the list, even mid-window")
+    }
+
+    func testTheRemovalSentenceYieldsToTheNeedsAttentionSwitch() {
+        let reason = ExtensionListFilter.emptyReason(query: "", onlyProblems: true, removalPending: true)
+
+        XCTAssertEqual(reason.key, "search.extensions.none_flagged")
+    }
+
+    func testNoRemovalPendingKeepsNamingTheGroup() {
+        let reason = ExtensionListFilter.emptyReason(query: "", onlyProblems: false, removalPending: false)
+
+        XCTAssertEqual(reason.key, "search.extensions.filtered_empty")
+    }
+
     private func native(_ name: String, origin: ExtensionOrigin = .native) -> NativeExtensionEntry {
         NativeExtensionEntry(ExtensionRecovery.Found(
             name: name, appName: name, installedPath: "/Applications/\(name).app",

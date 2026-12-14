@@ -287,6 +287,7 @@
 "search.extensions.origin.all" = "All";
 "search.extensions.placeholder" = "Search the crates";
 "search.extensions.problems" = "Flagged";
+"search.extensions.removal_pending" = "Crate cleared. You can still take it back.";
 "search.recent.placeholder" = "Search";
 "settings.about.app_name" = "Agent Duck";
 "settings.about.author" = "by Agent Duck";

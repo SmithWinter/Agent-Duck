@@ -287,6 +287,7 @@
 "search.extensions.origin.all" = "Tất cả";
 "search.extensions.placeholder" = "Tìm extension";
 "search.extensions.problems" = "Cần chú ý";
+"search.extensions.removal_pending" = "Đã gỡ extension. Bạn vẫn có thể hoàn tác.";
 "search.recent.placeholder" = "Tìm";
 "settings.about.app_name" = "Agent Duck";
 "settings.about.author" = "phát triển bởi Agent Duck";

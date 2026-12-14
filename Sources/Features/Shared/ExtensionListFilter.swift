@@ -66,6 +66,9 @@ enum ExtensionListFilter {
         case noProblems
         /// The origin group the chips narrowed to has no row.
         case filteredOut
+        /// A removal is waiting out its undo window and took the last row with it;
+        /// the undo panel is already on screen, so the sentence points at it.
+        case removalPending
 
         /// The copy key that explains this emptiness.
         var key: String {
@@ -73,6 +76,7 @@ enum ExtensionListFilter {
             case .query: return "search.extensions.empty"
             case .noProblems: return "search.extensions.none_flagged"
             case .filteredOut: return "search.extensions.filtered_empty"
+            case .removalPending: return "search.extensions.removal_pending"
             }
         }
 
@@ -80,17 +84,20 @@ enum ExtensionListFilter {
         var args: [CVarArg] {
             switch self {
             case let .query(text): return [text]
-            case .noProblems, .filteredOut: return []
+            case .noProblems, .filteredOut, .removalPending: return []
             }
         }
     }
 
     /// Which sentence an empty list shows, from what narrowed it. The search comes
     /// first: a query the filter trims away matched everything, so it cannot be
-    /// what emptied the list.
-    static func emptyReason(query: String, onlyProblems: Bool) -> EmptyListReason {
+    /// what emptied the list. A removal waiting out its undo window comes after
+    /// the search and the flag switch, and never while either of them narrowed
+    /// the list — it says the app was taken off on purpose, and can be undone.
+    static func emptyReason(query: String, onlyProblems: Bool, removalPending: Bool = false) -> EmptyListReason {
         if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .query(query) }
-        return onlyProblems ? .noProblems : .filteredOut
+        if onlyProblems { return .noProblems }
+        return removalPending ? .removalPending : .filteredOut
     }
 
     /// True when `text` matches `query` under the same folding `apply` uses — an

@@ -287,6 +287,7 @@
 "search.extensions.origin.all" = "Tất cả";
 "search.extensions.placeholder" = "Tìm thùng hàng";
 "search.extensions.problems" = "Bị gắn cờ";
+"search.extensions.removal_pending" = "Đã dọn thùng hàng. Bạn vẫn có thể lấy lại.";
 "search.recent.placeholder" = "Tìm";
 "settings.about.app_name" = "Agent Duck";
 "settings.about.author" = "bởi Agent Duck";

@@ -49,6 +49,16 @@
       "vi": "Không có thùng nào trong nhóm này."
     }
   },
+  "search.extensions.removal_pending": {
+    "standard": {
+      "en": "Extension removed. You can still undo.",
+      "vi": "Đã gỡ extension. Bạn vẫn có thể hoàn tác."
+    },
+    "agent": {
+      "en": "Crate cleared. You can still take it back.",
+      "vi": "Đã dọn thùng hàng. Bạn vẫn có thể lấy lại."
+    }
+  },
   "search.recent.placeholder": {
     "standard": {
       "en": "Search",

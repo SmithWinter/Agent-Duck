@@ -1215,9 +1215,12 @@ struct RecentConversions: View {
     }
 
     /// What an empty list says: the reason names what emptied it, so a filter that
-    /// matched no row never claims nothing needs attention.
+    /// matched no row never claims nothing needs attention, and a removal waiting
+    /// out its undo window says so instead of blaming a group.
     private var emptyListCopy: String {
-        let reason = ExtensionListFilter.emptyReason(query: query, onlyProblems: onlyProblems)
+        let reason = ExtensionListFilter.emptyReason(query: query,
+                                                     onlyProblems: onlyProblems,
+                                                     removalPending: history.pendingRemoval != nil)
         return copy(reason.key, mode: mode, args: reason.args)
     }
 
