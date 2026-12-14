@@ -22,7 +22,7 @@
 "briefing.page.step" = "Step %d of %d";
 "briefing.window.title" = "Welcome to Agent Duck";
 "cert.expired.action.dismiss" = "Remind Me Later";
-"cert.expired.action.renew" = "Open Xcode";
+"cert.expired.action.renew" = "Renew";
 "cert.expiry.description" = "Renew it in Xcode so Safari keeps loading your converted extensions.";
 "cert.expiry.description_expired" = "Extensions you re-sign now are signed ad-hoc, so Safari turns them off when it quits. Renew the certificate in Xcode first.";
 "cert.expiry.headline_days" = "Your Apple Development certificate expires in %d days";

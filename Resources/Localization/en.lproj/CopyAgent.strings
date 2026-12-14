@@ -22,7 +22,7 @@
 "briefing.page.step" = "Phase %d of %d";
 "briefing.window.title" = "Mission Briefing";
 "cert.expired.action.dismiss" = "Later";
-"cert.expired.action.renew" = "Open Xcode for Renewal";
+"cert.expired.action.renew" = "Renew the Certificate";
 "cert.expiry.description" = "Renew it in Xcode so Safari doesn't block your smuggled cargo at the border.";
 "cert.expiry.description_expired" = "Re-signed extensions would ride with no papers, so Safari switches them off on quit. Renew in Xcode first.";
 "cert.expiry.headline_days" = "Your Apple Development certificate expires in %d days";

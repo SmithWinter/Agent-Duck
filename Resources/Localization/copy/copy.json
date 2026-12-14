@@ -1251,12 +1251,12 @@
   },
   "cert.expired.action.renew": {
     "standard": {
-      "en": "Open Xcode",
-      "vi": "Mở Xcode"
+      "en": "Renew",
+      "vi": "Gia hạn"
     },
     "agent": {
-      "en": "Open Xcode for Renewal",
-      "vi": "Mở Xcode gia hạn"
+      "en": "Renew the Certificate",
+      "vi": "Gia hạn chứng chỉ"
     }
   },
   "cert.expired.action.dismiss": {

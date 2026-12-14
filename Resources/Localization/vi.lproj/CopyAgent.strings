@@ -22,7 +22,7 @@
 "briefing.page.step" = "Bước %d/%d";
 "briefing.window.title" = "Hồ sơ nhiệm vụ";
 "cert.expired.action.dismiss" = "Để sau";
-"cert.expired.action.renew" = "Mở Xcode gia hạn";
+"cert.expired.action.renew" = "Gia hạn chứng chỉ";
 "cert.expiry.description" = "Hãy gia hạn trong Xcode để Safari không chặn hàng của bạn ở biên giới.";
 "cert.expiry.description_expired" = "Extension ký lại lúc này sẽ không có giấy tờ, nên Safari tắt khi thoát. Hãy gia hạn trong Xcode trước nhé.";
 "cert.expiry.headline_days" = "Chứng chỉ Apple Development của bạn hết hạn sau %d ngày";

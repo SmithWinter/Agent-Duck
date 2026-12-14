@@ -22,7 +22,7 @@
 "briefing.page.step" = "Bước %d/%d";
 "briefing.window.title" = "Chào mừng đến với Agent Duck";
 "cert.expired.action.dismiss" = "Nhắc lại sau";
-"cert.expired.action.renew" = "Mở Xcode";
+"cert.expired.action.renew" = "Gia hạn";
 "cert.expiry.description" = "Hãy gia hạn trong Xcode để Safari tiếp tục tải các extension đã chuyển đổi.";
 "cert.expiry.description_expired" = "Extension ký lại lúc này sẽ dùng chữ ký ad-hoc, nên Safari sẽ tắt chúng khi thoát. Hãy gia hạn chứng chỉ trong Xcode trước.";
 "cert.expiry.headline_days" = "Chứng chỉ Apple Development của bạn hết hạn sau %d ngày";
