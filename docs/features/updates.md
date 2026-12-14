@@ -56,8 +56,8 @@ ready, installed), panel check trên key window, và `TerminalLogPanel` trong
 | File | Vai trò |
 |---|---|
 | `Sources/Features/Updates/UpdateUpgradePhase.swift:10` | `UpdateUpgradePhase` — 8 pha, kèm key copy (badge/title/body/stamp), symbol, accent, `isSettled`, `wearsGear`; `UpdateUpgradeAccent` `:119` là ba cặp màu pill |
-| `Sources/Features/Updates/UpdateUpgradeScene.swift:15` | `UpdateUpgradeScene` — một scene hai layout (`compact` `:60`, `stage` `:73`), `StageGeometry` `:314`, vịt `UpgradeDuck` `:356`, thùng `CargoBay` `:531`, gear bay `GearPiece` `:636`, radar `RadarPing` `:657` |
-| `Sources/Features/Updates/UpdateUpgradeSheet.swift:11` | `UpdateUpgradeSheet` — sân khấu, khối pha `:59`, thanh tiến trình `:87`, chi tiết kỹ thuật `:123`, nút `:149`, `Announcer` `:174`; `UpdatePhasePill` `:183`, `IndeterminateBar` `:214` |
+| `Sources/Features/Updates/UpdateUpgradeScene.swift:15` | `UpdateUpgradeScene` — một scene hai layout (`compact` `:18`, `stage` `:20`), `StageGeometry` `:335`, vịt `UpgradeDuck` `:389`, thùng `CargoBay` `:570`, gear bay `GearPiece` `:701`, radar `RadarPing` `:724` |
+| `Sources/Features/Updates/UpdateUpgradeSheet.swift:11` | `UpdateUpgradeSheet` — sân khấu, khối pha `:59`, thanh tiến trình `:87`, chi tiết kỹ thuật `:123`, nút `:149`, `Announcer` `:176`; `UpdatePhasePill` `:183`, `IndeterminateBar` `:214` |
 | `Sources/UpdaterUserDriver.swift:688` | `UpdateTerminalLog` — buffer log cũ + `phase`/`progressFraction`/`targetVersion` với `setPhase` `:736`, `setTargetVersion` `:745`; panel `presentLogPanel` `:505`, `fitLogPanel` `:541` |
 | `Tests/UpdateUpgradePhaseTests.swift` | Mapping callback → pha, clamp tiến độ, vòng đời `targetVersion`, luật nút, Reduce Motion, VoiceOver |
 | `Tests/ContrastTests.swift` | `testTheUpgradePillAndStampPaintAnOpaqueGroundUnderTheirTint` — thứ tự nền `surface` trước tint 15% |
