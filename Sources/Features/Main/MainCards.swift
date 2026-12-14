@@ -12,19 +12,56 @@ func extensionDisplayName(_ info: ExtensionInfo?, inputPath: String) -> String {
     return info.name
 }
 
-/// Empty: invite a drop or a browse. The glyph lifts and tilts while a file is
-/// dragged over the card. The content takes no clicks, so the card's picker
-/// button behind it gets every click on the glyph and the title.
+/// Empty: invite a drop or a browse. The duck stands beside the glyph and leans
+/// in to take the cargo while a file hovers, then shoulders it as the drop lands.
+/// The glyph lifts and tilts while a file is dragged over the card. The content
+/// takes no clicks, so the card's picker button behind it gets every click on the
+/// glyph, the duck and the title.
 struct EmptyDropCard: View {
     var isTargeted: Bool
     /// Replay counter from the parent: each accepted drop squashes the glyph.
     var drop: Double
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.appMode) private var mode
+    /// True for the one greeting lean when the card first appears.
+    @State private var greeting = false
+    /// True for the short shoulder-the-cargo beat right after a drop.
+    @State private var carrying = false
+
+    /// The pose the duck stands in: shouldering while a drop lands, leaning in
+    /// while a file hovers or the duck greets, watching the rest of the time.
+    static func stageState(hovering: Bool, carrying: Bool, greeting: Bool) -> DuckState {
+        if carrying { return .sneaking }
+        return hovering || greeting ? .working : .idle
+    }
+
+    /// The cargo that travels with the pose: the crate once a drop is taken, the
+    /// mode's own prop while a file hovers, and nothing while watching or
+    /// greeting, so the empty card stays an invitation rather than a delivery.
+    static func stageProp(hovering: Bool, carrying: Bool, agent: Bool) -> DuckProp {
+        if carrying { return .crate }
+        guard hovering else { return .none }
+        return agent ? .crate : .puzzle
+    }
+
+    private var duckState: DuckState {
+        Self.stageState(hovering: isTargeted, carrying: carrying, greeting: greeting)
+    }
+
+    private var duckProp: DuckProp {
+        Self.stageProp(hovering: isTargeted, carrying: carrying, agent: mode == .agent)
+    }
 
     var body: some View {
         VStack(spacing: Theme.Space.md) {
-            DropGlyph(active: isTargeted, drop: drop)
+            // Side by side, so the pair never makes the card taller than the glyph
+            // alone did at the window's minimum height.
+            HStack(spacing: Theme.Space.md) {
+                DuckStageView(state: duckState, look: .followMode, size: 64,
+                              prop: duckProp, showGlow: isTargeted)
+                DropGlyph(active: isTargeted, drop: drop)
+            }
             VStack(spacing: Theme.Space.xs) {
                 // The two titles crossfade instead of swapping hard, and the hint
                 // fades out, so a drag entering the zone reads as one motion.
@@ -55,6 +92,28 @@ struct EmptyDropCard: View {
                        value: isTargeted)
         }
         .allowsHitTesting(false)
+        .task { await greet() }
+        .onChange(of: drop) { _ in shoulderCargo() }
+    }
+
+    /// One lean-in when the card appears, so the duck greets whoever opened it.
+    /// Reduce Motion skips it: a greeting is movement, and the pose is what stays.
+    private func greet() async {
+        guard !reduceMotion else { return }
+        greeting = true
+        try? await Task.sleep(for: .seconds(0.4))
+        greeting = false
+    }
+
+    /// The cargo lands: the duck shoulders it for one beat before the next card
+    /// takes over. Reduce Motion leaves the pose still.
+    private func shoulderCargo() {
+        guard !reduceMotion else { return }
+        carrying = true
+        Task {
+            try? await Task.sleep(for: .seconds(0.15))
+            carrying = false
+        }
     }
 }
 
@@ -106,8 +165,9 @@ struct ReadyCard: View {
     }
 }
 
-/// Delivered. Standard shows a calm check and plays a chime. Agent shows the
-/// same check in a seal, with the CLASSIFIED stamp landing over the card.
+/// Delivered. The duck makes the delivery itself — one hop, one ring, one shine
+/// — with a green check on its shoulder, the confetti bursting over the card,
+/// and the build's stamps landing a beat behind it.
 struct DeliveredCard: View {
     @ObservedObject var vm: ConverterViewModel
     /// Whether the carry-over list under the card's text is open. The fold that
@@ -116,17 +176,16 @@ struct DeliveredCard: View {
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var landed = false
-    @State private var halo = false
     /// Confetti burst progress (0...1); 0 means not playing. Skipped under Reduce Motion.
     @State private var confetti: CGFloat = 0
     /// Bumped on every appear, so a late unmount task only clears its own burst.
     @State private var playToken = UUID()
 
     var body: some View {
-        let seal = RoundedRectangle(cornerRadius: mode == .agent ? 14 : 28, style: .continuous)
         VStack(spacing: Theme.Space.sm) {
-            // The seal and the titles are what the card is about, so they stay put.
-            head(seal: seal)
+            // The delivered duck and the titles are what the card is about, so
+            // they stay put.
+            head
 
             // The rest is what can grow: the signing pill, the notes, and the
             // carry-over keys when the fold beside the buttons is open. Only this
@@ -170,9 +229,8 @@ struct DeliveredCard: View {
             landed = true
             playToken = UUID()
             if !reduceMotion {
-                withAnimation(.easeOut(duration: 0.7).delay(0.2)) { halo = true }
                 confetti = 0.001
-                withAnimation(.linear(duration: 1.1)) { confetti = 1 }
+                withAnimation(.linear(duration: 1.1).delay(0.1)) { confetti = 1 }
                 // Unmount the burst once it has played out (opacity is already 0
                 // at progress 1), so the 40 particles stop being laid out for the
                 // rest of the card's life. The token guards a replayed onAppear
@@ -191,29 +249,24 @@ struct DeliveredCard: View {
         }
     }
 
-    /// The seal and the delivery headline: fixed, so the result reads the same
-    /// whether or not the tail below it is scrolling.
-    private func head(seal: RoundedRectangle) -> some View {
+    /// The pose the card lands in: the delivered duck, hopping once.
+    static let stageState = DuckState.success
+
+    /// The delivered duck, its check and the delivery headline: fixed, so the
+    /// result reads the same whether or not the tail below it is scrolling.
+    private var head: some View {
         VStack(spacing: Theme.Space.sm) {
-            ZStack {
-                if !reduceMotion {
-                    // One ring that expands and fades: the success halo.
-                    Circle()
-                        .stroke(Theme.Colors.accentGreen, lineWidth: 2)
-                        .frame(width: 56, height: 56)
-                        .scaleEffect(halo ? 1.8 : 1)
-                        .opacity(halo ? 0 : 0.6)
-                }
-                seal
-                    .fill(Theme.Colors.accentGreen.opacity(0.15))
-                    .overlay(seal.strokeBorder(Theme.Colors.accentGreen, lineWidth: 2))
-                    .frame(width: 56, height: 56)
-                Image(systemName: "checkmark")
-                    .font(.system(size: 24, weight: .bold))
-                    .foregroundStyle(Theme.Colors.accentGreen)
+            ZStack(alignment: .bottomTrailing) {
+                // The delivery lands on the shipped duck art: the stage plays its
+                // one hop, one ring and one shine as the card appears. Reduce
+                // Motion drops all three and settles on the static pose.
+                DuckStageView(state: Self.stageState, look: .followMode, size: 64)
+                checkBadge
                     .bounceSymbol(landed)
             }
-            .scaleEffect(landed || reduceMotion ? 1 : 0.8)
+            // With motion on, the hop is the entrance; Reduce Motion keeps this
+            // shared fade and nothing else moves.
+            .opacity(landed || reduceMotion ? 1 : 0)
             .animation(Theme.Motion.pick(Theme.Motion.durationStandard, reduceMotion: reduceMotion), value: landed)
 
             VStack(spacing: Theme.Space.xxs) {
@@ -233,6 +286,18 @@ struct DeliveredCard: View {
         }
     }
 
+    /// The green check on the duck's shoulder. The disc paints the opaque surface
+    /// first, so the tick keeps its contrast on the glass card and in dark mode.
+    private var checkBadge: some View {
+        Image(systemName: "checkmark")
+            .font(.system(size: 10, weight: .bold))
+            .foregroundStyle(Theme.Colors.accentGreen)
+            .frame(width: 20, height: 20)
+            .background(Circle().fill(Theme.Colors.surface))
+            .overlay(Circle().strokeBorder(Theme.Colors.accentGreen, lineWidth: 1))
+            .accessibilityHidden(true)
+    }
+
     /// Everything under the headline: the signing pill, the two notes and the
     /// carry-over keys. `carryScrolls` says whether the carry list keeps its own
     /// scroll view, which it only does while the tail as a whole still fits.
@@ -245,10 +310,8 @@ struct DeliveredCard: View {
         VStack(spacing: Theme.Space.sm) {
             // How the build is signed decides whether Safari needs anything more
             // from the user: a team-signed build only needs the switch in Safari.
-            StatusPill(text: copy(vm.lastBuildAdHoc ? "main.delivered.pill.adhoc" : "main.delivered.pill.team",
-                                  mode: mode),
-                       kind: vm.lastBuildAdHoc ? .adHoc : .healthy)
-                .fixedSize()
+            // The version it carried is stamped alongside.
+            signingRow
 
             // A run can succeed and still come out ad-hoc: Safari then refuses
             // the extension until the unsigned toggle is on, so it is said here.
@@ -279,6 +342,54 @@ struct DeliveredCard: View {
                     .transition(.opacity)
             }
         }
+    }
+
+    /// The version the run produced, or nil when the build carries none.
+    private var buildVersion: String? {
+        guard let version = vm.extInfo?.version, !version.isEmpty else { return nil }
+        return version
+    }
+
+    /// The signing pill and, beside it, the version stamp. Side by side while the
+    /// card has the width for both; stacked when the window is narrow, so neither
+    /// is squeezed at the column's minimum.
+    @ViewBuilder
+    private var signingRow: some View {
+        let pill = StatusPill(text: copy(vm.lastBuildAdHoc ? "main.delivered.pill.adhoc"
+                                                           : "main.delivered.pill.team",
+                                         mode: mode),
+                              kind: vm.lastBuildAdHoc ? .adHoc : .healthy)
+            .fixedSize()
+        if let version = buildVersion {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: Theme.Space.sm) {
+                    pill
+                    versionStamp(version)
+                }
+                VStack(spacing: Theme.Space.xxs) {
+                    pill
+                    versionStamp(version)
+                }
+            }
+        } else {
+            pill
+        }
+    }
+
+    /// The build's version, stamped on the card a beat after the delivery. The
+    /// capsule paints the opaque surface first and the teal tint over it, so the
+    /// text keeps its contrast wherever the glass card lands.
+    private func versionStamp(_ version: String) -> some View {
+        CopyText("main.delivered.version_stamp", NSString(string: version))
+            .font(Theme.Font.captionStrong())
+            .foregroundStyle(Theme.Colors.primaryText)
+            .padding(.horizontal, Theme.Space.sm)
+            .padding(.vertical, Theme.Space.xxs)
+            .background(Capsule().fill(Theme.Colors.surface))
+            .overlay(Capsule().fill(Theme.Colors.primary.opacity(0.15)))
+            .overlay(Capsule().strokeBorder(Theme.Colors.primary.opacity(0.25), lineWidth: 1))
+            .modifier(StampIn(shown: landed, from: 1.3, tilt: -8, delay: 0.25))
+            .fixedSize()
     }
 
 }
@@ -373,10 +484,10 @@ struct RejectedDropCard: View {
     }
 }
 
-/// Failed: the step-specific headline, where the run stopped, and the summary.
-/// The log, the technical fold and the retry actions sit below the card. The
-/// error cue is played by the window when the run fails, not here, so re-creating
-/// the card stays silent.
+/// Failed: the folded duck, the step-specific headline, where the run stopped,
+/// and the summary. The log, the technical fold and the retry actions sit below
+/// the card. The error cue is played by the window when the run fails, not here,
+/// so re-creating the card stays silent.
 struct FailedCard: View {
     @ObservedObject var vm: ConverterViewModel
     /// Set from the action row's "Show Details" toggle.
@@ -387,19 +498,22 @@ struct FailedCard: View {
 
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var pulsed = false
     /// The red seal slams in once, slightly after the card itself lands.
     @State private var stamped = false
     @State private var copiedError = false
 
     var body: some View {
         VStack(spacing: Theme.Space.sm) {
-            // The optional certificate card is guidance, not a failure: it wears
-            // the warning accents instead of the failure red.
-            Image(systemName: vm.needsXcode ? "wrench.and.screwdriver" : "exclamationmark.triangle.fill")
-                .font(.system(size: 28))
-                .foregroundStyle(vm.needsXcode ? Theme.Colors.accentYellowText : Theme.Colors.accentRed)
-                .pulseSymbol(pulsed)
+            // The duck carries the verdict: folded with the brim down for a real
+            // failure, standing by the gear when the card is Xcode guidance. The
+            // badge keeps the icon the card has always worn.
+            ZStack(alignment: .bottomTrailing) {
+                DuckStageView(state: Self.stageState(needsXcode: vm.needsXcode),
+                              look: .followMode,
+                              size: Self.stageSize(needsXcode: vm.needsXcode),
+                              prop: Self.stageProp(needsXcode: vm.needsXcode))
+                statusBadge
+            }
             headline
                 .font(Theme.Font.headingSM())
                 .foregroundStyle(Theme.Colors.ink)
@@ -449,9 +563,41 @@ struct FailedCard: View {
             }
         }
         .onAppear {
-            pulsed = true
             stamped = true
         }
+    }
+
+    /// The pose the card shows: the folded duck for a failed run, and the duck
+    /// standing by the gear for the Xcode guidance, which is a setup step rather
+    /// than a verdict.
+    static func stageState(needsXcode: Bool) -> DuckState {
+        needsXcode ? .idle : .fail
+    }
+
+    /// The prop that comes with the pose: a gear for the guidance, nothing for
+    /// the failure, whose own badge sits on the duck's shoulder.
+    static func stageProp(needsXcode: Bool) -> DuckProp {
+        needsXcode ? .gear : .none
+    }
+
+    /// The guidance duck sits a step smaller, so the card's taller text block
+    /// still fits the window's minimum height.
+    static func stageSize(needsXcode: Bool) -> CGFloat {
+        needsXcode ? 52 : 56
+    }
+
+    /// The verdict's icon, or the guidance's wrench, in the kit's badge shape: the
+    /// opaque surface disc under the tinted ring, so it reads on the glass card in
+    /// either appearance.
+    private var statusBadge: some View {
+        Image(systemName: vm.needsXcode ? "wrench.and.screwdriver.fill" : "exclamationmark")
+            .font(.system(size: 9, weight: .bold))
+            .foregroundStyle(vm.needsXcode ? Theme.Colors.accentYellowText : Theme.Colors.accentRed)
+            .frame(width: 18, height: 18)
+            .background(Circle().fill(Theme.Colors.surface))
+            .overlay(Circle().strokeBorder(vm.needsXcode ? Theme.Colors.accentYellowText : Theme.Colors.accentRed,
+                                           lineWidth: 1))
+            .accessibilityHidden(true)
     }
 
     @ViewBuilder

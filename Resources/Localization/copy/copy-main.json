@@ -29,6 +29,16 @@
       "vi": "Thùng hàng này không có chữ ký Apple. Safari chỉ cho qua khi Cho phép phần mở rộng chưa xác thực được bật trong Cài đặt → Nhà phát triển, và nó quên cài đặt đó mỗi lần thoát."
     }
   },
+  "main.delivered.version_stamp": {
+    "standard": {
+      "en": "v%@",
+      "vi": "v%@"
+    },
+    "agent": {
+      "en": "v%@",
+      "vi": "v%@"
+    }
+  },
   "main.pick_another.button": {
     "standard": {
       "en": "Pick Another Extension",

@@ -130,6 +130,7 @@
 "main.delivered.pill.team" = "Thùng hàng đã được team của bạn ký";
 "main.delivered.subtitle" = "Hãy bật nó trong mục Phần mở rộng của Cài đặt Safari.";
 "main.delivered.title" = "Giao xong. Safari đã nhận hàng.";
+"main.delivered.version_stamp" = "v%@";
 "main.drop.hover.title" = "Thả tay ra, mình nhận rồi.";
 "main.drop.idle.subtitle" = "Ném cho mình tệp .crx, .zip, .xpi hoặc một thùng hàng. Để mình lo.";
 "main.drop.idle.title" = "Thả hàng vào đây";

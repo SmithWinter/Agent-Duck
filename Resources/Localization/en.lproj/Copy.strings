@@ -130,6 +130,7 @@
 "main.delivered.pill.team" = "Signed with your Apple team";
 "main.delivered.subtitle" = "Open Safari Settings to enable this extension.";
 "main.delivered.title" = "Conversion Complete";
+"main.delivered.version_stamp" = "v%@";
 "main.drop.hover.title" = "Release to convert";
 "main.drop.idle.subtitle" = "Accepts .crx, .zip, .xpi, or an unpacked extension folder";
 "main.drop.idle.title" = "Choose or drop an extension";

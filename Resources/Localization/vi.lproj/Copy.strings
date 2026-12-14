@@ -130,6 +130,7 @@
 "main.delivered.pill.team" = "Đã ký bằng team Apple của bạn";
 "main.delivered.subtitle" = "Mở Cài đặt Safari để kích hoạt extension này.";
 "main.delivered.title" = "Chuyển đổi hoàn tất";
+"main.delivered.version_stamp" = "v%@";
 "main.drop.hover.title" = "Thả ra để chuyển đổi";
 "main.drop.idle.subtitle" = "Hỗ trợ tệp .crx, .zip, .xpi hoặc thư mục đã giải nén";
 "main.drop.idle.title" = "Chọn hoặc kéo thả extension";

@@ -130,6 +130,7 @@
 "main.delivered.pill.team" = "Crate signed by your team";
 "main.delivered.subtitle" = "Turn it on in Safari's Extensions settings.";
 "main.delivered.title" = "Delivered. Safari has it.";
+"main.delivered.version_stamp" = "v%@";
 "main.drop.hover.title" = "Let go. I've got it.";
 "main.drop.idle.subtitle" = "Toss me a .crx, .zip, .xpi or an unpacked crate. I'll take it from there.";
 "main.drop.idle.title" = "Drop the goods here";

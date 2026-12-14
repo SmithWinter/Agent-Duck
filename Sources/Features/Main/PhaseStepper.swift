@@ -72,7 +72,10 @@ struct ConvertingCard: View {
                     .background(Capsule().fill(Theme.Colors.primary.opacity(0.12)))
             }
 
-            VStack(alignment: .leading, spacing: Theme.Space.sm) {
+            // The rows sit a little tighter than they used to: the rail under this
+            // box spends that height, so the card keeps its floor at the window's
+            // minimum size.
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 ForEach(Array(steps.enumerated()), id: \.offset) { index, key in
                     PhaseRow(key: key, state: stepState(index), running: index == current)
                 }
@@ -83,6 +86,11 @@ struct ConvertingCard: View {
             .overlay(
                 RoundedRectangle(cornerRadius: Theme.Radius.lg, style: .continuous)
                     .strokeBorder(Theme.Colors.hairlineSoft, lineWidth: 1))
+
+            // The duck walks the six legs on this rail. The route above the card
+            // keeps RouteRun's shipping box as the macro map, so the card shows
+            // the character carrying the run rather than a second crate.
+            DuckTrackStrip(stepIndex: current, totalSteps: steps.count)
 
             percentLoader
 
@@ -212,5 +220,93 @@ private struct PhaseRow: View {
         case .active:  return Theme.Colors.ink
         case .pending: return Theme.Colors.mute
         }
+    }
+}
+
+/// The thin rail above the percent loader: the duck itself walks the six legs of
+/// the run, and every leg that finishes leaves a small green check on the line.
+/// The route above the card still shows `RouteRun` and its shipping box, so this
+/// rail shows the character carrying the run instead of a second crate.
+///
+/// The duck's position is the leg in progress, not a loop: it moves only when a
+/// leg completes, on the shared gentle spring, and jumps straight to the new mark
+/// under Reduce Motion.
+struct DuckTrackStrip: View {
+    /// Index of the leg in progress; `totalSteps` once the run is finishing.
+    var stepIndex: Int
+    var totalSteps: Int
+
+    @Environment(\.appMode) private var mode
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    /// The duck's stage. It overhangs the rail by a hair at each end, which is
+    /// what makes the duck read as standing on the line.
+    private static let duckSize: CGFloat = 28
+    /// The rail's weight, the height the strip occupies, and the finished mark.
+    private static let lineHeight: CGFloat = 1.5
+    private static let height: CGFloat = 24
+    private static let checkSize: CGFloat = 6
+
+    /// Where the duck's centre sits on the rail: 0 at the start of the first leg,
+    /// 1 once the last one has finished.
+    static func duckFraction(stepIndex: Int, totalSteps: Int) -> Double {
+        guard totalSteps > 0 else { return 0 }
+        return min(max(Double(stepIndex) / Double(totalSteps), 0), 1)
+    }
+
+    /// One mark per finished leg, each on the point that leg ran to.
+    static func checkFractions(stepIndex: Int, totalSteps: Int) -> [Double] {
+        guard totalSteps > 0 else { return [] }
+        let done = min(max(stepIndex, 0), totalSteps)
+        return (0..<done).map { Double($0 + 1) / Double(totalSteps) }
+    }
+
+    var body: some View {
+        GeometryReader { geo in
+            let width = max(geo.size.width, 1)
+            let travel = max(width - Self.duckSize, 0)
+            let fraction = Self.duckFraction(stepIndex: stepIndex, totalSteps: totalSteps)
+            let mid = Self.height / 2
+            ZStack(alignment: .topLeading) {
+                // The rail the run has still to cover.
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: mid))
+                    path.addLine(to: CGPoint(x: width, y: mid))
+                }
+                .stroke(Theme.Colors.hairlineSoft,
+                        style: StrokeStyle(lineWidth: Self.lineHeight, lineCap: .round))
+
+                // The legs already walked, in the route's dashed teal.
+                Path { path in
+                    path.move(to: CGPoint(x: 0, y: mid))
+                    path.addLine(to: CGPoint(x: width, y: mid))
+                }
+                .trim(from: 0, to: CGFloat(fraction))
+                .stroke(Theme.Colors.primary.opacity(0.45),
+                        style: StrokeStyle(lineWidth: Self.lineHeight, lineCap: .round, dash: [2, 3]))
+
+                ForEach(Self.checkFractions(stepIndex: stepIndex, totalSteps: totalSteps), id: \.self) { check in
+                    Circle()
+                        .fill(Theme.Colors.accentGreen)
+                        .frame(width: Self.checkSize, height: Self.checkSize)
+                        .offset(x: travel * CGFloat(check) + Self.duckSize / 2 - Self.checkSize / 2,
+                                y: mid - Self.checkSize / 2)
+                        .transition(.opacity)
+                }
+
+                DuckStageView(state: .working, look: .followMode, size: Self.duckSize,
+                              prop: mode == .agent ? .crate : .puzzle)
+                    .offset(x: travel * CGFloat(fraction), y: mid - Self.duckSize / 2)
+            }
+            .frame(width: width, height: Self.height)
+        }
+        .frame(height: Self.height)
+        // Reduce Motion jumps the duck to the new mark: a slide is movement, and
+        // the marks are what carry the progress there.
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion, reduced: nil),
+                   value: stepIndex)
+        // The strip is a second reading of the six rows beside it, so it stays out
+        // of VoiceOver.
+        .accessibilityHidden(true)
     }
 }
