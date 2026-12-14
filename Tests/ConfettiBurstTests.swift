@@ -5,11 +5,20 @@ import XCTest
 /// so the burst must be identical on every replay and every value must land
 /// in 0...1 (a value outside that range would fling a particle off-card).
 final class ConfettiBurstTests: XCTestCase {
+    /// Pinned values for the first particles. A change to the formula moves them,
+    /// and the burst the app replays — on the delivered card and on the batch's
+    /// finish — would no longer be the one that was reviewed.
     func testHashIsDeterministic() {
-        for i in 0..<40 {
-            for salt in 1...3 {
-                XCTAssertEqual(ConfettiBurst.hash(i, salt: salt), ConfettiBurst.hash(i, salt: salt))
-            }
+        let expected: [(i: Int, salt: Int, value: Double)] = [
+            (0, 1, 0.325611427055), (0, 2, 0.809039696258), (0, 3, 0.726176985139),
+            (1, 1, 0.294930943994), (1, 2, 0.732614639945), (1, 3, 0.355049011298),
+            (2, 1, 0.641847326489), (2, 2, 0.212131452889), (2, 3, 0.885202342630),
+            (3, 1, 0.041254700975), (3, 2, 0.272660064707), (3, 3, 0.326627837849),
+        ]
+        for entry in expected {
+            XCTAssertEqual(ConfettiBurst.hash(entry.i, salt: entry.salt), entry.value,
+                           accuracy: 1e-9,
+                           "particle \(entry.i), salt \(entry.salt)")
         }
     }
 
