@@ -25,22 +25,43 @@ struct ConversionQueueView: View {
     /// batch, a panel re-opened after the burst played — shows the title at once.
     private var stampShown: Bool { !queue.isCelebrationPending }
 
+    /// The supervisor's pose for the batch as it stands, from the same rule the
+    /// running grid reads, so the batch looks like one duck's work end to end.
+    private var supervisorState: DuckState {
+        QueueSupervisor.state(isRunning: queue.isRunning,
+                              itemCount: queue.items.count,
+                              doneCount: queue.doneCount,
+                              failedCount: queue.failedCount)
+    }
+
+    private var supervisorProp: DuckProp {
+        QueueSupervisor.prop(supervisorState, agent: mode == .agent)
+    }
+
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
             VStack(alignment: .leading, spacing: Theme.Space.md) {
-                VStack(alignment: .leading, spacing: Theme.Space.xxs) {
-                    Text(verbatim: title)
-                        .font(Theme.Font.headingMD())
-                        .foregroundStyle(Theme.Colors.ink)
-                        .lineLimit(2)
-                        .fixedSize(horizontal: false, vertical: true)
-                        // StampIn hides content at shown == false, so under Reduce
-                        // Motion the title is always "shown" and the stamp is a fade.
-                        .modifier(StampIn(shown: stampShown || reduceMotion))
-                    Text(verbatim: subtitle)
-                        .font(Theme.Font.body())
-                        .foregroundStyle(Theme.Colors.mute)
-                        .fixedSize(horizontal: false, vertical: true)
+                // The supervisor stands beside the titles rather than above them, so
+                // the header keeps the height the column's minimum width already
+                // leaves it. It wears the batch's state: hauling while it runs, folded
+                // when an item failed, hopping once when the whole batch landed.
+                HStack(alignment: .top, spacing: Theme.Space.md) {
+                    DuckStageView(state: supervisorState, look: .followMode,
+                                  size: QueueSupervisor.size, prop: supervisorProp)
+                    VStack(alignment: .leading, spacing: Theme.Space.xxs) {
+                        Text(verbatim: title)
+                            .font(Theme.Font.headingMD())
+                            .foregroundStyle(Theme.Colors.ink)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            // StampIn hides content at shown == false, so under Reduce
+                            // Motion the title is always "shown" and the stamp is a fade.
+                            .modifier(StampIn(shown: stampShown || reduceMotion))
+                        Text(verbatim: subtitle)
+                            .font(Theme.Font.body())
+                            .foregroundStyle(Theme.Colors.mute)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
                 }
                 .overlay {
                     if !reduceMotion, celebration > 0 {
@@ -302,18 +323,59 @@ struct ConversionQueueView: View {
     }
 }
 
+// MARK: - Supervisor
+
+/// The batch's supervisor: the duck that stands at the top of the queue, and the
+/// one rule both batch surfaces read — the grid while the batch runs, the panel
+/// once it ends — so the batch is one duck's work end to end instead of two
+/// different characters. Kept pure so the mapping is pinned by a test rather than
+/// inspected by eye.
+enum QueueSupervisor {
+    /// The supervisor's size in points: the same at the top of both surfaces, and
+    /// small enough that it never sets the header's height on its own.
+    static let size: CGFloat = 40
+
+    /// The pose for the batch as it stands. The order matters: a batch that landed
+    /// every item hops once, a live one hauls, an emptied one sleeps, a stopped one
+    /// holding failures folds, and anything else — a cancelled batch, a batch still
+    /// waiting on the signing answer — simply stands by.
+    static func state(isRunning: Bool, itemCount: Int, doneCount: Int,
+                      failedCount: Int) -> DuckState {
+        if ConversionQueue.celebrates(isRunning: isRunning, itemCount: itemCount,
+                                      doneCount: doneCount) {
+            return .success
+        }
+        if isRunning { return .working }
+        if itemCount == 0 { return .sleeping }
+        if failedCount > 0 { return .fail }
+        return .idle
+    }
+
+    /// The prop beside the pose. Working hauls the mode's own cargo — the agent's
+    /// crate, the standard mode's turning gear — and every settled state keeps the
+    /// prop its pose asks for.
+    static func prop(_ state: DuckState, agent: Bool) -> DuckProp {
+        if state == .working { return agent ? .crate : .gear }
+        return state.suggestedProp(agent: agent)
+    }
+}
+
 // MARK: - Status marks
 
-/// The spinner for an item that is working: a turning gear. Shared by the batch
-/// panel's rows and the grid's cards.
+/// The mark for an item that is working: the duck crouched low over its crate at
+/// row scale. The batch runs one item at a time, so exactly one of these is on
+/// screen. It holds its pose still — the row already carries the motion in its
+/// phase text and its progress loader, and a second loop beside them reads as
+/// noise — which is what `isActive: false` pauses in the stage. Shared by the
+/// batch panel's rows and the grid's cards.
 struct BusyMark: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    static let state: DuckState = .sneaking
+    /// Big enough to read the beak and the brim at row scale, small enough not to
+    /// grow the row it sits in.
+    static let size: CGFloat = 18
 
     var body: some View {
-        Image(systemName: "gearshape.2.fill")
-            .font(.system(size: 13, weight: .medium))
-            .foregroundStyle(Theme.Colors.primary)
-            .symbolEffect(.variableColor.iterative, options: .repeating, isActive: !reduceMotion)
+        DuckStageView(state: Self.state, look: .followMode, size: Self.size, isActive: false)
     }
 }
 

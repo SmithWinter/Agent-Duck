@@ -30,7 +30,7 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
    `ConversionQueue.runningTitle` `:149`), dòng phụ "Đang chuyển đổi %@…"
    (`queue.subtitle.converting`, `runningSubtitle` `:155`), thanh tiến độ của cả lô, và nút
    **"Hủy hàng đợi"** (`queue.action.cancel`) — lô là một khối, nên chỉ có một hành động.
-   Mỗi thẻ (`QueueCard`, `WorkspaceGrid.swift:108`) mang icon + tên extension, một pill
+   Mỗi thẻ (`QueueCard`, `WorkspaceGrid.swift:123`) mang icon + tên extension, một pill
    trạng thái ("Đang chờ" `queue.status.queued` / "Đang chuẩn bị…" / "Đang chuyển" /
    "Đã xong" `queue.status.done` / "Thất bại" `queue.status.failed`), và phần thân nói
    thêm: vị trí trong hàng đợi (`queue.position`), phase đang chạy cho thẻ đang convert,

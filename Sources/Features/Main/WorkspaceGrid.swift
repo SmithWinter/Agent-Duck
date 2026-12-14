@@ -33,8 +33,23 @@ struct WorkspaceGrid: View {
 
     // MARK: - Header
 
+    /// The supervisor's pose, from the same rule the finished panel reads: a batch
+    /// held here is always running, so it always hauls.
+    private var supervisorState: DuckState {
+        QueueSupervisor.state(isRunning: queue.isRunning,
+                              itemCount: queue.items.count,
+                              doneCount: queue.doneCount,
+                              failedCount: queue.failedCount)
+    }
+
+    private var supervisorProp: DuckProp {
+        QueueSupervisor.prop(supervisorState, agent: mode == .agent)
+    }
+
     private var header: some View {
-        HStack(alignment: .top, spacing: Theme.Space.md) {
+        HStack(alignment: .center, spacing: Theme.Space.md) {
+            DuckStageView(state: supervisorState, look: .followMode,
+                          size: QueueSupervisor.size, prop: supervisorProp)
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 Text(verbatim: queue.runningTitle)
                     .font(Theme.Font.headingMD())

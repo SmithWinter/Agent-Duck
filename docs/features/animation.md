@@ -63,9 +63,9 @@ Chạy trong repo root.
 grep -rn 'modifier(Pulse(\|modifier(Squash(\|modifier(Shake(\|modifier(StampIn(' Sources -r | grep -v 'Features/Animation/Motion.swift'
 # kỳ vọng (12 dòng): Pulse ở UserModeView.swift:370, IntroView.swift:65,
 #   HealthBanner.swift:51, AgentChrome.swift:66, Theme.swift:553;
-#   Shake ở UserModeView.swift:380 và ConversionQueueView.swift:331;
+#   Shake ở UserModeView.swift:380 và ConversionQueueView.swift:393;
 #   Squash ở DropGlyph.swift:45; StampIn ở UserModeView.swift:1715,
-#   IntroTourPages.swift:43, ConversionQueueView.swift:39 và MainCards.swift:165
+#   IntroTourPages.swift:43, ConversionQueueView.swift:59 và MainCards.swift:165
 
 # 2. RouteRun chỉ được dùng ở agent mode.
 grep -rn 'RouteRun(' Sources -r | grep -v 'Features/Animation/RouteRun.swift'
@@ -73,7 +73,7 @@ grep -rn 'RouteRun(' Sources -r | grep -v 'Features/Animation/RouteRun.swift'
 
 # 3. Các helper SF Symbol của MainMotion đều có call site; không còn guard #available.
 grep -rn 'bounceSymbol\|pulseSymbol\|replaceSymbol\|runningGear' Sources -r | grep -v MainMotion.swift
-# kỳ vọng: SettingsView.swift:561, ConversionQueueView.swift:348, MainCards.swift:213,357,394,
+# kỳ vọng: SettingsView.swift:561, ConversionQueueView.swift:410, MainCards.swift:213,357,394,
 #           PhaseStepper.swift:196,198,202 và DropGlyph.swift:39
 grep -c 'available' Sources/Features/Main/MainMotion.swift   # kỳ vọng: 0
 
