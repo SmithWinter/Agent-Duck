@@ -412,6 +412,8 @@
 "settings.extensions.store_updates.weekly" = "Hàng tuần kiểm tra Chrome Web Store xem có bản mới không";
 "settings.extensions.trash_failed.detail" = "Agent Duck đã gỡ khỏi danh sách, nhưng app vẫn còn trên ổ đĩa và Safari vẫn tải được. Hãy thoát Safari hoặc xoá thủ công trong Finder.";
 "settings.extensions.trash_failed.dismiss" = "Bỏ qua";
+"settings.extensions.trash_failed.retried_many" = "Đã chuyển %d extension vào Thùng rác";
+"settings.extensions.trash_failed.retried_one" = "Đã chuyển %@ vào Thùng rác";
 "settings.extensions.trash_failed.retry" = "Thử xoá lại";
 "settings.extensions.trash_failed.title_many" = "Không chuyển được %d extension vào Thùng rác";
 "settings.extensions.trash_failed.title_one" = "Không chuyển được %@ vào Thùng rác";

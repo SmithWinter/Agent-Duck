@@ -87,18 +87,39 @@ struct TrashFailureBanner: View {
     }
 
     /// One more try. A pass that leaves an app behind replays the warning — spoken
-    /// as well as drawn, so a VoiceOver user learns the retry did not work. The
-    /// spoken names come from the list the retry returns, not the snapshot the
-    /// banner was built with.
+    /// as well as drawn, so a VoiceOver user learns the retry did not work. A pass
+    /// that clears the rest takes the banner off screen, so it says that too:
+    /// otherwise the warning a VoiceOver user just heard simply vanishes, with no
+    /// word on whether the retry worked. The spoken names come from the list the
+    /// retry returns, not the snapshot the banner was built with.
     private func retryAndPulse() {
         let remainingApps = retry()
-        guard !remainingApps.isEmpty else { return }
-        if !reduceMotion { withAnimation(.linear(duration: 1.5)) { pulse += 3 } }
-        Announcer.say(remainingApps.count == 1
-            ? copy("settings.extensions.trash_failed.title_one", mode: mode,
-                   args: [remainingApps.first?.name ?? ""])
-            : copy("settings.extensions.trash_failed.title_many", mode: mode,
-                   args: [remainingApps.count]))
+        if !remainingApps.isEmpty, !reduceMotion {
+            withAnimation(.linear(duration: 1.5)) { pulse += 3 }
+        }
+        let remainingPaths = Set(remainingApps.map(\.path))
+        let cleared = apps.filter { !remainingPaths.contains($0.path) }
+        Announcer.say(Self.retryAnnouncement(cleared: cleared, remaining: remainingApps, mode: mode))
+    }
+
+    /// What VoiceOver hears after a retry: the warning again while an app is still
+    /// stuck, and the confirmation when the pass moved the rest. Pure, so the
+    /// sentence can be checked without a banner on screen.
+    static func retryAnnouncement(cleared: [UntrashedApp], remaining: [UntrashedApp],
+                                  mode: AppMode) -> String {
+        if !remaining.isEmpty {
+            return remaining.count == 1
+                ? copy("settings.extensions.trash_failed.title_one", mode: mode,
+                       args: [remaining.first?.name ?? ""])
+                : copy("settings.extensions.trash_failed.title_many", mode: mode,
+                       args: [remaining.count])
+        }
+        guard !cleared.isEmpty else { return "" }
+        return cleared.count == 1
+            ? copy("settings.extensions.trash_failed.retried_one", mode: mode,
+                   args: [cleared.first?.name ?? ""])
+            : copy("settings.extensions.trash_failed.retried_many", mode: mode,
+                   args: [cleared.count])
     }
 
     private func reveal(_ app: UntrashedApp) {

@@ -412,6 +412,8 @@
 "settings.extensions.store_updates.weekly" = "Mỗi tuần ghé Chrome Web Store xem có bản mới không";
 "settings.extensions.trash_failed.detail" = "Đã xoá khỏi danh sách nhưng thùng hàng vẫn còn trên ổ đĩa và Safari vẫn tải được. Hãy thoát Safari hoặc dọn thủ công trong Finder.";
 "settings.extensions.trash_failed.dismiss" = "Bỏ qua";
+"settings.extensions.trash_failed.retried_many" = "Đã dọn %d thùng hàng khỏi căn cứ";
+"settings.extensions.trash_failed.retried_one" = "Đã dọn %@ khỏi căn cứ";
 "settings.extensions.trash_failed.retry" = "Thử dọn lại";
 "settings.extensions.trash_failed.title_many" = "Chưa dọn được %d thùng hàng khỏi căn cứ";
 "settings.extensions.trash_failed.title_one" = "Chưa dọn được %@ khỏi căn cứ";

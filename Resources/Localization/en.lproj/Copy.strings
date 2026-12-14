@@ -412,6 +412,8 @@
 "settings.extensions.store_updates.weekly" = "Check Chrome Web Store weekly for extension updates";
 "settings.extensions.trash_failed.detail" = "Agent Duck removed it from the list, but the app is still on disk and Safari can still load it. Quit Safari or delete it in Finder.";
 "settings.extensions.trash_failed.dismiss" = "Dismiss";
+"settings.extensions.trash_failed.retried_many" = "Moved %d extensions to the Trash";
+"settings.extensions.trash_failed.retried_one" = "Moved %@ to the Trash";
 "settings.extensions.trash_failed.retry" = "Try Again";
 "settings.extensions.trash_failed.title_many" = "Couldn't move %d extensions to the Trash";
 "settings.extensions.trash_failed.title_one" = "Couldn't move %@ to the Trash";

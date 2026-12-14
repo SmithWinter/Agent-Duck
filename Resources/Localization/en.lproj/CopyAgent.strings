@@ -412,6 +412,8 @@
 "settings.extensions.store_updates.weekly" = "Check the Chrome Web Store for new versions every week";
 "settings.extensions.trash_failed.detail" = "Scrubbed from the roster, yet the crate is still on disk and Safari can still load it. Quit Safari or clear it out in Finder.";
 "settings.extensions.trash_failed.dismiss" = "Dismiss";
+"settings.extensions.trash_failed.retried_many" = "Swept %d crates off the base";
+"settings.extensions.trash_failed.retried_one" = "Swept %@ off the base";
 "settings.extensions.trash_failed.retry" = "Retry Sweep";
 "settings.extensions.trash_failed.title_many" = "Couldn't clear %d crates off the base";
 "settings.extensions.trash_failed.title_one" = "Couldn't clear %@ off the base";

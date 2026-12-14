@@ -1175,6 +1175,26 @@
       "vi": "Chưa dọn được %d thùng hàng khỏi căn cứ"
     }
   },
+  "settings.extensions.trash_failed.retried_one": {
+    "standard": {
+      "en": "Moved %@ to the Trash",
+      "vi": "Đã chuyển %@ vào Thùng rác"
+    },
+    "agent": {
+      "en": "Swept %@ off the base",
+      "vi": "Đã dọn %@ khỏi căn cứ"
+    }
+  },
+  "settings.extensions.trash_failed.retried_many": {
+    "standard": {
+      "en": "Moved %d extensions to the Trash",
+      "vi": "Đã chuyển %d extension vào Thùng rác"
+    },
+    "agent": {
+      "en": "Swept %d crates off the base",
+      "vi": "Đã dọn %d thùng hàng khỏi căn cứ"
+    }
+  },
   "settings.extensions.trash_failed.detail": {
     "standard": {
       "en": "Agent Duck removed it from the list, but the app is still on disk and Safari can still load it. Quit Safari or delete it in Finder.",
