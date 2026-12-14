@@ -82,10 +82,10 @@ grep -n "SafariExtensionReinstaller.reinstall" Sources/Features/Health/BulkActio
 grep -n "StoreButton.aliveNote\|StoreButton.markAlive" Sources/ConverterViewModel.swift   # :264, :267
 
 # 5. Chuỗi giao diện khớp với bảng copy.
-grep -n '"store.prompt.headline"' Resources/Localization/copy/copy.json        # :1282
+grep -n '"store.prompt.headline"' Resources/Localization/copy/copy.json        # :1272
 grep -n '"store.prompt.body"' Resources/Localization/copy/copy-sheets.json     # :642
-grep -n '"settings.extensions.store_button.title"' Resources/Localization/copy/copy.json    # :412
-grep -n '"settings.extensions.store_button.reinstall"' Resources/Localization/copy/copy.json # :432
+grep -n '"settings.extensions.store_button.title"' Resources/Localization/copy/copy.json    # :402
+grep -n '"settings.extensions.store_button.reinstall"' Resources/Localization/copy/copy.json # :422
 grep -n "Couldn't reinstall the Safari extension" Resources/Localization/vi.lproj/Localizable.strings   # :67
 python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (586 keys)"
 

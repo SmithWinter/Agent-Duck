@@ -108,7 +108,7 @@ grep -n "enum IntroRecords\|static func recordLineage\|static func claimDuePrese
 # 3. Tour bốn trang: hai loại trang, điều hướng và bốn key copy điều hướng.
 grep -n "struct IntroHeroPage\|struct IntroStepPage" Sources/Features/Intro/IntroTourPages.swift   # :12, :57
 grep -n "private var pageDots\|private func goTo\|private var footer" Sources/Features/Intro/IntroView.swift   # :190, :234, :133
-grep -n '"briefing.page' Resources/Localization/copy/copy.json   # :1102, :1112, :1122, :1132
+grep -n '"briefing.page' Resources/Localization/copy/copy.json   # :1092, :1102, :1112, :1122
 
 # 4. Caller ở App.swift: ghi lineage trước setup, hỏi cửa sổ sau setup.
 grep -n "recordLaunchLineage\|startIfFreshInstall\|showIfDue" Sources/App.swift   # :695, :696, :699
@@ -121,9 +121,9 @@ grep -c "func test" Tests/IntroDecisionTests.swift   # 22
 grep -c "func test" Tests/IntroRecordsTests.swift    # 11
 
 # 7. Chuỗi giao diện khớp với bảng copy.
-grep -n '"menubar.menu.briefing"' Resources/Localization/copy/copy.json            # :892
-grep -n '"briefing.header.title"' Resources/Localization/copy/copy.json           # :1012
-grep -n '"briefing.action.cta"' Resources/Localization/copy/copy.json             # :1092
+grep -n '"menubar.menu.briefing"' Resources/Localization/copy/copy.json            # :882
+grep -n '"briefing.header.title"' Resources/Localization/copy/copy.json           # :1002
+grep -n '"briefing.action.cta"' Resources/Localization/copy/copy.json             # :1082
 grep -n '"whatsnew.header.title"' Resources/Localization/copy/copy-whatsnew.json  # :12
 grep -n '"whatsnew.action.cta"' Resources/Localization/copy/copy-whatsnew.json     # :82
 grep -n 'circle.fill"' Sources/Features/Intro/IntroView.swift                    # :32, :34, :36

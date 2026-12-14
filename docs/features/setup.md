@@ -147,7 +147,7 @@ grep -n "storeButtonPromptSeen" Sources/Features/Setup/SetupFlow.swift Sources/U
 # 5. Chuỗi của bước mới có mặt trong bảng copy, và bảng sinh ra khớp JSON.
 grep -n '"setup.step.engine.title"\|"setup.step.signing.title"\|"setup.step.signing.desc"' Resources/Localization/copy/copy-onboarding.json
 # kỳ vọng: :352, :452, :462
-grep -n '"setup.header.subtitle"' Resources/Localization/copy/copy.json   # :712
+grep -n '"setup.header.subtitle"' Resources/Localization/copy/copy.json   # :702
 python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (586 keys)"
 
 # 6. Bước disk access chỉ hiện khi có trình duyệt Chromium.

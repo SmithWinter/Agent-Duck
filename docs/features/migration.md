@@ -83,8 +83,8 @@ grep -c "MigrationArchive" Tests/ArchiveSlotMigrationTests.swift Tests/InputVali
 # kỳ vọng: ArchiveSlotMigrationTests.swift:7 và InputValidationTests.swift:8
 
 # 6. Chuỗi giao diện khớp với bảng copy.
-grep -n '"settings.advanced.migration.export"' Resources/Localization/copy/copy.json   # :622
-grep -n '"settings.advanced.migration.title"' Resources/Localization/copy/copy.json    # :612
+grep -n '"settings.advanced.migration.export"' Resources/Localization/copy/copy.json   # :612
+grep -n '"settings.advanced.migration.title"' Resources/Localization/copy/copy.json    # :602
 python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (586 keys)"
 ```
 
