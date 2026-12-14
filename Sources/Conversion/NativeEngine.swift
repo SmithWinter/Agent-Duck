@@ -73,6 +73,15 @@ final class NativeEngine: ConversionEngine, @unchecked Sendable {
         return args + ["--contract-version", String(contractVersion)]
     }
 
+    /// How one output line reads in the log. stdout is the engine's own text and
+    /// passes through untouched; stderr is a build tool's complaint and carries a
+    /// prefix, so a reader can tell it from the engine talking. The prefix also
+    /// keeps a stderr line out of the JSONL reader, which claims only lines that
+    /// open as an object.
+    static func logLine(_ line: String, stream: ProcessStream) -> String {
+        stream == .stderr ? "[stderr] " + line : line
+    }
+
     private let lock = NSLock()
     private var activeRun: ProcessRun?
     private var storedOutcome: ProcessOutcome = .exited
@@ -118,7 +127,10 @@ final class NativeEngine: ConversionEngine, @unchecked Sendable {
             // (contract §8: argv carries the input, stdin is never read).
             cwd: FileManager.default.temporaryDirectory,
             timeout: timeout,
-            onLine: { _, line in DispatchQueue.main.async { onLine(line) } }
+            onLine: { stream, line in
+                let text = Self.logLine(line, stream: stream)
+                DispatchQueue.main.async { onLine(text) }
+            }
         ) { [weak self] result in
             // Both callbacks land on the main queue in the order the supervisor
             // finished them, so the last line always precedes the exit. The

@@ -57,13 +57,22 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
    `AdHocGuideSheet` ba bước: bật tính năng nhà phát triển, bật cho phép extension chưa
    xác thực, bật extension trong Cài đặt Safari (`adhoc.guide.step1..3`,
    `Sources/Features/Main/AdHocGuideSheet.swift:12`).
-7. **Lỗi.** `FailedCard` (`MainCards.swift:378`): "Chuyển đổi thất bại"
+7. **Lỗi.** `FailedCard` (`MainCards.swift:380`): "Chuyển đổi thất bại"
    (`main.failed.title`), headline theo lý do thất bại — thẻ chứng chỉ ký
    (`main.xcode.not_selected.title`, `main.xcode.setup_incomplete.title`,
    `main.xcode.install_incomplete.title`, `main.xcode.required.title`) hoặc title
-   của verdict compatibility, cùng tóm tắt và phần
-   chi tiết log (`LogExcerpt`). Nhánh `main.xcode.*` không phải điều kiện convert:
-   nó chỉ hiện khi người dùng đi tạo chứng chỉ ký mà Xcode chưa dùng được.
+   của verdict compatibility, cùng tóm tắt. Một lỗi convert thật (không phải thẻ
+   chứng chỉ, không phải verdict) còn có hai tầng nữa, đóng mặc định: dòng ngữ
+   cảnh `Dừng ở bước %@ · Mã thoát %d` (`main.failed.meta.phase_exit`, hai biến
+   thể còn lại là `main.failed.meta.exit_only` / `main.failed.meta.phase_only`)
+   ngay dưới headline, và fold `main.failed.technical_details` chứa lý do gốc của
+   engine, `detail` của nó và đuôi stderr (mono, chọn được, nút
+   `main.failed.copy_error` đổi thành `main.failed.copied_error` trong 2 giây).
+   Nút "Xem chi tiết" mở `LogExcerpt` với dải header đỏ ở trên cùng (cùng dòng
+   ngữ cảnh) và nút Copy Error riêng. Khi một trong hai fold đang mở, nền thẻ
+   thôi làm nút chọn file, nên bôi đen chữ không mở hộp thoại. Nhánh
+   `main.xcode.*` không phải điều kiện convert: nó chỉ hiện khi người dùng đi tạo
+   chứng chỉ ký mà Xcode chưa dùng được.
 8. **Dán link (⌘V).** `WebStorePasteCatcher` (`Sources/Features/Main/WebStoreLinkPaste.swift:10`)
    bắt ⌘V trong cửa sổ chính khi không có ô nhập nào focus. `WebStorePaste.decide`
    (`:83`): link store hợp lệ → cài ngay; một bare id → sheet xác nhận "Cài đặt extension
@@ -109,7 +118,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
 | `Sources/UserModeView.swift` | Khung cửa sổ chính: thả (`onDrop` `:87`), thẻ theo trạng thái (`:423-435`), các sheet (`:137-158`) | `handleDrop` `:831`, `acceptSingleDrop` `:850`, `startBatch` `:885`, `handleDroppedWebURL` `:897`, `handlePaste` `:911`, `refuseDrop` `:954`; panel phải `RecentConversions` `:973` với checklist lần đầu `firstRunChecklist` `:1428` |
-| `Sources/Features/Main/MainCards.swift` | Nội dung thẻ của mọi trạng thái: `EmptyDropCard` `:17`, `ReadyCard` `:61`, `ConvertingCard` (ở PhaseStepper), `DeliveredCard` `:110`, `RejectedDropCard` `:348`, `FailedCard` `:378` | `extensionDisplayName` `:8` |
+| `Sources/Features/Main/MainCards.swift` | Nội dung thẻ của mọi trạng thái: `EmptyDropCard` `:18`, `ReadyCard` `:62`, `ConvertingCard` (ở PhaseStepper), `DeliveredCard` `:111`, `RejectedDropCard` `:349`, `FailedCard` `:380` (dòng ngữ cảnh `:480`, fold kỹ thuật `:507`) | `extensionDisplayName` `:9` |
 | `Sources/Features/Main/DropGlyph.swift` | Glyph của thẻ rỗng, đổi symbol theo mode | `symbolName(for:)` `:22` |
 | `Sources/Features/Main/DropRejection.swift` | Phán quyết từ chối một lần thả + hàng queue cho thả nhiều | enum `:5`, `check` `:28`, `queueItems` `:42` |
 | `Sources/Features/Main/PhaseStepper.swift` | Thẻ đang convert: sáu bước, thanh phần trăm, đồng hồ | `ConvertingCard` `:5`, `steps` `:19`, `signingStepKey` `:32`, `PhaseRow` `:166` |

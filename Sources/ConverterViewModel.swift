@@ -23,6 +23,14 @@ final class ConverterViewModel: ObservableObject {
     /// Highest real track phase reached this run — survives the flip to `.failed`
     /// so the failure card can name the step that broke.
     @Published var lastReachedTrackPhase: ConvertPhase? = nil
+    /// The exit status of the last failed run, for the failure card's context
+    /// line. Nil when the run timed out or stopped before a process started, so
+    /// the card never blames an exit code the engine did not produce.
+    @Published var lastFailureExitCode: Int? = nil
+    /// The technical half of the last failure: the engine's reason, its detail
+    /// and the stderr trail, capped by `FailureTechnicalDetail`. The summary
+    /// stays in the user's words; this is what gets pasted into a report.
+    @Published var failureTechnicalDetail: String? = nil
     /// Set when the picked extension can't work in Safari: by the check that
     /// runs as soon as it's picked, or read off a conversion the CLI refused.
     @Published var compatibility: CompatibilityVerdict?
@@ -481,6 +489,8 @@ final class ConverterViewModel: ObservableObject {
         installedAppPath = nil
         failureSummary = nil
         lastReachedTrackPhase = nil
+        lastFailureExitCode = nil
+        failureTechnicalDetail = nil
         lastBuildAdHoc = false
         let tooLargeNotice = carried?.tooLarge == true ? T("settings.carry.too_large") : nil
         settingsNotice = tooLargeNotice
@@ -737,6 +747,9 @@ final class ConverterViewModel: ObservableObject {
     func failStoreDownload(_ request: StoreRequest, summary: String) {
         lastStoreRequest = request
         failureSummary = summary
+        // No engine ran for this one: the download failed before a conversion.
+        lastFailureExitCode = nil
+        failureTechnicalDetail = nil
         phase = .failed
     }
 
@@ -783,6 +796,8 @@ final class ConverterViewModel: ObservableObject {
         installedAppPath = nil
         failureSummary = nil
         lastReachedTrackPhase = nil
+        lastFailureExitCode = nil
+        failureTechnicalDetail = nil
         lastBuildAdHoc = false
     }
 
@@ -791,6 +806,9 @@ final class ConverterViewModel: ObservableObject {
         phase = .idle
         installedAppPath = nil
         failureSummary = nil
+        lastReachedTrackPhase = nil
+        lastFailureExitCode = nil
+        failureTechnicalDetail = nil
         extInfo = nil
         needsXcode = false
         needsAppleAccount = false
@@ -817,6 +835,9 @@ final class ConverterViewModel: ObservableObject {
             endRun()
             appendLog("✗ \(err)")
             failureSummary = err
+            // Refused before the engine ran: no exit status and no output.
+            lastFailureExitCode = nil
+            failureTechnicalDetail = nil
             // The engine never started, so the run says nothing about the
             // extension: the request was refused before it could.
             recordStat(outcome: .invalidInput,
@@ -857,6 +878,10 @@ final class ConverterViewModel: ObservableObject {
             endRun()
             appendLog("✗ \(message)")
             failureSummary = message
+            // The process never started, so there is no exit status and no
+            // engine output to show as technical detail.
+            lastFailureExitCode = nil
+            failureTechnicalDetail = nil
             recordStat(outcome: .engineLaunchFailed,
                        chromeId: pendingChromeId ?? pendingStoreId,
                        extensionVersion: extInfo?.version,
@@ -869,8 +894,15 @@ final class ConverterViewModel: ObservableObject {
     /// The CLI process ended and its run is still current, so the card follows it.
     private func finishRun(_ exit: ConversionPipeline.Exit) {
         isRunning = false
-        publishLog()
-        appendLog(exit.code == 0 ? "✓ Done." : "✗ Exit \(exit.code).")
+        // The exit verdict joins the log before it is published, so the published
+        // log a failure card reads already ends with it.
+        if exit.code == 0 {
+            publishLog()
+            appendLog("✓ Done.")
+        } else {
+            appendLog("✗ Exit \(exit.code).")
+            publishLog()
+        }
         // Refused only for being a webRequest content blocker: it still
         // installs and its element hiding works, so convert it anyway. The
         // refusal prose is the node engine's, and the native engine rejects
@@ -937,6 +969,11 @@ final class ConverterViewModel: ObservableObject {
                 failureSummary = failure.map(Self.failureText(for:))
                     ?? String(localized: "The conversion stopped partway through. Copy the log to see what failed, or report it.")
             }
+            // The summary speaks to the user; the engine's reason, its detail and
+            // the stderr trail go to the card's technical fold, where nothing is
+            // folded into (or lost from) the summary above.
+            lastFailureExitCode = timedOut ? nil : Int(code)
+            failureTechnicalDetail = FailureTechnicalDetail.make(failure: failure, log: logLines)
             recordStat(outcome: .failed,
                        chromeId: pendingChromeId ?? pendingStoreId,
                        extensionVersion: extInfo?.version,

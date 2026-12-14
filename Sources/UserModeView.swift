@@ -15,6 +15,9 @@ struct UserModeView: View {
     @State private var copiedLog = false
     /// The failure card's log excerpt, toggled from the action row.
     @State private var showingFailureDetails = false
+    /// The failure card's technical detail fold. It lives here so the card's own
+    /// picker stands down while the fold is open, the same as the log toggle.
+    @State private var showsTechnicalDetail = false
     /// The delivered card's carry-over fold, toggled from the action row.
     @State private var showsCarryDetail = false
     /// What the failure card's report button is doing. Nil until it is pressed.
@@ -100,6 +103,7 @@ struct UserModeView: View {
         .onReceive(vm.$phase.dropFirst()) { phase in
             copiedLog = false
             showingFailureDetails = false
+            showsTechnicalDetail = false
             showsCarryDetail = false
             // A run of the user's own takes the column back: a batch that is already
             // over steps aside, so its results never hide the run just started. The
@@ -387,9 +391,12 @@ struct UserModeView: View {
     }
 
     /// Whether a click on the card reopens the picker. Only at rest, and not on Delivered,
-    /// where a click must not throw away the result.
+    /// where a click must not throw away the result. A failure whose log or technical
+    /// fold is open is not at rest either: those folds hold clickable and selectable
+    /// content, and a near-miss beside them must not open the picker.
     private var cardPicks: Bool {
-        (vm.phase == .idle || vm.phase == .failed) && vm.canPickInput
+        if vm.phase == .failed, showingFailureDetails || showsTechnicalDetail { return false }
+        return (vm.phase == .idle || vm.phase == .failed) && vm.canPickInput
     }
 
     /// The drop highlight. A drag over a card that is busy is refused, so it gets no highlight.
@@ -426,7 +433,8 @@ struct UserModeView: View {
             case .idle where vm.options.inputPath.isEmpty:
                 EmptyDropCard(isTargeted: dropHover, drop: dropSquash)
             case .failed:
-                FailedCard(vm: vm, showingDetails: showingFailureDetails)
+                FailedCard(vm: vm, showingDetails: showingFailureDetails,
+                           showsTechnicalDetail: $showsTechnicalDetail)
             case .done:
                 DeliveredCard(vm: vm, showsCarryDetail: $showsCarryDetail)
             case .idle:

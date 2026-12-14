@@ -128,7 +128,7 @@ struct TerminalLogView: View {
     private func lineRow(_ line: String) -> some View {
         Text(verbatim: line.isEmpty ? " " : line)
             .font(Theme.Font.mono())
-            .foregroundStyle(line.hasPrefix("$") ? Theme.Colors.primary : Theme.Colors.body)
+            .foregroundStyle(LogLineStyle.color(for: line))
             .textSelection(.enabled)
     }
 

@@ -360,6 +360,24 @@ final class ContrastTests: XCTestCase {
         }
     }
 
+    /// The failure excerpt's error strip paints `accentRed` at 10% over the opaque
+    /// `surface`, and its words and its lone glyph are `accentRedText`. Both must
+    /// keep their thresholds on that tint, in both schemes — the strip is where a
+    /// user reads what failed, so it may not be the one place the pair slips.
+    func testLogExcerptErrorHeaderMeetsAAOnItsTint() {
+        for scheme in schemes {
+            let tint = Contrast.blend(scheme.accentRed, over: scheme.surface, alpha: 0.10)
+            let textRatio = Contrast.ratio(scheme.accentRedText, tint)
+            XCTAssertGreaterThanOrEqual(
+                textRatio, minimumTextRatio,
+                "\(scheme.name): accentRedText on the error strip is \(String(format: "%.2f", textRatio)):1")
+            let iconRatio = Contrast.ratio(scheme.accentRedText, tint)
+            XCTAssertGreaterThanOrEqual(
+                iconRatio, minimumIconRatio,
+                "\(scheme.name): error icon on its strip is \(String(format: "%.2f", iconRatio)):1")
+        }
+    }
+
     /// A palette test cannot see what a component paints behind its own words, so
     /// this reads the sources: each pill must lay the opaque `surface` down before
     /// the accent tint, or the words blend straight onto glass again.

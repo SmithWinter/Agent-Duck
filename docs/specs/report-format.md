@@ -525,9 +525,9 @@ Ba mức hiển thị, cùng một nguồn dữ liệu:
 2. **Bấm "Xem chi tiết"**: danh sách degradation theo trạng thái, mỗi mục một câu.
 3. **"Copy Report"**: toàn bộ Markdown, không cắt.
 
-Hiện tại mức 3 bị cắt: `Sources/Features/Shared/LogExcerpt.swift:9` đặt
-`lineCount = 20`, và `Sources/Features/Main/MainCards.swift:234` dùng nó cho
-`FailedCard`. Với report, 20 dòng là không đủ và không được áp dụng — report
+Log hiển thị tại chỗ bị cắt: `Sources/Features/Shared/LogExcerpt.swift` đặt
+`lineCount = 150`, và `FailedCard` dùng nó cho phần log của lần chạy lỗi (bản
+đầy đủ vẫn nằm sau Copy Log). Với report, con số đó không được áp dụng — report
 không phải log.
 
 ### 6.4 Lưu lại, không chỉ hiển thị

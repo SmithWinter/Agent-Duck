@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 
 // The content of the main window's drop card, one view per state. The card
 // itself (glass, border, shake and size) is drawn by UserModeView.
@@ -372,17 +373,24 @@ struct RejectedDropCard: View {
     }
 }
 
-/// Failed: the step-specific headline and the summary. The details, copy-log and
-/// retry actions sit in the action row below the card. The error cue is played by
-/// the window when the run fails, not here, so re-creating the card stays silent.
+/// Failed: the step-specific headline, where the run stopped, and the summary.
+/// The log, the technical fold and the retry actions sit below the card. The
+/// error cue is played by the window when the run fails, not here, so re-creating
+/// the card stays silent.
 struct FailedCard: View {
     @ObservedObject var vm: ConverterViewModel
     /// Set from the action row's "Show Details" toggle.
     var showingDetails = false
+    /// The technical fold, owned by the window so a click on the card's own
+    /// picker stands down while the fold is open.
+    @Binding var showsTechnicalDetail: Bool
+
+    @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var pulsed = false
     /// The red seal slams in once, slightly after the card itself lands.
     @State private var stamped = false
+    @State private var copiedError = false
 
     var body: some View {
         VStack(spacing: Theme.Space.sm) {
@@ -396,6 +404,17 @@ struct FailedCard: View {
                 .font(Theme.Font.headingSM())
                 .foregroundStyle(Theme.Colors.ink)
                 .multilineTextAlignment(.center)
+            // Where the run stopped and what it returned, so the card answers
+            // "how far did it get" without a trip through the log.
+            if let metaText {
+                Text(verbatim: metaText)
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.mute)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .multilineTextAlignment(.center)
+            }
             summary
                 .font(Theme.Font.caption())
                 .foregroundStyle(Theme.Colors.mute)
@@ -404,8 +423,13 @@ struct FailedCard: View {
                 // output are one toggle away, and stay in the log behind "Copy Log".
                 // The Xcode guidance is the whole fix, so it is never cut short.
                 .lineLimit(vm.needsXcode ? nil : 4)
+            if !vm.needsXcode, let detail = vm.failureTechnicalDetail {
+                technicalDetails(detail)
+            }
             if showingDetails {
-                LogExcerpt(lines: LogExcerpt.tail(of: vm.logLines))
+                LogExcerpt(lines: LogExcerpt.tail(of: vm.logLines),
+                           headerSummary: logHeaderSummary,
+                           copyErrorText: errorReportText)
                     .frame(maxWidth: .infinity)
             }
         }
@@ -447,6 +471,86 @@ struct FailedCard: View {
             Text(verbatim: text)
         } else {
             CopyText("main.failed.subtitle")
+        }
+    }
+
+    /// The step and exit line. Only a real conversion failure carries one: the
+    /// certificate card is a setup step, and a compatibility verdict speaks for
+    /// itself.
+    private var metaText: String? {
+        guard !vm.needsXcode, vm.compatibility == nil else { return nil }
+        return FailureMeta.text(phase: vm.lastReachedTrackPhase,
+                                exitCode: vm.lastFailureExitCode,
+                                mode: mode)
+    }
+
+    /// The strip above the log: the step and exit when there is one, otherwise
+    /// the verdict the card already shows.
+    private var logHeaderSummary: String? {
+        if let metaText { return metaText }
+        guard let summary = vm.failureSummary, !summary.isEmpty else { return nil }
+        return summary
+    }
+
+    /// What the Copy Error buttons put on the pasteboard: the extension, the
+    /// step line, the summary and the technical detail, one per line.
+    private var errorReportText: String? {
+        FailureMeta.errorReport(name: extensionDisplayName(vm.extInfo, inputPath: vm.options.inputPath),
+                                meta: metaText,
+                                summary: vm.failureSummary,
+                                detail: vm.failureTechnicalDetail)
+    }
+
+    /// The folded technical block: the engine's reason, its detail and the stderr
+    /// trail, with a button that copies the report text. A fold, not a scroll
+    /// view: the card already scrolls its own body when the window is short.
+    private func technicalDetails(_ detail: String) -> some View {
+        DisclosureGroup(isExpanded: $showsTechnicalDetail) {
+            VStack(alignment: .leading, spacing: Theme.Space.xs) {
+                HStack(spacing: Theme.Space.sm) {
+                    Spacer(minLength: 0)
+                    Button { copyError() } label: {
+                        Label {
+                            CopyText(copiedError ? "main.failed.copied_error" : "main.failed.copy_error")
+                        } icon: {
+                            Image(systemName: copiedError ? "checkmark" : "doc.on.doc")
+                        }
+                    }
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.primaryText)
+                    .buttonStyle(.plain)
+                    .contentShape(Rectangle())
+                }
+                Text(verbatim: detail)
+                    .font(Theme.Font.mono())
+                    .foregroundStyle(Theme.Colors.body)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .multilineTextAlignment(.leading)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(Theme.Space.sm)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                .fill(Theme.Colors.surfaceElevated))
+            .overlay(RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
+                .strokeBorder(Theme.Colors.hairline, lineWidth: 1))
+        } label: {
+            CopyText("main.failed.technical_details")
+                .font(Theme.Font.caption())
+                .foregroundStyle(Theme.Colors.body)
+        }
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: showsTechnicalDetail)
+    }
+
+    private func copyError() {
+        guard let text = errorReportText else { return }
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(text, forType: .string)
+        copiedError = true
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            copiedError = false
         }
     }
 }

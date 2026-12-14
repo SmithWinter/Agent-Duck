@@ -92,8 +92,16 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
     (store hay phát hành bằng .crx ở chế độ r-x) thành chủ sở hữu ghi được trước
     khi staged (`StagedFolder.swift:7-18`). `ModeCopy` đọc copy theo mode hiện tại
     trong thân view để view vẽ lại khi đổi mode (`ModeCopy.swift:10-16`).
-    `LogExcerpt` hiện 20 dòng cuối của log (`LogExcerpt.swift:9-16`), dùng ở thẻ
-    lỗi và popover của hàng đợi.
+    `LogExcerpt` hiện 150 dòng cuối của log (`lineCount`), dùng ở thẻ lỗi và
+    popover của hàng đợi. Thẻ lỗi truyền thêm `headerSummary` (dải header đỏ
+    trên cùng hộp, nền `surface` phủ `accentRed` 10%) và `copyErrorText` (nút
+    Copy Error); hai tham số mặc định nil nên popover giữ nguyên khối log trơn.
+    Mỗi dòng được tô màu theo nhóm qua `LogLineStyle` — `$` là `primaryText`,
+    `✗` / `[stderr]` / `error:` / `fatal:` là `accentRedText`, `⚠︎` / `warning`
+    là `accentYellowText`, còn lại `body` — và `TerminalLogView` dùng chung
+    đúng helper đó, nên một dòng đọc giống nhau ở cả hai nơi.
+    `FailureTechnicalDetail` (`Sources/Conversion/`) gom lý do gốc, `detail` và
+    đuôi stderr của lần chạy lỗi, giới hạn 20 dòng / 1.200 ký tự.
 
 ## File chính
 
@@ -111,13 +119,14 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 | `Sources/Features/Shared/ExternalRequestDialog.swift` | Hỏi xác nhận trước `vibeduck://` từ trang web | `confirmInstall` `:8`, `confirmRemove` `:15` |
 | `Sources/Features/Shared/StagedFolder.swift` | Bỏ read-only cho bản staged | `makeOwnerWritable` `:7` |
 | `Sources/Features/Shared/ModeCopy.swift` | Đọc copy theo mode trong view | struct `:10`, `callAsFunction` `:13` |
-| `Sources/Features/Shared/LogExcerpt.swift` | 20 dòng cuối của log | `lineCount` `:9`, `tail(of:)` `:12` |
+| `Sources/Features/Shared/LogExcerpt.swift` | 150 dòng cuối của log, dải header lỗi tuỳ chọn và nút Copy Error | `lineCount` `:18`, `tail(of:)` `:21`, `body` `:28` |
+| `Sources/Features/Shared/LogLineStyle.swift` | Nhóm và màu của một dòng log, dùng chung với `TerminalLogView` | `Kind` `:10`, `kind(for:)` `:23`, `color(for:)` `:35` |
 | `Sources/Features/Shared/OriginLabel.swift` | Chip nguồn extension trên hàng và thẻ chi tiết | struct `:9`, `textKey(for:)` `:44`, `symbol(for:)` `:56`, `label(mode:)` `:96` |
-| `Sources/Features/Shared/TerminalLogView.swift` | Panel log kiểu terminal với reveal từng dòng | `TerminalReveal` `:5`, `advance` `:18`, `window(of:)` `:30`, struct `:41`, `TerminalLogPanel` `:161` |
+| `Sources/Features/Shared/TerminalLogView.swift` | Panel log kiểu terminal với reveal từng dòng; màu dòng lấy từ `LogLineStyle` | `TerminalReveal` `:5`, `advance` `:18`, `window(of:)` `:30`, struct `:41`, `TerminalLogPanel` `:161` |
 
 ## Trạng thái hiện tại
 
-- **Xong, đang dùng thật.** Tất cả 15 file đều có caller thật: status item, ghi
+- **Xong, đang dùng thật.** Tất cả 16 file đều có caller thật: status item, ghi
   chẩn đoán và activation policy được start ở `Sources/App.swift:249-256`; danh
   sách trình duyệt/profile dùng ở
   `Features/ChromeImport`, `Features/KeepSettings`, `Features/Setup`; filter và
@@ -142,7 +151,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 ```bash
 cd /Users/merlindumbledore/Projects/Vibeduck
 
-# 1. Đủ 15 file của Features/Shared (hàng đợi batch đã chuyển sang BatchConvert).
+# 1. Đủ 16 file của Features/Shared (hàng đợi batch đã chuyển sang BatchConvert).
 ls Sources/Features/Shared | wc -l    # kỳ vọng: 15
 
 # 2. Các neo dòng chốt.
