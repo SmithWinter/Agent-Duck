@@ -395,7 +395,7 @@ The official stamp on the 2.0.12-beta line: a compiled Swift converter engine, a
 ### What changed
 - **The cover name is Agent Duck.** Everywhere it is read — window title, menu bar, Dock, dialogs, the Safari extension and the black-box report. Nothing underneath moved: same bundle, same settings, same files.
 - **One button at debrief.** The finished card used to offer both Open Safari Settings and Open App. Now it offers only Open Safari Settings, the one that closes the job.
-- **New crates carry a Vibeduck bundle id.** Fresh conversions are stamped `com.vibeduck.<extension>` instead of `com.viaduct.<extension>`. Crates already on the shelf keep the stamp they arrived with.
+- **New crates carry a Vibeduck bundle id.** Fresh conversions are stamped `com.vibeduck.<extension>` instead of the old identifier. Crates already on the shelf keep the stamp they arrived with.
 
 ### Fixed
 - **The menu opens on occupied ground.** macOS refuses to present a regular app's status menu on another app's full-screen Space: the click lands, the menu is built, and no menu window ever appears. The app now stays in accessory mode whenever it has no window up, which macOS does present there. Dock icon and Cmd-Tab slot return the moment a window opens.

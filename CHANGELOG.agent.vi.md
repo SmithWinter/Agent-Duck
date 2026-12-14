@@ -395,7 +395,7 @@ Bản chính thức của dòng 2.0.12-beta: engine chuyển đổi là Swift đ
 ### Thay đổi
 - **Tên vỏ giờ là Agent Duck.** Ở mọi nơi người ta đọc — tiêu đề cửa sổ, thanh menu, Dock, hộp thoại, extension trong Safari và biên bản hộp đen. Giấy tờ bên dưới không đổi: cùng bundle, cùng cài đặt, cùng đường dẫn.
 - **Biên bản chỉ còn một nút.** Thẻ hoàn tất trước đây đưa cả Mở Safari Settings lẫn Mở app. Giờ chỉ còn Mở Safari Settings, nút chốt việc.
-- **Hàng mới mang bundle id Vibeduck.** Bản chuyển mới đóng dấu `com.vibeduck.<extension>` thay cho `com.viaduct.<extension>`. Hàng đã nằm trên kệ giữ nguyên dấu lúc nhập kho.
+- **Hàng mới mang bundle id Vibeduck.** Bản chuyển mới đóng dấu `com.vibeduck.<extension>` thay cho định danh cũ. Hàng đã nằm trên kệ giữ nguyên dấu lúc nhập kho.
 
 ### Đã sửa
 - **Menu mở được trên vùng địch.** macOS không chịu hiện menu của một app regular trên Space toàn màn hình của app khác: cú click vẫn tới, menu vẫn được dựng, nhưng không có cửa sổ menu nào hiện ra. Giờ app giữ chế độ accessory mỗi khi không có cửa sổ nào, và macOS hiện menu bình thường ở đó. Icon Dock và chỗ trong Cmd-Tab trở lại ngay khi mở cửa sổ.

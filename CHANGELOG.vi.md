@@ -391,7 +391,7 @@ Có kênh thử nghiệm để bật, menu thanh menu mở được trên app đ
 ### Thay đổi
 - **App mang tên Agent Duck.** Ở mọi nơi bạn đọc — tiêu đề cửa sổ, thanh menu, Dock, hộp thoại, extension trong Safari và biên bản chẩn đoán. Bên dưới không đổi: cùng bundle, cùng cài đặt, cùng đường dẫn.
 - **Chuyển xong chỉ còn một nút.** Thẻ hoàn tất trước đây đưa cả Mở Safari Settings lẫn Mở app. Giờ chỉ còn Mở Safari Settings, nút chốt việc.
-- **Bản chuyển mới mang bundle id Vibeduck.** Chúng được đặt tên `com.vibeduck.<extension>` thay cho `com.viaduct.<extension>`. Các extension bạn chuyển trước đó giữ nguyên định danh đã cài.
+- **Bản chuyển mới mang bundle id Vibeduck.** Chúng được đặt tên `com.vibeduck.<extension>` thay cho định danh cũ. Các extension bạn chuyển trước đó giữ nguyên định danh đã cài.
 
 ### Đã sửa
 - **Menu thanh menu mở được trên app đang toàn màn hình.** macOS không chịu hiện menu của một app regular trên Space toàn màn hình của app khác: cú click vẫn tới, menu vẫn được dựng, nhưng không có cửa sổ menu nào hiện ra. Giờ app giữ chế độ accessory mỗi khi không có cửa sổ nào trên màn hình, và macOS hiện menu bình thường ở đó. Icon trên Dock và mục trong Cmd-Tab trở lại ngay khi có cửa sổ mở.
