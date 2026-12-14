@@ -152,7 +152,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 cd /Users/merlindumbledore/Projects/Vibeduck
 
 # 1. Đủ 16 file của Features/Shared (hàng đợi batch đã chuyển sang BatchConvert).
-ls Sources/Features/Shared | wc -l    # kỳ vọng: 15
+ls Sources/Features/Shared | wc -l    # kỳ vọng: 16
 
 # 2. Các neo dòng chốt.
 grep -n "final class StatusItemController\|func makeMenu()\|func menuNeedsUpdate" Sources/Features/Shared/StatusItemController.swift
