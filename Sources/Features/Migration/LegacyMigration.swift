@@ -1,9 +1,10 @@
 import Foundation
 
-/// One-time carry-over from the build that shipped as Viaduct (bundle id
-/// com.magicelk235.viaduct). Every step is best-effort: a failure is logged and
-/// skipped, never a crash, and never blocks launch. Each step is idempotent, so
-/// it is safe for the relaunched copy to run them again.
+/// One-time carry-over of the settings an older install left behind: from the
+/// build that shipped as Viaduct (bundle id com.magicelk235.viaduct), and from
+/// the release that carried the previous bundle id. Every step is best-effort: a
+/// failure is logged and skipped, never a crash, and never blocks launch. Each
+/// step is idempotent, so it is safe for the relaunched copy to run them again.
 ///
 /// Not main-actor isolated on purpose: `run()` is called from the app's `init`,
 /// and only its first two steps are synchronous — they must finish before
@@ -12,9 +13,13 @@ import Foundation
 /// a thread of its own inside `run()` instead of blocking launch.
 enum LegacyMigration {
     static let legacyBundleID = "com.magicelk235.viaduct"
+    /// The release bundle id this app carried before the rename. Its domain is
+    /// where an install that predates the rename keeps its settings.
+    static let previousBundleID = "com.smithwinter.vibeduck"
     /// The shipped app. Other builds (the Dev configuration) use their own ids.
     static let releaseBundleID = "com.smithwinter.agentduck"
     private static let flagKey = "migratedFromViaduct"
+    private static let renamedFlagKey = "migratedFromPreviousBundleID"
     private static let historyKey = "conversionHistory"
     private static let legacyFolderMarker = "/Application Support/Viaduct/"
     /// The folder the rewritten paths point at: the running app's own folder.
@@ -26,8 +31,11 @@ enum LegacyMigration {
         // installed app. Carrying the pre-rename data over there would move the
         // installed app's folder, so Dev skips every step.
         guard !AppPaths.isDevBuild else { return }
-        // Fast and ordering-sensitive: these two must complete before anything
-        // else reads defaults or Application Support, so they stay synchronous.
+        // Fast and ordering-sensitive: these must complete before anything else
+        // reads defaults or Application Support, so they stay synchronous. The
+        // rename goes first: its domain is the newer of the two, so its values win
+        // where both hold a key and the Viaduct step only fills the gaps.
+        migrateRenamedDomain()
         migrateDefaults()
         migrateApplicationSupport()
         // Only the release app removes the old Viaduct copies. The Dev build
@@ -44,29 +52,59 @@ enum LegacyMigration {
 
     // MARK: 1. Preferences
 
-    /// Copies the old preference domain into the standard defaults. Keys already
-    /// set are kept as they are. Apple and NS* keys are system state and skipped,
-    /// and SULastCheckTime is skipped so Sparkle checks again soon.
-    private static func migrateDefaults() {
-        let std = UserDefaults.standard
-        guard !std.bool(forKey: flagKey) else { return }
-        defer { std.set(true, forKey: flagKey) }
+    /// Copies the preferences the app kept under its previous bundle id into the
+    /// domain it runs under now. Everything the app owns comes over, Sparkle's
+    /// feed included; what the current domain already sets stays as it is.
+    private static func migrateRenamedDomain() {
+        let copied = carry(domain(previousBundleID), flag: renamedFlagKey, into: .standard) { key, value in
+            isSystemStateKey(key) ? nil : (key, value)
+        }
+        NSLog("LegacyMigration: copied %d preference keys from %@", copied, previousBundleID)
+    }
 
-        guard let legacy = UserDefaults(suiteName: legacyBundleID)?
-                .persistentDomain(forName: legacyBundleID) else { return }
-        var copied = 0
-        for (key, value) in legacy {
-            guard !key.hasPrefix("Apple"), !key.hasPrefix("NS"), key != "SULastCheckTime", key != "SUFeedURL" else { continue }
+    /// Copies the old Viaduct preference domain into the standard defaults. Keys
+    /// already set are kept as they are. Apple and NS* keys are system state and
+    /// skipped, and SULastCheckTime is skipped so Sparkle checks again soon.
+    private static func migrateDefaults() {
+        let copied = carry(domain(legacyBundleID), flag: flagKey, into: .standard) { key, value in
+            guard !isSystemStateKey(key), key != "SULastCheckTime", key != "SUFeedURL" else { return nil }
             let newKey = key.replacingOccurrences(of: "viaduct", with: "vibeduck", options: .caseInsensitive)
-            guard std.object(forKey: newKey) == nil else { continue }
-            if let text = value as? String {
-                std.set(text.replacingOccurrences(of: legacyFolderMarker, with: newFolderMarker), forKey: newKey)
-            } else {
-                std.set(value, forKey: newKey)
-            }
-            copied += 1
+            guard let text = value as? String else { return (newKey, value) }
+            return (newKey, text.replacingOccurrences(of: legacyFolderMarker, with: newFolderMarker))
         }
         NSLog("LegacyMigration: copied %d preference keys from %@", copied, legacyBundleID)
+    }
+
+    /// Copies `source` into `current`: one key per entry `adapt` keeps, and none
+    /// the current defaults already set. `flag` makes the step one-way, so a value
+    /// the user changes afterwards stays theirs whatever the old domain says.
+    /// Returns how many keys it copied.
+    @discardableResult
+    static func carry(_ source: [String: Any]?,
+                      flag: String,
+                      into current: UserDefaults,
+                      adapt: (String, Any) -> (String, Any)? = { ($0, $1) }) -> Int {
+        guard !current.bool(forKey: flag) else { return 0 }
+        defer { current.set(true, forKey: flag) }
+        var copied = 0
+        for (key, value) in source ?? [:] {
+            guard let (newKey, newValue) = adapt(key, value) else { continue }
+            guard current.object(forKey: newKey) == nil else { continue }
+            current.set(newValue, forKey: newKey)
+            copied += 1
+        }
+        return copied
+    }
+
+    /// True for a defaults key that describes the system's own state — the
+    /// language list, a window frame — rather than a setting the app owns.
+    static func isSystemStateKey(_ key: String) -> Bool {
+        key.hasPrefix("Apple") || key.hasPrefix("NS")
+    }
+
+    /// One preference domain, or nil when the app that owned it never ran.
+    private static func domain(_ bundleID: String) -> [String: Any]? {
+        UserDefaults(suiteName: bundleID)?.persistentDomain(forName: bundleID)
     }
 
     // MARK: 2. Application Support
