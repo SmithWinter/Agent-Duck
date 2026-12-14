@@ -118,16 +118,19 @@ struct FeedbackSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
 
+            // A send that did not go through puts the reason on a line of its own,
+            // above the buttons: a saved-report path is long, and a full-width line
+            // keeps it readable and selectable without squeezing the buttons.
+            if let problem {
+                Text(verbatim: problem)
+                    .font(Theme.Font.caption())
+                    .foregroundStyle(Theme.Colors.accentRedText)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .textSelection(.enabled)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 4)))
+            }
             HStack(spacing: Theme.Space.md) {
-                // A send that did not go through puts the reason beside the buttons.
-                // It enters with a fade, so the row never jumps under the pointer.
-                if let problem {
-                    Text(verbatim: problem)
-                        .font(Theme.Font.caption())
-                        .foregroundStyle(Theme.Colors.accentRedText)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .offset(y: 4)))
-                }
                 Spacer(minLength: 0)
                 Button(copy("import.action.cancel", mode: mode), action: onClose)
                     .buttonStyle(.secondary)
@@ -192,6 +195,11 @@ struct FeedbackSheet: View {
             problem = copy("report.send.failed_saved", mode: mode, args: [url.path])
         case .failed:
             problem = copy("feedback.sheet.failed", mode: mode)
+        }
+        // The sheet spells the fallback out in text; VoiceOver hears it too, so the
+        // saved report does not pass by in silence for someone using the keyboard.
+        if let problem {
+            Announcer.say(problem)
         }
     }
 }
