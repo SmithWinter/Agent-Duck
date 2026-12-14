@@ -120,26 +120,26 @@ Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 ```bash
 # 1. Các điểm vào trong ExtensionDetail đúng chỗ đã trích dẫn.
 grep -n "struct ExtensionDetailSheet\|private var actionButtons\|private func reveal\|private func inspect" Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift
-# phải ra lần lượt: :7, :164, :353, :360
+# phải ra lần lượt: :7, :164, :357, :364
 grep -n "private var isRemovedExternally\|private func removeEntry\|private func convertAgain" Sources/Features/ExtensionDetail/ExtensionDetailSheet.swift
 # phải ra lần lượt: :50, :231, :240
 grep -n "enum RemovedExtensionActions\|static func isRemoved\|static func canReconvert" Sources/Features/ExtensionDetail/RemovedExtensionActions.swift
 # phải ra lần lượt: :7, :11, :19
 grep -n "struct UninstallConfirmSheet" Sources/Features/ExtensionDetail/UninstallConfirmSheet.swift   # :6
 grep -n "final class UndoRemovalWindow\|static func show\|private func undo\|override func close" Sources/Features/ExtensionDetail/UndoRemovalWindow.swift
-# phải ra lần lượt: :9, :25, :82, :87
+# phải ra lần lượt: :9, :25, :107, :117
 
 # 2. Cửa sổ hoàn tác đúng 15 giây, và các hàm history đúng chỗ.
-grep -n "static let undoWindow" Sources/ConversionHistory.swift        # :87, giá trị 15
+grep -n "static let undoWindow" Sources/ConversionHistory.swift        # :102, giá trị 15
 grep -n "func remove(_ record\|func undoRemoval\|func commitPendingRemoval\|private func removeImmediately" Sources/ConversionHistory.swift
-# phải ra lần lượt: :447, :466, :481, :566
+# phải ra lần lượt: :471, :493, :509, :663
 
 # 3. Hai chỗ mở sheet ở Settings và cửa sổ chính.
 grep -n "ExtensionDetailSheet(record\|UninstallConfirmSheet(name\|history.remove(rec)" Sources/SettingsView.swift Sources/UserModeView.swift
-# SettingsView: :152, :162, :1153; UserModeView: :1058, :1066, :1070
+# SettingsView: :152, :162, :1182; UserModeView: :1078, :1086, :1090
 
 # 4. removeImmediately đưa .app vào Thùng rác, không gọi engine (đã chốt).
-sed -n '556,583p' Sources/ConversionHistory.swift   # comment + do/catch gọi ExtensionUpdater.trash
+sed -n '653,688p' Sources/ConversionHistory.swift   # comment + do/catch gọi ExtensionUpdater.trash
 
 # 5. Các chuỗi giao diện trích dẫn tồn tại đúng một lần trong bảng copy.
 for k in extension.detail.window_title extension.detail.section.tech extension.detail.label.app_path \

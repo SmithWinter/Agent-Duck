@@ -148,7 +148,7 @@ grep -n "static func check" Sources/Features/Main/DropRejection.swift        # :
 grep -n "static func parse" Sources/Features/Main/WebStoreLink.swift          # :33
 grep -n "case \"chromewebstore.google.com\"" Sources/Features/Main/WebStoreLink.swift  # :52
 grep -n "private func handleDrop\|private func handleDroppedWebURL\|private func refuseDrop" Sources/UserModeView.swift  # :827, :893 và :950
-grep -n "private func isRemoved\|private var summaryChips" Sources/UserModeView.swift  # :1578 và :1313
+grep -n "private func isRemoved\|private var summaryChips" Sources/UserModeView.swift  # :1630 và :1350
 grep -n "static func signingStepKey" Sources/Features/Main/PhaseStepper.swift # :32
 grep -n "func downloadAndConvert" Sources/App.swift                           # :398
 
@@ -172,8 +172,8 @@ grep -c "^    case " Sources/Conversion/EngineEvent.swift   # phải là 6 case 
 
 # 6. Checklist lần đầu dùng trong panel phải: đủ 12 key, mỗi key một dòng.
 grep -c '"main\.onboard\.' Resources/Localization/copy/copy-main.json   # phải là 12
-grep -n "private var firstRunChecklist" Sources/UserModeView.swift         # :1350
-grep -n "struct StepBadge" Sources/Design/Components.swift                # :343
+grep -n "private var firstRunChecklist" Sources/UserModeView.swift         # :1387
+grep -n "struct StepBadge" Sources/Design/Components.swift                # :347
 ```
 
 Nếu một số dòng hoặc một chuỗi key đổi, tài liệu này đã lệch — sửa trước khi dùng làm căn cứ.

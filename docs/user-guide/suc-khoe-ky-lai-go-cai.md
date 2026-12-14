@@ -144,7 +144,7 @@ grep -n "func fixAll\|func resignAll\|func resignOne\|func reinstallSafariExtens
 # 5. Gỡ cài trong app đưa app vào Thùng rác, bỏ bản lưu trữ và bản ghi lịch sử; app bị
 #    xoá ngoài app thì record ở lại (recoverMoved chỉ trỏ lại đường dẫn khi app được di chuyển).
 sed -n '566,583p' Sources/ConversionHistory.swift
-grep -n "func recoverMoved" Sources/ConversionHistory.swift   # :372
+grep -n "func recoverMoved" Sources/ConversionHistory.swift   # :396
 grep -n "@Published private(set) var removed" Sources/Features/Health/ExtensionHealthMonitor.swift   # :51
 
 # 6. Chuỗi giao diện đã trích dẫn có trong bảng copy tiếng Việt.

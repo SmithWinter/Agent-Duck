@@ -44,7 +44,7 @@ thẳng vào export (`Sources/App.swift593-603`).
    Safari`, `Bản gốc` và `Đã gỡ ngoài app` (các key `settings.extensions.status.*`,
    riêng pill native là `settings.extensions.status.native`) — pill `Bản gốc` chỉ để báo:
    extension gốc của Safari không ký lại được, dòng đó hiện lý do thay cho nút
-   ký lại (bảng của pill ở `HealthBanner.swift:74-137`).
+   ký lại (bảng của pill ở `HealthBanner.swift:75-138`).
 3. **Chấm đỏ trên icon thanh menu.** Khi có issue, icon thanh menu có chấm đỏ
    (`MenuBarMark.Badge.attention`, màu system red — `MenuBarMark.swift:10-20`),
    dòng đầu của menu thành `Có extension cần chú ý` (key
@@ -188,7 +188,7 @@ ls Sources/Features/Health
 
 # 2. Các neo dòng chốt still đúng.
 grep -n "final class ExtensionHealthMonitor\|func start(history\|func scan(confirming\|func apply(\|private func announce" Sources/Features/Health/ExtensionHealthMonitor.swift
-# 34, 136, 233, 379, 441
+# 34, 137, 255, 404, 466
 grep -n "final class InstallFolderWatcher" Sources/Features/Health/InstallFolderWatcher.swift   # 12
 grep -n "static let warningWindow" Sources/Features/Health/CertificateExpiryMonitor.swift           # 25: 30 * 86_400
 grep -n "static let keptReports" Sources/Features/Health/ReportStore.swift                         # 41: 5
