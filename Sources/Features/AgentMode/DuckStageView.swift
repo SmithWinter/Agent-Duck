@@ -13,7 +13,7 @@ import SwiftUI
 /// - `.idle` has no loop: it runs a six-second blink task that is cancelled the
 ///   moment the window hides or the stage deactivates.
 /// - `.success` and `.fail` are one-shots: a hop with one ring and one shine, or
-///   one short wobble. Nothing repeats.
+///   one short wobble. Nothing repeats, and an inactive stage plays neither.
 /// - A state change settles on a `Theme.Motion` spring; Reduce Motion replaces
 ///   it with the shared 150 ms cross-fade.
 ///
@@ -324,7 +324,10 @@ struct DuckStageView: View {
         transient.shineOpacity = 0
         transient.shineOffset = -400
         shakePhase = 0
-        guard !reduceMotion else { return }
+        // Moments play only on a stage the user can watch: an inactive stage — a
+        // covered card, an alert's still picture — keeps the state's resting pose
+        // and moves nothing.
+        guard isActive, !reduceMotion else { return }
         switch state {
         case .success: await playSuccess()
         case .fail: await playFail()

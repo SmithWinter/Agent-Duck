@@ -96,6 +96,9 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         let alert = NSAlert()
         alert.messageText = T("updates.checking.title")
         alert.addButton(withTitle: T("updates.checking.cancel"))
+        // The same still duck the windowless panel draws, so the check looks the
+        // same whichever scene the app had room for.
+        alert.accessoryView = UpdateCheckDuck.checking.accessory()
         // Claimed before presenting, on this path as on the panel's: a terminal
         // callback that lands while the scene is coming up must find it to dismiss.
         checkAlert = alert
@@ -165,6 +168,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.addButton(withTitle: T("updates.found.install"))
         alert.addButton(withTitle: T("updates.found.later"))
         alert.addButton(withTitle: T("updates.found.skip"))
+        alert.accessoryView = UpdateCheckDuck.found.accessory()
         switch activateAndRunModal(alert) {
         case .alertFirstButtonReturn:
             // The user chose this release, so the scene can name it. A declined
@@ -199,6 +203,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.messageText = T("updates.not_found.title")
         alert.informativeText = T("updates.not_found.body", running)
         alert.addButton(withTitle: T("updates.ok"))
+        alert.accessoryView = UpdateCheckDuck.notFound.accessory()
         activateAndRunModal(alert)
     }
 
@@ -209,6 +214,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.messageText = T("updates.error.title")
         alert.informativeText = T("updates.error.body", error.localizedDescription)
         alert.addButton(withTitle: T("updates.ok"))
+        alert.accessoryView = UpdateCheckDuck.failed.accessory()
         activateAndRunModal(alert)
     }
 

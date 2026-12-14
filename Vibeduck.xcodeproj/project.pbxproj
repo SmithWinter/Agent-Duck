@@ -10,6 +10,7 @@
 		004D3980A89E3CBD2CCEE3D0 /* PhaseStepper.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1D59916F955E7523156B1CD /* PhaseStepper.swift */; };
 		0093294F99207E5D858E1D9D /* InstallProgressBridge.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B166D83691DD5C484DB57B /* InstallProgressBridge.swift */; };
 		0274F63F2164D97A79899D62 /* stderr-first.sh in Resources */ = {isa = PBXBuildFile; fileRef = 5CB11AB94F843F62F6CCF957 /* stderr-first.sh */; };
+		0439B813868978454FEC39B1 /* UpdateCheckDuck.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4F974BF8B0AAD4699E05730 /* UpdateCheckDuck.swift */; };
 		054284017F654E7BEE1BF345 /* SoundCue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E646ABDAC29B4D7C3EFF6FD /* SoundCue.swift */; };
 		0599FE9B2D57AA91E821CFED /* CHANGELOG.md in Resources */ = {isa = PBXBuildFile; fileRef = E637AB2E3A78252CF8A83FCD /* CHANGELOG.md */; };
 		06982C723A4831DFE76C6ABC /* FirstRunStageTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = C2872E1A8C863EAA5036172D /* FirstRunStageTests.swift */; };
@@ -210,6 +211,7 @@
 		9A03699623848189B65528D8 /* UpdateDeclineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9C7CA0D16D48BD8724336CF5 /* UpdateDeclineTests.swift */; };
 		9CF4AD091790901981D17378 /* AgentModeCoordinator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E6BB6A8425423C36CBE38BB /* AgentModeCoordinator.swift */; };
 		9D622C544F4A343E236E5B9E /* ConversionPipeline.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFCC203A546DBC41F071F258 /* ConversionPipeline.swift */; };
+		9EE05D08EBE42A2E1CB41039 /* UpdateCheckDuckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 70EEA4E2D0C93F42A79E4CEC /* UpdateCheckDuckTests.swift */; };
 		9FE7D5FCFC048B4E41A605F2 /* SigningAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = AF9E707C8DC8A93AF96F3AC5 /* SigningAccount.swift */; };
 		A0FB852CEF1683611401437C /* DuckStageDemo.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2F259B53649EDF9687B513DF /* DuckStageDemo.swift */; };
 		A16A49041D41E3E6820F1473 /* ReportStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F8188A1065D16F3FBCD8AB9 /* ReportStore.swift */; };
@@ -512,6 +514,7 @@
 		6D5A1B61D030296AB147157F /* Contrast.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Contrast.swift; sourceTree = "<group>"; };
 		6DA07270ABF5C1B04370C953 /* CertificateExpiryStatusTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CertificateExpiryStatusTests.swift; sourceTree = "<group>"; };
 		6FB6886084E7428C725B403E /* Vibeduck.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Vibeduck.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		70EEA4E2D0C93F42A79E4CEC /* UpdateCheckDuckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckDuckTests.swift; sourceTree = "<group>"; };
 		71F68F52D5A2C0EC65A075A3 /* LogExcerpt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogExcerpt.swift; sourceTree = "<group>"; };
 		729D68969BA6D6D266CFF388 /* vi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = vi; path = vi.lproj/CopyAgent.strings; sourceTree = "<group>"; };
 		72E6FC3DDE8D93CF59466665 /* ConvertPhase.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConvertPhase.swift; sourceTree = "<group>"; };
@@ -625,6 +628,7 @@
 		C42B2AF13CA85936BC6D3B66 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/CopyAgent.strings; sourceTree = "<group>"; };
 		C48C8D888BF2404800C1A201 /* AboutSettingsPage.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AboutSettingsPage.swift; sourceTree = "<group>"; };
 		C49D213BD0D0386B3D715547 /* SafariExtensionReinstaller.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SafariExtensionReinstaller.swift; sourceTree = "<group>"; };
+		C4F974BF8B0AAD4699E05730 /* UpdateCheckDuck.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpdateCheckDuck.swift; sourceTree = "<group>"; };
 		C55710E8B6BD02306438A281 /* background.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = background.js; sourceTree = "<group>"; };
 		C5B166D83691DD5C484DB57B /* InstallProgressBridge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InstallProgressBridge.swift; sourceTree = "<group>"; };
 		C70626C8F4FB68455E612D6F /* InputValidationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InputValidationTests.swift; sourceTree = "<group>"; };
@@ -967,6 +971,7 @@
 				9E1E0563FE3BD80FDE593050 /* TerminalRevealTests.swift */,
 				ABA6853552C1F3D6259A9456 /* TrashFailureSurfaceTests.swift */,
 				261F1E5934C6598AB15A6A4E /* UpdateChannelTests.swift */,
+				70EEA4E2D0C93F42A79E4CEC /* UpdateCheckDuckTests.swift */,
 				9C7CA0D16D48BD8724336CF5 /* UpdateDeclineTests.swift */,
 				8A097F94ADA93422595079DF /* UpdatePolicyTests.swift */,
 				C2158E492E3796DF4DAE53ED /* UpdaterCheckAlertTests.swift */,
@@ -989,6 +994,7 @@
 		65A428DA962A044FAAE0A03D /* Updates */ = {
 			isa = PBXGroup;
 			children = (
+				C4F974BF8B0AAD4699E05730 /* UpdateCheckDuck.swift */,
 				8DDF78DFA0DD3D9150145201 /* UpdateUpgradePhase.swift */,
 				9B9FCDA668E6505691089542 /* UpdateUpgradeScene.swift */,
 				E2C73E6A09CA03E2043E57FE /* UpdateUpgradeSheet.swift */,
@@ -1723,6 +1729,7 @@
 				509B5F2B16BC2A9694ED9926 /* TerminalRevealTests.swift in Sources */,
 				841E21B223A578F1BB816356 /* TrashFailureSurfaceTests.swift in Sources */,
 				5623861D691EBA4B9D86A531 /* UpdateChannelTests.swift in Sources */,
+				9EE05D08EBE42A2E1CB41039 /* UpdateCheckDuckTests.swift in Sources */,
 				9A03699623848189B65528D8 /* UpdateDeclineTests.swift in Sources */,
 				F53D9829F9916DD3A0DF854B /* UpdatePolicyTests.swift in Sources */,
 				7ED4DCDC29411499CFC859D3 /* UpdateTerminalLogTests.swift in Sources */,
@@ -1907,6 +1914,7 @@
 				E673F4D1BA2B8F1E5CC6CFCA /* TrashFailureBanner.swift in Sources */,
 				E1533B471783FCD13405B988 /* UndoRemovalWindow.swift in Sources */,
 				4E6B55B614D9FC0A20A59181 /* UninstallConfirmSheet.swift in Sources */,
+				0439B813868978454FEC39B1 /* UpdateCheckDuck.swift in Sources */,
 				39BEE1CEC92D314F89B6E715 /* UpdatePolicy.swift in Sources */,
 				41C198457DFC9E160F86AB60 /* UpdateUpgradePhase.swift in Sources */,
 				FFED2AF75D48C7C6C4729B2C /* UpdateUpgradeScene.swift in Sources */,
