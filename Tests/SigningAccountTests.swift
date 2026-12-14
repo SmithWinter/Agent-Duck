@@ -241,6 +241,23 @@ final class SigningAccountTests: XCTestCase {
         XCTAssertEqual(SigningAccount.account(profileSpan: 0), .free)
     }
 
+    /// Ad-hoc is the difference between an extension Safari keeps and one it turns
+    /// off on every quit, and it is read out of the code signature's flags. The
+    /// engine the app ships is ad-hoc signed, so it is the fixture: a real artifact,
+    /// checked by the code that ships, with no team to name.
+    func testTheShipsAdHocEngineIsReadAsAdHoc() throws {
+        let engine = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent("Resources/engine/vibeduck-engine")
+        try XCTSkipUnless(FileManager.default.fileExists(atPath: engine.path),
+                          "no engine staged in this checkout")
+
+        let signature = try XCTUnwrap(SigningAccount.signature(of: engine))
+        XCTAssertTrue(signature.adHoc, "the bundled engine is ad-hoc signed")
+        XCTAssertNil(signature.teamID, "an ad-hoc signature names no team")
+    }
+
     // MARK: - shellOutput(_:_:timeout:)
 
     func testShellOutputReturnsWhatTheToolPrinted() {

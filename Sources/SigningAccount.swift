@@ -418,7 +418,9 @@ enum SigningAccount: String, Codable {
         signature(of: extensionBundle(inApp: appPath))
     }
 
-    private static func signature(of bundle: URL) -> ArtifactSignature? {
+    /// How `bundle` is signed, read from the code signature itself. Internal so the
+    /// ad-hoc rule is checked against a real signed artifact, not a copy of it.
+    static func signature(of bundle: URL) -> ArtifactSignature? {
         var staticCode: SecStaticCode?
         guard SecStaticCodeCreateWithPath(bundle as CFURL, [], &staticCode) == errSecSuccess,
               let code = staticCode else { return nil }
