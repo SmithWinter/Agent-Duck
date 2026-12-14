@@ -6,6 +6,11 @@ lưu trong `ModeStore` (key `appMode`, xem `Sources/Design/AppMode.swift:14-37`)
 đổi trực tiếp — không cần relaunch: mọi view đọc mode qua environment
 `.withAppMode()` nên re-render ngay khi `ModeStore` đổi.
 
+Thư mục `Sources/Features/AgentMode/` cũng chứa **sân khấu vịt dùng chung**
+(`DuckStageView`, `DuckStage`) mà mọi màn hình khác vẽ con vịt bằng nó. Sân khấu
+không thuộc skin: nó theo mode chứ không phải một phần của mode, nên hợp đồng của
+nó được mô tả ở [animation.md](animation.md#sân-khấu-vịt-dùng-chung-duckstageview).
+
 ## Người dùng thấy gì
 
 Toggle nằm ở Settings → General, hàng có tiêu đề `Chế độ Đặc vụ`
@@ -57,7 +62,7 @@ cross-fade 150 ms giữa hai trạng thái của mark (`DuckScene.crossfade` =
   (`Sources/Features/Main/AgentChrome.swift:36-68`, `UserModeView.swift:221-223`).
 - Thẻ báo đã giao (delivered) ở agent mode đóng tem "TUYỆT MẬT / CLASSIFIED"
   (`AgentStamp`, `Sources/Design/Components.swift:173`) và chỉ phát `stamp.caf`;
-  ở standard mode cùng vị trí phát `chime.caf` (`Sources/Features/Main/MainCards.swift:170-171`).
+  ở standard mode cùng vị trí phát `chime.caf` (`Sources/Features/Main/MainCards.swift:244-245`).
 - Glyph ở ô thả file là `shippingbox.fill` (thùng hàng) thay vì
   `puzzlepiece.extension` (`Sources/Features/Main/DropGlyph.swift:23`).
 - Nhãn accessibility của mark là `mark.label`: "Agent Duck" ở standard,
@@ -69,7 +74,7 @@ cross-fade 150 ms giữa hai trạng thái của mark (`DuckScene.crossfade` =
 |---|---|
 | `Sources/Features/AgentMode/AgentModeCoordinator.swift:40` | `start()` áp icon Dock theo mode đã lưu rồi theo dõi `ModeStore`; `modeChanged` (`:77`) chạy màn trình diễn; `dismiss()` (`:54`) huỷ và dọn overlay; `applyDockIcon(for:)` (`:190`) đổi icon Dock |
 | `Sources/Features/AgentMode/DuckScene.swift:20-33` | Timeline chung: các hằng số thời gian (`landing` 2.16 s, `stamp`, `suitDownLift`, `suitDownEnd` 1.90 s, `crossfade` 0.15 s) và `beats(...)` (`:70`) liệt kê từng "beat" của suit-up/suit-down |
-| `Sources/Features/AgentMode/DuckMark.swift:182` | View vẽ con vịt ở mọi kích thước (canvas 768 rồi scale); `DuckArt` vẽ từng lớp theo `DuckPose`; blink mỗi 6 giây (`blinkLoop` `:309`), tạm dừng khi cửa sổ bị che |
+| `Sources/Features/AgentMode/DuckMark.swift:182` | View vẽ con vịt ở mọi kích thước (canvas 768 rồi scale); `DuckArt` vẽ từng lớp theo `DuckPose`; blink mỗi 6 giây (`blinkLoop` `:316`), tạm dừng khi cửa sổ bị che |
 | `Sources/Features/AgentMode/DuckShapes.swift` | Geometry và path của mark (canvas 768, các pivot, màu teal) cùng `SVGPath` parser tối thiểu cho path data |
 | `Sources/Features/AgentMode/TransformationOverlay.swift:9` | Overlay toàn cửa sổ: chạy `DuckPlay`, hiện lời chào và tem, thông báo VoiceOver (`announce`), `RevealGreeting` chọn lời chào theo giờ (`:123-137`) |
 | `Sources/Design/AppMode.swift:6-14` | `AppMode` (standard/agent) và `ModeStore` giữ mode vào UserDefaults |

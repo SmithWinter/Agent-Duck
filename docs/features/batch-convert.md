@@ -11,10 +11,10 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
 ## Người dùng thấy gì
 
 1. **Bắt đầu một lô.** Ba đường vào: thả nhiều file lên cửa sổ chính
-   (`handleDrop` với `providers.count > 1`, `Sources/UserModeView.swift:831`, gọi
-   `BatchConvert.loadURLs` `:732` rồi `startBatch` `:778`); chọn nhiều file trong bảng
+   (`handleDrop` với `providers.count > 1`, `Sources/UserModeView.swift:839`, gọi
+   `BatchConvert.loadURLs` `:845` rồi `startBatch` `:893`); chọn nhiều file trong bảng
    chọn (`pickInput(allowBatch:)` với `panel.urls.count > 1`,
-   `Sources/ConverterViewModel.swift:943-962`, gọi `BatchConvert.start` ở `:957`); hoặc chọn
+   `Sources/ConverterViewModel.swift:1091-1105`, gọi `BatchConvert.start` ở `:1105`); hoặc chọn
    nhiều extension từ sheet nhập trình duyệt (xem [chrome-import.md](chrome-import.md)).
    Hai đường đầu kết thúc ở `BatchConvert.accept` (`Sources/Features/BatchConvert/BatchConvert.swift`),
    đường thứ ba ở `ConversionQueue.shared.start(items, vm:)`.
@@ -27,8 +27,8 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
    mục** trong `LazyVGrid` cột thích ứng (`minCardWidth` 220 pt, `:21`), nên ở cửa sổ
    tối thiểu 800×600 lưới co còn một cột chứ không cắt chữ. Đầu lưới là tiêu đề
    "Đang chuyển đổi theo lô (%1$d/%2$d)" (`queue.header.title` + `queue.progress.count`,
-   `ConversionQueue.runningTitle` `:149`), dòng phụ "Đang chuyển đổi %@…"
-   (`queue.subtitle.converting`, `runningSubtitle` `:155`), thanh tiến độ của cả lô, và nút
+   `ConversionQueue.runningTitle` `:190`), dòng phụ "Đang chuyển đổi %@…"
+   (`queue.subtitle.converting`, `runningSubtitle` `:196`), thanh tiến độ của cả lô, và nút
    **"Hủy hàng đợi"** (`queue.action.cancel`) — lô là một khối, nên chỉ có một hành động.
    Mỗi thẻ (`QueueCard`, `WorkspaceGrid.swift:123`) mang icon + tên extension, một pill
    trạng thái ("Đang chờ" `queue.status.queued` / "Đang chuẩn bị…" / "Đang chuyển" /
@@ -49,17 +49,45 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
    Thiếu Xcode không dừng lô: convert không cần Xcode (xem
    [constraints C1](../constraints.md)).
 
+## Vịt trưởng kho của lô
+
+Hai bề mặt của lô — lưới thẻ lúc chạy và panel lúc kết thúc — mở đầu bằng cùng một
+con vịt, cùng kích thước 40 pt, và cùng đọc **một** luật trạng thái, nên cả lô trông
+như việc của một nhân vật chứ không phải hai. Luật đó là `QueueSupervisor`
+(`Sources/Features/BatchConvert/ConversionQueueView.swift:333`), thuần và có test
+riêng; thứ tự ưu tiên là:
+
+1. lô đã giao **mọi** mục (`ConversionQueue.celebrates`: không chạy, có mục, số mục
+   xong bằng tổng) → `.success`, cú nhảy một lần khi panel mở;
+2. đang chạy → `.working`;
+3. lô rỗng → `.sleeping`;
+4. còn mục lỗi → `.fail`;
+5. còn lại → `.idle`.
+
+Prop đi kèm pose cũng theo một luật: `.working` vác hàng của mode (thùng hàng ở agent
+mode, bánh răng quay ở standard mode), mọi pose còn lại giữ prop mà pose đó đòi
+(`QueueSupervisor.prop`, `:357`). Lưới đọc luật này ở `WorkspaceGrid.swift:39`, panel
+đọc ở `ConversionQueueView.swift:31`, nên một lô đang chạy luôn `.working` ở cả hai
+chỗ và cú chúc mừng chỉ hiện ở panel — nơi người dùng còn nhìn thấy nó.
+
+Còn từng hàng/card thì dùng dấu nhỏ, không dùng sân khấu: mục đang chạy có `BusyMark`
+(`:371`) — vịt 18 pt ở `.sneaking` đứng yên — vì hàng đã có chữ phase và thanh tiến
+độ lo phần chuyển động, thêm một vòng lặp nữa thành nhiễu. Đó chính là chỗ
+`isActive: false` có tác dụng: pose giữ nguyên, không loop, không one-shot (xem
+[animation.md](animation.md#sân-khấu-vịt-dùng-chung-duckstageview)). Mục xong dùng
+`DoneMark` (`:403`), mục lỗi dùng `FailedMark` (`:385`) với một cái rung ngắn.
+
 ## File chính
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
 | `Sources/Features/BatchConvert/BatchConvert.swift` | Đổi nhiều URL thành `QueueItem` và vào queue; `accept` nhận lô cho đường thả (reset flow chỉ khi queue nhận) | `start` `:7`, `accept` `:26`, `loadURLs` `:40`, `queue.start` `:34` |
 | `Sources/Features/BatchConvert/ConversionQueue.swift` | Hàng đợi: chạy từng mục một, park chờ trả lời signing, retry, hủy, và ba luật hiển thị | `QueueItem` `:6`, `QueueItem.file` `:67`, `ConversionQueue` `:79`, `StopReason` `:82`, `isPanelVisible` `:130`, `panelVisible` `:133`, `showsWorkspaceGrid` `:161`, `workspaceGridVisible` `:166`, `panelTakesColumn` `:179`, `runningTitle` `:190`, `runningSubtitle` `:196`, `start` `:250`, `asksSigningQuestion` `:288`, `confirmParkedBatch` `:294`, `discardParkedBatch` `:301`, `retryFailed` `:310`, `cancel` `:326`, `dismiss` `:336`, `runNext` `:367`, `convert` `:398`, `markFailed` `:428`, `runEnded` `:436`, `openSafariExtensionSettings` `:499` |
-| `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ trong lúc lô chạy | `WorkspaceGrid` `:11`, `minCardWidth` `:21`, `cards` `:78`, `QueueCard` `:108`, pill `:161`, thân thẻ `:194` |
-| `Sources/Features/BatchConvert/ConversionQueueView.swift` | Panel kết quả sau khi lô xong (và panel tiến độ của chính nó) | struct `:8`, tiêu đề `:50`, dòng phụ `:55`, well các hàng `:72`, một hàng `:87` |
+| `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ trong lúc lô chạy | `WorkspaceGrid` `:11`, `minCardWidth` `:21`, `cards` `:93`, `QueueCard` `:123`, pill `:201`, thân thẻ `:234` |
+| `Sources/Features/BatchConvert/ConversionQueueView.swift` | Panel kết quả sau khi lô xong (và panel tiến độ của chính nó) | struct `:8`, tiêu đề `:113`, dòng phụ `:118`, well các hàng `:134`, một hàng `:149`; `QueueSupervisor` `:333`, `BusyMark` `:371` |
 | `Sources/Features/Main/DropRejection.swift` | Hàng lỗi cho vật bị từ chối khi thả nhiều | `queueItems` `:42`, `DroppedItemError` `:56` |
-| `Sources/UserModeView.swift` | Chọn bề mặt của lô trong cột action | `actionColumn` `:219`, `queue.showsWorkspaceGrid` `:225`, `showsQueuePanel` `:251`, `handleDrop` `:831`, `startBatch` `:885` |
-| `Sources/ConverterViewModel.swift` | Mỗi mục trong lô chạy một phiên convert như luồng đơn | `pickInput(allowBatch:)` `:943`, `userConvert` `:333`, `userRunEnded` để queue nhận kết thúc |
+| `Sources/UserModeView.swift` | Chọn bề mặt của lô trong cột action | `actionColumn` `:223`, `queue.showsWorkspaceGrid` `:229`, `showsQueuePanel` `:255`, `handleDrop` `:839`, `startBatch` `:893` |
+| `Sources/ConverterViewModel.swift` | Mỗi mục trong lô chạy một phiên convert như luồng đơn | `pickInput(allowBatch:)` `:1091`, `userConvert` `:388`, `userRunEnded` để queue nhận kết thúc |
 
 ## Trạng thái hiện tại
 
@@ -67,7 +95,7 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
   với engine native JSONL v1, kết thúc được báo về queue qua `runEnded`
   (`ConversionQueue.swift:436`, các case `.installed` / `.failed` / `.cancelled`).
 - **Xong.** Batch có thể park chờ người dùng trả lời câu hỏi signing trước khi bắt đầu
-  (`asksSigningQuestion` `:269`, `confirmParkedBatch` `:275`, `discardParkedBatch` `:282`).
+  (`asksSigningQuestion` `:288`, `confirmParkedBatch` `:294`, `discardParkedBatch` `:301`).
   Câu hỏi hỏi **một lần cho cả lô** (`signingWarningAnsweredForBatch`) và câu trả lời đi
   theo `Retry Failed`.
 - **Xong.** Hàng đợi hiển thị inline trong cửa sổ chính, không còn sheet:
@@ -76,8 +104,8 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
   (`WorkspaceGrid`) khi `queue.showsWorkspaceGrid`, panel hàng (`ConversionQueueView`) khi
   lô đã xong nhưng còn hàng.
 - **Giới hạn (có chủ ý).** Workspace nhận **một lô tại một điểm**: khi lô đang chạy, thả
-  thêm file bị từ chối vì `canReselect`/`canPickInput` false (`Sources/UserModeView.swift:832`,
-  `Sources/ConverterViewModel.swift:271-275`). Các mục **chạy tuần tự từng cái** — engine chỉ
+  thêm file bị từ chối vì `canReselect`/`canPickInput` false (`Sources/UserModeView.swift:389`,
+  `Sources/ConverterViewModel.swift:321`). Các mục **chạy tuần tự từng cái** — engine chỉ
   chạy một process, `Sources/Core/CLILease.swift:3`; "inline" là về hiển thị, không phải
   chạy song song. Thẻ trong lưới là trạng thái read-only: không có nút riêng cho từng mục,
   vì hủy và thử lại đều là hành động của cả lô.
@@ -90,8 +118,8 @@ Workspace nhiều thẻ này là Phase 2 của plan 3.0; quyết định và ph�
 Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 
 ```bash
-# 1. Feature gồm đúng ba file, và đường thả kết thúc ở BatchConvert.accept.
-ls Sources/Features/BatchConvert                  # BatchConvert.swift, ConversionQueue.swift, ConversionQueueView.swift
+# 1. Feature gồm bốn file, và đường thả kết thúc ở BatchConvert.accept.
+ls Sources/Features/BatchConvert                  # BatchConvert.swift, ConversionQueue.swift, ConversionQueueView.swift, DockProgress.swift
 grep -n "static func accept\|queue.start(items" Sources/Features/BatchConvert/BatchConvert.swift Sources/UserModeView.swift
 # phải ra: BatchConvert.swift:26, :34; UserModeView.swift không còn gọi start trực tiếp mà qua accept
 
@@ -112,11 +140,11 @@ done                                            # mỗi dòng phải là 1
 grep -n "static func queueItems\|struct DroppedItemError" Sources/Features/Main/DropRejection.swift   # :42 và :56
 
 # 6. Chọn nhiều file qua bảng chọn cũng vào batch.
-grep -n "BatchConvert.start" Sources/ConverterViewModel.swift   # :957, trong pickInput (bắt đầu :943)
+grep -n "BatchConvert.start" Sources/ConverterViewModel.swift   # :1105, trong pickInput (bắt đầu :1091)
 
 # 7. Cửa sổ chính không còn sheet hàng đợi, và chọn bề mặt theo luật của queue.
 grep -c "sheet(isPresented: \$queue.isPresented)" Sources/App.swift      # 0 — không còn sheet
-grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # :225 — lưới thẻ khi lô chạy
+grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # :229 — lưới thẻ khi lô chạy
 grep -n "struct WorkspaceGrid" Sources/Features/Main/WorkspaceGrid.swift # :11 — lưới thẻ tồn tại
 python3 -I scripts/gen-copy.py --check                                   # exit 0
 ```
