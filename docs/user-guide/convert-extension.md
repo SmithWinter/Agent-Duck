@@ -11,13 +11,13 @@ chiếu là ngôn ngữ Tiếng Việt; tên nút ghi trong ngoặc kép là ngu
 Trên thẻ lớn giữa cửa sổ chính (**"Chọn hoặc kéo thả extension"**), bạn có thể:
 
 - **Kéo thả** tệp `.crx`, `.zip`, `.xpi` hoặc **thư mục extension đã giải nén**
-  (unpacked) vào cửa sổ (`Sources/UserModeView.swift:831`, kiểm tra ở
+  (unpacked) vào cửa sổ (`Sources/UserModeView.swift:839`, kiểm tra ở
   `Sources/Features/Main/DropRejection.swift:28`).
 - Bấm **"Chọn tệp…"** (hoặc menu **File → "Chuyển đổi extension…"**, phím tắt
   ⌘O) để chọn qua hộp thoại; hộp thoại cho phép **chọn nhiều mục cùng lúc**
-  (`Sources/ConverterViewModel.swift:1050`).
+  (`Sources/ConverterViewModel.swift:1091`).
 - **Dán (⌘V)** một liên kết Chrome Web Store khi không có ô nhập nào đang focus
-  (`Sources/Features/Main/WebStoreLinkPaste.swift:70`).
+  (`Sources/Features/Main/WebStoreLinkPaste.swift:52`).
 
 Thả nhiều mục một lúc (hoặc chọn nhiều tệp) sẽ đưa tất cả vào **hàng đợi chuyển
 đổi** (xem mục 4).
@@ -149,7 +149,7 @@ giết cả nhóm tiến trình của engine và không để lại app dở dan
 
 Khi xong, thẻ chính hiện **"Chuyển đổi hoàn tất"** và **"Mở Cài đặt Safari để
 kích hoạt extension này."** kèm nút **"Mở Cài đặt Safari"**
-(`Sources/Features/Main/MainCards.swift:83`). Cụ thể:
+(`Sources/Features/Main/MainCards.swift:171`). Cụ thể:
 
 - App `.app` của extension được engine cài vào `/Applications`
   (mặc định của engine, `Engine/Sources/EngineCLI/Runner.swift:121`), rồi app mở
@@ -176,10 +176,10 @@ Chạy trong thư mục gốc của repo, mỗi lệnh kiểm một khẳng đ�
 cd /Users/merlindumbledore/Projects/Vibeduck
 
 # 1. Các cách đưa extension vào khớp với code nhận drop/pick/paste.
-grep -n "private func handleDrop" Sources/UserModeView.swift          # 827
-grep -n "func pickInput(allowBatch" Sources/ConverterViewModel.swift  # 1050
+grep -n "private func handleDrop" Sources/UserModeView.swift          # 839
+grep -n "func pickInput(allowBatch" Sources/ConverterViewModel.swift  # 1091
 grep -n "static func parse" Sources/Features/Main/WebStoreLink.swift  # 33
-grep -n "enum WebStorePaste" Sources/Features/Main/WebStoreLinkPaste.swift
+grep -n "enum WebStorePaste" Sources/Features/Main/WebStoreLinkPaste.swift   # 70
 
 # 2. Danh sách trình duyệt quét được đúng như đã liệt kê.
 sed -n '5,8p' Sources/Features/Shared/ChromiumBrowsers.swift   # case chrome, chromeBeta, chromeCanary, chromium, brave, edge, arc, vivaldi, opera
@@ -209,6 +209,6 @@ python3 -I scripts/gen-copy.py --check   # exit 0
 #    lưới thẻ khi lô chạy, panel kết quả khi lô xong.
 grep -c 'sheet(isPresented: $queue.isPresented)' Sources/App.swift      # 0
 grep -n "struct WorkspaceGrid" Sources/Features/Main/WorkspaceGrid.swift # 11
-grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # 225 và 245
+grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # 229 và 249
 ls plans/261125-2356-v30-workspace-command-palette/plan.md docs/features/batch-convert.md
 ```

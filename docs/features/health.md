@@ -106,7 +106,7 @@ thẳng vào export (`Sources/App.swift:593-603`).
    gửi kèm` (key `feedback.sheet.full_report_label`) để xem đúng chuỗi sẽ gửi, và
    nút `Gửi báo cáo` (key `feedback.sheet.submit`, đang gửi thì đổi thành
    `Đang gửi…`, key `report.send.sending`). Thẻ báo lỗi của một lần convert thất
-   bại tự điền sẵn tiêu đề từ tóm tắt lỗi (`UserModeView.swift:601`, `:650`).
+   bại tự điền sẵn tiêu đề từ tóm tắt lỗi (`UserModeView.swift:609`, `:658`).
    Bấm gửi: một POST duy nhất tới form endpoint của nhà phát triển
    (`ReportUploader`, timeout 15 giây). Thành công (2xx) thì sheet đóng; thất bại
    thì toàn bộ báo cáo được ghi thành file
@@ -143,7 +143,7 @@ thẳng vào export (`Sources/App.swift:593-603`).
 | `Sources/Features/Health/ReportExcerpt.swift` | Cắt log còn các dòng chính (head 5, tail 40, dòng có tín hiệu lỗi, tối đa 300) | `limit` `:16`, `keyLines` `:37` |
 | `Sources/Features/Health/ReportEndpoint.swift` | Đích form endpoint nhận báo cáo (chỉ https); rỗng thì mọi báo cáo ở lại trên đĩa | `urlString` `:17`, `url(from:)` `:27`, `isConfigured` `:38` |
 | `Sources/Features/Health/ReportUploader.swift` | Một POST duy nhất, không retry; chỉ 2xx mới tính là đã gửi | `timeout` 15s `:25`, `upload` `:35`, `payload` `:59`, `send` `:82` |
-| `Sources/Features/Health/ReportStore.swift` | Lưu báo cáo ra đĩa khi gửi thất bại, giữ 5 file mới nhất | `write` `:24`, `fileURL` `:34`, `keptReports` `:41` |
+| `Sources/Features/Health/ReportStore.swift` | Lưu báo cáo ra đĩa khi gửi thất bại, giữ 5 file mới nhất | `write` `:43`, `fileURL` `:53`, `keptReports` `:60` |
 | `Sources/Features/Health/FeedbackSheet.swift` | State và sheet của form báo lỗi | `FeedbackSheetState` `:7`, `FeedbackSheet` `:28`, `submit` `:164`, `saveInstead` `:185` |
 
 Các thành phần sanitaires liên quan: `ExtensionResigner.Health` và câu mô tả lỗi
@@ -156,7 +156,7 @@ phần mở rộng `problem`/`isIssue` ở đầu `ExtensionHealthMonitor.swift:
   `VibeduckApp.bootstrap()` (`Sources/App.swift:264,268`) — `bootstrap` chỉ bị
   chặn bởi test host, không bị chặn trong bundle phát hành. Banner, dialog, các
   mục menu Help (`Sources/App.swift:593-603`) và nút trên thẻ lỗi
-  (`UserModeView.swift:601`, `:650`) đều nối vào các thành phần trên. Không có
+  (`UserModeView.swift:609`, `:658`) đều nối vào các thành phần trên. Không có
   phần nào của nhóm Health bị tắt trong bundle đã build; các đường không chạy
   được trong một bundle đã build được liệt kê ở `docs/architecture/migration.md`
   §8 (`CompatibilityCheck`, `--logs`, uninstall) đều nằm ngoài nhóm này. Chỗ duy
@@ -195,10 +195,10 @@ ls Sources/Features/Health
 
 # 2. Các neo dòng chốt still đúng.
 grep -n "final class ExtensionHealthMonitor\|func start(history\|func scan(confirming\|func apply(\|private func announce" Sources/Features/Health/ExtensionHealthMonitor.swift
-# 34, 137, 255, 404, 466
+# 34, 137, 255, 398, 460
 grep -n "final class InstallFolderWatcher" Sources/Features/Health/InstallFolderWatcher.swift   # 12
 grep -n "static let warningWindow" Sources/Features/Health/CertificateExpiryMonitor.swift           # 25: 30 * 86_400
-grep -n "static let keptReports" Sources/Features/Health/ReportStore.swift                         # 41: 5
+grep -n "static let keptReports" Sources/Features/Health/ReportStore.swift                         # 60: 5
 grep -n "static let limit\|static let headLines\|static let tailLines" Sources/Features/Health/ReportExcerpt.swift
 # 16 (300), 19 (5), 22 (40)
 grep -n "static let urlString" Sources/Features/Health/ReportEndpoint.swift    # 17: https://formspree.io/f/...

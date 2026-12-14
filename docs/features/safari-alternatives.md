@@ -9,7 +9,7 @@ chromeId → bản Safari là dữ liệu tay trong `Sources/Features/SafariAlte
 
 1. **Trên thẻ đã chọn (ReadyCard).** Nếu extension khớp một hàng trong bảng,
    `OfficialVersionBanner` (`Sources/Features/SafariAlternatives/OfficialVersionNotice.swift:6`,
-   gắn ở `Sources/Features/Main/MainCards.swift:96`) hiện một nút "%@ có bản Safari chính
+   gắn ở `Sources/Features/Main/MainCards.swift:156`) hiện một nút "%@ có bản Safari chính
    thức" (`official.banner.title`) với icon Safari; bấm vào mở trang của bản chính thức
    (Mac App Store hoặc trang của hãng). Banner không chặn convert.
 2. **Trước khi bấm "Chuyển đổi" ở cửa sổ chính.** Nút convert gọi
@@ -44,8 +44,8 @@ chromeId → bản Safari là dữ liệu tay trong `Sources/Features/SafariAlte
 |---|---|---|
 | `Sources/Features/SafariAlternatives/SafariAlternatives.swift` | Bảng tra tay chromeId → bản Safari chính thức (Mac App Store hoặc trang hãng) | `SafariAlternative` `:4`, `lookup` `:13`, `table` `:32` (43 hàng, mỗi hàng có comment tên sản phẩm) |
 | `Sources/Features/SafariAlternatives/OfficialVersionNotice.swift` | Banner trên thẻ, bộ hỏi + sheet câu hỏi | `OfficialVersionBanner` `:6`, `OfficialVersionPrompt` `:37`, `checkBeforeStoreInstall` `:72`, `checkBeforeLocalConvert` `:105`, `presentationDeadline` `:68`, `dropIfUnshown` `:146`, `OfficialVersionSheet` `:177` |
-| `Sources/Features/Main/MainCards.swift` | Banner trên ReadyCard | `:96` |
-| `Sources/ConverterViewModel.swift` | Cổng hỏi trước khi convert file đã chọn | `userConvertWithOfficialCheck` `:349`, gọi `checkBeforeLocalConvert` `:367` |
+| `Sources/Features/Main/MainCards.swift` | Banner trên ReadyCard | `:156` |
+| `Sources/ConverterViewModel.swift` | Cổng hỏi trước khi convert file đã chọn | `userConvertWithOfficialCheck` `:361`, gọi `checkBeforeLocalConvert` `:379` |
 | `Sources/Features/Main/WebStoreLinkInstall.swift` | Cổng hỏi trước khi cài từ store | `canStart` `:61` (kiểm tra `OfficialVersionPrompt.shared.question == nil` ở `:66`), `start` `:72` (gọi `checkBeforeStoreInstall` `:76`) |
 | `Sources/Features/ChromeImport/ChromeImportView.swift` | Badge và tick mặc định trong sheet import | `trailingBadges` `:246`, lookup `:249`, điều kiện tick `:313` |
 
@@ -68,11 +68,11 @@ Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 grep -c '": \.appStore\|": \.web' Sources/Features/SafariAlternatives/SafariAlternatives.swift   # phải là 43
 grep -n "static func lookup\|static let table" Sources/Features/SafariAlternatives/SafariAlternatives.swift   # :13 và :32
 grep -n "struct OfficialVersionBanner\|final class OfficialVersionPrompt\|func checkBeforeStoreInstall\|func checkBeforeLocalConvert\|static let presentationDeadline\|func dropIfUnshown\|struct OfficialVersionSheet" Sources/Features/SafariAlternatives/OfficialVersionNotice.swift
-# phải ra lần lượt: :6, :37, :72, :105, :68, :146, :177
+# phải ra lần lượt: :6, :37, :68, :72, :105, :146, :177
 
 # 2. Ba chỗ dùng bảng tra.
-grep -n "OfficialVersionBanner" Sources/Features/Main/MainCards.swift        # :96
-grep -n "checkBeforeLocalConvert" Sources/ConverterViewModel.swift           # :367
+grep -n "OfficialVersionBanner" Sources/Features/Main/MainCards.swift        # :156
+grep -n "checkBeforeLocalConvert" Sources/ConverterViewModel.swift           # :379
 grep -n "checkBeforeStoreInstall\|OfficialVersionPrompt.shared.question == nil" Sources/Features/Main/WebStoreLinkInstall.swift   # :76 và :66
 grep -n "SafariAlternatives.lookup" Sources/Features/ChromeImport/ChromeImportView.swift   # :249 và :313
 

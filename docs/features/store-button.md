@@ -16,10 +16,10 @@ cùng với `Sources/StoreButton.swift` ở gốc `Sources/`.
    Extension", và hai nút "Mở Cài đặt Safari" (mở thẳng hàng của extension trong
    Cài đặt Safari) và "Đã hiểu" (`StoreButtonPromptSheet.swift:17-69`). Bấm "Đã
    hiểu" ghi cờ `storeButtonPromptSeen` để không hiện lại
-   (`Sources/UserModeView.swift:37`, `:147`); nếu heartbeat đến trong lúc sheet
+   (`Sources/UserModeView.swift:40`, `:152`); nếu heartbeat đến trong lúc sheet
    đang mở (người dùng vừa bật trong Safari) thì sheet tự đóng
-   (`UserModeView.swift:142-143`). Khi một lần convert bắt đầu, sheet cũng tự ẩn
-   nhưng **không** bị đánh dấu đã xem (`:131`).
+   (`UserModeView.swift:146-147`). Khi một lần convert bắt đầu, sheet cũng tự ẩn
+   nhưng **không** bị đánh dấu đã xem (`:135`).
 2. Trong Cài đặt, hàng "Tích hợp Chrome Web Store"
    (`Resources/Localization/copy/copy.json:402`) cho biết "Đang bật" / "Đã tắt"
    (`copy.json:932` và mục `status_off` lân cận), với các nút "Bật trong Safari",
@@ -31,9 +31,9 @@ cùng với `Sources/StoreButton.swift` ở gốc `Sources/`.
    nếu có bước lỗi thì hiện alert "Không thể cài lại extension Safari"
    (`Localizable.strings:67`, `SafariExtensionReinstaller.swift:115`).
    điều kiện hiện sheet lần đầu: `!storePromptSeen && !StoreButton.isEnabled &&
-   vm.phase == .idle` (`UserModeView.swift:81`).
+   vm.phase == .idle` (`UserModeView.swift:84`).
 3. Ở luồng setup lần đầu, bước "Extension cho Safari" có nút "Bật trong Safari"
-   mở thẳng Cài đặt Safari (`Sources/Features/Setup/SetupView.swift:352`, `:521-522`)
+   mở thẳng Cài đặt Safari (`Sources/Features/Setup/SetupView.swift:555`)
    — xem thêm [setup.md](setup.md).
 
 Cách phát hiện extension đang bật là **heartbeat**, không phải
@@ -75,11 +75,11 @@ grep -n "static var identifier\|static var aliveNote\|static func markAlive\|sta
 # kỳ vọng lần lượt: :17, :25, :38, :43, :50
 
 # 3. Caller của sheet và của reinstall.
-grep -n "StoreButtonPromptSheet" Sources/UserModeView.swift          # :146
+grep -n "StoreButtonPromptSheet" Sources/UserModeView.swift          # :150
 grep -n "SafariExtensionReinstaller.reinstall" Sources/Features/Health/BulkActions.swift   # :512
 
 # 4. Lắng nghe heartbeat trong ConverterViewModel.
-grep -n "StoreButton.aliveNote\|StoreButton.markAlive" Sources/ConverterViewModel.swift   # :264, :267
+grep -n "StoreButton.aliveNote\|StoreButton.markAlive" Sources/ConverterViewModel.swift   # :276, :279
 
 # 5. Chuỗi giao diện khớp với bảng copy.
 grep -n '"store.prompt.headline"' Resources/Localization/copy/copy.json        # :1272
@@ -87,7 +87,7 @@ grep -n '"store.prompt.body"' Resources/Localization/copy/copy-sheets.json     #
 grep -n '"settings.extensions.store_button.title"' Resources/Localization/copy/copy.json    # :402
 grep -n '"settings.extensions.store_button.reinstall"' Resources/Localization/copy/copy.json # :422
 grep -n "Couldn't reinstall the Safari extension" Resources/Localization/vi.lproj/Localizable.strings   # :67
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (595 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (639 keys)"
 
 # 6. Reinstaller vẫn dùng pluginkit và lsregister với timeout 60 giây.
 grep -n "pluginkit\|lsregister\|commandTimeout" Sources/Features/StoreButton/SafariExtensionReinstaller.swift

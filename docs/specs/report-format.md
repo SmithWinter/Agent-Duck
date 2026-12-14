@@ -484,8 +484,8 @@ Quy tắc cho Markdown:
 
 ### 6.1 "Convert được kèm N caveat", không phải "Thất bại"
 
-Hiện tại `Sources/Features/Main/MainCards.swift:378` (`FailedCard`) là trạng thái
-duy nhất khi có vấn đề, và `:440` hiển thị `CopyText("main.failed.title")`. Với
+Hiện tại `Sources/Features/Main/MainCards.swift:491` (`FailedCard`) là trạng thái
+duy nhất khi có vấn đề, và `:610` hiển thị `CopyText("main.failed.title")`. Với
 engine mới, một run có degradation `degraded` **không** phải thất bại — nó là
 thành công có điều kiện, và phải hiện như vậy.
 

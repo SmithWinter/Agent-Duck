@@ -7,11 +7,11 @@ trọng cài đặt hệ thống "Play user interface sound effects".
 
 | Cue | File | Phát khi nào |
 |---|---|---|
-| `reveal` | `reveal.caf` | Bật agent mode — tiếng "whoosh" + hai nốt nhạc + tiếng thunk rơi đúng lúc mũ chạm đầu (`AgentModeCoordinator.swift:101`); và một cue reveal mềm khi thả file được nhận (`Sources/UserModeView.swift:877`) |
-| `stamp` | `stamp.caf` | Tem "TUYỆT MẬT / CLASSIFIED" đóng xuống lúc suit-up (`:106`; ở Reduce Motion phát ở `:129`), và khi tem của thẻ delivered xuất hiện ở agent mode (`Sources/Features/Main/MainCards.swift:188`) |
+| `reveal` | `reveal.caf` | Bật agent mode — tiếng "whoosh" + hai nốt nhạc + tiếng thunk rơi đúng lúc mũ chạm đầu (`AgentModeCoordinator.swift:101`); và một cue reveal mềm khi thả file được nhận (`Sources/UserModeView.swift:885`) |
+| `stamp` | `stamp.caf` | Tem "TUYỆT MẬT / CLASSIFIED" đóng xuống lúc suit-up (`:106`; ở Reduce Motion phát ở `:129`), và khi tem của thẻ delivered xuất hiện ở agent mode (`Sources/Features/Main/MainCards.swift:247`) |
 | `suitDown` | `suit-down.caf` | Tắt agent mode, phát khi mũ bay lên (`:111`; ở Reduce Motion phát ở `:132`) |
-| `chime` | `chime.caf` | Conversion giao thành công ở **standard mode** (`Sources/Features/Main/MainCards.swift:185-186`: `if mode == .standard`) |
-| `error` | `error.caf` | Thả file bị từ chối hoặc chạy thất bại (`Sources/UserModeView.swift:958`, `:115`) |
+| `chime` | `chime.caf` | Conversion giao thành công ở **standard mode** (`Sources/Features/Main/MainCards.swift:244-245`: `if mode == .standard`) |
+| `error` | `error.caf` | Thả file bị từ chối hoặc chạy thất bại (`Sources/UserModeView.swift:966`, `:119`) |
 
 Nếu người dùng đã tắt "Play user interface sound effects" trong System Settings,
 toàn bộ cue bị bỏ qua (`isUIAudioEnabled`, `SoundCue.swift:49-54`, đọc key
@@ -23,7 +23,7 @@ thì mặc định là bật).
 | File | Vai trò |
 |---|---|
 | `Sources/Features/Sound/SoundCue.swift:4-10` | `enum SoundCue` — 5 cue, raw value là tên file trong `Resources/Sounds` (`suitDown = "suit-down"`) |
-| `Sources/Features/Sound/SoundCue.swift:19-70` | `SoundPlayer` — `play(_:)` (`:26-47`) với cache + tập `loading` để không load/play hai lần một cue; volume cố định 0.6 (`:20`); `url(for:)` (`:56-64`) tìm `.caf` rồi `.wav` trong subdirectory `Sounds` của bundle |
+| `Sources/Features/Sound/SoundCue.swift:19-70` | `SoundPlayer` — `play(_:)` (`:26-46`) với cache + tập `loading` để không load/play hai lần một cue; volume cố định 0.6 (`:20`); `url(for:)` (`:56-64`) tìm `.caf` rồi `.wav` trong subdirectory `Sounds` của bundle |
 | `Resources/Sounds/*.caf` | 5 file âm AAC/CAF: `reveal.caf`, `suit-down.caf`, `stamp.caf`, `chime.caf`, `error.caf`; ship nguyên thư mục nhờ folder reference `Resources/Sounds` ở `project.yml:63-66` |
 | `scripts/gen-sounds.py` | Script tự tổng hợp cả 5 file âm từ đầu (sine + envelope, bộ lọc one-pole, noise với seed cố định `SEED = 261106`), render WAV 44.1 kHz/16-bit mono rồi `afconvert` sang AAC trong CAF; kiểm tra peak dưới -3 dBFS trước khi ghi. Chạy `python3 -I scripts/gen-sounds.py` để tái sinh toàn bộ |
 

@@ -12,19 +12,19 @@ storage của Safari rồi tự gỡ. Toàn bộ cơ chế nằm ở `Sources/Fe
 
 1. Convert từ link Chrome Web Store (`Sources/App.swift:454`) hoặc một mục trong
    batch import có `chromeId` (`Sources/Features/BatchConvert/ConversionQueue.swift:416`)
-   đều đặt `pendingSettingsCarry` (`Sources/ConverterViewModel.swift:111`).
+   đều đặt `pendingSettingsCarry` (`Sources/ConverterViewModel.swift:119`).
 2. Ngay trước khi chạy engine, `carryPendingSettings()`
-   (`Sources/ConverterViewModel.swift:412-421`) gọi `SettingsCarryOver.apply`
+   (`Sources/ConverterViewModel.swift:424-431`) gọi `SettingsCarryOver.apply`
    ngoài main thread. Nếu tìm được profile Chromium chứa settings của extension đó, app
    stage một bản sao của input có seed gắn sẵn và cho engine convert bản sao đó
    (`Outcome.input`); bản sao được xoá khi run kết thúc
-   (`Sources/ConverterViewModel.swift:402`, `:447`).
+   (`Sources/ConverterViewModel.swift:499`, `:519`).
 3. Log của lần convert có dòng "Đang chuyển N cài đặt đã lưu từ \<trình duyệt\>"
    (`Resources/Localization/vi.lproj/Localizable.strings:33`). Nếu snapshot vượt
    ngưỡng 5 MB (`maxSnapshotBytes`, `SettingsCarryOver.swift:19`) thì không mang
    gì cả, và thẻ kết quả hiện "Cài đặt đã lưu quá lớn nên không thể mang sang"
    (`Resources/Localization/copy/copy-main.json:592`, hiện ở
-   `Sources/Features/Main/MainCards.swift:264`). Nếu macOS chặn đọc profile thì
+   `Sources/Features/Main/MainCards.swift:328`). Nếu macOS chặn đọc profile thì
    log ghi "Cài đặt sẽ không được chuyển: …" kèm gợi ý cấp Quyền truy cập toàn bộ
    ổ đĩa (`Localizable.strings:232-233`).
 4. Không bao giờ làm hỏng lần convert: mọi lỗi đọc/ghi đều quy về một `note`,
@@ -80,7 +80,7 @@ ls Sources/Features/KeepSettings
 # 2. Điểm vào của luồng convert vẫn là SettingsCarryOver.apply, được gọi từ
 #    ConverterViewModel đúng một chỗ.
 grep -n "static func apply" Sources/Features/KeepSettings/SettingsCarryOver.swift   # :56
-grep -n "SettingsCarryOver.apply" Sources/ConverterViewModel.swift                    # :419
+grep -n "SettingsCarryOver.apply" Sources/ConverterViewModel.swift                    # :431
 
 # 3. Hai caller đặt pendingSettingsCarry: store link và batch queue.
 grep -n "pendingSettingsCarry = SettingsCarry" Sources/App.swift Sources/Features/BatchConvert/ConversionQueue.swift
@@ -103,10 +103,10 @@ grep -c "func test" Tests/BackgroundHookPatcherTests.swift    # 23
 grep -c "func test" Tests/LegacySeedScrubTests.swift          # 7
 
 # 7. Chuỗi giao diện khớp với bảng copy.
-grep -n '"settings.carry.too_large"' Resources/Localization/copy/copy-main.json   # :592
+grep -n '"settings.carry.too_large"' Resources/Localization/copy/copy-main.json   # :602
 grep -n '"Bringing %lld saved settings over' Resources/Localization/vi.lproj/Localizable.strings   # :33
 grep -n '"Settings stay behind: %@"' Resources/Localization/vi.lproj/Localizable.strings           # :232
-python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (595 keys)"
+python3 -I scripts/gen-copy.py --check    # "ok copy tables match the JSON (639 keys)"
 ```
 
 Nếu bất kỳ lệnh nào ở mục 1–7 cho kết quả khác mô tả, tài liệu này đã lệch và
