@@ -112,16 +112,20 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 | `Sources/Features/Shared/StagedFolder.swift` | Bỏ read-only cho bản staged | `makeOwnerWritable` `:7` |
 | `Sources/Features/Shared/ModeCopy.swift` | Đọc copy theo mode trong view | struct `:10`, `callAsFunction` `:13` |
 | `Sources/Features/Shared/LogExcerpt.swift` | 20 dòng cuối của log | `lineCount` `:9`, `tail(of:)` `:12` |
+| `Sources/Features/Shared/OriginLabel.swift` | Chip nguồn extension trên hàng và thẻ chi tiết | struct `:9`, `textKey(for:)` `:44`, `symbol(for:)` `:56`, `label(mode:)` `:96` |
+| `Sources/Features/Shared/TerminalLogView.swift` | Panel log kiểu terminal với reveal từng dòng | `TerminalReveal` `:6`, `advance` `:18`, `window(of:)` `:30`, struct `:41` |
 
 ## Trạng thái hiện tại
 
-- **Xong, đang dùng thật.** Tất cả 14 file đều có caller thật: status item, ghi
+- **Xong, đang dùng thật.** Tất cả 15 file đều có caller thật: status item, ghi
   chẩn đoán và activation policy được start ở `Sources/App.swift:249-256`; danh
   sách trình duyệt/profile dùng ở
   `Features/ChromeImport`, `Features/KeepSettings`, `Features/Setup`; filter và
   glyph dùng ở `SettingsView` / `UserModeView`; `ExternalRequestDialog` dùng ở
   `Sources/App.swift:307,330`; `ExtensionRecovery.run` chạy lúc khởi động ở
-  `Sources/ConverterViewModel+Lifecycle.swift:18`. (Hàng đợi batch từng nằm ở đây,
+  `Sources/ConverterViewModel+Lifecycle.swift:18`; origin label và panel log
+  terminal dùng ở `SettingsView` / `UserModeView` / `UpdaterUserDriver` / thẻ
+  chi tiết. (Hàng đợi batch từng nằm ở đây,
   nay ở `Features/BatchConvert/` — xem [batch-convert.md](batch-convert.md).)
 - **Test:** `StatusItemMenuTests` 7, `MenuBarIconStateTests` 7,
   `MenuBarDiagnosticsTests` 16, `ActivationPolicyTests` 8,
@@ -137,7 +141,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 ```bash
 cd /Users/merlindumbledore/Projects/Vibeduck
 
-# 1. Đủ 14 file của Features/Shared (hàng đợi batch đã chuyển sang BatchConvert).
+# 1. Đủ 15 file của Features/Shared (hàng đợi batch đã chuyển sang BatchConvert).
 ls Sources/Features/Shared | wc -l    # kỳ vọng: 15
 
 # 2. Các neo dòng chốt.
