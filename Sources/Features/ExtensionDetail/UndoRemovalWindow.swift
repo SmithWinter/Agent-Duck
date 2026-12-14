@@ -52,6 +52,27 @@ final class UndoRemovalWindow: NSPanel {
     @available(*, unavailable)
     required init?(coder: NSCoder) { fatalError("init(coder:) has not been implemented") }
 
+    /// What VoiceOver reads when the panel appears: the same title and hint the
+    /// panel draws, plus the line about an earlier removal that just became final.
+    /// Pure, so the sentence can be checked without a panel on screen.
+    static func announcement(for notice: ConversionHistory.UndoRemovalNotice,
+                             mode: AppMode) -> String {
+        // Qualified: this class is an NSPanel, whose own `copy()` shadows the
+        // global lookup.
+        var text = Vibeduck.copy("undo.removal.title", mode: mode, args: [notice.name])
+            + ". " + Vibeduck.copy("undo.removal.hint", mode: mode)
+        if let supersededName = notice.supersededName {
+            // The hint ends in a full stop, so the supersede line starts a new one.
+            text += " " + Vibeduck.copy("undo.removal.superseded", mode: mode, args: [supersededName])
+        }
+        return text
+    }
+
+    /// The confirmation for a removal that really was taken back.
+    static func undoneAnnouncement(for name: String, mode: AppMode) -> String {
+        Vibeduck.copy("undo.removal.undone", mode: mode, args: [name])
+    }
+
     private func present(_ notice: ConversionHistory.UndoRemovalNotice) {
         let root = UndoRemovalPanel(notice: notice) { [weak self] in self?.undo() }
         contentView = NSHostingView(rootView: root.withAppMode())
@@ -59,6 +80,10 @@ final class UndoRemovalWindow: NSPanel {
         setContentSize(size)
         position(size)
         orderFrontRegardless()
+        // A .nonactivatingPanel never takes focus, so VoiceOver would not learn the
+        // panel opened. Announcing here, not in the content's onAppear, covers the
+        // second removal that reuses this panel: onAppear fires only once.
+        Announcer.say(Self.announcement(for: notice, mode: ModeStore.shared.mode))
         closeTask?.cancel()
         closeTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(ConversionHistory.undoWindow * 1_000_000_000))
@@ -80,7 +105,12 @@ final class UndoRemovalWindow: NSPanel {
     }
 
     private func undo() {
-        history?.undoRemoval()
+        // Only a removal that really came back earns the confirmation: the 15
+        // seconds can run out between the click and this call, and then there is
+        // nothing to announce.
+        if let name = history?.undoRemoval() {
+            Announcer.say(Self.undoneAnnouncement(for: name, mode: ModeStore.shared.mode))
+        }
         close()
     }
 

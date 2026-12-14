@@ -160,6 +160,60 @@ final class RemovalUndoTests: XCTestCase {
         }
     }
 
+    // MARK: - The panel announces itself
+
+    /// The panel never takes focus, so the sentence it speaks is the only notice a
+    /// VoiceOver user gets that a removal happened.
+    func testTheAnnouncementNamesTheExtensionAndTheWindow() {
+        let notice = ConversionHistory.UndoRemovalNotice(name: "Dark Reader", supersededName: nil)
+        for mode in [AppMode.standard, AppMode.agent] {
+            let text = UndoRemovalWindow.announcement(for: notice, mode: mode)
+            XCTAssertTrue(text.contains("Dark Reader"), "\(mode): \(text)")
+            XCTAssertTrue(text.contains("15"), "the announcement must state the window: \(text)")
+            XCTAssertTrue(text.contains(Vibeduck.copy("undo.removal.hint", mode: mode)),
+                          "the announcement must carry the hint the panel draws: \(text)")
+        }
+    }
+
+    /// The panel is reused, so the second removal has to say that the first one is
+    /// now final. The sentence is built, not drawn, so the test needs no panel.
+    func testTheAnnouncementNamesTheRemovalThisOneFinished() {
+        let notice = ConversionHistory.UndoRemovalNotice(name: "Second", supersededName: "First")
+        for mode in [AppMode.standard, AppMode.agent] {
+            let expected = Vibeduck.copy("undo.removal.title", mode: mode,
+                                         args: [NSString(string: "Second")])
+                + ". " + Vibeduck.copy("undo.removal.hint", mode: mode)
+                + " " + Vibeduck.copy("undo.removal.superseded", mode: mode,
+                                      args: [NSString(string: "First")])
+            XCTAssertEqual(UndoRemovalWindow.announcement(for: notice, mode: mode), expected)
+        }
+    }
+
+    func testUndoReportsTheRecordItBroughtBack() throws {
+        let record = try add("Dark Reader")
+        history.remove(record)
+
+        XCTAssertEqual(history.undoRemoval(), "Dark Reader")
+    }
+
+    /// The 15 seconds can run out between the click and the call, and then there is
+    /// no record to confirm coming back.
+    func testUndoReportsNothingOnceTheWindowRanOut() throws {
+        let record = try add("Dark Reader")
+        history.remove(record)
+        history.commitPendingRemoval()
+
+        XCTAssertNil(history.undoRemoval())
+    }
+
+    func testTheUndoneCopyNamesTheRecordInBothModes() {
+        for mode in [AppMode.standard, AppMode.agent] {
+            let text = UndoRemovalWindow.undoneAnnouncement(for: "Dark Reader", mode: mode)
+            XCTAssertTrue(text.contains("Dark Reader"), "\(mode): \(text)")
+            XCTAssertNotEqual(text, "undo.removal.undone", "the key must resolve in \(mode)")
+        }
+    }
+
     // MARK: - Undo
 
     func testUndoPutsTheRecordBackAtItsOldIndex() throws {
