@@ -2,9 +2,10 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
-## 3.0.18 — 2026-12-14
+## 3.0.19-beta — 2026-12-14
 
 ### Sửa
+- **Cửa sổ cập nhật giờ cho thấy Agent Duck đang lên đồ mới** (`e20d3ec2`, `f6f31825`): bảng terminal cũ đã đi — trong lúc tải, mở gói và cài bản cập nhật, Agent Duck nhận trang bị mới ngay trên sân khấu: thùng đồ mở dần theo tiến độ tải, trang bị gắn vào khi gói được mở, mũ và kính ngắm hạ xuống khi cài, và tem READY đóng khi hoàn tất. Reduce Motion giữ cảnh tĩnh và chỉ cross-fade giữa các pha.
 - **Cảnh báo chứng chỉ giải thích đường vòng qua App Store** (`c2eca23c`): trên máy không có bản Xcode đầy đủ, hộp thoại gia hạn và banner của nó nói rõ nút Gia hạn sẽ mở trang Xcode trên App Store, nên bạn biết đường đi trước khi bấm.
 - **Một lần convert thất bại nói rõ dừng ở đâu và vì sao** (`8632e2b0`, `e74668d3`): thẻ lỗi hiện bước tiến trình dừng lại và mã thoát của tiến trình, một mục "Chi tiết kỹ thuật" đóng sẵn giữ stderr của engine trong tầm tay, khung log mang thanh lỗi riêng kèm nút chép riêng, và mỗi dòng stderr được đánh dấu để phân biệt lỗi engine với output thường.
 - **Extension không thể trỏ icon ra ngoài thư mục của nó nữa** (`010722f5`): engine giải đường dẫn icon qua đúng một cổng flatten `..` trước khi đọc, nên manifest lỗi không thể kéo một bức ảnh từ chỗ khác trên đĩa vào app đã cài.

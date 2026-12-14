@@ -2,9 +2,10 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
-## 3.0.18 — 2026-12-14
+## 3.0.19-beta — 2026-12-14
 
 ### Fixed
+- **The upgrade bay replaces the wire log** (`e20d3ec2`, `f6f31825`): no more scrolling lines while a crate comes in — Agent D takes delivery on stage: the box opens as the goods land, the gear clips on as the crate unpacks, hat and visor drop when the install runs, and the READY stamp lands when the station is back online. Reduce Motion holds the stage still and cross-fades the phases.
 - **The certificate's flag announces the App Store detour** (`c2eca23c`): a post without the full Xcode crate gets the word from both the renewal sheet and its banner — Renew the Certificate opens the crate's App Store page, so the detour is announced before you take it.
 - **A blown job reports where it stalled and what the crate said** (`8632e2b0`, `e74668d3`): the failure card carries the leg the run stalled on and the crate's exit code, a closed-by-default technical fold keeps the engine's stderr within reach, the log excerpt flies a red error strip with its own copy button, and every stderr line is marked so engine trouble stands out from ordinary chatter.
 - **A crate can no longer point its label-art outside its own bay** (`010722f5`): the engine walks icon paths through the one gate that flattens `..` before anything is read, so a stray manifest can't lift a picture from elsewhere on the disk into the shipped app.

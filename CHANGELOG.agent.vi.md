@@ -2,9 +2,10 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
-## 3.0.18 — 2026-12-14
+## 3.0.19-beta — 2026-12-14
 
 ### Sửa
+- **Khoang nâng cấp thay cho bảng dây** (`e20d3ec2`, `f6f31825`): hết dòng chữ chạy khi hàng về — Đặc vụ D nhận hàng ngay trên sân: kiện đồ mở theo đà hàng về, trang bị gắn vào khi kiện mở, mũ và kính hạ xuống lúc lắp, tem READY đóng khi trạm lên sóng trở lại. Reduce Motion giữ sân tĩnh và chỉ cross-fade giữa các chặng.
 - **Lá cờ giấy chứng chỉ báo trước đường vòng qua App Store** (`c2eca23c`): trạm thiếu thùng Xcode đầy đủ nghe lời từ cả phiếu gia hạn lẫn banner — "Gia hạn chứng chỉ" mở trang App Store của crate, nên vòng vèo được báo trước khi đi.
 - **Phi vụ đổ khai chặng khựng và lời thùng máy** (`8632e2b0`, `e74668d3`): thẻ lỗi mang chặng chạy khựng lại và mã thoát của crate, một nếp gấp kỹ thuật đóng sẵn giữ stderr của engine trong tầm tay, khung log căng một dải lỗi đỏ kèm nút chép riêng, và mỗi dòng stderr được đánh dấu để rắc rối của engine nổi bật giữa tiếng ồn.
 - **Crate không thể trỏ tranh dán ra ngoài kho riêng của nó nữa** (`010722f5`): engine dò đường icon qua đúng một cổng flatten `..` trước khi đọc, nên manifest lệch không thể bê một bức tranh từ chỗ khác trên đĩa vào app xuất xưởng.

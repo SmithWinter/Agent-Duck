@@ -2,9 +2,10 @@
 
 What changed in each version of Agent Duck, newest first.
 
-## 3.0.18 — 2026-12-14
+## 3.0.19-beta — 2026-12-14
 
 ### Fixed
+- **The update window now shows Agent Duck gearing up** (`e20d3ec2`, `f6f31825`): the old terminal panel is gone — while an update downloads, unpacks and installs, Agent Duck receives its new gear on stage: the crate opens as the download lands, the equipment clips on as the package unpacks, the hat and visor settle when the install runs, and a READY stamp lands when it is done. Reduce Motion keeps the stage still and cross-fades the phases.
 - **The certificate warning explains the App Store detour** (`c2eca23c`): on a Mac without the full Xcode, the renewal dialog and its banner say that Renew opens the Xcode page on the App Store, so the detour is announced before you take it.
 - **A failed conversion says where it stopped and why** (`8632e2b0`, `e74668d3`): the failure card shows the phase the run stopped at and the process exit code, a closed-by-default "Technical details" section keeps the engine's stderr within reach, the log excerpt carries a sticky error header with its own copy button, and every stderr line is marked so engine errors stand apart from ordinary output.
 - **An extension can no longer point its icon outside its own folder** (`010722f5`): the engine resolves icon paths through the one gate that flattens `..` before anything is read, so a stray manifest can't copy a picture from elsewhere on the disk into the installed app.
