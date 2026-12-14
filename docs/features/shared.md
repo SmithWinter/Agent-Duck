@@ -133,9 +133,10 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
   glyph dùng ở `SettingsView` / `UserModeView`; `ExternalRequestDialog` dùng ở
   `Sources/App.swift:307,330`; `ExtensionRecovery.run` chạy lúc khởi động ở
   `Sources/ConverterViewModel+Lifecycle.swift:18`; origin label dùng ở
-  `SettingsView` / `UserModeView` / thẻ chi tiết; panel log terminal dùng trong
-  sheet log cập nhật — `UpdateLogSheet` ở `Sources/UpdaterUserDriver.swift:538`
-  bọc nó qua `TerminalLogPanel`. (Hàng đợi batch từng nằm ở đây,
+  `SettingsView` / `UserModeView` / thẻ chi tiết; panel log terminal
+  (`TerminalLogPanel`) nay chỉ dùng cho sheet log của Extension Updater ở
+  `Sources/SettingsView.swift:168`. Luồng cập nhật app tự vẽ scene riêng —
+  xem [updates.md](updates.md). (Hàng đợi batch từng nằm ở đây,
   nay ở `Features/BatchConvert/` — xem [batch-convert.md](batch-convert.md).)
 - **Test:** `StatusItemMenuTests` 7, `MenuBarIconStateTests` 7,
   `MenuBarDiagnosticsTests` 16, `ActivationPolicyTests` 8,

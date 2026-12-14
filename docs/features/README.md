@@ -6,7 +6,7 @@ agent mode nằm trong `Main` và được đếm riêng vì nó điều khiển
 Mỗi hàng trỏ tới một tài liệu chi tiết trong cùng thư mục này (tên file kebab-case).
 
 Nhóm theo luồng người dùng: **convert** (từ màn hình chính tới kết quả), **vòng đời**
-(setup, intro, migration, keep-settings, store-button), **sức khoẻ-ký** (health, resign,
+(setup, intro, migration, keep-settings, store-button, updates), **sức khoẻ-ký** (health, resign,
 shortcuts và các thành phần dùng chung), **vỏ app** (giao diện chung, chế độ agent,
 âm thanh, ngôn ngữ, about, cài đặt nâng cao).
 
@@ -30,6 +30,7 @@ shortcuts và các thành phần dùng chung), **vỏ app** (giao diện chung, 
 | [Migration](migration.md) | Di chuyển một lần từ bản cũ 1.4.0 sang bản mới: mang settings và lịch sử convert | `Sources/Features/Migration/` |
 | [KeepSettings](keep-settings.md) | Mang dữ liệu cài đặt đã lưu của extension từ trình duyệt sang bản Safari | `Sources/Features/KeepSettings/` |
 | [StoreButton](store-button.md) | Đăng ký lại extension của chính app với PlugInKit và mở Cài đặt Safari | `Sources/Features/StoreButton/` |
+| [Updates](updates.md) | Luồng cập nhật app: sân khấu "khoang trang bị" (vịt, thùng đồ, 8 pha), thanh tiến trình, chi tiết kỹ thuật gấp gọn | `Sources/Features/Updates/` |
 
 ## Sức khoẻ-ký
 
