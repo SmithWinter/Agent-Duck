@@ -54,6 +54,15 @@ public enum ParseCheck {
     // MARK: - JavaScript
 
     private static func checkScript(_ source: String) -> Outcome {
+        // The source goes to JavaScriptCore as a C string, which ends at the first
+        // NUL, so a file carrying one would be parsed only up to that byte and a
+        // syntax error after it would come back as a pass. Fail closed instead, and
+        // name the byte that stopped the check.
+        if let nul = source.utf8.firstIndex(of: 0) {
+            let offset = source.utf8.distance(from: source.utf8.startIndex, to: nul)
+            return .failed(offset: offset, message: "source contains a NUL byte")
+        }
+
         guard let context = JSGlobalContextCreate(nil) else {
             return .unavailable(reason: "could not create a JavaScriptCore context")
         }

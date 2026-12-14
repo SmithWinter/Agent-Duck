@@ -717,6 +717,31 @@ final class TransformTests: XCTestCase {
         XCTAssertEqual(ParseCheck.check(Array("export const a = 1;".utf8), language: .module), .ok)
     }
 
+    /// A source carrying a NUL byte was parsed only up to it, so a file whose
+    /// syntax was broken after the NUL came back `ok` — a post-condition saying it
+    /// checked something it never read. Fail closed, and say which byte.
+    func testParseCheckRejectsASourceWithANULByte() throws {
+        let bytes = Array("var a = 1;\u{0}))".utf8)
+
+        let outcome = ParseCheck.check(bytes, language: .javascript)
+
+        guard case let .failed(offset, message) = outcome else {
+            return XCTFail("expected a parse failure, got \(outcome)")
+        }
+        XCTAssertEqual(offset, 10)
+        XCTAssertTrue(message.contains("NUL"), message)
+    }
+
+    /// A module reaches the same check after its declarations are blanked, so the
+    /// NUL is refused there too rather than read as the end of the file.
+    func testParseCheckRejectsAModuleWithANULByte() {
+        let bytes = Array("export const a = 1;\u{0}))".utf8)
+
+        guard case .failed = ParseCheck.check(bytes, language: .module) else {
+            return XCTFail("expected a parse failure")
+        }
+    }
+
     // MARK: - ES modules are checked, not skipped
 
     /// The whole point of the neutralisation: a module's expressions are parsed.

@@ -221,6 +221,12 @@ Giới hạn còn lại: `await` ở top level cũng chỉ hợp lệ trong modu
 dùng nó sẽ bị báo sai theo đúng cách này. Chưa gặp file thật nào như vậy; khi gặp,
 cách xử lý phải giữ được offset chứ không được bỏ qua parse check.
 
+**Byte NUL.** `JSCheckScriptSyntax` nhận nguồn dưới dạng chuỗi C, kết thúc ở byte
+NUL đầu tiên, nên một file chứa NUL chỉ được parse tới đó — lỗi cú pháp phía sau
+sẽ trả về pass giả. Nguồn chứa `0x00` vì vậy bị từ chối thẳng với offset của byte
+đó và thông điệp `source contains a NUL byte`; đây là fail-closed, không phải
+`PARSE_CHECK_UNAVAILABLE`.
+
 Nhận diện module phải theo **nội dung**, không theo đuôi file: một `.js` có
 `import`/`export` ở top level là module, và nếu đọc nó như script cổ điển thì
 `JSCheckScriptSyntax` từ chối **mọi** phép sửa hợp lệ trên đó — biến một
