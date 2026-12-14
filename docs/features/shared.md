@@ -113,7 +113,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 | `Sources/Features/Shared/ModeCopy.swift` | Đọc copy theo mode trong view | struct `:10`, `callAsFunction` `:13` |
 | `Sources/Features/Shared/LogExcerpt.swift` | 20 dòng cuối của log | `lineCount` `:9`, `tail(of:)` `:12` |
 | `Sources/Features/Shared/OriginLabel.swift` | Chip nguồn extension trên hàng và thẻ chi tiết | struct `:9`, `textKey(for:)` `:44`, `symbol(for:)` `:56`, `label(mode:)` `:96` |
-| `Sources/Features/Shared/TerminalLogView.swift` | Panel log kiểu terminal với reveal từng dòng | `TerminalReveal` `:6`, `advance` `:18`, `window(of:)` `:30`, struct `:41` |
+| `Sources/Features/Shared/TerminalLogView.swift` | Panel log kiểu terminal với reveal từng dòng | `TerminalReveal` `:5`, `advance` `:18`, `window(of:)` `:30`, struct `:41`, `TerminalLogPanel` `:161` |
 
 ## Trạng thái hiện tại
 
@@ -123,9 +123,10 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
   `Features/ChromeImport`, `Features/KeepSettings`, `Features/Setup`; filter và
   glyph dùng ở `SettingsView` / `UserModeView`; `ExternalRequestDialog` dùng ở
   `Sources/App.swift:307,330`; `ExtensionRecovery.run` chạy lúc khởi động ở
-  `Sources/ConverterViewModel+Lifecycle.swift:18`; origin label và panel log
-  terminal dùng ở `SettingsView` / `UserModeView` / `UpdaterUserDriver` / thẻ
-  chi tiết. (Hàng đợi batch từng nằm ở đây,
+  `Sources/ConverterViewModel+Lifecycle.swift:18`; origin label dùng ở
+  `SettingsView` / `UserModeView` / thẻ chi tiết; panel log terminal dùng trong
+  sheet log cập nhật — `UpdateLogSheet` ở `Sources/UpdaterUserDriver.swift:538`
+  bọc nó qua `TerminalLogPanel`. (Hàng đợi batch từng nằm ở đây,
   nay ở `Features/BatchConvert/` — xem [batch-convert.md](batch-convert.md).)
 - **Test:** `StatusItemMenuTests` 7, `MenuBarIconStateTests` 7,
   `MenuBarDiagnosticsTests` 16, `ActivationPolicyTests` 8,
