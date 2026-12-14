@@ -75,6 +75,7 @@ trạng thái hiện tại và cách kiểm chứng.
 |---|---|
 | [runbook/engine.md](runbook/engine.md) | Chạy engine bằng tay, đọc JSONL, version negotiation, error code theo stage, cancel và thư mục tạm, sự cố thường gặp |
 | [runbook/batch-test.md](runbook/batch-test.md) | Test đồng loạt: random 10 extension Chrome, convert bằng engine, theo dõi log và đọc summary |
+| [runbook/test-gate.md](runbook/test-gate.md) | Cổng test trước khi ship: cách chạy `scripts/test.sh` và suite engine, chạy hẹp một lớp test, và flake LaunchServices đã biết (retry nguyên văn) |
 | [constraints.md](constraints.md) | Mười ràng buộc không thể thay đổi (C1–C10), mỗi cái có lý do, bằng chứng trong repo, dấu hiệu vi phạm |
 | [risk-register.md](risk-register.md) | Mười rủi ro (R-01–R-10) với khả năng, tác động, cách giảm, dấu hiệu nhận biết sớm |
 
