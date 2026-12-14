@@ -183,7 +183,11 @@ struct FeedbackSheet: View {
 
     /// The fallback: the report on disk, and the path in the sheet.
     private func saveInstead() {
-        switch ReportStore.write(DiagnosticsExport.report(DiagnosticsExport.liveInput())) {
+        let text = ReportStore.text(title: trimmedTitle,
+                                    whatHappened: whatHappened,
+                                    entries: entries,
+                                    report: DiagnosticsExport.report(DiagnosticsExport.liveInput()))
+        switch ReportStore.write(text) {
         case .saved(let url):
             problem = copy("report.send.failed_saved", mode: mode, args: [url.path])
         case .failed:

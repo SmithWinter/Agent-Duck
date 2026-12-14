@@ -10,7 +10,7 @@ import Foundation
 /// not go through. The report is written here instead, and the form tells the user
 /// where it is so they can send it themselves. No mail client is opened: a machine
 /// with no mail account would have nowhere to go, and the file is the same report
-/// either way.
+/// either way — the same fields, built from the same values the post would carry.
 @MainActor
 enum ReportStore {
     enum Outcome: Equatable {
@@ -18,6 +18,25 @@ enum ReportStore {
         case saved(URL)
         /// The report could not be written.
         case failed
+    }
+
+    /// The report as text: the user's title and words, then the stats, then the
+    /// diagnostics report. Exactly the fields `ReportUploader.payload` posts, so the
+    /// sentence that says the report was saved stays true — the title and the body
+    /// are what nobody else can supply, and losing them in the fallback loses the
+    /// report.
+    static func text(title: String,
+                     whatHappened: String,
+                     entries: [ConversionStat],
+                     report: String) -> String {
+        var sections = ["Title: \(StatsReport.subject(title))"]
+        let body = whatHappened.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !body.isEmpty {
+            sections.append("What happened:\n\(body)")
+        }
+        sections.append("Stats\n\(StatsReport.statsBlock(entries))")
+        sections.append(report)
+        return sections.joined(separator: "\n\n")
     }
 
     /// Writes the report and says where it went.
