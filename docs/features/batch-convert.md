@@ -11,7 +11,7 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
 ## Người dùng thấy gì
 
 1. **Bắt đầu một lô.** Ba đường vào: thả nhiều file lên cửa sổ chính
-   (`handleDrop` với `providers.count > 1`, `Sources/UserModeView.swift:727`, gọi
+   (`handleDrop` với `providers.count > 1`, `Sources/UserModeView.swift:827`, gọi
    `BatchConvert.loadURLs` `:732` rồi `startBatch` `:778`); chọn nhiều file trong bảng
    chọn (`pickInput(allowBatch:)` với `panel.urls.count > 1`,
    `Sources/ConverterViewModel.swift:943-962`, gọi `BatchConvert.start` ở `:957`); hoặc chọn
@@ -58,7 +58,7 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
 | `Sources/Features/Main/WorkspaceGrid.swift` | Lưới thẻ trong lúc lô chạy | `WorkspaceGrid` `:11`, `minCardWidth` `:21`, `cards` `:78`, `QueueCard` `:108`, pill `:161`, thân thẻ `:194` |
 | `Sources/Features/BatchConvert/ConversionQueueView.swift` | Panel kết quả sau khi lô xong (và panel tiến độ của chính nó) | struct `:8`, tiêu đề `:50`, dòng phụ `:55`, well các hàng `:72`, một hàng `:87` |
 | `Sources/Features/Main/DropRejection.swift` | Hàng lỗi cho vật bị từ chối khi thả nhiều | `queueItems` `:42`, `DroppedItemError` `:56` |
-| `Sources/UserModeView.swift` | Chọn bề mặt của lô trong cột action | `actionColumn` `:198`, `queue.showsWorkspaceGrid` `:204`, `showsQueuePanel` `:230`, `handleDrop` `:727`, `startBatch` `:778` |
+| `Sources/UserModeView.swift` | Chọn bề mặt của lô trong cột action | `actionColumn` `:219`, `queue.showsWorkspaceGrid` `:225`, `showsQueuePanel` `:251`, `handleDrop` `:827`, `startBatch` `:881` |
 | `Sources/ConverterViewModel.swift` | Mỗi mục trong lô chạy một phiên convert như luồng đơn | `pickInput(allowBatch:)` `:943`, `userConvert` `:333`, `userRunEnded` để queue nhận kết thúc |
 
 ## Trạng thái hiện tại
@@ -76,7 +76,7 @@ trong cửa sổ chính** ở cột action; không còn sheet modal.
   (`WorkspaceGrid`) khi `queue.showsWorkspaceGrid`, panel hàng (`ConversionQueueView`) khi
   lô đã xong nhưng còn hàng.
 - **Giới hạn (có chủ ý).** Workspace nhận **một lô tại một điểm**: khi lô đang chạy, thả
-  thêm file bị từ chối vì `canReselect`/`canPickInput` false (`Sources/UserModeView.swift:728`,
+  thêm file bị từ chối vì `canReselect`/`canPickInput` false (`Sources/UserModeView.swift:828`,
   `Sources/ConverterViewModel.swift:271-275`). Các mục **chạy tuần tự từng cái** — engine chỉ
   chạy một process, `Sources/Core/CLILease.swift:3`; "inline" là về hiển thị, không phải
   chạy song song. Thẻ trong lưới là trạng thái read-only: không có nút riêng cho từng mục,
@@ -116,7 +116,7 @@ grep -n "BatchConvert.start" Sources/ConverterViewModel.swift   # :957, trong pi
 
 # 7. Cửa sổ chính không còn sheet hàng đợi, và chọn bề mặt theo luật của queue.
 grep -c "sheet(isPresented: \$queue.isPresented)" Sources/App.swift      # 0 — không còn sheet
-grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # :204 — lưới thẻ khi lô chạy
+grep -n "queue.showsWorkspaceGrid" Sources/UserModeView.swift            # :225 — lưới thẻ khi lô chạy
 grep -n "struct WorkspaceGrid" Sources/Features/Main/WorkspaceGrid.swift # :11 — lưới thẻ tồn tại
 python3 -I scripts/gen-copy.py --check                                   # exit 0
 ```

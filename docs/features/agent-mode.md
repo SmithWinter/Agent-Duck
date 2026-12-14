@@ -54,7 +54,7 @@ cross-fade 150 ms giữa hai trạng thái của mark (`DuckScene.crossfade` =
 - Cửa sổ chính ở agent mode có lưới 3% (`AgentGridTexture`) và một hàng route
   "Thành phố Chromium → Căn cứ Tác chiến Safari" (`main.route.from` /
   `main.route.to`) với một thùng hàng chạy theo tiến độ convert
-  (`Sources/Features/Main/AgentChrome.swift:36-68`, `UserModeView.swift:193-195`).
+  (`Sources/Features/Main/AgentChrome.swift:36-68`, `UserModeView.swift:221-223`).
 - Thẻ báo đã giao (delivered) ở agent mode đóng tem "TUYỆT MẬT / CLASSIFIED"
   (`AgentStamp`, `Sources/Design/Components.swift:173`) và chỉ phát `stamp.caf`;
   ở standard mode cùng vị trí phát `chime.caf` (`Sources/Features/Main/MainCards.swift:170-171`).

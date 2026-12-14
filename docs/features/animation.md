@@ -64,7 +64,7 @@ grep -rn 'modifier(Pulse(\|modifier(Squash(\|modifier(Shake(\|modifier(StampIn('
 # kỳ vọng (12 dòng): Pulse ở UserModeView.swift:370, IntroView.swift:65,
 #   HealthBanner.swift:51, AgentChrome.swift:66, Theme.swift:553;
 #   Shake ở UserModeView.swift:380 và ConversionQueueView.swift:331;
-#   Squash ở DropGlyph.swift:45; StampIn ở UserModeView.swift:1671,
+#   Squash ở DropGlyph.swift:45; StampIn ở UserModeView.swift:1711,
 #   IntroTourPages.swift:43, ConversionQueueView.swift:39 và MainCards.swift:165
 
 # 2. RouteRun chỉ được dùng ở agent mode.
