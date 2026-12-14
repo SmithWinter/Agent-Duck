@@ -8,6 +8,7 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 - **Trạm nhận danh hiệu gọi mới** (`com.smithwinter.agentduck`, `b57f1bfc`): app, crate Safari bên cạnh và widget đều treo id mới, và mọi manifest gọi chúng bằng id cũng treo theo.
 - **Hàng mới xuất kho mang dấu mới** (`c12abe0a`): một phi vụ chuyển đổi mới đóng gói app thành `com.agentduck.<extension>`. Thùng đã nằm trên kệ giữ nguyên dấu lúc nhập kho, và sổ vẫn ghi chúng là của trạm.
 - **Tủ đồ đi theo trạm** (`d90cddca`): ca đầu tiên, quản kho bê toàn bộ preference đang ký dưới danh hiệu cũ sang danh hiệu mới, một lần — nên bảng điều khiển mở ra với cài đặt của người trực, không phải mặc định trắng. Thay đổi sau đó của người trực giữ nguyên.
+- **Safari có thể ghi crate đang tắt sau bản cập nhật này**: danh hiệu đã đổi nên Safari coi extension của trạm như mới nhập kho. Bạn gạt lại trong phần cài đặt extension của Safari; đồ crate đang giữ có thể phải xếp lại.
 
 ## 3.0.16 — 2026-12-14
 

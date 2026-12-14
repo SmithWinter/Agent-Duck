@@ -8,6 +8,7 @@ What changed in each version of Agent Duck, newest first.
 - **The app answers to `com.smithwinter.agentduck`** (`b57f1bfc`): the app, its Safari extension and its widget carry the new identifier, and so does everything that names them by id.
 - **New conversions are stamped `com.agentduck.<extension>`** (`c12abe0a`): the app a conversion installs carries the new prefix. Extensions you converted earlier keep the identifier they were installed with, and the list still recognises them as yours.
 - **Your settings come over on the first launch** (`d90cddca`): the preferences filed under the previous identifier are copied into the new one once, so the app opens with your settings instead of fresh defaults. A change you make afterwards stays yours.
+- **Safari may list the extension as off after this update**: with the identifier changed, Safari treats the app's extension as newly installed. Turn it back on in Safari's extensions settings; content the extension kept may need setting up again.
 
 ## 3.0.16 — 2026-12-14
 

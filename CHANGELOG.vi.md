@@ -8,6 +8,7 @@ Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở
 - **App mang định danh `com.smithwinter.agentduck`** (`b57f1bfc`): app, extension Safari đi kèm và widget đều mang định danh mới, cùng mọi thứ gọi chúng bằng id.
 - **Bản chuyển mới đóng dấu `com.agentduck.<extension>`** (`c12abe0a`): app mà một lần chuyển cài đặt mang tiền tố mới. Extensions bạn chuyển trước đó giữ nguyên định danh đã cài, và danh sách vẫn nhận ra chúng là của bạn.
 - **Cài đặt đi theo ở lần chạy đầu** (`d90cddca`): preference đang nằm dưới định danh cũ được chép sang định danh mới một lần, nên app mở ra với cài đặt của bạn chứ không phải mặc định. Giá trị bạn đổi sau đó vẫn là của bạn.
+- **Safari có thể hiển thị extension đang tắt sau bản cập nhật này**: định danh đã đổi nên Safari coi extension của app như mới cài. Bạn bật lại trong phần cài đặt extension của Safari; nội dung extension từng lưu có thể phải thiết lập lại.
 
 ## 3.0.16 — 2026-12-14
 
