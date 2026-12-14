@@ -1027,12 +1027,9 @@ struct RecentConversions: View {
                     summary
                     searchRow
                     if filtered.isEmpty && filteredNative.isEmpty {
-                        // An empty query here means the "needs attention" filter
-                        // found nothing, so the message names that instead of
-                        // quoting "".
-                        Text(verbatim: query.isEmpty
-                             ? copy("search.extensions.none_flagged", mode: mode)
-                             : copy("search.extensions.empty", mode: mode, args: [query]))
+                        // The sentence names what emptied the list, so a filter that
+                        // matched no row never claims nothing needs attention.
+                        Text(verbatim: emptyListCopy)
                             .font(Theme.Font.caption())
                             .foregroundStyle(Theme.Colors.mute)
                             .fixedSize(horizontal: false, vertical: true)
@@ -1187,6 +1184,13 @@ struct RecentConversions: View {
                                   issues: healthMonitor.issues,
                                   origins: recordOrigins(history.records),
                                   origin: originFilter)
+    }
+
+    /// What an empty list says: the reason names what emptied it, so a filter that
+    /// matched no row never claims nothing needs attention.
+    private var emptyListCopy: String {
+        let reason = ExtensionListFilter.emptyReason(query: query, onlyProblems: onlyProblems)
+        return copy(reason.key, mode: mode, args: reason.args)
     }
 
     /// The installed origin of every record, keyed by record id. `installedOrigin`

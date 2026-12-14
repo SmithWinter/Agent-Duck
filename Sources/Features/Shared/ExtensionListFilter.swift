@@ -56,6 +56,43 @@ enum ExtensionListFilter {
         }
     }
 
+    /// Why a list came out empty, and the copy that says so. The sentence has to
+    /// name what emptied the list: a search, the "needs attention" switch, or the
+    /// origin group the chips narrowed to.
+    enum EmptyListReason: Equatable {
+        /// The search matched nothing.
+        case query(String)
+        /// The "needs attention" switch found nothing to flag.
+        case noProblems
+        /// The origin group the chips narrowed to has no row.
+        case filteredOut
+
+        /// The copy key that explains this emptiness.
+        var key: String {
+            switch self {
+            case .query: return "search.extensions.empty"
+            case .noProblems: return "search.extensions.none_flagged"
+            case .filteredOut: return "search.extensions.filtered_empty"
+            }
+        }
+
+        /// The arguments that copy takes.
+        var args: [CVarArg] {
+            switch self {
+            case let .query(text): return [text]
+            case .noProblems, .filteredOut: return []
+            }
+        }
+    }
+
+    /// Which sentence an empty list shows, from what narrowed it. The search comes
+    /// first: a query the filter trims away matched everything, so it cannot be
+    /// what emptied the list.
+    static func emptyReason(query: String, onlyProblems: Bool) -> EmptyListReason {
+        if !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty { return .query(query) }
+        return onlyProblems ? .noProblems : .filteredOut
+    }
+
     /// True when `text` matches `query` under the same folding `apply` uses — an
     /// empty query matches everything. For lists of things that are not records,
     /// such as the native extension hosts.

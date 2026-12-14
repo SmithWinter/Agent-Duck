@@ -282,6 +282,7 @@
 "reveal.off.line" = "Mission accomplished, Agent D. Back to being a regular duck.";
 "reveal.stamp.text" = "TUYỆT MẬT / CLASSIFIED";
 "search.extensions.empty" = "No crate answers to “%@”.";
+"search.extensions.filtered_empty" = "Nothing in this group.";
 "search.extensions.none_flagged" = "Nothing's flagged.";
 "search.extensions.origin.all" = "All";
 "search.extensions.placeholder" = "Search the crates";

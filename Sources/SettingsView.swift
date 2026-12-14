@@ -674,11 +674,9 @@ struct SettingsView: View {
                     .padding(.vertical, Theme.Space.md)
             } else if filteredRecords.isEmpty && filteredNative.isEmpty {
                 SettingsDivider()
-                // An empty query here means the "needs attention" switch found
-                // nothing, so the message names that instead of quoting "".
-                Text(verbatim: query.isEmpty
-                     ? copy("search.extensions.none_flagged", mode: mode)
-                     : copy("search.extensions.empty", mode: mode, args: [query]))
+                // The sentence names what emptied the list, so a filter that
+                // matched no row never claims nothing needs attention.
+                Text(verbatim: emptyListCopy)
                     .font(Theme.Font.caption())
                     .foregroundStyle(Theme.Colors.mute)
                     .fixedSize(horizontal: false, vertical: true)
@@ -828,6 +826,13 @@ struct SettingsView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+
+    /// What an empty list says: the reason names what emptied it, so a filter that
+    /// matched no row never claims nothing needs attention.
+    private var emptyListCopy: String {
+        let reason = ExtensionListFilter.emptyReason(query: query, onlyProblems: onlyProblems)
+        return copy(reason.key, mode: mode, args: reason.args)
     }
 
     /// The native hosts the search and the filter keep.

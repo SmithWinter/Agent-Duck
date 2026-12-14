@@ -182,6 +182,40 @@ final class ExtensionListFilterTests: XCTestCase {
         XCTAssertEqual(sections.map(\.count), [1, 1, 1, 1])
     }
 
+    // MARK: - What an empty list says
+
+    func testASearchThatMatchedNothingQuotesTheSearch() {
+        let reason = ExtensionListFilter.emptyReason(query: "dark", onlyProblems: false)
+
+        XCTAssertEqual(reason.key, "search.extensions.empty")
+        XCTAssertEqual(reason.args.count, 1)
+        XCTAssertEqual(reason.args.first as? String, "dark")
+    }
+
+    func testTheNeedsAttentionSwitchReportsNothingFlagged() {
+        let reason = ExtensionListFilter.emptyReason(query: "", onlyProblems: true)
+
+        XCTAssertEqual(reason.key, "search.extensions.none_flagged")
+        XCTAssertTrue(reason.args.isEmpty)
+    }
+
+    /// The origin chips can empty a list with no search and no health switch. That
+    /// list has extensions, so it must not claim nothing needs attention: it says
+    /// the group is empty.
+    func testAnOriginFilterThatMatchedNothingNamesTheGroup() {
+        let reason = ExtensionListFilter.emptyReason(query: "", onlyProblems: false)
+
+        XCTAssertEqual(reason.key, "search.extensions.filtered_empty")
+        XCTAssertTrue(reason.args.isEmpty)
+    }
+
+    func testAWhitespaceQueryIsNotASearch() {
+        let reason = ExtensionListFilter.emptyReason(query: "   ", onlyProblems: false)
+
+        XCTAssertEqual(reason.key, "search.extensions.filtered_empty",
+                       "a query the filter trims away did not empty the list")
+    }
+
     private func native(_ name: String, origin: ExtensionOrigin = .native) -> NativeExtensionEntry {
         NativeExtensionEntry(ExtensionRecovery.Found(
             name: name, appName: name, installedPath: "/Applications/\(name).app",

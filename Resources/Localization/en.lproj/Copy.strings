@@ -282,6 +282,7 @@
 "reveal.off.line" = "Mission accomplished, Agent D. Back to being a regular duck.";
 "reveal.stamp.text" = "AGENT MODE ACTIVE";
 "search.extensions.empty" = "No extension matches “%@”.";
+"search.extensions.filtered_empty" = "No extension in this group.";
 "search.extensions.none_flagged" = "Nothing needs attention.";
 "search.extensions.origin.all" = "All";
 "search.extensions.placeholder" = "Search extensions";

@@ -131,7 +131,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 - **Test:** `StatusItemMenuTests` 7, `MenuBarIconStateTests` 7,
   `MenuBarDiagnosticsTests` 16, `ActivationPolicyTests` 8,
   `ExtensionRecoveryTests` 22,
-  `ExtensionListFilterTests` 7, `ConversionStatsTests` 23.
+  `ExtensionListFilterTests` 17, `ConversionStatsTests` 23.
 - **Chưa:** không có test end-to-end cho việc bấm icon thanh menu mở menu thật
   (phần `install()` bị bỏ qua khi chạy test host — `Sources/App.swift:253`), nên
   hành vi click chỉ được kiểm qua `StatusItemMenuTests` đọc menu dựng sẵn.

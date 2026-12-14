@@ -282,6 +282,7 @@
 "reveal.off.line" = "Nhiệm vụ hoàn thành, Đặc vụ D. Về lại làm vịt thường thôi.";
 "reveal.stamp.text" = "ĐÃ KÍCH HOẠT CHẾ ĐỘ ĐẶC VỤ";
 "search.extensions.empty" = "Không có extension nào khớp “%@”.";
+"search.extensions.filtered_empty" = "Không có extension nào trong nhóm này.";
 "search.extensions.none_flagged" = "Không có gì cần chú ý.";
 "search.extensions.origin.all" = "Tất cả";
 "search.extensions.placeholder" = "Tìm extension";

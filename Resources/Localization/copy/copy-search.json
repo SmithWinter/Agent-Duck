@@ -39,6 +39,16 @@
       "vi": "Không có gì bị gắn cờ."
     }
   },
+  "search.extensions.filtered_empty": {
+    "standard": {
+      "en": "No extension in this group.",
+      "vi": "Không có extension nào trong nhóm này."
+    },
+    "agent": {
+      "en": "Nothing in this group.",
+      "vi": "Không có thùng nào trong nhóm này."
+    }
+  },
   "search.recent.placeholder": {
     "standard": {
       "en": "Search",
