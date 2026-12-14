@@ -23,12 +23,36 @@ struct CertificateExpiryDialog: View {
         date.formatted(Date.FormatStyle(date: .long, time: .omitted).locale(AppLanguage.locale))
     }
 
+    /// Where the Renew button goes.
+    enum Destination: Equatable {
+        /// The installed Xcode, where the certificate is replaced.
+        case app(URL)
+        /// The App Store page, for a Mac that has no Xcode to open.
+        case installPage
+    }
+
+    /// The installed Xcode, or the page where the user can get one.
+    ///
+    /// `installedXcodeApp()` answers nil on a Mac with only the command line tools,
+    /// and the button used to return without a word: pressing the main action of a
+    /// warning did nothing. Renewing needs Xcode, so the way to renew without it is
+    /// to install it.
+    static func openXcodeDestination(xcodeApp: URL?) -> Destination {
+        guard let xcodeApp else { return .installPage }
+        return .app(xcodeApp)
+    }
+
     /// Opens the installed Xcode, where the certificate is renewed. The lookup
     /// runs off the main actor, so the button stays responsive while it finishes.
     static func openXcode() {
-        Task {
-            guard let app = await ToolchainProbe.shared.installedXcodeApp() else { return }
-            NSWorkspace.shared.open(app)
+        Task { @MainActor in
+            let app = await ToolchainProbe.shared.installedXcodeApp()
+            switch openXcodeDestination(xcodeApp: app) {
+            case .app(let url):
+                NSWorkspace.shared.open(url)
+            case .installPage:
+                ConverterViewModel.shared.openXcodeInstall()
+            }
         }
     }
 

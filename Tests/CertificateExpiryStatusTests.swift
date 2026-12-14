@@ -49,4 +49,16 @@ final class CertificateExpiryStatusTests: XCTestCase {
         let inAYear = Date().addingTimeInterval(365 * day)
         XCTAssertEqual(CertificateExpiryMonitor.status(expires: inAYear), .ok(expires: inAYear))
     }
+
+    /// The Renew button opens Xcode, where the certificate is replaced. A Mac with
+    /// only the command line tools has nothing to open, and that used to be a
+    /// button that did nothing; it goes to the App Store page instead.
+    func testRenewOpensXcodeOrItsInstallPage() {
+        let xcode = URL(fileURLWithPath: "/Applications/Xcode.app")
+
+        XCTAssertEqual(CertificateExpiryDialog.openXcodeDestination(xcodeApp: xcode),
+                       .app(xcode))
+        XCTAssertEqual(CertificateExpiryDialog.openXcodeDestination(xcodeApp: nil),
+                       .installPage)
+    }
 }
