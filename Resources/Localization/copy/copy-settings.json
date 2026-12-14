@@ -1154,5 +1154,55 @@
       "en": "This Mac already has those settings.",
       "vi": "Máy này đã có đúng những cài đặt đó."
     }
+  },
+  "settings.extensions.trash_failed.title_one": {
+    "standard": {
+      "en": "Couldn't move %@ to the Trash",
+      "vi": "Không chuyển được %@ vào Thùng rác"
+    },
+    "agent": {
+      "en": "Couldn't clear %@ off the base",
+      "vi": "Chưa dọn được %@ khỏi căn cứ"
+    }
+  },
+  "settings.extensions.trash_failed.title_many": {
+    "standard": {
+      "en": "Couldn't move %d extensions to the Trash",
+      "vi": "Không chuyển được %d extension vào Thùng rác"
+    },
+    "agent": {
+      "en": "Couldn't clear %d crates off the base",
+      "vi": "Chưa dọn được %d thùng hàng khỏi căn cứ"
+    }
+  },
+  "settings.extensions.trash_failed.detail": {
+    "standard": {
+      "en": "Agent Duck removed it from the list, but the app is still on disk and Safari can still load it. Quit Safari or delete it in Finder.",
+      "vi": "Agent Duck đã gỡ khỏi danh sách, nhưng app vẫn còn trên ổ đĩa và Safari vẫn tải được. Hãy thoát Safari hoặc xoá thủ công trong Finder."
+    },
+    "agent": {
+      "en": "Scrubbed from the roster, yet the crate is still on disk and Safari can still load it. Quit Safari or clear it out in Finder.",
+      "vi": "Đã xoá khỏi danh sách nhưng thùng hàng vẫn còn trên ổ đĩa và Safari vẫn tải được. Hãy thoát Safari hoặc dọn thủ công trong Finder."
+    }
+  },
+  "settings.extensions.trash_failed.retry": {
+    "standard": {
+      "en": "Try Again",
+      "vi": "Thử xoá lại"
+    },
+    "agent": {
+      "en": "Retry Sweep",
+      "vi": "Thử dọn lại"
+    }
+  },
+  "settings.extensions.trash_failed.dismiss": {
+    "standard": {
+      "en": "Dismiss",
+      "vi": "Bỏ qua"
+    },
+    "agent": {
+      "en": "Dismiss",
+      "vi": "Bỏ qua"
+    }
   }
 }

@@ -409,6 +409,11 @@
 "settings.extensions.store_button.turn_on" = "Turn On in Safari";
 "settings.extensions.store_updates.caption" = "Also adds Agent Duck to your login items, so checks run after you sign in.";
 "settings.extensions.store_updates.weekly" = "Check Chrome Web Store weekly for extension updates";
+"settings.extensions.trash_failed.detail" = "Agent Duck removed it from the list, but the app is still on disk and Safari can still load it. Quit Safari or delete it in Finder.";
+"settings.extensions.trash_failed.dismiss" = "Dismiss";
+"settings.extensions.trash_failed.retry" = "Try Again";
+"settings.extensions.trash_failed.title_many" = "Couldn't move %d extensions to the Trash";
+"settings.extensions.trash_failed.title_one" = "Couldn't move %@ to the Trash";
 "settings.general.agentmode.subtitle" = "Enable Agent D storyline, smuggling route, and mission stamps.";
 "settings.general.agentmode.title" = "Agent Mode";
 "settings.general.feedback.action" = "Report a Problem…";
@@ -521,6 +526,7 @@
 "undo.removal.hint" = "The app and its Safari registration go in 15 seconds.";
 "undo.removal.superseded" = "The earlier removal of %@ is final now.";
 "undo.removal.title" = "%@ removed";
+"undo.removal.undone" = "Restored %@";
 "uninstall.confirm.action.cancel" = "Cancel";
 "uninstall.confirm.action.delete" = "Remove Extension";
 "uninstall.confirm.description" = "This will delete the app bundle from ~/Applications, unregister it from Safari, and remove stored preferences. This action cannot be undone.";

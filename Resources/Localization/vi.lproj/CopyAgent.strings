@@ -409,6 +409,11 @@
 "settings.extensions.store_button.turn_on" = "Bật trong Safari";
 "settings.extensions.store_updates.caption" = "Đồng thời thêm Agent Duck vào mục đăng nhập, để kiểm tra chạy sau khi bạn đăng nhập.";
 "settings.extensions.store_updates.weekly" = "Mỗi tuần ghé Chrome Web Store xem có bản mới không";
+"settings.extensions.trash_failed.detail" = "Đã xoá khỏi danh sách nhưng thùng hàng vẫn còn trên ổ đĩa và Safari vẫn tải được. Hãy thoát Safari hoặc dọn thủ công trong Finder.";
+"settings.extensions.trash_failed.dismiss" = "Bỏ qua";
+"settings.extensions.trash_failed.retry" = "Thử dọn lại";
+"settings.extensions.trash_failed.title_many" = "Chưa dọn được %d thùng hàng khỏi căn cứ";
+"settings.extensions.trash_failed.title_one" = "Chưa dọn được %@ khỏi căn cứ";
 "settings.general.agentmode.subtitle" = "Chế độ Đặc vụ đang bật. Tắt công tắc để trở lại Chế độ Tiêu chuẩn.";
 "settings.general.agentmode.title" = "Chế độ Đặc vụ";
 "settings.general.feedback.action" = "Nộp báo cáo…";
@@ -521,6 +526,7 @@
 "undo.removal.hint" = "App và giấy phép Safari sẽ bị xoá sau 15 giây.";
 "undo.removal.superseded" = "%@ giờ đã đi hẳn, không lấy lại được.";
 "undo.removal.title" = "Đã đưa %@ ra";
+"undo.removal.undone" = "Đã đưa %@ trở lại danh sách";
 "uninstall.confirm.action.cancel" = "Giữ lại";
 "uninstall.confirm.action.delete" = "Tiêu hủy sạch sẽ";
 "uninstall.confirm.description" = "Thao tác này xóa app, gỡ đăng ký khỏi Safari và xóa cài đặt đã lưu. Không thể hoàn tác.";

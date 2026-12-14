@@ -409,6 +409,11 @@
 "settings.extensions.store_button.turn_on" = "Switch It On in Safari";
 "settings.extensions.store_updates.caption" = "Also adds Agent Duck to your login items, so checks run after you sign in.";
 "settings.extensions.store_updates.weekly" = "Check the Chrome Web Store for new versions every week";
+"settings.extensions.trash_failed.detail" = "Scrubbed from the roster, yet the crate is still on disk and Safari can still load it. Quit Safari or clear it out in Finder.";
+"settings.extensions.trash_failed.dismiss" = "Dismiss";
+"settings.extensions.trash_failed.retry" = "Retry Sweep";
+"settings.extensions.trash_failed.title_many" = "Couldn't clear %d crates off the base";
+"settings.extensions.trash_failed.title_one" = "Couldn't clear %@ off the base";
 "settings.general.agentmode.subtitle" = "Agent D persona active. Switch off to return to standard utility UI.";
 "settings.general.agentmode.title" = "Agent Mode";
 "settings.general.feedback.action" = "File a Report…";
@@ -521,6 +526,7 @@
 "undo.removal.hint" = "The app and its Safari clearance go in 15 seconds.";
 "undo.removal.superseded" = "%@ is gone for good now.";
 "undo.removal.title" = "%@ taken out";
+"undo.removal.undone" = "%@ is back on the roster";
 "uninstall.confirm.action.cancel" = "Keep It";
 "uninstall.confirm.action.delete" = "Purge All Traces";
 "uninstall.confirm.description" = "This deletes the app bundle, unregisters it from Safari and removes its stored settings. This can't be undone.";

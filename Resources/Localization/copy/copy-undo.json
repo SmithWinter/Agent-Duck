@@ -29,6 +29,16 @@
       "vi": "App và giấy phép Safari sẽ bị xoá sau 15 giây."
     }
   },
+  "undo.removal.undone": {
+    "standard": {
+      "en": "Restored %@",
+      "vi": "Đã khôi phục %@"
+    },
+    "agent": {
+      "en": "%@ is back on the roster",
+      "vi": "Đã đưa %@ trở lại danh sách"
+    }
+  },
   "uninstall.confirm.description_undoable": {
     "standard": {
       "en": "This removes the app, its Safari registration and its archived source. You get 15 seconds to undo.",
