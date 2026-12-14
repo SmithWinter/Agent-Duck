@@ -33,6 +33,9 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// running the update instead of a bare progress bar.
     private let updateLog = UpdateTerminalLog()
     private var logPanel: NSPanel?
+    /// The panel's hosting view, kept so the panel can be fitted to the height the
+    /// content reports after "Technical details" opens or closes.
+    private var logHosting: NSHostingView<UpdateUpgradeSheet>?
     private var logCancellation: (() -> Void)?
     /// Set once the postponed-relaunch line is in the log, so the line is not
     /// appended again on every poll tick.
@@ -163,11 +166,17 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         alert.addButton(withTitle: T("updates.found.later"))
         alert.addButton(withTitle: T("updates.found.skip"))
         switch activateAndRunModal(alert) {
-        case .alertFirstButtonReturn: reply(.install)
+        case .alertFirstButtonReturn:
+            // The user chose this release, so the scene can name it. A declined
+            // prompt names nothing: whatever runs later is a background download.
+            updateLog.setTargetVersion(version)
+            reply(.install)
         case .alertThirdButtonReturn:
+            updateLog.setTargetVersion(nil)
             onDeclineFoundUpdate?()
             reply(.skip)
         default:
+            updateLog.setTargetVersion(nil)
             onDeclineFoundUpdate?()
             reply(.dismiss)
         }
@@ -205,11 +214,13 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     // MARK: Download & extract
     //
-    // The download and extraction phases render as a terminal log panel: one line
-    // per phase, plus an in-place "$ Downloaded N%" line that updates as bytes
-    // arrive. `showRelaunchPostponed` adds the "waiting for background work" line
-    // when Sparkle defers the relaunch, so a postponed restart says so on screen
-    // instead of sitting silent.
+    // The download and extraction phases render as the gear-bay sheet: the step's
+    // name, a progress bar, and the duck being kitted out. The terminal lines are
+    // still buffered — they live behind the sheet's "Technical details" fold, so
+    // the byte counts are one click away instead of being the whole panel.
+    // `showRelaunchPostponed` moves the scene to its waiting step when Sparkle
+    // defers the relaunch, so a postponed restart says so instead of sitting
+    // silent.
 
     func showDownloadInitiated(cancellation: @escaping () -> Void) {
         dismissProgress()
@@ -217,6 +228,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         downloadReceived = 0
         resetTerminationRetry()
         updateLog.reset()
+        updateLog.setPhase(.downloading)
         updateLog.append(T("updates.log.download"))
         logCancellation = cancellation
         presentLogPanel()
@@ -240,6 +252,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         // offering a live-looking cancel button through extraction/install.
         updateLog.setCanCancel(false)
         logCancellation = nil
+        updateLog.setPhase(.extracting)
         updateLog.append(T("updates.log.extracting"))
     }
 
@@ -265,6 +278,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         logCancellation = nil
         if applicationTerminated {
             resetTerminationRetry()
+            updateLog.setPhase(.installing)
             updateLog.append(T("updates.log.installing"))
         } else {
             // The quit was declined or delayed, and Sparkle's installer waits for
@@ -279,6 +293,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             // callback, so the bound holds however often it fires, and only
             // the first report announces the retry.
             retryTermination = retryTerminatingApplication
+            updateLog.setPhase(.retryingQuit)
             if terminationRetry.isFirstReport {
                 updateLog.append(T("updates.log.installing"))
                 updateLog.append(T("updates.log.quit_retry"))
@@ -380,6 +395,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             retryTermination = nil
             // The download installs when the app quits, so the run is over: the
             // panel stops promising a relaunch and its done button comes back.
+            updateLog.setPhase(.installsOnQuit)
             updateLog.finish(T("updates.log.installs_on_quit"))
             return
         case .alreadySpent:
@@ -403,10 +419,14 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     func showRelaunchPostponed(_ postponed: Bool) {
         guard postponed else {
             postponedLogged = false
+            // The work it was waiting for is done, so the install is under way
+            // again: the scene returns from its waiting step.
+            updateLog.setPhase(.installing)
             return
         }
         guard !postponedLogged else { return }
         postponedLogged = true
+        updateLog.setPhase(.waitingForWork)
         updateLog.append(T("updates.log.waiting"))
         if logPanel == nil, updateLog.isRunning {
             presentLogPanel(forceFloat: true)
@@ -420,6 +440,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// "then relaunching…" on the last line, and no relaunch on the way.
     func showRelaunchDeferredToQuit() {
         postponedLogged = false
+        updateLog.setPhase(.installsOnQuit)
         updateLog.finish(T("updates.log.installs_on_quit"))
         // The app stays running and installs at quit, so say so on screen even
         // when the ready prompt had dismissed the panel on the manual path.
@@ -430,6 +451,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
 
     func showUpdateInstalledAndRelaunched(_ relaunched: Bool) async {
         dismissCheckAlert()
+        updateLog.setPhase(.done)
         updateLog.finish(T("updates.log.done"))
         let alert = NSAlert()
         alert.messageText = T("updates.installed.title")
@@ -444,6 +466,9 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         dismissProgress()
         resetTerminationRetry()
         updateLog.finish()
+        // The session and the release it named are both over: a later background
+        // download must not wear the version of an update the user declined.
+        updateLog.setTargetVersion(nil)
         // The update session is over, so the download's cancellation goes with it:
         // this is the teardown that owns it, since a panel's own teardown does not.
         logCancellation = nil
@@ -479,9 +504,10 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
     /// own the key window's sheet stack.
     private func presentLogPanel(forceFloat: Bool = false) {
         dismissLogPanel()
-        let sheet = UpdateLogSheet(log: updateLog,
-                                   onCancel: { [weak self] in self?.logCancellation?() },
-                                   onDone: { [weak self] in self?.dismissLogPanel() })
+        let sheet = UpdateUpgradeSheet(log: updateLog,
+                                       onCancel: { [weak self] in self?.logCancellation?() },
+                                       onDone: { [weak self] in self?.dismissLogPanel() },
+                                       onHeightChange: { [weak self] height in self?.fitLogPanel(to: height) })
         let hosting = NSHostingView(rootView: sheet)
         // Size the panel to its content, then fit that inside the window it will be
         // sheeted on. A fixed 600pt panel is wider than Setup (540) and the intro and
@@ -492,7 +518,7 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
         let width = Self.logPanelWidth(content: fitting.width, host: host?.contentLayoutRect.width)
         let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: width, height: max(fitting.height, 300)),
                             styleMask: [.titled, .closable], backing: .buffered, defer: false)
-        panel.title = T("updates.log.title")
+        panel.title = T("updates.upgrade.title")
         panel.contentView = hosting
         panel.isReleasedWhenClosed = false
         panel.delegate = self
@@ -505,6 +531,24 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             panel.makeKeyAndOrderFront(nil)
         }
         logPanel = panel
+        logHosting = hosting
+    }
+
+    /// Grows or shrinks the panel to the height its content reports. The content
+    /// measures itself after every layout, so opening "Technical details" fits
+    /// instead of clipping; the 300 pt floor stops a short phase from making the
+    /// panel jump on every progress tick.
+    private func fitLogPanel(to contentHeight: CGFloat) {
+        guard let panel = logPanel else { return }
+        let height = max(contentHeight, 300)
+        guard abs(panel.contentLayoutRect.height - height) > 1 else { return }
+        let width = panel.contentLayoutRect.width
+        // Applied on the next runloop: a size change from inside the layout pass
+        // that reported it re-enters SwiftUI's layout mid-update.
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.logPanel === panel else { return }
+            panel.setContentSize(NSSize(width: width, height: height))
+        }
     }
 
     /// The narrowest the log panel may be drawn. Below this the line grid and the
@@ -526,35 +570,12 @@ final class UpdaterUserDriver: NSObject, SPUUserDriver {
             panel.orderOut(nil)
         }
         logPanel = nil
+        logHosting = nil
         // The download's cancellation outlives this panel, and presenting a panel
         // dismisses whatever was up first: dropping it here would leave the download
         // panel's cancel button wired to nothing. It is dropped where the download
         // itself ends instead — extraction, install, a closed panel, or the teardown
         // of the whole update session.
-    }
-
-    /// The panel's content: the terminal log plus the cancel/done buttons. Observes
-    /// the log so new lines render as they arrive.
-    private struct UpdateLogSheet: View {
-        @ObservedObject var log: UpdateTerminalLog
-        let onCancel: () -> Void
-        let onDone: () -> Void
-
-        var body: some View {
-            // The cancel button only while the download can still be cancelled:
-            // past extraction/install the Sparkle cancellation closure is spent.
-            let canCancel = log.canOfferCancel
-            return TerminalLogPanel(title: T("updates.log.title"),
-                                    lines: log.displayLines,
-                                    isRunning: log.isRunning,
-                                    cancelTitle: canCancel ? T("updates.download.cancel") : nil,
-                                    onCancel: canCancel ? onCancel : nil,
-                                    onDone: onDone,
-                                    // The panel draws the titlebar for us; the
-                                    // drawn one would repeat the title under a
-                                    // second set of traffic-light dots.
-                                    showsHeader: false)
-        }
     }
 }
 
@@ -586,9 +607,9 @@ private final class CheckProgressPanel: NSPanel {
     override var canBecomeKey: Bool { true }
 }
 
-/// The checking panel's content: the spinner, the copy saying what runs, and the
-/// one way out. It fades in when it appears and leaves at once, because the check's
-/// own result is the next thing the user sees.
+/// The checking panel's content: the duck listening to the feed, the copy saying
+/// what runs, and the one way out. It fades in when it appears and leaves at once,
+/// because the check's own result is the next thing the user sees.
 private struct CheckProgressContent: View {
     /// The width the copy wraps inside, or nil to measure it on one line.
     let width: CGFloat?
@@ -600,9 +621,16 @@ private struct CheckProgressContent: View {
     var body: some View {
         HStack(spacing: Theme.Space.md) {
             HStack(spacing: Theme.Space.sm) {
-                ProgressView()
-                    .controlSize(.small)
-                    .fixedSize()
+                // The same scene the upgrade sheet draws, at badge size: the duck
+                // and its radar, not a spinner that says nothing about what runs.
+                UpdateUpgradeScene(phase: .checking, progress: nil, targetVersion: nil, layout: .compact)
+                    .frame(width: 36, height: 36)
+                    .background(
+                        RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                            .fill(Theme.Colors.surfaceElevated)
+                            .overlay(
+                                RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                                    .strokeBorder(Theme.Colors.hairline, lineWidth: 1)))
                     // The copy beside it already says a check is running.
                     .accessibilityHidden(true)
                 CopyText("updates.checking.title")
@@ -648,6 +676,7 @@ extension UpdaterUserDriver: NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         guard let window = notification.object as? NSWindow, window === logPanel else { return }
         logPanel = nil
+        logHosting = nil
         logCancellation = nil
     }
 }
@@ -668,6 +697,16 @@ final class UpdateTerminalLog: ObservableObject {
     /// past extraction/install Sparkle's download cancellation is spent, so the
     /// button must disappear rather than look live.
     @Published private(set) var canCancel = false
+    /// Which step of the update the scene draws. The driver moves it as Sparkle
+    /// reports; the sheet renders it and nothing else.
+    @Published private(set) var phase: UpdateUpgradePhase = .downloading
+    /// The fraction the progress bar draws while a size is known: bytes on the
+    /// download, files on the extraction. Nil while nothing is measured, so the
+    /// sheet can show its indeterminate bar instead of a false 0%.
+    @Published private(set) var progressFraction: Double?
+    /// The release being installed, named by the check. Nil for a background
+    /// download that never asked: the scene then shows no version stamp at all.
+    @Published private(set) var targetVersion: String?
 
     /// Whether the panel may offer cancel right now: only while the run is in
     /// flight and the download phase has not ended. Pure rule, so tests pin it.
@@ -681,10 +720,30 @@ final class UpdateTerminalLog: ObservableObject {
         lastPercent = -1
         isRunning = true
         canCancel = true
+        phase = .downloading
+        // A new download has measured nothing yet, and the release it installs is
+        // already known: the version stamp outlives the log it was set for.
+        progressFraction = nil
     }
 
     func setCanCancel(_ value: Bool) {
         canCancel = value
+    }
+
+    /// Moves the scene to `newPhase`. A repeat of the phase already showing is
+    /// ignored: a retry report that lands on `.retryingQuit` twice must not replay
+    /// the badge's single tap.
+    func setPhase(_ newPhase: UpdateUpgradePhase) {
+        guard phase != newPhase else { return }
+        phase = newPhase
+        // Each step starts with nothing measured. Extraction reports its own as it
+        // goes; the install and every later step have no fraction at all.
+        progressFraction = nil
+    }
+
+    /// The release the update will install, named by the check that found it.
+    func setTargetVersion(_ version: String?) {
+        targetVersion = version
     }
 
     func append(_ line: String) {
@@ -693,9 +752,13 @@ final class UpdateTerminalLog: ObservableObject {
     }
 
     /// Updates the in-place progress line, at most once per percent so the log
-    /// does not flood with one line per chunk.
+    /// does not flood with one line per chunk. The fraction is clamped first: a
+    /// NaN or an infinity reaching `Int(_ * 100)` traps, and both producers are
+    /// divisions that can produce one.
     func setProgress(_ fraction: Double) {
-        let percent = Int(fraction * 100)
+        let value = PercentLoader.clamped(fraction)
+        progressFraction = value
+        let percent = Int(value * 100)
         guard percent != lastPercent else { return }
         lastPercent = percent
         progressLine = T("updates.log.progress", NSString(string: String(percent)))
@@ -704,6 +767,7 @@ final class UpdateTerminalLog: ObservableObject {
     func clearProgress() {
         progressLine = nil
         lastPercent = -1
+        progressFraction = nil
     }
 
     func finish(_ line: String? = nil) {
