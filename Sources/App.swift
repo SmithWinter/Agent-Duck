@@ -702,7 +702,10 @@ struct RootView: View {
             FeedbackSheet { feedback.isPresented = false }
         }
         .background(
-            Color.clear.sheet(isPresented: $chromeImport.isPresented) {
+            // The sheet closing is what releases the briefing setup held back when
+            // it handed over to the import list.
+            Color.clear.sheet(isPresented: $chromeImport.isPresented,
+                              onDismiss: { setup.importClosed() }) {
                 ChromeImportView(vm: vm) { chromeImport.isPresented = false }
             })
         .officialVersionPrompt()

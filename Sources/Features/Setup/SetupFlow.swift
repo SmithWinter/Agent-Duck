@@ -69,6 +69,15 @@ final class SetupFlow: ObservableObject {
     private let storeButtonReady: @MainActor () -> Bool
     private let refreshSigningTeams: @MainActor () -> Void
     private let refreshStoreButton: @MainActor () -> Void
+    /// Opens the browser import list, shows the briefing, and runs work later.
+    /// Parameters so a test can watch what happens in which order instead of
+    /// waiting on a sheet and a window.
+    private let presentImport: @MainActor () -> Void
+    private let presentIntro: @MainActor () -> Void
+    private let schedule: @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void
+    /// True from `finish(openImport: true)` until the import sheet closes, while the
+    /// briefing is held back.
+    private var awaitingImport = false
 
     init(
         defaults: UserDefaults = .standard,
@@ -90,6 +99,14 @@ final class SetupFlow: ObservableObject {
         },
         refreshStoreButton: @escaping @MainActor () -> Void = {
             ConverterViewModel.shared.refreshStoreButton()
+        },
+        presentImport: @escaping @MainActor () -> Void = {
+            ChromeImport.shared.isPresented = true
+        },
+        presentIntro: @escaping @MainActor () -> Void = { IntroWindow.showIfDue() },
+        schedule: @escaping @MainActor (TimeInterval, @escaping @MainActor () -> Void) -> Void = {
+            delay, work in
+            DispatchQueue.main.asyncAfter(deadline: .now() + delay) { work() }
         }
     ) {
         self.defaults = defaults
@@ -100,6 +117,9 @@ final class SetupFlow: ObservableObject {
         self.storeButtonReady = storeButtonReady
         self.refreshSigningTeams = refreshSigningTeams
         self.refreshStoreButton = refreshStoreButton
+        self.presentImport = presentImport
+        self.presentIntro = presentIntro
+        self.schedule = schedule
     }
 
     /// True once setup has been finished, or marked done for an existing install.
@@ -135,15 +155,23 @@ final class SetupFlow: ObservableObject {
     func finish(openImport: Bool) {
         defaults.set(true, forKey: doneKey)
         isActive = false
-        // The intro comes after setup, once the main surface is back in place.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
-            IntroWindow.showIfDue()
+        guard openImport else {
+            // The intro comes after setup, once the main surface is back in place.
+            schedule(0.6) { self.presentIntro() }
+            return
         }
-        guard openImport else { return }
+        // Import first, and the briefing only once that sheet is out of the way: a
+        // window the user did not ask for used to land on top of the list they had.
+        awaitingImport = true
         // Let the main surface replace setup before a sheet goes over it.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
-            ChromeImport.shared.isPresented = true
-        }
+        schedule(0.3) { self.presentImport() }
+    }
+
+    /// The import sheet closed. The briefing it was holding back is due now.
+    func importClosed() {
+        guard awaitingImport else { return }
+        awaitingImport = false
+        schedule(0.3) { self.presentIntro() }
     }
 
     // MARK: - Steps

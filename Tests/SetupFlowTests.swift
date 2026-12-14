@@ -20,8 +20,25 @@ final class SetupFlowTests: XCTestCase {
         var blocked: [ChromiumBrowser] = []
     }
 
+    /// The checks a test can adjust after the flow is built, and the record of what
+    /// the flow asked for — in the order it asked, so the handover from the import
+    /// sheet to the briefing is a fact rather than a delay in the source.
     @MainActor
-    private func makeFlow(_ answers: Answers) -> SetupFlow {
+    private final class Events {
+        var names: [String] = []
+        var scheduled: [(delay: TimeInterval, work: @MainActor () -> Void)] = []
+
+        /// Runs what the flow has scheduled so far, in order.
+        func runScheduled() {
+            let pending = scheduled
+            scheduled = []
+            for entry in pending { entry.work() }
+        }
+    }
+
+    @MainActor
+    private func makeFlow(_ answers: Answers, events: Events? = nil) -> SetupFlow {
+        let events = events ?? Events()
         // Its own defaults domain per test, so the done flag and the store-button
         // prompt never touch the running app's.
         let suite = "setup-flow-tests-\(UUID().uuidString)"
@@ -39,8 +56,47 @@ final class SetupFlowTests: XCTestCase {
             hasBrowsers: { answers.hasBrowsers },
             storeButtonReady: { answers.storeButton },
             refreshSigningTeams: {},
-            refreshStoreButton: {}
+            refreshStoreButton: {},
+            presentImport: { events.names.append("import") },
+            presentIntro: { events.names.append("intro") },
+            schedule: { delay, work in events.scheduled.append((delay, work)) }
         )
+    }
+
+    // MARK: - What happens after setup
+
+    /// The welcome screen's Import from Chrome opens a sheet; the briefing used to
+    /// be scheduled half a second later regardless, so a first-run user got a
+    /// window on top of the list they had just asked for.
+    @MainActor
+    func testFinishingWithImportHoldsTheBriefingUntilTheSheetCloses() {
+        let events = Events()
+        let flow = makeFlow(Answers(), events: events)
+
+        flow.finish(openImport: true)
+        events.runScheduled()
+
+        XCTAssertEqual(events.names, ["import"], "the import sheet opens first")
+
+        flow.importClosed()
+        events.runScheduled()
+        XCTAssertEqual(events.names, ["import", "intro"], "the briefing follows the sheet")
+
+        flow.importClosed()
+        events.runScheduled()
+        XCTAssertEqual(events.names, ["import", "intro"], "a second close shows nothing")
+    }
+
+    /// Without the import, the briefing is still the next thing after setup.
+    @MainActor
+    func testFinishingWithoutImportShowsTheBriefingOnItsOwn() {
+        let events = Events()
+        let flow = makeFlow(Answers(), events: events)
+
+        flow.finish(openImport: false)
+        events.runScheduled()
+
+        XCTAssertEqual(events.names, ["intro"])
     }
 
     // MARK: - Which steps a Mac gets
