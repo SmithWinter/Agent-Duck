@@ -282,6 +282,10 @@ struct ExtensionDetailSheet: View {
         // while the sheet stays open: a scan can find the app gone under it.
         .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
                    value: isRemovedExternally)
+        // A re-sign changes the health under an inspection that is already there,
+        // so the pill swaps with an animation instead of a jump cut.
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                   value: inspection?.health)
     }
 
     /// The extension ID, then the version, in one mono line.

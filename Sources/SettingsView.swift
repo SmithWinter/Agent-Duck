@@ -514,11 +514,21 @@ struct SettingsView: View {
                              busy: !bulk.canFixAll, fixAll: bulk.fixAll)
                     .transition(bannerTransition)
             }
+            // Outside the list card on purpose: a removal that leaves its app on
+            // disk can empty the list, and the warning has to survive that.
+            if !history.visibleUntrashedApps.isEmpty {
+                TrashFailureBanner(apps: history.visibleUntrashedApps,
+                                   retry: { history.retryTrash() },
+                                   dismiss: { history.dismissUntrashedAlerts() })
+                    .transition(bannerTransition)
+            }
             storeCard
             extensionsCard
         }
         .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
                    value: healthItems.map(\.id))
+        .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                   value: history.visibleUntrashedApps.map(\.id))
     }
 
     /// The bundled Safari extension that adds an Add-to-Safari button to
@@ -615,14 +625,21 @@ struct SettingsView: View {
             // origin picker also reaches a list of only native hosts.
             if !history.records.isEmpty || !vm.nativeExtensions.isEmpty {
                 SettingsDivider()
-                HStack(spacing: Theme.Space.sm) {
+                // Two rows, like the main window's search block: sharing one row
+                // with the filter bar squeezed the field and dropped the chips into
+                // the overflow menu on the narrow Settings width.
+                VStack(alignment: .leading, spacing: Theme.Space.sm) {
                     TextField(t("search.extensions.placeholder"), text: $query)
                         .textFieldStyle(.glassSearch)
                         .accessibilityLabel(t("search.extensions.placeholder"))
-                    Toggle(t("search.extensions.problems"), isOn: $onlyProblems)
-                        .toggleStyle(.button)
-                        .controlSize(.small)
-                    OriginFilterBar(selection: $originFilter, counts: originCounts)
+                    HStack(spacing: Theme.Space.sm) {
+                        OriginFilterBar(selection: $originFilter, counts: originCounts)
+                        Spacer(minLength: 0)
+                        Toggle(t("search.extensions.problems"), isOn: $onlyProblems)
+                            .toggleStyle(.button)
+                            .controlSize(.small)
+                            .fixedSize()
+                    }
                 }
                 .padding(.horizontal, Theme.Space.lg)
                 .padding(.vertical, Theme.Space.sm)
@@ -867,7 +884,9 @@ struct SettingsView: View {
             .contentShape(Rectangle())
             .help(t("settings.extensions.native.open_help"))
             .accessibilityLabel(entry.name)
-            .accessibilityValue(nativeSubtitle(entry))
+            // The label replaces the row's own text, so the origin chip would go
+            // unspoken: it leads the value instead.
+            .accessibilityValue("\(copy(OriginLabel.textKey(for: entry.origin), mode: mode)), \(nativeSubtitle(entry))")
             .accessibilityHint(t("settings.extensions.native.open_help"))
         }
     }
@@ -996,7 +1015,12 @@ struct SettingsView: View {
     /// same right edge.
     private func extensionTrailing(_ rec: ConversionRecord, state: ExtensionResigner.Health,
                                    installed: Bool) -> some View {
-        HStack(spacing: Theme.Space.sm) {
+        let pillTransition: AnyTransition = reduceMotion
+            ? .opacity
+            : .opacity.combined(with: .scale(scale: 0.92))
+        let showsPill = !isRemoved(rec) && installed
+            && ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state)
+        return HStack(spacing: Theme.Space.sm) {
             OriginLabel(origin: rec.installedOrigin)
             if bulk.resigningGenerations[rec.id] != nil {
                 ProgressView()
@@ -1006,21 +1030,26 @@ struct SettingsView: View {
                     // The app is gone, not faulted: a neutral pill, and no Fix All
                     // entry, because there is nothing on disk to repair.
                     StatusPill(text: copy("settings.extensions.status.removed", mode: mode), kind: .removed)
-                        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
-                                   value: isRemoved(rec))
-                } else if installed, ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
+                        .transition(pillTransition)
+                } else if showsPill {
                     // A foreign app (App Store, another developer's) that is healthy shows
                     // no pill: the check would read as "this app converted it", and a
                     // MAS-receipt `.native` reads as "Bản gốc" even though an App Store
                     // row is not one. Its origin pill already says what it is; real
                     // problems still get a pill.
                     ExtensionHealthPill(health: state)
-                        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
-                                   value: state)
+                        .transition(pillTransition)
                 }
                 extensionMenu(rec, installed: installed)
             }
         }
+        // The pill enters and leaves with the row's animation, not with its own: a
+        // branch that creates the view has no animation of its own to inherit.
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: isRemoved(rec))
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: state)
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: installed)
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                   value: bulk.resigningGenerations[rec.id] != nil)
     }
 
     /// The subtitle: the version, then the signature in words when it is team-signed

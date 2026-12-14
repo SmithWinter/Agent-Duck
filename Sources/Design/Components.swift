@@ -149,6 +149,10 @@ struct HistoryIcon: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color.clear.liquidGlass(radius: Theme.Radius.sm))
         .clipShape(shape)
+        // Decoration: the extension's full name always stands next to the tile, so
+        // VoiceOver reading the monogram would say a lone letter first, and the
+        // image is one more unlabelled node in a row.
+        .accessibilityHidden(true)
     }
 
     /// The first letter of a name, upper-cased, for the tile fallback.

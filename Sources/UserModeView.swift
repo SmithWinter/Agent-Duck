@@ -982,7 +982,9 @@ struct RecentConversions: View {
     @Environment(\.appMode) private var mode
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var selected: ConversionRecord?
-    @State private var hovered: UUID?
+    /// The row the pointer is over. Both kinds of row share it, so a record row
+    /// and a native host row lift the same way.
+    @State private var hovered: HoveredRow?
     /// The record waiting on the remove confirmation, the same sheet Settings uses.
     @State private var pendingRemoval: ConversionRecord?
     /// Origin groups the user collapsed in this list. The group header is the
@@ -999,10 +1001,26 @@ struct RecentConversions: View {
     /// Where the first-run checklist's stagger starts; set once on appear.
     @State private var checklistShown = false
 
+    /// A row in this list, by the id its kind uses: a record carries a UUID, a
+    /// native host a bundle identifier. One hover state covers both, so the two
+    /// row kinds lift the same way.
+    private enum HoveredRow: Hashable {
+        case record(UUID)
+        case native(String)
+    }
+
     var body: some View {
         RaycastCard(radius: Theme.Radius.xl, padding: Theme.Space.lg, glass: true) {
             VStack(alignment: .leading, spacing: Theme.Space.md) {
                 header
+                // Above the first-run branch on purpose: a removal that leaves the
+                // app on disk can empty the list, and the warning must survive that.
+                if !history.visibleUntrashedApps.isEmpty {
+                    TrashFailureBanner(apps: history.visibleUntrashedApps,
+                                       retry: { history.retryTrash() },
+                                       dismiss: { history.dismissUntrashedAlerts() })
+                        .transition(trashBannerTransition)
+                }
                 if history.records.isEmpty && vm.nativeExtensions.isEmpty {
                     firstRunChecklist
                 } else {
@@ -1047,6 +1065,8 @@ struct RecentConversions: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .animation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion),
+                       value: history.visibleUntrashedApps.map(\.id))
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         // A row clicked in the menu bar's Recent Conversions submenu opens its
@@ -1232,14 +1252,23 @@ struct RecentConversions: View {
         reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top))
     }
 
+    /// The trash-failure banner arrives the way Settings' banners do, and Reduce
+    /// Motion keeps the fade without the slide.
+    private var trashBannerTransition: AnyTransition {
+        reduceMotion ? .opacity : .move(edge: .top).combined(with: .opacity)
+    }
+
     /// A native host row: icon, name, date, and its origin label (own, App
     /// Store, or native). No dossier — this app doesn't manage it — but tapping
     /// the row opens System Settings → Extensions, where it can be enabled or
     /// disabled.
     private func nativeRow(_ entry: NativeExtensionEntry) -> some View {
+        // The same shape and hover rules as a record row: a native host is
+        // clickable too, so it must look clickable and read as one list.
+        let shape = RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
         // Fill the row's width so the origin pill right-aligns with the record
         // rows above it, instead of hugging the name's length.
-        Button {
+        return Button {
             NSWorkspace.shared.open(ExtensionOrigin.systemExtensionsURL)
         } label: {
             HStack(spacing: Theme.Space.sm) {
@@ -1268,15 +1297,23 @@ struct RecentConversions: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.Space.sm)
             .padding(.vertical, Theme.Space.sm)
+            .background(shape.fill(hovered == .native(entry.id) ? Theme.Colors.surfaceElevated : .clear))
         }
         .buttonStyle(.plain)
         // The label's padding and the gaps between its pieces are empty space, so
         // the row needs a shape of its own to be clickable end to end — the same
         // whole-row target the record rows take.
-        .contentShape(Rectangle())
+        .contentShape(shape)
+        .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion, reduced: nil),
+                   value: hovered == .native(entry.id))
+        .onHover { inside in
+            hovered = inside ? .native(entry.id) : (hovered == .native(entry.id) ? nil : hovered)
+        }
         .help(copy("settings.extensions.native.open_help", mode: mode))
         .accessibilityLabel(entry.name)
-        .accessibilityValue(nativeSeenText(entry))
+        // The label replaces the row's own text, so the origin chip would go
+        // unspoken: it leads the value instead.
+        .accessibilityValue("\(copy(OriginLabel.textKey(for: entry.origin), mode: mode)), \(nativeSeenText(entry))")
         .accessibilityHint(copy("settings.extensions.native.open_help", mode: mode))
     }
 
@@ -1493,6 +1530,10 @@ struct RecentConversions: View {
         let status = copy(isRemoved ? "settings.extensions.status.removed"
                                     : ExtensionHealthCopy.pillKey(state), mode: mode)
         let mark = statusMark(state)
+        // A foreign app is only marked when it has a real problem; a removed app is
+        // marked regardless of origin.
+        let showsMark = isRemoved
+            || ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state)
         return Button { selected = rec } label: {
             // Fill the row's width so the Spacer really pushes the origin pill and
             // the status mark to the right edge — otherwise each row hugs its own
@@ -1523,31 +1564,42 @@ struct RecentConversions: View {
                 // it", which is false — only a real problem earns a mark there. An
                 // app deleted outside this app says so regardless: the record is
                 // still here, and the row should not read as healthy.
-                if isRemoved {
-                    StatusMarkView(symbol: "minus.circle", tint: Theme.Colors.mute, label: status)
-                } else if ExtensionOrigin.showsHealthMark(origin: rec.installedOrigin, health: state) {
-                    StatusMarkView(symbol: mark.symbol, tint: mark.tint, label: status)
-                } else {
-                    // Hidden mark keeps its slot and its spoken status, so VoiceOver
-                    // still reads the health text without the misleading tick.
-                    Color.clear
-                        .frame(width: 16)
-                        .accessibilityLabel(status)
+                Group {
+                    if showsMark {
+                        StatusMarkView(symbol: isRemoved ? "minus.circle" : mark.symbol,
+                                       tint: isRemoved ? Theme.Colors.mute : mark.tint,
+                                       label: status)
+                    } else {
+                        // A foreign app with nothing wrong gets no mark at all, and
+                        // the slot stays silent: its origin label already says where
+                        // it came from, so a spoken "Healthy" would be a claim this
+                        // app never made.
+                        Color.clear
+                            .frame(width: 16)
+                            .accessibilityHidden(true)
+                    }
                 }
+                // One mark view for both states, so the symbol swaps in place with
+                // its replace transition instead of a fresh tile landing again.
+                .transition(.opacity)
+                .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                           value: isRemoved)
+                .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion),
+                           value: state)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, Theme.Space.sm)
             .padding(.vertical, Theme.Space.sm)
-            .background(
-                RoundedRectangle(cornerRadius: Theme.Radius.sm, style: .continuous)
-                    .fill(hovered == rec.id ? Theme.Colors.surfaceElevated : .clear))
+            .background(shape.fill(hovered == .record(rec.id) ? Theme.Colors.surfaceElevated : .clear))
             .contentShape(shape)
         }
         .buttonStyle(.plain)
         .frame(maxWidth: .infinity, alignment: .leading)
         .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion, reduced: nil),
-                   value: hovered == rec.id)
-        .onHover { hovered = $0 ? rec.id : (hovered == rec.id ? nil : hovered) }
+                   value: hovered == .record(rec.id))
+        .onHover { inside in
+            hovered = inside ? .record(rec.id) : (hovered == .record(rec.id) ? nil : hovered)
+        }
         .contextMenu {
             if rec.debug == true, DebugLog.isAvailable {
                 Button(copy("settings.extensions.row.debug_log", mode: mode)) {

@@ -15,19 +15,19 @@ struct OriginLabel: View {
         Group {
             switch origin {
             case .own:
-                chip(text: copy("settings.extensions.origin.own", mode: mode),
+                chip(text: copy(Self.textKey(for: .own), mode: mode),
                      symbol: Self.symbol(for: .own),
                      tint: Theme.Colors.accentGreen, textTint: Theme.Colors.accentGreenText)
             case .converted:
-                chip(text: copy("settings.extensions.origin.converted", mode: mode),
+                chip(text: copy(Self.textKey(for: .converted), mode: mode),
                      symbol: Self.symbol(for: .converted),
                      tint: Theme.Colors.primary, textTint: Theme.Colors.primaryText)
             case .appStore:
-                chip(text: copy("settings.extensions.origin.appstore", mode: mode),
+                chip(text: copy(Self.textKey(for: .appStore), mode: mode),
                      symbol: Self.symbol(for: .appStore),
                      tint: Theme.Colors.accentBlue, textTint: Theme.Colors.accentBlueText)
             case .native:
-                chip(text: copy("settings.extensions.status.native", mode: mode),
+                chip(text: copy(Self.textKey(for: .native), mode: mode),
                      symbol: Self.symbol(for: .native),
                      tint: Theme.Colors.mute, textTint: Theme.Colors.body)
             }
@@ -37,6 +37,17 @@ struct OriginLabel: View {
         // keeps the row from swapping its pill with a jump cut.
         .contentTransition(.opacity)
         .animation(Theme.Motion.pick(Theme.Motion.micro, reduceMotion: reduceMotion), value: origin)
+    }
+
+    /// The copy key that names this origin. The rows put it in their spoken value,
+    /// where the chip's own text would otherwise be replaced by the row's label.
+    static func textKey(for origin: ExtensionOrigin) -> String {
+        switch origin {
+        case .own: return "settings.extensions.origin.own"
+        case .converted: return "settings.extensions.origin.converted"
+        case .appStore: return "settings.extensions.origin.appstore"
+        case .native: return "settings.extensions.status.native"
+        }
     }
 
     /// The chip's glyph, or nil for a text-only chip. Native gets none: the
