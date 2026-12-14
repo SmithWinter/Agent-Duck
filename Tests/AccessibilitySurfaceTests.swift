@@ -120,6 +120,26 @@ final class AccessibilitySurfaceTests: XCTestCase {
                        "the search field must not share a row with the filter controls")
     }
 
+    // MARK: - Convert Again tracks the gate it will hit
+
+    /// The recent list's Convert Again refuses to run while a conversion, a batch
+    /// or a re-sign is in flight, and the menu item used to stay enabled anyway:
+    /// the click was a silent no-op. Settings and the dossier already disable the
+    /// same action for the same reason.
+    func testConvertAgainIsDisabledWheneverANewFlowCannotStart() throws {
+        let main = try sourceText("Sources/UserModeView.swift")
+        let row = try block(main, from: "private func row(_ rec: ConversionRecord)",
+                            to: "/// The monitor's finding wins")
+        let menu = try block(row, from: "// Converts the original source again,",
+                             to: "Divider()")
+
+        XCTAssertTrue(menu.contains("main.recent.reconvert"))
+        XCTAssertTrue(menu.contains("fileExists(atPath: rec.sourcePath)"),
+                      "the source still has to be on disk")
+        XCTAssertTrue(menu.contains("canStartNewFlow"),
+                      "the item must be disabled for the same reasons `reconvert` refuses")
+    }
+
     // MARK: - Helpers
 
     private func sourceText(_ relativePath: String) throws -> String {

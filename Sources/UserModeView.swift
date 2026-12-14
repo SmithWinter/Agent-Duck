@@ -1643,11 +1643,14 @@ struct RecentConversions: View {
                     Task { await DebugLog.open(rec) }
                 }
             }
-            // Converts the original source again, when it is still where it was.
+            // Converts the original source again, when it is still where it was and
+            // nothing else is running: `reconvert` refuses either way, and an item
+            // that stays enabled and does nothing reads as broken.
             Button(copy("main.recent.reconvert", mode: mode)) {
                 ConverterViewModel.shared.reconvert(rec)
             }
-            .disabled(!FileManager.default.fileExists(atPath: rec.sourcePath))
+            .disabled(!FileManager.default.fileExists(atPath: rec.sourcePath)
+                      || !vm.canStartNewFlow)
             Divider()
             Button(copy("settings.extensions.row.remove", mode: mode), role: .destructive) {
                 pendingRemovalID = rec.id
