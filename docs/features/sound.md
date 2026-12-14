@@ -7,11 +7,11 @@ trọng cài đặt hệ thống "Play user interface sound effects".
 
 | Cue | File | Phát khi nào |
 |---|---|---|
-| `reveal` | `reveal.caf` | Bật agent mode — tiếng "whoosh" + hai nốt nhạc + tiếng thunk rơi đúng lúc mũ chạm đầu (`AgentModeCoordinator.swift:101`); và một cue reveal mềm khi thả file được nhận (`Sources/UserModeView.swift:873`) |
+| `reveal` | `reveal.caf` | Bật agent mode — tiếng "whoosh" + hai nốt nhạc + tiếng thunk rơi đúng lúc mũ chạm đầu (`AgentModeCoordinator.swift:101`); và một cue reveal mềm khi thả file được nhận (`Sources/UserModeView.swift:877`) |
 | `stamp` | `stamp.caf` | Tem "TUYỆT MẬT / CLASSIFIED" đóng xuống lúc suit-up (`:106`; ở Reduce Motion phát ở `:129`), và khi tem của thẻ delivered xuất hiện ở agent mode (`Sources/Features/Main/MainCards.swift:188`) |
 | `suitDown` | `suit-down.caf` | Tắt agent mode, phát khi mũ bay lên (`:111`; ở Reduce Motion phát ở `:132`) |
 | `chime` | `chime.caf` | Conversion giao thành công ở **standard mode** (`Sources/Features/Main/MainCards.swift:185-186`: `if mode == .standard`) |
-| `error` | `error.caf` | Thả file bị từ chối hoặc chạy thất bại (`Sources/UserModeView.swift:954`, `:115`) |
+| `error` | `error.caf` | Thả file bị từ chối hoặc chạy thất bại (`Sources/UserModeView.swift:958`, `:115`) |
 
 Nếu người dùng đã tắt "Play user interface sound effects" trong System Settings,
 toàn bộ cue bị bỏ qua (`isUIAudioEnabled`, `SoundCue.swift:49-54`, đọc key

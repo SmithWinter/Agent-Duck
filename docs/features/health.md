@@ -100,7 +100,7 @@ thẳng vào export (`Sources/App.swift:593-603`).
    gửi kèm` (key `feedback.sheet.full_report_label`) để xem đúng chuỗi sẽ gửi, và
    nút `Gửi báo cáo` (key `feedback.sheet.submit`, đang gửi thì đổi thành
    `Đang gửi…`, key `report.send.sending`). Thẻ báo lỗi của một lần convert thất
-   bại tự điền sẵn tiêu đề từ tóm tắt lỗi (`UserModeView.swift:601`, `:646`).
+   bại tự điền sẵn tiêu đề từ tóm tắt lỗi (`UserModeView.swift:601`, `:650`).
    Bấm gửi: một POST duy nhất tới form endpoint của nhà phát triển
    (`ReportUploader`, timeout 15 giây). Thành công (2xx) thì sheet đóng; thất bại
    thì toàn bộ báo cáo được ghi thành file
@@ -150,7 +150,7 @@ phần mở rộng `problem`/`isIssue` ở đầu `ExtensionHealthMonitor.swift:
   `VibeduckApp.bootstrap()` (`Sources/App.swift:264,268`) — `bootstrap` chỉ bị
   chặn bởi test host, không bị chặn trong bundle phát hành. Banner, dialog, các
   mục menu Help (`Sources/App.swift:593-603`) và nút trên thẻ lỗi
-  (`UserModeView.swift:601`, `:646`) đều nối vào các thành phần trên. Không có
+  (`UserModeView.swift:601`, `:650`) đều nối vào các thành phần trên. Không có
   phần nào của nhóm Health bị tắt trong bundle đã build; các đường không chạy
   được trong một bundle đã build được liệt kê ở `docs/architecture/migration.md`
   §8 (`CompatibilityCheck`, `--logs`, uninstall) đều nằm ngoài nhóm này. Chỗ duy

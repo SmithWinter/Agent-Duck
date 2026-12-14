@@ -57,7 +57,7 @@ side-panel và page script, và phần chuyển máy Mac (thuộc feature Migrat
 - **Code chết — xem log debug:** `DebugLog.isAvailable = false`
   (`AdvancedConversionSettings.swift:78`), nên menu "Xem nhật ký gỡ lỗi"
   (`settings.extensions.row.debug_log`) không bao giờ hiện ở cả hai chỗ chèn nó
-  (`Sources/UserModeView.swift:1641`, `Sources/SettingsView.swift:1099`). Ngoài ra
+  (`Sources/UserModeView.swift:1646`, `Sources/SettingsView.swift:1099`). Ngoài ra
   `runUsedDebug = args.contains("--debug")` (`Sources/ConverterViewModel.swift:830`)
   luôn `false` trên đường native vì `--debug` không bao giờ được gửi, nên
   `record.debug` không bao giờ thành `true`. Bản thân `DebugLog.open` đi qua

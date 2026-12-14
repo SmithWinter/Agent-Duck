@@ -25,9 +25,9 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
    chuyển đổi mục này" (`drop.rejected.title`) và lý do tương ứng
    (`drop.rejected.not_extension`, `drop.rejected.web_url`, `drop.rejected.unreadable`),
    card rung, phát âm báo lỗi và đọc bằng VoiceOver (`refuseDrop`,
-   `Sources/UserModeView.swift:950`).
+   `Sources/UserModeView.swift:954`).
 3. **Thả một link web.** Chỉ link Chrome Web Store hợp lệ mới được nhận và bắt đầu cài
-   (`handleDroppedWebURL`, `Sources/UserModeView.swift:893`); link store sai id bị từ chối
+   (`handleDroppedWebURL`, `Sources/UserModeView.swift:897`); link store sai id bị từ chối
    với `webstore.error.invalid` ("Đây không phải liên kết Chrome Web Store hoặc mã ID
    extension."), link trang khác bị từ chối với `drop.rejected.web_url`.
 4. **Đã chọn một extension.** `ReadyCard` (`Sources/Features/Main/MainCards.swift:61`) hiện
@@ -84,7 +84,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
     đóng lên `DeliveredCard`. Logo vịt ở header là `BrandMark`
     (`Sources/Features/Main/BrandMark.swift:5`).
 11. **Panel phải khi chưa có gì.** Khi cả lịch sử lẫn extension nhân Safari đều rỗng,
-    `RecentConversions` (`Sources/UserModeView.swift:1026`) thay vùng trống bằng checklist
+    `RecentConversions` (`Sources/UserModeView.swift:1030`) thay vùng trống bằng checklist
     ba bước "Lần đầu với Agent Duck" (`main.onboard.title`, `main.onboard.subtitle`):
     bước 1 "Thiết lập công cụ" đọc `SetupFlow.shared.isComplete`, chưa xong thì hiện nút
     "Hoàn tất thiết lập…" (`main.onboard.step1.action`) gọi `SetupFlow.shared.start()`;
@@ -95,7 +95,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
     `main.onboard.status.done` / `main.onboard.status.todo`, không chỉ dựa vào màu badge
     (`StepBadge` ở `Sources/Design/Components.swift:347`). Có record hoặc extension nhân
     là panel trở lại danh sách như cũ — điều kiện nhánh không đổi.
-12. **Hai chip đếm của danh sách gần đây.** `summaryChips` (`Sources/UserModeView.swift:1387`)
+12. **Hai chip đếm của danh sách gần đây.** `summaryChips` (`Sources/UserModeView.swift:1391`)
     đếm trên các record **còn app trên đĩa**: chip xanh "%@ ổn định" chỉ đếm record có
     `health == .ok`, chip vàng "Cần chú ý" chỉ đếm record lỗi. Extension đã bị gỡ ngoài
     app (`ExtensionHealthMonitor.removed`, xem [health.md](health.md)) không vào chip nào —
@@ -108,7 +108,7 @@ luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần
 
 | File | Vai trò | Điểm vào quan trọng |
 |---|---|---|
-| `Sources/UserModeView.swift` | Khung cửa sổ chính: thả (`onDrop` `:87`), thẻ theo trạng thái (`:423-435`), các sheet (`:137-158`) | `handleDrop` `:827`, `acceptSingleDrop` `:846`, `startBatch` `:881`, `handleDroppedWebURL` `:893`, `handlePaste` `:907`, `refuseDrop` `:950`; panel phải `RecentConversions` `:969` với checklist lần đầu `firstRunChecklist` `:1424` |
+| `Sources/UserModeView.swift` | Khung cửa sổ chính: thả (`onDrop` `:87`), thẻ theo trạng thái (`:423-435`), các sheet (`:137-158`) | `handleDrop` `:831`, `acceptSingleDrop` `:850`, `startBatch` `:885`, `handleDroppedWebURL` `:897`, `handlePaste` `:911`, `refuseDrop` `:954`; panel phải `RecentConversions` `:973` với checklist lần đầu `firstRunChecklist` `:1428` |
 | `Sources/Features/Main/MainCards.swift` | Nội dung thẻ của mọi trạng thái: `EmptyDropCard` `:17`, `ReadyCard` `:61`, `ConvertingCard` (ở PhaseStepper), `DeliveredCard` `:110`, `RejectedDropCard` `:348`, `FailedCard` `:378` | `extensionDisplayName` `:8` |
 | `Sources/Features/Main/DropGlyph.swift` | Glyph của thẻ rỗng, đổi symbol theo mode | `symbolName(for:)` `:22` |
 | `Sources/Features/Main/DropRejection.swift` | Phán quyết từ chối một lần thả + hàng queue cho thả nhiều | enum `:5`, `check` `:28`, `queueItems` `:42` |

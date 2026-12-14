@@ -11,7 +11,7 @@ chiếu là ngôn ngữ Tiếng Việt; tên nút ghi trong ngoặc kép là ngu
 Trên thẻ lớn giữa cửa sổ chính (**"Chọn hoặc kéo thả extension"**), bạn có thể:
 
 - **Kéo thả** tệp `.crx`, `.zip`, `.xpi` hoặc **thư mục extension đã giải nén**
-  (unpacked) vào cửa sổ (`Sources/UserModeView.swift:827`, kiểm tra ở
+  (unpacked) vào cửa sổ (`Sources/UserModeView.swift:831`, kiểm tra ở
   `Sources/Features/Main/DropRejection.swift:28`).
 - Bấm **"Chọn tệp…"** (hoặc menu **File → "Chuyển đổi extension…"**, phím tắt
   ⌘O) để chọn qua hộp thoại; hộp thoại cho phép **chọn nhiều mục cùng lúc**
