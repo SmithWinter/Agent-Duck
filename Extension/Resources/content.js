@@ -547,10 +547,15 @@ function renderProgress(btn) {
       dismissProgress();
     });
   }
-  box.querySelector('.vd-title').textContent = installState.title;
+  // Same trap as paintInjected: assigning textContent replaces child nodes, which
+  // the observer reads as a page change and answers with another apply() — and
+  // renderProgress with it, for as long as the card is up. Write only on change.
+  const title = box.querySelector('.vd-title');
+  if (title.textContent !== installState.title) title.textContent = installState.title;
   const sub = box.querySelector('.vd-sub');
-  sub.textContent = installState.sub || '';
-  sub.title = installState.sub || '';
+  const line = installState.sub || '';
+  if (sub.textContent !== line) sub.textContent = line;
+  if (sub.title !== line) sub.title = line;
   const bar = box.querySelector('.vd-bar');
   bar.style.width = `${Math.round(installState.fraction * 100)}%`;
   bar.style.background = installState.color;
