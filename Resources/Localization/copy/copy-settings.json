@@ -359,6 +359,16 @@
       "vi": "Xcode → Settings → Accounts → Select Apple ID → Manage Certificates → + → Apple Development"
     }
   },
+  "cert.expiry.needs_xcode": {
+    "standard": {
+      "en": "Renewing a certificate requires the full Xcode app. Renew opens Xcode on the App Store so you can install it first.",
+      "vi": "Gia hạn chứng chỉ cần bản Xcode đầy đủ. Nhấn Gia hạn sẽ mở trang Xcode trên App Store để bạn cài đặt trước."
+    },
+    "agent": {
+      "en": "Renewing your papers needs the full Xcode crate on station. Hit Renew the Certificate and I'll open its App Store page so you can pull it in first.",
+      "vi": "Gia hạn giấy tờ cần có đủ thùng Xcode tại trạm. Nhấn Gia hạn chứng chỉ để mình mở trang App Store lấy về trước nhé."
+    }
+  },
   "cert.renewed.headline": {
     "standard": {
       "en": "New certificate found",

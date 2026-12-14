@@ -669,6 +669,126 @@
       "vi": "Nộp báo cáo"
     }
   },
+  "main.failed.meta.phase_exit": {
+    "standard": {
+      "en": "Stopped at %@ · Exit %d",
+      "vi": "Dừng ở bước %@ · Mã thoát %d"
+    },
+    "agent": {
+      "en": "Stalled at %@ · Exit %d",
+      "vi": "Khựng ở chặng %@ · Mã thoát %d"
+    }
+  },
+  "main.failed.meta.exit_only": {
+    "standard": {
+      "en": "Exit %d",
+      "vi": "Mã thoát %d"
+    },
+    "agent": {
+      "en": "Exit %d",
+      "vi": "Mã thoát %d"
+    }
+  },
+  "main.failed.meta.phase_only": {
+    "standard": {
+      "en": "Stopped at %@",
+      "vi": "Dừng ở bước %@"
+    },
+    "agent": {
+      "en": "Stalled at %@",
+      "vi": "Khựng ở chặng %@"
+    }
+  },
+  "main.failed.phase.extracting": {
+    "standard": {
+      "en": "Extract",
+      "vi": "Giải nén"
+    },
+    "agent": {
+      "en": "Unpack",
+      "vi": "Mở kiện"
+    }
+  },
+  "main.failed.phase.reading": {
+    "standard": {
+      "en": "Read Manifest",
+      "vi": "Đọc manifest"
+    },
+    "agent": {
+      "en": "Shipping Manifest",
+      "vi": "Kiểm kê"
+    }
+  },
+  "main.failed.phase.staging": {
+    "standard": {
+      "en": "Adapt for Safari",
+      "vi": "Điều chỉnh Safari"
+    },
+    "agent": {
+      "en": "Repack",
+      "vi": "Đóng gói lại"
+    }
+  },
+  "main.failed.phase.packaging": {
+    "standard": {
+      "en": "Create Safari Project",
+      "vi": "Tạo dự án Safari"
+    },
+    "agent": {
+      "en": "Safari Papers",
+      "vi": "Giấy tờ Safari"
+    }
+  },
+  "main.failed.phase.building": {
+    "standard": {
+      "en": "Build & Sign",
+      "vi": "Build & ký"
+    },
+    "agent": {
+      "en": "Assemble & Stamp",
+      "vi": "Lắp thùng & đóng dấu"
+    }
+  },
+  "main.failed.phase.installing": {
+    "standard": {
+      "en": "Install into Safari",
+      "vi": "Cài vào Safari"
+    },
+    "agent": {
+      "en": "Safari Crossing",
+      "vi": "Vượt biên Safari"
+    }
+  },
+  "main.failed.technical_details": {
+    "standard": {
+      "en": "Technical details",
+      "vi": "Chi tiết kỹ thuật"
+    },
+    "agent": {
+      "en": "Technical details",
+      "vi": "Chi tiết kỹ thuật"
+    }
+  },
+  "main.failed.copy_error": {
+    "standard": {
+      "en": "Copy Error",
+      "vi": "Chép đoạn lỗi"
+    },
+    "agent": {
+      "en": "Copy Error",
+      "vi": "Chép đoạn lỗi"
+    }
+  },
+  "main.failed.copied_error": {
+    "standard": {
+      "en": "Error Copied",
+      "vi": "Đã chép lỗi"
+    },
+    "agent": {
+      "en": "Error Copied",
+      "vi": "Đã chép lỗi"
+    }
+  },
   "failure.cause.build_failed": {
     "standard": {
       "en": "Xcode could not build the extension.",
