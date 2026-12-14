@@ -7,11 +7,11 @@ import Foundation
 ///
 /// All four are host apps carrying a `com.apple.Safari.web-extension` appex,
 /// which is what Safari lists. The bundle id separates this app's own and its
-/// converted work (`com.vibeduck.<name>`, and `com.viaduct.<name>` from before
-/// the prefix changed) from everyone else's; the App Store receipt then splits
-/// the rest into App Store downloads and plain native hosts. Nothing else
-/// separates them: a native app can carry the converter's version key as well,
-/// because its developer ran the same Apple tool.
+/// converted work (`com.agentduck.<name>`, and `com.vibeduck.<name>` or
+/// `com.viaduct.<name>` from before the rename) from everyone else's; the App
+/// Store receipt then splits the rest into App Store downloads and plain native
+/// hosts. Nothing else separates them: a native app can carry the converter's
+/// version key as well, because its developer ran the same Apple tool.
 enum ExtensionOrigin: Hashable {
     /// This app's own bundled extension (Agent Duck itself carries a Safari
     /// appex). Listed so the user can tell it apart, never managed.
@@ -168,17 +168,20 @@ enum ExtensionRecovery {
         let origin: ExtensionOrigin
     }
 
-    /// The bundle id prefixes a converted app can carry: this app's, and the
-    /// engine's own, which is what every app converted before the prefix changed
-    /// still has. A native extension has neither.
-    static let convertedBundleIDPrefixes = [ConversionRequest.bundleIDPrefix, "com.viaduct."]
+    /// The bundle id prefixes a converted app can carry: this app's, and the two
+    /// the converter stamped before the rename, which every app converted earlier
+    /// still has. A native extension carries none of them.
+    static let convertedBundleIDPrefixes = [
+        ConversionRequest.bundleIDPrefix, "com.vibeduck.", "com.viaduct.",
+    ]
 
     /// The bundle ids a converted app can carry for `appName`: the one this app
-    /// gives it, and the engine's own. Used to recognise an app the user moved to
-    /// another install folder, so its record keeps its identity instead of being
-    /// dropped and adopted again without a store id.
+    /// gives it, and one per prefix it used before. Used to recognise an app the
+    /// user moved to another install folder, so its record keeps its identity
+    /// instead of being dropped and adopted again without a store id.
     static func bundleIDs(forAppName appName: String) -> [String] {
-        [ConversionRequest.bundleID(for: appName), "com.viaduct." + SafeName.fileName(appName)]
+        let name = SafeName.fileName(appName)
+        return [ConversionRequest.bundleID(for: appName), "com.vibeduck." + name, "com.viaduct." + name]
     }
 
     /// The folders a converted extension is installed into: the engine's own

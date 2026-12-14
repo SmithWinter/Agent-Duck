@@ -156,23 +156,32 @@ final class ExtensionRecoveryTests: XCTestCase {
     /// The pure classification, exercised directly: own id wins first, then the
     /// converted prefixes, then the receipt, and the rest is native.
     func testClassifyPutsOwnFirstThenConvertedThenReceiptThenNative() {
-        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.smithwinter.vibeduck",
-                                                hasMASReceipt: true, ownBundleID: "com.smithwinter.vibeduck"),
+        let own = "com.smithwinter.agentduck"
+        XCTAssertEqual(ExtensionOrigin.classify(bundleID: own,
+                                                hasMASReceipt: true, ownBundleID: own),
                        .own)
-        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.vibeduck.OneTab",
-                                                hasMASReceipt: true, ownBundleID: "com.smithwinter.vibeduck"),
-                       .converted)
-        XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.viaduct.OneTab",
-                                                hasMASReceipt: false, ownBundleID: "com.smithwinter.vibeduck"),
-                       .converted)
+        // Every prefix the converter has ever stamped: an app converted before the
+        // rename is still this app's work, not someone else's native host.
+        for prefix in ["com.agentduck.", "com.vibeduck.", "com.viaduct."] {
+            XCTAssertEqual(ExtensionOrigin.classify(bundleID: prefix + "OneTab",
+                                                    hasMASReceipt: true, ownBundleID: own),
+                           .converted, prefix)
+        }
         XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.twofas.org",
-                                                hasMASReceipt: true, ownBundleID: "com.smithwinter.vibeduck"),
+                                                hasMASReceipt: true, ownBundleID: own),
                        .appStore)
         XCTAssertEqual(ExtensionOrigin.classify(bundleID: "com.twofas.org",
-                                                hasMASReceipt: false, ownBundleID: "com.smithwinter.vibeduck"),
+                                                hasMASReceipt: false, ownBundleID: own),
                        .native)
         XCTAssertEqual(ExtensionOrigin.classify(bundleID: "", hasMASReceipt: false, ownBundleID: ""),
                        .native)
+    }
+
+    /// The ids a moved app is matched on: one per prefix, so a record keeps its
+    /// identity whichever of the three a conversion stamped.
+    func testBundleIDsForAnAppNameCoverEachPrefix() {
+        XCTAssertEqual(ExtensionRecovery.bundleIDs(forAppName: "OneTab"),
+                       ["com.agentduck.OneTab", "com.vibeduck.OneTab", "com.viaduct.OneTab"])
     }
 
     /// A record whose installed app came from the App Store (the user replaced
