@@ -82,7 +82,16 @@ struct OriginLabel: View {
         }
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 18)
-        .background(Capsule().fill(tint.opacity(0.12)))
+        // An opaque ground under the tint, so the chip reads the same on every
+        // surface it lands on. The tint alone borrowed whatever was behind it, and
+        // the App Store chip dropped to 4.35:1 on the main window's dark glass
+        // fallback; on `surface`, where a list row already paints it, the look does
+        // not change.
+        .background {
+            Capsule()
+                .fill(Theme.Colors.surface)
+                .overlay(Capsule().fill(tint.opacity(0.12)))
+        }
         .fixedSize()
         // The text crossfades on origin change (above); ease the capsule's width
         // too, so the pill does not snap wider/narrower under the fading text.

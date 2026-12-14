@@ -169,10 +169,14 @@ final class ContrastTests: XCTestCase {
     /// The `OriginLabel` chips: 12% capsules, with their own text variant.
     ///
     /// They appear on a list row (`surface`), on a row inside the queue panel
-    /// (`surfaceElevated`) and in the detail sheet's header (`canvas`). No red
-    /// chip exists — the origin groups are green, teal, blue and mute — so the
-    /// red pair is not part of this table.
-    func testOriginChipTextMeetsAAOnEveryGroundItSits() {
+    /// (`surfaceElevated`), in the detail sheet's header (`canvas`) and on the main
+    /// window's glass card, which falls back to `surfaceCard`. The tint used to be
+    /// laid straight over each of those, and the App Store chip came to 4.35:1 on
+    /// the dark `surfaceCard`; the chip now paints the opaque `surface` under its
+    /// tint, which is the ground pinned here and the reason it reads the same
+    /// everywhere. No red chip exists — the origin groups are green, teal, blue and
+    /// mute — so the red pair is not part of this table.
+    func testOriginChipTextMeetsAAOnItsOpaqueGround() {
         for scheme in schemes {
             let chips: [(String, UInt, UInt)] = [
                 ("own: accentGreenText on green", scheme.accentGreenText, scheme.accentGreen),
@@ -180,17 +184,12 @@ final class ContrastTests: XCTestCase {
                 ("appStore: accentBlueText on blue", scheme.accentBlueText, scheme.accentBlue),
                 ("native: body on mute", scheme.body, scheme.mute),
             ]
-            let grounds: [(String, UInt)] = [("surface", scheme.surface),
-                                             ("surfaceElevated", scheme.surfaceElevated),
-                                             ("canvas", scheme.canvas)]
             for (name, text, fill) in chips {
-                for (groundName, ground) in grounds {
-                    let tint = Contrast.blend(fill, over: ground, alpha: 0.12)
-                    let ratio = Contrast.ratio(text, tint)
-                    XCTAssertGreaterThanOrEqual(
-                        ratio, minimumTextRatio,
-                        "\(scheme.name): \(name) on its 12% tint over \(groundName) is \(String(format: "%.2f", ratio)):1")
-                }
+                let tint = Contrast.blend(fill, over: scheme.surface, alpha: 0.12)
+                let ratio = Contrast.ratio(text, tint)
+                XCTAssertGreaterThanOrEqual(
+                    ratio, minimumTextRatio,
+                    "\(scheme.name): \(name) on its opaque ground is \(String(format: "%.2f", ratio)):1")
             }
         }
     }
@@ -362,11 +361,13 @@ final class ContrastTests: XCTestCase {
     }
 
     /// A palette test cannot see what a component paints behind its own words, so
-    /// this reads the two pills: each must lay the opaque `surface` down before the
-    /// accent tint, or the words blend straight onto glass again.
+    /// this reads the sources: each pill must lay the opaque `surface` down before
+    /// the accent tint, or the words blend straight onto glass again.
     func testPillsPaintAnOpaqueGroundUnderTheirTint() throws {
         let componentsText = try sourceText("Sources/Design/Components.swift")
         let setupText = try sourceText("Sources/Features/Setup/SetupView.swift")
+        let originText = try sourceText("Sources/Features/Shared/OriginLabel.swift")
+        let healthText = try sourceText("Sources/Features/Health/HealthBanner.swift")
 
         let statusStart = try XCTUnwrap(componentsText.range(of: "struct StatusPill"))
         let statusEnd = try XCTUnwrap(componentsText.range(of: "// MARK: - Buttons",
@@ -389,6 +390,28 @@ final class ContrastTests: XCTestCase {
                                     "TagPill must paint its warning tint")
         XCTAssertLessThan(tagGround.lowerBound, tagTint.lowerBound,
                           "TagPill paints its tint before its opaque ground")
+
+        let originStart = try XCTUnwrap(originText.range(of: "private func chip(text:"))
+        let originEnd = try XCTUnwrap(originText.range(of: "extension ExtensionListFilter.OriginFilter",
+                                                       range: originStart.upperBound..<originText.endIndex))
+        let originChip = originText[originStart.lowerBound..<originEnd.lowerBound]
+        let originGround = try XCTUnwrap(originChip.range(of: ".fill(Theme.Colors.surface)"),
+                                         "OriginLabel must paint Theme.Colors.surface under its tint")
+        let originTint = try XCTUnwrap(originChip.range(of: "tint.opacity("),
+                                       "OriginLabel must paint its origin tint")
+        XCTAssertLessThan(originGround.lowerBound, originTint.lowerBound,
+                          "OriginLabel paints its tint before its opaque ground")
+
+        let healthStart = try XCTUnwrap(healthText.range(of: "struct ExtensionHealthPill"))
+        let healthEnd = try XCTUnwrap(healthText.range(of: "// MARK: - Extension health banner",
+                                                       range: healthStart.upperBound..<healthText.endIndex))
+        let healthPill = healthText[healthStart.lowerBound..<healthEnd.lowerBound]
+        let healthGround = try XCTUnwrap(healthPill.range(of: ".fill(Theme.Colors.surface)"),
+                                         "ExtensionHealthPill must paint Theme.Colors.surface under its tint")
+        let healthTint = try XCTUnwrap(healthPill.range(of: "tint.opacity("),
+                                       "ExtensionHealthPill must paint its status tint")
+        XCTAssertLessThan(healthGround.lowerBound, healthTint.lowerBound,
+                          "ExtensionHealthPill paints its tint before its opaque ground")
     }
 
     /// The open step's number is words on a teal tint, which `primary` itself does

@@ -162,7 +162,14 @@ struct ExtensionHealthPill: View {
         .labelStyle(.titleAndIcon)
         .padding(.horizontal, Theme.Space.sm)
         .frame(height: 20)
-        .background(Capsule().fill(tint.opacity(0.15)))
+        // The same opaque ground `StatusPill` paints: today every row that carries
+        // this pill sits on a card, so the tint alone would do, but the ground keeps
+        // the words at AA on any surface a later layout puts them on.
+        .background {
+            Capsule()
+                .fill(Theme.Colors.surface)
+                .overlay(Capsule().fill(tint.opacity(0.15)))
+        }
         .fixedSize()
     }
 }
