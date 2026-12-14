@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 
 /// The window to take a removal back. It floats above the app, closes itself on
@@ -19,6 +20,10 @@ final class UndoRemovalWindow: NSPanel {
     /// Weak: the history owns the records, so the panel must not keep it alive.
     private weak var history: ConversionHistory?
     private var closeTask: Task<Void, Never>?
+    /// Watches the removal the panel is showing. A removal can end without the
+    /// user: converting the same extension again puts the app back, and the
+    /// history clears the removal with it.
+    private var pendingWatch: AnyCancellable?
 
     /// Shows the panel for `notice`, reusing the one already on screen. The history
     /// is held weakly; the panel only calls back into it.
@@ -84,6 +89,16 @@ final class UndoRemovalWindow: NSPanel {
         // panel opened. Announcing here, not in the content's onAppear, covers the
         // second removal that reuses this panel: onAppear fires only once.
         Announcer.say(Self.announcement(for: notice, mode: ModeStore.shared.mode))
+        // The history can clear the removal while the panel is up — a conversion
+        // that lands on the same app ends it — and then there is nothing left to
+        // take back. Watching the published removal is how the panel learns that;
+        // the first value is the removal being shown, so only a later change counts.
+        pendingWatch = history?.$pendingRemoval
+            .dropFirst()
+            .sink { [weak self] pending in
+                guard pending == nil else { return }
+                self?.dismiss()
+            }
         closeTask?.cancel()
         closeTask = Task { @MainActor [weak self] in
             try? await Task.sleep(nanoseconds: UInt64(ConversionHistory.undoWindow * 1_000_000_000))
@@ -114,9 +129,20 @@ final class UndoRemovalWindow: NSPanel {
         close()
     }
 
+    /// Closes the panel for a removal the history has already cleared: the app was
+    /// installed again, so there is nothing left to take back and nothing to make
+    /// real — committing here would move the app of that install to the Trash.
+    private func dismiss() {
+        // Dropped before closing, so `close()`'s commit cannot reach a removal that
+        // started in the moment between the clear and the close.
+        history = nil
+        close()
+    }
+
     override func close() {
         closeTask?.cancel()
         closeTask = nil
+        pendingWatch = nil
         super.close()
         // The panel going away ends the wait, whether the user dismissed it or the
         // clock ran out. A no-op when Undo already took the record back.

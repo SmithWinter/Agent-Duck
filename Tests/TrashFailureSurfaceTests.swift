@@ -111,6 +111,48 @@ final class TrashFailureSurfaceTests: XCTestCase {
         XCTAssertTrue(FileManager.default.fileExists(atPath: app))
     }
 
+    // MARK: - The retry says what it did
+
+    /// The banner leaves the screen on a pass that clears the rest, so the spoken
+    /// confirmation is the only word a VoiceOver user gets on whether the retry
+    /// worked. The sentence is built, not drawn, so the test needs no banner.
+    func testARetryThatClearsTheRestAnnouncesTheApps() {
+        let cleared = [UntrashedApp(name: "Dark Reader", path: "/Applications/Dark Reader.app")]
+        for mode in [AppMode.standard, AppMode.agent] {
+            let text = TrashFailureBanner.retryAnnouncement(cleared: cleared, remaining: [], mode: mode)
+            XCTAssertEqual(text, Vibeduck.copy("settings.extensions.trash_failed.retried_one", mode: mode,
+                                               args: [NSString(string: "Dark Reader")]))
+        }
+    }
+
+    func testARetryThatClearsSeveralAppsCountsThem() {
+        let cleared = [UntrashedApp(name: "Dark Reader", path: "/Applications/Dark Reader.app"),
+                       UntrashedApp(name: "Refined GitHub", path: "/Applications/Refined GitHub.app")]
+        let text = TrashFailureBanner.retryAnnouncement(cleared: cleared, remaining: [], mode: .standard)
+        XCTAssertEqual(text, Vibeduck.copy("settings.extensions.trash_failed.retried_many",
+                                           mode: .standard, args: [2]))
+    }
+
+    /// The failed branch is unchanged: the warning is replayed with the names the
+    /// retry returned, never with the confirmation.
+    func testARetryThatLeavesAnAppBehindReplaysTheWarning() {
+        let remaining = [UntrashedApp(name: "Dark Reader", path: "/Applications/Dark Reader.app")]
+        for mode in [AppMode.standard, AppMode.agent] {
+            let text = TrashFailureBanner.retryAnnouncement(cleared: [], remaining: remaining, mode: mode)
+            XCTAssertEqual(text, Vibeduck.copy("settings.extensions.trash_failed.title_one", mode: mode,
+                                               args: [NSString(string: "Dark Reader")]))
+            XCTAssertFalse(text.contains(Vibeduck.copy("settings.extensions.trash_failed.retried_one",
+                                                       mode: mode, args: [NSString(string: "Dark Reader")])),
+                           "a pass that failed must not claim it cleared anything")
+        }
+    }
+
+    func testARetryWithNothingOnEitherSideSaysNothing() {
+        for mode in [AppMode.standard, AppMode.agent] {
+            XCTAssertEqual(TrashFailureBanner.retryAnnouncement(cleared: [], remaining: [], mode: mode), "")
+        }
+    }
+
     // MARK: - Dismiss
 
     func testDismissHidesTheWarningWithoutLettingRecoveryAdoptTheApp() async throws {
@@ -164,6 +206,54 @@ final class TrashFailureSurfaceTests: XCTestCase {
         let reopened = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
 
         XCTAssertTrue(reopened.untrashedApps.isEmpty)
+    }
+
+    /// An app on an external volume looks gone the moment the volume is unplugged.
+    /// Dropping the marker then would let the scan adopt the app back as a fresh
+    /// record when the volume returns — undoing a removal the user asked for — so the
+    /// marker stays until the volume is there and the app is really gone.
+    func testPruneKeepsTheMarkerWhileItsVolumeIsAway() throws {
+        let volumes = base.appendingPathComponent("Volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let app = volumes.appendingPathComponent("External/Dark Reader.app").path
+        // The marker as a launch would find it: the app was there when the removal
+        // failed, and the volume has been away since.
+        defaults.set(try JSONEncoder().encode([UntrashedApp(name: "Dark Reader", path: app)]),
+                     forKey: "history.untrashedApps")
+
+        let launched = ConversionHistory(store: HistoryStore(root: root), defaults: defaults,
+                                        volumesRoot: volumes.path)
+        XCTAssertEqual(launched.untrashedApps.map(\.name), ["Dark Reader"],
+                       "a volume that is not mounted has not taken its app off the disk")
+        launched.pruneUntrashedApps()
+        XCTAssertEqual(launched.untrashedApps.count, 1)
+
+        // The volume comes back with something on it, and the app is not among it.
+        let external = volumes.appendingPathComponent("External", isDirectory: true)
+        try FileManager.default.createDirectory(at: external, withIntermediateDirectories: true)
+        try Data("volume".utf8).write(to: external.appendingPathComponent(".VolumeIcon.icns"))
+        launched.pruneUntrashedApps()
+        XCTAssertTrue(launched.untrashedApps.isEmpty)
+        XCTAssertFalse(launched.isUntrashedApp(app))
+    }
+
+    /// A mount point left behind by an unclean unmount is an empty folder named after
+    /// the volume. It holds no volume, so it says nothing about the app inside it.
+    func testADeadMountPointKeepsTheMarker() throws {
+        let volumes = base.appendingPathComponent("Volumes", isDirectory: true)
+        try FileManager.default.createDirectory(
+            at: volumes.appendingPathComponent("External", isDirectory: true),
+            withIntermediateDirectories: true)
+        let app = volumes.appendingPathComponent("External/Dark Reader.app").path
+        defaults.set(try JSONEncoder().encode([UntrashedApp(name: "Dark Reader", path: app)]),
+                     forKey: "history.untrashedApps")
+
+        let launched = ConversionHistory(store: HistoryStore(root: root), defaults: defaults,
+                                        volumesRoot: volumes.path)
+        launched.pruneUntrashedApps()
+
+        XCTAssertEqual(launched.untrashedApps.count, 1)
+        XCTAssertTrue(launched.isUntrashedApp(app))
     }
 
     // MARK: - The old stored shape still loads

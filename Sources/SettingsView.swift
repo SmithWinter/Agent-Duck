@@ -1173,11 +1173,11 @@ struct SettingsView: View {
     /// The record whose dossier is open. Looked up each time, so the sheet shows the
     /// latest state after a re-sign and goes blank if the record is removed.
     private var detailRecord: ConversionRecord? {
-        detailID.flatMap { id in history.records.first { $0.id == id } }
+        history.record(id: detailID)
     }
 
     private var pendingRemovalRecord: ConversionRecord? {
-        pendingRemovalID.flatMap { id in history.records.first { $0.id == id } }
+        history.record(id: pendingRemovalID)
     }
 
     /// Removal runs once the user confirms. It deletes the app, its Safari

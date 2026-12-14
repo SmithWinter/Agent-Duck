@@ -127,14 +127,20 @@ final class ConversionHistory: ObservableObject {
     @Published private(set) var untrashedApps: [UntrashedApp] = []
     private let store: HistoryStore
     private let defaults: UserDefaults
+    /// Where external volumes are mounted. The app leaves this at `/Volumes`; a test
+    /// points it at a folder of its own, so it can play a volume that is not mounted
+    /// without one.
+    private let volumesRoot: String
     /// The wait before a removal becomes real. Cancelled by undo and by a commit.
     private var commitTask: Task<Void, Never>?
 
     private static let pendingRemovalKey = "history.pendingRemoval"
 
-    init(store: HistoryStore = .application, defaults: UserDefaults = HistoryStore.legacyDefaults) {
+    init(store: HistoryStore = .application, defaults: UserDefaults = HistoryStore.legacyDefaults,
+         volumesRoot: String = "/Volumes") {
         self.store = store
         self.defaults = defaults
+        self.volumesRoot = volumesRoot
         var loaded = store.open(defaults: defaults, sourcesDir: ExtensionUpdater.archiveDir)
         let copiedFlatFiles = ExtensionUpdater.migrateFlatSlots(&loaded)
         records = loaded
@@ -145,9 +151,11 @@ final class ConversionHistory: ObservableObject {
         }
         // An app a removal left behind can leave the disk between launches (the
         // user emptied the Trash or dragged it elsewhere), so the list is read
-        // back already pruned.
+        // back already pruned. An app on a volume this Mac has not mounted is not
+        // on its way out: the marker stays, or the scan would adopt the app back as
+        // soon as the volume returns, undoing a removal the user asked for.
         let savedUntrashed = loadUntrashedApps()
-        untrashedApps = savedUntrashed.filter { FileManager.default.fileExists(atPath: $0.path) }
+        untrashedApps = savedUntrashed.filter { !Self.appIsGoneFromDisk($0.path, volumesRoot: volumesRoot) }
         if untrashedApps.count != savedUntrashed.count { saveUntrashedApps() }
         // A removal still waiting when the app quit is finished now: its undo window
         // is gone, so the app must not be left on disk.
@@ -163,16 +171,26 @@ final class ConversionHistory: ObservableObject {
     /// second app installed from the same listing is a second install. The source is
     /// archived into the record's own slot first, so the record points at the archive
     /// whenever archiving works.
+    ///
+    /// Returns the record it stored, so a caller that has to act on the row it just
+    /// added — clearing the flag that reads as removed, say — works from that record
+    /// instead of guessing where in the list it landed.
+    @discardableResult
     func add(name: String, sourcePath: String, appName: String,
              installedPath: String?, build: SigningAccount.Build,
              iconData: Data?, storeId: String? = nil, chromeId: String? = nil,
-             version: String? = nil, debug: Bool = false) {
+             version: String? = nil, debug: Bool = false) -> ConversionRecord {
         let chrome = chromeId ?? storeId
         let key = ConversionRecord.identityKey(storeId: storeId, chromeId: chrome, appName: appName)
         let appKey = SafeName.fileName(appName)
         let newPath = installedPath.map(Self.standardizedPath)
         // A fresh install at a path an earlier removal left behind owns it again.
         if let newPath { forgetUntrashedApp(newPath) }
+        // A fresh install at the path a removal is still waiting on takes that app
+        // back, so the removal has nothing left to take: its window would otherwise
+        // end by moving the app of the install just made to the Trash, while the row
+        // for it reads as installed.
+        if let newPath { finishPendingRemoval(at: newPath) }
         let replaced = records.firstIndex { rec in
             rec.identityKey == key
                 && (SafeName.fileName(rec.resolvedAppName) == appKey
@@ -211,6 +229,16 @@ final class ConversionHistory: ObservableObject {
         if persist(), let previousSource {
             ExtensionUpdater.removeSupersededSource(previousSource, replacedBy: record.sourcePath)
         }
+        return record
+    }
+
+    /// The record with `id`, or nil when it has left the list. A sheet that shows one
+    /// extension looks it up by id on every pass instead of holding the copy it
+    /// opened with, so a rebuild or a re-sign inside the sheet shows the extension
+    /// as it is now rather than the name and version it had when the sheet opened.
+    func record(id: ConversionRecord.ID?) -> ConversionRecord? {
+        guard let id else { return nil }
+        return records.first { $0.id == id }
     }
 
     /// The installed paths the history is deliberately holding: every record's app,
@@ -455,6 +483,34 @@ final class ConversionHistory: ObservableObject {
         return !fm.isReadableFile(atPath: folder)
     }
 
+    /// True when the app at `path` really left the disk rather than merely leaving
+    /// sight. An app that is there has not. A missing one says nothing either, on its
+    /// own: it can sit on an external volume that is not mounted, or in a folder this
+    /// process cannot read, and both look exactly like a deletion. A caller that acts
+    /// on the absence — dropping the marker that blocks adoption, or calling the
+    /// record removed — asks this first.
+    static func appIsGoneFromDisk(_ path: String, volumesRoot: String = "/Volumes") -> Bool {
+        guard !FileManager.default.fileExists(atPath: path) else { return false }
+        return !volumeIsAbsent(path, volumesRoot: volumesRoot) && !folderIsUnreadable(path)
+    }
+
+    /// True when `path` belongs to a volume that is not mounted right now. A clean
+    /// unmount takes `/Volumes/<name>` with it; an unclean one leaves the mount point
+    /// behind as an empty folder. Neither holds anything, so neither says anything
+    /// about the app inside it.
+    static func volumeIsAbsent(_ path: String, volumesRoot: String = "/Volumes") -> Bool {
+        let root = volumesRoot.hasSuffix("/") ? volumesRoot : volumesRoot + "/"
+        guard path.hasPrefix(root) else { return false }
+        let name = path.dropFirst(root.count).split(separator: "/").first.map(String.init) ?? ""
+        guard !name.isEmpty else { return false }
+        let volume = root + name
+        var isDirectory: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: volume, isDirectory: &isDirectory),
+              isDirectory.boolValue else { return true }
+        let contents = (try? FileManager.default.contentsOfDirectory(atPath: volume)) ?? []
+        return contents.isEmpty
+    }
+
     /// One spelling of a path, so two spellings of one file compare equal.
     /// Symlinks resolve, and Unicode is normalized to the decomposed (NFD) form,
     /// so an app name spelled NFC or NFD still matches the same file on disk.
@@ -526,6 +582,21 @@ final class ConversionHistory: ObservableObject {
         persistPendingRemoval()
         removeImmediately(pending.record)
         return true
+    }
+
+    /// Ends the removal waiting on `path` without touching the app: a fresh install
+    /// owns the path again, and that app is the one Safari is already running. The
+    /// saved removal goes too, so quitting inside the window cannot finish it on the
+    /// next launch, and the undo panel closes on the cleared state rather than
+    /// counting down over an app that is installed and listed again.
+    private func finishPendingRemoval(at path: String) {
+        guard let pending = pendingRemoval,
+              pending.record.installedPath.map(Self.standardizedPath) == path else { return }
+        commitTask?.cancel()
+        commitTask = nil
+        pendingRemoval = nil
+        persistPendingRemoval()
+        ExtensionHealthMonitor.shared.scan()
     }
 
     /// Starts the undo window. A second removal replaces the first one's wait.
@@ -602,8 +673,15 @@ final class ConversionHistory: ObservableObject {
     /// Drops the entries whose app has left the disk — the user emptied the Trash,
     /// dragged the app elsewhere, or the retry worked. A later install at that path
     /// is adopted normally again.
+    ///
+    /// An app the Mac cannot see right now is not one that left: an external volume
+    /// that is not mounted takes its apps with it, and dropping the marker then
+    /// would let the next launch adopt the app back as a fresh record the day the
+    /// volume returns — undoing a removal the user asked for. `appIsGoneFromDisk` is
+    /// the same question `ExtensionHealthMonitor` asks before it calls a missing app
+    /// removed, so the two agree on what "gone" means.
     func pruneUntrashedApps() {
-        let present = untrashedApps.filter { FileManager.default.fileExists(atPath: $0.path) }
+        let present = untrashedApps.filter { !Self.appIsGoneFromDisk($0.path, volumesRoot: volumesRoot) }
         guard present.count != untrashedApps.count else { return }
         untrashedApps = present
         saveUntrashedApps()

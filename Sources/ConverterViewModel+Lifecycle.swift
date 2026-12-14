@@ -70,6 +70,20 @@ extension ConverterViewModel {
             }
         }.value
         nativeExtensions = entries
+        nativeExtensionsLoaded = true
+    }
+
+    /// Whether the main window shows its first-run checklist. `nativeLoaded` is what
+    /// keeps it from flashing: before the first scan the native list is empty because
+    /// nothing has been read yet, so the checklist would appear for a frame and be
+    /// replaced by the list. A removal waiting out its undo window keeps it away too:
+    /// the list is empty because the user just took an extension off it, and the undo
+    /// panel already says so. Pure, so the branch is pinned without a window.
+    static func showsFirstRunChecklist(records: [ConversionRecord],
+                                       nativeExtensions: [NativeExtensionEntry],
+                                       nativeLoaded: Bool,
+                                       removalPending: Bool) -> Bool {
+        records.isEmpty && nativeExtensions.isEmpty && nativeLoaded && !removalPending
     }
 
     /// Work out which Apple teams this Mac can sign with, and whether it can

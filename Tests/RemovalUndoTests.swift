@@ -339,7 +339,9 @@ final class RemovalUndoTests: XCTestCase {
                     build: SigningAccount.Build(adHoc: false), iconData: nil)
         XCTAssertEqual(history.records.count, 1)
 
-        XCTAssertTrue(history.commitPendingRemoval())
+        // The install took the app back with it, so there is nothing left to commit.
+        // A commit that arrives anyway must not take the app the row points at.
+        history.commitPendingRemoval()
 
         XCTAssertTrue(FileManager.default.fileExists(atPath: app),
                       "the removal took the app a fresh install owns")
@@ -349,11 +351,57 @@ final class RemovalUndoTests: XCTestCase {
         XCTAssertFalse(try isInTrash("Dark Reader.app"))
     }
 
+    /// The saved removal and the list can disagree: a crash between an install and its
+    /// save leaves a removal waiting on a path a record already owns. The launch-time
+    /// commit finishes that removal, and it must still leave the app of the record in
+    /// the list where it is — the app at that path is not the removal's any more.
+    func testALaunchCommitLeavesTheAppALiveRecordOwns() throws {
+        let live = try add("Dark Reader")
+        let app = try XCTUnwrap(live.installedPath)
+        var waiting = live
+        waiting.id = UUID()
+        defaults.set(try JSONEncoder().encode(ConversionHistory.PendingRemoval(record: waiting, index: 0)),
+                     forKey: "history.pendingRemoval")
+
+        let relaunched = ConversionHistory(store: HistoryStore(root: root), defaults: defaults)
+
+        XCTAssertNil(relaunched.pendingRemoval)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app),
+                      "the removal took the app of the record that owns it")
+        XCTAssertEqual(relaunched.records.map(\.id), [live.id])
+        XCTAssertFalse(try isInTrash("Dark Reader.app"))
+    }
+
     /// The other half of the same window: converting again and then taking the
     /// removal back must not list one extension twice. The app is installed and the
     /// list already holds a record for it, so there is nothing for undo to put
     /// back — and two rows for one app would leave whichever the user removed
     /// second pointing at an app the other had taken to the Trash.
+    /// A conversion that lands on the app a removal is holding takes the app back,
+    /// so the removal ends with it: no window keeps counting down over an app that is
+    /// installed again, and no commit moves that app to the Trash seconds later.
+    func testAReinstallAtTheRemovedPathEndsTheRemoval() throws {
+        let record = try add("Dark Reader")
+        let app = try XCTUnwrap(record.installedPath)
+
+        history.remove(record)
+        history.add(name: "Dark Reader", sourcePath: try writeSource("again.crx"),
+                    appName: "Dark Reader", installedPath: app,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil)
+
+        XCTAssertNil(history.pendingRemoval,
+                     "the install owns the app now, so there is nothing left to remove")
+        XCTAssertNil(defaults.data(forKey: "history.pendingRemoval"),
+                     "a removal saved for the next launch would finish it there instead")
+        // Nothing is left to commit, and the install's app stays where it is.
+        XCTAssertFalse(history.commitPendingRemoval())
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app))
+        XCTAssertFalse(try trashContents().contains { $0.hasSuffix(".app") },
+                       "the app of the install just made must not be taken")
+    }
+
+    /// The install ends the removal, so by the time Undo arrives there is nothing
+    /// pending. It must not announce a record coming back either: nothing came back.
     func testUndoDoesNotRestoreARecordAFreshInstallReplaced() throws {
         let record = try add("Dark Reader")
         let app = try XCTUnwrap(record.installedPath)
@@ -364,11 +412,27 @@ final class RemovalUndoTests: XCTestCase {
                     build: SigningAccount.Build(adHoc: false), iconData: nil)
         let renewed = try XCTUnwrap(history.records.first)
 
+        XCTAssertNil(history.pendingRemoval, "the fresh install already ended the removal")
         XCTAssertNil(history.undoRemoval(),
                      "the app is installed and listed again, so there is nothing to put back")
         XCTAssertEqual(history.records.map(\.id), [renewed.id],
                        "one app is one row")
         XCTAssertNil(history.pendingRemoval)
+    }
+
+    /// The panel ends on the cleared removal, not on its own clock. The window is
+    /// never built in the test host (`UndoRemovalWindow.show` refuses without one),
+    /// so this reads the two halves that make it so: the published removal the panel
+    /// watches, and a close that does not commit.
+    func testThePanelClosesWhenTheRemovalItShowsIsCleared() throws {
+        let text = try sourceText("Sources/Features/ExtensionDetail/UndoRemovalWindow.swift")
+        XCTAssertTrue(text.contains("history?.$pendingRemoval"),
+                      "the panel must watch the removal it is showing")
+        let dismiss = try block(text, from: "private func dismiss()", to: "override func close()")
+        XCTAssertTrue(dismiss.contains("history = nil"),
+                      "the panel drops the history first, so the close cannot commit a newer removal")
+        XCTAssertFalse(dismiss.contains("commitPendingRemoval"),
+                       "a removal the history cleared is already over")
     }
 
     func testRecordWithoutAnInstalledAppStillLeavesTheList() throws {
@@ -534,5 +598,23 @@ final class RemovalUndoTests: XCTestCase {
         try FileManager.default
             .contentsOfDirectory(atPath: ExtensionUpdater.archiveDir.path)
             .count
+    }
+
+    /// Reads a source file from the repository root, for the placement guards.
+    private func sourceText(_ relativePath: String) throws -> String {
+        let url = URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .appendingPathComponent(relativePath)
+        return try String(contentsOf: url, encoding: .utf8)
+    }
+
+    /// The slice of a source file between two markers, so a guard reads one
+    /// function instead of the whole file.
+    private func block(_ text: String, from start: String, to end: String) throws -> String {
+        let lower = try XCTUnwrap(text.range(of: start), "missing marker: \(start)")
+        let upper = try XCTUnwrap(text.range(of: end, range: lower.upperBound..<text.endIndex),
+                                  "missing marker: \(end)")
+        return String(text[lower.lowerBound..<upper.lowerBound])
     }
 }

@@ -217,6 +217,10 @@ final class ConverterViewModel: ObservableObject {
     /// refresh, newest first. Informational only: the list labels them, and nothing
     /// adopts, rebuilds or re-signs them.
     @Published var nativeExtensions: [NativeExtensionEntry] = []
+    /// True once the native-host scan has landed at least once. Until then
+    /// `nativeExtensions` is empty because nothing has been read yet, not because
+    /// nothing is installed, and the main window's first-run branch waits for it.
+    @Published var nativeExtensionsLoaded = false
     /// True while a refresh (prune + recovery + native scan + health rescan) runs.
     @Published var refreshingExtensions = false
     /// Whether the run in flight passed `--debug`, so its history record can say so.
@@ -560,24 +564,24 @@ final class ConverterViewModel: ObservableObject {
             // Read the artifact, because a run can succeed and still have come out
             // ad-hoc.
             self.lastBuildAdHoc = facts.build.adHoc
-            self.history.add(name: run.name, sourcePath: run.sourcePath,
-                             appName: run.appName,
-                             installedPath: run.installedPath,
-                             build: facts.build,
-                             iconData: run.iconData,
-                             storeId: run.storeId,
-                             chromeId: run.chromeId ?? facts.chromeId,
-                             version: run.version,
-                             debug: run.debug)
+            let added = self.history.add(name: run.name, sourcePath: run.sourcePath,
+                                         appName: run.appName,
+                                         installedPath: run.installedPath,
+                                         build: facts.build,
+                                         iconData: run.iconData,
+                                         storeId: run.storeId,
+                                         chromeId: run.chromeId ?? facts.chromeId,
+                                         version: run.version,
+                                         debug: run.debug)
             // A conversion can install over a path whose origin was cached
             // (e.g. a native app of the same name); drop stale entries.
             ConversionRecord.clearOriginCache()
             // A rebuild of a removed record puts the app back, so its row must stop
-            // reading as gone now rather than after the delayed scan. The scan below
-            // still runs: it re-reads PlugInKit and drops the announced pair.
-            if let id = self.history.records.first?.id {
-                ExtensionHealthMonitor.shared.clearRemoved(id)
-            }
+            // reading as gone now rather than after the delayed scan. The record
+            // `add` stored is the one to clear, not whatever sits at the front of
+            // the list. The scan below still runs: it re-reads PlugInKit and drops
+            // the announced pair.
+            ExtensionHealthMonitor.shared.clearRemoved(added.id)
             self.recordStat(outcome: .ok,
                             chromeId: run.chromeId ?? facts.chromeId,
                             extensionVersion: run.version,

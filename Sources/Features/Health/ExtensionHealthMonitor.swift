@@ -331,17 +331,11 @@ final class ExtensionHealthMonitor: ObservableObject {
     }
 
     /// True when a missing app is really gone rather than somewhere this process
-    /// cannot see it: an external volume that is not mounted, or a folder it has no
-    /// permission to read. Both say nothing about the app, so neither is reported
-    /// as a removal.
-    static func reportsAsRemoved(_ path: String) -> Bool {
-        let prefix = "/Volumes/"
-        if path.hasPrefix(prefix) {
-            let name = path.dropFirst(prefix.count).split(separator: "/").first.map(String.init) ?? ""
-            let volume = prefix + name
-            if !name.isEmpty, !FileManager.default.fileExists(atPath: volume) { return false }
-        }
-        return !ConversionHistory.folderIsUnreadable(path)
+    /// cannot see it: an external volume that is not mounted, a mount point left
+    /// behind empty by an unclean unmount, or a folder it has no permission to read.
+    /// None of them says anything about the app, so none is reported as a removal.
+    static func reportsAsRemoved(_ path: String, volumesRoot: String = "/Volumes") -> Bool {
+        ConversionHistory.appIsGoneFromDisk(path, volumesRoot: volumesRoot)
     }
 
     /// Runs the scan that was requested while another one was in flight, with the

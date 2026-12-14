@@ -95,6 +95,57 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         return (history, try XCTUnwrap(history.records.first))
     }
 
+    // MARK: - What counts as a removal
+
+    /// An external volume that is not mounted takes its apps out of sight. That says
+    /// nothing about the app, so the record must not be reported as removed.
+    func testAnUnmountedVolumeIsNotARemoval() throws {
+        let volumes = base.appendingPathComponent("Volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes, withIntermediateDirectories: true)
+        let app = volumes.appendingPathComponent("External/Dark Reader.app").path
+
+        XCTAssertFalse(ExtensionHealthMonitor.reportsAsRemoved(app, volumesRoot: volumes.path))
+    }
+
+    /// An unclean unmount leaves the mount point behind as an empty folder named after
+    /// the volume. A folder with nothing in it holds no volume, so the app inside it is
+    /// not gone — the row must keep saying what it said instead of turning "removed".
+    func testADeadMountPointIsNotARemoval() throws {
+        let volumes = base.appendingPathComponent("Volumes", isDirectory: true)
+        try FileManager.default.createDirectory(at: volumes.appendingPathComponent("External"),
+                                                withIntermediateDirectories: true)
+        let app = volumes.appendingPathComponent("External/Dark Reader.app").path
+
+        XCTAssertFalse(ExtensionHealthMonitor.reportsAsRemoved(app, volumesRoot: volumes.path),
+                       "an empty mount point is not a mounted volume")
+    }
+
+    /// The other side of the same question: the volume is there, the app is not, so the
+    /// record really is a removal.
+    func testAMountedVolumeWithoutTheAppIsARemoval() throws {
+        let volumes = base.appendingPathComponent("Volumes", isDirectory: true)
+        let external = volumes.appendingPathComponent("External", isDirectory: true)
+        try FileManager.default.createDirectory(at: external, withIntermediateDirectories: true)
+        try Data("volume".utf8).write(to: external.appendingPathComponent(".VolumeIcon.icns"))
+        let app = external.appendingPathComponent("Dark Reader.app").path
+
+        XCTAssertTrue(ExtensionHealthMonitor.reportsAsRemoved(app, volumesRoot: volumes.path))
+    }
+
+    /// A folder this process cannot read says nothing about the app inside it either.
+    func testAnUnreadableFolderIsNotARemoval() throws {
+        let folder = base.appendingPathComponent("Locked", isDirectory: true)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let app = folder.appendingPathComponent("Dark Reader.app").path
+        try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: folder.path)
+        defer {
+            try? FileManager.default.setAttributes([.posixPermissions: 0o755],
+                                                   ofItemAtPath: folder.path)
+        }
+
+        XCTAssertFalse(ExtensionHealthMonitor.reportsAsRemoved(app))
+    }
+
     /// The removal pairs the monitor has stored as already announced.
     private func announcedPairs() -> Set<String> {
         Set(defaults.stringArray(forKey: ExtensionHealthMonitor.announcedKey) ?? [])
