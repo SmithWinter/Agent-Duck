@@ -6,6 +6,34 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.20</title>
+            <pubDate>Mon, 14 Dec 2026 23:54:44 +0700</pubDate>
+            <sparkle:version>3.0.20</sparkle:version>
+            <sparkle:shortVersionString>3.0.20</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.20/Agent-Duck-3.0.20.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Added</h3>
+<ul>
+<li><strong>Agent Duck walks the whole app</strong> (<code>940f5233</code>, <code>ff8ff29e</code>, <code>6b024bde</code>, <code>f98c9920</code>, <code>8e7c27fa</code>): the mascot now plays every surface from one shared stage. The drop card's duck greets you once, leans in with a glow while a file hovers, and shoulders the crate when it lands; a 28 pt duck escorts the conversion along a track strip above the loader, past a green check for each finished leg; the delivered card lands with a confetti burst and a version stamp; a failed run tips the duck's hat; the batch queue header keeps a station-keeper duck whose pose follows the run, with a still 18 pt duck on the row in play; the welcome tour opens with a 0.95 s walk-on, and the first-run checklist and the setup header each get a guide duck; the update check alert carries a calm 36 pt passenger, a still pose for each result — found, up to date, or failed. Reduce Motion holds every duck still with a 150 ms cross-fade, and a hidden window pauses the loops entirely.</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Thêm</h3>
+<ul>
+<li><strong>Agent Duck diễn xuyên suốt app</strong> (<code>940f5233</code>, <code>ff8ff29e</code>, <code>6b024bde</code>, <code>f98c9920</code>, <code>8e7c27fa</code>): mascot giờ chơi trên mọi mặt app từ một sân khấu dùng chung. Vịt ở thẻ thả chào bạn một lần, nghiêng người kèm glow khi file lơ lửng trên thẻ, và vác kiện khi file đáp xuống; một vịt 28 pt đồng hành cùng lượt convert trên dải track phía trên loader, đi qua một chấm check xanh cho mỗi chặng hoàn tất; thẻ giao thành công đáp cùng confetti và tem phiên bản; một lần convert lỗi cụp mũ vịt; header hàng đợi batch có vịt trưởng kho theo dõi trạng thái lô, kèm vịt 18 pt đứng yên trên hàng đang chạy; tour chào mừng mở màn bằng bước đi 0,95 giây, checklist lần đầu và header trang thiết lập mỗi nơi một vịt hướng dẫn; và cảnh báo kiểm tra cập nhật có một hành khách 36 pt điềm tĩnh, mỗi kết quả có việc / chưa có / lỗi một pose tĩnh. Reduce Motion giữ mọi vịt đứng yên với cross-fade 150 ms, và cửa sổ bị che tắt hẳn các vòng lặp.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.20/Agent-Duck-3.0.20.dmg"
+                sparkle:edSignature="5bgjlCYihdTP7oyUam6KMfN8FScqeCik7mSH/bEcVG2g4lczuybYFxF1nXGUIjwCC4cOAyBH6qwtncAOeqUUAw=="
+                length="14376645"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.18</title>
             <pubDate>Mon, 14 Dec 2026 15:56:52 +0700</pubDate>
             <sparkle:version>3.0.18</sparkle:version>
