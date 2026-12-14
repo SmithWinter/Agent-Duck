@@ -799,6 +799,160 @@
     "standard": { "en": "Update installed", "vi": "Đã cài cập nhật" },
     "agent": { "en": "Updated", "vi": "Đã lên bản mới" }
   },
+  "updates.upgrade.title": {
+    "standard": { "en": "Agent Duck Update", "vi": "Cập nhật Agent Duck" },
+    "agent": { "en": "Agent Duck Update", "vi": "Cập nhật Agent Duck" }
+  },
+  "updates.upgrade.version": {
+    "standard": { "en": "v%@", "vi": "v%@" },
+    "agent": { "en": "v%@", "vi": "v%@" }
+  },
+  "updates.upgrade.stamp.ready": {
+    "standard": { "en": "READY", "vi": "SẴN SÀNG" },
+    "agent": { "en": "READY", "vi": "SẴN SÀNG" }
+  },
+  "updates.upgrade.stamp.on_quit": {
+    "standard": { "en": "ON QUIT", "vi": "KHI THOÁT" },
+    "agent": { "en": "ON QUIT", "vi": "KHI THOÁT" }
+  },
+  "updates.phase.download.badge": {
+    "standard": { "en": "Downloading", "vi": "Đang tải" },
+    "agent": { "en": "Downloading", "vi": "Đang tải" }
+  },
+  "updates.phase.download.title": {
+    "standard": { "en": "Downloading update…", "vi": "Đang tải bản cập nhật…" },
+    "agent": { "en": "Downloading update…", "vi": "Đang tải bản cập nhật…" }
+  },
+  "updates.phase.download.body": {
+    "standard": {
+      "en": "Getting the new package ready for Agent Duck.",
+      "vi": "Đang tải gói trang bị mới cho Agent Duck."
+    },
+    "agent": {
+      "en": "Getting the new package ready for Agent Duck.",
+      "vi": "Đang tải gói trang bị mới cho Agent Duck."
+    }
+  },
+  "updates.phase.extract.badge": {
+    "standard": { "en": "Unpacking", "vi": "Đang mở gói" },
+    "agent": { "en": "Unpacking", "vi": "Đang mở gói" }
+  },
+  "updates.phase.extract.title": {
+    "standard": { "en": "Unpacking new gear…", "vi": "Đang mở gói trang bị mới…" },
+    "agent": { "en": "Unpacking new gear…", "vi": "Đang mở gói trang bị mới…" }
+  },
+  "updates.phase.extract.body": {
+    "standard": {
+      "en": "Verifying and preparing the update files.",
+      "vi": "Đang kiểm tra và chuẩn bị tệp cập nhật."
+    },
+    "agent": {
+      "en": "Verifying and preparing the update files.",
+      "vi": "Đang kiểm tra và chuẩn bị tệp cập nhật."
+    }
+  },
+  "updates.phase.install.badge": {
+    "standard": { "en": "Equipping", "vi": "Đang nâng cấp" },
+    "agent": { "en": "Equipping", "vi": "Đang nâng cấp" }
+  },
+  "updates.phase.install.title": {
+    "standard": { "en": "Installing update…", "vi": "Đang cài đặt bản cập nhật…" },
+    "agent": { "en": "Installing update…", "vi": "Đang cài đặt bản cập nhật…" }
+  },
+  "updates.phase.install.body": {
+    "standard": {
+      "en": "Agent Duck will relaunch as soon as installation finishes.",
+      "vi": "Agent Duck sẽ tự mở lại ngay khi cài đặt xong."
+    },
+    "agent": {
+      "en": "Agent Duck will relaunch as soon as installation finishes.",
+      "vi": "Agent Duck sẽ tự mở lại ngay khi cài đặt xong."
+    }
+  },
+  "updates.phase.quit_retry.badge": {
+    "standard": { "en": "Closing app", "vi": "Đang đóng app" },
+    "agent": { "en": "Closing app", "vi": "Đang đóng app" }
+  },
+  "updates.phase.quit_retry.title": {
+    "standard": { "en": "Waiting for Agent Duck to close…", "vi": "Đang chờ Agent Duck đóng lại…" },
+    "agent": { "en": "Waiting for Agent Duck to close…", "vi": "Đang chờ Agent Duck đóng lại…" }
+  },
+  "updates.phase.quit_retry.body": {
+    "standard": {
+      "en": "The update needs Agent Duck to quit before it can finish.",
+      "vi": "App vẫn đang mở — đang thử đóng lại để hoàn tất cài đặt."
+    },
+    "agent": {
+      "en": "The update needs Agent Duck to quit before it can finish.",
+      "vi": "App vẫn đang mở — đang thử đóng lại để hoàn tất cài đặt."
+    }
+  },
+  "updates.phase.waiting.badge": {
+    "standard": { "en": "Waiting", "vi": "Đang chờ" },
+    "agent": { "en": "Waiting", "vi": "Đang chờ" }
+  },
+  "updates.phase.waiting.title": {
+    "standard": { "en": "Waiting for current task to finish…", "vi": "Đang đợi tác vụ hiện tại hoàn tất…" },
+    "agent": { "en": "Waiting for current task to finish…", "vi": "Đang đợi tác vụ hiện tại hoàn tất…" }
+  },
+  "updates.phase.waiting.body": {
+    "standard": {
+      "en": "Agent Duck will restart and finish the update once your conversion is done.",
+      "vi": "Quá trình nâng cấp đã sẵn sàng và sẽ hoàn tất ngay khi lượt chuyển đổi xong."
+    },
+    "agent": {
+      "en": "Agent Duck will restart and finish the update once your conversion is done.",
+      "vi": "Quá trình nâng cấp đã sẵn sàng và sẽ hoàn tất ngay khi lượt chuyển đổi xong."
+    }
+  },
+  "updates.phase.installs_on_quit.badge": {
+    "standard": { "en": "Ready on quit", "vi": "Cài khi thoát" },
+    "agent": { "en": "Ready on quit", "vi": "Cài khi thoát" }
+  },
+  "updates.phase.installs_on_quit.title": {
+    "standard": { "en": "Ready to install when you quit", "vi": "Sẵn sàng cài khi bạn thoát app" },
+    "agent": { "en": "Ready to install when you quit", "vi": "Sẵn sàng cài khi bạn thoát app" }
+  },
+  "updates.phase.installs_on_quit.body": {
+    "standard": {
+      "en": "The update couldn't restart the app automatically. It will install the next time you quit Agent Duck.",
+      "vi": "Đã hết thời gian chờ tự khởi động lại. Bản cập nhật sẽ tự cài ở lần thoát Agent Duck tiếp theo."
+    },
+    "agent": {
+      "en": "The update couldn't restart the app automatically. It will install the next time you quit Agent Duck.",
+      "vi": "Đã hết thời gian chờ tự khởi động lại. Bản cập nhật sẽ tự cài ở lần thoát Agent Duck tiếp theo."
+    }
+  },
+  "updates.phase.done.badge": {
+    "standard": { "en": "Upgraded", "vi": "Hoàn tất" },
+    "agent": { "en": "Upgraded", "vi": "Hoàn tất" }
+  },
+  "updates.phase.done.title": {
+    "standard": { "en": "Update installed", "vi": "Đã nâng cấp xong" },
+    "agent": { "en": "Update installed", "vi": "Đã nâng cấp xong" }
+  },
+  "updates.phase.done.body": {
+    "standard": {
+      "en": "Agent Duck is ready with the new version.",
+      "vi": "Agent Duck đã sẵn sàng với trang bị mới."
+    },
+    "agent": {
+      "en": "Agent Duck is ready with the new version.",
+      "vi": "Agent Duck đã sẵn sàng với trang bị mới."
+    }
+  },
+  "updates.progress.preparing": {
+    "standard": { "en": "Preparing…", "vi": "Đang chuẩn bị…" },
+    "agent": { "en": "Preparing…", "vi": "Đang chuẩn bị…" }
+  },
+  "updates.progress.accessibility_label": {
+    "standard": { "en": "Update progress", "vi": "Tiến trình cập nhật" },
+    "agent": { "en": "Update progress", "vi": "Tiến trình cập nhật" }
+  },
+  "updates.details.toggle": {
+    "standard": { "en": "Technical details", "vi": "Chi tiết kỹ thuật" },
+    "agent": { "en": "Technical details", "vi": "Chi tiết kỹ thuật" }
+  },
   "updates.log.title": {
     "standard": { "en": "Update log", "vi": "Nhật ký cập nhật" },
     "agent": { "en": "Delivery log", "vi": "Nhật ký giao hàng" }
