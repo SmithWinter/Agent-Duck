@@ -337,6 +337,30 @@ final class ContrastTests: XCTestCase {
         }
     }
 
+    /// The `TrashFailureBanner` draws `accentYellowText` at 12% on `canvas` in
+    /// Settings and on the glass card's `surfaceCard` fallback in the main window.
+    /// Its words are `ink` and `body`; `mute` misses AA on that tint, which is why
+    /// no detail line uses it.
+    func testNoticeBannerCopyMeetsAAOnItsWarningTint() {
+        for scheme in schemes {
+            for (groundName, ground) in [("canvas", scheme.canvas),
+                                         ("surfaceCard", scheme.surfaceCard)] {
+                let tint = Contrast.blend(scheme.accentYellowText, over: ground, alpha: 0.12)
+                for (name, text) in [("ink", scheme.ink), ("body", scheme.body)] {
+                    let ratio = Contrast.ratio(text, tint)
+                    XCTAssertGreaterThanOrEqual(
+                        ratio, minimumTextRatio,
+                        "\(scheme.name): \(name) on the warning tint over \(groundName) is \(String(format: "%.2f", ratio)):1")
+                }
+                // The lone warning glyph is a UI component: 3:1 (WCAG 1.4.11).
+                let iconRatio = Contrast.ratio(scheme.accentYellowText, tint)
+                XCTAssertGreaterThanOrEqual(
+                    iconRatio, minimumIconRatio,
+                    "\(scheme.name): warning icon on its tint over \(groundName) is \(String(format: "%.2f", iconRatio)):1")
+            }
+        }
+    }
+
     /// A palette test cannot see what a component paints behind its own words, so
     /// this reads the two pills: each must lay the opaque `surface` down before the
     /// accent tint, or the words blend straight onto glass again.
