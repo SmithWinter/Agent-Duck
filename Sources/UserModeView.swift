@@ -1028,9 +1028,11 @@ struct RecentConversions: View {
                 } else {
                     summary
                     searchRow
-                    if filtered.isEmpty && filteredNative.isEmpty {
+                    if filtered.isEmpty && filteredNative.isEmpty && vm.nativeExtensionsLoaded {
                         // The sentence names what emptied the list, so a filter that
-                        // matched no row never claims nothing needs attention.
+                        // matched no row never claims nothing needs attention. It also
+                        // waits for the native scan: an unloaded list is empty because
+                        // nothing has been read yet, not because a group was narrowed.
                         Text(verbatim: emptyListCopy)
                             .font(Theme.Font.caption())
                             .foregroundStyle(Theme.Colors.mute)
