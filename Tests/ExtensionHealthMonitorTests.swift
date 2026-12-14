@@ -266,7 +266,10 @@ final class ExtensionHealthMonitorFlowTests: XCTestCase {
         XCTAssertEqual(posted.value, 1)
 
         monitor.scan()
-        try await Task.sleep(nanoseconds: 300_000_000) // let the whole cycle run
+        // The cycle runs off the main actor. Awaiting the scan's own task is the end
+        // of it — the sweep and the apply that follows — where a fixed 300 ms was a
+        // guess that a loaded Mac could beat, turning a correct app red.
+        await monitor.scanTask?.value
         XCTAssertEqual(monitor.issues[rec.id], .notRegistered, "the pill must not flap")
         XCTAssertEqual(posted.value, 1, "a persistent finding must not re-notify every scan")
     }
