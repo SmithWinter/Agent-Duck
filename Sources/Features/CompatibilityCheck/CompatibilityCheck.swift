@@ -64,7 +64,7 @@ enum CompatibilityCheck {
     /// wasn't refused. Needs the CLI's refusal line, not just an ERROR block:
     /// that block can hold auto-fixed errors that didn't stop anything.
     static func refusal(inLog lines: [String]) -> [BlockingError]? {
-        let start = lines.lastIndex { $0.hasPrefix("$ viaduct") }.map { $0 + 1 } ?? 0
+        let start = lines.lastIndex { $0.hasPrefix("$ vibeduck-engine") }.map { $0 + 1 } ?? 0
         let run = lines[start...]
         guard run.contains(where: { $0.contains("blocking error(s)") }) else { return nil }
 

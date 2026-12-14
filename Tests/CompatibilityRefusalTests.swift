@@ -9,7 +9,7 @@ final class CompatibilityRefusalTests: XCTestCase {
 
     func testRefusalListsEachBlockingErrorWithItsCategory() throws {
         let lines = [
-            "$ viaduct /Downloads/Ext.crx --install",
+            "$ vibeduck-engine /Downloads/Ext.crx --install",
             "ERROR (2):",
             "  • [icons] manifest.json",
             "    Icon 48.png is missing",
@@ -39,7 +39,7 @@ final class CompatibilityRefusalTests: XCTestCase {
 
     func testErrorBlockWithoutTheRefusalLineIsNotARefusal() {
         let lines = [
-            "$ viaduct /Downloads/Ext.crx --install",
+            "$ vibeduck-engine /Downloads/Ext.crx --install",
             "ERROR (1):",
             "  • [icons] manifest.json",
             "    Icon missing",
@@ -50,12 +50,12 @@ final class CompatibilityRefusalTests: XCTestCase {
 
     func testOnlyTheLatestRunCounts() throws {
         let lines = [
-            "$ viaduct /old.crx --install",
+            "$ vibeduck-engine /old.crx --install",
             "ERROR (1):",
             "  • [api] old.js",
             "    old message",
             refusalLine,
-            "$ viaduct /new.crx --install",
+            "$ vibeduck-engine /new.crx --install",
             "ERROR (1):",
             "  • [icons] manifest.json",
             "    new message",
@@ -67,12 +67,12 @@ final class CompatibilityRefusalTests: XCTestCase {
 
     func testRefusalFromAnEarlierRunDoesNotLeakIntoALaterOne() {
         let lines = [
-            "$ viaduct /old.crx --install",
+            "$ vibeduck-engine /old.crx --install",
             "ERROR (1):",
             "  • [icons] manifest.json",
             "    Icon missing",
             refusalLine,
-            "$ viaduct /new.crx --install",
+            "$ vibeduck-engine /new.crx --install",
             "Extracting /new.crx",
         ]
         XCTAssertNil(CompatibilityCheck.refusal(inLog: lines))
