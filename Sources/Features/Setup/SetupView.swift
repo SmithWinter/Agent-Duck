@@ -19,6 +19,8 @@ struct SetupView: View {
     @State private var showingAdHocGuide = false
     /// True while the installed Xcode is being looked up for "Open Xcode".
     @State private var openingXcode = false
+    /// True for the beat the header's duck hops over a step that just landed.
+    @State private var celebrating = false
 
     private var storeButtonOn: Bool { vm.storeButtonEnabled == true }
     private var current: Seen { Seen(step: flow.step, done: flow.isDone(flow.step)) }
@@ -36,6 +38,16 @@ struct SetupView: View {
     private var readinessRow: ReadinessRow {
         guard let readiness = flow.readiness else { return .checking }
         return readiness.isReady ? .ready : .failed
+    }
+
+    /// The header duck's pose for the flow as it stands: working while the checks
+    /// run, folded when the engine step is the one that failed, hopped once when a
+    /// step lands, standing by otherwise.
+    private var duckState: DuckState {
+        SetupDuck.state(preparing: flow.preparing,
+                        checking: readinessRow == .checking,
+                        engineFailed: readinessRow == .failed && flow.step == .engine,
+                        celebrating: celebrating)
     }
 
     /// Which part of the signing row to show: the Xcode leg, the Apple ID leg, the
@@ -102,6 +114,7 @@ struct SetupView: View {
         .task(id: current) {
             if current.done, !seen.done, current.step == seen.step, !flow.preparing {
                 flow.stepCompleted()
+                celebrate()
             }
             seen = current
         }
@@ -128,6 +141,11 @@ struct SetupView: View {
 
     private var header: some View {
         VStack(spacing: Theme.Space.sm) {
+            // The duck the setup is for, above the titles it has to keep in the
+            // 540×600 window: it works while the checks run, folds over a broken
+            // engine, and hops once when a step lands.
+            DuckStageView(state: duckState, look: .followMode, size: SetupDuck.size,
+                          prop: SetupDuck.prop(duckState, agent: mode == .agent))
             CopyText("setup.header.title")
                 .font(Theme.Font.displayLG())
                 .foregroundStyle(Theme.Colors.ink)
@@ -144,6 +162,21 @@ struct SetupView: View {
                 .font(Theme.Font.body())
                 .foregroundStyle(Theme.Colors.mute)
                 .multilineTextAlignment(.center)
+        }
+    }
+
+    /// The step on screen just landed: the header duck hops once, then stands by
+    /// again. Reduce Motion keeps it at the standing pose — the row's own check and
+    /// the move to the next step already say what happened.
+    @MainActor
+    private func celebrate() {
+        guard !reduceMotion else { return }
+        withAnimation(Theme.Motion.bouncy) { celebrating = true }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(SetupDuck.celebrationLength * 1_000_000_000))
+            withAnimation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion)) {
+                celebrating = false
+            }
         }
     }
 
@@ -712,6 +745,9 @@ private struct SetupWelcome: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.appMode) private var mode
     @State private var settled = false
+    /// The welcome's duck: it lands the setup with one hop on arrival, then stands
+    /// under the ways out.
+    @State private var duckPose: DuckState = SetupDuck.welcomeArrival
 
     private struct Way: Identifiable {
         let symbol: String
@@ -749,12 +785,13 @@ private struct SetupWelcome: View {
 
     var body: some View {
         VStack(spacing: Theme.Space.lg) {
-            DuckMark(look: .followMode, size: 96)
+            DuckStageView(state: duckPose, look: .followMode, size: SetupDuck.welcomeSize)
                 // Reduce Motion keeps the 150 ms fade and drops only the
                 // scale, like every other entrance in the app.
                 .scaleEffect(settled || reduceMotion ? 1 : 0.85)
                 .opacity(settled ? 1 : 0)
                 .padding(.bottom, Theme.Space.xs)
+                .task { await settleDuck() }
             VStack(spacing: Theme.Space.sm) {
                 CopyText(Self.titleKey)
                     .font(Theme.Font.displayLG())
@@ -786,6 +823,20 @@ private struct SetupWelcome: View {
                 settled = true
             }
         }
+    }
+
+    /// The one hop the duck gives on arrival, then the standing pose that stays
+    /// under the ways out. Reduce Motion arrives at the standing pose directly: the
+    /// change is a cross-fade, never a hop.
+    @MainActor
+    private func settleDuck() async {
+        guard !reduceMotion else {
+            duckPose = SetupDuck.welcomeRest
+            return
+        }
+        try? await Task.sleep(nanoseconds: UInt64(SetupDuck.celebrationLength * 1_000_000_000))
+        guard !Task.isCancelled else { return }
+        withAnimation(Theme.Motion.gentle) { duckPose = SetupDuck.welcomeRest }
     }
 
     private static let titleKey = "setup.welcome.title"
@@ -829,5 +880,43 @@ private struct SetupWelcome: View {
             Text(verbatim: title).frame(maxWidth: .infinity)
         }
         .buttonStyle(.primary)
+    }
+}
+
+// MARK: - Header duck
+
+/// The duck above the setup checklist: one rule for which pose setup wears as it
+/// moves, and the welcome screen's own arrival. Pure, so the mapping is pinned by a
+/// test rather than inspected by eye.
+enum SetupDuck {
+    /// The header's duck. The lower half of the 52–56 pt band the 540×600 window
+    /// leaves the header, so at the default text size the duck never pushes the
+    /// primary button below the fold.
+    static let size: CGFloat = 52
+    /// The welcome screen's duck, where the window has the room for the full mark it
+    /// replaces.
+    static let welcomeSize: CGFloat = 96
+    /// The pose the welcome screen arrives on, and the one it rests at.
+    static let welcomeArrival: DuckState = .success
+    static let welcomeRest: DuckState = .idle
+    /// How long a celebration stays on before the duck stands again.
+    static var celebrationLength: Double { DuckState.success.oneShotDuration ?? 0 }
+
+    /// The pose for the flow as it stands. The order is the point: measuring
+    /// outranks a failure, so a stale reading never shows while the checks run; a
+    /// step that just landed celebrates; everything else simply stands by.
+    static func state(preparing: Bool, checking: Bool, engineFailed: Bool,
+                      celebrating: Bool) -> DuckState {
+        if preparing || checking { return .working }
+        if engineFailed { return .fail }
+        if celebrating { return .success }
+        return .idle
+    }
+
+    /// The prop beside the pose: a working duck sweeps its radar in agent mode and
+    /// turns a gear otherwise, and every settled pose keeps the prop it asks for.
+    static func prop(_ state: DuckState, agent: Bool) -> DuckProp {
+        if state == .working { return agent ? .radar : .gear }
+        return state.suggestedProp(agent: agent)
     }
 }

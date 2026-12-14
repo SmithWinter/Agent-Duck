@@ -27,6 +27,18 @@ struct IntroView: View {
     /// rests at identity afterwards.
     @State private var markPulse: Double = 0
     @State private var markDrift: Double = 0
+    /// The hero's walk-in: the duck starts left of the rail, bounces to the centre
+    /// and stands there. `hasWalkedOn` keeps that entrance to the window's first
+    /// appearance, so coming back to the hero page later does not replay it.
+    @State private var walking = false
+    @State private var hasWalkedOn = false
+    @State private var walkX: Double = IntroWalkOn.startOffsetX
+    @State private var walkLift: Double = 0
+    @State private var railShown = false
+    @State private var railOpacity: Double = 0
+    /// True once the last page's landing hop is over, so the pose it rests at is the
+    /// one that stays under the closing button.
+    @State private var pageRested = false
 
     private static let items: [IntroItem] = [
         IntroItem(symbol: "1.circle.fill",
@@ -54,19 +66,98 @@ struct IntroView: View {
         .onAppear { shown = true }
     }
 
-    /// The app's mascot above the page: full size on the hero, a smaller companion
-    /// on the steps. Each turn pulses, drifts and tips it once, then it rests.
+    /// The app's mascot above the page: it walks in on a short dashed rail the first
+    /// time the window opens, then stands at full size on the hero and shrinks to a
+    /// companion on the steps, wearing each step's pose. Each turn pulses, drifts and
+    /// tips it once, then it rests.
     private var mark: some View {
-        DuckMark(look: .followMode, size: 88)
-            .scaleEffect(currentPage == 0 ? 1 : 0.58)
+        DuckStageView(state: markState, look: .followMode, size: IntroTourDuck.markSize,
+                      prop: IntroTourDuck.prop(page: currentPage, agent: mode == .agent))
+            .scaleEffect(currentPage == 0 ? 1 : IntroTourDuck.stepScale)
             .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.gentle, value: currentPage)
             .rotationEffect(.degrees(markTilt))
             .animation(reduceMotion ? Theme.Motion.fade : Theme.Motion.bouncy, value: currentPage)
             .modifier(Pulse(phase: markPulse, amount: 0.10))
             .modifier(Drift(phase: markDrift, amount: 5))
-            .frame(width: 88, height: 88)
+            .frame(width: IntroTourDuck.markSize, height: IntroTourDuck.markSize)
+            .overlay(alignment: .bottom) { walkRail }
+            .offset(x: walking ? walkX : 0, y: walking ? walkLift : 0)
             .accessibilityHidden(true)
             .modifier(Staggered(index: 0, shown: shown, reduceMotion: reduceMotion))
+            .task { await walkOn() }
+            .task(id: currentPage) { await settlePage() }
+    }
+
+    /// The pose on the stage: the walk-in's own gait while it plays, the page's pose
+    /// once the duck has arrived. Reduce Motion never plays the landing hop, so the
+    /// last page rests from the first frame instead of hopping into place.
+    private var markState: DuckState {
+        if walking { return IntroWalkOn.marchingState(agent: mode == .agent) }
+        return IntroTourDuck.state(page: currentPage, resting: pageRested || reduceMotion)
+    }
+
+    /// The dashed rail the duck walks in on, drawn under its feet for the 0.95 s the
+    /// entrance takes and faded out once it stands at the centre. Decoration only, so
+    /// it never takes a click and never reaches VoiceOver.
+    @ViewBuilder private var walkRail: some View {
+        if railShown {
+            IntroWalkRail(trim: IntroWalkOn.railTrim(offsetX: walkX),
+                          opacity: railOpacity,
+                          width: IntroWalkOn.railWidth)
+                .offset(y: -4)
+        }
+    }
+
+    // MARK: - The walk-in
+
+    /// Four bounces from the rail's left edge to its centre, then the duck stands
+    /// idle and the rail fades. It plays once per window: `hasWalkedOn` records the
+    /// entrance, so turning back to the hero page finds the duck already there.
+    /// Reduce Motion skips the whole thing — no walk, no rail — and leaves the duck
+    /// standing at the centre under the shared fade.
+    @MainActor
+    private func walkOn() async {
+        guard !reduceMotion, !hasWalkedOn, currentPage == 0 else {
+            walkX = 0
+            return
+        }
+        hasWalkedOn = true
+        walking = true
+        railShown = true
+        withAnimation(Theme.Motion.micro) { railOpacity = 1 }
+        for step in 1...IntroWalkOn.stepCount {
+            withAnimation(.easeOut(duration: IntroWalkOn.stepDuration / 2)) {
+                walkLift = IntroWalkOn.stepLift
+            }
+            withAnimation(.easeInOut(duration: IntroWalkOn.stepDuration)) {
+                walkX = IntroWalkOn.offsetX(step: step)
+            }
+            await pause(IntroWalkOn.stepDuration / 2)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeIn(duration: IntroWalkOn.stepDuration / 2)) { walkLift = 0 }
+            await pause(IntroWalkOn.stepDuration / 2)
+            guard !Task.isCancelled else { return }
+        }
+        withAnimation(Theme.Motion.gentle) { walking = false }
+        withAnimation(.easeOut(duration: IntroWalkOn.railFade)) { railOpacity = 0 }
+        await pause(IntroWalkOn.railFade)
+        railShown = false
+    }
+
+    /// The last page lands the tour: the duck hops once and then stands by, so the
+    /// closing button sits under a resting duck instead of a held one-shot. Reduce
+    /// Motion arrives at the standing pose without the hop.
+    @MainActor
+    private func settlePage() async {
+        pageRested = false
+        guard !reduceMotion, IntroTourDuck.hopsOnArrival(page: currentPage) else { return }
+        await pause(DuckState.success.oneShotDuration ?? 0)
+        guard !Task.isCancelled, currentPage == IntroTourDuck.lastPage else { return }
+        withAnimation(Theme.Motion.gentle) { pageRested = true }
+    }
+
+    private func pause(_ seconds: Double) async {
+        try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
     }
 
     /// A small tip toward the step being read. Reduce Motion keeps it upright.
@@ -253,6 +344,106 @@ struct IntroView: View {
         let titleKey = page == 0 ? "briefing.header.title" : Self.items[page - 1].titleKey
         Announcer.say([copy("briefing.page.dot", mode: mode, args: [page + 1, Self.pageCount]),
                        copy(titleKey, mode: mode)].joined(separator: ". "))
+    }
+}
+
+// MARK: - Tour duck
+
+/// The duck the tour carries above its pages: full size on the hero, a companion on
+/// the three steps, each step with its own pose and prop. One rule, kept pure so the
+/// per-step mapping is pinned by a test rather than inspected by eye.
+enum IntroTourDuck {
+    /// The stage's side: the mark's own frame, unchanged from the still mark it
+    /// replaced, so the page below it does not move.
+    static let markSize: CGFloat = 88
+    /// How far the companion shrinks on the steps.
+    static let stepScale: CGFloat = 0.58
+    /// The page that lands the tour and offers the closing button.
+    static let lastPage = 3
+
+    /// The pose for a page. The hero only stands there — its walk-in is the stage's
+    /// own entrance, not this rule. Step one works the extension, step two works the
+    /// build, and the last page hops once before `resting` settles it back to idle.
+    static func state(page: Int, resting: Bool = false) -> DuckState {
+        switch page {
+        case 1, 2: return .working
+        case lastPage: return resting ? .idle : .success
+        default: return .idle
+        }
+    }
+
+    /// The prop beside the pose: the step's own cargo. Step one hauls the mode's
+    /// extension — the agent's crate, the standard mode's puzzle piece — step two
+    /// turns the gear of the build, and the hero and the last page stay empty-handed.
+    static func prop(page: Int, agent: Bool) -> DuckProp {
+        switch page {
+        case 1: return agent ? .crate : .puzzle
+        case 2: return .gear
+        default: return .none
+        }
+    }
+
+    /// Whether arriving on this page plays a one-shot the stage then rests out of.
+    static func hopsOnArrival(page: Int) -> Bool {
+        page == lastPage
+    }
+}
+
+/// The hero's walk-in, as numbers a test can pin: four bounces of 0.175 s each from
+/// 90 pt left of centre, then a beat in which the rail fades out.
+enum IntroWalkOn {
+    static let stepCount = 4
+    static let stepDuration: Double = 0.175
+    /// How far each bounce lifts the duck off the rail.
+    static let stepLift: Double = 4
+    static let startOffsetX: Double = -90
+    static let railFade: Double = 0.25
+    static let railWidth: CGFloat = 200
+
+    /// 0.95 s: the four bounces plus the beat the rail takes to fade.
+    static var totalDuration: Double { Double(stepCount) * stepDuration + railFade }
+
+    /// Where the duck's feet are after `step` of the walk: an even division of the
+    /// distance from the rail's left edge to its centre, so the last bounce lands
+    /// exactly at 0 and the duck stands where the still mark used to be.
+    static func offsetX(step: Int) -> Double {
+        let clamped = min(max(step, 0), stepCount)
+        return startOffsetX * (1 - Double(clamped) / Double(stepCount))
+    }
+
+    /// How much of the rail the duck has covered, for the trail's `trim`: the feet
+    /// sit on the trail's end, so the dashes appear to follow the duck.
+    static func railTrim(offsetX: Double) -> Double {
+        let half = Double(railWidth) / 2
+        return min(max((offsetX + half) / Double(railWidth), 0), 1)
+    }
+
+    /// The gait it walks in on: the agent's crouched sneak or the standard duck's
+    /// forward-leaning walk — both are shipped poses.
+    static func marchingState(agent: Bool) -> DuckState {
+        agent ? .sneaking : .working
+    }
+}
+
+/// The dashed rail under the walking duck: a `RouteRun`-style track trimmed to the
+/// ground already covered. Decoration, so it is out of the layout and out of
+/// VoiceOver.
+struct IntroWalkRail: View {
+    var trim: Double
+    var opacity: Double
+    var width: CGFloat
+
+    var body: some View {
+        Path { path in
+            path.move(to: CGPoint(x: 0, y: 0.5))
+            path.addLine(to: CGPoint(x: width, y: 0.5))
+        }
+        .trim(from: 0, to: min(max(trim, 0), 1))
+        .stroke(Theme.Colors.primary.opacity(0.40),
+                style: StrokeStyle(lineWidth: 1, lineCap: .round, dash: [2, 3]))
+        .frame(width: width, height: 1)
+        .opacity(opacity)
+        .accessibilityHidden(true)
     }
 }
 

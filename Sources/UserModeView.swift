@@ -1010,8 +1010,11 @@ struct RecentConversions: View {
     @State private var onlyProblems = false
     /// Which origin group the native hosts below the records are narrowed to.
     @State private var originFilter: ExtensionListFilter.OriginFilter = .all
-    /// Replay counter for the empty panel's one-shot float (two cycles, then rest).
-    @State private var emptyFloat: Double = 0
+    /// The first-run checklist's duck: its pose, the wave it gives on appearing, and
+    /// whether the hop for a finished setup has already played.
+    @State private var duckPose: DuckState = FirstRunDuck.rest
+    @State private var waveAngle: Double = 0
+    @State private var hasCelebrated = false
     /// Where the first-run checklist's stagger starts; set once on appear.
     @State private var checklistShown = false
 
@@ -1446,23 +1449,49 @@ struct RecentConversions: View {
         }
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .onAppear {
-            checklistShown = true
-            // Two gentle cycles on appear, then rest — no idle loop.
-            guard !reduceMotion else { return }
-            withAnimation(.easeInOut(duration: 4.8)) { emptyFloat += 2 }
+        .onAppear { checklistShown = true }
+    }
+
+    /// The first-run checklist's duck: the pose it holds while the steps wait, and
+    /// the one wave and one hop it gives as the reader moves through them. Pure, so
+    /// the mapping is pinned by a test rather than inspected by eye.
+    enum FirstRunDuck {
+        /// Beside the checklist's title: small enough that the 360 pt column still
+        /// leaves its text the ~280 pt those two lines need.
+        static let size: CGFloat = 40
+        /// Waiting on the first step: standing, looking down the list.
+        static let rest: DuckState = .idle
+        /// The first step landing: one hop, then back to `rest`.
+        static let celebration: DuckState = .success
+        /// The single wave on the duck's first appearance: right, left, upright.
+        static let waveAngles: [Double] = [-4, 4, 0]
+        static let waveDuration: Double = 0.55
+        static var waveStep: Double { waveDuration / Double(waveAngles.count) }
+        /// How long the hop stays on before the duck stands again.
+        static var celebrationLength: Double { DuckState.success.oneShotDuration ?? 0 }
+
+        /// Whether a finished setup is the duck's cue to hop. It happens once: the
+        /// checklist moves on to its second step, and a hop must not replay on every
+        /// redraw that re-reads the same finished setup.
+        static func shouldCelebrate(setupComplete: Bool, celebrated: Bool) -> Bool {
+            setupComplete && !celebrated
         }
     }
 
     private var checklistHeader: some View {
         HStack(alignment: .top, spacing: Theme.Space.sm) {
-            Image(systemName: "shippingbox")
-                .font(.system(size: 20))
-                .foregroundStyle(Theme.Colors.primary)
-                .symbolRenderingMode(.hierarchical)
-                .frame(width: 24, height: 24)
-                .modifier(Drift(phase: emptyFloat, amount: 2.5))
-                .accessibilityHidden(true)
+            // The duck replaces the static box: it waves once when the checklist
+            // appears, then stands at the head of the steps it is pointing at. Reduce
+            // Motion keeps it upright and fades the pose changes instead.
+            DuckStageView(state: duckPose, look: .followMode, size: FirstRunDuck.size)
+                .rotationEffect(.degrees(waveAngle))
+                .frame(width: FirstRunDuck.size, height: FirstRunDuck.size)
+                .task { await greet() }
+                .onChange(of: setup.isComplete) { _, complete in
+                    guard FirstRunDuck.shouldCelebrate(setupComplete: complete,
+                                                       celebrated: hasCelebrated) else { return }
+                    celebrate()
+                }
             VStack(alignment: .leading, spacing: Theme.Space.xxs) {
                 CopyText("main.onboard.title")
                     .font(Theme.Font.bodyStrong())
@@ -1475,6 +1504,34 @@ struct RecentConversions: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    /// The one wave the duck gives the reader when the empty checklist appears: a
+    /// rock right, a rock left, then upright. Reduce Motion keeps it still — the
+    /// checklist is a list to read, not a show.
+    @MainActor
+    private func greet() async {
+        guard !reduceMotion else { return }
+        for angle in FirstRunDuck.waveAngles {
+            guard !Task.isCancelled else { return }
+            withAnimation(Theme.Motion.gentle) { waveAngle = angle }
+            try? await Task.sleep(nanoseconds: UInt64(FirstRunDuck.waveStep * 1_000_000_000))
+        }
+    }
+
+    /// The first step landed: the duck hops once and then stands again, over the
+    /// steps that are still open. Reduce Motion stays at the standing pose.
+    @MainActor
+    private func celebrate() {
+        hasCelebrated = true
+        guard !reduceMotion else { return }
+        withAnimation(Theme.Motion.bouncy) { duckPose = FirstRunDuck.celebration }
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: UInt64(FirstRunDuck.celebrationLength * 1_000_000_000))
+            withAnimation(Theme.Motion.pick(Theme.Motion.gentle, reduceMotion: reduceMotion)) {
+                duckPose = FirstRunDuck.rest
+            }
         }
     }
 
@@ -1552,6 +1609,13 @@ struct RecentConversions: View {
         }
         .padding(.horizontal, Theme.Space.md)
         .padding(.vertical, Theme.Space.md)
+        // A quiet ring on the open step, so the duck's gaze and the eye land on the
+        // same row. Behind the row's own content, so it never boxes the text in.
+        .background {
+            RoundedRectangle(cornerRadius: Theme.Radius.md, style: .continuous)
+                .strokeBorder(Theme.Colors.primary.opacity(0.18), lineWidth: 1)
+                .opacity(open ? 1 : 0)
+        }
         .modifier(Staggered(index: index, shown: checklistShown, reduceMotion: reduceMotion))
     }
 
