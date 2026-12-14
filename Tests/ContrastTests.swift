@@ -432,6 +432,38 @@ final class ContrastTests: XCTestCase {
                           "ExtensionHealthPill paints its tint before its opaque ground")
     }
 
+    /// The upgrade sheet's phase pill and the scene's version stamp reuse the
+    /// three pairs the palette tests above already measure (teal, amber and green
+    /// words on their own 15% tint over `surface`), so the numbers need no second
+    /// table. What this pins is their order: the opaque `surface` goes down first
+    /// and the accent tint over it, or the words would blend onto whatever the pill
+    /// happens to sit on.
+    func testTheUpgradePillAndStampPaintAnOpaqueGroundUnderTheirTint() throws {
+        let sheetText = try sourceText("Sources/Features/Updates/UpdateUpgradeSheet.swift")
+        let pillStart = try XCTUnwrap(sheetText.range(of: "struct UpdatePhasePill"))
+        let pillEnd = try XCTUnwrap(sheetText.range(of: "// MARK: - Indeterminate bar",
+                                                    range: pillStart.upperBound..<sheetText.endIndex))
+        let pill = sheetText[pillStart.lowerBound..<pillEnd.lowerBound]
+        let pillGround = try XCTUnwrap(pill.range(of: ".fill(Theme.Colors.surface)"),
+                                       "UpdatePhasePill must paint Theme.Colors.surface under its tint")
+        let pillTint = try XCTUnwrap(pill.range(of: "accent.tint.opacity("),
+                                     "UpdatePhasePill must paint its accent tint")
+        XCTAssertLessThan(pillGround.lowerBound, pillTint.lowerBound,
+                          "UpdatePhasePill paints its tint before its opaque ground")
+
+        let sceneText = try sourceText("Sources/Features/Updates/UpdateUpgradeScene.swift")
+        let stampStart = try XCTUnwrap(sceneText.range(of: "private var versionStamp"))
+        let stampEnd = try XCTUnwrap(sceneText.range(of: "private var statusStamp",
+                                                     range: stampStart.upperBound..<sceneText.endIndex))
+        let stamp = sceneText[stampStart.lowerBound..<stampEnd.lowerBound]
+        let stampGround = try XCTUnwrap(stamp.range(of: ".fill(Theme.Colors.surface)"),
+                                        "the version stamp must paint Theme.Colors.surface under its tint")
+        let stampTint = try XCTUnwrap(stamp.range(of: "Theme.Colors.primary.opacity(0.15)"),
+                                      "the version stamp must paint its teal tint")
+        XCTAssertLessThan(stampGround.lowerBound, stampTint.lowerBound,
+                          "the version stamp paints its tint before its opaque ground")
+    }
+
     /// The open step's number is words on a teal tint, which `primary` itself does
     /// not carry. It has to be the text token; the badge's ring keeps `primary`.
     func testOpenStepBadgeUsesTheTextTokenForItsNumber() throws {
