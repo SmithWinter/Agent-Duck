@@ -10,7 +10,7 @@ Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở
 - **Trang store không còn tự repaint vòng lặp trong lúc convert** (`a60c8aff`): thẻ tiến trình chỉ ghi lại chữ khi chữ thật sự đổi, nên các observer của trang không còn nổ trên vệt vẽ của mình.
 - **Lần gửi thất bại không còn vứt mất phần bạn tự gõ** (`ca82ec81`, `8d72fa83`, `1122955e`): báo cáo lưu ra đĩa giờ mang tiêu đề, phần mô tả và khối thống kê của bạn — đúng các trường bản upload lẽ ra phải mang — kể cả khi gửi từ form lẫn từ thẻ lỗi; đường dẫn lưu nằm trên dòng riêng chọn được và VoiceOver đọc to.
 - **Nút Gia hạn của chứng chỉ giờ biết đường trên mọi máy** (`f6c8485b`, `5f6b1a43`): máy không có Xcode đầy đủ thì mở trang App Store thay vì im lặng, và nhãn nút gọi đúng mục đích của nó.
-- **"Convert Again" không còn sáng khi một lượt convert đang chạy** (`fcbfaead`): mục menu mờ đi đúng như cùng hành động ở Settings và ở dossier vẫn làm.
+- **"Chuyển đổi lại" không còn sáng khi một lượt convert đang chạy** (`fcbfaead`): mục menu mờ đi đúng như cùng hành động ở Settings và ở dossier vẫn làm.
 - **Briefing lần chạy đầu không còn che sheet import bạn vừa mở** (`a96d2e77`): nó chờ sheet đóng rồi mới lên sân.
 - **Lượt tải store bị treo không còn giữ app bận nhiều ngày** (`818b8b91`): lượt tải chạy trên session có biên và huỷ được, nút dừng với tới được nó — yêu cầu bị treo kết thúc trong vài phút thay vì cả tuần.
 - **Lỗi ghi đĩa cục bộ không còn đẩy lần kiểm tra kế tiếp ra một tuần** (`818b8b91`): nó tự báo là một lỗi riêng thay vì đội lốt "không tới được store", và lịch kiểm tra giữ đúng.

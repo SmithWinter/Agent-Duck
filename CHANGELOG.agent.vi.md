@@ -10,10 +10,10 @@ Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã n
 - **Mặt bằng store không còn tự sơn vòng tròn trong lúc chạy job** (`a60c8aff`): thẻ tiến trình chỉ tô lại chữ khi chữ thật sự đổi, nên observer của trang ngưng nổ trên vệt sơn của mình.
 - **Phiên gửi hỏng không còn làm mất lời người trực tự viết** (`ca82ec81`, `8d72fa83`, `1122955e`): báo cáo đem lưu giờ mang tiêu đề, đoạn kể và bảng số của người trực — đúng các trường buổi phát lẽ ra phải mang — kể từ form lẫn từ thẻ lỗi; đường dẫn lưu nằm dòng riêng chọn được, VoiceOver nghe đọc to.
 - **Cú điều khiển Gia hạn của giấy chứng nhận biết đường trên mọi trạm** (`f6c8485b`, `5f6b1a43`): trạm không có Xcode đầy đủ thì mở trang App Store thay vì im lặng, và tên nút gọi đúng việc nó làm.
-- **"Convert Again" không còn sáng khi một job đang nằm trên sàn** (`fcbfaead`): mục menu mờ đi đúng như cùng một lệnh ở phòng sau và ở dossier vẫn thế.
+- **"Tuồn lại chuyến này" không còn sáng khi một job đang nằm trên sàn** (`fcbfaead`): mục menu mờ đi đúng như cùng một lệnh ở phòng sau và ở dossier vẫn thế.
 - **Briefing ca đầu không còn nói đè sheet nhập kho người trực vừa mở** (`a96d2e77`): nó chờ sheet đóng rồi mới lên sân.
 - **Lượt tải store bị kẹt không còn giữ trạm trực suốt mấy ngày** (`818b8b91`): lượt tải chạy trên đường có biên, huỷ được, nút dừng với tới — yêu cầu kẹt kết thúc trong vài phút chứ không phải một tuần.
-- **Lỗi ghi đĩa tại chỗ không còn đẩy buổi kiểm tra kế tiếp ra một tuần** (`818b8b91`): nó tự báo dưới tên riêng thay vì đeo phù "không tới store", và bảng phân ca giữ đúng.
+- **Lỗi ghi đĩa tại chỗ không còn đẩy buổi kiểm tra kế tiếp ra một tuần** (`818b8b91`): nó tự báo dưới tên riêng thay vì đeo phù hiệu "không tới store", và bảng phân ca giữ đúng.
 
 ### Thay đổi
 - **Trạm nhận danh hiệu gọi mới** (`com.smithwinter.agentduck`, `b57f1bfc`): app, crate Safari bên cạnh và widget đều treo id mới, và mọi manifest gọi chúng bằng id cũng treo theo.
