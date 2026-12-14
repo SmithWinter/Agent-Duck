@@ -319,6 +319,38 @@ final class HostTemplateTests: XCTestCase {
         XCTAssertNil(app["CFBundleIconFile"])
     }
 
+    /// `icons` comes out of a manifest written by someone else, so a path in it
+    /// may point anywhere on the user's disk. The extension is what the user asked
+    /// for and the picture is decoration: a path that climbs out of the staged
+    /// tree is dropped, and the app wears the system's icon instead of publishing
+    /// a file from outside the package.
+    func testAnIconPathThatClimbsOutOfTheExtensionIsSkipped() throws {
+        try Data("not-an-icon".utf8).write(to: workspace.appendingPathComponent("ngoai.png"))
+        try """
+        {"manifest_version":3,"name":"Demo","version":"1.0",
+         "background":{"service_worker":"bg.js"},
+         "icons":{"128":"../ngoai.png"}}
+        """.write(
+            to: extensionRoot.appendingPathComponent("manifest.json"),
+            atomically: true,
+            encoding: .utf8
+        )
+
+        var ledger = Ledger()
+        let product = try templateStage().run(
+            root: extensionRoot,
+            workspace: workspace,
+            model: try model(),
+            ledger: &ledger
+        )
+
+        XCTAssertNil(toolchain.invocation(of: SystemTool.sips))
+        XCTAssertNil(toolchain.invocation(of: SystemTool.iconutil))
+        let app = try plist(at: URL(fileURLWithPath: product.appPath)
+            .appendingPathComponent("Contents/Info.plist"))
+        XCTAssertNil(app["CFBundleIconFile"])
+    }
+
     /// An icon the tools cannot read is a warning, not a failed conversion. The
     /// xcodebuild route builds the same extension into a working app with a
     /// generic icon, so the default route must not be the one that gives up: the

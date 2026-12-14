@@ -106,11 +106,16 @@ public enum ReferencedPaths {
         return paths.sorted()
     }
 
-    /// One normaliser for both collectors: the emit gate subtracts one set from
-    /// the other, so the two must spell every path identically. Drops `#fragment`
-    /// and `?query` (the concrete file on disk is what matters, not a phantom name
-    /// like `devpanel.html#popup`), `./` and leading `/`, and backslashes.
-    private static func normalise(_ path: String) -> String? {
+    /// The one definition of a valid manifest path: the emit gate subtracts one
+    /// set from the other, and the icon lookup reads the same field with it, so
+    /// all three must spell every path identically. Drops `#fragment` and
+    /// `?query` (the concrete file on disk is what matters, not a phantom name
+    /// like `devpanel.html#popup`), `./`, leading `/`, and backslashes.
+    ///
+    /// Collapses `..` lexically and answers `nil` for a path that climbs past the
+    /// root: that names a file outside the extension, which no stage may read.
+    /// `js/../js/a.js` still resolves to `js/a.js`.
+    public static func normalise(_ path: String) -> String? {
         guard !path.isEmpty, !path.contains("*") else { return nil }
         let filePart = path.split(whereSeparator: { $0 == "#" || $0 == "?" }).first.map(String.init) ?? ""
         guard !filePart.isEmpty else { return nil }
@@ -118,7 +123,18 @@ public enum ReferencedPaths {
         while normalised.hasPrefix("./") { normalised.removeFirst(2) }
         while normalised.hasPrefix("/") { normalised.removeFirst() }
         normalised = normalised.replacingOccurrences(of: "\\", with: "/")
-        guard !normalised.isEmpty else { return nil }
-        return normalised
+
+        var segments: [Substring] = []
+        for segment in normalised.split(separator: "/") {
+            if segment == "." { continue }
+            if segment == ".." {
+                guard !segments.isEmpty else { return nil }
+                segments.removeLast()
+                continue
+            }
+            segments.append(segment)
+        }
+        guard !segments.isEmpty else { return nil }
+        return segments.joined(separator: "/")
     }
 }

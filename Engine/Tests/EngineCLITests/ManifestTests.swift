@@ -276,4 +276,22 @@ final class ManifestTests: XCTestCase {
         XCTAssertFalse(paths.contains { $0.contains("*") })
         XCTAssertFalse(paths.contains { $0.contains("#") })
     }
+
+    /// `..` climbs, and a manifest that climbs past the root is naming a file
+    /// outside the extension. Nothing stages such a file, so nothing may resolve
+    /// it either: the path is not collected, and it does not resolve at all.
+    func testAPathThatClimbsOutOfTheExtensionIsNotAPath() throws {
+        let document = try JSONC.parse("""
+        {"manifest_version": 3, "name": "x", "version": "1",
+         "icons": {"128": "../ngoai.png", "16": "icons/../icons/16.png"},
+         "content_scripts": [{"js": ["../outside.js"]}]}
+        """)
+        let manifest = try Manifest.parse(document)
+        let paths = ReferencedPaths.collect(from: manifest)
+
+        XCTAssertEqual(paths, ["icons/16.png"])
+        XCTAssertNil(ReferencedPaths.normalise("../ngoai.png"))
+        XCTAssertNil(ReferencedPaths.normalise("a/../../b.png"))
+        XCTAssertEqual(ReferencedPaths.normalise("icons/../icons/16.png"), "icons/16.png")
+    }
 }

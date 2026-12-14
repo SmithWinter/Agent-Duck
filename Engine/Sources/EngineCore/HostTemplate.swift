@@ -1,3 +1,4 @@
+import EngineManifest
 import Foundation
 
 /// The prebuilt wrapper app a conversion is assembled from, and the assembly
@@ -500,10 +501,13 @@ public enum HostTemplate {
     /// `icons` maps a size in pixels to a path, and Chrome's conventions put the
     /// largest one at 128 or 512; a manifest naming a file the package does not
     /// contain is a broken extension, not a reason to fail the conversion.
+    /// Resolution goes through the same normaliser the emit gate uses, so a path
+    /// that climbs out of the staged tree is not a path at all.
     static func largestIcon(_ assembly: Assembly) -> URL? {
         let candidates = assembly.icons.compactMap { key, path -> (Int, URL)? in
             guard let pixels = Int(key) else { return nil }
-            let url = assembly.root.appendingPathComponent(path)
+            guard let relative = ReferencedPaths.normalise(path) else { return nil }
+            let url = assembly.root.appendingPathComponent(relative)
             guard FileManager.default.fileExists(atPath: url.path) else { return nil }
             return (pixels, url)
         }
