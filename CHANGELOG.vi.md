@@ -2,6 +2,18 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
+## 3.0.16 — 2026-12-14
+
+### Sửa
+- **Lần thử lại dọn sạch cảnh báo Trash giờ lên tiếng** (`fe3e4554`): khi nút thử lại đưa hết app còn kẹt vào Thùng rác, VoiceOver xác nhận thành công thay vì để banner lặng lẽ biến mất — đối xứng với nhánh hỏng vốn đã có câu.
+- **Chip nguồn và pill sức khoẻ đạt AA trên nền riêng** (`55d82f50`): chip App Store và pill sức khoẻ giờ phủ một lớp nền đặc dưới màu nhấn, nên chữ đạt AA trên nền kính dark mode thay vì 4.35:1.
+- **Cài lại extension tự đóng cửa sổ hoàn tác của nó** (`ebb3d52a`): convert lại cùng extension trong cửa sổ hoàn tác từng để toast đếm ngược lơ lửng trên danh sách chẳng còn cần nó. Lần cài mới giờ tự kết thúc removal và hạ panel — không còn gì để hoàn tác, không announce gì.
+- **Volume biến mất không còn "hồi sinh" một removal** (`ebb3d52a`): app trên volume chưa mount từng bị coi là rời đĩa, nên marker Trash bị bỏ và volume quay lại thì app bị adopt về như record mới — hoàn tác ngược một removal người dùng đã yêu cầu. Phần prune giờ dùng đúng guard volume mà health check vẫn dùng.
+- **Mount point chết không còn bị đọc là app đã mất** (`ebb3d52a`): thư mục `/Volumes` sót nhưng trống từng được tính là "volume còn đó", và record trên đó bị báo đã gỡ. Mount point rỗng giờ được coi là vắng, record giữ đúng trạng thái thật.
+- **Dossier cửa sổ chính hết trưng record cũ** (`7fc8ade3`): sheet từng tra record một lần lúc bấm, nên sheet để mở qua một lần rebuild giữ tên và version cũ. Giờ nó đọc record sống theo id, như Settings vẫn làm.
+- **Danh sách trống hết nháy câu trong lúc nạp** (`7fc8ade3`, `e89a90f5`): checklist lần đầu không còn nhấp nháy trước khi quét xong native host, và câu dưới danh sách trống chờ scan xong rồi mới đổ lỗi cho bộ lọc.
+- **Danh sách trống trong lúc cửa sổ hoàn tác nói đúng chuyện đã xảy ra** (`7fc8ade3`, `a151d824`): gỡ extension cuối cùng từng đưa panel về câu chào lần đầu — hoặc tệ hơn, "Không có extension nào trong nhóm này." — trong khi toast hoàn tác còn đang nổi. Giờ nó nói extension đã được gỡ và vẫn còn hoàn tác được.
+
 ## 3.0.15 — 2026-12-14
 
 ### Sửa

@@ -2,6 +2,18 @@
 
 What changed in each version of Agent Duck, newest first.
 
+## 3.0.16 — 2026-12-14
+
+### Fixed
+- **A retry that clears the trash warning says so** (`fe3e4554`): when the retry moves every stuck app to the Trash, VoiceOver now confirms it instead of the banner vanishing in silence — the success matches the failure path, which already speaks.
+- **The origin chip and the health pill clear AA on their own ground** (`55d82f50`): the App Store chip and the health pill now paint an opaque surface under their tint, so their words clear AA contrast on glass in the dark mode instead of sitting at 4.35:1.
+- **Reinstalling an extension closes its own undo window** (`ebb3d52a`): converting the same extension again inside the undo window used to leave the countdown toast floating over a list that no longer needed it. The fresh install now ends the removal itself and takes the panel down — nothing to undo, nothing announced.
+- **A volume going away no longer resurrects a removal** (`ebb3d52a`): an app on an unmounted volume was treated as gone from disk, so its trash marker was dropped and the returning volume adopted the app back like a new record — undoing a removal the user had asked for. The prune now uses the same volume guard the health checks use.
+- **A dead mount point no longer reads as a missing app** (`ebb3d52a`): a leftover empty `/Volumes` folder counted as "volume present", and a record on it was reported removed. An empty mount point is now treated as absent, so the record keeps its honest state.
+- **The main window's dossier stops showing a stale record** (`7fc8ade3`): the sheet looked up its record once, at click time, so a sheet left open across a rebuild kept the old name and version. It now reads the live record by id, the way Settings always did.
+- **The empty list stops flashing a sentence while it loads** (`7fc8ade3`, `e89a90f5`): the first-run checklist no longer blinks in and out before the native hosts finish scanning, and the sentence under an empty list waits for the scan before blaming a filter group.
+- **An empty list during an undo window says what happened** (`7fc8ade3`, `a151d824`): removing the last extension used to drop the panel into first-run copy — or, worse, "No extension in this group." — while the undo toast was still up. It now says the extension was removed and can still be undone.
+
 ## 3.0.15 — 2026-12-14
 
 ### Fixed

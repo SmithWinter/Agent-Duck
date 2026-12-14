@@ -2,6 +2,18 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## 3.0.16 — 2026-12-14
+
+### Fixed
+- **A sweep that clears the dock radios back** (`fe3e4554`): when the retry stows every crate still on the tarmac, VoiceOver hears the all-clear instead of the banner slipping away in silence — the success now calls in the same way the miss always did.
+- **The origin badge and the health patch pass inspection on their own ground** (`55d82f50`): the App Store badge and the health patch sew their tint onto an opaque patch, so their lettering clears AA on the dark glass instead of reading at 4.35:1.
+- **Re-running the job takes its own recall banner down** (`ebb3d52a`): rebuilding the same extension inside the recall window used to leave the countdown placard floating over cargo that no longer needed it. The fresh job now closes the file itself and lowers the placard — nothing left to recall, nothing radioed.
+- **A dock going dark no longer brings a closed file back to life** (`ebb3d52a`): cargo parked on an unmounted volume read as gone from the tarmac, so its bin marker was torn up and the returning volume filed the crate as fresh cargo — undoing a retirement the commander ordered. The sweep now uses the same volume check the health rounds always used.
+- **A dead dock post no longer marks cargo as missing** (`ebb3d52a`): a leftover empty berth at the docks counted as "dock present", and cargo parked there got reported gone. An empty berth now reads as absent, and the file keeps its honest status.
+- **The main window's dossier stops flashing a stale file** (`7fc8ade3`): the dossier was pulled once, at the moment of the click, so one left open across a rebuild kept showing the old name and number. It now reads the live file by id, the way the back office always did.
+- **The empty dock stops blinking while the sweep runs** (`7fc8ade3`, `e89a90f5`): the first-job checklist no longer flickers in and out before the native hosts are counted, and the line under an empty dock waits for the count before blaming a filter.
+- **An empty dock during a recall window tells the truth** (`7fc8ade3`, `a151d824`): taking the last crate off the dock used to drop the board into first-job talk — or, worse, "Nothing in this group." — while the recall placard was still up. It now says the crate was taken off and can still be taken back.
+
 ## 3.0.15 — 2026-12-14
 
 ### Fixed

@@ -2,6 +2,18 @@
 
 Sổ phi vụ của Đặc vụ D, phi vụ mới nhất ở trên cùng. Đã nộp cho Chỉ huy Heron ở Tổng hành dinh Trạm Ao. Đóng dấu TUYỆT MẬT, nhưng bạn có quyền đọc. 🦆
 
+## 3.0.16 — 2026-12-14
+
+### Sửa
+- **Mượt quét dọn sạch bãi thì gọi về** (`fe3e4554`): khi nút thử lại cất hết thùng hàng còn kẹt trên bãi, VoiceOver nghe tín hiệu tất-cả-đã-sạch thay vì banner chuồn lặng lẽ — giờ thành công gọi về đúng kiểu mà lần trượt vẫn gọi.
+- **Huy hiệu nguồn và miếng vá sức khoẻ qua mặt kiểm tra trên nền riêng** (`55d82f50`): huy hiệu App Store và miếng vá sức khoẻ khâu màu nhấn lên mảnh nền đặc, nên chữ đạt AA trên kính Dark thay vì đọc được 4.35:1.
+- **Chạy lại phi vụ tự hạ bảng thu hồi của nó** (`ebb3d52a`): dựng lại cùng extension trong cửa sổ thu hồi từng để tấm biển đếm ngược lơ lửng trên bãi chẳng còn cần nó. Phi vụ mới giờ tự đóng hồ sơ và hạ tấm biển — hết còn gì để thu, không phát thanh gì.
+- **Bãi tối đèn không còn hồi sinh hồ sơ đã đóng** (`ebb3d52a`): hàng đậu trên volume chưa mount từng bị coi là biến mất khỏi bãi, nên vé thùng bị xé và volume quay lại thì thùng bị nộp như hàng mới — hoàn tác một lệnh thu hồi chỉ huy đã ký. Mượt quét giờ dùng đúng phép kiểm volume mà vòng health vẫn dùng.
+- **Cột bãi chết không còn khai hàng là mất tích** (`ebb3d52a`): chiếc băng rỗng sót ở bãi từng được tính là "bãi còn đó", và hồ sơ đậu trên nó bị báo đã biến mất. Băng rỗng giờ đọc là vắng, hồ sơ giữ đúng trạng thái thật.
+- **Dossier cửa sổ chính hết trưng hồ sơ cũ** (`7fc8ade3`): dossier từng được rút một lần lúc bấm, nên cái để mở qua một lần dựng lại cứ trưng tên và số cũ. Giờ nó đọc hồ sơ sống theo id, như phòng hậu cứ vẫn làm.
+- **Bãi trống hết chớp tấm bảng trong lúc quét** (`7fc8ade3`, `e89a90f5`): bảng kiểm phi vụ đầu không còn nhấp nháy trước khi đếm xong native host, và dòng chữ dưới bãi trống chờ phép đếm rồi mới đổ lỗi cho bộ lọc.
+- **Bãi trống trong lúc cửa sổ thu hồi nói thật chuyện đã xảy ra** (`7fc8ade3`, `a151d824`): gỡ thùng cuối cùng từng hạ bảng xuống lời chào phi vụ đầu — hoặc tệ hơn, "Không có thùng nào trong nhóm này." — trong khi tấm biển thu hồi còn đang nổi. Giờ nó nói thùng đã được dỡ và vẫn còn lấy lại được.
+
 ## 3.0.15 — 2026-12-14
 
 ### Sửa
