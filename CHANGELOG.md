@@ -2,9 +2,11 @@
 
 What changed in each version of Agent Duck, newest first.
 
-## 3.0.17 — 2026-12-14
+## 3.0.18 — 2026-12-14
 
 ### Fixed
+- **The certificate warning explains the App Store detour** (`c2eca23c`): on a Mac without the full Xcode, the renewal dialog and its banner say that Renew opens the Xcode page on the App Store, so the detour is announced before you take it.
+- **A failed conversion says where it stopped and why** (`8632e2b0`, `e74668d3`): the failure card shows the phase the run stopped at and the process exit code, a closed-by-default "Technical details" section keeps the engine's stderr within reach, the log excerpt carries a sticky error header with its own copy button, and every stderr line is marked so engine errors stand apart from ordinary output.
 - **An extension can no longer point its icon outside its own folder** (`010722f5`): the engine resolves icon paths through the one gate that flattens `..` before anything is read, so a stray manifest can't copy a picture from elsewhere on the disk into the installed app.
 - **A script hiding a syntax error behind a NUL byte no longer passes the check** (`5642042c`): the post-conversion parse check reads the whole source and rejects one containing a NUL, instead of vouching for the part in front of it.
 - **The store page no longer repaints in a loop while a conversion runs** (`a60c8aff`): the progress card rewrites its text only when the text actually changed, so the page's own watchers stop firing on our repaints.

@@ -2,9 +2,11 @@
 
 Những thay đổi trong từng phiên bản Agent Duck, bản mới nhất ở trên cùng.
 
-## 3.0.17 — 2026-12-14
+## 3.0.18 — 2026-12-14
 
 ### Sửa
+- **Cảnh báo chứng chỉ giải thích đường vòng qua App Store** (`c2eca23c`): trên máy không có bản Xcode đầy đủ, hộp thoại gia hạn và banner của nó nói rõ nút Gia hạn sẽ mở trang Xcode trên App Store, nên bạn biết đường đi trước khi bấm.
+- **Một lần convert thất bại nói rõ dừng ở đâu và vì sao** (`8632e2b0`, `e74668d3`): thẻ lỗi hiện bước tiến trình dừng lại và mã thoát của tiến trình, một mục "Chi tiết kỹ thuật" đóng sẵn giữ stderr của engine trong tầm tay, khung log mang thanh lỗi riêng kèm nút chép riêng, và mỗi dòng stderr được đánh dấu để phân biệt lỗi engine với output thường.
 - **Extension không thể trỏ icon ra ngoài thư mục của nó nữa** (`010722f5`): engine giải đường dẫn icon qua đúng một cổng flatten `..` trước khi đọc, nên manifest lỗi không thể kéo một bức ảnh từ chỗ khác trên đĩa vào app đã cài.
 - **Script giấu lỗi cú pháp sau byte NUL không còn lọt qua kiểm tra** (`5642042c`): parse-check sau convert giờ đọc trọn nguồn và từ chối nguồn chứa byte NUL, thay vì bảo chứng cho phần đứng trước nó.
 - **Trang store không còn tự repaint vòng lặp trong lúc convert** (`a60c8aff`): thẻ tiến trình chỉ ghi lại chữ khi chữ thật sự đổi, nên các observer của trang không còn nổ trên vệt vẽ của mình.
