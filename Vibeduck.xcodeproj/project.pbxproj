@@ -1490,7 +1490,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "bg=\"$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/background.js\"\n/usr/bin/sed -i '' \"s/com\\.smithwinter\\.vibeduck\\.Extension/$PRODUCT_BUNDLE_IDENTIFIER/g\" \"$bg\"\ngrep -q \"'$PRODUCT_BUNDLE_IDENTIFIER'\" \"$bg\" \\\n  || { echo \"error: native host id not stamped in $bg\"; exit 1; }\n";
+			shellScript = "bg=\"$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/background.js\"\n/usr/bin/sed -i '' \"s/com\\.smithwinter\\.agentduck\\.Extension/$PRODUCT_BUNDLE_IDENTIFIER/g\" \"$bg\"\ngrep -q \"'$PRODUCT_BUNDLE_IDENTIFIER'\" \"$bg\" \\\n  || { echo \"error: native host id not stamped in $bg\"; exit 1; }\n";
 		};
 		A5AB85CF4AE26A9510D196DB /* Build Host Template */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -1912,7 +1912,7 @@
 					"-Xlinker",
 					_OBJC_CLASS_$_SafariWebExtensionHandler,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.dev.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.dev.Extension;
 				SDKROOT = macosx;
 			};
 			name = Dev;
@@ -1929,7 +1929,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.tests;
 				SDKROOT = macosx;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Agent Duck.app/Contents/MacOS/Agent Duck";
 			};
@@ -1948,7 +1948,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.widget;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -1972,7 +1972,7 @@
 					"-Xlinker",
 					_OBJC_CLASS_$_SafariWebExtensionHandler,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.Extension;
 				SDKROOT = macosx;
 			};
 			name = Release;
@@ -1990,7 +1990,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.dev.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.dev.widget;
 				SDKROOT = macosx;
 			};
 			name = Dev;
@@ -2079,7 +2079,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.dev;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.dev;
 				PRODUCT_MODULE_NAME = Vibeduck;
 				PRODUCT_NAME = "Agent Duck Dev";
 				SDKROOT = macosx;
@@ -2101,7 +2101,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck;
 				PRODUCT_MODULE_NAME = Vibeduck;
 				PRODUCT_NAME = "Agent Duck";
 				SDKROOT = macosx;
@@ -2189,7 +2189,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.tests;
 				SDKROOT = macosx;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Agent Duck.app/Contents/MacOS/Agent Duck";
 			};
@@ -2207,7 +2207,7 @@
 					"@loader_path/../Frameworks",
 				);
 				MACOSX_DEPLOYMENT_TARGET = 15.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.tests;
 				SDKROOT = macosx;
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Agent Duck.app/Contents/MacOS/Agent Duck";
 			};
@@ -2226,7 +2226,7 @@
 					"@executable_path/../Frameworks",
 					"@executable_path/../../../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.widget;
 				SDKROOT = macosx;
 			};
 			name = Debug;
@@ -2246,7 +2246,7 @@
 					"$(inherited)",
 					"@executable_path/../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck;
 				PRODUCT_MODULE_NAME = Vibeduck;
 				PRODUCT_NAME = "Agent Duck";
 				SDKROOT = macosx;
@@ -2334,7 +2334,7 @@
 					"-Xlinker",
 					_OBJC_CLASS_$_SafariWebExtensionHandler,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.Extension;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.Extension;
 				SDKROOT = macosx;
 			};
 			name = Debug;

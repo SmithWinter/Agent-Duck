@@ -119,7 +119,7 @@ targets:
         CFBundleURLTypes:
           - CFBundleURLSchemes:
               - vibeduck
-            CFBundleURLName: com.smithwinter.vibeduck
+            CFBundleURLName: com.smithwinter.agentduck
     entitlements:
       path: Vibeduck.entitlements
       properties:
@@ -131,23 +131,24 @@ targets:
         com.apple.security.network.client: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.agentduck
         ENABLE_HARDENED_RUNTIME: YES
         INFOPLIST_KEY_NSPrincipalClass: NSApplication
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
         ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
         APP_DISPLAY_NAME: "Agent Duck"
         # The bundle and its executable carry the name people see: Finder, the menu
-        # bar tooltip and the About panel all read it from here. The bundle id and
-        # the Application Support folder keep `vibeduck`, because changing those
-        # would orphan every install's data and Safari registration.
+        # bar tooltip and the About panel all read it from here. The bundle id is
+        # `agentduck`, and LegacyMigration carries the previous domain's defaults
+        # over on the first launch; the Application Support folder keeps its name,
+        # because a folder rename would orphan the archive every install holds.
         PRODUCT_NAME: "Agent Duck"
         # The Swift module keeps its own name, so `@testable import Vibeduck` and
         # every type reference stay put while the product is renamed.
         PRODUCT_MODULE_NAME: Vibeduck
       configs:
         Dev:
-          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev
+          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.agentduck.dev
           APP_DISPLAY_NAME: "Agent Duck Dev"
           PRODUCT_NAME: "Agent Duck Dev"
     preBuildScripts:
@@ -267,13 +268,13 @@ targets:
         com.apple.security.app-sandbox: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.Extension
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.agentduck.Extension
         ENABLE_HARDENED_RUNTIME: YES
         OTHER_LDFLAGS: ["-Xlinker", "-u", "-Xlinker", "_OBJC_CLASS_$_SafariWebExtensionHandler"]
         APP_DISPLAY_NAME: "Agent Duck"
       configs:
         Dev:
-          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev.Extension
+          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.agentduck.dev.Extension
           APP_DISPLAY_NAME: "Agent Duck Dev"
     postBuildScripts:
       # Safari caches a web extension by the version in its manifest, so a
@@ -294,7 +295,7 @@ targets:
       - name: Stamp native host id
         script: |
           bg="$BUILT_PRODUCTS_DIR/$CONTENTS_FOLDER_PATH/Resources/background.js"
-          /usr/bin/sed -i '' "s/com\.smithwinter\.vibeduck\.Extension/$PRODUCT_BUNDLE_IDENTIFIER/g" "$bg"
+          /usr/bin/sed -i '' "s/com\.smithwinter\.agentduck\.Extension/$PRODUCT_BUNDLE_IDENTIFIER/g" "$bg"
           grep -q "'$PRODUCT_BUNDLE_IDENTIFIER'" "$bg" \
             || { echo "error: native host id not stamped in $bg"; exit 1; }
         basedOnDependencyAnalysis: false
@@ -335,12 +336,12 @@ targets:
         com.apple.security.app-sandbox: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.widget
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.agentduck.widget
         ENABLE_HARDENED_RUNTIME: YES
         APP_DISPLAY_NAME: "Agent Duck"
       configs:
         Dev:
-          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.dev.widget
+          PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.agentduck.dev.widget
           APP_DISPLAY_NAME: "Agent Duck Dev"
 
   VibeduckTests:
@@ -355,7 +356,7 @@ targets:
       - target: Vibeduck
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.vibeduck.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.smithwinter.agentduck.tests
         GENERATE_INFOPLIST_FILE: YES
         # Hosted by the app, so tests reach its internal types through
         # @testable import. The host skips its startup work under XCTest.

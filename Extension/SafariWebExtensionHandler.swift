@@ -18,7 +18,7 @@ public class SafariWebExtensionHandler: NSObject, NSExtensionRequestHandling {
     // without its ".Extension" suffix. A Dev appex therefore talks to the Dev app
     // and the release appex to the release app.
     private static var channel: String {
-        let id = Bundle.main.bundleIdentifier ?? "com.smithwinter.vibeduck.Extension"
+        let id = Bundle.main.bundleIdentifier ?? "com.smithwinter.agentduck.Extension"
         return id.hasSuffix(".Extension") ? String(id.dropLast(".Extension".count)) : id
     }
     private static var requestNote: Notification.Name { Notification.Name(channel + ".progress.request") }
