@@ -278,8 +278,8 @@ là cách một lỗi thành hai.
 
 ### 5.6 Cancel
 
-App gửi `SIGTERM` tới **process group** (`Sources/Core/ProcessSupervisor.swift413`),
-chờ `killGrace` = 5 giây (`:65`), rồi `SIGKILL` (`:416`). Group là bắt buộc vì
+App gửi `SIGTERM` tới **process group** (`Sources/Core/ProcessSupervisor.swift:475`),
+chờ `killGrace` = 5 giây (`:71`), rồi `SIGKILL` (`:478`). Group là bắt buộc vì
 engine spawn `xcodebuild` và `codesign`; giết mỗi engine sẽ bỏ lại con mồ côi
 đang giữ khoá build.
 

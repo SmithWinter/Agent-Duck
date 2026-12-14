@@ -24,7 +24,7 @@ Hôm nay app suy ra trạng thái bằng cách **đọc prose tiếng Anh** củ
   prefix-match một bảng năm mục (`Sources/Conversion/ConversionPipeline.swift:173-182`,
   bảng ở `:183-189`).
 - `CompatibilityCheck.refusal(inLog:)` dò dòng `blocking error(s)` rồi bóc bullet
-  `• [category]` (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-124`).
+  `• [category]` (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:66-91`).
 
 Cả ba đều là hợp đồng ngầm: đổi một chữ trong một câu `print()` của engine là hỏng
 UI, không có test nào bắt được vì test dùng fixture shell tự viết
@@ -434,7 +434,7 @@ và thứ thay thế nó.
 | `ConversionPipeline.knownFailures`<br>`Sources/Conversion/ConversionPipeline.swift:194-200` | prefix-match 5 mục | bảng code ở mục 5 |
 | `ConversionPipeline.failureText(for:)`<br>`Sources/Conversion/ConversionPipeline.swift:187-190` | ghép `causeKey` + `fixKey` | `code` → `failure.cause.*`, `fix` → `failure.fix.*` |
 | `FailureReason`<br>`Sources/Conversion/ConversionPipeline.swift:18-22` | `raw` + hai copy key | `{code, message, fix}`; `raw` thành `message` |
-| `CompatibilityCheck.refusal(inLog:)`<br>`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:99-124` | dò `blocking error(s)`, bóc bullet `• [cat]` | event `issue` với `blocking: true` |
+| `CompatibilityCheck.refusal(inLog:)`<br>`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:66-91` | dò `blocking error(s)`, bóc bullet `• [cat]` | event `issue` với `blocking: true` |
 | `CompatibilityCheck.verdict(fromLog:)`<br>`.../CompatibilityCheck.swift:92-94` | như trên | như trên |
 | `CompatibilityCheck.verdict(fromReport:)`<br>`.../CompatibilityCheck.swift:72-87` | decode `{issues:[{severity,category,message,autoFixed}]}` | giữ nguyên shape, thêm `blocking`; đây là đường đã đúng sẵn |
 | `ConverterViewModel.finishRun(_:)`<br>`Sources/ConverterViewModel.swift:759-779` | đọc `logLines` để tìm refusal | đọc danh sách `issue` đã nhận trong phiên |

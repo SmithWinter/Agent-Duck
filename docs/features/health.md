@@ -3,8 +3,8 @@
 Nhóm này theo dõi các extension đã cài xem Safari còn tải được không, nhắc khi
 chứng chỉ Apple Development sắp hết hạn, và gom chẩn đoán để người dùng gửi báo
 lỗi. Tất cả đều chạy nền trong app: hai monitor được khởi động từ
-`VibeduckApp.bootstrap()` (`Sources/App.swift264,268`), các mục menu Help gọi
-thẳng vào export (`Sources/App.swift593-603`).
+`VibeduckApp.bootstrap()` (`Sources/App.swift:264,268`), các mục menu Help gọi
+thẳng vào export (`Sources/App.swift:593-603`).
 
 ## Người dùng thấy gì
 
@@ -147,9 +147,9 @@ phần mở rộng `problem`/`isIssue` ở đầu `ExtensionHealthMonitor.swift:
 ## Trạng thái hiện tại
 
 - **Xong, chạy thật trong app đã build.** Cả hai monitor đều được start từ
-  `VibeduckApp.bootstrap()` (`Sources/App.swift264,268`) — `bootstrap` chỉ bị
+  `VibeduckApp.bootstrap()` (`Sources/App.swift:264,268`) — `bootstrap` chỉ bị
   chặn bởi test host, không bị chặn trong bundle phát hành. Banner, dialog, các
-  mục menu Help (`Sources/App.swift593-603`) và nút trên thẻ lỗi
+  mục menu Help (`Sources/App.swift:593-603`) và nút trên thẻ lỗi
   (`UserModeView.swift:492`, `:537`) đều nối vào các thành phần trên. Không có
   phần nào của nhóm Health bị tắt trong bundle đã build; các đường không chạy
   được trong một bundle đã build được liệt kê ở `docs/architecture/migration.md`
@@ -179,12 +179,13 @@ Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 ```bash
 cd /Users/merlindumbledore/Projects/Vibeduck
 
-# 1. Đủ 15 file của nhóm Health.
+# 1. Đủ 16 file của nhóm Health.
 ls Sources/Features/Health
 # kỳ vọng: BulkActions.swift CertificateExpiryDialog.swift CertificateExpiryMonitor.swift
 # DiagnosticsExport.swift ExtensionHealthMonitor.swift FeedbackSheet.swift
 # HealthBanner.swift InstallFolderWatcher.swift LogRedactor.swift ReportEndpoint.swift
 # ReportExcerpt.swift ReportStore.swift ReportUploader.swift StatsExport.swift StatsReport.swift
+# TrashFailureBanner.swift
 
 # 2. Các neo dòng chốt still đúng.
 grep -n "final class ExtensionHealthMonitor\|func start(history\|func scan(confirming\|func apply(\|private func announce" Sources/Features/Health/ExtensionHealthMonitor.swift

@@ -80,7 +80,7 @@ Sáu phép parse text cũ vẫn nằm trong code, nhưng chỉ trên nhánh pros
 Sáu phép parse này là nợ kỹ thuật còn lại, không phải nợ mới. Trên đường native
 chúng đã được thay bằng event có kiểu: `.phase`, `.failure` (kèm `code` mà
 `knownCodes` ánh xạ sang cùng copy key), `.artifact` kind `app`. Việc còn lại là
-xoá chúng, và chúng sống được vì bốn test ranh giới dùng fixture in prose —
+xoá chúng, và chúng sống được vì mười test ranh giới dùng fixture in prose —
 không phải vì có ai còn đọc prose thật.
 
 ## 2. Kiến trúc hiện tại
@@ -188,25 +188,25 @@ Chạy riêng thì app thấy exit code khác 0 và một dòng `type: "error"` 
 rồi hiện failure card. Người dùng mất một lần convert, không mất app.
 
 **Cancel bằng kill.** `ConversionPipeline.cancel()`
-(`Sources/Conversion/ConversionPipeline.swift:144`) đi qua `CLILease.cancel`
+(`Sources/Conversion/ConversionPipeline.swift:172`) đi qua `CLILease.cancel`
 xuống `NativeEngine.cancel()` rồi `ProcessRun.cancel()`
-(`Sources/Conversion/NativeEngine.swift:113-119`,
-`Sources/Core/ProcessSupervisor.swift361-380`). Kill một process group là huỷ
+(`Sources/Conversion/NativeEngine.swift:139-144`,
+`Sources/Core/ProcessSupervisor.swift:426-428`). Kill một process group là huỷ
 được thật: mọi thứ engine đã spawn — `xcodebuild`, `codesign`, `ditto` — chết
 theo. Trong-process thì cancel là cooperative: mỗi vòng lặp trong tokenizer và
 mỗi bước transform phải tự kiểm tra, và một chỗ quên là app treo ở trạng thái
 "đang huỷ" mà không ai cứu được.
 
-**Giữ `ConversionPipelineTests`.** Bốn test hiện có
-(`Tests/ConversionPipelineTests.swift:17-60`) chạy `ConversionPipeline` với
+**Giữ `ConversionPipelineTests`.** Mười test hiện có
+(`Tests/ConversionPipelineTests.swift:17-138`) chạy `ConversionPipeline` với
 script shell giả làm engine, không cần node lẫn viaduct. Chúng kiểm đúng phần
 app sở hữu: thứ tự phase, đường dẫn đã cài, text lỗi, việc trả lại engine slot
-khi launch fail và khi cancel. Giữ ranh giới subprocess nghĩa là bốn test này
+khi launch fail và khi cancel. Giữ ranh giới subprocess nghĩa là mười test này
 vẫn là test thật của ranh giới đó, không phải test của một hàm nội bộ. Fixture
 của chúng vẫn in prose, nên chúng kiểm nhánh prose; nhánh JSONL có test riêng —
-`Tests/EngineEventTests.swift` (10 test) decode từng loại event và hai nhánh
+`Tests/EngineEventTests.swift` (11 test) decode từng loại event và hai nhánh
 `NativeEngine.arguments`. Phần legacy còn lại của `CLIRunner` có bộ test riêng
-của nó, `Tests/LegacyCLIRunnerTests.swift` (4 test): resolver trả gì khi bundle
+của nó, `Tests/LegacyCLIRunnerTests.swift` (17 test): resolver trả gì khi bundle
 không có package, và gate flag đóng khi không có version.
 
 Cái giá phải trả: một lần serialize/deserialize mỗi dòng, và một protocol phải
@@ -284,8 +284,9 @@ grep -n "path: Resources/engine" project.yml
 ls Resources/bin 2>&1                       # phải là "No such file or directory"
 grep -rn "fetch-node\|fetch-engine\|Resources/bin" project.yml .gitignore scripts/   # phải rỗng
 grep -n "allow-jit\|allow-unsigned-executable-memory" project.yml Vibeduck.entitlements   # phải rỗng
-# Còn một di tích: script pin engine cũ chưa bị xoá, và nó sẽ dựng lại file đã xoá.
-ls scripts/pin-engine.sh                    # còn — phải xoá cùng Giai đoạn F
+# Di tích pin engine đã dọn cùng Giai đoạn F: script không còn để dựng lại
+# `Sources/Core/EnginePin.swift`.
+ls scripts/pin-engine.sh                    # phải là "No such file or directory"
 
 # 4. Đường chạy thật là NativeEngine, và argv của nó không đi qua semver gate.
 grep -n "engine: ConversionEngine = NativeEngine()" Sources/ConverterViewModel.swift Sources/ExtensionUpdater.swift
@@ -296,10 +297,10 @@ grep -n "detect(from" Sources/ConvertPhase.swift
 grep -n "errorReason\|installedPath" Sources/Conversion/ConversionPipeline.swift
 grep -n "blocking error" Sources/Features/CompatibilityCheck/CompatibilityCheck.swift
 
-# 6. Bốn test ranh giới vẫn là bốn, và test engine xanh.
-grep -c "func test" Tests/ConversionPipelineTests.swift   # phải là 4
-grep -c "func test" Tests/LegacyCLIRunnerTests.swift      # phải là 4
-swift test --package-path Engine                          # 265 test, 0 fail, 3 skip (CorpusTests)
+# 6. ConversionPipelineTests 10 test, LegacyCLIRunnerTests 17, và test engine xanh.
+grep -c "func test" Tests/ConversionPipelineTests.swift   # phải là 10
+grep -c "func test" Tests/LegacyCLIRunnerTests.swift      # phải là 17
+swift test --package-path Engine                          # 371 test, 0 fail, 3 skip (CorpusTests)
 
 # 7. Binary trong bundle trả lời contract v1 và là universal.
 BIN="$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"

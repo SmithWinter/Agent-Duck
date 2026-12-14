@@ -92,7 +92,7 @@ menu của app trong thanh menu.
   rồi mở theo mục 2 nếu bị Gatekeeper chặn). Khi chạy lần đầu, app tự mang
   toàn bộ cài đặt và lịch sử chuyển đổi từ bản cũ sang
   (`LegacyMigration.run()` chạy trước khi đọc bất kỳ cài đặt nào,
-  `Sources/App.swift177`, chi tiết ở `Sources/Features/Migration/LegacyMigration.swift:19`),
+  `Sources/App.swift:202`, chi tiết ở `Sources/Features/Migration/LegacyMigration.swift:24`),
   dọn bản app cũ vào Thùng rác và gỡ đăng ký extension cũ với Safari. Sau đó
   bật **Agent Duck Extension** trong **Safari → Settings → Extensions**.
 
@@ -112,11 +112,11 @@ grep -n "ENABLE_HARDENED_RUNTIME" project.yml            # kỳ vọng: YES cho 
 grep -n "Notarize: chưa" README.md                        # khẳng định trạng thái thật
 
 # 3. Bốn bước thiết lập đầu đúng như mô tả.
-sed -n '12,16p' Sources/Features/Setup/SetupFlow.swift    # enum Step: xcode, appleAccount, diskAccess, storeButton
+sed -n '13,21p' Sources/Features/Setup/SetupFlow.swift    # enum Step: engine, diskAccess, storeButton, signing
 
 # 4. Migration từ bản cũ chạy trước mọi đọc cài đặt, ở đúng chỗ đã trích dẫn.
-sed -n '175p' Sources/App.swift                           # LegacyMigration.run()
-sed -n '19,21p' Sources/Features/Migration/LegacyMigration.swift   # static func run()
+sed -n '202p' Sources/App.swift                           # LegacyMigration.run()
+sed -n '24p' Sources/Features/Migration/LegacyMigration.swift   # static func run()
 
 # 5. Chuỗi giao diện trích dẫn ("Kiểm tra cập nhật…", thẻ thả, thanh trạng thái) có trong bảng copy tiếng Việt.
 grep -c '"menubar.menu.check_updates"' Resources/Localization/copy/copy.json      # kỳ vọng: 1

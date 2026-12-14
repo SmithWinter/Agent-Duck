@@ -18,11 +18,11 @@ Ba tính chất của code hiện tại khiến in-process là lựa chọn sai:
 
 **1. App đã có một ranh giới tiến trình hoàn chỉnh và đang dùng nó.**
 `Sources/Core/ProcessSupervisor.swift` spawn bằng `posix_spawn`
-(`ProcessSupervisor.swift295`), cho mỗi con một process group riêng
-(`ProcessSupervisor.swift280`), hút cả hai pipe trên một queue tuần tự, và dừng
+(`ProcessSupervisor.swift:354`), cho mỗi con một process group riêng
+(`ProcessSupervisor.swift:339`), hút cả hai pipe trên một queue tuần tự, và dừng
 cả group bằng `killpg` với SIGTERM rồi SIGKILL sau `killGrace = 5` giây
-(`ProcessSupervisor.swift64-65`, `:413-416`). Nó còn có `eofGrace = 2` giây
-(`ProcessSupervisor.swift70`) cho trường hợp cháu giữ pipe mở. Đây không phải
+(`ProcessSupervisor.swift:71`, `:475-479`). Nó còn có `eofGrace = 2` giây
+(`ProcessSupervisor.swift:76`) cho trường hợp cháu giữ pipe mở. Đây không phải
 hạ tầng phải viết mới; nó đã ở đó và đã có test
 (`Tests/ProcessSupervisorTests.swift`).
 

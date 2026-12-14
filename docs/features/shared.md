@@ -10,7 +10,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 
 1. **Thanh menu (menu bar).** `StatusItemController` cài một `NSStatusItem` với
    menu gán sẵn để AppKit tự mở menu khi bấm (không đi qua SwiftUI, tránh click
-   bị nuốt) — cài ở `Sources/App.swift253`, menu dựng lại toàn bộ mỗi lần mở
+   bị nuốt) — cài ở `Sources/App.swift:253`, menu dựng lại toàn bộ mỗi lần mở
    (`menuNeedsUpdate`, `StatusItemController.swift:322`). Menu gồm: dòng trạng
    thái in hoa (`Sẵn sàng` / `Đang chuyển đổi…` / `Có extension cần chú ý`, key
    `menubar.status.*`), mục cảnh báo sức khoẻ nếu có, `Mở Agent Duck`,
@@ -33,7 +33,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
    (bắt đầu/kết thúc tracking menu, app active, các cú bấm chuột được phân loại
    thô: trong/ngoài status item và vùng menu bar) — **không** lưu toạ độ thô vì
    báo cáo có thể được gửi đi (`MenuBarDiagnostics.swift:46`, `:59-131`). Bắt đầu
-   ghi ở `Sources/App.swift249`; phần này chỉ được đọc bởi export chẩn đoán
+   ghi ở `Sources/App.swift:249`; phần này chỉ được đọc bởi export chẩn đoán
    (xem [health.md](health.md)).
 4. **Activation policy.** `ActivationPolicy` giữ app ở `.accessory` khi người
    dùng không ở trong app, để menu của status item vẫn mở được trên Space toàn
@@ -41,7 +41,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
    dùng từ ngoài app (status menu, Dock, `vibeduck://`), policy được giữ
    `.regular` tối đa 3 giây cho tới khi window lên thật, để `refresh()` không hạ
    nó giữa lúc activation còn ở window server (`ActivationPolicy.swift:34-160`,
-   start ở `Sources/App.swift256`).
+   start ở `Sources/App.swift:256`).
 5. **Hàng đợi convert (batch)** nay nằm ở feature BatchConvert — xem
    [batch-convert.md](batch-convert.md) (`Sources/Features/BatchConvert/ConversionQueue.swift`
    và `ConversionQueueView.swift`). Shared không còn giữ hàng đợi nữa.
@@ -116,11 +116,11 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
 ## Trạng thái hiện tại
 
 - **Xong, đang dùng thật.** Tất cả 14 file đều có caller thật: status item, ghi
-  chẩn đoán và activation policy được start ở `Sources/App.swift249-256`; danh
+  chẩn đoán và activation policy được start ở `Sources/App.swift:249-256`; danh
   sách trình duyệt/profile dùng ở
   `Features/ChromeImport`, `Features/KeepSettings`, `Features/Setup`; filter và
   glyph dùng ở `SettingsView` / `UserModeView`; `ExternalRequestDialog` dùng ở
-  `Sources/App.swift307,330`; `ExtensionRecovery.run` chạy lúc khởi động ở
+  `Sources/App.swift:307,330`; `ExtensionRecovery.run` chạy lúc khởi động ở
   `Sources/ConverterViewModel+Lifecycle.swift:18`. (Hàng đợi batch từng nằm ở đây,
   nay ở `Features/BatchConvert/` — xem [batch-convert.md](batch-convert.md).)
 - **Test:** `StatusItemMenuTests` 7, `MenuBarIconStateTests` 7,
@@ -128,7 +128,7 @@ from `VibeduckApp.bootstrap()` và các view ở `Sources/App.swift`,
   `ExtensionRecoveryTests` 22,
   `ExtensionListFilterTests` 7, `ConversionStatsTests` 23.
 - **Chưa:** không có test end-to-end cho việc bấm icon thanh menu mở menu thật
-  (phần `install()` bị bỏ qua khi chạy test host — `Sources/App.swift253`), nên
+  (phần `install()` bị bỏ qua khi chạy test host — `Sources/App.swift:253`), nên
   hành vi click chỉ được kiểm qua `StatusItemMenuTests` đọc menu dựng sẵn.
 - **Code chết:** không có file nào trong `Features/Shared/` là code chết.
 
@@ -178,7 +178,7 @@ done
 grep -c "func test" Tests/StatusItemMenuTests.swift Tests/MenuBarIconStateTests.swift \
   Tests/MenuBarDiagnosticsTests.swift Tests/ActivationPolicyTests.swift \
   Tests/ExtensionRecoveryTests.swift Tests/ExtensionListFilterTests.swift
-# kỳ vọng: 8, 7, 16, 8, 42, 13
+# kỳ vọng: 8, 7, 16, 8, 44, 13
 ```
 
 Nếu lệnh nào ở mục 1-6 cho kết quả khác mô tả, tài liệu này đã lệch và phải sửa

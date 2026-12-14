@@ -222,7 +222,7 @@ Code nào thật sự gặp được hôm nay thì đọc từ một phiên th�
 
 Hợp đồng §6 yêu cầu: `SIGTERM` → engine dọn workspace → `exit(130)`, **không**
 phát `error`. App gửi `SIGTERM` cho cả process group rồi `SIGKILL` sau 5 giây
-(`Sources/Core/ProcessSupervisor.swift65`, `:409-417`).
+(`Sources/Core/ProcessSupervisor.swift:71`, `:475-479`).
 
 Hôm nay engine **chưa cài signal handler** — chỉ có `case cancelled = 130` trong
 enum exit code (`Engine/Sources/EngineCLI/Runner.swift:9`). Hệ quả khi chạy tay:
@@ -263,7 +263,7 @@ preflight của convert nữa; trạng thái Xcode chỉ còn dùng cho thẻ t�
 ## 10. Test
 
 ```bash
-# Toàn bộ suite của engine. Hôm nay: 265 test, 0 fail, 3 skip.
+# Toàn bộ suite của engine. Hôm nay: 371 test, 0 fail, 3 skip.
 swift test --package-path Engine
 
 # Một nhóm.
@@ -284,7 +284,7 @@ swift test --package-path Engine
 `CorpusTests` đọc `Resources/engine/dist` làm corpus JavaScript thật
 (`Engine/Tests/EngineCLITests/CorpusTests.swift:28`) và tự `XCTSkip` khi thư mục
 đó vắng (`:34`). Hôm nay thư mục đó **đã bị gỡ** cùng đường node, nên ba test của
-nó là ba dòng skip trong con số 265 — đừng đọc "xanh" thành "đã kiểm".
+nó là ba dòng skip trong con số 371 — đừng đọc "xanh" thành "đã kiểm".
 
 ## 11. Sự cố thường gặp
 

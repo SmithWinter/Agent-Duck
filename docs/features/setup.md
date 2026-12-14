@@ -156,7 +156,7 @@ grep -n "hasBrowsers" Sources/Features/Setup/SetupFlow.swift Sources/Features/Ch
 
 # 7. Hằng số layout của template khớp HostTemplate.swift của engine.
 grep -n "templateAppName\|templateVersionKey\|codesignPath\|static func check(" Sources/Conversion/ConvertReadiness.swift
-# kỳ vọng: :69, :73, :76, :84, :90
+# kỳ vọng: :69, :73, :76, :84, :90, :104, :138
 grep -n "appFileName\|versionKey" Engine/Sources/EngineCore/HostTemplate.swift
 # kỳ vọng: giá trị "HostTemplate.app" và "VDTemplateVersion" ở đó
 

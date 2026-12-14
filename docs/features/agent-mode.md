@@ -56,7 +56,7 @@ cross-fade 150 ms giữa hai trạng thái của mark (`DuckScene.crossfade` =
   `main.route.to`) với một thùng hàng chạy theo tiến độ convert
   (`Sources/Features/Main/AgentChrome.swift:36-68`, `UserModeView.swift:193-195`).
 - Thẻ báo đã giao (delivered) ở agent mode đóng tem "TUYỆT MẬT / CLASSIFIED"
-  (`AgentStamp`, `AgentChrome.swift:80-99`) và chỉ phát `stamp.caf`;
+  (`AgentStamp`, `Sources/Design/Components.swift:173`) và chỉ phát `stamp.caf`;
   ở standard mode cùng vị trí phát `chime.caf` (`Sources/Features/Main/MainCards.swift:170-171`).
 - Glyph ở ô thả file là `shippingbox.fill` (thùng hàng) thay vì
   `puzzlepiece.extension` (`Sources/Features/Main/DropGlyph.swift:23`).
@@ -73,7 +73,7 @@ cross-fade 150 ms giữa hai trạng thái của mark (`DuckScene.crossfade` =
 | `Sources/Features/AgentMode/DuckShapes.swift` | Geometry và path của mark (canvas 768, các pivot, màu teal) cùng `SVGPath` parser tối thiểu cho path data |
 | `Sources/Features/AgentMode/TransformationOverlay.swift:9` | Overlay toàn cửa sổ: chạy `DuckPlay`, hiện lời chào và tem, thông báo VoiceOver (`announce`), `RevealGreeting` chọn lời chào theo giờ (`:123-137`) |
 | `Sources/Design/AppMode.swift:6-14` | `AppMode` (standard/agent) và `ModeStore` giữ mode vào UserDefaults |
-| `Sources/App.swift270` | Nơi duy nhất gọi `AgentModeCoordinator.shared.start()` lúc launch |
+| `Sources/App.swift:270` | Nơi duy nhất gọi `AgentModeCoordinator.shared.start()` lúc launch |
 
 ## Trạng thái hiện tại
 
@@ -108,7 +108,7 @@ grep -n 'static let landing\|static let crossfade\|static let suitDownEnd' Sourc
 # 4. Ảnh mark mà coordinator đổi trên Dock có trong bundle.
 ls Resources/Marks/dock-hat-1024.png Resources/Marks/dock-plain-1024.png Resources/Marks/menubar-hat@2x.png
 
-# 5. Test của feature xanh: 4 test, 0 fail.
+# 5. Test của feature xanh: 6 test, 0 fail.
 #    (PRODUCT_BUNDLE_IDENTIFIER phải truyền như một argument của xcodebuild,
 #    không phải env var, khi app Agent Duck đang chạy — xem AGENTS.md.)
 xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
@@ -116,7 +116,7 @@ xcodebuild test -project Vibeduck.xcodeproj -scheme Vibeduck \
   -only-testing:VibeduckTests/RevealMotionTests \
   PRODUCT_BUNDLE_IDENTIFIER=com.smithwinter.vibeduck.testhost 2>&1 \
   | grep -E 'Executed [0-9]+ tests|TEST SUCCEEDED'
-# kỳ vọng: "Executed 4 tests, with 0 failures" và "TEST SUCCEEDED"
+# kỳ vọng: "Executed 6 tests, with 0 failures" và "TEST SUCCEEDED"
 ```
 
 Nếu lệnh 1 hoặc 2 đổi kết quả, copy hoặc wiring đã dịch chuyển và tài liệu này
