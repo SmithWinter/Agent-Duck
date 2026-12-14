@@ -2,6 +2,13 @@
 
 Agent D's mission log, latest job first. Filed with Commander Heron at Pond Station HQ. Marked CLASSIFIED, but you have clearance. 🦆
 
+## Unreleased
+
+### Changed
+- **The station answers to a new callsign** (`com.smithwinter.agentduck`, `b57f1bfc`): the app, the Safari crate beside it and the widget all fly the new id, and every manifest that names them by id flies it too.
+- **Fresh crates leave under a new stamp** (`c12abe0a`): a new conversion packs its app as `com.agentduck.<extension>`. Crates already on the shelf keep the stamp they arrived with, and the manifest still files them as ours.
+- **The locker follows the station** (`d90cddca`): on the first shift the quartermaster walks every preference filed under the retired callsign into the new one, once — so the board comes up with the operator's settings, not bare defaults. What the operator changes after that stays changed.
+
 ## 3.0.16 — 2026-12-14
 
 ### Fixed
