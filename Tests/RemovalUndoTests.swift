@@ -323,6 +323,32 @@ final class RemovalUndoTests: XCTestCase {
         XCTAssertFalse(try isInTrash("Dark Reader.app"))
     }
 
+    /// A removal waits out its window before it touches the app, and the user can
+    /// convert the same extension again inside that window. The fresh install puts
+    /// an app back at the same path, so the waiting removal finishes without taking
+    /// it: the record the user just created would otherwise read as removed with
+    /// its app gone, seconds after the conversion reported success.
+    func testCommitLeavesTheAppAFreshInstallPutBack() throws {
+        let record = try add("Dark Reader")
+        let app = try XCTUnwrap(record.installedPath)
+
+        history.remove(record)
+        // The same extension, converted again before the window closes.
+        history.add(name: "Dark Reader", sourcePath: try writeSource("again.crx"),
+                    appName: "Dark Reader", installedPath: app,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil)
+        XCTAssertEqual(history.records.count, 1)
+
+        XCTAssertTrue(history.commitPendingRemoval())
+
+        XCTAssertTrue(FileManager.default.fileExists(atPath: app),
+                      "the removal took the app a fresh install owns")
+        XCTAssertEqual(history.records.map(\.installedPath), [app])
+        XCTAssertTrue(history.untrashedApps.isEmpty,
+                      "nothing was left behind, so there is nothing to warn about")
+        XCTAssertFalse(try isInTrash("Dark Reader.app"))
+    }
+
     func testRecordWithoutAnInstalledAppStillLeavesTheList() throws {
         let record = try add("Dark Reader", withApp: false)
 

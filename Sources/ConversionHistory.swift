@@ -671,6 +671,15 @@ final class ConversionHistory: ObservableObject {
             logStorageError("no installed app path for \(record.name), nothing to move to the Trash")
             return
         }
+        // A removal waits out its undo window before the app leaves the disk, so the
+        // same extension can be converted again inside that window. The fresh install
+        // puts its app back at the same path and its record now owns it, so the
+        // waiting removal finishes here without taking it: the app at that path is no
+        // longer the one being removed, and the new row would read as removed with
+        // its app gone seconds after the conversion reported success.
+        let standardizedAppPath = Self.standardizedPath(appPath)
+        guard !records.contains(where: { $0.installedPath.map(Self.standardizedPath) == standardizedAppPath })
+        else { return }
         do {
             try ExtensionUpdater.trash(URL(fileURLWithPath: appPath))
         } catch {
