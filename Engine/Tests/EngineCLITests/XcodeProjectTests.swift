@@ -64,7 +64,7 @@ final class XcodeProjectTests: XCTestCase {
         let project = try makeProject([
             "project.xcproj": ScriptedToolchain.projectText(
                 appName: "Demo",
-                appBundleID: "com.vibeduck.Demo",
+                appBundleID: "com.agentduck.Demo",
                 appexBundleID: "com.example.demo.Extension"
             )
         ])
@@ -108,8 +108,8 @@ final class XcodeProjectTests: XCTestCase {
         let project = try makeProject([
             "project.xcproj": ScriptedToolchain.projectText(
                 appName: "Demo",
-                appBundleID: "com.vibeduck.Demo",
-                appexBundleID: "com.vibeduck.demo.Extension"
+                appBundleID: "com.agentduck.Demo",
+                appexBundleID: "com.agentduck.demo.Extension"
             )
         ])
 
@@ -143,8 +143,8 @@ final class XcodeProjectTests: XCTestCase {
         let project = try makeProject([
             "project.xcproj": ScriptedToolchain.projectText(
                 appName: "Demo",
-                appBundleID: "com.vibeduck.Demo",
-                appexBundleID: "com.vibeduck.demo.Extension"
+                appBundleID: "com.agentduck.Demo",
+                appexBundleID: "com.agentduck.demo.Extension"
             )
         ])
 
@@ -170,7 +170,7 @@ final class XcodeProjectTests: XCTestCase {
     \t\t\t\tCODE_SIGN_STYLE = Automatic;
     \t\t\t\tCURRENT_PROJECT_VERSION = 1;
     \t\t\t\tMARKETING_VERSION = 1.0;
-    \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = "com.vibeduck.Demo";
+    \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = "com.agentduck.Demo";
     \t\t\t\tPRODUCT_NAME = "$(TARGET_NAME)";
     \t\t\t};
     \t\t\tname = Debug;
@@ -180,7 +180,7 @@ final class XcodeProjectTests: XCTestCase {
     \t\t\tbuildSettings = {
     \t\t\t\tCURRENT_PROJECT_VERSION = 1;
     \t\t\t\tMARKETING_VERSION = 1.0;
-    \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.demo.Extension;
+    \t\t\t\tPRODUCT_BUNDLE_IDENTIFIER = com.agentduck.demo.Extension;
     \t\t\t\tSKIP_INSTALL = YES;
     \t\t\t};
     \t\t\tname = Release;
@@ -206,8 +206,8 @@ final class XcodeProjectTests: XCTestCase {
         )
         XCTAssertTrue(text.contains("PRODUCT_BUNDLE_IDENTIFIER = com.example.demo;"), text)
         XCTAssertTrue(text.contains("PRODUCT_BUNDLE_IDENTIFIER = com.example.demo.appex;"), text)
-        XCTAssertFalse(text.contains("com.vibeduck.Demo"), text)
-        XCTAssertFalse(text.contains("com.vibeduck.demo.Extension"), text)
+        XCTAssertFalse(text.contains("com.agentduck.Demo"), text)
+        XCTAssertFalse(text.contains("com.agentduck.demo.Extension"), text)
         XCTAssertEqual(text.components(separatedBy: "MARKETING_VERSION = 3.2.1;").count - 1, 2)
         XCTAssertEqual(text.components(separatedBy: "CURRENT_PROJECT_VERSION = 3.2.1;").count - 1, 2)
         // Everything the patch does not own is byte-identical.

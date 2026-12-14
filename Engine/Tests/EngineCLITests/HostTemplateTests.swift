@@ -110,7 +110,7 @@ final class HostTemplateTests: XCTestCase {
 
         try writePlist(
             [
-                "CFBundleIdentifier": "com.vibeduck.hosttemplate",
+                "CFBundleIdentifier": "com.agentduck.hosttemplate",
                 "CFBundleExecutable": "HostTemplate",
                 "CFBundleName": "HostTemplate",
                 "CFBundlePackageType": "APPL",
@@ -121,7 +121,7 @@ final class HostTemplateTests: XCTestCase {
         )
         try writePlist(
             [
-                "CFBundleIdentifier": "com.vibeduck.hosttemplate.appex",
+                "CFBundleIdentifier": "com.agentduck.hosttemplate.appex",
                 "CFBundleExecutable": "HostTemplate Extension",
                 "CFBundlePackageType": "XPC!",
                 "LSMinimumSystemVersion": "15.0",
@@ -195,7 +195,7 @@ final class HostTemplateTests: XCTestCase {
         )
 
         let app = try plist(at: URL(fileURLWithPath: product.appPath).appendingPathComponent("Contents/Info.plist"))
-        XCTAssertEqual(app["CFBundleIdentifier"] as? String, "com.vibeduck.demo")
+        XCTAssertEqual(app["CFBundleIdentifier"] as? String, "com.agentduck.demo")
         XCTAssertEqual(app["CFBundleName"] as? String, "Demo")
         XCTAssertEqual(app["CFBundleDisplayName"] as? String, "Demo")
         XCTAssertEqual(app["CFBundleShortVersionString"] as? String, "2.1.0")
@@ -208,7 +208,7 @@ final class HostTemplateTests: XCTestCase {
         let appex = try plist(
             at: URL(fileURLWithPath: product.appexPath).appendingPathComponent("Contents/Info.plist")
         )
-        XCTAssertEqual(appex["CFBundleIdentifier"] as? String, "com.vibeduck.demo.appex")
+        XCTAssertEqual(appex["CFBundleIdentifier"] as? String, "com.agentduck.demo.appex")
         XCTAssertEqual(appex["CFBundleDisplayName"] as? String, "Demo Extension")
         XCTAssertEqual(appex["CFBundleShortVersionString"] as? String, "2.1.0")
         XCTAssertEqual(appex["CFBundleVersion"] as? String, "2.1.0.4")
@@ -761,7 +761,7 @@ final class HostTemplateTests: XCTestCase {
                 return object["type"] as? String == "result" ? object : nil
             }.last
         )
-        XCTAssertEqual(result["bundleID"] as? String, "com.vibeduck.demo")
+        XCTAssertEqual(result["bundleID"] as? String, "com.agentduck.demo")
     }
 
     // MARK: - Assertion helper

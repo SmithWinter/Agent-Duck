@@ -9,14 +9,14 @@ final class InvocationTests: XCTestCase {
             "--install",
             "--team", "auto",
             "--app-name", "Demo",
-            "--bundle-id", "com.vibeduck.demo",
+            "--bundle-id", "com.agentduck.demo",
             "--contract-version", "1",
         ])
         XCTAssertEqual(invocation.inputPath, "/tmp/demo.zip")
         XCTAssertTrue(invocation.install)
         XCTAssertEqual(invocation.team, "auto")
         XCTAssertEqual(invocation.appName, "Demo")
-        XCTAssertEqual(invocation.bundleID, "com.vibeduck.demo")
+        XCTAssertEqual(invocation.bundleID, "com.agentduck.demo")
         XCTAssertEqual(invocation.contractVersion, 1)
         XCTAssertFalse(invocation.probe)
         XCTAssertFalse(invocation.help)

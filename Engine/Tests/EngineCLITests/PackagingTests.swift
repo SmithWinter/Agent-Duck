@@ -127,15 +127,15 @@ final class PackagingTests: XCTestCase {
 
         let artifacts = try events().filter { $0["type"] as? String == "artifact" }
         XCTAssertEqual(artifacts.compactMap { $0["kind"] as? String }, ["appex", "app"])
-        XCTAssertEqual(artifacts[0]["bundleID"] as? String, "com.vibeduck.demo.appex")
-        XCTAssertEqual(artifacts[1]["bundleID"] as? String, "com.vibeduck.demo")
+        XCTAssertEqual(artifacts[0]["bundleID"] as? String, "com.agentduck.demo.appex")
+        XCTAssertEqual(artifacts[1]["bundleID"] as? String, "com.agentduck.demo")
         XCTAssertEqual(artifacts[0]["path"] as? String, product.appexPath)
         XCTAssertEqual(artifacts[1]["path"] as? String, product.appPath)
         XCTAssertEqual(artifacts.allSatisfy { $0["signed"] as? Bool == true }, true)
         XCTAssertEqual(artifacts.allSatisfy { $0["adhoc"] as? Bool == true }, true)
 
-        XCTAssertEqual(product.bundleID, "com.vibeduck.demo")
-        XCTAssertEqual(product.appexBundleID, "com.vibeduck.demo.appex")
+        XCTAssertEqual(product.bundleID, "com.agentduck.demo")
+        XCTAssertEqual(product.appexBundleID, "com.agentduck.demo.appex")
         XCTAssertTrue(product.adhoc)
         XCTAssertFalse(product.installed)
         XCTAssertTrue(FileManager.default.fileExists(atPath: product.appPath))
@@ -575,7 +575,7 @@ final class PackagingTests: XCTestCase {
     /// a different id would install and then never load, so it is refused here
     /// rather than at verify time.
     func testWrongAppexBundleIDIsBUNDLE_IDMismatch() throws {
-        toolchain.appexBundleIDOverride = "com.vibeduck.demo.Extension"
+        toolchain.appexBundleIDOverride = "com.agentduck.demo.Extension"
 
         var ledger = Ledger()
         XCTAssertThrowsError(
@@ -588,7 +588,7 @@ final class PackagingTests: XCTestCase {
         ) { error in
             guard let error = error as? EngineError else { return XCTFail("\(error)") }
             XCTAssertEqual(error.code, .bundleIDMismatch)
-            XCTAssertTrue(error.detail?.contains("com.vibeduck.demo.Extension") == true, error.detail ?? "")
+            XCTAssertTrue(error.detail?.contains("com.agentduck.demo.Extension") == true, error.detail ?? "")
         }
     }
 
@@ -714,12 +714,12 @@ final class PackagingTests: XCTestCase {
     func testDerivedBundleIDIsAValidSegment() {
         XCTAssertEqual(
             PackagingStage.resolveBundleID(nil, appName: "My Demo"),
-            "com.vibeduck.my-demo"
+            "com.agentduck.my-demo"
         )
         // Apple rejects a segment starting with a digit, so the slug is lexical.
         XCTAssertEqual(
             PackagingStage.resolveBundleID(nil, appName: "1Password"),
-            "com.vibeduck.1password"
+            "com.agentduck.1password"
         )
         XCTAssertEqual(
             PackagingStage.resolveBundleID("com.example.mine", appName: "whatever"),
@@ -779,7 +779,7 @@ final class PackagingTests: XCTestCase {
         toolchain.packagerWritesSchemeInNFD = true
         let options = PackagingOptions(
             appName: Self.nfcName,
-            bundleID: "com.vibeduck.mua-thong-minh",
+            bundleID: "com.agentduck.mua-thong-minh",
             packaging: .xcode
         )
 
@@ -799,7 +799,7 @@ final class PackagingTests: XCTestCase {
         // The product's file name follows the project's normalization, not the
         // argv one, and the stage still finds it.
         XCTAssertTrue(FileManager.default.fileExists(atPath: product.appPath))
-        XCTAssertEqual(product.bundleID, "com.vibeduck.mua-thong-minh")
+        XCTAssertEqual(product.bundleID, "com.agentduck.mua-thong-minh")
     }
 
     /// When the scheme listing fails, the stage falls back to the app name —
@@ -808,7 +808,7 @@ final class PackagingTests: XCTestCase {
         toolchain.fail(.list("boom"))
         let options = PackagingOptions(
             appName: Self.nfcName,
-            bundleID: "com.vibeduck.mua-thong-minh",
+            bundleID: "com.agentduck.mua-thong-minh",
             packaging: .xcode
         )
 

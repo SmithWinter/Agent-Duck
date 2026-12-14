@@ -93,7 +93,7 @@ final class ReportTests: XCTestCase {
                 ),
                 output: .init(
                     appPath: "/Users/example/Applications/Foo.app",
-                    bundleId: "com.vibeduck.foo",
+                    bundleId: "com.agentduck.foo",
                     signed: "adhoc"
                 )
             ),
@@ -112,7 +112,7 @@ final class ReportTests: XCTestCase {
             ),
             unparsed: [],
             artifacts: [
-                .init(kind: .app, path: "/Users/example/Applications/Foo.app", bundleID: "com.vibeduck.foo", signed: true, adhoc: true),
+                .init(kind: .app, path: "/Users/example/Applications/Foo.app", bundleID: "com.agentduck.foo", signed: true, adhoc: true),
                 .init(kind: .report, path: "/tmp/CONVERSION_REPORT.json"),
             ]
         )

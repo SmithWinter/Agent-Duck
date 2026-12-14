@@ -7,5 +7,5 @@
 {"v":1,"seq":7,"type":"phase","phase":"packaging"}
 {"v":1,"seq":8,"type":"phase","phase":"building"}
 {"v":1,"seq":9,"type":"phase","phase":"installing"}
-{"v":1,"seq":10,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","signed":true,"adhoc":true}
-{"v":1,"seq":11,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/Users/me/Library/Application Support/Vibeduck/reports/2026-01-01T10-00-00.json"}
+{"v":1,"seq":10,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.agentduck.demo","signed":true,"adhoc":true}
+{"v":1,"seq":11,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.agentduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/Users/me/Library/Application Support/Vibeduck/reports/2026-01-01T10-00-00.json"}

@@ -27,10 +27,11 @@ struct ConversionRequest: Equatable {
     }
 
     /// The reverse-DNS prefix this app gives a converted app. The engine defaults
-    /// to `com.vibeduck.<slug>` itself, so the prefix is mostly how a converted
+    /// to `com.agentduck.<slug>` itself, so the prefix is mostly how a converted
     /// app is recognised on disk — except that apps converted before the rename
-    /// carry an older prefix, which `ExtensionRecovery` accepts as converted too.
-    static let bundleIDPrefix = "com.vibeduck."
+    /// carry `com.vibeduck.` or `com.viaduct.`, which `ExtensionRecovery` accepts
+    /// as converted too.
+    static let bundleIDPrefix = "com.agentduck."
 
     /// A stable id for `appName`: the same name always gets the same id, so
     /// re-converting an extension updates the app Safari already has instead of

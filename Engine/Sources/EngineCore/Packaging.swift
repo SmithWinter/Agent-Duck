@@ -815,7 +815,7 @@ public struct PackagingStage {
         return String(cleaned.prefix(60))
     }
 
-    /// The app bundle id: the requested one, or `com.vibeduck.<slug>` derived
+    /// The app bundle id: the requested one, or `com.agentduck.<slug>` derived
     /// from the app name.
     public static func resolveBundleID(_ requested: String?, appName: String) -> String {
         if let requested, !requested.isEmpty { return requested }
@@ -823,7 +823,7 @@ public struct PackagingStage {
             .components(separatedBy: CharacterSet.alphanumerics.inverted)
             .filter { !$0.isEmpty }
             .joined(separator: "-")
-        return "com.vibeduck.\(slug.isEmpty ? "extension" : slug)"
+        return "com.agentduck.\(slug.isEmpty ? "extension" : slug)"
     }
 
     /// Picks the signing identity from the parsed `find-identity` list.

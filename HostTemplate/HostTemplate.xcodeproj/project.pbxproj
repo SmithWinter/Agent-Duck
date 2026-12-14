@@ -271,7 +271,7 @@
 					"-framework",
 					SafariServices,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.hosttemplate.appex;
+				PRODUCT_BUNDLE_IDENTIFIER = com.agentduck.hosttemplate.appex;
 				PRODUCT_NAME = "HostTemplate Extension";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;
@@ -298,7 +298,7 @@
 					"-framework",
 					WebKit,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.hosttemplate;
+				PRODUCT_BUNDLE_IDENTIFIER = com.agentduck.hosttemplate;
 				PRODUCT_NAME = HostTemplate;
 				SDKROOT = macosx;
 			};
@@ -383,7 +383,7 @@
 					"-framework",
 					WebKit,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.hosttemplate;
+				PRODUCT_BUNDLE_IDENTIFIER = com.agentduck.hosttemplate;
 				PRODUCT_NAME = HostTemplate;
 				SDKROOT = macosx;
 			};
@@ -474,7 +474,7 @@
 					"-framework",
 					SafariServices,
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.vibeduck.hosttemplate.appex;
+				PRODUCT_BUNDLE_IDENTIFIER = com.agentduck.hosttemplate.appex;
 				PRODUCT_NAME = "HostTemplate Extension";
 				SDKROOT = macosx;
 				SKIP_INSTALL = YES;

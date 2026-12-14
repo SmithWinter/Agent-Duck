@@ -93,7 +93,7 @@ final class EndToEndTests: XCTestCase {
             "--install",
             "--team", "auto",
             "--app-name", "Demo",
-            "--bundle-id", "com.vibeduck.demo",
+            "--bundle-id", "com.agentduck.demo",
             "--contract-version", "1",
         ], installDirectory: install)
 
@@ -111,7 +111,7 @@ final class EndToEndTests: XCTestCase {
         let result = try XCTUnwrap(lines.last)
         XCTAssertEqual(result["type"] as? String, "result")
         XCTAssertEqual(result["ok"] as? Bool, true)
-        XCTAssertEqual(result["bundleID"] as? String, "com.vibeduck.demo")
+        XCTAssertEqual(result["bundleID"] as? String, "com.agentduck.demo")
 
         // `--install` copied the app into the install directory, and `result`
         // names exactly that copy — the same path the `artifact` claimed.

@@ -70,7 +70,7 @@ final class EmitTests: XCTestCase {
         let last = try XCTUnwrap(lines.last)
         XCTAssertEqual(last["type"] as? String, "result")
         XCTAssertEqual(last["ok"] as? Bool, true)
-        XCTAssertEqual(last["bundleID"] as? String, "com.vibeduck.demo")
+        XCTAssertEqual(last["bundleID"] as? String, "com.agentduck.demo")
         XCTAssertFalse(lines.contains { $0["type"] as? String == "error" })
     }
 
@@ -122,13 +122,13 @@ final class EmitTests: XCTestCase {
         emitter.emit(.artifact(Artifact(
             kind: .app,
             path: "/Applications/Demo.app",
-            bundleID: "com.vibeduck.demo",
+            bundleID: "com.agentduck.demo",
             signed: true,
             adhoc: true
         )))
         XCTAssertEqual(
             lines[1],
-            #"{"v":1,"seq":2,"type":"artifact","phase":"installing","kind":"app","path":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","signed":true,"adhoc":true}"#
+            #"{"v":1,"seq":2,"type":"artifact","phase":"installing","kind":"app","path":"/Applications/Demo.app","bundleID":"com.agentduck.demo","signed":true,"adhoc":true}"#
         )
 
         emitter.emit(.artifact(Artifact(kind: .report, path: "/tmp/r.json")))
@@ -148,14 +148,14 @@ final class EmitTests: XCTestCase {
         emitter.emit(.phase(.installing))
         emitter.emit(.result(Result(
             appPath: "/Applications/Demo.app",
-            bundleID: "com.vibeduck.demo",
+            bundleID: "com.agentduck.demo",
             durationMs: 41_230,
             counts: Counts(transforms: 2, degraded: 1, issues: 1, blockingIssues: 0),
             reportPath: "/tmp/reports/2026-01-01T10-00-00.json"
         )))
         XCTAssertEqual(
             lines[1],
-            #"{"v":1,"seq":2,"type":"result","phase":"installing","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/tmp/reports/2026-01-01T10-00-00.json"}"#
+            #"{"v":1,"seq":2,"type":"result","phase":"installing","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.agentduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/tmp/reports/2026-01-01T10-00-00.json"}"#
         )
     }
 

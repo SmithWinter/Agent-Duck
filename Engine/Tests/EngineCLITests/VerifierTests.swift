@@ -105,39 +105,39 @@ final class VerifierTests: XCTestCase {
     // MARK: - Identity
 
     func testReadsTheBundleIDFromTheBuiltPlist() throws {
-        let app = try makeBundle(name: "Demo.app", bundleID: "com.vibeduck.demo")
+        let app = try makeBundle(name: "Demo.app", bundleID: "com.agentduck.demo")
         let verifier = Verifier(
-            launcher: fakeLauncher(bundleIDs: [app.appendingPathComponent("Contents/Info.plist").path: "com.vibeduck.demo"])
+            launcher: fakeLauncher(bundleIDs: [app.appendingPathComponent("Contents/Info.plist").path: "com.agentduck.demo"])
         )
 
         let verification = try verifier.verify(app: app)
 
-        XCTAssertEqual(verification.bundleID, "com.vibeduck.demo")
+        XCTAssertEqual(verification.bundleID, "com.agentduck.demo")
         XCTAssertTrue(verification.signed)
         XCTAssertTrue(verification.adhoc, "an ad-hoc signature must not be reported as a team one")
     }
 
     func testAWrongBundleIDIsAMismatch() throws {
-        let app = try makeBundle(name: "Demo.app", bundleID: "com.vibeduck.demo")
+        let app = try makeBundle(name: "Demo.app", bundleID: "com.agentduck.demo")
         let verifier = Verifier(
-            launcher: fakeLauncher(bundleIDs: [app.appendingPathComponent("Contents/Info.plist").path: "com.vibeduck.demo"])
+            launcher: fakeLauncher(bundleIDs: [app.appendingPathComponent("Contents/Info.plist").path: "com.agentduck.demo"])
         )
 
         let failure = error { _ = try verifier.verify(app: app, expectedBundleID: "com.other.demo") }
 
         XCTAssertEqual(failure?.code, .bundleIDMismatch)
-        XCTAssertTrue(failure?.message.contains("com.vibeduck.demo") == true, failure?.message ?? "")
+        XCTAssertTrue(failure?.message.contains("com.agentduck.demo") == true, failure?.message ?? "")
     }
 
     /// Safari only loads an extension whose bundle id is nested under the app's,
     /// so a flat id is a failed build, not a cosmetic difference.
     func testAnAppexWhoseIDIsNotNestedUnderTheAppFails() throws {
-        let app = try makeBundle(name: "Demo.app", bundleID: "com.vibeduck.demo")
+        let app = try makeBundle(name: "Demo.app", bundleID: "com.agentduck.demo")
         let appex = try makeBundle(name: "Demo.appex", bundleID: "com.somewhere.else")
         let verifier = Verifier(
             launcher: fakeLauncher(
                 bundleIDs: [
-                    app.appendingPathComponent("Contents/Info.plist").path: "com.vibeduck.demo",
+                    app.appendingPathComponent("Contents/Info.plist").path: "com.agentduck.demo",
                     appex.appendingPathComponent("Contents/Info.plist").path: "com.somewhere.else",
                 ]
             )
@@ -152,20 +152,20 @@ final class VerifierTests: XCTestCase {
     func testAnAppexNestedUnderTheAppPasses() throws {
         // Safari loads an appex whose id is nested under the app's, with the
         // engine's own extension suffix (XcodeProject.extensionSuffix).
-        let app = try makeBundle(name: "Demo.app", bundleID: "com.vibeduck.demo")
-        let appex = try makeBundle(name: "Demo.appex", bundleID: "com.vibeduck.demo" + XcodeProject.extensionSuffix)
+        let app = try makeBundle(name: "Demo.app", bundleID: "com.agentduck.demo")
+        let appex = try makeBundle(name: "Demo.appex", bundleID: "com.agentduck.demo" + XcodeProject.extensionSuffix)
         let verifier = Verifier(
             launcher: fakeLauncher(
                 bundleIDs: [
-                    app.appendingPathComponent("Contents/Info.plist").path: "com.vibeduck.demo",
-                    appex.appendingPathComponent("Contents/Info.plist").path: "com.vibeduck.demo" + XcodeProject.extensionSuffix,
+                    app.appendingPathComponent("Contents/Info.plist").path: "com.agentduck.demo",
+                    appex.appendingPathComponent("Contents/Info.plist").path: "com.agentduck.demo" + XcodeProject.extensionSuffix,
                 ]
             )
         )
 
         let verification = try verifier.verify(app: app, appex: appex)
 
-        XCTAssertEqual(verification.appexBundleID, "com.vibeduck.demo" + XcodeProject.extensionSuffix)
+        XCTAssertEqual(verification.appexBundleID, "com.agentduck.demo" + XcodeProject.extensionSuffix)
     }
 
     func testAMissingInfoPlistIsNotABundle() throws {
@@ -194,10 +194,10 @@ final class VerifierTests: XCTestCase {
     // MARK: - Signature
 
     func testAnUnsignedBundleIsASigningFailure() throws {
-        let app = try makeBundle(name: "Demo.app", bundleID: "com.vibeduck.demo")
+        let app = try makeBundle(name: "Demo.app", bundleID: "com.agentduck.demo")
         let verifier = Verifier(
             launcher: fakeLauncher(
-                bundleIDs: [app.appendingPathComponent("Contents/Info.plist").path: "com.vibeduck.demo"],
+                bundleIDs: [app.appendingPathComponent("Contents/Info.plist").path: "com.agentduck.demo"],
                 verifyExit: 1,
                 verifyOutput: "code object is not signed at all"
             )
@@ -212,10 +212,10 @@ final class VerifierTests: XCTestCase {
     }
 
     func testATeamSignatureIsReportedWithItsAuthority() throws {
-        let app = try makeBundle(name: "Demo.app", bundleID: "com.vibeduck.demo")
+        let app = try makeBundle(name: "Demo.app", bundleID: "com.agentduck.demo")
         let verifier = Verifier(
             launcher: fakeLauncher(
-                bundleIDs: [app.appendingPathComponent("Contents/Info.plist").path: "com.vibeduck.demo"],
+                bundleIDs: [app.appendingPathComponent("Contents/Info.plist").path: "com.agentduck.demo"],
                 display: "Authority=Apple Development: A Person (ABCD1234)\nAuthority=Apple Worldwide Developer Relations"
             )
         )
@@ -229,7 +229,7 @@ final class VerifierTests: XCTestCase {
     func testAuthoritiesAreReadFromTheSignatureDescription() {
         let description = """
             Executable=/tmp/Demo.app/Contents/MacOS/Demo
-            Identifier=com.vibeduck.demo
+            Identifier=com.agentduck.demo
             Signature=adhoc
             Authority=Developer ID Application: Example Ltd (ABCDE12345)
             """
@@ -247,7 +247,7 @@ final class VerifierTests: XCTestCase {
     /// against the binaries rather than against my idea of their output. It signs
     /// ad-hoc, which needs no certificate and therefore runs anywhere.
     func testTheRealToolsConfirmAnAdhocSignedFixture() throws {
-        let app = try makeBundle(name: "Demo.app", bundleID: "com.vibeduck.demo")
+        let app = try makeBundle(name: "Demo.app", bundleID: "com.agentduck.demo")
         let contents = app.appendingPathComponent("Contents", isDirectory: true)
         let executable = contents.appendingPathComponent("MacOS/Demo")
         try FileManager.default.createDirectory(
@@ -266,7 +266,7 @@ final class VerifierTests: XCTestCase {
             <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" \
             "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
             <plist version="1.0"><dict>
-            <key>CFBundleIdentifier</key><string>com.vibeduck.demo</string>
+            <key>CFBundleIdentifier</key><string>com.agentduck.demo</string>
             <key>CFBundleExecutable</key><string>Demo</string>
             <key>CFBundlePackageType</key><string>APPL</string>
             </dict></plist>
@@ -282,7 +282,7 @@ final class VerifierTests: XCTestCase {
 
         let verification = try Verifier().verify(app: app)
 
-        XCTAssertEqual(verification.bundleID, "com.vibeduck.demo")
+        XCTAssertEqual(verification.bundleID, "com.agentduck.demo")
         XCTAssertTrue(verification.signed)
         XCTAssertTrue(verification.adhoc)
         XCTAssertTrue(verification.authorities.isEmpty, "ad-hoc signing has no authority")

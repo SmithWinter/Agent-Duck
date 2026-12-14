@@ -81,7 +81,7 @@ final class ContractComplianceTests: XCTestCase {
                 Artifact(
                     kind: .app,
                     path: "/Applications/Demo.app",
-                    bundleID: "com.vibeduck.demo",
+                    bundleID: "com.agentduck.demo",
                     signed: true,
                     adhoc: true
                 )
@@ -89,7 +89,7 @@ final class ContractComplianceTests: XCTestCase {
             .result(
                 Result(
                     appPath: "/Applications/Demo.app",
-                    bundleID: "com.vibeduck.demo",
+                    bundleID: "com.agentduck.demo",
                     durationMs: 41230,
                     counts: Counts(transforms: 2, degraded: 1, issues: 1, blockingIssues: 0),
                     reportPath: "/tmp/report.json"
