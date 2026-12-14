@@ -598,12 +598,12 @@ final class ToolchainProbeTests: XCTestCase {
         })
 
         _ = await probe.snapshot()
-        XCTAssertEqual(events.entries, ["com.smithwinter.vibeduck.off-pool"])
+        XCTAssertEqual(events.entries, ["com.smithwinter.agentduck.off-pool"])
     }
 
     func testMeasureOffMainRunsTheWorkOnAnOffPoolThread() async {
         let name = await ToolchainProbe.measureOffMain { Thread.current.name }
-        XCTAssertEqual(name, "com.smithwinter.vibeduck.off-pool")
+        XCTAssertEqual(name, "com.smithwinter.agentduck.off-pool")
     }
 }
 

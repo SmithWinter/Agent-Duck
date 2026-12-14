@@ -34,14 +34,14 @@ final class ConversionArgumentsTests: XCTestCase {
     func testAppNameAndForceAreAddedOnlyWhenSet() {
         XCTAssertEqual(request(appName: "Dark Reader", force: true).arguments(cliVersion: "1.18.0"), [
             "/src/Ext.crx", "--install", "--team", "auto", "--app-name", "Dark Reader",
-            "--bundle-id", "com.vibeduck.DarkReaderef0fb140", "--force",
+            "--bundle-id", "com.agentduck.DarkReaderef0fb140", "--force",
         ])
     }
 
     func testNamedTeamIsPassedThrough() {
         XCTAssertEqual(request(team: "ABCDE12345").arguments(cliVersion: "1.18.0"),
                        ["/src/Ext.crx", "--install", "--team", "ABCDE12345",
-                        "--app-name", "Ext", "--bundle-id", "com.vibeduck.Ext"])
+                        "--app-name", "Ext", "--bundle-id", "com.agentduck.Ext"])
     }
 
     func testAppNameReachesTheEngineSanitized() {
@@ -49,14 +49,14 @@ final class ConversionArgumentsTests: XCTestCase {
         // only ever receives one plain file-name component.
         XCTAssertEqual(request(appName: "../evil/Name: x").arguments(cliVersion: "1.18.0"), [
             "/src/Ext.crx", "--install", "--team", "auto", "--app-name", "evilName x",
-            "--bundle-id", "com.vibeduck.evilNamex9b14451c",
+            "--bundle-id", "com.agentduck.evilNamex9b14451c",
         ])
     }
 
     func testSanitizedAppNameIsUsedEvenWhenItIsOnlyDots() {
         XCTAssertEqual(request(appName: "...").arguments(cliVersion: "1.18.0"), [
             "/src/Ext.crx", "--install", "--team", "auto", "--app-name", SafeName.fallback,
-            "--bundle-id", "com.vibeduck.extension",
+            "--bundle-id", "com.agentduck.extension",
         ])
     }
 
@@ -65,14 +65,14 @@ final class ConversionArgumentsTests: XCTestCase {
     /// A name that is already a valid id segment is used as it is, so the app
     /// Safari already has keeps its identity across a re-convert.
     func testAPlainNameBecomesTheBundleIdUnchanged() {
-        XCTAssertEqual(ConversionRequest.bundleID(for: "OneTab"), "com.vibeduck.OneTab")
+        XCTAssertEqual(ConversionRequest.bundleID(for: "OneTab"), "com.agentduck.OneTab")
     }
 
     /// Two distinct names can reduce to the same slug, and LaunchServices would
     /// let one app shadow the other, so a lossy name carries a digest.
     func testALossyNameCarriesADigestSoTwoNamesStayDistinct() {
         XCTAssertEqual(ConversionRequest.bundleID(for: "Dark Reader"),
-                       "com.vibeduck.DarkReaderef0fb140")
+                       "com.agentduck.DarkReaderef0fb140")
         XCTAssertNotEqual(ConversionRequest.bundleID(for: "Café"),
                           ConversionRequest.bundleID(for: "Cafe"))
     }
@@ -80,14 +80,14 @@ final class ConversionArgumentsTests: XCTestCase {
     /// Apple rejects a segment that starts with a digit.
     func testALeadingDigitIsDroppedFromTheSegment() {
         let id = ConversionRequest.bundleID(for: "123App")
-        XCTAssertTrue(id.hasPrefix("com.vibeduck.App"), id)
+        XCTAssertTrue(id.hasPrefix("com.agentduck.App"), id)
     }
 
     /// A name with nothing ASCII left still gets a usable id.
     func testANameWithNoAsciiLeftStillGetsAnId() {
         let id = ConversionRequest.bundleID(for: "日本語")
-        XCTAssertTrue(id.hasPrefix("com.vibeduck.ext"), id)
-        XCTAssertGreaterThan(id.count, "com.vibeduck.ext".count)
+        XCTAssertTrue(id.hasPrefix("com.agentduck.ext"), id)
+        XCTAssertGreaterThan(id.count, "com.agentduck.ext".count)
     }
 
     func testTheSameNameAlwaysGetsTheSameId() {
@@ -199,7 +199,7 @@ final class ConversionArgumentsTests: XCTestCase {
             .arguments(cliVersion: "1.18.0")
         XCTAssertEqual(args, [
             "/src/Ext.crx", "--install", "--team", "TEAM", "--app-name", "Ext",
-            "--bundle-id", "com.vibeduck.Ext", "--force",
+            "--bundle-id", "com.agentduck.Ext", "--force",
             "--debug", "--panel-query", "q", "--page-script", script.path, "--background-launch",
         ])
     }

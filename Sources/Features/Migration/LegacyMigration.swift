@@ -13,7 +13,7 @@ import Foundation
 enum LegacyMigration {
     static let legacyBundleID = "com.magicelk235.viaduct"
     /// The shipped app. Other builds (the Dev configuration) use their own ids.
-    static let releaseBundleID = "com.smithwinter.vibeduck"
+    static let releaseBundleID = "com.smithwinter.agentduck"
     private static let flagKey = "migratedFromViaduct"
     private static let historyKey = "conversionHistory"
     private static let legacyFolderMarker = "/Application Support/Viaduct/"

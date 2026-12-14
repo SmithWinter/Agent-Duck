@@ -34,7 +34,7 @@ enum CertificateCreator {
     static let tailLines = 15
 
     static let projectName = "CertProbe"
-    static let bundleIdentifier = "com.smithwinter.vibeduck.certprobe"
+    static let bundleIdentifier = "com.smithwinter.agentduck.certprobe"
 
     // MARK: - Pure parts (tested without running xcodebuild)
 
@@ -270,7 +270,7 @@ enum CertificateCreator {
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.certprobe;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.certprobe;
 				PRODUCT_NAME = CertProbe;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;
@@ -284,7 +284,7 @@ enum CertificateCreator {
 				CURRENT_PROJECT_VERSION = 1;
 				GENERATE_INFOPLIST_FILE = YES;
 				MARKETING_VERSION = 1.0;
-				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.vibeduck.certprobe;
+				PRODUCT_BUNDLE_IDENTIFIER = com.smithwinter.agentduck.certprobe;
 				PRODUCT_NAME = CertProbe;
 				SWIFT_EMIT_LOC_STRINGS = NO;
 				SWIFT_VERSION = 5.0;

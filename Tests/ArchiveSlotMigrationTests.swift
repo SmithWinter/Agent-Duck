@@ -358,7 +358,7 @@ final class ArchiveSlotMigrationTests: XCTestCase {
 
         XCTAssertEqual(request.arguments(cliVersion: "1.18.0"), [
             "/archive/Dark Reader.crx", "--install", "--team", "TEAM1",
-            "--app-name", "Dark Reader", "--bundle-id", "com.vibeduck.DarkReaderef0fb140",
+            "--app-name", "Dark Reader", "--bundle-id", "com.agentduck.DarkReaderef0fb140",
             "--force", "--debug", "--panel-query", "", "--background-launch",
         ])
     }

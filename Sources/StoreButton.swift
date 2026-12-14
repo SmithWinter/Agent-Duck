@@ -15,7 +15,7 @@ enum StoreButton {
     /// The appex's bundle id. It follows the app's own id, so the Dev build
     /// (which has a ".dev" suffix) registers and checks its own extension.
     static var identifier: String {
-        (Bundle.main.bundleIdentifier ?? "com.smithwinter.vibeduck") + ".Extension"
+        (Bundle.main.bundleIdentifier ?? "com.smithwinter.agentduck") + ".Extension"
     }
 
     /// Posted by the appex when the extension's background worker says hello.
@@ -23,7 +23,7 @@ enum StoreButton {
     /// derives the same name in SafariWebExtensionHandler.swift, which can't
     /// see this file.
     static var aliveNote: Notification.Name {
-        Notification.Name((Bundle.main.bundleIdentifier ?? "com.smithwinter.vibeduck") + ".storebutton.alive")
+        Notification.Name((Bundle.main.bundleIdentifier ?? "com.smithwinter.agentduck") + ".storebutton.alive")
     }
 
     private static let lastSeenKey = "storeButtonLastSeen"

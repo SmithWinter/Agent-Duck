@@ -73,7 +73,7 @@ struct WidgetSnapshotStore {
 
     /// The widget bundle id of `appBundleID`, or nil when there is no id to build
     /// one from. The widget ships inside the app, so its id is the app's plus
-    /// `.widget`, in the Dev build too (`com.smithwinter.vibeduck.dev.widget`).
+    /// `.widget`, in the Dev build too (`com.smithwinter.agentduck.dev.widget`).
     static func widgetBundleID(forAppBundleID appBundleID: String?) -> String? {
         guard let appBundleID, !appBundleID.isEmpty else { return nil }
         return appBundleID + widgetSuffix

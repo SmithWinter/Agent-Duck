@@ -6,13 +6,13 @@ import XCTest
 /// touch Application Support or Caches.
 final class AppPathsTests: XCTestCase {
     func testDevBundleIDUsesDevFolder() {
-        XCTAssertEqual(AppPaths.folderName(forBundleID: "com.smithwinter.vibeduck.dev"), "Vibeduck Dev")
-        XCTAssertTrue(AppPaths.isDevBundleID("com.smithwinter.vibeduck.dev"))
+        XCTAssertEqual(AppPaths.folderName(forBundleID: "com.smithwinter.agentduck.dev"), "Vibeduck Dev")
+        XCTAssertTrue(AppPaths.isDevBundleID("com.smithwinter.agentduck.dev"))
     }
 
     func testProductionBundleIDUsesProductionFolder() {
-        XCTAssertEqual(AppPaths.folderName(forBundleID: "com.smithwinter.vibeduck"), "Vibeduck")
-        XCTAssertFalse(AppPaths.isDevBundleID("com.smithwinter.vibeduck"))
+        XCTAssertEqual(AppPaths.folderName(forBundleID: "com.smithwinter.agentduck"), "Vibeduck")
+        XCTAssertFalse(AppPaths.isDevBundleID("com.smithwinter.agentduck"))
     }
 
     func testMissingBundleIDUsesProductionFolder() {
@@ -21,8 +21,8 @@ final class AppPathsTests: XCTestCase {
     }
 
     func testOnlyAWholeDevSuffixSelectsTheDevFolder() {
-        XCTAssertEqual(AppPaths.folderName(forBundleID: "com.smithwinter.vibeduck.devtools"), "Vibeduck")
-        XCTAssertEqual(AppPaths.folderName(forBundleID: "com.smithwinter.vibeduckdev"), "Vibeduck")
+        XCTAssertEqual(AppPaths.folderName(forBundleID: "com.smithwinter.agentduck.devtools"), "Vibeduck")
+        XCTAssertEqual(AppPaths.folderName(forBundleID: "com.smithwinter.agentduckdev"), "Vibeduck")
     }
 
     func testRootsEndInTheRunningAppsFolder() {

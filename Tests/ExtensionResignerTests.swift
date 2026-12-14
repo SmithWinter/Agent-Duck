@@ -10,7 +10,7 @@ enum AppFixture {
     /// extension; pass `bundleID` for another developer's.
     static func makeApp(in base: URL, name: String = "Fixture.app",
                         appexes: [String] = ["Ext.appex"],
-                        bundleID: String = "com.vibeduck.fixture.\(UUID().uuidString)") throws -> URL {
+                        bundleID: String = "com.agentduck.fixture.\(UUID().uuidString)") throws -> URL {
         let fm = FileManager.default
         let app = base.appendingPathComponent(name, isDirectory: true)
         let macos = app.appendingPathComponent("Contents/MacOS", isDirectory: true)
@@ -573,7 +573,7 @@ final class ExtensionResignerTests: XCTestCase {
         }
 
         XCTAssertFalse(threads.names.isEmpty, "the run reported no progress at all")
-        XCTAssertEqual(Set(threads.names), ["com.smithwinter.vibeduck.off-pool"],
+        XCTAssertEqual(Set(threads.names), ["com.smithwinter.agentduck.off-pool"],
                        "the run parked a cooperative-pool thread for its whole length")
     }
 

@@ -92,12 +92,12 @@ final class WidgetSnapshotTests: XCTestCase {
     // MARK: - Where the app writes and the widget reads
 
     func testTheWidgetBundleIDIsTheAppsPlusOneSegment() {
-        XCTAssertEqual(WidgetSnapshotStore.widgetBundleID(forAppBundleID: "com.smithwinter.vibeduck"),
-                       "com.smithwinter.vibeduck.widget")
+        XCTAssertEqual(WidgetSnapshotStore.widgetBundleID(forAppBundleID: "com.smithwinter.agentduck"),
+                       "com.smithwinter.agentduck.widget")
         // The Dev build's widget is a Dev id too, so it reads its own container
         // and never the release build's conversions.
-        XCTAssertEqual(WidgetSnapshotStore.widgetBundleID(forAppBundleID: "com.smithwinter.vibeduck.dev"),
-                       "com.smithwinter.vibeduck.dev.widget")
+        XCTAssertEqual(WidgetSnapshotStore.widgetBundleID(forAppBundleID: "com.smithwinter.agentduck.dev"),
+                       "com.smithwinter.agentduck.dev.widget")
         XCTAssertNil(WidgetSnapshotStore.widgetBundleID(forAppBundleID: nil))
         XCTAssertNil(WidgetSnapshotStore.widgetBundleID(forAppBundleID: ""))
     }
@@ -106,11 +106,11 @@ final class WidgetSnapshotTests: XCTestCase {
         let home = folder.appendingPathComponent("home", isDirectory: true)
         let data = home
             .appendingPathComponent("Library/Containers", isDirectory: true)
-            .appendingPathComponent("com.smithwinter.vibeduck.widget", isDirectory: true)
+            .appendingPathComponent("com.smithwinter.agentduck.widget", isDirectory: true)
             .appendingPathComponent("Data", isDirectory: true)
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
 
-        let store = try XCTUnwrap(WidgetSnapshotStore.forWidget(ofApp: "com.smithwinter.vibeduck", home: home))
+        let store = try XCTUnwrap(WidgetSnapshotStore.forWidget(ofApp: "com.smithwinter.agentduck", home: home))
 
         XCTAssertEqual(store.directory.lastPathComponent, "Application Support")
         XCTAssertEqual(store.directory.deletingLastPathComponent().lastPathComponent, "Library")
@@ -124,7 +124,7 @@ final class WidgetSnapshotTests: XCTestCase {
     func testNoWidgetContainerMeansNowhereToWriteYet() {
         let home = folder.appendingPathComponent("home-without-container", isDirectory: true)
 
-        XCTAssertNil(WidgetSnapshotStore.forWidget(ofApp: "com.smithwinter.vibeduck", home: home),
+        XCTAssertNil(WidgetSnapshotStore.forWidget(ofApp: "com.smithwinter.agentduck", home: home),
                      "the container is the system's to create, so the app must not invent one")
     }
 
@@ -132,16 +132,16 @@ final class WidgetSnapshotTests: XCTestCase {
         let home = folder.appendingPathComponent("home-dev", isDirectory: true)
         let data = home
             .appendingPathComponent("Library/Containers", isDirectory: true)
-            .appendingPathComponent("com.smithwinter.vibeduck.dev.widget", isDirectory: true)
+            .appendingPathComponent("com.smithwinter.agentduck.dev.widget", isDirectory: true)
             .appendingPathComponent("Data", isDirectory: true)
         try FileManager.default.createDirectory(at: data, withIntermediateDirectories: true)
 
-        let store = try XCTUnwrap(WidgetSnapshotStore.forWidget(ofApp: "com.smithwinter.vibeduck.dev",
+        let store = try XCTUnwrap(WidgetSnapshotStore.forWidget(ofApp: "com.smithwinter.agentduck.dev",
                                                                 home: home))
 
         XCTAssertTrue(store.directory.path.hasPrefix(data.path + "/"),
                       "the Dev snapshot must land in the Dev widget's container")
-        XCTAssertNil(WidgetSnapshotStore.forWidget(ofApp: "com.smithwinter.vibeduck", home: home))
+        XCTAssertNil(WidgetSnapshotStore.forWidget(ofApp: "com.smithwinter.agentduck", home: home))
     }
 
     func testTheWidgetReadsItsOwnApplicationSupportFolder() {

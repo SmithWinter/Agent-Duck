@@ -49,7 +49,7 @@ final class InstallProgressBridge {
     /// build never answer each other's extension polls. The appex derives the
     /// same prefix from its own id minus ".Extension".
     private static var channel: String {
-        Bundle.main.bundleIdentifier ?? "com.smithwinter.vibeduck"
+        Bundle.main.bundleIdentifier ?? "com.smithwinter.agentduck"
     }
 
     static var requestNote: Notification.Name { Notification.Name(channel + ".progress.request") }

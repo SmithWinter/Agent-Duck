@@ -42,17 +42,17 @@ final class EngineEventTests: XCTestCase {
     }
 
     func testArtifactNamesTheInstalledApp() throws {
-        let line = #"{"v":1,"seq":20,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","signed":true,"adhoc":true}"#
+        let line = #"{"v":1,"seq":20,"type":"artifact","kind":"app","path":"/Applications/Demo.app","bundleID":"com.agentduck.demo","signed":true,"adhoc":true}"#
 
         let artifact = try XCTUnwrap(Self.artifact(in: line))
         XCTAssertEqual(artifact.kind, .app)
         XCTAssertEqual(artifact.path, "/Applications/Demo.app")
-        XCTAssertEqual(artifact.bundleID, "com.vibeduck.demo")
+        XCTAssertEqual(artifact.bundleID, "com.agentduck.demo")
         XCTAssertEqual(artifact.adhoc, true)
     }
 
     func testResultCarriesTheCountsACallerCanCheck() throws {
-        let line = #"{"v":1,"seq":30,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.vibeduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/tmp/report.json"}"#
+        let line = #"{"v":1,"seq":30,"type":"result","ok":true,"appPath":"/Applications/Demo.app","bundleID":"com.agentduck.demo","durationMs":41230,"counts":{"transforms":2,"degraded":1,"issues":1,"blockingIssues":0},"reportPath":"/tmp/report.json"}"#
 
         guard case let .result(outcome)? = EngineEvent.decode(line) else {
             return XCTFail("a result line must decode as a result")

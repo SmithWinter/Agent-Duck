@@ -89,7 +89,7 @@ struct HistoryStore {
             .appendingPathComponent("vibeduck-test-host", isDirectory: true)
         // A folder that cannot be removed is reported by the first test that writes into it.
         try? fileManager.removeItem(at: root)
-        guard let suite = UserDefaults(suiteName: "com.smithwinter.vibeduck.test-host") else {
+        guard let suite = UserDefaults(suiteName: "com.smithwinter.agentduck.test-host") else {
             preconditionFailure("the test-host defaults suite must exist")
         }
         for key in suite.dictionaryRepresentation().keys {

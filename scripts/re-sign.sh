@@ -77,14 +77,15 @@ COUNT=0
 REFUSED=0
 
 # True when the app carries a readable bundle id that is not one this app or the
-# engine assigns to converted extensions (com.vibeduck.* / com.viaduct.*). An
-# empty or unreadable id is NOT native: a bundle we cannot name is not refused.
+# engine assigns to converted extensions (com.agentduck.*, and the com.vibeduck.*
+# or com.viaduct.* an app converted before the rename still has). An empty or
+# unreadable id is NOT native: a bundle we cannot name is not refused.
 is_native_host() {
   local bid
   bid="$(plutil -extract CFBundleIdentifier raw "$1/Contents/Info.plist" 2>/dev/null || true)"
   [ -n "$bid" ] || return 1
   case "$bid" in
-    com.vibeduck.*|com.viaduct.*) return 1 ;;
+    com.agentduck.*|com.vibeduck.*|com.viaduct.*) return 1 ;;
     *) return 0 ;;
   esac
 }

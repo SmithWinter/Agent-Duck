@@ -84,7 +84,7 @@ final class ProcessSupervisor {
     static var forceFinishDelay: TimeInterval = killGrace + eofGrace + 1
 
     /// Owns every run's pipe reads, timers and exit handling.
-    private let queue = DispatchQueue(label: "com.smithwinter.vibeduck.process-supervisor",
+    private let queue = DispatchQueue(label: "com.smithwinter.agentduck.process-supervisor",
                                       qos: .userInitiated)
     private let registryLock = NSLock()
     /// Runs from spawn until their completion has been delivered, keyed by pid.
@@ -596,7 +596,7 @@ final class ProcessRun: @unchecked Sendable {
             // keeps the process group alive forever.
             let zombie = pid
             let reaper = Thread { waitpid(zombie, nil, 0) }
-            reaper.name = "com.smithwinter.vibeduck.process-reaper"
+            reaper.name = "com.smithwinter.agentduck.process-reaper"
             reaper.start()
         }
         completion(ProcessResult(outcome: outcome,
@@ -682,7 +682,7 @@ private final class OffPoolJob<T: Sendable>: @unchecked Sendable {
         lock.unlock()
 
         let thread = Thread { [self] in run() }
-        thread.name = "com.smithwinter.vibeduck.off-pool"
+        thread.name = "com.smithwinter.agentduck.off-pool"
         thread.qualityOfService = .userInitiated
         thread.start()
     }
