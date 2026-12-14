@@ -18,10 +18,23 @@ enum ChromeStore {
     /// first, then as a version nothing can gate past.
     private static let prodVersions = ["138.0", "9999.0"]
 
+    /// The session store packages are fetched on: the same two bounds a link
+    /// download runs with. `URLSession.shared` would let a server that goes quiet
+    /// hold the request open for its resource timeout — a week — and the update's
+    /// `isRunning` with it.
+    static let session = URLSession(configuration: ExtensionDownload.configuration())
+
     /// Fetch the .crx for a store extension id into Caches. Verifies the "Cr24"
     /// magic bytes: a failed lookup follows the redirect to a 404 HTML page, so
     /// status alone isn't enough.
     static func downloadCRX(id rawId: String) async throws -> URL {
+        try await downloadCRX(id: rawId, session: session)
+    }
+
+    /// The same fetch on a session the caller supplies, so a test can answer it —
+    /// or hang it — without a network. Cancellation ends the request and the wait
+    /// with it, which is what lets a quit stop a download that is stuck.
+    static func downloadCRX(id rawId: String, session: URLSession) async throws -> URL {
         // The id goes into the query string and the cache file name, so only a
         // well-formed store id may reach either.
         guard let chromeId = ChromeExtensionID(rawId) else { throw URLError(.badURL) }
@@ -29,9 +42,16 @@ enum ChromeStore {
         let fm = FileManager.default
         var lastStatus = 0
         for prodVersion in prodVersions {
+            try Task.checkCancellation()
             let urlStr = "https://clients2.google.com/service/update2/crx?response=redirect&prodversion=\(prodVersion)&acceptformat=crx2,crx3&x=id%3D\(id)%26installsource%3Dondemand%26uc"
             guard let url = URL(string: urlStr) else { throw URLError(.badURL) }
-            let (tempURL, response) = try await URLSession.shared.download(from: url)
+            let (tempURL, response) = try await session.download(from: url)
+            // A cancel that landed while the bytes were on the wire ends the fetch
+            // here rather than being read as an answer.
+            if Task.isCancelled {
+                try? fm.removeItem(at: tempURL)
+                throw CancellationError()
+            }
             let status = (response as? HTTPURLResponse)?.statusCode ?? 200
             let isCRX = (try? FileHandle(forReadingFrom: tempURL))
                 .map { fh in defer { try? fh.close() }; return fh.readData(ofLength: 4) == Data("Cr24".utf8) } ?? false
@@ -90,18 +110,26 @@ final class ExtensionUpdater: ObservableObject {
     private var stopping = false
     /// The engine-slot token of the rebuild in flight, so a cancel can reach its run.
     private var rebuildToken: CLILease.Token?
+    /// The store download in flight, so a cancel reaches it before the engine slot
+    /// exists — the download can be the whole of a check that never finishes.
+    private var downloadTask: Task<URL, Error>?
+    /// Fetches a store package. A parameter so a test can serve one, fail one, or
+    /// hang one without a network.
+    private let download: @Sendable (String) async throws -> URL
 
     init(history: ConversionHistory,
          engine: ConversionEngine = NativeEngine(),
          lease: CLILease = .shared,
          probe: ToolchainProbe = .shared,
          rebuildTimeout: TimeInterval = 20 * 60,
+         download: @escaping @Sendable (String) async throws -> URL = ChromeStore.downloadCRX,
          notifyFailure: @escaping @MainActor (ConversionRecord) -> Void = ExtensionUpdater.postFailureNotice) {
         self.history = history
         self.runner = engine
         self.lease = lease
         self.probe = probe
         self.rebuildTimeout = rebuildTimeout
+        self.download = download
         self.notifyFailure = notifyFailure
         log.onPublish = { [weak self] in
             guard let self else { return }
@@ -382,6 +410,32 @@ final class ExtensionUpdater: ObservableObject {
         return await update(rec)
     }
 
+    /// What a failed download says about the record. Three causes used to arrive as
+    /// one: the app called every one of them "the store didn't answer" and pushed
+    /// the next check out a week.
+    enum DownloadFailure: Equatable {
+        /// The user or quit stopped it: nothing about the extension is marked.
+        case cancelled
+        /// The store answered with something that is not a package, or could not be
+        /// reached at all.
+        case store
+        /// The bytes arrived and could not be kept — a full disk, permissions,
+        /// macOS clearing Caches between the two steps. Local, and says nothing
+        /// about the extension.
+        case local
+    }
+
+    /// The cause behind a failed download. Pure, so the three kinds are checked
+    /// without a network or a disk.
+    nonisolated static func downloadFailure(_ error: Error, stopping: Bool) -> DownloadFailure {
+        if stopping || error is CancellationError { return .cancelled }
+        if let url = error as? URLError {
+            return url.code == .cancelled ? .cancelled : .store
+        }
+        if error is ChromeStore.DownloadError { return .store }
+        return .local
+    }
+
     private func update(_ rec: ConversionRecord) async -> StoreCheck {
         guard let sid = rec.storeId else { return .failed }
         let name = NSString(string: rec.resolvedAppName)
@@ -389,12 +443,33 @@ final class ExtensionUpdater: ObservableObject {
         // this check/rebuild, even when a sweep ran others before it.
         log.beginAttempt()
         log.append(T("settings.extensions.log.start", name))
-        // Poll the CWS. Any failure: stamp the check (don't retry until next week)
-        // and move on — a transient store hiccup shouldn't spin.
-        guard let crx = try? await ChromeStore.downloadCRX(id: sid) else {
-            history.stampUpdateCheck(id: rec.id)
-            log.append(T("settings.extensions.log.unreachable"))
-            return .unreachable
+        // Poll the CWS. The download is held as a task so a cancel reaches it: a
+        // server that stops answering would otherwise keep this check — and the
+        // `isRunning` flag the whole app reads — up for the session's timeout.
+        let pending = Task { [download] in try await download(sid) }
+        downloadTask = pending
+        defer { downloadTask = nil }
+        let crx: URL
+        do {
+            crx = try await pending.value
+        } catch {
+            switch Self.downloadFailure(error, stopping: stopping) {
+            case .cancelled:
+                log.append(T("settings.extensions.log.cancelled"))
+                return .cancelled
+            case .store:
+                // A store hiccup or a delisted package: stamp the check (don't retry
+                // until next week) and move on.
+                history.stampUpdateCheck(id: rec.id)
+                log.append(T("settings.extensions.log.unreachable"))
+                return .unreachable
+            case .local:
+                // The package arrived and the app could not keep it. Stamping here
+                // would hide the update for a week over a disk error, so the record
+                // stays due and the next check runs.
+                log.append(T("settings.extensions.log.download_failed"))
+                return .failed
+            }
         }
         // Unpacking and reading the manifest walk the whole package, so they run off the main actor.
         let crxPath = crx.path
@@ -533,9 +608,11 @@ final class ExtensionUpdater: ObservableObject {
 
     /// Stops the rebuild in flight, if there is one, and starts no further rebuild.
     /// Quit calls it after the user confirms, so the rebuild ends as a cancellation
-    /// and not a failure. The lease token carries the stop to the engine's process group.
+    /// and not a failure. A download that has not reached a rebuild yet is stopped
+    /// here too; the lease token carries the stop to the engine's process group.
     func cancelRunningUpdate() {
         stopping = true
+        downloadTask?.cancel()
         guard let token = rebuildToken else { return }
         Task { await lease.cancel(token) }
     }

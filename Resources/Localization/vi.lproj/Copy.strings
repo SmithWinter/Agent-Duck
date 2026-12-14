@@ -363,6 +363,7 @@
 "settings.extensions.list.resigning" = "Đang ký lại %d/%d…";
 "settings.extensions.log.button" = "Nhật ký";
 "settings.extensions.log.cancelled" = "$ Đã hủy.";
+"settings.extensions.log.download_failed" = "$ Không lưu được bản tải về — lần kiểm tra sau sẽ chạy lại.";
 "settings.extensions.log.failed" = "$ Build lại %@ thất bại — bản đang cài vẫn chạy tốt.";
 "settings.extensions.log.found" = "$ %@ bản %@ mới ra — đang build lại…";
 "settings.extensions.log.start" = "$ Đang kiểm tra %@ trên Chrome Web Store…";

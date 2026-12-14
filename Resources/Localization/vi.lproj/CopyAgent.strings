@@ -363,6 +363,7 @@
 "settings.extensions.list.resigning" = "Đang ký lại thùng %d/%d…";
 "settings.extensions.log.button" = "Nhật ký";
 "settings.extensions.log.cancelled" = "$ Đã hủy.";
+"settings.extensions.log.download_failed" = "$ Không lưu được bản tải về — lần sau kiểm tra lại.";
 "settings.extensions.log.failed" = "$ Không build lại được %@ — bản cũ vẫn chạy tốt.";
 "settings.extensions.log.found" = "$ %@ vừa lên bản %@ — đang build lại…";
 "settings.extensions.log.start" = "$ Đang soi %@…";

@@ -363,6 +363,7 @@
 "settings.extensions.list.resigning" = "Re-signing %d of %d…";
 "settings.extensions.log.button" = "Log";
 "settings.extensions.log.cancelled" = "$ Cancelled.";
+"settings.extensions.log.download_failed" = "$ Couldn't save the download — the next check runs instead.";
 "settings.extensions.log.failed" = "$ Rebuild of %@ failed — the installed version still works.";
 "settings.extensions.log.found" = "$ %@ %@ is out — rebuilding…";
 "settings.extensions.log.start" = "$ Checking %@ on the Chrome Web Store…";

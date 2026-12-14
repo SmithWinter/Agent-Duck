@@ -875,6 +875,10 @@
     "standard": { "en": "$ Cancelled.", "vi": "$ Đã hủy." },
     "agent": { "en": "$ Aborted.", "vi": "$ Đã hủy." }
   },
+  "settings.extensions.log.download_failed": {
+    "standard": { "en": "$ Couldn't save the download — the next check runs instead.", "vi": "$ Không lưu được bản tải về — lần kiểm tra sau sẽ chạy lại." },
+    "agent": { "en": "$ Couldn't keep the download — checking again next time.", "vi": "$ Không lưu được bản tải về — lần sau kiểm tra lại." }
+  },
   "settings.extensions.store_updates.caption": {
     "standard": {
       "en": "Also adds Agent Duck to your login items, so checks run after you sign in.",
