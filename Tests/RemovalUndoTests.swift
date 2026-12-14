@@ -349,6 +349,28 @@ final class RemovalUndoTests: XCTestCase {
         XCTAssertFalse(try isInTrash("Dark Reader.app"))
     }
 
+    /// The other half of the same window: converting again and then taking the
+    /// removal back must not list one extension twice. The app is installed and the
+    /// list already holds a record for it, so there is nothing for undo to put
+    /// back — and two rows for one app would leave whichever the user removed
+    /// second pointing at an app the other had taken to the Trash.
+    func testUndoDoesNotRestoreARecordAFreshInstallReplaced() throws {
+        let record = try add("Dark Reader")
+        let app = try XCTUnwrap(record.installedPath)
+
+        history.remove(record)
+        history.add(name: "Dark Reader", sourcePath: try writeSource("again.crx"),
+                    appName: "Dark Reader", installedPath: app,
+                    build: SigningAccount.Build(adHoc: false), iconData: nil)
+        let renewed = try XCTUnwrap(history.records.first)
+
+        XCTAssertNil(history.undoRemoval(),
+                     "the app is installed and listed again, so there is nothing to put back")
+        XCTAssertEqual(history.records.map(\.id), [renewed.id],
+                       "one app is one row")
+        XCTAssertNil(history.pendingRemoval)
+    }
+
     func testRecordWithoutAnInstalledAppStillLeavesTheList() throws {
         let record = try add("Dark Reader", withApp: false)
 

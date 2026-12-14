@@ -494,6 +494,18 @@ final class ConversionHistory: ObservableObject {
         commitTask?.cancel()
         commitTask = nil
         guard let pending = pendingRemoval else { return nil }
+        // Converting the same extension again inside the window puts a record back
+        // at that app. There is nothing left for undo to restore then: the app is
+        // installed and listed, and a second record for one app would list the
+        // extension twice — with the two rows sharing one app on disk.
+        let pendingPath = pending.record.installedPath.map(Self.standardizedPath)
+        if let pendingPath = pendingPath,
+           records.contains(where: { $0.installedPath.map(Self.standardizedPath) == pendingPath }) {
+            pendingRemoval = nil
+            persistPendingRemoval()
+            ExtensionHealthMonitor.shared.scan()
+            return nil
+        }
         records.insert(pending.record, at: min(pending.index, records.count))
         persist()
         pendingRemoval = nil
