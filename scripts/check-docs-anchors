@@ -1,0 +1,161 @@
+#!/usr/bin/env python3
+"""Lint the line anchors docs/ quotes against the code they point at.
+
+Docs cite source as `File.swift:NN` (and `:NN-MM` for a range). Two classes of
+mistake slip past every other gate because the prose still reads correctly:
+
+  1. The colon was lost — `File.swift295` instead of `File.swift:295`. It renders
+     as one word, so nothing looks wrong, and it happened twice before this
+     script existed.
+  2. The line number moved or never existed — `File.swift:900` in a 200-line
+     file. A wave that edits a source file shifts every anchor below it, and
+     nothing fails when a doc keeps the pre-wave number.
+
+Check (1) everywhere under docs/. Check (2) for anchors whose path resolves to a
+.swift under Sources/, Engine/ or Tests/: the file must exist and every number in
+the range must fall inside it.
+
+What this script deliberately does not do: judge whether line N still says what
+the prose claims. That is drift inside a file, which only a human or that file's
+own verification block can settle.
+
+A path that no longer exists is an error in feature docs and a warning in
+docs/adr/ and docs/specs/: an ADR records a decision at a date, and the code it
+quoted may since have been deleted. Warnings never fail the gate. A path written
+as `.../File.swift:12` is shorthand for "same folder as the line above" and is
+left alone — it cannot be resolved without reading the prose around it.
+
+Usage: scripts/check-docs-anchors [--root DIR]
+  --root DIR   lint another tree (used by the tests); defaults to this repo
+Exit status: 0 when there are no errors (warnings allowed), 1 otherwise.
+"""
+
+import argparse
+import pathlib
+import re
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+DOCS = "docs"
+SOURCE_ROOTS = ("Sources", "Engine", "Tests")
+# Decisions and specs describe a past tree; they may quote files deleted since.
+HISTORICAL = ("docs/adr/", "docs/specs/")
+
+# `.swift` immediately followed by a digit: the colon that made it an anchor is
+# missing. A version string or a sentence never looks like this.
+MISSING_COLON = re.compile(r"\.swift(?=\d)")
+
+# `Sources/Core/File.swift:12`, `File.swift:12`, and the range form `:12-34`.
+# The lookbehind keeps a path from also matching on its trailing components, and
+# the class carries `+` because a file may be named `ConverterViewModel+Xcode.swift`.
+ANCHOR = re.compile(r"(?<![\w./+-])((?:[\w.+-]+/)*[\w.+-]+\.swift):(\d+)(?:-(\d+))?")
+
+
+def fail(message: str) -> None:
+    print(f"check-docs-anchors: {message}", file=sys.stderr)
+    sys.exit(1)
+
+
+def swift_files(root: pathlib.Path) -> dict:
+    """Every .swift under the source roots, by basename.
+
+    Docs often write a bare filename once the directory is clear from context, so
+    the basename index is how most anchors resolve. More than one file can share
+    a basename; all of them stay candidates.
+    """
+    index: dict = {}
+    for source in SOURCE_ROOTS:
+        base = root / source
+        if not base.is_dir():
+            continue
+        for path in base.rglob("*.swift"):
+            index.setdefault(path.name, []).append(path)
+    return index
+
+
+def line_count(path: pathlib.Path, cache: dict) -> int:
+    if path not in cache:
+        try:
+            cache[path] = len(path.read_text(encoding="utf-8").splitlines())
+        except OSError as error:
+            fail(f"cannot read {path}: {error}")
+    return cache[path]
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(add_help=True)
+    parser.add_argument("--root", default=str(ROOT),
+                        help="tree to lint (default: the repository this script lives in)")
+    root = pathlib.Path(parser.parse_args().root).resolve()
+    docs = root / DOCS
+    if not docs.is_dir():
+        fail(f"no {DOCS}/ under {root}")
+
+    index = swift_files(root)
+    counts: dict = {}
+    errors: list = []
+    warnings: list = []
+    anchored = 0
+
+    for doc in sorted(docs.rglob("*.md")):
+        relative = doc.relative_to(root).as_posix()
+        text = doc.read_text(encoding="utf-8")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for match in MISSING_COLON.finditer(line):
+                errors.append(f"{relative}:{lineno}: anchor has no colon after '.swift' "
+                              f"('{line[max(match.start() - 20, 0):match.end() + 8].strip()}')")
+            for match in ANCHOR.finditer(line):
+                anchored += 1
+                target, start, end = match.group(1), int(match.group(2)), match.group(3)
+                end = int(end) if end is not None else start
+                label = f"{relative}:{lineno}: {match.group(0)}"
+                if start < 1 or end < start:
+                    errors.append(f"{label}: line numbers must be 1 <= start <= end")
+                    continue
+
+                if target.startswith(".../"):
+                    anchored -= 1
+                    continue
+                if "/" in target:
+                    candidates = [root / target]
+                else:
+                    # Docs drop the prefix once the folder is clear from context:
+                    # `Lifecycle.swift` for `ConverterViewModel+Lifecycle.swift`.
+                    candidates = (index.get(target)
+                                  or [path for name, paths in index.items()
+                                      if name.endswith("+" + target) for path in paths])
+                present = [path for path in candidates if path.is_file()]
+                if not present:
+                    where = ("a historical record may quote a file deleted since"
+                             if relative.startswith(HISTORICAL)
+                             else "the doc must point at a file that exists")
+                    message = f"{label}: no such file ({where})"
+                    if relative.startswith(HISTORICAL):
+                        warnings.append(message)
+                    else:
+                        errors.append(message)
+                    continue
+
+                too_short = [path for path in present
+                             if line_count(path, counts) < max(start, end)]
+                if len(too_short) == len(present):
+                    sizes = ", ".join(f"{path.relative_to(root)} has "
+                                      f"{line_count(path, counts)}" for path in present)
+                    errors.append(f"{label}: line past the end of the file ({sizes})")
+
+    for line in warnings:
+        print(f"warning: {line}", file=sys.stderr)
+    for line in errors:
+        print(f"error: {line}", file=sys.stderr)
+
+    summary = f"{anchored} anchors in {len(list(docs.rglob('*.md')))} docs"
+    if errors:
+        print(f"check-docs-anchors: {len(errors)} error(s), {len(warnings)} warning(s) "
+              f"across {summary}", file=sys.stderr)
+        sys.exit(1)
+    print(f"ok docs anchors hold ({summary}"
+          + (f", {len(warnings)} warning(s)" if warnings else "") + ")")
+
+
+if __name__ == "__main__":
+    main()

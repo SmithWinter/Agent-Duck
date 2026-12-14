@@ -76,6 +76,14 @@ step "localization literals"
 # the second pipeline; neither is visible to gen-copy.py --check.
 bash scripts/test-localization-literals.sh
 
+step "docs anchors"
+# docs/ cites source as `File.swift:NN`. Two mistakes in those anchors read as
+# fine and fail as nothing: a lost colon (`File.swift295`) and a line past the
+# end of the file after a source edit shifted it. Both shipped before this step
+# existed; the docs keep their own verification blocks for line-level drift,
+# which no script can judge.
+python3 -I scripts/check-docs-anchors
+
 step "batch test picker"
 # Hermetic smoke test of scripts/batch-test.sh: a fake Chrome profile in a temp
 # dir, dry run only, so no engine build and no real conversion happen here.
