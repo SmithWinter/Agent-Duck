@@ -6,6 +6,68 @@
         <description>Most recent changes with links to updates.</description>
         <language>en</language>
         <item>
+            <title>Version 3.0.18</title>
+            <pubDate>Mon, 14 Dec 2026 15:56:52 +0700</pubDate>
+            <sparkle:version>3.0.18</sparkle:version>
+            <sparkle:shortVersionString>3.0.18</sparkle:shortVersionString>
+            <sparkle:minimumSystemVersion>15.0</sparkle:minimumSystemVersion>
+            <link>https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.18/Agent-Duck-3.0.18.dmg</link>
+            <sparkle:informationalUpdate>
+                <sparkle:belowVersion>1.5.0</sparkle:belowVersion>
+            </sparkle:informationalUpdate>
+            <description xml:lang="en"><![CDATA[
+<h3>Fixed</h3>
+<ul>
+<li><strong>The certificate warning explains the App Store detour</strong> (<code>c2eca23c</code>): on a Mac without the full Xcode, the renewal dialog and its banner say that Renew opens the Xcode page on the App Store, so the detour is announced before you take it.</li>
+<li><strong>A failed conversion says where it stopped and why</strong> (<code>8632e2b0</code>, <code>e74668d3</code>): the failure card shows the phase the run stopped at and the process exit code, a closed-by-default "Technical details" section keeps the engine's stderr within reach, the log excerpt carries a sticky error header with its own copy button, and every stderr line is marked so engine errors stand apart from ordinary output.</li>
+<li><strong>An extension can no longer point its icon outside its own folder</strong> (<code>010722f5</code>): the engine resolves icon paths through the one gate that flattens <code>..</code> before anything is read, so a stray manifest can't copy a picture from elsewhere on the disk into the installed app.</li>
+<li><strong>A script hiding a syntax error behind a NUL byte no longer passes the check</strong> (<code>5642042c</code>): the post-conversion parse check reads the whole source and rejects one containing a NUL, instead of vouching for the part in front of it.</li>
+<li><strong>The store page no longer repaints in a loop while a conversion runs</strong> (<code>a60c8aff</code>): the progress card rewrites its text only when the text actually changed, so the page's own watchers stop firing on our repaints.</li>
+<li><strong>A failed send no longer throws away what you typed</strong> (<code>ca82ec81</code>, <code>8d72fa83</code>, <code>1122955e</code>): the report saved to disk now carries your title, your description and the stats block — the same fields the upload would have carried — from the form and from the failure card alike, and the saved path sits on its own selectable line that VoiceOver reads out.</li>
+<li><strong>The certificate's Renew button goes somewhere on every Mac</strong> (<code>f6c8485b</code>, <code>5f6b1a43</code>): on a Mac without the full Xcode it opens the App Store page instead of doing nothing, and the label names the purpose.</li>
+<li><strong>"Convert Again" no longer lights up while a conversion is already running</strong> (<code>fcbfaead</code>): the menu item dims the way the same action in Settings and in the dossier always did.</li>
+<li><strong>The first-run briefing no longer covers the import sheet you just opened</strong> (<code>a96d2e77</code>): it waits for the sheet to close before taking the stage.</li>
+<li><strong>A store download that stalls no longer holds the app busy for days</strong> (<code>818b8b91</code>): the download runs on a bounded, cancellable session and the stop button reaches it, so a hung request ends in minutes instead of a week.</li>
+<li><strong>A local write failure no longer postpones the next update check by a week</strong> (<code>818b8b91</code>): it reports itself as its own failure instead of masquerading as an unreachable store, and the schedule stays honest.</li>
+</ul>
+<h3>Changed</h3>
+<ul>
+<li><strong>The app answers to <code>com.smithwinter.agentduck</code></strong> (<code>b57f1bfc</code>): the app, its Safari extension and its widget carry the new identifier, and so does everything that names them by id.</li>
+<li><strong>New conversions are stamped <code>com.agentduck.&lt;extension&gt;</code></strong> (<code>c12abe0a</code>): the app a conversion installs carries the new prefix. Extensions you converted earlier keep the identifier they were installed with, and the list still recognises them as yours.</li>
+<li><strong>Your settings come over on the first launch</strong> (<code>d90cddca</code>): the preferences filed under the previous identifier are copied into the new one once, so the app opens with your settings instead of fresh defaults. A change you make afterwards stays yours.</li>
+<li><strong>Safari may list the extension as off after this update</strong>: with the identifier changed, Safari treats the app's extension as newly installed. Turn it back on in Safari's extensions settings; content the extension kept may need setting up again.</li>
+</ul>
+            ]]></description>
+            <description xml:lang="vi"><![CDATA[
+<h3>Sửa</h3>
+<ul>
+<li><strong>Cảnh báo chứng chỉ giải thích đường vòng qua App Store</strong> (<code>c2eca23c</code>): trên máy không có bản Xcode đầy đủ, hộp thoại gia hạn và banner của nó nói rõ nút Gia hạn sẽ mở trang Xcode trên App Store, nên bạn biết đường đi trước khi bấm.</li>
+<li><strong>Một lần convert thất bại nói rõ dừng ở đâu và vì sao</strong> (<code>8632e2b0</code>, <code>e74668d3</code>): thẻ lỗi hiện bước tiến trình dừng lại và mã thoát của tiến trình, một mục "Chi tiết kỹ thuật" đóng sẵn giữ stderr của engine trong tầm tay, khung log mang thanh lỗi riêng kèm nút chép riêng, và mỗi dòng stderr được đánh dấu để phân biệt lỗi engine với output thường.</li>
+<li><strong>Extension không thể trỏ icon ra ngoài thư mục của nó nữa</strong> (<code>010722f5</code>): engine giải đường dẫn icon qua đúng một cổng flatten <code>..</code> trước khi đọc, nên manifest lỗi không thể kéo một bức ảnh từ chỗ khác trên đĩa vào app đã cài.</li>
+<li><strong>Script giấu lỗi cú pháp sau byte NUL không còn lọt qua kiểm tra</strong> (<code>5642042c</code>): parse-check sau convert giờ đọc trọn nguồn và từ chối nguồn chứa byte NUL, thay vì bảo chứng cho phần đứng trước nó.</li>
+<li><strong>Trang store không còn tự repaint vòng lặp trong lúc convert</strong> (<code>a60c8aff</code>): thẻ tiến trình chỉ ghi lại chữ khi chữ thật sự đổi, nên các observer của trang không còn nổ trên vệt vẽ của mình.</li>
+<li><strong>Lần gửi thất bại không còn vứt mất phần bạn tự gõ</strong> (<code>ca82ec81</code>, <code>8d72fa83</code>, <code>1122955e</code>): báo cáo lưu ra đĩa giờ mang tiêu đề, phần mô tả và khối thống kê của bạn — đúng các trường bản upload lẽ ra phải mang — kể cả khi gửi từ form lẫn từ thẻ lỗi; đường dẫn lưu nằm trên dòng riêng chọn được và VoiceOver đọc to.</li>
+<li><strong>Nút Gia hạn của chứng chỉ giờ biết đường trên mọi máy</strong> (<code>f6c8485b</code>, <code>5f6b1a43</code>): máy không có Xcode đầy đủ thì mở trang App Store thay vì im lặng, và nhãn nút gọi đúng mục đích của nó.</li>
+<li><strong>"Chuyển đổi lại" không còn sáng khi một lượt convert đang chạy</strong> (<code>fcbfaead</code>): mục menu mờ đi đúng như cùng hành động ở Settings và ở dossier vẫn làm.</li>
+<li><strong>Briefing lần chạy đầu không còn che sheet import bạn vừa mở</strong> (<code>a96d2e77</code>): nó chờ sheet đóng rồi mới lên sân.</li>
+<li><strong>Lượt tải store bị treo không còn giữ app bận nhiều ngày</strong> (<code>818b8b91</code>): lượt tải chạy trên session có biên và huỷ được, nút dừng với tới được nó — yêu cầu bị treo kết thúc trong vài phút thay vì cả tuần.</li>
+<li><strong>Lỗi ghi đĩa cục bộ không còn đẩy lần kiểm tra kế tiếp ra một tuần</strong> (<code>818b8b91</code>): nó tự báo là một lỗi riêng thay vì đội lốt "không tới được store", và lịch kiểm tra giữ đúng.</li>
+</ul>
+<h3>Thay đổi</h3>
+<ul>
+<li><strong>App mang định danh <code>com.smithwinter.agentduck</code></strong> (<code>b57f1bfc</code>): app, extension Safari đi kèm và widget đều mang định danh mới, cùng mọi thứ gọi chúng bằng id.</li>
+<li><strong>Bản chuyển mới đóng dấu <code>com.agentduck.&lt;extension&gt;</code></strong> (<code>c12abe0a</code>): app mà một lần chuyển cài đặt mang tiền tố mới. Extensions bạn chuyển trước đó giữ nguyên định danh đã cài, và danh sách vẫn nhận ra chúng là của bạn.</li>
+<li><strong>Cài đặt đi theo ở lần chạy đầu</strong> (<code>d90cddca</code>): preference đang nằm dưới định danh cũ được chép sang định danh mới một lần, nên app mở ra với cài đặt của bạn chứ không phải mặc định. Giá trị bạn đổi sau đó vẫn là của bạn.</li>
+<li><strong>Safari có thể hiển thị extension đang tắt sau bản cập nhật này</strong>: định danh đã đổi nên Safari coi extension của app như mới cài. Bạn bật lại trong phần cài đặt extension của Safari; nội dung extension từng lưu có thể phải thiết lập lại.</li>
+</ul>
+            ]]></description>
+            <enclosure
+                url="https://github.com/SmithWinter/Vibeduck-releases/releases/download/v3.0.18/Agent-Duck-3.0.18.dmg"
+                sparkle:edSignature="QAu9vvO9OPJYUyR1F17LmGbj7kvwlmxXKlW4VuOhHqGUlDvFYrXn4oVwVfJB3CDxceuPdzajo4cxAqbyQ2SrDg=="
+                length="13841515"
+                type="application/octet-stream" />
+        </item>
+        <item>
             <title>Version 3.0.2</title>
             <pubDate>Sat, 28 Nov 2026 19:11:53 +0700</pubDate>
             <sparkle:version>3.0.2</sparkle:version>
