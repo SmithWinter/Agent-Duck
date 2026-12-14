@@ -11,9 +11,9 @@ import AppKit
 /// under 4.5:1 on the banner's own yellow tint over a glass card.
 struct TrashFailureBanner: View {
     let apps: [UntrashedApp]
-    /// Tries the move again and returns how many apps are still stuck, so a pass
-    /// that fails can replay the warning.
-    let retry: () -> Int
+    /// Tries the move again and returns the apps that are still stuck, so a pass
+    /// that fails can replay the warning with the names that are still true.
+    let retry: () -> [UntrashedApp]
     let dismiss: () -> Void
 
     @Environment(\.appMode) private var mode
@@ -87,15 +87,18 @@ struct TrashFailureBanner: View {
     }
 
     /// One more try. A pass that leaves an app behind replays the warning — spoken
-    /// as well as drawn, so a VoiceOver user learns the retry did not work.
+    /// as well as drawn, so a VoiceOver user learns the retry did not work. The
+    /// spoken names come from the list the retry returns, not the snapshot the
+    /// banner was built with.
     private func retryAndPulse() {
-        let remaining = retry()
-        guard remaining > 0 else { return }
-        if !reduceMotion { pulse += 3 }
-        Announcer.say(remaining == 1
+        let remainingApps = retry()
+        guard !remainingApps.isEmpty else { return }
+        if !reduceMotion { withAnimation(.linear(duration: 1.5)) { pulse += 3 } }
+        Announcer.say(remainingApps.count == 1
             ? copy("settings.extensions.trash_failed.title_one", mode: mode,
-                   args: [apps.first?.name ?? ""])
-            : copy("settings.extensions.trash_failed.title_many", mode: mode, args: [remaining]))
+                   args: [remainingApps.first?.name ?? ""])
+            : copy("settings.extensions.trash_failed.title_many", mode: mode,
+                   args: [remainingApps.count]))
     }
 
     private func reveal(_ app: UntrashedApp) {

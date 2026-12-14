@@ -49,6 +49,7 @@ struct NoticeBanner<Detail: View, Actions: View>: View {
                 .foregroundStyle(tint)
                 .frame(width: 18)
                 .modifier(Pulse(phase: symbolPhase, amount: 0.14))
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: Theme.Space.xs) {
                 Text(verbatim: title)
                     .font(Theme.Font.headingSM())

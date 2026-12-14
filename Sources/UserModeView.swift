@@ -1017,7 +1017,7 @@ struct RecentConversions: View {
                 // app on disk can empty the list, and the warning must survive that.
                 if !history.visibleUntrashedApps.isEmpty {
                     TrashFailureBanner(apps: history.visibleUntrashedApps,
-                                       retry: { history.retryTrash() },
+                                       retry: { history.retryTrash(); return history.visibleUntrashedApps },
                                        dismiss: { history.dismissUntrashedAlerts() })
                         .transition(trashBannerTransition)
                 }
