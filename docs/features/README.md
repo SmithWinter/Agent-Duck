@@ -64,13 +64,13 @@ hiện tại: [widget.md](widget.md).
 Chạy trong repo, mỗi lệnh kiểm một khẳng định ở trên.
 
 ```bash
-# 1. Số thư mục feature đúng 21 (bảng có 22 hàng: 21 thư mục + AgentChrome tính riêng
+# 1. Số thư mục feature đúng 22 (bảng có 23 hàng: 22 thư mục + AgentChrome tính riêng
 #    trong Main).
-ls -d Sources/Features/*/ | wc -l                 # phải là 21
+ls -d Sources/Features/*/ | wc -l                 # phải là 22
 
 # 2. Mỗi hàng trong bảng (dòng bắt đầu bằng "| [") trỏ đúng một tài liệu kebab-case.
 #    Mỗi hàng phải khớp một thư mục nguồn (riêng agent-chrome là file trong Main).
-grep -c '^| \[' docs/features/README.md            # phải là 22
+grep -c '^| \[' docs/features/README.md            # phải là 23
 python3 -I -c '
 import re, os
 lines = open("docs/features/README.md").read().splitlines()
@@ -85,7 +85,7 @@ stale = [k for k in planned if os.path.isdir("Sources/Features/" + camel(k))]
 print("link thiếu thư mục nguồn:", missing or "không")          # kỳ vọng: không
 print("feature đã lên kế hoạch:", planned)                       # kỳ vọng: []
 print("đã lên kế hoạch nhưng đã có code (phải lật trạng thái doc):", stale or "không")
-print("số tài liệu được link:", len({k for k, _ in rows}))       # kỳ vọng: 21 (main.md được 2 hàng cùng trỏ)
+print("số tài liệu được link:", len({k for k, _ in rows}))       # kỳ vọng: 22 (main.md được 2 hàng cùng trỏ)
 print("plan 3.0 tồn tại:", os.path.isfile("plans/261125-2356-v30-workspace-command-palette/plan.md"))
 '
 
