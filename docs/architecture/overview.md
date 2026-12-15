@@ -163,9 +163,12 @@ khoảng 25 MB vẫn là ngân sách chưa đo lại — điều kiện đo nằ
 
 Hai chỗ dễ nhầm:
 
-- **Ký code.** App không ký trong lúc convert. Engine chạy `xcodebuild` và ký
-  `.appex` bằng certificate của người dùng — chính vì thế `PATH` bị làm sạch
-  trước khi chạy engine (`Sources/Conversion/NativeEngine.swift:127-134`). App
+- **Ký code.** App không ký trong lúc convert. Engine lắp `.appex` và `.app`
+  từ host template dựng sẵn rồi ký bằng `codesign` với certificate của người
+  dùng — không có `xcodebuild` trên đường chính
+  ([../adr/0007-template-packaging.md](../adr/0007-template-packaging.md)) —
+  chính vì thế `PATH` bị làm sạch trước khi chạy engine
+  (`Sources/Conversion/NativeEngine.swift:174-178`). App
   chỉ *hỏi* xem ký được không (`Sources/Conversion/SigningService.swift:18`) và
   *ký lại* một extension đã cài khi người dùng bấm resign
   (`Sources/Features/Resign/ExtensionResigner.swift:62`). Lần ký thứ ba là lúc
@@ -182,17 +185,19 @@ Chạy engine như một Swift library trong app sẽ bớt được một tiế
 được một lớp serialization. Ba lý do dưới đây đắt hơn cái giá đó.
 
 **Cô lập crash.** Engine đọc archive từ ngoài, parse JavaScript của người khác,
-và gọi `xcodebuild`. Một `fatalError`, một stack overflow trong tokenizer, hay
-một `abort()` từ thư viện hệ thống sẽ giết cả app nếu chạy chung tiến trình.
-Chạy riêng thì app thấy exit code khác 0 và một dòng `type: "error"` trong JSONL,
-rồi hiện failure card. Người dùng mất một lần convert, không mất app.
+và chạy công cụ hệ thống để lắp và ký bundle. Một `fatalError`, một stack
+overflow trong tokenizer, hay một `abort()` từ thư viện hệ thống sẽ giết cả
+app nếu chạy chung tiến trình. Chạy riêng thì app thấy exit code khác 0 và
+một dòng `type: "error"` trong JSONL, rồi hiện failure card. Người dùng mất
+một lần convert, không mất app.
 
 **Cancel bằng kill.** `ConversionPipeline.cancel()`
 (`Sources/Conversion/ConversionPipeline.swift:172`) đi qua `CLILease.cancel`
 xuống `NativeEngine.cancel()` rồi `ProcessRun.cancel()`
 (`Sources/Conversion/NativeEngine.swift:139-144`,
 `Sources/Core/ProcessSupervisor.swift:426-428`). Kill một process group là huỷ
-được thật: mọi thứ engine đã spawn — `xcodebuild`, `codesign`, `ditto` — chết
+được thật: mọi thứ engine đã spawn — `codesign`, `security`, `sips`,
+`iconutil`, và trên đường fallback `--packaging xcode` là cả `xcodebuild` — chết
 theo. Trong-process thì cancel là cooperative: mỗi vòng lặp trong tokenizer và
 mỗi bước transform phải tự kiểm tra, và một chỗ quên là app treo ở trạng thái
 "đang huỷ" mà không ai cứu được.

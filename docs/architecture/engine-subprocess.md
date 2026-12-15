@@ -229,19 +229,23 @@ PATH=/usr/bin:/bin:/usr/sbin:/sbin
 ```
 
 Đó là toàn bộ thay đổi môi trường, ở đúng một chỗ:
-`NativeEngine.environment` (`Sources/Conversion/NativeEngine.swift:127-134`). Phần
+`NativeEngine.environment` (`Sources/Conversion/NativeEngine.swift:174-178`). Phần
 còn lại của môi trường được giữ, vì `HOME` là cách engine tìm certificate của
 người dùng và `TMPDIR` là nơi nó staging.
 
-Lý do: engine resolve `xcrun` và `xcodebuild` bằng tên trần và **ký `.appex`
-bằng certificate của người dùng**. `/opt/homebrew/bin` là thư mục người dùng ghi
-được, nên đặt nó lên PATH nghĩa là một shim ở đó có thể chen vào bước ký. Quy tắc
-này nặng hơn với engine native, vì nó gọi `codesign` trực tiếp chứ không qua một
-runtime trung gian.
+Lý do: engine **ký `.appex` bằng certificate của người dùng**, nên môi trường
+mà công cụ ký nhìn thấy là một phần của biên giới bảo mật. `/opt/homebrew/bin`
+là thư mục người dùng ghi được, nên đặt nó lên PATH nghĩa là một shim ở đó có
+thể chen vào bước ký. Engine gọi công cụ bằng đường dẫn tuyệt đối và tự ghim
+lại PATH này cho mọi tiến trình con của nó
+(`Engine/Sources/EngineCore/Subprocess.swift`), vì nó không được tin môi
+trường do app truyền xuống; đường fallback `--packaging xcode`
+([../adr/0007-template-packaging.md](../adr/0007-template-packaging.md)) cũng
+chỉ nhận PATH đã ghim này.
 
-Bốn thư mục đó đủ vì mọi công cụ engine cần đều nằm trong `/usr/bin`:
-`xcrun`, `xcodebuild`, `codesign`, `security`, `ditto`, `lsregister` (thực ra
-`lsregister` nằm trong Safari framework, gọi bằng đường dẫn tuyệt đối).
+Bốn thư mục đó đủ vì mọi công cụ engine cần trên đường chính đều nằm trong
+`/usr/bin`: `codesign`, `security`, `sips`, `iconutil`. Chỉ đường fallback
+`--packaging xcode` mới cần thêm `xcodebuild` và `xcrun`.
 
 ### 5.4 Version negotiation
 
@@ -280,8 +284,8 @@ là cách một lỗi thành hai.
 
 App gửi `SIGTERM` tới **process group** (`Sources/Core/ProcessSupervisor.swift:475`),
 chờ `killGrace` = 5 giây (`:71`), rồi `SIGKILL` (`:478`). Group là bắt buộc vì
-engine spawn `xcodebuild` và `codesign`; giết mỗi engine sẽ bỏ lại con mồ côi
-đang giữ khoá build.
+engine spawn `codesign` (và trên đường fallback `--packaging xcode` là cả
+`xcodebuild`); giết mỗi engine sẽ bỏ lại con mồ côi đang giữ bước ký.
 
 Phía engine, hợp đồng nói nó bắt `SIGTERM`, dọn workspace, `exit(130)`, và
 **không** phát `error` (contract §6). Hôm nay engine chưa cài signal handler nào:
@@ -315,7 +319,7 @@ chữ ký giả trên một app người dùng sẽ mở.
 Người dùng bấm Convert
         │
         ▼
-① ConverterViewModel.userConvert()            Sources/ConverterViewModel.swift:376
+① ConverterViewModel.userConvert()            Sources/ConverterViewModel.swift:388
         │  signing gate (SigningService); Xcode không chặn convert (ADR-0007)
         │  fail → dừng, engine chưa từng chạy
         ▼
@@ -329,7 +333,7 @@ Người dùng bấm Convert
 ④ CLILease.acquire(owner: .conversion)        Sources/Core/CLILease.swift:81
         │  flock trên engine.lock — một job một lúc, xuyên process
         ▼
-⑤ NativeEngine.run(args:)                     Sources/Conversion/NativeEngine.swift:85
+⑤ NativeEngine.run(args:)                     Sources/Conversion/NativeEngine.swift:103
         │  env: PATH bốn thư mục hệ thống · cwd: TMPDIR
         │  ProcessSupervisor → posix_spawn, process group riêng
         ▼
@@ -342,24 +346,24 @@ Người dùng bấm Convert
                                 │
                                 │ mỗi dòng → một Event
                                 ▼
-⑥ ConversionPipeline.receive(_:generation:)   ConversionPipeline.swift:165
-        │  dòng mở đầu bằng "{" → receiveContractLine (:178)
+⑥ ConversionPipeline.receive(_:generation:)   ConversionPipeline.swift:184
+        │  dòng mở đầu bằng "{" → receiveContractLine (:208)
         │  decode JSON theo `type`; `seq` phải liền, `v` phải bằng nhau
         │  guard generation == self.generation
         │  guard next.rawValue > currentPhase().rawValue
         ▼
-⑦ ConverterViewModel.handle(_:)               ConverterViewModel.swift:833
+⑦ ConverterViewModel.handle(_:)               ConverterViewModel.swift:864
         │  phase → PhaseStepper (ring, fraction)
         │  issue/transform/result → report của phiên
         ▼
-⑧ ConversionPipeline.finish(_:args:token:generation:)   ConversionPipeline.swift:249
+⑧ ConversionPipeline.finish(_:args:token:generation:)   ConversionPipeline.swift:282
         │  release engine slot TRƯỚC, rồi mới phát .exited
         ▼
-⑨ ConverterViewModel.finishRun(exit:)         ConverterViewModel.swift:860
+⑨ ConverterViewModel.finishRun(exit:)         ConverterViewModel.swift:895
         │  exit 0 + `result` → .finishing
         │  exit ≠ 0 → failure card từ `error.code` + `error.fix`
         ▼
-⑩ completeFinishing() → openConvertedApp()     ConverterViewModel.swift:947, :958
+⑩ completeFinishing() → openConvertedApp()     ConverterViewModel.swift:994, :1005
         │  NSWorkspace mở .app; Safari hiện sheet bật extension
         ▼
 ⑪ Đã cài: history ghi path từ `artifact` kind app + reportPath từ `result`

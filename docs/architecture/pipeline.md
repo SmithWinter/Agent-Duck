@@ -127,18 +127,22 @@ Phân biệt hai thứ, vì chúng khác nhau về hậu quả:
 
 ### Stage 6 — emit
 
-Ghi cây file đã sửa vào thư mục staging, sinh `.appex`, bọc trong `.app`, chạy
-`safari-web-extension-packager` và ký.
+Ghi cây file đã sửa vào thư mục staging, rồi lắp `.appex` và `.app` từ host
+template dựng sẵn: copy template, ghi hai `Info.plist`, dựng `.icns` bằng
+`sips`/`iconutil`, ký bằng `codesign`. Đường chính không gọi `xcodebuild` và
+không gọi `safari-web-extension-packager` — quyết định ở
+[../adr/0007-template-packaging.md](../adr/0007-template-packaging.md); route
+build lại từng lần còn sau cờ `--packaging xcode`.
 
-Đây là stage đắt nhất và là stage duy nhất gọi ra công cụ ngoài. Nó cũng là
+Đây là stage duy nhất gọi ra công cụ ngoài. Nó cũng là
 stage mà một lỗi im lặng gây hậu quả nặng nhất: một `.app` thiếu file vẫn cài
 được, vẫn mở được, và chỉ hỏng khi người dùng dùng tới tính năng thiếu file đó.
 Vì thế invariant của stage này là invariant quan trọng nhất của cả pipeline —
 xem mục 4.
 
-Lỗi: ghi đĩa thất bại, packager không chạy được, `xcodebuild` fail, ký thất bại.
-Báo bằng `error` với `stage:"emit"` và `code` phân biệt được bốn nguyên nhân
-trên, vì mỗi nguyên nhân có một cách sửa khác nhau.
+Lỗi: ghi đĩa thất bại, phần lắp template không ra được sản phẩm, dựng icon
+thất bại, ký thất bại. Báo bằng `error` với `stage:"emit"` và `code` phân
+biệt được từng nguyên nhân trên, vì mỗi nguyên nhân có một cách sửa khác nhau.
 
 ### Stage 7 — verify
 
@@ -193,7 +197,7 @@ Extension không có `chrome.storage` thì không có bước storage, và repor
 
 **Test được không cần đĩa.** Vì là hàm thuần, test chỉ cần một `ExtensionModel`
 dựng trong bộ nhớ và một registry, rồi so `Plan` với kỳ vọng. Không archive,
-không `xcodebuild`, không JavaScriptCore. Đây là chỗ đặt phần lớn test của engine.
+không `codesign`, không JavaScriptCore. Đây là chỗ đặt phần lớn test của engine.
 
 **In ra được.** Plan được phát thành một dòng JSONL trước khi transform chạy:
 
@@ -249,12 +253,12 @@ Path nào không tồn tại là fail, kèm tên trường manifest và path c�
  "field":"content_scripts[0].js[1]","path":"content/inject.js"}
 ```
 
-Kiểm này chạy **trước** khi gọi packager, để một lỗi rẻ không tốn một lần
-`xcodebuild` vài chục giây. Stage 7 kiểm lại lần nữa sau khi packager chạy,
-vì packager có thể bỏ sót file khi copy.
+Kiểm này chạy **trước** khi lắp template, để một lỗi rẻ không tốn bước lắp
+và ký. Stage 7 kiểm lại lần nữa sau khi lắp xong, vì bước copy từ template có
+thể bỏ sót file.
 
 Lý do phải kiểm cả hai lần: lần đầu bắt lỗi của transform, lần sau bắt lỗi của
-packager. Hai nguyên nhân khác nhau, hai chỗ sửa khác nhau.
+bước lắp template. Hai nguyên nhân khác nhau, hai chỗ sửa khác nhau.
 
 ## 5. Luồng dữ liệu từ Convert tới cài xong
 
@@ -262,13 +266,14 @@ packager. Hai nguyên nhân khác nhau, hai chỗ sửa khác nhau.
 Người dùng bấm Convert
         │
         ▼
-ConverterViewModel.userConvert()       Sources/ConverterViewModel.swift:376
+ConverterViewModel.userConvert()       Sources/ConverterViewModel.swift:388
         │  signing gate (SigningService); ToolchainProbe chỉ đọc trạng thái Xcode
         │  cho thẻ tạo chứng chỉ — Xcode không chặn convert
         │  → gate fail thì dừng ở đây, engine chưa từng chạy
         ▼
-ConversionRequest.arguments()          Sources/Core/ConversionRequest.swift:93
-        │  [inputPath, "--install", "--team", …, "--contract-version", "1"]
+ConversionRequest.nativeArguments()    Sources/Core/ConversionRequest.swift:75
+        │  [inputPath, "--install", "--team", "--app-name", "--bundle-id"]
+        │  NativeEngine.arguments thêm --contract-version 1
         ▼
 ConversionPipeline.beginAttempt() → generation
         │
@@ -276,7 +281,7 @@ ConversionPipeline.beginAttempt() → generation
 CLILease.acquire(owner: .conversion)   Sources/Core/CLILease.swift:81
         │  flock trên engine.lock — chặn instance thứ hai
         ▼
-CLIRunner.run(args:)                   Sources/CLIRunner.swift:391
+NativeEngine.run(args:)                Sources/Conversion/NativeEngine.swift:103
         │  ProcessSupervisor.start → posix_spawn
         ▼
 ┌───────────────────── vibeduck-engine ─────────────────────┐
@@ -284,30 +289,29 @@ CLIRunner.run(args:)                   Sources/CLIRunner.swift:391
 │                                                           │
 │ stdout, mỗi dòng một JSON object:                         │
 │   {"type":"phase","phase":"extracting"}                   │
-│   {"type":"plan","steps":[…]}                             │
-│   {"type":"change","file":"…","bytes":42}                 │
-│   {"type":"degradation","code":"…"}                       │
-│   {"type":"installed","path":"/Applications/…app"}        │
-│   {"type":"report","path":"…"}                            │
-│   {"type":"done","exit":0}                                │
+│   {"type":"issue","severity":"warning",…}                 │
+│   {"type":"transform","id":"…","status":"applied"}        │
+│   {"type":"artifact","kind":"app","path":"…"}             │
+│   {"type":"result","ok":true,"reportPath":"…"}            │
+│   {"type":"error","code":"…","fix":"…"}                   │
 └───────────────────────────┬───────────────────────────────┘
                             │ mỗi dòng → một Event
                             ▼
-ConversionPipeline.receive(line:)      ConversionPipeline.swift:145
-        │  decode JSON → .phase / .installed / .line / .error
-        │  (thay cho việc parse text ở dòng 143 và 162-171)
+ConversionPipeline.receive(_:generation:)   ConversionPipeline.swift:184
+        │  dòng "{" → receiveContractLine (:208) → EngineEvent.decode
+        │  guard generation; guard phase chỉ tiến
         ▼
-ConverterViewModel.handle(event:)      ConverterViewModel.swift:833
+ConverterViewModel.handle(event:)      ConverterViewModel.swift:864
         │  phase → PhaseStepper, log → LogRingBuffer
         ▼
-ConversionPipeline.finish(code:)       ConversionPipeline.swift:161
+ConversionPipeline.finish(_:args:token:generation:)   ConversionPipeline.swift:282
         │  trả engine slot TRƯỚC, rồi mới báo exit
         ▼
-ConverterViewModel.finishRun(exit:)    ConverterViewModel.swift:860
+ConverterViewModel.finishRun(exit:)    ConverterViewModel.swift:895
         │  exit 0 → .finishing → .done
         │  exit ≠ 0 → failure card, đọc .error đã nhận
         ▼
-completeFinishing() → openConvertedApp()   ConverterViewModel.swift:947
+completeFinishing() → openConvertedApp()   ConverterViewModel.swift:994
         │  NSWorkspace mở .app để Safari hiện sheet bật extension
         ▼
 Người dùng bật extension trong Safari → xong
@@ -316,13 +320,13 @@ Người dùng bật extension trong Safari → xong
 Ba chi tiết trong luồng này dễ làm sai khi thay engine:
 
 - **Engine slot được trả trước khi báo exit.** `finish` release slot rồi mới
-  phát `.exited` (`Sources/Conversion/ConversionPipeline.swift:161-166`). Giữ
+  phát `.exited` (`Sources/Conversion/ConversionPipeline.swift:282`). Giữ
   nguyên thứ tự này, nếu không một run bị cancel sẽ giữ slot mãi.
 - **Generation chặn event của run cũ.** Mọi event đi qua kiểm
-  `generation == self.generation` (`Sources/Conversion/ConversionPipeline.swift:146`).
+  `generation == self.generation` (`Sources/Conversion/ConversionPipeline.swift:185`).
   Engine mới không được làm thay đổi cơ chế này.
 - **Phase chỉ tiến.** `next.rawValue > currentPhase().rawValue`
-  (`Sources/Conversion/ConversionPipeline.swift:154`). Với JSONL, engine phát
+  (`Sources/Conversion/ConversionPipeline.swift:247`). Với JSONL, engine phát
   phase theo đúng thứ tự nên điều kiện này thành thừa — nhưng giữ nó lại là
   một lớp chặn miễn phí nếu engine phát sai thứ tự.
 
