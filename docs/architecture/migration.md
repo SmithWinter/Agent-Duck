@@ -67,8 +67,8 @@ cấu hình, còn phép đo kích thước. Bằng chứng: `swift test --packag
 chạy **265 test, 0 fail, 3 skip** — ba skip là `CorpusTests`, vì `Resources/engine/dist`
 đã bị gỡ cùng đường node nên fixture đối chiếu không còn trên đĩa. Đường chạy thật của người dùng giờ là
 `vibeduck-engine`: `ConverterViewModel` và `ExtensionUpdater` mặc định
-`NativeEngine()` (`Sources/ConverterViewModel.swift:213`,
-`Sources/ExtensionUpdater.swift:80`), và `Resources/bin/node` không còn trong
+`NativeEngine()` (`Sources/ConverterViewModel.swift:250`,
+`Sources/ExtensionUpdater.swift:121`), và `Resources/bin/node` không còn trong
 repo lẫn trong bundle. Phần còn lại của F nằm ở §8.
 
 ## 3. Giai đoạn A — Hợp đồng và khung engine
@@ -372,7 +372,7 @@ event thật — tức sau E. Cái giá: sáu phép parse text sống lâu hơn.
 
 1. Lệnh grep ở [../specs/engine-contract.md](../specs/engine-contract.md) §10 mục 2
    trả về rỗng.
-2. `bash scripts/test.sh` xanh; `ConversionPipelineTests` vẫn đúng bốn test.
+2. `bash scripts/test.sh` xanh; `ConversionPipelineTests` vẫn đúng mười test.
 3. `python3 -I scripts/gen-copy.py --check` xanh và đúng năm key `failure.fix.*`.
 4. Cancel một run cho ra exit 130 và không có event `error`.
 5. Bảng ánh xạ ở [../specs/engine-contract.md](../specs/engine-contract.md) §8
@@ -383,7 +383,7 @@ field theo contract §3), `receiveContractLine` trong `ConversionPipeline`
 (`Sources/Conversion/ConversionPipeline.swift:208-231`) kiểm `v`/`seq` và phát
 `ENGINE_PROTOCOL_VIOLATION` khi lệch, `NativeEngine.arguments` thêm
 `--contract-version`, và hai chỗ mặc định engine đã đổi sang `NativeEngine()`.
-`Tests/EngineEventTests.swift` (10 test) khoá phần decode.
+`Tests/EngineEventTests.swift` (11 test) khoá phần decode.
 
 **Còn lại của F.**
 
@@ -396,8 +396,8 @@ field theo contract §3), `receiveContractLine` trong `ConversionPipeline`
 | Đổi hoặc xoá khoá `CLIRunner.Feature` / `cliAtLeast` | còn (`Sources/Core/ConversionRequest.swift:93-130`); `arguments(cliVersion:)` tự ghi "No live run reaches this" (`:86-92`) |
 | `--logs` | đã tắt bằng hằng số, không bằng đường chết: `DebugLog.isAvailable = false` (`Sources/Features/Advanced/AdvancedConversionSettings.swift`), hai menu hỏi cờ đó trước khi mời |
 | uninstall | đã bỏ đường engine: `ConversionHistory.removeImmediately` đưa `.app` vào Thùng rác, vì engine native không nhận `--uninstall` |
-| Gửi `--force`, `--background-launch`, `--debug`, `--panel-query`, `--page-script` | engine chưa nhận năm flag này, `nativeArguments()` không gửi. Hệ quả: tuỳ chọn nâng cao bị bỏ qua, và nhánh tự chạy lại với `--force` (`Sources/ConverterViewModel.swift:765-772`) nhận exit 2 |
-| Fixture của `ConversionPipelineTests` in JSONL | chưa: chúng vẫn in prose, nên bốn test ranh giới đang kiểm nhánh prose |
+| Gửi `--force`, `--background-launch`, `--debug`, `--panel-query`, `--page-script` | engine chưa nhận năm flag này, `nativeArguments()` không gửi. Hệ quả: tuỳ chọn nâng cao bị bỏ qua, và nhánh tự chạy lại với `--force` (`Sources/ConverterViewModel.swift:906-914`) nhận exit 2 |
+| Fixture của `ConversionPipelineTests` in JSONL | chưa: chúng vẫn in prose, nên mười test ranh giới đang kiểm nhánh prose |
 | Xoá `scripts/pin-engine.sh` | còn, và nó sẽ dựng lại `Sources/Core/EnginePin.swift` — file đã bị xoá ở G. Đây là di tích, không phải tính năng |
 
 Vì thế bốn điều kiện thoát dưới đây **chưa đạt hết**: mục 1 chưa (parse text còn),
@@ -446,7 +446,7 @@ ngoài repo thay vì vào một lần chạy tay (§11).
 
 1. **Đúng một chỗ quyết định engine nào được spawn.** Hôm nay đó là giá trị mặc
    định `engine: ConversionEngine = NativeEngine()`
-   (`Sources/ConverterViewModel.swift:213`, `Sources/ExtensionUpdater.swift:80`).
+   (`Sources/ConverterViewModel.swift:250`, `Sources/ExtensionUpdater.swift:121`).
    Mỗi runner tự dựng argv và môi trường của nó; thứ không được có là hai nhánh
    rẽ ở hai tầng khác nhau, vì đường thứ hai sẽ không được sửa khi đường thứ
    nhất đổi.
@@ -480,8 +480,8 @@ còn trong bundle, nên revert riêng phần adapter không làm prose parser c�
 
 F chạm `Sources/`, nhưng nó không xoá dữ liệu và không đổi shape nào của dữ liệu
 người dùng: history giữ đường dẫn app và đường dẫn report, cả hai là chuỗi tuyệt
-đối, và shape report mà `CompatibilityCheck.verdict(fromReport:)` decode
-(`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:60-68`) không đổi
+đối, và shape report mà `CompatibilityCheck.verdict(fromLog:)` decode
+(`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:59-61`) không đổi
 — chỉ thêm trường `blocking` (contract §8). Nghĩa là một bản app trước F đọc được
 dữ liệu một bản sau F đã ghi.
 
@@ -538,7 +538,7 @@ thay đổi về cấu hình đã land: `Resources/bin/` và hai script fetch b�
 `Sources/Core/EnginePin.swift` bị xoá, `project.yml` bỏ folder reference
 `Resources/bin` và bỏ hai entitlement JIT, và `scripts/release.sh` đổi
 `check_bundled_engine` (so `package.json` với pin) thành `check_native_engine`
-(`scripts/release.sh:487` — `lipo -archs` cộng `--probe`). Chưa có DMG nào được
+(`scripts/release.sh:510` — `lipo -archs` cộng `--probe`). Chưa có DMG nào được
 tạo sau khi đổi engine, nên điều kiện 2 dưới đây chưa đo.
 
 **Cổng chất lượng trước khi vào G.** Không có cổng này thì G là một canh bạc.
@@ -576,8 +576,8 @@ Nếu chưa đạt, hoãn G. Hoãn G không chặn gì khác — A đến F đ�
 
 **Hệ quả cần biết.** `CorpusTests` dùng chính `Resources/engine/dist` làm corpus
 JavaScript thật — 32 bundle do toolchain khác viết
-(`Engine/Tests/EngineCLITests/CorpusTests.swift:27`), và nó `XCTSkip` khi thư mục
-đó vắng (`:36`). Script `Build Engine` **xoá sạch** `Resources/engine` trước mỗi
+(`Engine/Tests/EngineCLITests/CorpusTests.swift:12`), và nó `XCTSkip` khi thư mục
+đó vắng (`:34`). Script `Build Engine` **xoá sạch** `Resources/engine` trước mỗi
 lần build, nên sau lần build đầu tiên thư mục đó không còn `dist/` và test này im
 lặng bỏ qua — điều kiện thoát của C mất bằng chứng đúng lúc G cần nó nhất. Cổng
 chất lượng của G vì thế phải dựa vào corpus ngoài repo (ràng buộc C5, rủi ro
@@ -707,7 +707,7 @@ swift test --package-path Engine --filter EmitTests
 # F — còn parse prose hay không. Hôm nay KHÔNG rỗng: đây là việc còn lại của F.
 grep -rn "detect(from\|stripANSI\|installedPath(from\|blocking error" Sources/
 
-# F — bốn test ranh giới vẫn là bốn.
+# F — mười test ranh giới vẫn xanh.
 grep -c "func test" Tests/ConversionPipelineTests.swift
 
 # F — số copy key failure.fix.*. Hôm nay: bốn, không phải năm.

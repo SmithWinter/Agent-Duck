@@ -78,7 +78,7 @@ ignore `Resources/engine/`, nên không có runtime nào vào history. Và
 hai entitlement `com.apple.security.cs.allow-jit` và
 `com.apple.security.cs.allow-unsigned-executable-memory` — thứ chỉ tồn tại để
 Node chạy được trong hardened runtime — đã bị xoá khỏi cả file lẫn
-`project.yml:122-127`.
+`project.yml:130-131`.
 
 **Ranh giới quan trọng.** JavaScriptCore là framework của hệ điều hành, không
 phải runtime bundle. Dùng JSC để kiểm tra cú pháp là hợp lệ với C2. Nhúng một bản
@@ -136,11 +136,11 @@ nhất: nó spawn `Contents/Resources/engine/vibeduck-engine`, đặt lại PATH
 `--contract-version` vào argv. `Sources/Core/CLILease.swift:81` giữ slot engine.
 
 **Hệ quả bắt buộc.** Protocol `ConversionEngine` và
-`Tests/ConversionPipelineTests.swift` (bốn test) được giữ nguyên. `CLIRunner`
+`Tests/ConversionPipelineTests.swift` (mười test) được giữ nguyên. `CLIRunner`
 **không còn** conform protocol đó: nó chỉ giữ resolver node (trả `nil` trong
 bundle), `RunError.cliNotFound` cho fixture prose, và nửa Xcode đang sống —
-`Sources/CLIRunner.swift:4-18` ghi rõ điều này kèm câu "do not add a caller".
-Việc dọn nốt phần legacy là phần còn lại của Giai đoạn F. Dọn được nó mà bốn test
+`Sources/CLIRunner.swift:4-20` ghi rõ điều này kèm câu "do not add a caller".
+Việc dọn nốt phần legacy là phần còn lại của Giai đoạn F. Dọn được nó mà mười test
 ranh giới vẫn xanh là phép thử đúng của ràng buộc này.
 
 **Dấu hiệu vi phạm.** Có ai đó đề xuất `import EngineCore` trong target app;

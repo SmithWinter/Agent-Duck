@@ -263,7 +263,7 @@ preflight của convert nữa; trạng thái Xcode chỉ còn dùng cho thẻ t�
 ## 10. Test
 
 ```bash
-# Toàn bộ suite của engine. Hôm nay: 371 test, 0 fail, 3 skip.
+# Toàn bộ suite của engine. Hôm nay: 375 test, 0 fail, 3 skip.
 swift test --package-path Engine
 
 # Một nhóm.
@@ -284,7 +284,7 @@ swift test --package-path Engine
 `CorpusTests` đọc `Resources/engine/dist` làm corpus JavaScript thật
 (`Engine/Tests/EngineCLITests/CorpusTests.swift:28`) và tự `XCTSkip` khi thư mục
 đó vắng (`:34`). Hôm nay thư mục đó **đã bị gỡ** cùng đường node, nên ba test của
-nó là ba dòng skip trong con số 371 — đừng đọc "xanh" thành "đã kiểm".
+nó là ba dòng skip trong con số 375 — đừng đọc "xanh" thành "đã kiểm".
 
 ## 11. Sự cố thường gặp
 

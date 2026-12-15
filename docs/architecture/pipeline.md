@@ -352,7 +352,7 @@ swift test --package-path Engine --filter ManifestPathInvariantTests
 swift test --package-path Engine --filter ReportCompletenessTests
 
 # 6. Phía app, ranh giới subprocess vẫn nguyên.
-grep -c "func test" Tests/ConversionPipelineTests.swift   # phải là 4
+grep -c "func test" Tests/ConversionPipelineTests.swift   # phải là 10
 bash scripts/test.sh
 
 # 7. Trước migration: sáu phép parse text vẫn còn, đây là danh sách phải xoá.

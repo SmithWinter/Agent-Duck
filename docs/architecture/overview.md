@@ -43,7 +43,7 @@ Engine **không phải một tầng**. Nó là một tiến trình bên ngoài a
 (`Sources/Conversion/ConversionPipeline.swift:9-14`), và engine native là
 implementation duy nhất: `NativeEngine` (`Sources/Conversion/NativeEngine.swift:15`).
 `CLIRunner` **không còn** conform protocol này — nó đã bị gỡ khỏi vai trò engine và
-tự khai mình là legacy ngay ở đầu file (`Sources/CLIRunner.swift:4-18`), kèm một
+tự khai mình là legacy ngay ở đầu file (`Sources/CLIRunner.swift:4-20`), kèm một
 lệnh cấm rõ ràng: đừng thêm caller.
 
 `CLIRunner` chưa bị xoá vì hai lý do khác nhau, và cả hai đều không phải "chạy
@@ -51,7 +51,7 @@ engine":
 
 | Phần còn lại | Vì sao còn | Hôm nay |
 |---|---|---|
-| Đọc `package.json`, `dist/cli.js`, node (`Sources/CLIRunner.swift:38-119`) | để `ConversionPipeline` vẫn đọc được prose của fixture shell trong `Tests/ConversionPipelineTests.swift` | mọi resolver trả `nil` trong bundle thật |
+| Đọc `package.json`, `dist/cli.js`, node (`Sources/CLIRunner.swift:36-111`) | để `ConversionPipeline` vẫn đọc được prose của fixture shell trong `Tests/ConversionPipelineTests.swift` | mọi resolver trả `nil` trong bundle thật |
 | Nửa Xcode (`xcodeStatus`, `selectXcode`, `finishXcodeFirstLaunch`, `installedXcodeApp`) | phần này chưa bao giờ thuộc engine; nó đang sống và dùng chung với engine native | chạy thật, chưa chuyển sang `Sources/Core/` |
 
 Ba hệ quả đã thành hình trong code, và chúng thay cho các đường cũ: `MainDashboard`
@@ -73,9 +73,9 @@ Sáu phép parse text cũ vẫn nằm trong code, nhưng chỉ trên nhánh pros
 | Phase đang chạy | chuỗi tiếng Anh `"Extracting "`, `"Staging clean"`, `"Building ("` | `Sources/ConvertPhase.swift:65-73` |
 | Phase chỉ tiến, không lùi | so `rawValue` | `Sources/Conversion/ConversionPipeline.swift:197` |
 | Lý do thất bại | dòng bắt đầu bằng `✗` | `Sources/Conversion/ConversionPipeline.swift:298-307` |
-| Cause/fix của lỗi | bảng tiền tố tiếng Anh | `Sources/Conversion/ConversionPipeline.swift:327-333` |
+| Cause/fix của lỗi | bảng tiền tố tiếng Anh | `Sources/Conversion/ConversionPipeline.swift:327-339` |
 | Đường dẫn app đã cài | `"Installed → "` / `"Installed: "` | `Sources/Core/ConversionRequest.swift:160-168` |
-| Extension có bị từ chối vì compatibility | dòng `"blocking error(s)"` trong log | `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:87-91` |
+| Extension có bị từ chối vì compatibility | dòng `"blocking error(s)"` trong log | `Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:69` |
 
 Sáu phép parse này là nợ kỹ thuật còn lại, không phải nợ mới. Trên đường native
 chúng đã được thay bằng event có kiểu: `.phase`, `.failure` (kèm `code` mà
@@ -124,7 +124,7 @@ Ba thứ đã biến mất khỏi repo, không chỉ khỏi bundle:
   `fetch-node.sh` / `fetch-engine.sh`.
 - `CLIRunner.resolveNode()` và nhánh fallback sang node hệ thống
   (`/opt/homebrew/bin`, `/usr/local/bin`, `which`). Hàm vẫn còn trong
-  `Sources/CLIRunner.swift:97-118` nhưng đường native không gọi nó, và không còn
+  `Sources/CLIRunner.swift:98-111` nhưng đường native không gọi nó, và không còn
   gì để nó tìm thấy.
 - `Sources/Core/EnginePin.swift` và pin engine lúc build. Version engine giờ là
   version app: binary được build từ chính repo này.
@@ -171,12 +171,12 @@ Hai chỗ dễ nhầm:
   (`Sources/Conversion/NativeEngine.swift:174-178`). App
   chỉ *hỏi* xem ký được không (`Sources/Conversion/SigningService.swift:18`) và
   *ký lại* một extension đã cài khi người dùng bấm resign
-  (`Sources/Features/Resign/ExtensionResigner.swift:62`). Lần ký thứ ba là lúc
+  (`Sources/Features/Resign/ExtensionResigner.swift:116`). Lần ký thứ ba là lúc
   build và lúc phát hành app: binary engine được ký ad-hoc bởi script `Build
   Engine`, và `sign_app` chỉ ký `.appex` rồi `.app` — chi tiết ở
   [engine-subprocess.md](engine-subprocess.md) §3.3.
 - **Kiểm tra archive.** Cả hai bên đều kiểm. App kiểm trước để từ chối sớm và
-  báo lỗi bằng tiếng người dùng (`Sources/Core/SafeUnzip.swift:77-91`); engine
+  báo lỗi bằng tiếng người dùng (`Sources/Core/SafeUnzip.swift:82-107`); engine
   kiểm lại vì nó không được tin app. Trùng lặp này là cố ý.
 
 ## 4. Vì sao vẫn là subprocess, không chạy in-process
@@ -194,7 +194,7 @@ một lần convert, không mất app.
 **Cancel bằng kill.** `ConversionPipeline.cancel()`
 (`Sources/Conversion/ConversionPipeline.swift:172`) đi qua `CLILease.cancel`
 xuống `NativeEngine.cancel()` rồi `ProcessRun.cancel()`
-(`Sources/Conversion/NativeEngine.swift:139-144`,
+(`Sources/Conversion/NativeEngine.swift:151-156`,
 `Sources/Core/ProcessSupervisor.swift:426-428`). Kill một process group là huỷ
 được thật: mọi thứ engine đã spawn — `codesign`, `security`, `sips`,
 `iconutil`, và trên đường fallback `--packaging xcode` là cả `xcodebuild` — chết
@@ -241,7 +241,7 @@ target test import, nên toàn bộ phần đáng test — parse argv, ghi JSONL
 code — nằm ở `EngineCLI` dưới dạng library, và `EngineMain` chỉ là vỏ ba dòng.
 
 Cách binary vào bundle: sửa `project.yml`, không sửa `Vibeduck.xcodeproj` hay
-`Info.plist` — cả hai bị `xcodegen generate` ghi đè. `project.yml:54-57` khai
+`Info.plist` — cả hai bị `xcodegen generate` ghi đè. `project.yml:58-60` khai
 `Resources/engine` là folder reference; `project.yml:155-187` là pre-build script
 `Build Engine`, nó `swift build` cả hai arch, `install -m 755` binary vào
 `Resources/engine/vibeduck-engine`, rồi ký ad-hoc với `--options runtime`. Folder
@@ -305,7 +305,7 @@ grep -n "blocking error" Sources/Features/CompatibilityCheck/CompatibilityCheck.
 # 6. ConversionPipelineTests 10 test, LegacyCLIRunnerTests 17, và test engine xanh.
 grep -c "func test" Tests/ConversionPipelineTests.swift   # phải là 10
 grep -c "func test" Tests/LegacyCLIRunnerTests.swift      # phải là 17
-swift test --package-path Engine                          # 371 test, 0 fail, 3 skip (CorpusTests)
+swift test --package-path Engine                          # 375 test, 0 fail, 3 skip (CorpusTests)
 
 # 7. Binary trong bundle trả lời contract v1 và là universal.
 BIN="$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"

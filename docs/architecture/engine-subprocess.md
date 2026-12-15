@@ -10,7 +10,7 @@ Hai mức, đừng gộp:
 
 | Mức | Trạng thái | Ở đâu |
 |---|---|---|
-| Đường chạy thật của người dùng | `vibeduck-engine`, JSONL contract v1 | `Sources/Conversion/NativeEngine.swift`, mặc định ở `Sources/ConverterViewModel.swift:238` và `Sources/ExtensionUpdater.swift:80` |
+| Đường chạy thật của người dùng | `vibeduck-engine`, JSONL contract v1 | `Sources/Conversion/NativeEngine.swift`, mặc định ở `Sources/ConverterViewModel.swift:250` và `Sources/ExtensionUpdater.swift:121` |
 | Phần còn lại của engine cũ | `CLIRunner` **không còn conform `ConversionEngine`**; nó giữ resolver node (trả `nil` trong bundle đã build), `RunError.cliNotFound` cho fixture prose, và nửa Xcode vẫn đang sống | `Sources/CLIRunner.swift:4-40`, `Sources/Core/ConversionRequest.swift:84-130` |
 
 Mục 8 là các lệnh đọc lại đúng hai mức đó. Chỗ nào dưới đây nói về phần chưa có
@@ -30,7 +30,7 @@ tài liệu này là cái giá đó.
 | Đường dẫn | Là gì | Ai tạo |
 |---|---|---|
 | `Contents/Resources/engine/vibeduck-engine` | Một file thực thi, universal, không cần runtime | Script `Build Engine` (`project.yml:155-187`), chạy trước pha copy resource |
-| `Contents/Resources/engine/` | Thư mục chứa **đúng** binary đó | Folder reference `Resources/engine` (`project.yml:54-57`) |
+| `Contents/Resources/engine/` | Thư mục chứa **đúng** binary đó | Folder reference `Resources/engine` (`project.yml:58-60`) |
 
 Thư mục **không** chứa `package.json`, `dist/cli.js` hay `LICENSE` của Viaduct
 nữa, vì script build `rm -rf` thư mục trước khi `install` binary vào. Hệ quả cần
@@ -42,7 +42,7 @@ Hai thứ đã biến mất cùng engine cũ, và không có gì thay thế chú
 
 - `Contents/Resources/bin/node`, 284 MB trên đĩa, cùng hai script
   `Resources/bin/fetch-node.sh` và `Resources/bin/fetch-engine.sh`.
-- `CLIRunner.resolveNode()` (`Sources/CLIRunner.swift:97-118`) — tìm node hệ thống
+- `CLIRunner.resolveNode()` (`Sources/CLIRunner.swift:98-111`) — tìm node hệ thống
   qua `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` rồi `which node`. Hàm còn
   trong code nhưng không còn đường nào trong bundle trả về một node.
 
@@ -53,7 +53,7 @@ Engine hiện tại **không có đường dự phòng**. Không có binary thì
 
 ### 3.1 Binary phải universal
 
-`project.yml:29` khai `ARCHS: arm64 x86_64` với lý do ghi ngay trong file: Intel
+`project.yml:31` khai `ARCHS: arm64 x86_64` với lý do ghi ngay trong file: Intel
 Mac là target được hỗ trợ và một thay đổi mặc định của Xcode không được phép bỏ
 nó. `scripts/release.sh` biến điều đó thành điều kiện phát hành — nó `die` nếu
 `Contents/MacOS/Agent Duck` không có cả hai slice.
@@ -94,7 +94,7 @@ Nó làm năm việc, theo thứ tự:
 5. Ký ad-hoc với `--options runtime` (`:175`).
 
 **Vì sao là pre-build, không phải post-build.** Folder reference `Resources/engine`
-(`project.yml:56-57`) chép thư mục vào bundle trong pha copy resource. Binary phải
+(`project.yml:58-60`) chép thư mục vào bundle trong pha copy resource. Binary phải
 có mặt trước pha đó, nên nó phải được đặt vào thư mục nguồn trước — một post-build
 script sẽ copy sau khi folder reference đã copy xong, và binary sẽ không vào
 bundle.
@@ -133,7 +133,7 @@ lồng trong bundle, cách sửa là một lệnh
 `codesign --force --sign "$SIGN_IDENTITY" --options runtime` cho binary đó, đặt
 trước lệnh ký `.app` — không phải thiết kế lại cách đóng gói.
 
-Bù lại, phía kiểm tra đã có sẵn: `check_native_engine` (`scripts/release.sh:487`)
+Bù lại, phía kiểm tra đã có sẵn: `check_native_engine` (`scripts/release.sh:510`)
 đọc `lipo -archs` của binary trong app và chạy chính binary đó. Nó là điều kiện
 của cả `sign_app` lẫn `check_mounted_app`.
 
@@ -147,7 +147,7 @@ com.apple.security.cs.allow-unsigned-executable-memory
 ```
 
 `Vibeduck.entitlements` hôm nay chỉ còn `com.apple.security.app-sandbox: false`
-và `com.apple.security.network.client: true`, và `project.yml:122-127` khai đúng
+và `com.apple.security.network.client: true`, và `project.yml:130-131` khai đúng
 hai dòng đó. Ràng buộc C2 ghi rõ vì sao không được thêm lại.
 
 Engine native không cần JIT để chạy, nhưng nó **link JavaScriptCore** cho parse
@@ -162,7 +162,7 @@ hardened thật, không được suy ra từ việc đọc API. Mục 8 đặt p
 Chỗ code: `NativeEngine.bundledBinary` (`Sources/Conversion/NativeEngine.swift:22-28`),
 cộng bản dùng cho test `binary(inBundle:)` (`:31-38`). Đây **là** engine mặc định:
 `ConverterViewModel` và `ExtensionUpdater` khởi tạo với `NativeEngine()`
-(`Sources/ConverterViewModel.swift:238`, `Sources/ExtensionUpdater.swift:80`).
+(`Sources/ConverterViewModel.swift:250`, `Sources/ExtensionUpdater.swift:121`).
 
 Đường resolve có hai bước bắt buộc, không bước nào tra PATH:
 
@@ -198,7 +198,7 @@ mục extension đã giải nén** (app stage thư mục như vậy cho nhập t
 và cho bản sao seed cài đặt) — engine copy cả cây với cùng giới hạn với archive.
 
 `--contract-version` không phải tuỳ chọn khi app gọi: `NativeEngine.arguments`
-(`Sources/Conversion/NativeEngine.swift:56-59`) thêm nó vào argv nếu caller chưa
+(`Sources/Conversion/NativeEngine.swift:71-74`) thêm nó vào argv nếu caller chưa
 nêu. Thiếu nó, engine rơi vào chế độ prose (`Engine/Sources/EngineCLI/Runner.swift`)
 và app đọc JSONL sẽ thấy zero event — đúng loại im lặng mà ràng buộc C10 cấm.
 
@@ -213,7 +213,7 @@ chọn thiết kế — chi tiết ở [migration.md](migration.md) §8.
 ### 5.2 Thư mục làm việc
 
 `cwd` là thư mục tạm của phiên, **không** phải thư mục engine
-(`Sources/Conversion/NativeEngine.swift:93-96`, `FileManager.default.temporaryDirectory`).
+(`Sources/Conversion/NativeEngine.swift:128`, `FileManager.default.temporaryDirectory`).
 Engine native không có template tương đối: nó nhận đường dẫn tuyệt đối và tạo
 workspace riêng dưới `TMPDIR` (`vibeduck-engine-<UUID>`,
 `Engine/Sources/EngineCLI/Runner.swift`). Một bundle đã ký là chỗ không được ghi,
@@ -375,7 +375,7 @@ không được sửa — nằm ở [pipeline.md](pipeline.md) §5.
 
 Một chỗ trong sơ đồ còn lệch với engine native, và nó không nằm ở đường ống:
 ⑨ có một nhánh tự chạy lại khi extension bị từ chối chỉ vì là content blocker
-(`Sources/ConverterViewModel.swift:868-872`). Nhánh đó nối `--force` vào argv của
+(`Sources/ConverterViewModel.swift:906-914`). Nhánh đó nối `--force` vào argv của
 lần chạy trước, mà `--force` chưa có trong `Invocation.parse` — engine trả exit 2
 (usage). Trên engine native, một lần tự chạy lại như vậy không cứu được gì. Đó là
 việc của Giai đoạn F, ghi ở [migration.md](migration.md) §8.
