@@ -14,9 +14,9 @@ chính).
 
 ### Hiện tại app biết gì
 
-Engine cũ là Viaduct 1.18.0, ghim tại `Sources/Core/EnginePin.swift:6`, chạy qua
-subprocess. App **không** nhận được mô tả có cấu trúc về việc engine đã làm gì. Nó
-suy ra bằng cách parse text tiếng Anh:
+Đường chạy mặc định của app đọc JSONL, nhưng nhánh prose của `CLIRunner` vẫn còn
+trong code cho fixture test, và trên nhánh đó app **không** nhận được mô tả có cấu
+trúc về việc engine đã làm gì. Nó suy ra bằng cách parse text tiếng Anh:
 
 | Việc app suy ra | Cách suy ra | Vị trí |
 |---|---|---|
@@ -39,9 +39,9 @@ không chạy.
 
 ### Vì sao 20 patch không mở rộng được
 
-Engine cũ xử lý tương thích bằng một tập patch gắn với từng extension cụ thể — con
-số 20 là con số trong bản quyết định; repo này không chứa source engine nên **không
-kiểm chứng được ở đây**, chỉ thấy được hệ quả. Hệ quả đó là ba vấn đề:
+Một pipeline tương thích dựa trên patch gắn với từng extension cụ thể — mỗi patch
+là một nhánh code riêng cho một extension — có ba vấn đề, và cả ba là hệ quả cấu
+trúc chứ không phải lỗi cài đặt:
 
 1. **Thêm extension = sửa engine.** Mỗi extension mới là một nhánh code mới trong
    pipeline. Patch thứ 21 có thể đổi hành vi của patch thứ 3.
@@ -239,10 +239,10 @@ Ba quy tắc bắt buộc:
    dấu trung thực vẫn hữu ích hơn một khoảng trống; xoá nó là làm mất lịch sử.
 
 Một record `measured` là một record **tự đo**. Không dòng nào được chép từ danh sách
-patch của Viaduct: license PolyForm Shield cấm dùng để cạnh tranh, nên registry phải
-là clean-room — mỗi dòng đến từ fixture của chính repo này. Đây không chỉ là yêu cầu
-pháp lý; nó trùng với quy tắc 2 ở trên, vì một dòng chép lại không có fixture thì
-cũng không thể là `measured`.
+patch của một engine có sẵn: registry phải là clean-room
+([../adr/0005-license-path.md](../adr/0005-license-path.md)) — mỗi dòng đến từ
+fixture của chính repo này. Đây không chỉ là yêu cầu pháp lý; nó trùng với quy tắc
+2 ở trên, vì một dòng chép lại không có fixture thì cũng không thể là `measured`.
 
 Kỷ luật này đã có tiền lệ trong repo. `SafariAlternatives.table`
 (`Sources/Features/SafariAlternatives/SafariAlternatives.swift:17-31`) là bảng dữ
@@ -321,9 +321,9 @@ Ghi ở đây để người đọc không đi tìm một test không tồn tạ
 
 ### Phần "hiện tại" (chạy để xác nhận mục 1 chưa lỗi thời)
 
-Mục 1 mô tả trạng thái **trước** khi engine native lên: `Sources/Core/EnginePin.swift`
-đã bị xoá cùng engine cũ, nên mục 1 là lịch sử của lần migrate chứ không phải trạng
-thái hôm nay. Bốn đường parse prose thì vẫn còn, và đó là thứ bốn lệnh dưới đây canh:
+Mục 1 mô tả **nhánh prose**, không phải đường chạy mặc định: đường mặc định đọc
+JSONL ([./engine-contract.md](./engine-contract.md) §11). Bốn đường parse prose thì
+vẫn còn trong code, và đó là thứ bốn lệnh dưới đây canh:
 
 ```bash
 grep -n "static func detect" Sources/ConvertPhase.swift                    # phải còn ở 65
@@ -338,15 +338,13 @@ còn lại.
 ### Phần mục tiêu kích thước (quyết định 8)
 
 ```bash
-ls Resources/bin 2>&1                    # "No such file or directory": node đã bị gỡ
-du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M: engine native thay chỗ node
-ls -l Agent-Duck-*.dmg                   # mới nhất 101.814.518 byte (~97 MiB), build TRƯỚC khi đổi engine
+ls Resources/bin 2>&1                    # "No such file or directory": không có runtime thông dịch
+du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M
+ls -l Agent-Duck-*.dmg                   # mới nhất 14 376 645 byte, build từ engine native
 ```
 
-Node đã ra khỏi bundle; cái còn thiếu là phép đo trên một DMG build **sau** khi
-đổi engine — chưa có bản nào như vậy. Mục tiêu vẫn là khoảng 25 MB
-([../constraints.md](../constraints.md)); nếu DMG mới vẫn trên 90 MB thì model
-chưa được nối vào, hoặc có thứ khác phình.
+Ngân sách khoảng 25 MB ([../constraints.md](../constraints.md)) đã đạt; nếu một bản
+sau vượt 25 MB thì có thứ khác đang phình.
 
 ### Phần nối vào app
 

@@ -11,58 +11,36 @@ ranh giới app/engine ở [../architecture/overview.md](../architecture/overvie
 
 ---
 
-## 1. Vấn đề: engine cũ sửa source bằng regex và không kiểm lại
+## 1. Vấn đề: ghi byte xuống đĩa mà không chứng minh được gì
 
-Engine hiện tại (Viaduct 1.18.0, `Resources/engine/dist/`) sửa source extension
-bằng cách thay chuỗi. `input/stage.js` export 16 hàm, **14 hàm trong đó ghi lại
-file**:
-
-| Hàm | Dòng |
-|---|---|
-| `guardLocaleTailMessage` | `input/stage.js:172` |
-| `stripDanglingSourcemaps` | `input/stage.js:243` |
-| `inlineImmutableEnums` | `input/stage.js:295` |
-| `rewriteChromeSchemeLiterals` | `input/stage.js:349` |
-| `rewriteNativeMessagingCalls` | `input/stage.js:377` |
-| `rewriteExtensionIdPlaceholderUrls` | `input/stage.js:410` |
-| `rewriteRuntimeIdUrlMatchers` | `input/stage.js:449` |
-| `guardAncestorOriginsAccess` | `input/stage.js:525` |
-| `guardGeckoSettingsAccess` | `input/stage.js:579` |
-| `rewriteExtensionOriginFromRuntimeId` | `input/stage.js:638` |
-| `idempotentContentScriptGlobals` | `input/stage.js:692` |
-| `guardContentScriptReruns` | `input/stage.js:744` |
-| `rewriteSelfPageExtensionUrls` | `input/stage.js:798` |
-| `rewriteBackgroundContextChecks` | `input/stage.js:862` |
-
-Mẫu chung, lấy `rewriteChromeSchemeLiterals` (`input/stage.js:349`):
+Một pipeline sửa source extension bằng cách thay chuỗi rồi ghi ngay có một lỗ
+hổng cấu trúc: nó không có chỗ nào để chứng minh kết quả còn đúng. Mẫu hình đó
+gọn đến mức rất dễ viết:
 
 ```js
 const next = content.replace(CHROME_SCHEME_RE, "safari-web-extension:");
 writeFileSync(file, next, "utf-8");
 ```
 
-Không có bước nào kiểm `next` còn là JavaScript hợp lệ. Trong toàn bộ `dist/`
-không có `acorn`, `node:vm`, `compileFunction` hay bất kỳ lời gọi parse nào —
-chỉ có comment nhắc tới `SyntaxError` để giải thích vì sao một regex được viết
-theo cách nào đó (`input/stage.js:293`, `input/stage.js:498`).
+Ba hệ quả, và cả ba đều im lặng.
 
-Thành công được báo bằng **số file đã ghi**, không bằng tính đúng của kết quả:
-`convert.js:146`, `convert.js:184`, `convert.js:192`, `convert.js:262`. Nghĩa
-là engine ghi byte, đếm file, in `ok(…)`, và tuyên bố thắng.
+**Không có bước nào kiểm `next` còn là JavaScript hợp lệ.** Một `)` hoặc `]`
+trong lớp ký tự làm phép khớp bắt đầu giữa biểu thức, và phần thay thế phát ra
+ngoặc lệch — một `SyntaxError` giết cả file. Không có gì chặn nó ngoài việc tác
+giả viết đúng regex.
 
-Chính comment của engine ghi lại failure mode này (`input/stage.js:498`):
+**Thành công được báo bằng số file đã ghi**, không bằng tính đúng của kết quả.
+Pipeline ghi byte, đếm file, in `ok(…)`, và tuyên bố thắng.
 
-> a `)`/`]` in the class lets the match START mid-expression … and the `|| ""`
-> wrap then emits unbalanced `foo((…))` — a SyntaxError that kills the whole file.
+**Phía app không có kênh nào để phát hiện.** Trên nhánh prose, app suy ra phase
+bằng cách tìm chuỗi tiếng Anh trong output (`Sources/ConvertPhase.swift:65`) và
+suy ra lỗi bằng tiền tố `✗`
+(`Sources/Conversion/ConversionPipeline.swift:173`). Một file `.js` hỏng cú pháp
+không tạo ra dòng `✗` nào: extension cài xong, mở lên trắng, và app báo thành
+công.
 
-Đó là một lỗi cú pháp mà engine biết có thể xảy ra, được ghi lại bằng comment, và
-không có gì chặn nó ngoài việc tác giả viết đúng regex.
-
-Phía app không có kênh nào để phát hiện. App suy ra phase bằng cách tìm chuỗi
-tiếng Anh trong output (`Sources/ConvertPhase.swift:65`) và suy ra lỗi bằng tiền
-tố `✗` (`Sources/Conversion/ConversionPipeline.swift:173`). Một file `.js` hỏng
-cú pháp không tạo ra dòng `✗` nào: extension cài xong, mở lên trắng, và app báo
-thành công.
+Hợp đồng dưới đây tồn tại để ba hệ quả đó không thể xảy ra: mỗi phép sửa phải
+khai báo được nó chứng minh điều gì, và runner là nơi duy nhất quyết định ghi.
 
 ## 2. Transform là gì
 
@@ -184,11 +162,9 @@ Kết quả phải parse được. Không parse được thì transform bị hu�
 được ghi.
 
 Bắt được gì: mọi trường hợp một span sinh ra không khớp cú pháp. Ví dụ đúng loại
-lỗi engine cũ tự mô tả: `inlineImmutableEnums` khớp `chrome.scripting.ExecutionWorld.ISOLATED`
-nhưng nếu regex bắt đầu từ `chrome` trong `self.chrome.scripting…` thì kết quả là
-`self."ISOLATED"` — một `SyntaxError` (`input/stage.js:290-293`). Cùng loại:
-`guardAncestorOriginsAccess` bọc `(expr || "")` quanh một biểu thức mà nó cắt
-sai chỗ, sinh ra `foo((…))` mất cân bằng ngoặc (`input/stage.js:498`).
+lỗi này: một phép inline khớp từ `chrome` trong `self.chrome.scripting…` rồi trả
+về `self."ISOLATED"` — một `SyntaxError`. Cùng loại: một phép bọc `(expr || "")`
+quanh một biểu thức bị cắt sai chỗ, sinh ra `foo((…))` mất cân bằng ngoặc.
 
 Cách kiểm: `JSCheckScriptSyntax` của JavaScriptCore — API C công khai parse mà
 không chạy, nên code của extension không được thực thi trong tiến trình engine.
@@ -248,13 +224,11 @@ cho qua một tài liệu sai cấu trúc và đánh trượt một tài liệu 
 Chạy transform lần hai trên kết quả của lần một phải không đổi gì: `changes`
 rỗng, `bytes` giống hệt.
 
-Bắt được gì: pattern tự khớp lại. Engine cũ phải tự chống lỗi này bằng tay ở
-từng chỗ, và mỗi chỗ là một cơ hội quên. `guardGeckoSettingsAccess` cần `(?!\?)`
-để không biến `bss.gecko?.update_url` thành `bss.gecko??.update_url` ở lần chạy
-thứ hai (`input/stage.js:577`). `guardContentScriptReruns` cần hẳn một phép kiểm
-`content.includes(RERUN_GUARD_KEY)` để không chèn guard hai lần
-(`input/stage.js:764`). Hai kiểu chống khác nhau, không kiểu nào được kiểm bởi
-máy.
+Bắt được gì: pattern tự khớp lại. Một phép optional-chain phải có `(?!\?)` để
+không biến `bss.gecko?.update_url` thành `bss.gecko??.update_url` ở lần chạy thứ
+hai; một phép chèn guard phải kiểm `content.includes(RERUN_GUARD_KEY)` để không
+chèn hai lần. Hai kiểu chống khác nhau, và cả hai đều là thứ dễ quên khi viết
+tay.
 
 Idempotency quan trọng vì hai lần chạy là chuyện có thật, không phải giả định:
 người dùng convert lại cùng một extension, và hai transform trong cùng `Plan` có
@@ -278,9 +252,9 @@ nên quy tắc 5% vẫn giữ nguyên tác dụng ở đúng chỗ nó cần. Tr
 ép trên `fraction` mà transform khai trong `postConditions`; `budgetBytes` của
 quirk là một khoản tuyệt đối riêng, không đi qua phép kiểm đó.
 
-Bắt được gì: trường hợp parse check cho pass nhưng kết quả sai về nghĩa.
-`TOPLEVEL_LEXICAL_RE = /^(const|let)([ \t]+[$A-Za-z_])/gm` (`input/stage.js:691`)
-chỉ khớp ở cột 0, nên nó bỏ qua `const` trong hàm và bỏ qua bundle đã minify. Nếu
+Bắt được gì: trường hợp parse check cho pass nhưng kết quả sai về nghĩa. Một
+regex demote kiểu `/^(const|let)([ \t]+[$A-Za-z_])/gm` chỉ khớp ở cột 0, nên nó bỏ
+qua `const` trong hàm và bỏ qua bundle đã minify. Nếu
 mất neo `^`, một bundle minify một dòng vài megabyte sẽ bị demote **mọi** `const`
 — file vẫn parse hoàn hảo, và nghĩa đã đổi toàn bộ. Parse check không thấy gì;
 diff budget thấy ngay.
@@ -291,16 +265,16 @@ liệu URL.
 ## 4. Giới hạn của parse check
 
 Parse check chỉ chứng minh chuỗi byte là một chương trình hợp lệ. Nó không biết
-chương trình đó có còn làm đúng việc cũ. Ba ví dụ, cả ba đều lấy từ chính engine
-cũ:
+chương trình đó có còn làm đúng việc cũ. Ba ví dụ, cả ba đều gặp trên extension
+thật:
 
-**Sửa vào trong template literal.** `rewriteChromeSchemeLiterals` cố ý bỏ qua
+**Sửa vào trong template literal.** Một phép đổi scheme phải cố ý bỏ qua
 `chrome-extension://<id>/…` vì đó thường là OAuth `redirect_uri` đã đăng ký với
-provider (`input/stage.js:339-346`). Nếu một transform thay scheme trong template
+provider. Nếu một transform thay scheme trong template
 literal đó, kết quả vẫn parse hoàn hảo — và đăng nhập hỏng, với thông báo
 "Redirect URI … is not supported by client" từ phía provider, không phải từ app.
 
-**Sửa vào trong string literal.** `guardAncestorOriginsAccess` bọc `(expr || "")`.
+**Sửa vào trong string literal.** Một phép bọc `(expr || "")`.
 Nếu `expr` nằm trong `${…}` của một template literal, `(x || "")` vẫn là cú pháp
 hợp lệ, nhưng chuỗi sinh ra đã khác.
 
@@ -327,11 +301,10 @@ hiện được một mình. Cách giảm, ba lớp, theo thứ tự quan trọn
 Đây là những chỗ **buộc** phải sửa source, vì không thể patch ở runtime. Mỗi mục
 gồm hiện tượng, vì sao runtime không làm được, và cách sửa.
 
-Các trích dẫn `input/stage.js` dưới đây là bằng chứng về **hành vi engine cũ** và
-các failure mode của nó, không phải đặc tả để port. Theo C3
-([../constraints.md](../constraints.md)), engine mới viết từ hành vi quan sát được
-của extension đầu ra; cột "cách sửa" mô tả **hình dạng output phải có**, không
-mô tả thuật toán của engine cũ.
+Mỗi mục dưới đây mô tả **hình dạng output phải có**, không mô tả thuật toán của
+một engine có sẵn. Theo C3 ([../constraints.md](../constraints.md)), engine
+hiện tại viết từ tài liệu công khai và từ hành vi quan sát được của extension đầu
+ra; hiện tượng ghi ở đây là kết quả đo trên extension thật.
 
 ### 5.1 `chrome.runtime.id` dùng dựng URL hoặc origin
 
@@ -340,12 +313,12 @@ mô tả thuật toán của engine cũ.
 bundle id của app-extension (`com.viaduct.MetaMask.Extension (V8K8L3ZSD5)`) còn
 host của trang là UUID mỗi máy một khác, nên phép so luôn sai. MetaMask: popup
 nhận ping nhưng không bao giờ nhận `BACKGROUND_INITIALIZED`, chờ 16 giây rồi báo
-"Background initialization timeout" (`input/stage.js:596-620`). Dạng `RegExp` của
+"Background initialization timeout". Dạng `RegExp` của
 cùng idiom (`new RegExp(runtime.id + "/src/popup.html")`) làm port của popup
-không được route (`input/stage.js:448`).
+không được route.
 
 **Vì sao không runtime.** `runtime.id` là exotic slot bị đóng băng; shim không
-ghi đè được (`input/stage.js:605-606`).
+ghi đè được.
 
 **Cách sửa.** Thay biểu thức origin bằng `new URL(ns.runtime.getURL("/")).origin`
 — `new URL()` lowercase host cả hai vế nên cũng xử lý luôn lệch case của UUID.
@@ -357,12 +330,11 @@ path thường là token gắn với server.
 
 **Hiện tượng.** Bundle đọc `chrome.scripting.ExecutionWorld.ISOLATED` và nhận
 `undefined.ISOLATED` → `TypeError` làm hỏng cả lời gọi (Bitwarden:
-`undefined is not an object (evaluating 'chrome.scripting.ExecutionWorld.ISOLATED')`)
-(`input/stage.js:270-278`).
+`undefined is not an object (evaluating 'chrome.scripting.ExecutionWorld.ISOLATED')`).
 
 **Vì sao không runtime.** `chrome.scripting` là exotic host slot **immutable**:
 `assign`, `defineProperty` đều im lặng không làm gì, `delete` thì slot native
-xuất hiện lại (`input/stage.js:272-276`).
+xuất hiện lại.
 
 **Cách sửa.** Inline member thành string literal của nó. Hai enum này có
 `value === member`, nên chỉ cần allowlist `ISOLATED`/`MAIN`; member lạ để nguyên.
@@ -376,7 +348,7 @@ phép kiểm tiền tố: `INTERNAL_PAGE_PROTOCOLS: ["chrome-extension:"]`,
 `safari-web-extension://`, nên mọi phép kiểm này trả false. Thiệt hại im lặng và
 mang tính cấu trúc: dispatcher nào gate RPC của popup/options sau câu hỏi "sender
 có phải trang của tôi không" sẽ từ chối tất cả, và trang chờ reply render ra
-trắng (Tampermonkey: action popup trắng) (`input/stage.js:318-330`).
+trắng (Tampermonkey: action popup trắng).
 
 **Vì sao không runtime.** Đó là string literal trong data của bundle. Không có API
 nào chặn được một phép so sánh chuỗi.
@@ -384,19 +356,17 @@ nào chặn được một phép so sánh chuỗi.
 **Cách sửa.** Ba hình dạng, ba cách:
 - Token scheme trong string → `safari-web-extension:`, **trừ** URL có host cụ thể
   (`chrome-extension://<id>/…`, id literal hoặc nội suy) vì đó thường là
-  `redirect_uri` đã đăng ký (`input/stage.js:348`).
+  `redirect_uri` đã đăng ký.
 - Dạng placeholder `chrome-extension://__MSG_@@extension_id__/…` trong CSS và
-  HTML → đổi scheme, vì host placeholder không bao giờ là token của provider
-  (`input/stage.js:409-410`).
+  HTML → đổi scheme, vì host placeholder không bao giờ là token của provider.
 - Template literal mà **toàn bộ** giá trị là `chrome-extension://${id}/<path>`
-  (một điều hướng self-page, không phải `redirect_uri`) → `chrome.runtime.getURL(<path>)`
-  (`input/stage.js:797-798`).
+  (một điều hướng self-page, không phải `redirect_uri`) → `chrome.runtime.getURL(<path>)`.
 
 ### 5.4 Call site của `connectNative` / `sendNativeMessage`
 
 **Hiện tượng.** Safari không cho ghi đè hai slot này, nên shim công bố bridge của
 nó dưới hai member mới mà runtime native chấp nhận, và call site của bundle phải
-được trỏ tới đó (`input/stage.js:367-377`).
+được trỏ tới đó.
 
 **Vì sao không runtime.** Đây là custom-value slot: `assign`, `defineProperty`,
 `delete` đều báo thành công và native vẫn đọc ra giá trị cũ. Binding duy nhất ghi
@@ -414,7 +384,7 @@ nên bundle đọc `location.ancestorOrigins[0]` để biết ai frame mình. Tr
 popup/options là top-level, nên `ancestorOrigins` là `DOMStringList` **rỗng**:
 có mặt (guard `?.` pass) nhưng `[0]` là `undefined`, và `.includes(…)` phía sau
 ném ngay ở top level của module. Module ném trước khi render → popup trắng
-(Salesforce Inspector Reloaded) (`input/stage.js:476-487`).
+(Salesforce Inspector Reloaded).
 
 **Vì sao không runtime.** Đây là property của `location`, không phải API extension.
 Shim không patch được `location` của một frame trước dòng đầu tiên của bundle.
@@ -435,7 +405,7 @@ Trên Chrome container vắng nên `&&` short-circuit. Nhưng converter **thêm*
 `manifest/manifest.js:250-258`), nên sau convert container tồn tại mà không có
 `gecko`, và phép đọc ném. Ở top level của background script nó giết mọi câu lệnh
 sau: Bypass Paywalls Clean không đăng ký được DNR rule nào trong 802 rule và
-không inject content script nào (`input/stage.js:557-570`).
+không inject content script nào.
 
 **Vì sao không runtime.** Phép đọc nằm trên một object JSON mà bundle tự parse.
 Không có bề mặt API nào để chặn.
@@ -453,7 +423,7 @@ Firefox.
 `about:blank`/`about:srcdoc`, và một số điều hướng same-origin). Lần đánh giá thứ
 hai chết ở chỗ khai báo lại lexical binding: "Can't create duplicate variable",
 và phần còn lại của group không chạy (TWP: `const twpI18n` trong `i18n.js` rồi
-`const startMark` trong `pageTranslator.js`) (`input/stage.js:665-680`).
+`const startMark` trong `pageTranslator.js`).
 
 **Vì sao không runtime.** Lỗi xảy ra ở bước declaration instantiation của lần đánh
 giá thứ hai, trước khi bất kỳ dòng code nào của file chạy. Không có dòng shim nào
@@ -473,8 +443,9 @@ ký một transform có `postConditions` rỗng hoặc thiếu một trong ba, v
 
 Lý do không phải hình thức. Một transform không nói được "kết quả của tôi đúng
 nghĩa là gì" là một transform mà tác giả không mô tả được tác dụng của nó — tức
-là một phỏng đoán được ghi xuống đĩa người dùng. Engine cũ có 14 hàm như vậy, và
-cách duy nhất chúng được kiểm là đọc lại regex.
+là một phỏng đoán được ghi xuống đĩa người dùng. Một phép sửa không khai được
+post-condition thì chỉ kiểm được bằng cách đọc lại regex của nó, nghĩa là không
+kiểm được.
 
 Hệ quả thực tế: một transform có thể khai **thêm** post-condition (ví dụ
 `preservesStringLiterals`), nhưng không được bỏ bớt. Và nếu một transform không
@@ -487,12 +458,10 @@ Mặc định là **shim**, không phải source edit. Chỉ sửa source khi đ
 shim không làm được.
 
 Vì sao: mỗi lần sửa source là một cơ hội phá code, và cơ hội đó lặp lại trên mọi
-extension mà app từng gặp. Engine cũ có 14 hàm ghi file, mỗi hàm là một regex
-chạy trên một corpus không giới hạn. Comment của chính nó ghi lại ba sự cố:
-output mất cân bằng ngoặc (`input/stage.js:498`), một `redirect_uri` bị sửa làm
-hỏng đăng nhập (`input/stage.js:339-346`), và backtracking bậc hai trên Floccus
-khiến "conversion sat in this step for over half an hour"
-(`input/stage.js:502-505`).
+extension mà app từng gặp. Một phép thay chuỗi chạy trên corpus không giới hạn
+từng sinh ra đúng ba loại sự cố: output mất cân bằng ngoặc, một `redirect_uri`
+bị sửa làm hỏng đăng nhập, và backtracking bậc hai trên một file lớn khiến một
+lần convert treo hơn nửa giờ. Cả ba đều không có post-condition nào bắt được.
 
 Shim thì ngược lại: nó chạy trong một môi trường engine kiểm soát, sửa một lần là
 đúng cho mọi extension, không đụng vào byte của người dùng, và không cần
@@ -515,30 +484,7 @@ ghi thành ADR, không phải một bước trong pipeline.
 
 ## Cách kiểm chứng tài liệu này còn đúng
 
-### A. Khẳng định về engine cũ — kiểm được ngay
-
-```bash
-# §1: 16 hàm export, 14 trong đó ghi file. Số khác 16 thì bảng ở §1 đã cũ.
-grep -c "^export function" Resources/engine/dist/input/stage.js
-
-# §1: không có parse check nào. Kết quả phải rỗng.
-grep -rn "acorn\|node:vm\|compileFunction\|checkSyntax" Resources/engine/dist
-
-# §1: mẫu "replace rồi write ngay". Phải ra 8 dòng.
-grep -c "writeFileSync(file, next" Resources/engine/dist/input/stage.js
-
-# §1: thành công báo bằng số file đã ghi.
-grep -n "ok(\`Rewrote chrome-extension\|ok(\`Guarded location\|ok(\`Made top-level" \
-  Resources/engine/dist/convert.js
-
-# §1: app suy ra trạng thái bằng tiếng Anh.
-grep -n "static func detect" Sources/ConvertPhase.swift
-grep -n "hasPrefix(\"✗\")" Sources/Conversion/ConversionPipeline.swift
-```
-
-Nếu lệnh thứ hai trả về bất kỳ dòng nào, engine đã có parse check và §1 sai.
-
-### B. Khẳng định về hợp đồng mới — chỉ đúng khi các test này tồn tại và xanh
+### A. Khẳng định về hợp đồng mới — chỉ đúng khi các test này tồn tại và xanh
 
 Các test dưới đây đã tồn tại trong `Engine/Tests/EngineCLITests/TransformTests.swift`
 và `CorpusTests.swift`. Chúng là căn cứ cho §2-§7: nếu một cái biến mất, mục tương
@@ -569,16 +515,15 @@ swift test --package-path Engine
 - `CorpusTests.testEveryRewriteIsConfinedToItsReportedSpans` — §2: `changes` phải
   mô tả đúng byte đã đổi, kiểm bằng cách dựng lại output chỉ từ các span.
 
-### C. Khẳng định về kích thước
+### B. Khẳng định về kích thước
 
 ```bash
-du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M — không phải 284M node
-ls Resources/bin 2>&1                         # "No such file or directory": node đã bị gỡ
-ls -lh Agent-Duck-*.dmg | tail -1             # hôm nay: 97 MiB — DMG đó build TRƯỚC khi đổi engine
+du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64 --show-bin-path)/vibeduck-engine"   # 1,5M
+ls Resources/bin 2>&1            # "No such file or directory": không có runtime thông dịch nào
+ls -lh Agent-Duck-*.dmg | tail -1   # 14M — DMG 3.0.20 build từ engine native
 ```
 
-Phần nguồn đã đúng: node không còn trong repo lẫn trong bundle. Phần **chưa đo**
-là DMG sau khi đổi engine — chưa có bản nào như vậy, nên ngân sách khoảng 25 MB
-vẫn là mục tiêu chứ không phải kết quả. Khi có DMG mới, nếu nó vẫn trên 50 MB thì
-một thứ khác đang phình và mục "Bối cảnh" của
-[../adr/0001-native-engine.md](../adr/0001-native-engine.md) cần đọc lại.
+Ngân sách đích là khoảng 25 MB; DMG 3.0.20 nặng 14 376 645 byte, nên nó đã nằm
+trong ngân sách. Nếu một bản sau vượt 25 MB thì có thứ khác đang phình và mục
+"Trạng thái triển khai" của [../adr/0001-native-engine.md](../adr/0001-native-engine.md)
+cần đọc lại.

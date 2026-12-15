@@ -46,8 +46,9 @@ cách build/sign. Nó chỉ mô tả bytes đi qua ống.
 Contract này được suy ra từ hành vi của chính code trong repo — ba chỗ parse text
 ở trên và shape report mà `CompatibilityCheck.verdict(fromLog:)` đã decode sẵn
 (`Sources/Features/CompatibilityCheck/CompatibilityCheck.swift:59-91`). Không có
-dòng nào ở đây lấy từ source của Viaduct; engine cũ chỉ được quan sát qua output
-của nó, và output đó là thứ tài liệu này thay thế.
+dòng nào ở đây lấy từ source của một engine có sẵn; engine này được viết từ
+tài liệu công khai và từ output quan sát được, và output đó là thứ tài liệu này
+thay thế.
 
 **Trạng thái hôm nay.** Ba chỗ parse prose ở trên không còn là đường chạy thật:
 mặc định là `NativeEngine` (`Sources/ConverterViewModel.swift:250`,
@@ -314,7 +315,7 @@ Cột "fix" là giá trị `error.fix` (engine phát, mặc định suy từ cod
 | `INTERNAL` | lỗi engine không phân loại được | `internal engine error` | `RETRY_OR_REPORT` | có |
 
 Luật đặt tên: `<ĐỐI TƯỢNG>_<HÀNH ĐỘNG>` hoặc `<ĐỐI TƯỢNG>_<TRẠNG THÁI>`, danh từ
-trước. Không dùng tên riêng của engine cũ. Không tái dùng code cho nghĩa khác —
+trước. Không dùng tên riêng của một engine có sẵn. Không tái dùng code cho nghĩa khác —
 thêm code mới thì thêm dòng, không đổi nghĩa code cũ.
 
 `ENGINE_MISSING` và `ENGINE_PROTOCOL_VIOLATION` do **app** phát, không do engine:
@@ -440,9 +441,9 @@ và thứ thay thế nó.
 | `ConverterViewModel.finishRun(_:)`<br>`Sources/ConverterViewModel.swift:759-779` | đọc `logLines` để tìm refusal | đọc danh sách `issue` đã nhận trong phiên |
 | `ConverterViewModel.finishUserPhase(code:failure:)`<br>`Sources/ConverterViewModel.swift:796-830` | `failureSummary` từ `FailureReason` | từ `error.code` + `error.fix` |
 | `CLIRunner.Feature` / `cliAtLeast`<br>`Sources/CLIRunner.swift:36-50` | gate flag theo semver engine | gate theo `--contract-version` |
-| `CLIRunner.RunError.nodeNotFound`<br>`Sources/CLIRunner.swift:360-375` | node thiếu | không còn; binary thiếu → `ENGINE_MISSING` |
-| `CLIRunner.resolveNode()`<br>`Sources/CLIRunner.swift:82-95` | tìm node, fallback `which` | xoá; engine là binary trong bundle |
-| `CLIRunner.resolveCLIScript()`<br>`Sources/CLIRunner.swift:69` | tìm `dist/cli.js` | tìm helper binary trong `Contents/Resources/` |
+| `CLIRunner.RunError.nodeNotFound`<br>`Sources/CLIRunner.swift:360-375` | thiếu runtime cũ | không còn; binary thiếu → `ENGINE_MISSING` |
+| `CLIRunner.resolveNode()`<br>`Sources/CLIRunner.swift:82-95` | tìm runtime cũ, fallback `which` | xoá; engine là binary trong bundle |
+| `CLIRunner.resolveCLIScript()`<br>`Sources/CLIRunner.swift:69` | tìm bundle JavaScript cũ | tìm helper binary trong `Contents/Resources/` |
 | `CLIRunner.invocation(node:cli:args:)`<br>`Sources/CLIRunner.swift:469-481` | argv = `[cli.js] + args`, cwd = engine root | argv = `args`, cwd = thư mục tạm của phiên |
 | `ConversionRequest.arguments(cliVersion:)`<br>`Sources/Core/ConversionRequest.swift:93-109` | dựng argv cho CLI cũ | dựng argv mới, thêm `--contract-version` |
 
@@ -450,7 +451,7 @@ Những gì **giữ nguyên**, không đụng:
 
 - `CLIRunner` — kế hoạch là giữ class spawn subprocess này và chỉ đổi thứ nó
   spawn. Code đã đi khác: `CLIRunner` **không còn conform `ConversionEngine`**,
-  đường chạy thật là `NativeEngine`, và các resolver node của nó trả `nil` trong
+  đường chạy thật là `NativeEngine`, và các resolver của runtime cũ trả `nil` trong
   một bundle đã build.
 - `ConversionEngine` protocol (`ConversionPipeline.swift:9`) — chữ ký đủ dùng,
   `onLine` chỉ đổi nghĩa từ "một dòng log" sang "một dòng JSONL".

@@ -497,7 +497,7 @@ thành công có điều kiện, và phải hiện như vậy.
 | Engine crash | Failed | "Engine dừng giữa chừng" + report một phần nếu có |
 
 Lý do: rủi ro R-07 ở [../risk-register.md](../risk-register.md). Report trung
-thực sẽ phơi ra nhiều degradation hơn engine cũ. Nếu mỗi degradation bị hiển thị
+thực sẽ phơi ra nhiều degradation hơn một bản tóm tắt. Nếu mỗi degradation bị hiển thị
 thành "thất bại", người dùng sẽ kết luận app tệ đi, trong khi tỉ lệ convert thành
 công không đổi.
 
