@@ -175,10 +175,10 @@ chạy **kể cả khi run thất bại**: một run hỏng vẫn phải để l
 
 ## 3. Stage plan, và vì sao cần
 
-Engine cũ chạy cả 14 rewrite vô điều kiện trên mọi extension. Hệ quả: một
-extension không dùng `chrome.storage` vẫn bị sửa phần storage; một extension MV3
-vẫn đi qua nhánh MV2; và không ai biết rewrite nào thực sự đã làm gì, vì không
-có bản ghi nào nói cái nào đã chạy.
+Chạy mọi rewrite vô điều kiện trên mọi extension có ba hệ quả: một extension
+không dùng `chrome.storage` vẫn bị sửa phần storage; một extension MV3 vẫn đi qua
+nhánh MV2; và không ai biết rewrite nào thực sự đã làm gì, vì không có bản ghi nào
+nói cái nào đã chạy.
 
 `Plan` là một hàm thuần:
 

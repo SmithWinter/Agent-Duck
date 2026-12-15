@@ -87,7 +87,7 @@ menu của app trong thanh menu.
   trong menu ứng dụng (hoặc menu ở thanh menu). App tự kiểm tra, tải và cài bản
   mới qua Sparkle; bản cập nhật chính là file DMG ở trang releases. App không
   tự relaunch giữa một lượt chuyển đổi đang chạy.
-- **Đang dùng bản cũ 1.4.0 (Viaduct OpenGUI):** Sparkle của bản cũ sẽ báo có bản
+- **Đang dùng bản 1.4.0 trở về trước:** Sparkle của bản cũ sẽ báo có bản
   mới kèm link tải DMG. Tải DMG về **cài tay một lần** (kéo vào Applications,
   rồi mở theo mục 2 nếu bị Gatekeeper chặn). Khi chạy lần đầu, app tự mang
   toàn bộ cài đặt và lịch sử chuyển đổi từ bản cũ sang

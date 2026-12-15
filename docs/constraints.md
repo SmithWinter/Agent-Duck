@@ -63,21 +63,20 @@ thay đổi packaging/registration được coi là xong mà không có batch-te
 **Nội dung.** Bundle `.app` không được chứa Node, Python, Deno, Bun, hay bất kỳ
 runtime thông dịch nào. Chỉ được dùng framework có sẵn của hệ điều hành.
 
-**Lý do.** Đây là toàn bộ lý do tồn tại của engine mới. Trước khi đổi engine,
-`Resources/bin/node` nặng **284 MB** và DMG thành phẩm khoảng **97 MiB**
-(bản mới nhất, `Agent-Duck-2.0.11-beta.dmg`, = 101 814 518 byte). Engine native thay vào đó là
-một binary **1 591 200 byte**. Ngân sách DMG khoảng 25 MB vẫn là ngân sách chưa
-đo lại — chưa có bản phát hành nào sau khi đổi engine.
+**Lý do.** Đây là toàn bộ lý do tồn tại của engine native. Một bundle từng mang
+theo cả một runtime thông dịch để chạy hơn một megabyte JavaScript; engine hiện tại
+là một binary **1 591 200 byte**. DMG 3.0.20 nặng 14 376 645 byte, nằm trong ngân
+sách khoảng 25 MB.
 
 **Bằng chứng.** Ràng buộc này **đang được giữ**. `Resources/bin/` không còn trong
-repo, cùng hai script `fetch-node.sh` và `fetch-engine.sh`. `project.yml:155-187`
+repo, cùng hai script fetch cũ. `project.yml:155-187`
 là bước build duy nhất: `swift build` package `Engine/` cả hai arch, `install -m
 755` binary vào `Resources/engine/vibeduck-engine`, ký ad-hoc. `.gitignore:9-10`
 ignore `Resources/engine/`, nên không có runtime nào vào history. Và
 `Vibeduck.entitlements` chỉ còn `app-sandbox: false` cộng `network.client: true`:
 hai entitlement `com.apple.security.cs.allow-jit` và
-`com.apple.security.cs.allow-unsigned-executable-memory` — thứ chỉ tồn tại để
-Node chạy được trong hardened runtime — đã bị xoá khỏi cả file lẫn
+`com.apple.security.cs.allow-unsigned-executable-memory` — thứ chỉ tồn tại để một
+runtime thông dịch chạy được trong hardened runtime — đã bị xoá khỏi cả file lẫn
 `project.yml:130-131`.
 
 **Ranh giới quan trọng.** JavaScriptCore là framework của hệ điều hành, không
@@ -91,29 +90,30 @@ dependency binary không viết trong repo.
 
 ---
 
-## C3. Clean-room: không copy một dòng code nào từ Viaduct
+## C3. Clean-room: không copy một dòng code nào từ engine có sẵn
 
-**Nội dung.** Engine mới viết lại từ đầu. Không copy mã, không dịch mã, không
-"port" từng hàm từ Viaduct. Được phép đọc tài liệu công khai của Safari/WebKit và
-đọc hành vi quan sát được của extension đầu ra.
+**Nội dung.** Engine viết lại từ đầu. Không copy mã, không dịch mã, không "port"
+từng hàm từ một engine có sẵn. Được phép đọc tài liệu công khai của
+Safari/WebKit và đọc hành vi quan sát được của extension đầu ra.
 
-**Lý do.** Viaduct phát hành dưới PolyForm Shield, cấm dùng để cạnh tranh. Agent
-Duck là sản phẩm cạnh tranh trực tiếp. Copy code không chỉ là vấn đề license mà
-còn là rủi ro pháp lý không thể sửa về sau.
+**Lý do.** App từng bundle một engine ngoài phát hành dưới license cấm dùng để làm
+sản phẩm cạnh tranh, và Agent Duck là sản phẩm cạnh tranh trực tiếp
+([adr/0005-license-path.md](adr/0005-license-path.md)). Copy code không chỉ là vấn
+đề license mà còn là rủi ro pháp lý không thể sửa về sau.
 
-**Bằng chứng.** `Engine/` là source viết trong repo này, nên không còn chuyện
-"engine là binary tải về" để dẫn ra như trước — `Sources/Core/EnginePin.swift`,
-thứ pin version và SRI của release asset, đã bị xoá cùng engine cũ. Cái thay thế
-là hai thứ đọc được: `git log -- Engine/` cho thấy từng bước viết mới, và mỗi bản
-ghi quirk trong `Engine/Sources/EngineQuirks/Registry.swift` mang `evidence` (nguồn
+**Bằng chứng.** `Engine/` là source viết trong repo này — không phải một binary
+tải về, và không có pin version hay SRI của release asset nào để dẫn ra. Cái kiểm
+được là hai thứ: `git log -- Engine/` cho thấy từng bước viết mới, và mỗi bản ghi
+quirk trong `Engine/Sources/EngineQuirks/Registry.swift` mang `evidence` (nguồn
 quan sát được), `discoveredBy` và `confidence`. Bản ghi `inferred` nói thẳng là
 suy đoán thay vì bịa một tên extension.
 
-**Dấu hiệu vi phạm.** Một file trong `Sources/` hoặc `Engine/` có comment kiểu
-"adapted from viaduct/…"; tên hàm/struct trùng khớp lạ thường với codebase
-Viaduct; có ai đó thêm Viaduct vào `Engine/Package.swift` như dependency; hoặc ai
-đó chép `dist/cli.js` vào repo để tham chiếu — engine cũ không còn trong bundle,
-nên một bản copy trong repo là vi phạm nặng hơn trước, không nhẹ hơn.
+**Dấu hiệu vi phạm.** Một file trong `Sources/` hoặc `Engine/` có comment nói nó
+được chép hoặc port từ một engine có sẵn; tên hàm/struct trùng khớp lạ thường với
+codebase của engine đó; có ai đó thêm nó vào `Engine/Package.swift` như
+dependency; hoặc ai đó chép bundle JavaScript của nó vào repo để tham chiếu —
+engine ngoài không còn trong bundle, nên một bản copy trong repo là vi phạm nặng
+hơn trước, không nhẹ hơn.
 
 ---
 
@@ -334,13 +334,13 @@ du -h "$(swift build --package-path Engine -c release --arch arm64 --arch x86_64
 
 # C3 — engine là source viết mới trong repo, không phải bản chép
 git log --oneline -- Engine/ | head -5
-grep -rn "viaduct" Engine/Package.swift             # rỗng: không có dependency
+grep -n "dependencies" Engine/Package.swift          # chỉ dependency giữa target nội bộ
 grep -rc "discoveredBy\|evidence" Engine/Sources/EngineQuirks/Registry.swift   # > 0
 
 # C4 — hợp đồng engine vẫn là protocol, không phải import
 grep -n "protocol ConversionEngine" Sources/Conversion/ConversionPipeline.swift
 grep -rn "engine: ConversionEngine = " Sources/     # kỳ vọng: hai dòng NativeEngine()
-grep -rn "import EngineCore\|import ViaductEngine" Sources/   # phải rỗng
+grep -rn "import EngineCore" Sources/                # phải rỗng
 
 # C5 — đường phân tích trước khi convert; hôm nay nó trả nil có chủ ý, kèm lý do
 grep -n "static func run(path" -A 4 Sources/Features/CompatibilityCheck/CompatibilityCheck.swift
@@ -368,17 +368,17 @@ grep -n "FROM_STORE=1" scripts/batch-test.sh
 grep -n "chromewebstore.google.com" scripts/batch-test.sh
 ```
 
-**C3 không kiểm được bằng grep.** Lệnh ở trên chứng minh `Engine/` là source viết
-trong repo này và không kéo Viaduct vào như dependency. Chúng **không** chứng minh
-được "không copy một dòng code nào" — code bị copy sẽ không chứa chữ "viaduct".
-Một lệnh grep cho chữ đó chỉ bắt được định danh cũ hợp pháp (bundle id
-`com.viaduct.`, tên CLI `$ viaduct`, khoá storage `__c2s|viaduct`), tức là báo
-động giả, và danh sách loại trừ sẽ dài mãi mà không bao giờ đủ.
+**C3 không kiểm được bằng grep.** Hai lệnh ở trên chứng minh `Engine/` là source
+viết trong repo này và không kéo engine ngoài vào như dependency. Chúng **không**
+chứng minh được "không copy một dòng code nào" — code bị copy sẽ không mang tên của
+engine ngoài. Một lệnh grep cho tên đó chỉ bắt được định danh cũ hợp pháp (tiền tố
+bundle id `com.viaduct.` trong bảng phân loại và đường migrate), tức là báo động
+giả, và danh sách loại trừ sẽ dài mãi mà không bao giờ đủ.
 
 Cơ chế thật của C3 là quy trình review ở
 [adr/0005-license-path.md](adr/0005-license-path.md) §Quy trình clean-room: người
-viết engine không mở source Viaduct, và mỗi bản ghi quirk ghi lại nguồn của nó.
-Kiểm chứng là đọc bản ghi đó, không phải chạy grep.
+viết engine không mở source của engine ngoài, và mỗi bản ghi quirk ghi lại nguồn
+của nó. Kiểm chứng là đọc bản ghi đó, không phải chạy grep.
 
 Với C5 và C10, kiểm chứng bằng test chứ không bằng grep: xem mục cuối của
 [risk-register.md](risk-register.md) và

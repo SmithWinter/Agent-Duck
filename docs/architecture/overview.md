@@ -3,8 +3,8 @@
 Tài liệu này mô tả app Agent Duck đang xếp tầng thế nào, engine chen vào ở đâu, và
 engine hiện tại là gì: `vibeduck-engine`, một helper binary Swift native nằm ở
 `Contents/Resources/engine/vibeduck-engine`, chạy như subprocess và nói JSONL
-theo contract v1. Engine Viaduct chạy bằng Node đã ra khỏi bundle. Pipeline chi
-tiết nằm ở [pipeline.md](pipeline.md).
+theo contract v1. Không runtime thông dịch nào được bundle. Pipeline chi tiết nằm
+ở [pipeline.md](pipeline.md).
 
 ## 1. Bốn tầng hiện tại và chỗ engine chen vào
 
@@ -118,16 +118,15 @@ nói chuyện bằng JSONL trên stdout.
 đúng một binary — `NativeEngine.bundledBinary`
 (`Sources/Conversion/NativeEngine.swift:22-28`) là chỗ app tìm ra nó.
 
-Ba thứ đã biến mất khỏi repo, không chỉ khỏi bundle:
+Ba điều đúng với repo hôm nay, và chúng thay cho những gì từng nằm ở đây:
 
-- `Resources/bin/` và `Resources/bin/node` — 284 MB trên đĩa — cùng hai script
-  `fetch-node.sh` / `fetch-engine.sh`.
-- `CLIRunner.resolveNode()` và nhánh fallback sang node hệ thống
-  (`/opt/homebrew/bin`, `/usr/local/bin`, `which`). Hàm vẫn còn trong
-  `Sources/CLIRunner.swift:98-111` nhưng đường native không gọi nó, và không còn
+- Không có `Resources/bin/` và không có script fetch nào — bundle không chứa
+  runtime thông dịch.
+- `CLIRunner.resolveNode()` và nhánh fallback sang node hệ thống vẫn còn trong
+  `Sources/CLIRunner.swift:98-111`, nhưng đường native không gọi nó, và không còn
   gì để nó tìm thấy.
-- `Sources/Core/EnginePin.swift` và pin engine lúc build. Version engine giờ là
-  version app: binary được build từ chính repo này.
+- Không có pin engine riêng: version engine là version app, vì binary được build
+  từ chính repo này.
 
 Cái còn lại là `Semver` và `CLIRunner.Feature` — gate flag theo semver của engine
 cũ (`Sources/Core/ConversionRequest.swift:93-130`). Đường native không dùng tới
@@ -138,9 +137,8 @@ reaches this" (`:85-91`), và nó sống tiếp chỉ vì nhánh prose của
 `ConversionPipeline` còn được test qua nó.
 
 Kích thước: engine release universal là **1 591 200 byte** (`lipo` ra
-`x86_64 arm64`). Chưa có DMG nào được tạo sau khi đổi engine, nên ngân sách
-khoảng 25 MB vẫn là ngân sách chưa đo lại — điều kiện đo nằm ở
-[migration.md](migration.md) §11.
+`x86_64 arm64`), và DMG phát hành gần nhất nặng 14 376 645 byte — trong ngân sách
+khoảng 25 MB ([../adr/0001-native-engine.md](../adr/0001-native-engine.md)).
 
 ## 3. Ranh giới trách nhiệm
 
@@ -204,7 +202,7 @@ mỗi bước transform phải tự kiểm tra, và một chỗ quên là app tr
 
 **Giữ `ConversionPipelineTests`.** Mười test hiện có
 (`Tests/ConversionPipelineTests.swift:17-138`) chạy `ConversionPipeline` với
-script shell giả làm engine, không cần node lẫn viaduct. Chúng kiểm đúng phần
+script shell giả làm engine, không cần gì thêm. Chúng kiểm đúng phần
 app sở hữu: thứ tự phase, đường dẫn đã cài, text lỗi, việc trả lại engine slot
 khi launch fail và khi cancel. Giữ ranh giới subprocess nghĩa là mười test này
 vẫn là test thật của ranh giới đó, không phải test của một hàm nội bộ. Fixture
@@ -263,11 +261,11 @@ Ba quyết định định hình cách chia này:
 
 ## 6. License
 
-Engine viết clean-room. Không copy một dòng code nào từ Viaduct: giấy phép
-PolyForm Shield cấm dùng để cạnh tranh. Điều này cũng có nghĩa không đọc
-`dist/cli.js` để chép thuật toán — chỉ đọc hành vi quan sát được (input, output,
-report) và tự viết lại. `Resources/engine/` hôm nay chỉ còn binary native:
-`LICENSE` của Viaduct không còn được ship, vì script `Build Engine` xoá sạch thư
+Engine viết clean-room ([../adr/0005-license-path.md](../adr/0005-license-path.md)):
+không copy một dòng code nào từ một engine có sẵn, và không đọc source của nó
+để chép thuật toán — chỉ đọc hành vi quan sát được (input, output, report) và tự
+viết lại. `Resources/engine/` hôm nay chỉ còn binary native cùng host template;
+không license của bên thứ ba nào được ship, vì script `Build Engine` xoá sạch thư
 mục trước khi đặt binary vào.
 
 ## Cách kiểm chứng tài liệu này còn đúng
@@ -289,8 +287,7 @@ grep -n "path: Resources/engine" project.yml
 ls Resources/bin 2>&1                       # phải là "No such file or directory"
 grep -rn "fetch-node\|fetch-engine\|Resources/bin" project.yml .gitignore scripts/   # phải rỗng
 grep -n "allow-jit\|allow-unsigned-executable-memory" project.yml Vibeduck.entitlements   # phải rỗng
-# Di tích pin engine đã dọn cùng Giai đoạn F: script không còn để dựng lại
-# `Sources/Core/EnginePin.swift`.
+# Pin engine riêng đã dọn: không còn script nào dựng lại nó.
 ls scripts/pin-engine.sh                    # phải là "No such file or directory"
 
 # 4. Đường chạy thật là NativeEngine, và argv của nó không đi qua semver gate.

@@ -8,7 +8,7 @@ Agent Duck là app macOS native (chạy trên macOS 15 trở lên, cả chip App
 lẫn Intel) biến một Chrome extension thành Safari Web Extension: app đọc extension,
 chuyển mã cho Safari hiểu, build và ký bằng chứng chỉ Apple của chính bạn, rồi cài
 vào máy. Engine chuyển đổi (`vibeduck-engine`) được đóng gói sẵn trong app, nên
-không cần cài thêm Node.js hay gì khác, và chạy được cả khi không có mạng.
+không cần cài thêm gì khác, và chạy được cả khi không có mạng.
 
 ## Đọc theo thứ tự nào
 
@@ -45,7 +45,7 @@ ls docs/user-guide
 # 2. Mỗi liên kết .md trong mục lục trên trỏ tới một file đang tồn tại.
 grep -oE '\]\(([a-z0-9-]+\.md)\)' docs/user-guide/README.md | tr -d ']()' | sed 's/^/docs\/user-guide\//' | xargs -n1 test -f && echo "mọi liên kết đều đúng"
 
-# 3. App yêu cầu macOS 15+ và engine đi kèm app (không cần Node runtime ngoài).
+# 3. App yêu cầu macOS 15+ và engine đi kèm app (không cần runtime ngoài).
 grep -n 'macOS: "15.0"' project.yml                       # kỳ vọng: macOS: "15.0"
 grep -n "engine/vibeduck-engine" Sources/Conversion/NativeEngine.swift   # có trong bundle
 

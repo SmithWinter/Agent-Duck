@@ -7,8 +7,8 @@ cửa sổ và bộ điều khiển thả/dán nằm ở `Sources/UserModeView.s
 Đường chạy thật của một lần convert là engine native nói JSONL contract v1: app decode
 dòng stdout qua `ConversionPipeline.receiveContractLine`
 (`Sources/Conversion/ConversionPipeline.swift:208`) và `EngineEvent`
-(`Sources/Conversion/EngineEvent.swift:8-18`), không còn parse text của engine cũ ở
-luồng chính (xem [compatibility-check.md](compatibility-check.md) về phần code cũ còn sót).
+(`Sources/Conversion/EngineEvent.swift:8-18`), không còn parse prose ở luồng
+chính (xem [compatibility-check.md](compatibility-check.md) về phần code cũ còn sót).
 
 ## Người dùng thấy gì
 
@@ -181,7 +181,7 @@ Motion bật.
   chặn khi đang bận (`canStart` `:61`: phase phải idle/done/failed, không có batch, không
   có download, không có câu hỏi official version đang chờ).
 - **Code chết còn sót:** `ConvertPhase.detect(from:)` (`Sources/ConvertPhase.swift:65-73`)
-  vẫn parse chuỗi tiếng Anh của engine cũ nhưng không còn engine nào phát các chuỗi đó;
+  vẫn parse chuỗi tiếng Anh nhưng không còn engine nào phát các chuỗi đó;
   là việc còn lại của Giai đoạn F theo `docs/architecture/migration.md` §8. Không ảnh hưởng
   luồng chính — xem [compatibility-check.md](compatibility-check.md).
 

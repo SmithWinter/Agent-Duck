@@ -15,7 +15,7 @@ Feature này có hai nửa, cùng nằm ở `Sources/Features/Migration/`:
    không cần làm gì. Ở lần chạy đầu, trước khi đọc defaults hay Application
    Support, app mang preference sang domain nó đang chạy — trước hết là toàn bộ
    domain của bản release trước (`com.smithwinter.vibeduck`, bỏ key
-   `Apple*`/`NS*`), rồi domain của bản Viaduct (`com.magicelk235.viaduct`) chỉ để
+   `Apple*`/`NS*`), rồi domain của bản 1.4.0 (`com.magicelk235.viaduct`) chỉ để
    lấp những key còn trống, bỏ thêm `SULastCheckTime`/`SUFeedURL` để Sparkle tự
    kiểm lại. Domain mới thắng khi cả hai bên có cùng key, và mỗi bước có cờ riêng
    nên chỉ chạy một lần: giá trị người dùng đổi sau đó không bị đè. Tiếp theo app

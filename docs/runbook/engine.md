@@ -281,10 +281,10 @@ bash scripts/test.sh
 swift test --package-path Engine
 ```
 
-`CorpusTests` đọc `Resources/engine/dist` làm corpus JavaScript thật
+`CorpusTests` đọc corpus JavaScript thật trên đĩa
 (`Engine/Tests/EngineCLITests/CorpusTests.swift:28`) và tự `XCTSkip` khi thư mục
-đó vắng (`:34`). Hôm nay thư mục đó **đã bị gỡ** cùng đường node, nên ba test của
-nó là ba dòng skip trong con số 375 — đừng đọc "xanh" thành "đã kiểm".
+đó vắng (`:34`). Hôm nay corpus đó **không còn trong repo**, nên ba test của nó là
+ba dòng skip — đừng đọc "xanh" thành "đã kiểm".
 
 ## 11. Sự cố thường gặp
 

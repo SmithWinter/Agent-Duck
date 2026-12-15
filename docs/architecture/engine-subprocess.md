@@ -32,19 +32,15 @@ tài liệu này là cái giá đó.
 | `Contents/Resources/engine/vibeduck-engine` | Một file thực thi, universal, không cần runtime | Script `Build Engine` (`project.yml:155-187`), chạy trước pha copy resource |
 | `Contents/Resources/engine/` | Thư mục chứa **đúng** binary đó | Folder reference `Resources/engine` (`project.yml:58-60`) |
 
-Thư mục **không** chứa `package.json`, `dist/cli.js` hay `LICENSE` của Viaduct
-nữa, vì script build `rm -rf` thư mục trước khi `install` binary vào. Hệ quả cần
-nhớ khi đọc checkout: `Resources/engine/` trên đĩa của một máy chưa build lại có
-thể còn di tích của engine cũ bên cạnh binary — chúng không được ship, vì folder
-reference chỉ chép những gì còn lại sau bước `rm -rf` đó.
+Thư mục **không** chứa gì khác ngoài binary đó, vì script build `rm -rf` thư mục
+trước khi `install` binary vào. Hệ quả cần nhớ khi đọc checkout: một máy chưa
+build lại có thể còn tên file cũ sót trên đĩa bên cạnh binary — chúng không được
+ship, vì folder reference chỉ chép những gì còn lại sau bước `rm -rf` đó.
 
-Hai thứ đã biến mất cùng engine cũ, và không có gì thay thế chúng:
-
-- `Contents/Resources/bin/node`, 284 MB trên đĩa, cùng hai script
-  `Resources/bin/fetch-node.sh` và `Resources/bin/fetch-engine.sh`.
-- `CLIRunner.resolveNode()` (`Sources/CLIRunner.swift:98-111`) — tìm node hệ thống
-  qua `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` rồi `which node`. Hàm còn
-  trong code nhưng không còn đường nào trong bundle trả về một node.
+Bundle không có runtime thông dịch nào, nên cũng không có đường dự phòng.
+`CLIRunner.resolveNode()` (`Sources/CLIRunner.swift:98-111`) vẫn tìm node hệ thống
+qua `/opt/homebrew/bin`, `/usr/local/bin`, `/usr/bin` rồi `which node`, nhưng không
+còn đường nào trong bundle trả về một node.
 
 Engine hiện tại **không có đường dự phòng**. Không có binary thì đó là
 `ENGINE_MISSING`, không phải "thử một chỗ khác".

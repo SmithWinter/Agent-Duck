@@ -1,15 +1,15 @@
 # Tài liệu kiến trúc
 
 Bộ tài liệu này mô tả app Agent Duck đang xếp tầng thế nào, engine của nó là gì, và
-hợp đồng giữa hai bên. Engine Viaduct chạy bằng Node đã ra khỏi bundle: đường chạy
-thật là `vibeduck-engine`, một helper binary Swift native ở
-`Contents/Resources/engine/vibeduck-engine`, chạy như subprocess và nói **JSONL
-theo contract v1** trên stdout. Không còn runtime nào được bundle, PATH của engine
-bị giới hạn ở `/usr/bin:/bin:/usr/sbin:/sbin`, và hai entitlement JIT đã bị xoá.
+hợp đồng giữa hai bên. Đường chạy thật là `vibeduck-engine`, một helper binary
+Swift native ở `Contents/Resources/engine/vibeduck-engine`, chạy như subprocess và
+nói **JSONL theo contract v1** trên stdout. Không runtime thông dịch nào được
+bundle, PATH của engine bị giới hạn ở `/usr/bin:/bin:/usr/sbin:/sbin`, và hai
+entitlement JIT không còn.
 
 Phần còn mở nằm ở tầng app, không phải ở engine: `CLIRunner` và nhánh đọc prose của
-engine cũ vẫn trong code, nên `CompatibilityCheck`, `--logs` và uninstall chưa chạy
-được trong một bundle đã build. Chỗ nào chưa có thì tài liệu sở tại ghi rõ, kèm lệnh
+nó vẫn trong code, nên `CompatibilityCheck`, `--logs` và uninstall chưa chạy được
+trong một bundle đã build. Chỗ nào chưa có thì tài liệu sở tại ghi rõ, kèm lệnh
 kiểm — đừng suy trạng thái từ một câu văn mô tả đích.
 
 ## Đọc theo thứ tự nào
@@ -63,7 +63,7 @@ trạng thái hiện tại và cách kiểm chứng.
 
 | Tài liệu | Quyết định |
 |---|---|
-| [adr/0001-native-engine.md](adr/0001-native-engine.md) | Thay engine Viaduct bằng engine native — năm vấn đề đo được, đánh đổi đã biết |
+| [adr/0001-native-engine.md](adr/0001-native-engine.md) | Thay engine ngoài bằng engine native — bối cảnh, quyết định, hệ quả đã đo |
 | [adr/0002-swift-over-rust.md](adr/0002-swift-over-rust.md) | Engine viết bằng Swift, không phải Rust |
 | [adr/0003-subprocess-boundary.md](adr/0003-subprocess-boundary.md) | Engine là helper binary riêng, gọi qua subprocess, không chạy in-process |
 | [adr/0004-jsc-for-validation.md](adr/0004-jsc-for-validation.md) | JavaScriptCore chỉ để validate, không để parse |
@@ -108,8 +108,8 @@ thì đó là lỗi của tài liệu.
 - `plans/` là hồ sơ quyết định theo thời gian: plan, review, design system. Một
   quyết định đã chốt thì chuyển thành ADR ở đây; `plans/` giữ lịch sử, `docs/` giữ
   trạng thái hiện hành.
-- Engine cũ (Viaduct) không còn trong repo: `Resources/engine/` bị gitignore và
-  bị script `Build Engine` xoá sạch trước mỗi lần build, nên `dist/cli.js` lẫn
-  `README.md` của nó không phải nguồn đọc được nữa. Nguồn hành vi quan sát được
-  bây giờ là [adr/0005-license-path.md](adr/0005-license-path.md) §Quy trình
-  clean-room cộng các bản ghi quirk trong `Engine/Sources/EngineQuirks/Registry.swift`.
+- `Resources/engine/` bị gitignore và bị script `Build Engine` xoá sạch trước mỗi
+  lần build, nên trong đó chỉ có binary `vibeduck-engine` cùng host template.
+  Nguồn hành vi quan sát được là [adr/0005-license-path.md](adr/0005-license-path.md)
+  §Quy trình clean-room cộng các bản ghi quirk trong
+  `Engine/Sources/EngineQuirks/Registry.swift`.

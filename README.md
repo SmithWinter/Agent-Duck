@@ -17,8 +17,6 @@
   <a href="https://github.com/SmithWinter/Vibeduck/actions/workflows/ci.yml"><img src="https://github.com/SmithWinter/Vibeduck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
-<p align="center"><sub>Trước đây là Viaduct OpenGUI · by Agent Duck</sub></p>
-
 ---
 
 ## Hồ sơ nhiệm vụ 🕶️
@@ -59,7 +57,7 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 Convert **không cần Xcode**: app đóng gói sẵn một host template đã build, rồi ký bằng `codesign` có sẵn trong macOS. Xcode chỉ cần một lần ở bước thiết lập, để tạo chứng chỉ Apple Development nếu bạn muốn ký paid — đăng nhập Apple ID trong **Xcode → Settings → Accounts**. Không cài Xcode thì vẫn convert được, chỉ là extension được ký ad-hoc và Safari cần bật "Cho phép phần mở rộng chưa xác thực".
 
-Đang dùng Vibeduck 1.5 trở lên? **Check for Updates** là xong, bản cập nhật chính là file DMG ở trên. Còn đang dùng Viaduct OpenGUI 1.4.0 thì Sparkle sẽ báo có bản mới kèm link tải DMG: cài tay một lần, Vibeduck tự mang settings và lịch sử convert sang, rồi bật extension Vibeduck trong **Safari → Settings → Extensions**.
+Đang dùng Agent Duck 1.5 trở lên? **Check for Updates** là xong, bản cập nhật chính là file DMG ở trên. Còn đang dùng bản 1.4.0 trở về trước thì Sparkle của bản đó sẽ báo có bản mới kèm link tải DMG: cài tay một lần, app tự mang settings và lịch sử convert sang, rồi bật extension trong **Safari → Settings → Extensions**.
 
 ### Mở lần đầu: macOS báo "không thể xác minh"
 
