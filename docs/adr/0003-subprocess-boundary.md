@@ -94,7 +94,7 @@ Engine là **một helper binary riêng** trong app bundle, gọi qua **subproce
 | **In-process (Swift package link vào app)** — đề xuất ban đầu | Crash lan sang app; cancel phải cooperative và có thể treo; `ConversionPipelineTests` phải viết lại; không có gì để `CLILease` khoá. Đây chính là quyết định bị đảo trong ADR này. |
 | XPC service | Cô lập tốt hơn subprocess, nhưng cần cấu trúc bundle riêng, đăng ký với launchd, và khó test ngoài app. Đổi lấy lợi ích mà subprocess đã có (cô lập crash, cancel) bằng nhiều phức tạp hơn. |
 | Chạy engine như một tiến trình thường trực, giao tiếp hai chiều | Giữ được trạng thái giữa các lượt, nhưng thêm vòng đời (khởi động, health check, restart sau crash) và làm `CLILease` phức tạp hơn. Một lượt convert đã là một đơn vị công việc trọn vẹn; không cần tiến trình thường trực. |
-| Giữ engine cũ, chỉ đổi output sang JSONL | Sửa được lớp giao tiếp nhưng không sửa được kích thước, license, hay việc phải tự bảo trì. Xem [0001](0001-native-engine.md). |
+| Giữ engine đang bundle, chỉ đổi output sang JSONL | Sửa được lớp giao tiếp nhưng không sửa được kích thước, license, hay việc phải tự bảo trì. Xem [0001](0001-native-engine.md). |
 
 ## Cách kiểm chứng quyết định này còn đúng
 

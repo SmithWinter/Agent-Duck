@@ -89,7 +89,7 @@ mà Xcode không dùng được, không còn chặn một lần convert.
 - Loại bỏ cơ chế LS-garbage: follow-up `lsregister -u` (dọn record build-tree)
   chỉ còn cần cho đường fallback, không còn là việc bảo trì vĩnh viễn.
 - C3 clean-room giữ nguyên: cấu trúc bundle lấy từ Apple public docs và từ
-  chính output pipeline hôm nay; không tham chiếu Viaduct.
+  chính output pipeline hôm nay; không tham chiếu engine cũ.
 - Template đi theo app: khi macOS tương lai yêu cầu cấu trúc mới, template tái
   sinh ở bản build app kế tiếp — cùng nhịp bảo trì như hôm nay.
 
