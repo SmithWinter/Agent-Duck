@@ -167,10 +167,11 @@ final class NativeEngine: ConversionEngine, @unchecked Sendable {
         lock.unlock()
     }
 
-    /// The engine builds with `xcodebuild` and signs with the user's certificate,
-    /// and it resolves both by bare name, so it gets a PATH with no user-writable
-    /// directory on it. The rest of the environment stays: HOME is how it finds
-    /// that certificate and TMPDIR is where it stages.
+    /// The engine signs with the user's certificate and passes PATH down to
+    /// its children (the `--packaging xcode` fallback resolves its compiler
+    /// through it), so it gets a PATH with no user-writable directory on it.
+    /// The rest of the environment stays: HOME is how it finds that certificate
+    /// and TMPDIR is where it stages.
     private static var environment: [String: String] {
         var env = ProcessInfo.processInfo.environment
         env["PATH"] = "/usr/bin:/bin:/usr/sbin:/sbin"
