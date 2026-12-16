@@ -65,8 +65,6 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 Convert **không cần Xcode**: app đóng gói sẵn một host template đã build, rồi ký bằng `codesign` có sẵn trong macOS. Xcode chỉ cần một lần ở bước thiết lập, để tạo chứng chỉ Apple Development nếu bạn muốn ký paid — đăng nhập Apple ID trong **Xcode → Settings → Accounts**. Không cài Xcode thì vẫn convert được, chỉ là extension được ký ad-hoc và Safari cần bật "Cho phép phần mở rộng chưa xác thực".
 
-Đang dùng Agent Duck 1.5 trở lên? **Check for Updates** là xong, bản cập nhật chính là file DMG ở trên. Còn đang dùng bản 1.4.0 trở về trước thì Sparkle của bản đó sẽ báo có bản mới kèm link tải DMG: cài tay một lần, app tự mang settings và lịch sử convert sang, rồi bật extension trong **Safari → Settings → Extensions**.
-
 #### Mở lần đầu: macOS báo "không thể xác minh"
 
 Agent Duck hiện được ký bằng chứng chỉ Apple Development miễn phí và chưa được Apple notarize, nên Gatekeeper sẽ chặn lần mở đầu tiên sau khi tải DMG. Làm một lần là xong:
@@ -120,7 +118,7 @@ Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, đăng release public
    scripts/release.sh <version>
    ```
 
-Bản build và feed cập nhật nằm ở repo public [SmithWinter/AgentDuck-releases](https://github.com/SmithWinter/AgentDuck-releases): DMG là asset của từng release, còn `appcast.xml` và `appcast-beta.xml` nằm trên nhánh `main` (đó là `SUFeedURL` từ 1.6.3; kênh Beta trong Settings đọc `appcast-beta.xml`). Script cũng đồng bộ appcast sang Gist cũ qua API, vì các bản 1.4.0 đến 1.6.2 vẫn đọc feed ở đó. Sau khi đăng, script tải lại DMG và cả hai feed **không đăng nhập** để chắc chắn người dùng nhận được. Cần có `sparkle-private-key.txt` (không bao giờ commit) và `gh auth login` có quyền ghi vào repo release và Gist. Thêm `--skip-github` nếu không cần tạo release entry ở repo nguồn.
+Bản build và feed cập nhật nằm ở repo public [SmithWinter/AgentDuck-releases](https://github.com/SmithWinter/AgentDuck-releases): DMG là asset của từng release, còn `appcast.xml` và `appcast-beta.xml` nằm trên nhánh `main` (đó là `SUFeedURL`; kênh Beta trong Settings đọc `appcast-beta.xml`). Script cũng đồng bộ appcast sang Gist cũ qua API, cho các bản đầu tiên còn đọc feed ở đó. Sau khi đăng, script tải lại DMG và cả hai feed **không đăng nhập** để chắc chắn người dùng nhận được. Cần có `sparkle-private-key.txt` (không bao giờ commit) và `gh auth login` có quyền ghi vào repo release và Gist. Thêm `--skip-github` nếu không cần tạo release entry ở repo nguồn.
 
 Repo code không giữ release tag hay GitHub release — toàn bộ lịch sử phát hành nằm ở AgentDuck-releases.
 
@@ -214,8 +212,6 @@ You keep your favorite extensions in Chromium City, but you would rather settle 
 
 Converting **does not need Xcode**: the app ships with a prebuilt host template and signs with the `codesign` tool that comes with macOS. Xcode is needed once, during setup, to create an Apple Development certificate if you want a paid signature — sign in with your Apple ID under **Xcode → Settings → Accounts**. Without Xcode you can still convert; the extension just gets an ad-hoc signature and Safari needs "Allow unsigned extensions" enabled.
 
-Running Agent Duck 1.5 or newer? **Check for Updates** is all it takes; the update is the same DMG as above. On 1.4.0 or older, the Sparkle of that build announces the new version with a download link: install once by hand, the app carries your settings and conversion history over, then enable the extension in **Safari → Settings → Extensions**.
-
 #### First launch: macOS says it "cannot verify"
 
 Agent Duck is currently signed with a free Apple Development certificate and has not been notarized by Apple, so Gatekeeper blocks the first launch after you download the DMG. It is a one-time step:
@@ -269,7 +265,7 @@ One command does it all: build, sign, DMG, Sparkle signature, publish the public
    scripts/release.sh <version>
    ```
 
-Builds and update feeds live in the public [SmithWinter/AgentDuck-releases](https://github.com/SmithWinter/AgentDuck-releases) repo: the DMG is an asset of each release, while `appcast.xml` and `appcast-beta.xml` sit on its `main` branch (that has been the `SUFeedURL` since 1.6.3; the Beta channel in Settings reads `appcast-beta.xml`). The script also mirrors the appcast to the legacy Gist over the API, because builds 1.4.0 through 1.6.2 still read the feed there. After publishing, the script downloads the DMG and both feeds **without signing in**, to be sure users can get them. You need `sparkle-private-key.txt` (never committed) and `gh auth login` with write access to the releases repo and the Gist. Add `--skip-github` when you do not need a release entry in the source repo.
+Builds and update feeds live in the public [SmithWinter/AgentDuck-releases](https://github.com/SmithWinter/AgentDuck-releases) repo: the DMG is an asset of each release, while `appcast.xml` and `appcast-beta.xml` sit on its `main` branch (that is the `SUFeedURL`; the Beta channel in Settings reads `appcast-beta.xml`). The script also mirrors the appcast to the legacy Gist over the API for the earliest builds that still read the feed there. After publishing, the script downloads the DMG and both feeds **without signing in**, to be sure users can get them. You need `sparkle-private-key.txt` (never committed) and `gh auth login` with write access to the releases repo and the Gist. Add `--skip-github` when you do not need a release entry in the source repo.
 
 The code repo keeps no release tags or GitHub releases — the entire release history lives in AgentDuck-releases.
 
