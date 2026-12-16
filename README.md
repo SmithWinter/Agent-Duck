@@ -19,6 +19,7 @@
   <img src="https://img.shields.io/badge/Swift-SwiftUI-21AF9F" alt="SwiftUI">
   <img src="https://img.shields.io/badge/Auto--update-Sparkle%202-21AF9F" alt="Sparkle 2">
   <a href="https://github.com/SmithWinter/Agent-Duck/actions/workflows/ci.yml"><img src="https://github.com/SmithWinter/Agent-Duck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/SmithWinter/AgentDuck-releases/releases/latest"><img src="https://img.shields.io/github/v/release/SmithWinter/AgentDuck-releases?color=21AF9F" alt="Release"></a>
 </p>
 
 ---
