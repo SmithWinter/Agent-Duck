@@ -10,11 +10,15 @@
 </p>
 
 <p align="center">
+  🇻🇳 Tiếng Việt · <a href="README.en.md">🇬🇧 English</a>
+</p>
+
+<p align="center">
   <img src="https://img.shields.io/badge/macOS-15%2B-1d252a" alt="macOS 15+">
   <img src="https://img.shields.io/badge/Apple%20Silicon%20%2B%20Intel-Universal-1d252a" alt="Universal">
   <img src="https://img.shields.io/badge/Swift-SwiftUI-21AF9F" alt="SwiftUI">
   <img src="https://img.shields.io/badge/Auto--update-Sparkle%202-21AF9F" alt="Sparkle 2">
-  <a href="https://github.com/SmithWinter/Vibeduck/actions/workflows/ci.yml"><img src="https://github.com/SmithWinter/Vibeduck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
+  <a href="https://github.com/SmithWinter/Agent-Duck/actions/workflows/ci.yml"><img src="https://github.com/SmithWinter/Agent-Duck/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
 </p>
 
 ---
@@ -35,8 +39,8 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 **An ninh hiện trường**
 - 🩺 **Tự khám sức khoẻ extension**: phát hiện extension mất sandbox, bị ký ad-hoc, hỏng chữ ký hoặc Safari "quên" mất. Báo bằng thông báo và chấm đỏ trên thanh menu, sửa hết bằng một nút **Fix All**.
 - ✍️ **Ký lại (Re-sign)** bằng chứng chỉ Apple Development, chỉ ký ad-hoc khi máy không có chứng chỉ. Entitlements được giữ nguyên để Safari vẫn tải extension.
-- ⏰ **Nhắc chứng chỉ sắp hết hạn** trước 30 ngày. Gia hạn xong, Vibeduck đề nghị ký lại toàn bộ.
-- 🔁 **Cài lại extension Vibeduck cho Safari** khi nút "Add to Safari" biến mất.
+- ⏰ **Nhắc chứng chỉ sắp hết hạn** trước 30 ngày. Gia hạn xong, Agent Duck đề nghị ký lại toàn bộ.
+- 🔁 **Cài lại extension đi kèm cho Safari** khi nút "Add to Safari" biến mất.
 - 🗑️ **Gỡ sạch sẽ** ngay trong app: xoá bản .app đã cài, bản lưu trữ và lịch sử của extension, dọn cả login item mà các bản cũ để lại.
 
 **Dành cho dân vọc**
@@ -44,16 +48,19 @@ Bạn có cả kho extension quen tay ở Thành phố Chromium, nhưng muốn d
 
 **Tiện nghi**
 - 🇻🇳 Giao diện tiếng Việt và tiếng Anh, đổi ngay trong Settings.
+- 🕶️ **Chế độ Đặc vụ**: skin thứ hai của toàn bộ giao diện — copy, màu nhấn và trang trí đổi theo mặt trận của Đặc vụ D, kèm con vịt đồng hành từ lúc thả file đến khi giao hàng. Bật/tắt bằng một toggle trong Settings; mọi hoạt ảnh tôn trọng Reduce Motion.
+- ⌨️ **Bốn action cho Shortcuts** (App Intents): convert một file, convert từ link, liệt kê extension đã cài, ký lại extension đang lỗi.
+- 🖥️ **Widget Desktop** báo kết quả lần convert gần nhất.
 - 📦 Engine chuyển đổi viết bằng Swift native, đi kèm sẵn trong app — không cần cài Node.js hay tải thêm gì khi chuyển đổi lần đầu, và chạy được cả khi không có mạng.
-- 🔄 App tự cập nhật qua Sparkle 2, chữ ký Ed25519.
+- 🔄 App tự cập nhật qua Sparkle 2, chữ ký Ed25519. Kênh **Beta** trong Settings nhận thêm bản beta qua feed riêng.
 
 ---
 
 ## Cài đặt 🪺
 
-1. Tải `Agent-Duck-<phiên bản>.dmg` ở [Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 15 trở lên.
-2. Mở DMG, kéo **Vibeduck** vào **Applications**.
-3. Mở Vibeduck và thả extension đầu tiên vào.
+1. Tải `Agent-Duck-<phiên bản>.dmg` ở [AgentDuck-releases](https://github.com/SmithWinter/AgentDuck-releases/releases/latest). Chạy được trên cả Mac Intel lẫn Mac chip M, cần macOS 15 trở lên.
+2. Mở DMG, kéo **Agent Duck** vào **Applications**.
+3. Mở Agent Duck và thả extension đầu tiên vào.
 
 Convert **không cần Xcode**: app đóng gói sẵn một host template đã build, rồi ký bằng `codesign` có sẵn trong macOS. Xcode chỉ cần một lần ở bước thiết lập, để tạo chứng chỉ Apple Development nếu bạn muốn ký paid — đăng nhập Apple ID trong **Xcode → Settings → Accounts**. Không cài Xcode thì vẫn convert được, chỉ là extension được ký ad-hoc và Safari cần bật "Cho phép phần mở rộng chưa xác thực".
 
@@ -61,20 +68,20 @@ Convert **không cần Xcode**: app đóng gói sẵn một host template đã b
 
 ### Mở lần đầu: macOS báo "không thể xác minh"
 
-Vibeduck hiện được ký bằng chứng chỉ Apple Development miễn phí và chưa được Apple notarize, nên Gatekeeper sẽ chặn lần mở đầu tiên sau khi tải DMG. Làm một lần là xong:
+Agent Duck hiện được ký bằng chứng chỉ Apple Development miễn phí và chưa được Apple notarize, nên Gatekeeper sẽ chặn lần mở đầu tiên sau khi tải DMG. Làm một lần là xong:
 
-- **macOS 15 trở lên:** bấm đúp Vibeduck. Khi bị chặn, vào **System Settings → Privacy & Security**, kéo xuống mục bảo mật, bấm **Open Anyway** và xác nhận bằng mật khẩu hoặc Touch ID. Nút này chỉ hiện sau lần thử mở bị chặn.
+- **macOS 15 trở lên:** bấm đúp Agent Duck. Khi bị chặn, vào **System Settings → Privacy & Security**, kéo xuống mục bảo mật, bấm **Open Anyway** và xác nhận bằng mật khẩu hoặc Touch ID. Nút này chỉ hiện sau lần thử mở bị chặn.
 
 ---
 
 ## Build từ source 🛠️
 
-Cần macOS 15+, Xcode 16+ và [XcodeGen](https://github.com/yonaskolb/XcodeGen).
+Cần macOS 15+, Xcode 26+ và [XcodeGen](https://github.com/yonaskolb/XcodeGen).
 
 ```bash
 brew install xcodegen
-git clone https://github.com/SmithWinter/Vibeduck.git   # repo private, cần quyền truy cập
-cd Vibeduck
+git clone https://github.com/SmithWinter/Agent-Duck.git
+cd Agent-Duck
 ./build.sh
 ```
 
@@ -104,7 +111,7 @@ CI trên GitHub Actions chạy đúng `scripts/test.sh` cho mọi push vào `mai
 
 ## Phát hành bản mới 🚀
 
-Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, release public, appcast và release trong repo nguồn.
+Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, đăng release public kèm appcast lên repo release.
 
 1. Thêm mục `## <version> — <ngày>` vào cả bốn file `CHANGELOG.md`, `CHANGELOG.vi.md`, `CHANGELOG.agent.md` và `CHANGELOG.agent.vi.md`, đổi `MARKETING_VERSION` trong `project.yml`, rồi commit trên `main`.
 2. Chạy thử, chưa đăng gì:
@@ -116,14 +123,16 @@ Một lệnh lo hết: build, ký, DMG, chữ ký Sparkle, release public, appca
    scripts/release.sh <version>
    ```
 
-Repo này private, nên bản build và feed cập nhật nằm ở repo public [SmithWinter/Vibeduck-releases](https://github.com/SmithWinter/Vibeduck-releases): DMG là asset của từng release, còn `appcast.xml` nằm trên nhánh `main` (đó là `SUFeedURL` từ 1.6.3). Script cũng đồng bộ appcast sang Gist cũ qua API, vì các bản 1.4.0 đến 1.6.2 vẫn đọc feed ở đó. Sau khi đăng, script tải lại DMG và cả hai feed **không đăng nhập** để chắc chắn người dùng nhận được. Cần có `sparkle-private-key.txt` (không bao giờ commit) và `gh auth login` có quyền ghi vào hai repo và Gist. Thêm `--skip-github` nếu không cần tạo release trong repo nguồn.
+Bản build và feed cập nhật nằm ở repo public [SmithWinter/AgentDuck-releases](https://github.com/SmithWinter/AgentDuck-releases): DMG là asset của từng release, còn `appcast.xml` và `appcast-beta.xml` nằm trên nhánh `main` (đó là `SUFeedURL` từ 1.6.3; kênh Beta trong Settings đọc `appcast-beta.xml`). Script cũng đồng bộ appcast sang Gist cũ qua API, vì các bản 1.4.0 đến 1.6.2 vẫn đọc feed ở đó. Sau khi đăng, script tải lại DMG và cả hai feed **không đăng nhập** để chắc chắn người dùng nhận được. Cần có `sparkle-private-key.txt` (không bao giờ commit) và `gh auth login` có quyền ghi vào repo release và Gist. Thêm `--skip-github` nếu không cần tạo release entry ở repo nguồn.
+
+Repo code không giữ release tag hay GitHub release — toàn bộ lịch sử phát hành nằm ở AgentDuck-releases.
 
 ---
 
 ## Bên trong căn cứ 🗂️
 
 ```
-Vibeduck/
+Agent-Duck/
 ├── Sources/
 │   ├── App.swift                 # Điểm vào app, thanh menu, migration từ bản cũ
 │   ├── ConverterViewModel.swift  # Luồng convert, gọi engine native
@@ -131,24 +140,27 @@ Vibeduck/
 │   ├── Core/                     # Chạy tiến trình, đọc/ghi đĩa, validate input, khoá
 │   ├── Conversion/               # Pipeline convert, ký code, log
 │   ├── Design/                   # Token, component, copy, contrast
-│   └── Features/                 # Health, Resign, ChromeImport, KeepSettings, About, …
-├── Tests/                        # bộ test của app, chạy bằng scripts/test.sh
+│   └── Features/                 # 22 feature: Health, Resign, ChromeImport, KeepSettings, …
+├── Engine/                       # Engine convert Swift (SPM package, build cùng app)
 ├── Extension/                    # Extension Safari đi kèm ("Add to Safari")
+├── Widget/                       # Widget Desktop báo kết quả convert gần nhất
+├── HostTemplate/                 # Project host template đóng gói vào app
+├── Tests/                        # bộ test của app, chạy bằng scripts/test.sh
 ├── Resources/                    # Engine đi kèm, icon thanh menu, bản dịch
 ├── dmg/                          # Hình nền và script đóng gói DMG
-├── scripts/                      # release.sh, test.sh, re-sign.sh, gen-copy.py, …
+├── scripts/                      # release.sh, test.sh, batch-test.sh, gen-copy.py, …
 ├── plans/                        # Hồ sơ quyết định: plan, review, design system
 ├── docs/                         # Kiến trúc, hợp đồng engine, ADR, ràng buộc, rủi ro
 ├── documentation/                # Điểm tổng hợp tài liệu + 7 sơ đồ mermaid cho người và agent
-├── project.yml                   # Cấu hình XcodeGen
+├── project.yml                   # Cấu hình XcodeGen (Vibeduck.xcodeproj sinh từ đây)
 ├── AGENTS.md                     # Quy ước làm việc trong repo
-├── CHANGELOG.md · CHANGELOG.vi.md
-└── appcast.xml                   # Feed cập nhật Sparkle (bản gốc của appcast trong Vibeduck-releases)
+├── CHANGELOG.md · CHANGELOG.vi.md · CHANGELOG.agent.md · CHANGELOG.agent.vi.md
+└── appcast.xml · appcast-beta.xml  # Feed Sparkle (bản gốc của appcast ở AgentDuck-releases)
 ```
 
-Bộ tài liệu kiến trúc nằm ở [`docs/`](docs/README.md): bốn tầng và chỗ engine chen
-vào, hợp đồng giữa app và engine, sáu giai đoạn thay engine, cùng mười ràng buộc
-và mười rủi ro. Mỗi tài liệu kết thúc bằng các lệnh kiểm chứng nó còn đúng.
+Bộ tài liệu kiến trúc nằm ở [`docs/`](docs/README.md): cách app xếp tầng, hợp đồng JSONL giữa app
+và engine native, cùng các ràng buộc và rủi ro đang sống. Mỗi tài liệu kết thúc bằng các lệnh
+kiểm chứng nó còn đúng.
 
 Điểm vào tổng hợp cho cả người dùng và agent nằm ở [`documentation/`](documentation/README.md)
 kèm 7 sơ đồ mermaid minh hoạ kiến trúc và các luồng chính. Người dùng cuối đọc
@@ -159,6 +171,6 @@ kèm 7 sơ đồ mermaid minh hoạ kiến trúc và các luồng chính. Ngư�
 
 ## Cảm ơn 🙏
 
-- Vibeduck © 2026 Agent Duck.
+- Agent Duck © 2026.
 
 <p align="center"><sub>Tài liệu này sẽ tự huỷ sau khi đọc. Đùa thôi. 🦆🕶️</sub></p>
