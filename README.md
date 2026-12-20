@@ -160,6 +160,11 @@ kèm 7 sơ đồ mermaid minh hoạ kiến trúc và các luồng chính. Ngư�
 [`docs/user-guide/`](docs/user-guide/README.md); tài liệu chi tiết cho từng tính năng
 ở [`docs/features/`](docs/features/README.md).
 
+### Giấy phép 📄
+
+MIT + NO CLAUDE (MITNC-1.0) — xem [`LICENSE`](LICENSE). Điều khoản kiểu MIT cho mọi người,
+trừ Anthropic, PBC và các bên liên quan (mục 2 của license).
+
 ### Cảm ơn 🙏
 
 - Agent Duck © 2026.
@@ -306,6 +311,11 @@ The hub for both users and agents is [`documentation/`](documentation/README.md)
 diagrams covering the architecture and the main flows. End users read
 [`docs/user-guide/`](docs/user-guide/README.md); per-feature documentation sits in
 [`docs/features/`](docs/features/README.md).
+
+### License 📄
+
+MIT + NO CLAUDE (MITNC-1.0) — see [`LICENSE`](LICENSE). MIT-style terms for everyone except
+Anthropic, PBC and its affiliates (Section 2 of the license).
 
 ### Thanks 🙏
 
